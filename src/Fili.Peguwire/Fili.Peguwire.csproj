@@ -1,0 +1,82 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The desktop app: Windows first; macOS and Linux later (roadmap M7). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Fili.Peguwire</RootNamespace>
+    <AssemblyName>Fili.Peguwire</AssemblyName>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+
+    <!-- macOS bundle identity. Permanent once published. -->
+    <CFBundleIdentifier>com.filiarrochada.peguwire</CFBundleIdentifier>
+    <CFBundleName>Peguwire</CFBundleName>
+    <CFBundleDisplayName>Peguwire</CFBundleDisplayName>
+    <CFBundleShortVersionString>$(Version)</CFBundleShortVersionString>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <!-- Where installed copies look for new versions (Velopack): a GitHub repository URL (its
+       releases) or a plain feed. Set by the release build (-p:PeguwireUpdateUrl=...); without it the
+       app never checks. -->
+  <ItemGroup Condition="'$(PeguwireUpdateUrl)' != ''">
+    <AssemblyMetadata Include="UpdateUrl" Value="$(PeguwireUpdateUrl)" />
+  </ItemGroup>
+
+  <!-- Shipped beside the executable and shown in About: the app's licence and every third-party notice. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <!-- Control structure: the Fili.Theme.MudAvalonia theme, published as the
+         Fili.MudAvalonia.Theme package. It replaces FluentTheme and carries its own forked base. -->
+    <PackageReference Include="Fili.MudAvalonia.Theme" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Velopack" />
+    <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- HerdrNet is not on nuget.org yet: built from its repository beside this one. -->
+    <ProjectReference Include="..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
+  </ItemGroup>
+
+  <!--
+    Devolutions.Terminal.Control. With DevolutionsTerminalSrc set (an environment variable or
+    -p:DevolutionsTerminalSrc=<clone>) it is built from that clone of devolutions-terminal, which
+    carries the input-source hooks (engine replies and focus told apart from typing, ADR-0004) and
+    defines DEVOLUTIONS_INPUT_SOURCES. Without it, the published package: replies then go as typed
+    input and focus as CSI I/O, which works but counts as the person's activity.
+  -->
+  <PropertyGroup>
+    <DevolutionsControlProject>$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Control\Devolutions.Terminal.Control.csproj</DevolutionsControlProject>
+    <UseLocalDevolutions Condition="'$(DevolutionsTerminalSrc)' != '' And Exists('$(DevolutionsControlProject)')">true</UseLocalDevolutions>
+    <DefineConstants Condition="'$(UseLocalDevolutions)' == 'true'">$(DefineConstants);DEVOLUTIONS_INPUT_SOURCES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLocalDevolutions)' == 'true'">
+    <ProjectReference Include="$(DevolutionsControlProject)" />
+    <!-- The control references these with PrivateAssets (its package bundles them), so name them here. -->
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Connection\Devolutions.Terminal.Connection.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Settings\Devolutions.Terminal.Settings.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Render\Devolutions.Terminal.Render.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Core\Devolutions.Terminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLocalDevolutions)' != 'true'">
+    <PackageReference Include="Devolutions.Terminal.Control" />
+  </ItemGroup>
+  <Target Name="ReportTerminalControl" BeforeTargets="CoreCompile">
+    <Message Importance="high" Condition="'$(UseLocalDevolutions)' == 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control from $(DevolutionsTerminalSrc) (input sources on)" />
+    <Message Importance="high" Condition="'$(UseLocalDevolutions)' != 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control package (input sources off; set DevolutionsTerminalSrc to a patched clone)" />
+  </Target>
+
+</Project>

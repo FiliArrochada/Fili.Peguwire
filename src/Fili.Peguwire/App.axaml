@@ -1,0 +1,13 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Fili.Peguwire.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Styles>
+    <!-- The workspace theme. Order is load-bearing: the theme's forked base first, then its control
+         themes. No FluentTheme and no Avalonia.Themes.* reference: the theme carries its own templates. -->
+    <StyleInclude Source="avares://Fili.Theme.MudAvalonia/Themes/Base/FiliBaseTheme.axaml" />
+    <StyleInclude Source="avares://Fili.Theme.MudAvalonia/FiliTheme.axaml" />
+  </Application.Styles>
+
+</Application>

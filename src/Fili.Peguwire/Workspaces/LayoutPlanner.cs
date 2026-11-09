@@ -1,0 +1,84 @@
+namespace Fili.Peguwire.Workspaces;
+
+/// <summary>Where a terminal opens, and the document change that puts it there (none when it is already shown).</summary>
+/// <param name="Workspace">The workspace to show.</param>
+/// <param name="Tab">The tab to show.</param>
+/// <param name="Pane">The pane to focus.</param>
+/// <param name="Change">The edit to store; null when nothing changes.</param>
+public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change);
+
+/// <summary>Pure layout decisions, kept apart from the view models so they are tested on their own.</summary>
+public static class LayoutPlanner
+{
+    /// <summary>
+    /// Opening <paramref name="address"/> from the sidebar. Already in the visible tab: focus it. Shown
+    /// in another tab: go there, its own workspace first. Otherwise put it in a pane of its workspace
+    /// (or the current one, or a new one), in the visible tab or else the workspace's first: the
+    /// focused pane if empty, else the first empty pane, else (a full tab) the focused pane.
+    /// </summary>
+    public static Placement Place(WorkspaceDocument document, string address, string? membership,
+        string? currentWorkspace, string? currentTab, int focusedPane, Func<string, string>? newId = null)
+    {
+        newId ??= WorkspaceDocument.NewId;
+        var current = document.Find(currentWorkspace);
+        var visible = current?.FindTab(currentTab) ?? current?.Tabs.FirstOrDefault();
+        if (visible is not null && IndexOf(visible, address) is var shown and >= 0)
+            return new(current!.Id, visible.Id, shown, null);
+
+        var elsewhere = document.Locate(address)
+            .OrderBy(l => l.Workspace.Id == membership ? 0 : l.Workspace.Id == currentWorkspace ? 1 : 2)
+            .Select(l => (Found: true, l.Workspace, l.Tab, l.Pane))
+            .FirstOrDefault();
+        if (elsewhere.Found)
+            return new(elsewhere.Workspace.Id, elsewhere.Tab.Id, elsewhere.Pane, null);
+
+        var target = document.Find(membership) ?? current ?? document.Workspaces.FirstOrDefault();
+        if (target is null)
+        {
+            var w = newId("w-");
+            var t = newId("t-");
+            return new(w, t, 0, d => d.AddWorkspace(w, NextWorkspaceName(d), t).WithTab(w, t, x => x.WithPane(0, address)));
+        }
+
+        var tab = target.Id == current?.Id ? visible : target.Tabs.FirstOrDefault();
+        if (tab is null)
+        {
+            var t = newId("t-");
+            var id = target.Id;
+            return new(id, t, 0, d => d.WithWorkspace(id, w => w.AddTab(t)).WithTab(id, t, x => x.WithPane(0, address)));
+        }
+
+        // The focused pane if it is empty, else the first empty one; replace only when the tab is full.
+        var count = PaneCount(tab);
+        var focused = tab == visible ? Math.Clamp(focusedPane, 0, count - 1) : 0;
+        // "First" as read on screen: indices follow the order panes were made in, not where they are.
+        var pane = PaneAt(tab, focused) is null ? focused : tab.Tree.Leaves().FirstOrDefault(i => PaneAt(tab, i) is null, focused);
+        var (workspaceId, tabId) = (target.Id, tab.Id);
+        return new(workspaceId, tabId, pane, d => d.WithTab(workspaceId, tabId, x => x.WithPane(pane, address)));
+    }
+
+    /// <summary>Panes the tab shows: its layout's count (a list written short is padded with empty panes).</summary>
+    public static int PaneCount(WorkspaceTab tab) => tab.PaneCount;
+
+    /// <summary>The terminal in pane <paramref name="index"/>, or null.</summary>
+    public static string? PaneAt(WorkspaceTab tab, int index) => index < tab.Panes.Count ? tab.Panes[index] : null;
+
+    /// <summary>"Workspace N", the first N not taken.</summary>
+    public static string NextWorkspaceName(WorkspaceDocument document)
+    {
+        for (var n = document.Workspaces.Count + 1; ; n++)
+        {
+            var name = $"Workspace {n}";
+            if (document.Workspaces.All(w => w.Name != name))
+                return name;
+        }
+    }
+
+    static int IndexOf(WorkspaceTab tab, string address)
+    {
+        for (var i = 0; i < Math.Min(tab.Panes.Count, PaneCount(tab)); i++)
+            if (tab.Panes[i] == address)
+                return i;
+        return -1;
+    }
+}

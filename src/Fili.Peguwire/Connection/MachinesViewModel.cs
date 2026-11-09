@@ -1,0 +1,180 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Fili.Peguwire.Common;
+using HerdrNet;
+using HerdrNet.Model;
+using Microsoft.Extensions.Logging;
+
+namespace Fili.Peguwire.Connection;
+
+/// <summary>The core's machines (<c>machine.list</c>, <c>machine.connect</c>); a seam for tests.</summary>
+public interface IMachineSource
+{
+    /// <summary>The machines added to the connected core; null when not connected.</summary>
+    Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Asks the core to dial a machine again; its line after the attempt.</summary>
+    Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The connected core's machines, through the supervisor's current connection.</summary>
+public sealed class CoreMachineSource(ConnectionSupervisor supervisor) : IMachineSource
+{
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
+        supervisor.Current is { } core ? (await core.Machines.ListAsync(cancellationToken).ConfigureAwait(false)).Machines : null;
+
+    /// <inheritdoc />
+    public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) =>
+        (supervisor.Current ?? throw new HerdrConnectionException("Not connected.")).Machines.ConnectAsync(machine, cancellationToken);
+}
+
+/// <summary>One machine in the sidebar: its name, the host it reached, and its line now.</summary>
+public sealed partial class MachineItemViewModel(string name) : ObservableObject
+{
+    public string Name { get; } = name;
+
+    [ObservableProperty] private string _detail = "";
+    [ObservableProperty] private string _state = "";
+    [ObservableProperty] private string _stateText = "";
+    [ObservableProperty] private string _why = "";
+    [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private bool _isTemporary;
+
+    /// <summary>Not connected and not already trying: <i>Reconnect</i> makes sense.</summary>
+    [ObservableProperty] private bool _canReconnect;
+
+    internal void Apply(MachineView m)
+    {
+        State = m.State;
+        IsConnected = m.State == MachineStates.Connected;
+        CanReconnect = m.State is MachineStates.Unreachable or MachineStates.NeedsLogin;
+        IsTemporary = m.Temporary;
+        StateText = m.State switch
+        {
+            MachineStates.Connected => "connected",
+            MachineStates.Connecting => "connecting…",
+            MachineStates.NeedsLogin => "needs a login (hc machine login)",
+            MachineStates.Unreachable => "unreachable",
+            var other => other.Replace('_', ' '),
+        };
+        Detail = string.Join(" · ", new[] { m.Host is { Length: > 0 } h && h != m.Name ? h : "", StateText, m.Version is { Length: > 0 } v ? $"hc {v}" : "" }
+            .Where(s => s.Length > 0));
+        Why = m.Why ?? "";
+    }
+}
+
+/// <summary>The words <c>machine.list</c> uses for a machine's line (an open set: shown as given otherwise).</summary>
+public static class MachineStates
+{
+    public const string Connecting = "connecting";
+    public const string Connected = "connected";
+    public const string NeedsLogin = "needs_login";
+    public const string Unreachable = "unreachable";
+}
+
+/// <summary>
+/// The sidebar's <i>Machines</i>: the other machines this core added (<c>hc machine add</c>), whose
+/// terminals appear in the list as <c>machine/tN</c>. The protocol announces no machine changes, so the
+/// list is read on connecting and then every few seconds while connected. Peguwire adds, renames and
+/// removes no machine (that is <c>hc machine</c>); it only asks the core to dial one again, on request.
+/// </summary>
+public sealed partial class MachinesViewModel : ObservableObject
+{
+    /// <summary>How often the list is read while connected.</summary>
+    public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(10);
+
+    readonly IMachineSource _source;
+    readonly IUiDispatcher _ui;
+    readonly ILogger _logger;
+    IDisposable? _next;
+    int _generation;
+
+    public MachinesViewModel(IMachineSource source, ConnectionSupervisor supervisor, IUiDispatcher ui, ILogger<MachinesViewModel> logger)
+        : this(source, ui, logger)
+    {
+        supervisor.StateChanged += change => ui.Post(() => ConnectionChanged(change.State == HerdrConnectionState.Connected));
+        if (supervisor.State == HerdrConnectionState.Connected)
+            ConnectionChanged(true);
+    }
+
+    internal MachinesViewModel(IMachineSource source, IUiDispatcher ui, ILogger logger)
+    {
+        _source = source;
+        _ui = ui;
+        _logger = logger;
+    }
+
+    /// <summary>The machines, in the core's order.</summary>
+    public ObservableCollection<MachineItemViewModel> Items { get; } = [];
+
+    [ObservableProperty] private bool _hasMachines;
+    [ObservableProperty] private string _header = "Machines";
+
+    /// <summary>Why the last <i>Reconnect</i> failed; empty otherwise.</summary>
+    [ObservableProperty] private string _error = "";
+
+    /// <summary>Connected: read now, then keep reading. Not connected: stop, and keep the last list (greyed by the window).</summary>
+    internal void ConnectionChanged(bool connected)
+    {
+        _generation++;
+        _next?.Dispose();
+        _next = null;
+        if (connected)
+            _ = RefreshAsync(_generation);
+    }
+
+    /// <summary>Reads the list once (and schedules the next read while this connection lasts).</summary>
+    internal async Task RefreshAsync(int generation)
+    {
+        try
+        {
+            if (await _source.ListAsync() is { } machines && generation == _generation)
+                Apply(machines);
+        }
+        catch (HerdrException e)
+        {
+            _logger.LogDebug("machine.list failed: {Kind}", e.GetType().Name);
+        }
+        finally
+        {
+            if (generation == _generation)
+                _next = _ui.PostAfter(PollInterval, () => _ = RefreshAsync(generation));
+        }
+    }
+
+    internal void Apply(IReadOnlyList<MachineView> machines)
+    {
+        var known = Items.ToDictionary(m => m.Name);
+        var wanted = new List<MachineItemViewModel>();
+        foreach (var m in machines)
+        {
+            var item = known.GetValueOrDefault(m.Name) ?? new MachineItemViewModel(m.Name);
+            item.Apply(m);
+            wanted.Add(item);
+        }
+
+        Items.SyncTo(wanted);
+        HasMachines = Items.Count > 0;
+        var down = Items.Count(m => !m.IsConnected);
+        Header = down > 0 ? $"Machines · {down} not connected" : "Machines";
+    }
+
+    /// <summary>Asks the core to dial the machine again now. The person's explicit action.</summary>
+    [RelayCommand]
+    private async Task ReconnectAsync(MachineItemViewModel item)
+    {
+        Error = "";
+        try
+        {
+            item.Apply(await _source.ConnectAsync(item.Name));
+        }
+        catch (HerdrException e)
+        {
+            Error = $"{item.Name}: {e.Message}";
+        }
+
+        Header = Items.Count(m => !m.IsConnected) is var down and > 0 ? $"Machines · {down} not connected" : "Machines";
+    }
+}
