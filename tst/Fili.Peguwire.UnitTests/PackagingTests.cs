@@ -1,0 +1,153 @@
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Updates;
+using HerdrNet;
+using Microsoft.Extensions.Options;
+
+namespace Fili.Peguwire.UnitTests;
+
+public sealed class UpdatesViewModelTests : IDisposable
+{
+    sealed class FakeClient : IUpdateClient
+    {
+        public string? Unavailable { get; set; }
+        public string? CurrentVersion => "0.1.0";
+        public string? Newer { get; set; }
+        public Exception? Fails { get; set; }
+        public int Downloads, Applies;
+        public bool? Restarted;
+
+        public Task<string?> CheckAsync(CancellationToken cancellationToken) =>
+            Fails is { } e ? Task.FromException<string?>(e) : Task.FromResult(Newer);
+
+        public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken)
+        {
+            Downloads++;
+            progress(50);
+            return Task.CompletedTask;
+        }
+
+        public void ApplyAfterExit(bool restart) => (Applies, Restarted) = (Applies + 1, restart);
+    }
+
+    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly InlineDispatcher _ui = new();
+    readonly FakeClient _client = new();
+
+    SettingsStore Settings() => new(Path.Combine(_dir, "settings.json"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void The_first_check_waits_after_start_and_can_be_turned_off()
+    {
+        new UpdatesViewModel(_client, Settings(), _ui).Start();
+        Assert.Equal(UpdatesViewModel.FirstCheckDelay, Assert.Single(_ui.Due).Delay);
+
+        _ui.Due.Clear();
+        var off = Settings();
+        off.Update(s => s with { CheckForUpdates = false });
+        new UpdatesViewModel(_client, off, _ui).Start();
+        Assert.Empty(_ui.Due);
+    }
+
+    [Fact]
+    public void A_build_that_cannot_update_schedules_nothing_and_says_why_when_asked()
+    {
+        _client.Unavailable = "Not an installed copy (a development build).";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+
+        vm.Start();
+        Assert.Empty(_ui.Due);
+
+        vm.CheckNowCommand.Execute(null);
+        Assert.Contains("development build", vm.Message);
+    }
+
+    [Fact]
+    public async Task A_newer_version_downloads_then_restart_waits_for_the_person()
+    {
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        var restarts = 0;
+        vm.RestartRequested += () => restarts++;
+
+        await vm.CheckAsync(manual: false);
+
+        Assert.True(vm.IsReady);
+        Assert.Equal("Peguwire 0.2.0 is ready.", vm.Message);
+        Assert.Equal((1, 0, 0), (_client.Downloads, _client.Applies, restarts)); // nothing restarts on its own
+
+        vm.RestartCommand.Execute(null);
+        Assert.Equal((1, 1, true), (_client.Applies, restarts, _client.Restarted));
+
+        vm.Closing(); // the restart's own close applies nothing twice
+        Assert.Equal(1, _client.Applies);
+    }
+
+    [Fact]
+    public async Task A_ready_update_nobody_restarted_for_applies_quietly_on_close()
+    {
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        vm.Closing();
+        Assert.Equal(0, _client.Applies); // nothing downloaded
+
+        _client.Newer = "0.2.0";
+        await vm.CheckAsync(manual: false);
+        vm.Closing();
+        Assert.Equal((1, false), (_client.Applies, _client.Restarted));
+    }
+
+    [Fact]
+    public async Task An_automatic_check_is_quiet_unless_there_is_news()
+    {
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        await vm.CheckAsync(manual: false);
+        Assert.False(vm.HasMessage);
+
+        _client.Fails = new HttpRequestException("offline");
+        await vm.CheckAsync(manual: false);
+        Assert.False(vm.HasMessage);
+
+        await vm.CheckAsync(manual: true);
+        Assert.Contains("offline", vm.Message);
+
+        _client.Fails = null;
+        await vm.CheckAsync(manual: true);
+        Assert.Equal("Peguwire 0.1.0 is the latest.", vm.Message);
+    }
+}
+
+public sealed class ChooseHcTests : IDisposable
+{
+    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly HerdrOptions _options = new();
+    readonly SettingsStore _settings;
+    readonly ConnectionViewModel _vm;
+
+    public ChooseHcTests()
+    {
+        Directory.CreateDirectory(_dir);
+        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options), _settings, new InlineDispatcher());
+    }
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Fact]
+    public void A_missing_file_or_another_program_is_refused_and_nothing_changes()
+    {
+        Assert.Equal("No file there.", _vm.UseHc(Path.Combine(_dir, "hc.exe")));
+
+        var other = Path.Combine(_dir, "notepad.exe");
+        File.WriteAllText(other, "");
+        Assert.Contains("not hc", _vm.UseHc(other));
+
+        Assert.Null(_options.HcPath);
+        Assert.Null(_settings.Current.HcPath);
+    }
+}

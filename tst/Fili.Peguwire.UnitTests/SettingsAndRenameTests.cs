@@ -1,0 +1,241 @@
+using Avalonia.Input;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Shell;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Workspaces;
+using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
+
+namespace Fili.Peguwire.UnitTests;
+
+public class ChordMapTests
+{
+    [Fact]
+    public void Defaults_are_the_documented_chords()
+    {
+        var map = new ChordMap(new Dictionary<string, string>(), mac: false);
+
+        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.NextTab, map.Find(Key.Tab, KeyModifiers.Control));
+        Assert.Equal(ChordMap.PreviousTab, map.Find(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Find(Key.C, KeyModifiers.Control)); // Ctrl+C is the program's
+        Assert.Equal("Ctrl+Shift+T", map.Gesture(ChordMap.NewTerminal));
+    }
+
+    [Fact]
+    public void An_override_moves_an_action_and_frees_its_default()
+    {
+        var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Palette] = "Ctrl+Alt+K" }, mac: false);
+
+        Assert.Equal(ChordMap.Palette, map.Find(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
+        Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal("Ctrl+Alt+K", map.Gesture(ChordMap.Palette));
+    }
+
+    [Fact]
+    public void An_empty_override_turns_the_action_off()
+    {
+        var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Copy] = "" }, mac: false);
+
+        Assert.Null(map.Find(Key.C, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Gesture(ChordMap.Copy));
+    }
+
+    [Theory]
+    [InlineData("Shift+P")] // typing
+    [InlineData("P")]
+    [InlineData("not a key")]
+    public void A_bad_override_keeps_the_default(string text)
+    {
+        var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Palette] = text }, mac: false);
+
+        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+    }
+
+    [Fact]
+    public void Two_actions_on_one_gesture_the_first_keeps_it()
+    {
+        var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Paste] = "Ctrl+Shift+P" }, mac: false);
+
+        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Gesture(ChordMap.Paste));
+    }
+
+    [Fact]
+    public void Validate_needs_Ctrl_or_Alt()
+    {
+        Assert.NotNull(ChordMap.Validate("Alt+F2", out _, mac: false));
+        Assert.Null(ChordMap.Validate("Shift+F2", out var error, mac: false));
+        Assert.Contains("Ctrl or Alt", error);
+        Assert.Null(ChordMap.Validate("Meta+K", out _, mac: false)); // the Windows key is the OS's
+    }
+
+    [Fact]
+    public void On_macOS_shortcuts_use_Cmd_and_Ctrl_C_stays_the_programs()
+    {
+        var map = new ChordMap(new Dictionary<string, string>(), mac: true);
+
+        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Meta | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Meta));
+        Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Meta));
+        Assert.Equal(ChordMap.NextTab, map.Find(Key.Tab, KeyModifiers.Control));
+        Assert.Null(map.Find(Key.C, KeyModifiers.Control));
+        Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal("Cmd+Shift+P", map.Gesture(ChordMap.Palette));
+    }
+
+    [Fact]
+    public void On_macOS_Cmd_counts_and_round_trips()
+    {
+        var gesture = ChordMap.Validate("Cmd+Alt+K", out _, mac: true);
+
+        Assert.NotNull(gesture);
+        Assert.Equal("Cmd+Alt+K", ChordMap.Format(gesture, mac: true));
+        Assert.Equal(gesture, ChordMap.Validate(ChordMap.Format(gesture, mac: true), out _, mac: true));
+    }
+
+    [Fact]
+    public void On_macOS_the_settings_store_only_what_differs_from_the_Mac_defaults()
+    {
+        var saved = new List<AppSettings>();
+        var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: true);
+        Assert.Equal("Cmd+C", vm.Chords.Single(c => c.Id == ChordMap.Copy).Text);
+
+        vm.Chords.Single(c => c.Id == ChordMap.Palette).Text = "Cmd+K";
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(new Dictionary<string, string> { [ChordMap.Palette] = "Cmd+K" }, Assert.Single(saved).Chords);
+    }
+}
+
+public class SettingsViewModelTests
+{
+    static SettingsViewModel Open(AppSettings? settings = null, List<AppSettings>? saved = null) =>
+        new(settings ?? new AppSettings(), s => saved?.Add(s), mac: false);
+
+    [Fact]
+    public void Starts_from_the_current_settings()
+    {
+        var vm = Open(new AppSettings { Theme = Themes.Light, FontFace = "Consolas", FontSize = 14, Chords = new() { [ChordMap.Copy] = "Ctrl+Alt+C" } });
+
+        Assert.Equal(Themes.Light, vm.Theme);
+        Assert.Equal("Consolas", vm.FontFace);
+        Assert.Equal(14m, vm.FontSize);
+        Assert.Equal("Ctrl+Alt+C", vm.Chords.Single(c => c.Id == ChordMap.Copy).Text);
+        Assert.Equal("Ctrl+Shift+P", vm.Chords.Single(c => c.Id == ChordMap.Palette).Text);
+    }
+
+    [Fact]
+    public void Only_changed_shortcuts_are_stored()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(saved: saved);
+        vm.Chords.Single(c => c.Id == ChordMap.Palette).Text = "Ctrl+Alt+P";
+        vm.Chords.Single(c => c.Id == ChordMap.Copy).Text = "";
+
+        vm.SaveCommand.Execute(null);
+
+        var chords = Assert.Single(saved).Chords;
+        Assert.Equal(2, chords.Count);
+        Assert.Equal("Ctrl+Alt+P", chords[ChordMap.Palette]);
+        Assert.Equal("", chords[ChordMap.Copy]); // off
+    }
+
+    [Fact]
+    public void A_shortcut_without_Ctrl_or_Alt_or_used_twice_is_not_saved()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(saved: saved);
+        var paste = vm.Chords.Single(c => c.Id == ChordMap.Paste);
+        paste.Text = "Ctrl+Shift+P";
+
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(saved);
+        Assert.Contains("Command palette", paste.Error);
+
+        paste.Text = "Shift+V";
+        vm.SaveCommand.Execute(null);
+        Assert.Empty(saved);
+        Assert.True(paste.HasError);
+
+        paste.ResetCommand.Execute(null);
+        vm.SaveCommand.Execute(null);
+        Assert.Single(saved);
+        Assert.False(paste.HasError);
+    }
+
+    [Fact]
+    public void A_missing_hc_file_or_a_font_size_out_of_range_is_not_saved()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(saved: saved);
+        vm.HcPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "hc.exe");
+        vm.SaveCommand.Execute(null);
+        Assert.True(vm.HasHcPathError);
+
+        vm.HcPath = "";
+        vm.FontSize = 2;
+        vm.SaveCommand.Execute(null);
+        Assert.True(vm.HasError);
+
+        vm.FontSize = null;
+        vm.SaveCommand.Execute(null);
+        var s = Assert.Single(saved);
+        Assert.Null(s.HcPath);
+        Assert.Null(s.FontSize);
+    }
+
+    [Fact]
+    public void Saving_keeps_what_the_window_does_not_show()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(new AppSettings { Session = "scratch", LastViewByCore = new() { ["core"] = new LastView("w", "t") } }, saved);
+        vm.FontFace = "  Consolas ";
+
+        vm.SaveCommand.Execute(null);
+
+        var s = Assert.Single(saved);
+        Assert.Equal("scratch", s.Session);
+        Assert.Equal("Consolas", s.FontFace);
+        Assert.Equal(Themes.Dark, s.Theme);
+        Assert.Single(s.LastViewByCore);
+    }
+}
+
+public class RenameAndKeepTests
+{
+    [Fact]
+    public void A_name_is_stored_by_address_and_blank_drops_it()
+    {
+        var doc = WorkspaceDocument.Empty.WithName("t7", " api ");
+        Assert.Equal("api", doc.Names["t7"]);
+
+        Assert.Empty(doc.WithName("t7", "  ").Names);
+        Assert.Equal("api", doc.WithName("t8", "web").Names["t7"]);
+    }
+
+    [Fact]
+    public void A_display_name_wins_over_the_core_name_until_cleared()
+    {
+        var item = new TerminalItemViewModel(T("t7") with { Name = "core-name" });
+        Assert.Equal("core-name", item.Title);
+
+        item.SetDisplayName("mine");
+        Assert.Equal("mine", item.Title);
+        item.Update(T("t7") with { Name = "renamed-in-core", Turn = 2 });
+        Assert.Equal("mine", item.Title); // a mirror update keeps it
+
+        item.SetDisplayName(null);
+        Assert.Equal("renamed-in-core", item.Title);
+    }
+
+    [Fact]
+    public void A_kept_terminal_says_so()
+    {
+        var item = new TerminalItemViewModel(T("t7") with { Keep = true });
+
+        Assert.True(item.IsKept);
+        Assert.EndsWith("· kept", item.Detail);
+    }
+}

@@ -1,0 +1,323 @@
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Workspaces;
+using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
+
+namespace Fili.Peguwire.UnitTests;
+
+public class WorkspaceDocumentTests
+{
+    [Fact]
+    public void Null_is_an_empty_document()
+    {
+        var doc = WorkspaceDocument.Parse(JsonDocument.Parse("null").RootElement);
+
+        Assert.Same(WorkspaceDocument.Empty, doc);
+    }
+
+    [Fact]
+    public void Fields_this_build_does_not_know_survive_a_round_trip()
+    {
+        const string stored = """
+            {"v":1,"future":{"a":1},"names":{"t7":"api"},
+             "workspaces":[{"id":"w-1","name":"api","colour":"red",
+               "tabs":[{"id":"t-1","preset":"columns","panes":["t7",null],"zoom":2}]}]}
+            """;
+
+        var doc = WorkspaceDocument.Parse(JsonDocument.Parse(stored).RootElement)
+            .WithTab("w-1", "t-1", t => t.WithPane(1, "t9"));
+        var json = doc.ToJson();
+
+        Assert.Equal(1, json.GetProperty("future").GetProperty("a").GetInt32());
+        var workspace = json.GetProperty("workspaces")[0];
+        Assert.Equal("red", workspace.GetProperty("colour").GetString());
+        var tab = workspace.GetProperty("tabs")[0];
+        Assert.Equal(2, tab.GetProperty("zoom").GetInt32());
+        Assert.Equal(["t7", "t9"], tab.GetProperty("panes").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal("api", json.GetProperty("names").GetProperty("t7").GetString());
+    }
+
+    [Fact]
+    public void An_empty_pane_is_stored_as_null()
+    {
+        var json = WorkspaceDocument.Empty.AddWorkspace("w-1", "One", "t-1").WithTab("w-1", "t-1", t => t.WithPreset(LayoutPresets.Columns)).ToJson();
+
+        var panes = json.GetProperty("workspaces")[0].GetProperty("tabs")[0].GetProperty("panes");
+        Assert.Equal([JsonValueKind.Null, JsonValueKind.Null], panes.EnumerateArray().Select(p => p.ValueKind));
+    }
+
+    [Theory]
+    [InlineData(LayoutPresets.Single, 1, 1)]
+    [InlineData(LayoutPresets.Columns, 1, 2)]
+    [InlineData(LayoutPresets.Rows, 2, 1)]
+    [InlineData(LayoutPresets.Grid, 2, 2)]
+    [InlineData("tiles-from-the-future", 1, 1)]
+    public void Presets_have_a_shape(string preset, int rows, int columns) => Assert.Equal((rows, columns), LayoutPresets.Shape(preset));
+
+    [Fact]
+    public void Fewer_panes_keep_the_shown_terminals_first()
+    {
+        var tab = new WorkspaceTab { Id = "t", Preset = LayoutPresets.Grid, Panes = [null, "t3", null, "t4"] };
+
+        var columns = tab.WithPreset(LayoutPresets.Columns);
+        var grid = columns.WithPreset(LayoutPresets.Grid);
+
+        Assert.Equal(["t3", "t4"], columns.Panes);
+        Assert.Equal(["t3", "t4", null, null], grid.Panes);
+    }
+
+    [Fact]
+    public void A_pane_list_written_short_is_padded_when_set()
+    {
+        var tab = new WorkspaceTab { Id = "t", Preset = LayoutPresets.Grid, Panes = ["t1"] };
+
+        Assert.Equal(["t1", null, null, "t9"], tab.WithPane(3, "t9").Panes);
+    }
+
+    [Fact]
+    public void Removing_a_workspace_leaves_the_others()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-1", "One", "t-1").AddWorkspace("w-2", "Two", "t-2");
+
+        Assert.Equal(["w-2"], doc.RemoveWorkspace("w-1").Workspaces.Select(w => w.Id));
+    }
+}
+
+public class LayoutPlannerTests
+{
+    static int _ids;
+    static string Id(string prefix) => prefix + Interlocked.Increment(ref _ids);
+
+    static readonly WorkspaceDocument Two = WorkspaceDocument.Empty
+        .AddWorkspace("w-a", "api", "t-a1")
+        .WithTab("w-a", "t-a1", t => t.WithPreset(LayoutPresets.Columns).WithPane(0, "t7"))
+        .WithWorkspace("w-a", w => w.AddTab("t-a2"))
+        .AddWorkspace("w-b", "infra", "t-b1")
+        .WithTab("w-b", "t-b1", t => t.WithPane(0, "t4"));
+
+    [Fact]
+    public void Already_in_the_visible_tab_focuses_its_pane()
+    {
+        var p = LayoutPlanner.Place(Two, "t7", null, "w-a", "t-a1", 1);
+
+        Assert.Equal(("w-a", "t-a1", 0, true), (p.Workspace, p.Tab, p.Pane, p.Change is null));
+    }
+
+    [Fact]
+    public void Shown_in_another_workspace_goes_there_without_a_change()
+    {
+        var p = LayoutPlanner.Place(Two, "t4", null, "w-a", "t-a1", 0);
+
+        Assert.Equal(("w-b", "t-b1", 0, true), (p.Workspace, p.Tab, p.Pane, p.Change is null));
+    }
+
+    [Fact]
+    public void Not_shown_goes_into_the_focused_pane_of_the_visible_tab()
+    {
+        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", "t-a1", 1);
+
+        Assert.Equal(("w-a", "t-a1", 1), (p.Workspace, p.Tab, p.Pane));
+        Assert.Equal(["t7", "t9"], p.Change!(Two).Find("w-a")!.FindTab("t-a1")!.Panes);
+    }
+
+    [Fact]
+    public void An_empty_pane_is_filled_before_the_focused_one_is_replaced()
+    {
+        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", "t-a1", 0);
+
+        Assert.Equal(1, p.Pane);
+        var full = p.Change!(Two);
+        Assert.Equal(0, LayoutPlanner.Place(full, "t5", null, "w-a", "t-a1", 0).Pane); // full: the focused one
+    }
+
+    [Fact]
+    public void A_labelled_terminal_opens_in_its_own_workspace()
+    {
+        var p = LayoutPlanner.Place(Two, "t9", "w-b", "w-a", "t-a1", 0);
+
+        Assert.Equal(("w-b", "t-b1", 0), (p.Workspace, p.Tab, p.Pane)); // its only pane: replaced, t4 detaches
+        Assert.Equal(["t9"], p.Change!(Two).Find("w-b")!.FindTab("t-b1")!.Panes);
+    }
+
+    [Fact]
+    public void With_no_workspace_one_is_created()
+    {
+        var p = LayoutPlanner.Place(WorkspaceDocument.Empty, "t1", null, null, null, 0, Id);
+
+        var doc = p.Change!(WorkspaceDocument.Empty);
+        var workspace = Assert.Single(doc.Workspaces);
+        Assert.Equal(("Workspace 1", p.Workspace, p.Tab), (workspace.Name, workspace.Id, Assert.Single(workspace.Tabs).Id));
+        Assert.Equal(["t1"], workspace.Tabs[0].Panes);
+    }
+
+    [Fact]
+    public void A_workspace_without_tabs_gets_one()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1").WithWorkspace("w-a", w => w.RemoveTab("t-1"));
+
+        var p = LayoutPlanner.Place(doc, "t1", null, "w-a", null, 0, Id);
+
+        Assert.Equal(["t1"], Assert.Single(p.Change!(doc).Find("w-a")!.Tabs).Panes);
+    }
+
+    [Fact]
+    public void Workspace_names_do_not_repeat()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-1", "Workspace 2", "t-1");
+
+        Assert.Equal("Workspace 3", LayoutPlanner.NextWorkspaceName(doc));
+    }
+}
+
+public class WorkspaceStoreTests
+{
+    /// <summary>An in-memory core document with optional writers that sneak in first.</summary>
+    sealed class Docs : IWorkspaceDocuments
+    {
+        public JsonElement Value = JsonDocument.Parse("null").RootElement;
+        public ulong Version;
+        public int Sets;
+        public Queue<Func<WorkspaceDocument, WorkspaceDocument>> Interlopers = new();
+
+        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((Value, Version));
+
+        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
+        {
+            Sets++;
+            if (Interlopers.TryDequeue(out var other))
+                Write(other(WorkspaceDocument.Parse(Value)).ToJson());
+            if (version != Version)
+                return Task.FromResult<ulong?>(null);
+            Write(value);
+            return Task.FromResult<ulong?>(Version);
+        }
+
+        public void Write(JsonElement value) => (Value, Version) = (value, Version + 1);
+    }
+
+    [Fact]
+    public async Task An_update_writes_with_the_version_read()
+    {
+        var docs = new Docs();
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        var changed = 0;
+        store.Changed += () => changed++;
+
+        Assert.True(await store.UpdateAsync(d => d.AddWorkspace("w-1", "One", "t-1")));
+
+        Assert.Equal((1UL, 1UL), (docs.Version, store.Version));
+        Assert.Equal("One", Assert.Single(WorkspaceDocument.Parse(docs.Value).Workspaces).Name);
+        Assert.True(changed >= 1);
+    }
+
+    [Fact]
+    public async Task A_conflict_reads_again_and_reapplies_keeping_the_other_write()
+    {
+        var docs = new Docs();
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        await store.RefreshAsync();
+        docs.Interlopers.Enqueue(d => d.AddWorkspace("w-other", "Theirs", "t-o"));
+
+        Assert.True(await store.UpdateAsync(d => d.AddWorkspace("w-mine", "Mine", "t-m")));
+
+        Assert.Equal(["w-other", "w-mine"], WorkspaceDocument.Parse(docs.Value).Workspaces.Select(w => w.Id));
+        Assert.Equal(2, docs.Sets);
+    }
+
+    [Fact]
+    public async Task Gives_up_after_three_retries()
+    {
+        var docs = new Docs();
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        for (var i = 0; i < 10; i++)
+            docs.Interlopers.Enqueue(d => d with { Names = new Dictionary<string, string>(d.Names) { [$"t{d.Names.Count}"] = "x" } });
+
+        Assert.False(await store.UpdateAsync(d => d.AddWorkspace("w-1", "One", "t-1")));
+
+        Assert.Equal(WorkspaceStore.ConflictRetries + 1, docs.Sets);
+    }
+
+    [Fact]
+    public async Task A_newer_layout_version_is_shown_but_never_written()
+    {
+        var docs = new Docs();
+        docs.Write(JsonDocument.Parse("""{"v":2,"workspaces":[{"id":"w-1","name":"One","tabs":[]}]}""").RootElement);
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        await store.RefreshAsync();
+
+        Assert.True(store.IsReadOnly);
+        Assert.False(await store.UpdateAsync(d => d.RemoveWorkspace("w-1")));
+        Assert.Equal(0, docs.Sets);
+        Assert.Equal("One", Assert.Single(store.Document.Workspaces).Name);
+    }
+
+    [Fact]
+    public async Task A_value_that_is_not_a_layout_reads_as_empty()
+    {
+        var docs = new Docs();
+        docs.Write(JsonDocument.Parse("[1,2,3]").RootElement);
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+
+        await store.RefreshAsync();
+
+        Assert.True(store.IsLoaded);
+        Assert.Empty(store.Document.Workspaces);
+    }
+}
+
+public class WorkspaceTreeViewModelTests
+{
+    static TerminalItemViewModel Row(string address, string? workspace = null) =>
+        new(T(address) with
+        {
+            Labels = workspace is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace },
+        });
+
+    [Fact]
+    public void Terminals_group_by_label_and_the_rest_are_unassigned()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1").AddWorkspace("w-b", "infra", "t-2");
+        var rows = new[] { Row("t1", "w-a"), Row("t2"), Row("t3", "w-gone"), Row("t4", "w-b") };
+        var tree = new WorkspaceTreeViewModel();
+
+        tree.Sync(doc, rows, "w-a");
+
+        Assert.Equal(["api", "infra", "Unassigned (2)"], tree.Groups.Select(g => g.Header));
+        Assert.Equal(["t1"], tree.Groups[0].Terminals.Select(t => t.Address));
+        Assert.Equal(["t2", "t3"], tree.Unassigned.Terminals.Select(t => t.Address));
+        Assert.True(tree.Groups[0].IsCurrent);
+    }
+
+    [Fact]
+    public void Groups_are_kept_across_syncs_and_dropped_with_their_workspace()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1");
+        var tree = new WorkspaceTreeViewModel();
+        tree.Sync(doc, [], null);
+        var group = tree.Groups[0];
+        group.IsExpanded = false;
+
+        tree.Sync(doc.WithWorkspace("w-a", w => w with { Name = "API" }), [], null);
+        Assert.Same(group, tree.Groups[0]);
+        Assert.Equal(("API", false), (group.Name, group.IsExpanded));
+
+        tree.Sync(doc.RemoveWorkspace("w-a"), [], null);
+        Assert.Same(tree.Unassigned, Assert.Single(tree.Groups));
+    }
+
+    [Fact]
+    public void Collection_sync_moves_instead_of_replacing()
+    {
+        object a = new(), b = new(), c = new(), d = new();
+        var items = new ObservableCollection<object> { a, b, c };
+        var removed = 0;
+        items.CollectionChanged += (_, e) => removed += e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove ? 1 : 0;
+
+        items.SyncTo([c, a, d]);
+
+        Assert.Equal([c, a, d], items);
+        Assert.Equal(1, removed); // only b
+    }
+}

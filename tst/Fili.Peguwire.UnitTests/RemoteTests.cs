@@ -1,0 +1,204 @@
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using HerdrNet;
+using HerdrNet.Model;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace Fili.Peguwire.UnitTests;
+
+public class CommandLineTests
+{
+    [Theory]
+    [InlineData("ssh box hc connect", new[] { "ssh", "box", "hc", "connect" })]
+    [InlineData("  ssh   -p 2222  dev@127.0.0.1 hc connect --session work ", new[] { "ssh", "-p", "2222", "dev@127.0.0.1", "hc", "connect", "--session", "work" })]
+    [InlineData("\"C:\\Program Files\\OpenSSH\\ssh.exe\" box hc connect", new[] { @"C:\Program Files\OpenSSH\ssh.exe", "box", "hc", "connect" })]
+    [InlineData(@"C:\Windows\System32\OpenSSH\ssh.exe -i C:\keys\id box", new[] { @"C:\Windows\System32\OpenSSH\ssh.exe", "-i", @"C:\keys\id", "box" })]
+    [InlineData("ssh box 'hc connect --session \"a b\"'", new[] { "ssh", "box", "hc connect --session \"a b\"" })]
+    [InlineData("say \"he said \\\"hi\\\"\"", new[] { "say", "he said \"hi\"" })]
+    [InlineData("a''b \"\"", new[] { "ab", "" })]
+    public void Splits_like_a_shell_but_keeps_windows_paths(string line, string[] expected) =>
+        Assert.Equal(expected, CommandLine.Split(line));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    [InlineData("ssh 'box")]
+    [InlineData("ssh \"box")]
+    public void Nothing_to_run_or_an_open_quote_is_null(string? line) => Assert.Null(CommandLine.Split(line));
+}
+
+public sealed class ConnectionSettingsTests : IDisposable
+{
+    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("n"));
+    string FilePath => Path.Combine(_dir, "settings.json");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
+    }
+
+    [Fact]
+    public void Profiles_round_trip_and_find_by_name_ignoring_case()
+    {
+        new SettingsStore(FilePath).Update(s => s with { Connections = [new("vm", "ssh -p 2222 dev@127.0.0.1 hc connect")], StartWith = "vm" });
+
+        var read = new SettingsStore(FilePath).Current;
+        Assert.Equal(["ssh", "-p", "2222", "dev@127.0.0.1", "hc", "connect"], read.FindConnection("VM")!.Arguments);
+        Assert.Equal("vm", read.StartWith);
+        Assert.DoesNotContain("arguments", File.ReadAllText(FilePath)); // computed, never stored
+    }
+
+    [Fact]
+    public void A_write_applies_to_what_another_window_wrote_since()
+    {
+        var first = new SettingsStore(FilePath);
+        var second = new SettingsStore(FilePath);
+        _ = first.Current;
+        _ = second.Current; // both have read the (missing) file
+
+        first.Update(s => s with { Theme = Themes.Light });
+        second.Update(s => s with { LastViewByCore = new() { ["core"] = new("w", "t") } });
+
+        var both = new SettingsStore(FilePath).Current;
+        Assert.Equal(Themes.Light, both.Theme); // not lost to the second window's older copy
+        Assert.Equal(new LastView("w", "t"), both.LastViewByCore["core"]);
+    }
+
+    [Fact]
+    public void The_window_checks_names_and_commands_and_keeps_start_with_valid()
+    {
+        var vm = new SettingsViewModel(new AppSettings { Connections = [new("vm", "ssh vm hc connect")], StartWith = "vm" }, _ => { }, mac: false);
+        Assert.Equal([SettingsViewModel.ThisMachine, "vm"], vm.StartChoices);
+        Assert.Equal("vm", vm.StartWith);
+
+        vm.AddConnectionCommand.Execute(null);
+        var added = vm.Connections[1];
+        Assert.Null(vm.Build());
+        Assert.Equal("Give it a name.", added.Error);
+
+        added.Name = "VM";
+        added.Command = "ssh other hc connect";
+        Assert.Null(vm.Build());
+        Assert.Equal("That name is taken.", added.Error);
+
+        added.Name = "other";
+        added.Command = "ssh 'other";
+        Assert.Null(vm.Build());
+        Assert.Equal("A quote is not closed.", added.Error);
+
+        added.Command = "ssh other hc connect";
+        var saved = vm.Build()!;
+        Assert.Equal(["vm", "other"], saved.Connections.Select(c => c.Name));
+        Assert.Equal("vm", saved.StartWith);
+
+        vm.Connections[0].RemoveCommand.Execute(null); // removing the start choice falls back to this machine
+        Assert.Equal(SettingsViewModel.ThisMachine, vm.StartWith);
+        Assert.Null(vm.Build()!.StartWith);
+    }
+}
+
+public sealed class RemoteConnectionViewModelTests
+{
+    static ConnectionViewModel Create(ConnectionProfile? profile, out ConnectionSupervisor supervisor)
+    {
+        var options = new HerdrOptions { Command = profile?.Arguments };
+        supervisor = new ConnectionSupervisor(options);
+        var dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("n"));
+        return new ConnectionViewModel(supervisor, Options.Create(options), new SettingsStore(Path.Combine(dir, "settings.json")), new InlineDispatcher(),
+            new ActiveConnection(profile));
+    }
+
+    [Fact]
+    public void A_dropped_remote_line_offers_reconnect_and_says_it_may_start_the_core()
+    {
+        var vm = Create(new ConnectionProfile("vm", "ssh vm hc connect"), out _);
+
+        vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, new HerdrConnectionException("ssh exited"), 1, null));
+
+        Assert.Equal("Reconnect", vm.ActionText);
+        Assert.True(vm.HasBanner);
+        Assert.Contains("Lost the connection to vm (ssh exited)", vm.Banner);
+        Assert.Contains("starts Herdr Core there if it was stopped", vm.Banner);
+        Assert.Equal("Disconnected from vm", vm.Footer);
+    }
+
+    [Fact]
+    public void A_remote_core_never_shows_the_install_banner()
+    {
+        var vm = Create(new ConnectionProfile("vm", "ssh vm hc connect"), out _);
+        vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.NotInstalled, null, 1, null));
+        Assert.False(vm.IsNotInstalled); // installing hc here would not help a core over there
+    }
+}
+
+public sealed class MachinesViewModelTests
+{
+    sealed class FakeMachines : IMachineSource
+    {
+        public IReadOnlyList<MachineView>? Machines { get; set; } = [];
+        public List<string> Dialled { get; } = [];
+        public MachineView? DialResult { get; set; }
+
+        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(Machines);
+
+        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default)
+        {
+            Dialled.Add(machine);
+            return DialResult is { } r ? Task.FromResult(r) : Task.FromException<MachineView>(new HerdrConnectionException("ssh: no route to host"));
+        }
+    }
+
+    static MachineView Machine(string name, string state, string? why = null) =>
+        new() { Name = name, Target = $"me@{name}", Id = name, Host = name + ".lan", Version = "0.1.18", State = state, Why = why };
+
+    [Fact]
+    public async Task Lists_on_connect_then_polls_until_disconnected()
+    {
+        var source = new FakeMachines { Machines = [Machine("rohan", "connected"), Machine("gondor", "unreachable", "ssh: timeout")] };
+        var ui = new InlineDispatcher();
+        var vm = new MachinesViewModel(source, ui, NullLogger.Instance);
+
+        vm.ConnectionChanged(true);
+        await Task.Yield();
+
+        Assert.True(vm.HasMachines);
+        Assert.Equal("Machines · 1 not connected", vm.Header);
+        var gondor = vm.Items[1];
+        Assert.Equal(("gondor.lan · unreachable · hc 0.1.18", "ssh: timeout", true, false), (gondor.Detail, gondor.Why, gondor.CanReconnect, gondor.IsConnected));
+        Assert.Equal(MachinesViewModel.PollInterval, Assert.Single(ui.Due).Delay);
+
+        source.Machines = [Machine("rohan", "connected")];
+        ui.FireDue();
+        await Task.Yield();
+        Assert.Equal("rohan", Assert.Single(vm.Items).Name);
+        Assert.Equal("Machines", vm.Header);
+
+        vm.ConnectionChanged(false); // the polling stops with the connection; the list stays (last known)
+        Assert.Equal(0, ui.FireDue());
+        Assert.Single(vm.Items);
+    }
+
+    [Fact]
+    public async Task Reconnect_dials_only_on_request_and_shows_why_it_failed()
+    {
+        var source = new FakeMachines { Machines = [Machine("gondor", "needs_login")] };
+        var vm = new MachinesViewModel(source, new InlineDispatcher(), NullLogger.Instance);
+        vm.ConnectionChanged(true);
+        await Task.Yield();
+        Assert.Empty(source.Dialled); // listing never dials
+
+        var gondor = vm.Items[0];
+        Assert.Equal("gondor.lan · needs a login (hc machine login) · hc 0.1.18", gondor.Detail);
+        await vm.ReconnectCommand.ExecuteAsync(gondor);
+        Assert.Equal(["gondor"], source.Dialled);
+        Assert.Equal("gondor: ssh: no route to host", vm.Error);
+
+        source.DialResult = Machine("gondor", "connected");
+        await vm.ReconnectCommand.ExecuteAsync(gondor);
+        Assert.True(gondor.IsConnected);
+        Assert.Equal(("", "Machines"), (vm.Error, vm.Header));
+    }
+}
