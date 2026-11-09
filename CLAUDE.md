@@ -1,0 +1,166 @@
+# CLAUDE.md
+
+Guidance for Claude Code in this repo. The workspace `CLAUDE.md` one level up still applies.
+
+## What this is
+
+Peguwire, an Avalonia 12 desktop viewer for Herdr Core, over the `HerdrNet` library (path
+`ProjectReference` to its repository until it is on nuget.org). Design and decisions:
+`docs/design/` (read `04-final-architecture.md` and `09-implementation-blueprint.md` first) and
+`docs/adr/`. Vertical slice 1, M4 (workspaces, tabs, splits) and M5 (mark read, pin, confirmed
+end/remove, new-terminal dialog, palette, chords, copy/paste, renaming, keep, settings) are built,
+and M6's code (pack script, self-update, hc install guidance, notices); left in M6: clean-VM
+install, signing, icon, release feed. M7 runs on Linux (Debian 13, X11); M8 (remote cores through
+connection profiles, the core's machines in the sidebar) and M9 (free split layouts, drag and drop,
+workspace colours, accessibility) are built. The roadmap is `docs/design/08-roadmap.md`, live results per
+milestone in `07` §2.
+
+## Commands
+
+```powershell
+dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # without it: the published control package
+dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json)
+dotnet run --project src/Fili.Peguwire -- --session <scratch> --log <file>
+pwsh build/pack.ps1 [-Runtime win-x64|linux-x64] [-UpdateUrl <feed>] [-TerminalSrc <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
+pwsh build/notices.ps1                                                       # after any dependency change
+```
+
+Try a packed build from its portable zip unpacked in a scratch folder: it behaves as installed
+(updates included) without touching the machine. Test updates with `-UpdateUrl` set to the
+`artifacts/releases` folder and two versions packed (`-Version`).
+
+## Rules
+
+- **The app never ends a program.** No `terminal.kill`, `terminal.rm`, `server.stop` or
+  `server.restart` except behind an explicit, confirmed user action (ADR-0009). Closing a pane, a
+  tab or the window detaches (CLOSE) and nothing more. Kill and rm go only through
+  `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
+  only from `MainWindow`'s confirmation dialogs; they never get a chord or a palette entry.
+- **App chords are taken in a tunnel `KeyDown` on the window** (`MainWindow.OnChord`), marked
+  handled so the program never sees them (`06` §5). Everything else goes to the terminal. The
+  bindings are `ChordMap` (defaults plus `settings.json` overrides); every one needs Ctrl or Alt,
+  and ending or removing a terminal is never an action there.
+- **What differs per OS lives in `PlatformDefaults`** (terminal font, macOS): on macOS the
+  shortcuts default to Cmd, and Cmd counts as a command modifier only there. Code and tests that
+  depend on the platform take it as a parameter (`mac:`) so they pass on every OS.
+- **Display names live in the layout document** (`names`, by address): the core cannot rename
+  (0.1.18). `MainViewModel.Refresh` applies them to the rows; blank drops the override.
+- **Unread clears on focus, not on attach** (P8): `SeenTracker` marks read after 1 s of keyboard
+  focus in the active window; a pane merely visible in a split stays unread.
+- **Live runs use a scratch `--session`**, never the person's own core. Start terminals there for
+  tests (`HC_SESSION=<scratch> hc run --name ... --no-parent`; with no program it attaches to the
+  new shell and waits, so run it in the background) and leave everything else alone.
+- **Never log terminal bytes or call parameters.** Addresses, sizes, timings and counts only.
+- **Status comes only from what the program reported** (OSC 7501) and the `herdr.seen` /
+  `herdr.pinned` labels (`TerminalDisplayRules`, ADR-0007). No status is "no status", never "idle".
+- **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching;
+  never attach at a default and resize after.
+- **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →
+  AUTOMATIC_INPUT, `FocusChanged` → FOCUS, `Resized` → RESIZE. One ordered queue for typed and
+  replied bytes.
+- **Credit follows the screen.** `TerminalSession` calls `AdvanceTo` only after `FeedAsync`
+  returns, and `DevolutionsTerminalView.FeedAsync` yields to the UI thread every 64 KiB: the
+  control's redraw drain would otherwise starve the UI under a flood (`docs/design/03`).
+- Mirror changes arrive off the UI thread; view models only mark dirty and sync once per UI turn
+  (`TerminalListViewModel`).
+- **The layout is core document `peguwire`, and the screen follows it** (ADR-0006, `09` §3.5).
+  Every layout action is a `WorkspaceStore.UpdateAsync` edit (a pure function of the document: it is
+  re-applied after a conflict); `MainViewModel.Refresh` then makes tree, tabs and panes match. Keep
+  unknown fields (`Extra`) on every record. Membership is label `peguwire.workspace`, never the
+  document. Which tab a window shows is local (`settings.json`, per core id).
+- **Only the visible tab is attached**: `MainViewModel` holds pane slots for that tab alone.
+- **A tab's layout is a split tree** (ADR-0012): `panes[i]` is pane `i`'s terminal, `split` (preset
+  `split`) places the panes; presets are trees too. Edits are pure (`SplitPane`, `RemovePane`,
+  `WithRatio`, `GrowPane`); at most `LayoutPresets.MaxPanes` (8). **Indices are identities, not
+  positions**: anything a person sees or hears (focus moves, first empty pane, tab name, "pane n of
+  m") follows `Tree.Leaves()` or `SplitGeometry`. A slot follows its terminal when indices move
+  (`SyncSlots`), and `UnitPanel` places slots by rectangle, so a terminal view never changes parent.
+- **A workspace's `scheme`** (terminal colours) is applied when a pane attaches; changing it
+  reattaches the shown panes, like a font change.
+- **One core per window; a remote core comes back only on request** (ADR-0011). A profile's command
+  (`HerdrOptions.Command`) runs by itself only for the first connection; after a loss the
+  supervisor sits in `Disconnected` and the banner's *Reconnect* is the only way back (it may start
+  the core there). Another core opens as a new process (`SelfStart`, `--profile`/`--local`), never
+  in this window. Machines are shown and dialled again on request (`machine.connect`), never added,
+  renamed or removed by the app.
+- **App updates never restart on their own** (ADR-0010): download in the background, apply on
+  *Restart to update* or quietly after the window closes; Velopack's apply-at-start stays off. An
+  update closes the window the normal way first (panes detach). Herdr Core is never updated,
+  installed or started by the app or its installer.
+- **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.ps1`, run by `pack.ps1` from the build
+  it packs); never edit it by hand.
+
+## Things that will bite you
+
+- **`Dispatcher.UIThread` must not be touched from another thread before Avalonia starts**: it binds
+  to whichever thread touches it first, and the app then exits during startup with no window.
+  Anything that posts to the UI from a timer starts in `App.OnFrameworkInitializationCompleted`.
+- **`Process.GetCurrentProcess().WorkingSet64` costs ~300 ms on Windows** (it snapshots every
+  process); use `Environment.WorkingSet`.
+- **Automating input**: `SendKeys` from another process is blocked by the foreground lock; post
+  `WM_KEYDOWN` + `WM_CHAR` + `WM_KEYUP` to the window handle. The control encodes keys itself
+  (win32-input-mode when the program asks), so `WM_CHAR` alone types nothing. A window restored
+  from minimized has no keyboard focus until clicked.
+- **PSReadLine redraws from a stale row** in a terminal whose size changed while nobody viewed it
+  (the core sets 200×120 when unviewed). It is the shell's screen, not the viewer's: check with
+  `hc read` before blaming the control.
+- Settings live in `%AppData%\Peguwire\settings.json` (folder name frozen once published). A file
+  from an older build reads missing collections as null: `SettingsStore.Load` fills them in.
+- **System.Text.Json cannot fill `[JsonExtensionData]` through `init`**: it throws at first use.
+  Those properties are `set`.
+- **Don't move keyboard focus from a pointer-press handler around buttons**: an Avalonia `Button`
+  that loses focus while pressed never clicks (the pane × did nothing until the tunnel handler
+  stopped focusing the terminal).
+- **`terminal.run` with no `cwd` starts in the folder of whatever connected** (through `hc connect`,
+  the app's own folder): the new-terminal dialog always sends one.
+- **Automating text boxes**: a posted `WM_KEYDOWN` gets translated into a second `WM_CHAR`, so text
+  boxes double every letter; post `WM_CHAR` alone there (the terminal needs all three). Ctrl/Shift
+  chords can be posted after sharing keyboard state with the app's UI thread (`AttachThreadInput` +
+  `SetKeyboardState`). Popups and dialogs are their own top-level windows.
+- `dt.sh` doesn't list Avalonia XAML errors or warnings (`AVLN…`): on `exit=1` with no errors
+  shown, grep the log it names; build with `dotnet build -v q` once to see AVLN warnings
+  (`Watermark` is obsolete in Avalonia 12: `PlaceholderText`).
+- **The theme floats a text box's `PlaceholderText` above it as a label once it has text**: don't
+  use a placeholder as an "empty means X" hint on a box that is usually filled.
+- **A right press selects a `TreeView`/`ListBox` item**, and selecting a row opens it here: the
+  tree and tab strip swallow right presses in a tunnel handler so a context menu moves nothing.
+- **Velopack restarts without the command line** unless `WaitExitThenApplyUpdates` gets it back
+  (`VelopackUpdateClient` passes this run's arguments): without them an updated `--session` run
+  comes back on the person's default core.
+- **`vpk pack` refuses a version `artifacts/releases` already holds**: raise `<Version>` or delete
+  the folder (`pack.ps1` says so first).
+- **The supervisor reads `HerdrOptions.HcPath` on every attempt**, and `IOptions<HerdrOptions>`
+  is the instance it holds: *Choose hc…* sets it there and calls `RetryNow`, no restart.
+- A window started by the updater is not in the foreground: posted test keys go astray until it is
+  activated by hand (they once opened *New terminal* twice through the palette's first entry).
+- **Driving a Linux desktop over SSH** (`DISPLAY=:0 xdotool type ...` from Git Bash): non-ASCII
+  text arrives double-encoded, so the screen looks garbled when the app is fine. Type ASCII only
+  (`printf '\303\274'` for ü) and check the bytes with `hc read` before blaming the control.
+- **A `Panel` or `Border` has no automation peer**: `AutomationProperties.Name` on one never
+  reaches a screen reader. Name the element that has a peer: the `TreeViewItem` (a style), the
+  terminal control itself (`TerminalPaneViewModel.SetAccessibleName`), the button.
+- **A sidebar row opens on release, not on press** (`OnTreePointerPressed` holds the press back so
+  it can become a drag); a `Thumb`'s drag vector is measured from the press, so don't move the thumb
+  while dragging (the divider shows a separate preview line).
+- **Several windows share `settings.json`** (one process per core): `SettingsStore.Update` re-reads
+  the file before applying a change; keep it that way, or one window's stale copy overwrites
+  another's settings.
+- **Over SSH, `hc` is often not on the PATH** of a non-interactive login (`~/.local/bin` comes from
+  `~/.profile`, which `ssh host cmd` does not read): a profile names it by path
+  (`.local/bin/hc connect`). A Linux core started that way stops when the login ends unless
+  `loginctl enable-linger` is on.
+- **Windows OpenSSH refuses a key file others can read** ("UNPROTECTED PRIVATE KEY FILE"): a key
+  made from Git Bash needs `icacls <key> /inheritance:r /grant:r "%USERNAME%:F"`.
+- **Test keys posted to a window you did not just start go nowhere** while someone works at the
+  machine: Windows keeps the foreground with them. Check typing with `hc read`, never by pressing
+  Alt or stealing focus; UI Automation's Invoke and Select work without the foreground.
+- **The AppImage needs FUSE's `fusermount`** (`fuse3`): a minimal Linux install lacks it and the
+  AppImage stops with its own FUSE message, not ours.
+- **Paste goes through the control** (`TermControl.PasteAsync`, bracketed when the program asked);
+  a paste it flags (several lines without bracketed paste, or large) is dropped unless
+  `ConfirmPasteAsync` says yes, which the window's confirmation does.
+
+## Identity
+
+`com.filiarrochada.peguwire` (bundle id), app-data folder and Velopack `packId` `Peguwire`. Permanent
+once published.
