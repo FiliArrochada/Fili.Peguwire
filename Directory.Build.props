@@ -1,0 +1,37 @@
+<Project>
+
+  <!-- SHARED BLOCK - keep it exactly as it is, byte for byte. Put this repo's own settings below the separator, in this same file. -->
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <!-- Binding redirects for projects that carry an app.config or a web.config.
+       GenerateBindingRedirectsOutputType extends the generation to library and test outputs, which are skipped otherwise. -->
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)/app.config') Or Exists('$(MSBuildProjectDirectory)/web.config')">
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+
+  <!-- ================================ end of shared block ================================ -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Trimming stays off: Avalonia's XAML loading needs types a trimmer cannot see, so a
+         trimmed build fails at runtime rather than at build. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <!-- Single source of truth for the release version. -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>Peguwire</Product>
+    <Company>FiliArrochada</Company>
+    <Authors>FiliArrochada</Authors>
+    <Copyright>Copyright (c) FiliArrochada</Copyright>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,38 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Avalonia">
+    <!-- The theme 1.2.0 is forked from Avalonia 12.1.5 and needs it as a minimum. Keep framework
+         packages on that version: a mismatched pair fails at runtime, not at build. -->
+    <PackageVersion Include="Avalonia" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+    <!-- The theme; its assembly and every avares:// path are Fili.Theme.MudAvalonia. -->
+    <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Terminal">
+    <!-- Used when no patched clone is given (see src/Fili.Peguwire/Fili.Peguwire.csproj). -->
+    <PackageVersion Include="Devolutions.Terminal.Control" Version="2026.3.6" />
+  </ItemGroup>
+
+  <ItemGroup Label="Runtime">
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup Label="Packaging">
+    <!-- Installer and app self-update. Keep in step with the vpk tool in dotnet-tools.json. -->
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup Label="Testing">
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+  </ItemGroup>
+
+</Project>
