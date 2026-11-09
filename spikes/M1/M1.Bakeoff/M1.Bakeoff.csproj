@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="XTerm.NET" />
+    <PackageReference Include="Devolutions.Terminal.Control" />
+    <PackageReference Include="RoyalApps.RoyalTerminal.Terminal.Vt.Managed" />
+    <PackageReference Include="DeBlasis.GhosttyVt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
+  </ItemGroup>
+
+</Project>

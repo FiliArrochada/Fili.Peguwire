@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Iciclecreek.Avalonia.Terminal" />
+    <PackageReference Include="RoyalApps.RoyalTerminal.Avalonia" />
+    <PackageReference Include="RoyalApps.RoyalTerminal.Terminal.Vt.Ghostty" />
+    <PackageReference Include="RoyalApps.RoyalTerminal.GhosttySharp.Native.Win64" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
+  </ItemGroup>
+
+  <!-- Devolutions.Terminal.Control: the patched local clone (input-source hooks) when present,
+       else the published package. Override with -p:DevolutionsTerminalSrc=<clone>. -->
+  <PropertyGroup>
+    <DevolutionsTerminalSrc Condition="'$(DevolutionsTerminalSrc)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\..\Workspace Github\devolutions-terminal</DevolutionsTerminalSrc>
+    <DevolutionsControlProject>$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Control\Devolutions.Terminal.Control.csproj</DevolutionsControlProject>
+    <UseLocalDevolutions Condition="Exists('$(DevolutionsControlProject)')">true</UseLocalDevolutions>
+    <DefineConstants Condition="'$(UseLocalDevolutions)' == 'true'">$(DefineConstants);DEVOLUTIONS_INPUT_SOURCES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseLocalDevolutions)' == 'true'">
+    <ProjectReference Include="$(DevolutionsControlProject)" />
+    <!-- The control references these with PrivateAssets (its package bundles them), so name them here. -->
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Connection\Devolutions.Terminal.Connection.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Settings\Devolutions.Terminal.Settings.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Render\Devolutions.Terminal.Render.csproj" />
+    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Core\Devolutions.Terminal.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseLocalDevolutions)' != 'true'">
+    <PackageReference Include="Devolutions.Terminal.Control" />
+  </ItemGroup>
+
+</Project>
