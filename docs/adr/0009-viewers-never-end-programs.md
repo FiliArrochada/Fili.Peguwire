@@ -1,0 +1,24 @@
+# 0009 — The app never ends programs or the core on its own
+
+**Status:** accepted (2026-11-08). Proven so far: the probe's terminal survives a client restart
+(M0); the M1 window exits cleanly on close with its terminal still live.
+
+**Context.** The product promise: closing or crashing Peguwire never kills a session. herdr-core
+keeps every program in a holder independent of viewers; a viewer leaves by sending CLOSE.
+
+**Decision.** Ending the app, a pane or a connection only sends CLOSE on streams and closes the
+transport. `terminal.kill` and `terminal.rm` run only from explicit, confirmed user actions on a
+named terminal. `server.stop` and `server.restart` are not in the SDK at all. Tests and spikes use
+a scratch `HC_SESSION` and kill only terminals they started.
+
+**Amendment (2026-11-08): nor does it start a core someone stopped.** `hc connect` starts the
+session's core when none runs, so the supervisor's fallback to it is allowed only before the
+first connection (launching the app, like any `hc` command) or on an explicit "Start Herdr Core".
+After a loss with nothing listening, the supervisor reports `CoreStopped` and keeps trying the
+endpoint only. Found live: before this, a `hc server stop` was undone 2.5 s later by the app.
+
+**Consequences.** A crash is harmless to the work in progress. "Close terminal" in the UI means
+detach; ending a program is a separate, deliberate command.
+
+**Alternatives.** Offer stop/restart behind a setting (one mistaken click away from killing every
+agent the user runs, including those started from the CLI).

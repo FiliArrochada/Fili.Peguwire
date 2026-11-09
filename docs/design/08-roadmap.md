@@ -1,0 +1,37 @@
+# 08 — Roadmap (Deliverable 8)
+
+Status: **draft (2026-11-08)**. Milestones are ordered by risk, each ends with something runnable.
+No dates: one maintainer, the milestones are sized relative to each other (S ≈ days, M ≈ a week,
+L ≈ several weeks).
+
+| # | Milestone | Size | Done when | Depends on |
+|---|---|---|---|---|
+| M0 | Protocol probe | — | **done** (`02` §9): both transports, attach/detach/reattach, terminal survives client restart | — |
+| M1 | Terminal-control bake-off | — | **done** except the hands-on checklist (`03`); Devolutions + input-source patch chosen | — |
+| M1b | Hands-on checklist | S | keys (Ctrl/Alt/F-keys in pwsh and vim under `?9001h`), mouse, paste, selection, IME, resize, flood, Claude Code and Codex live, all pass or have a filed issue | person at the keyboard |
+| M2 | SDK MVP | M | **done 2026-11-08**: mirror, supervisor, `AddHerdr`, 8 methods, typed payloads, `resize_notifications` ordered with output; 113 tests; probe extended (mirror, supervisor, reattach latency, send, observer resize) and green on both transports | — |
+| M2b | Pump and latency | S | **measured 2026-11-08** (`03`): output bounded by construction (synchronous parse, flat memory over 59 MiB); reattach drawn p50 2.8–6.8 ms. Found: UI thread saturates under a sustained flood; frame-paced feeding moves into M3 | M2 |
+| M3 | Vertical slice VS1 | M | `07` §2 acceptance passes live, including input echo < 200 ms during a flood (frame-paced feed in the adapter); includes the core-killed-and-restarted case (closes U6 for an external restart). **Done 2026-11-08**: app repo, VS1 path live, flood lag 32–69 ms, tab switch p50 31 ms, reconnect after a lost connection, core restart and core stop/start (U6 closed) | M2, M2b |
+| M4 | Workspaces, tabs, splits | L | document `peguwire`, groups, presets, restore on start; conflict retry tested. **Done 2026-11-08** (`07` §2.1): document with unknown fields kept, conflict retry and read-only newer versions unit-tested; groups by label live (a label set by another client regroups at once); presets 1/2/2/2×2; only the visible tab attached; layout restored on start | M3 |
+| M5 | Daily-use features | M | new-terminal dialog with templates, mark read, pin, confirmed end/remove, settings, palette. **Done 2026-11-08** (`07` §2.2): also settings (theme, font, hc path, shortcuts), copy/paste, renaming tabs and terminals, the keep toggle; *Restart as shell* dropped (no core method) | M4 |
+| M6 | Packaging and first release | M | Velopack installer, app self-update, hc detection and install guidance, licence notices; installed on a clean Windows VM. **Built 2026-11-08** (`07` §2.3): pack script, self-update (ADR-0010, proven on a portable copy), install guidance, generated notices. Left: clean-VM install, signing certificate, app icon, release feed | M5 |
+| M7 | Linux and macOS | M | Unix-socket endpoint verified, control renders, installer per OS. **Started 2026-11-08** (`07` §2.4): socket transport tested over AF_UNIX on Windows, Linux and macOS publishes, AppImage packed from Windows, Cmd shortcuts and per-OS fonts. **Linux live** in a Debian 13 VM: probe over the real socket (found and fixed an SDK dispose race), app and AppImage render, take input, detach and reattach. Left: Wayland, a real keyboard/IME and clipboard on Linux, and everything on a Mac | M6 |
+| M8 | Remote and machines | M | `machine.list` in the sidebar; connect to `ssh host hc connect` profiles. **Done 2026-11-08** (`07` §2.5, ADR-0011): profiles, one core per window, *Disconnected* waits for *Reconnect*, Machines section with `machine.connect`; live against the Debian VM. Left: a real network, password/host-key prompts | M6 |
+| M9 | Docking and polish | L | free docking, drag to split, per-workspace themes, accessibility work. **Built 2026-11-09** (`07` §2.6, ADR-0012): split tree in the document (older builds keep it), up to 8 panes, split/close/resize by toolbar, keys and palette, drag terminals and dividers, workspace terminal colours, accessible names and live regions. Left: drags and a screen reader tried by a person | M6 |
+
+## Parallel tracks
+
+| Track | When | Notes |
+|---|---|---|
+| Upstream PR to `Devolutions/devolutions-terminal` (input sources) | after M1b, before M6 | their CONTRIBUTING needs a NativeAOT publish check first; until merged, ship a pinned private build (ADR-0004) |
+| Upstream issue: redraw drain starves the dispatcher under a flood | with the PR | `DrainEngineInvalidation` loops at Render priority while output arrives (`03`); suggest re-posting instead of looping |
+| HerdrNet on NuGet | after M2, before M6 | U8 (trademark wording) checked first; package `HerdrNet`, version = core API version |
+| Schema drift watch | each herdr-core release | add the new OpenRPC document, run the contract test, bump the version (`05` §7) |
+| libghostty-vt view (fallback) | only if triggered | triggers: patch rejected and unmaintainable, width drift visible in agents, control abandoned |
+
+## Gates
+
+- **After M3:** the product shape is proven. If VS1 can't meet the reattach or flood numbers with
+  Devolutions, decide on the fallback view before M4, not after.
+- **Before M6:** the hands-on checklist and VS1 acceptance re-run on the release build; no copyleft
+  code in the dependency list; identities (`com.filiarrochada.peguwire`, `packId` `Peguwire`) final.

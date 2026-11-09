@@ -1,0 +1,19 @@
+# Architecture decision records
+
+One file per decision: context, decision, consequences, alternatives. A superseded record stays,
+marked with what replaced it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-native-protocol-client.md) | Speak herdr-core's own protocol; no HTTP, Refit or StreamJsonRpc | accepted |
+| [0002](0002-one-sdk-package-hand-written-models.md) | One SDK package, hand-written models checked against the schema | accepted |
+| [0003](0003-external-core.md) | Use the installed `hc`; never bundle a core in the MVP | accepted |
+| [0004](0004-terminal-control-devolutions.md) | Devolutions.Terminal.Control with an input-source patch | accepted, pending hands-on check |
+| [0005](0005-input-routed-by-source.md) | Route input by source: keys, engine replies, focus, size | accepted |
+| [0006](0006-workspaces-in-core-document.md) | Workspaces in core document `peguwire`, membership by label | accepted |
+| [0007](0007-status-only-from-reports.md) | Show status only from what programs report; never infer | accepted |
+| [0008](0008-attach-visible-at-real-size.md) | Attach only visible panes, at their real size | accepted |
+| [0009](0009-viewers-never-end-programs.md) | The app never ends programs or the core on its own | accepted |
+| [0010](0010-app-updates-ask-first.md) | The app updates itself only when the person restarts or closes it | accepted |
+| [0011](0011-remote-cores-one-per-window.md) | Remote cores: one per window, reached by a command, reconnected only on request | accepted |
+| [0012](0012-free-layout-split-tree.md) | Free layouts are a split tree beside the pane list, at most eight panes | accepted |
