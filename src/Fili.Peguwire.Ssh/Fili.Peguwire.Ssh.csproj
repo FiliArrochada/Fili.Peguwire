@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A phone's way to a core: SSH to the computer it is paired with, running hc connect there
+       (the computer's key line forces that command). Referenced by the Android and iOS heads only. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Ssh</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Ssh</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SSH.NET" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,88 @@
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Settings;
+using HerdrNet.Transport;
+using Microsoft.Extensions.Logging;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.Ssh;
+
+/// <summary>
+/// A desktop joining computers by pairing code (docs/design/17). Each joined computer is a saved
+/// connection carrying the pairing (<see cref="ConnectionProfile.Paired"/>), shown in the window beside
+/// every other computer (ADR-0015); its key is kept in the platform's secret store, never in the settings.
+/// Unlike a phone there is no computer "in use": the window shows them all.
+/// </summary>
+public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets, ILogger<JoinedComputers> logger)
+    : IComputerJoining, IJoinedCarriers
+{
+    /// <summary>Every joined computer, by its connection's name.</summary>
+    public IReadOnlyList<PairedMachine> Machines =>
+        [.. settings.Current.Connections.Where(c => c.Paired is not null).Select(c => c.Paired! with { Name = c.Name })];
+
+    /// <summary>None: a desktop shows every computer at once.</summary>
+    public PairedMachine? Machine => null;
+
+    public event Action? Changed;
+
+    public string? Pair(string link)
+    {
+        if (PairingCode.Parse(link) is not { } code)
+            return Tr.Pair_NotACode;
+        var machine = code.ToMachine();
+        var connections = settings.Current.Connections;
+        // The same computer and account joined again: the new key replaces the old one, keeping its name and badge.
+        var replaced = connections.FirstOrDefault(c => c.Paired is { } p && SamePlace(p, machine));
+        try
+        {
+            secrets.Save(code.Id, code.Key);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
+                                       or System.Security.Cryptography.CryptographicException)
+        {
+            logger.LogWarning("The key for {Id} could not be kept: {Kind}", code.Id, e.GetType().Name);
+            return Fmt(Tr.Pair_KeyNotKept, e.Message);
+        }
+
+        if (replaced?.Paired is { } old && old.Id != code.Id)
+            secrets.Delete(old.Id);
+        var name = replaced?.Name ?? FreeName(code.Name, connections);
+        var profile = (replaced ?? new ConnectionProfile(name, "")) with { Paired = machine };
+        settings.Update(s => s with { Connections = [.. s.Connections.Where(c => c != replaced), profile] });
+        logger.LogInformation("Joined a computer ({Id})", code.Id);
+        Changed?.Invoke();
+        return null;
+    }
+
+    /// <summary>Nothing to switch: every joined computer is already in the window.</summary>
+    public void Switch(string id)
+    {
+    }
+
+    /// <summary>Forgets a joined computer and its key (that computer still lists this one until it unpairs it).</summary>
+    public void Forget(string id)
+    {
+        secrets.Delete(id);
+        if (settings.Current.Connections.Any(c => c.Paired?.Id == id))
+            settings.Update(s => s with { Connections = [.. s.Connections.Where(c => c.Paired?.Id != id)] });
+        logger.LogInformation("Forgot computer {Id}", id);
+        Changed?.Invoke();
+    }
+
+    public IHerdrTransport For(PairedMachine machine) =>
+        secrets.Load(machine.Id) is { } key ? new SshCarrier(machine, key) : new NoCarrier(machine.Name);
+
+    static bool SamePlace(PairedMachine a, PairedMachine b) =>
+        string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
+
+    /// <summary>The computer's name, or with a number when a connection already has it (names are keys).</summary>
+    static string FreeName(string name, IReadOnlyList<ConnectionProfile> connections)
+    {
+        var taken = connections.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!taken.Contains(name))
+            return name;
+        for (var n = 2; ; n++)
+            if (!taken.Contains($"{name} {n}"))
+                return $"{name} {n}";
+    }
+}

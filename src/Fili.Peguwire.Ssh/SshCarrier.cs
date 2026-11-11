@@ -1,0 +1,130 @@
+using System.Text;
+using Fili.Peguwire.Pairing;
+using HerdrNet;
+using HerdrNet.Transport;
+using Renci.SshNet;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.Ssh;
+
+/// <summary>
+/// The protocol over SSH: logs in to a paired computer with the phone's own key and runs
+/// <c>hc connect</c> there (the computer forces that command whatever is asked). Only the server key
+/// the pairing carried is accepted: a machine answering with another key is refused, as ssh does.
+/// </summary>
+public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport
+{
+    public string Description => $"ssh {machine.User}@{machine.Host}";
+
+    public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
+    {
+        // Every failure leaves as a HerdrConnectionException, in words: the supervisor retries or waits on
+        // those, and anything else (SSH.NET's own exceptions) would end its loop with the state stuck.
+        string algorithm;
+        byte[] expected;
+        PrivateKeyFile key;
+        try
+        {
+            var parts = machine.HostKey.Split(' ');
+            (algorithm, expected) = (parts[0], Convert.FromBase64String(parts[1]));
+            using var keyStream = new MemoryStream(Encoding.UTF8.GetBytes(privateKey));
+            key = new PrivateKeyFile(keyStream);
+        }
+        catch (Exception e) when (e is Renci.SshNet.Common.SshException or FormatException or IndexOutOfRangeException or ArgumentException)
+        {
+            throw new HerdrConnectionException(Fmt(Tr.Pair_NoKey, machine.Name), e);
+        }
+
+        var info = new ConnectionInfo(machine.Host, machine.Port, machine.User, new PrivateKeyAuthenticationMethod(machine.User, key))
+        {
+            Timeout = TimeSpan.FromSeconds(10),
+        };
+        // Offer only the pinned key's kind, so the server shows that key and not another of its keys.
+        foreach (var other in info.HostKeyAlgorithms.Keys.Where(k => k != algorithm).ToList())
+            info.HostKeyAlgorithms.Remove(other);
+
+        var client = new SshClient(info);
+        var hostKeyRefused = false;
+        client.HostKeyReceived += (_, e) =>
+        {
+            e.CanTrust = e.HostKeyName == algorithm && e.HostKey.AsSpan().SequenceEqual(expected);
+            hostKeyRefused = !e.CanTrust;
+        };
+        try
+        {
+            await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is Renci.SshNet.Common.SshException or System.Net.Sockets.SocketException or TimeoutException)
+        {
+            client.Dispose();
+            // A refused server key is not "nothing listens": say so in words.
+            if (hostKeyRefused)
+                throw new HerdrConnectionException(Fmt(Tr.Pair_ServerKeyChanged, machine.Name));
+            // Nor is a key the computer no longer takes (it unpaired this device).
+            if (e is Renci.SshNet.Common.SshAuthenticationException)
+                throw new HerdrConnectionException(Fmt(Tr.Pair_KeyRefused, machine.Name), e);
+            throw new HerdrCoreUnavailableException(Description, e);
+        }
+
+        try
+        {
+            var command = client.CreateCommand("hc connect");
+            var running = command.BeginExecute();
+            return new ChannelStream(client, command, command.OutputStream, command.CreateInputStream(), running);
+        }
+        catch (Exception e) when (e is Renci.SshNet.Common.SshException or System.Net.Sockets.SocketException or InvalidOperationException)
+        {
+            client.Dispose();
+            throw new HerdrConnectionException(e.Message, e);
+        }
+    }
+
+    /// <summary>The command's output to read and its input to write, as one stream; disposing it ends the SSH session.</summary>
+    sealed class ChannelStream(SshClient client, SshCommand command, Stream output, Stream input, IAsyncResult running) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanWrite => true;
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => output.Read(buffer, offset, count);
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            output.ReadAsync(buffer, offset, count, cancellationToken);
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            output.ReadAsync(buffer, cancellationToken);
+
+        public override void Write(byte[] buffer, int offset, int count) => input.Write(buffer, offset, count);
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            input.WriteAsync(buffer, cancellationToken);
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            input.WriteAsync(buffer, offset, count, cancellationToken);
+
+        public override void Flush() => input.Flush();
+
+        public override Task FlushAsync(CancellationToken cancellationToken) => input.FlushAsync(cancellationToken);
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                // Closing stdin is hc connect's end of input; then the session goes.
+                input.Dispose();
+                if (!running.IsCompleted)
+                    command.CancelAsync();
+                command.Dispose();
+                client.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+}

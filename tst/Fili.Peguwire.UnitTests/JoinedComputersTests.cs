@@ -1,0 +1,152 @@
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Ssh;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>A desktop joins computers by pairing code (docs/design/17): each becomes a saved connection over SSH.</summary>
+public sealed class JoinedComputersTests : IDisposable
+{
+    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-joined-").FullName;
+    readonly MemorySecrets _secrets = new();
+    readonly SettingsStore _settings;
+    readonly JoinedComputers _joins;
+
+    public JoinedComputersTests()
+    {
+        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _joins = new JoinedComputers(_settings, _secrets, NullLogger<JoinedComputers>.Instance);
+    }
+
+    static string Link(string id, string name, string host = "10.0.0.5", string user = "me") =>
+        new PairingCode(name, host, 22, user, "ssh-ed25519 AAAAhost", Key(id), id).ToLink();
+
+    static string Key(string id) => $"-----BEGIN OPENSSH PRIVATE KEY-----\n{id}\n-----END OPENSSH PRIVATE KEY-----";
+
+    [Fact]
+    public void Joining_adds_a_connection_with_the_pairing_and_keeps_the_key_out_of_the_settings()
+    {
+        var changed = 0;
+        _joins.Changed += () => changed++;
+
+        Assert.Null(_joins.Pair(Link("a1", "box")));
+
+        var profile = Assert.Single(new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Connections);
+        Assert.Equal(("box", "", "10.0.0.5", "a1"), (profile.Name, profile.Command, profile.Paired!.Host, profile.Paired.Id));
+        Assert.Null(profile.Arguments);                                   // never a command, never this machine's core
+        Assert.Equal(Key("a1"), _secrets.Load("a1"));
+        Assert.DoesNotContain("PRIVATE KEY", File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.Equal(1, changed);
+        Assert.Null(_joins.Machine);                                      // nothing "in use": the window shows them all
+    }
+
+    [Fact]
+    public void The_same_computer_joined_again_replaces_its_key_and_keeps_its_name_and_badge()
+    {
+        _joins.Pair(Link("a1", "box"));
+        _settings.Update(s => s with { Connections = [s.Connections[0] with { Name = "homelab", Badge = "HL" }] });
+
+        _joins.Pair(Link("b2", "box"));
+
+        var profile = Assert.Single(_settings.Current.Connections);
+        Assert.Equal(("homelab", "HL", "b2"), (profile.Name, profile.Badge, profile.Paired!.Id));
+        Assert.Null(_secrets.Load("a1"));
+        Assert.Equal(Key("b2"), _secrets.Load("b2"));
+    }
+
+    [Fact]
+    public void A_name_already_taken_gets_a_number()
+    {
+        _settings.Update(s => s with { Connections = [new ConnectionProfile("box", "ssh box hc connect")] });
+
+        _joins.Pair(Link("a1", "box"));
+
+        Assert.Equal(["box", "box 2"], _settings.Current.Connections.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Forgetting_removes_the_connection_and_its_key()
+    {
+        _joins.Pair(Link("a1", "box"));
+
+        _joins.Forget("a1");
+
+        Assert.Empty(_settings.Current.Connections);
+        Assert.Null(_secrets.Load("a1"));
+    }
+
+    [Fact]
+    public void A_key_that_cannot_be_kept_pairs_nothing()
+    {
+        _secrets.Refuse = true;
+
+        var why = _joins.Pair(Link("a1", "box"));
+
+        Assert.StartsWith(Fmt(Tr.Pair_KeyNotKept, ""), why);
+        Assert.Empty(_settings.Current.Connections);
+    }
+
+    [Fact]
+    public void Not_a_code_is_said_so()
+    {
+        Assert.Equal(Tr.Pair_NotACode, _joins.Pair("hello"));
+        Assert.Empty(_settings.Current.Connections);
+    }
+
+    [Fact]
+    public async Task A_joined_computer_goes_over_ssh_and_without_its_key_says_so()
+    {
+        _joins.Pair(Link("a1", "box"));
+        var profile = _settings.Current.Connections[0];
+
+        var carrier = Assert.IsType<SshCarrier>(_joins.For(profile.Paired!));
+        // A key SSH cannot read fails as a connection error in words, which the supervisor waits on;
+        // SSH.NET's own exception would end its loop and leave the computer "connecting" for good.
+        var unreadable = await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await carrier.OpenAsync());
+        Assert.Equal(Fmt(Tr.Pair_NoKey, "box"), unreadable.Message);
+
+        _secrets.Delete("a1");
+        var none = Assert.IsType<NoCarrier>(_joins.For(profile.Paired!));
+        var failed = await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await none.OpenAsync());
+        Assert.Equal(Fmt(Tr.Pair_NoKey, "box"), failed.Message);
+    }
+
+    [Fact]
+    public void Settings_keep_a_joined_computers_pairing_and_ask_no_command_for_it()
+    {
+        _joins.Pair(Link("a1", "box"));
+        AppSettings? saved = null;
+        var dialog = new SettingsViewModel(_settings.Current, s => saved = s);
+        var row = Assert.Single(dialog.Connections);
+        Assert.True(row.IsPaired);
+        Assert.Equal(Fmt(Tr.Settings_PairedReach, "me", "10.0.0.5"), row.Command);
+
+        row.Name = "homelab";
+        dialog.SaveCommand.Execute(null);
+
+        var profile = Assert.Single(saved!.Connections);
+        Assert.Equal(("homelab", "", "a1"), (profile.Name, profile.Command, profile.Paired!.Id));
+    }
+
+    sealed class MemorySecrets : ISecretStore
+    {
+        readonly Dictionary<string, string> _items = [];
+        public bool Refuse { get; set; }
+
+        public void Save(string id, string secret)
+        {
+            if (Refuse)
+                throw new InvalidOperationException("no keyring");
+            _items[id] = secret;
+        }
+
+        public string? Load(string id) => _items.GetValueOrDefault(id);
+        public void Delete(string id) => _items.Remove(id);
+    }
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+}
