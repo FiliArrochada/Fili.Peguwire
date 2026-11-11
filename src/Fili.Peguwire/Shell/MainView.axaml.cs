@@ -1,0 +1,656 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
+using Fili.Peguwire.Icons;
+using Material.Icons;
+using Fili.Peguwire.NewTerminal;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Workspaces;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.Shell;
+
+/// <summary>
+/// The whole app in one view. The desktop window hosts it (title, title bar, closing); a phone or a
+/// browser shows it directly. Dialogs open through <see cref="Dialogs"/>.
+/// </summary>
+public partial class MainView : UserControl
+{
+    bool _shown;
+
+    /// <summary>Below this width (a phone) the sidebar is a drawer, not a column.</summary>
+    const double CompactWidth = 760;
+
+    bool _compact;
+
+    /// <summary>Moves the sidebar between its column and the drawer; it is the same control, so its state stays.</summary>
+    void SetCompact(bool compact)
+    {
+        if (compact == _compact)
+            return;
+        _compact = compact;
+        if (compact)
+        {
+            Root.Children.Remove(SidebarPane);
+            DrawerHost.Child = SidebarPane;
+        }
+        else
+        {
+            DrawerLayer.IsVisible = false;
+            DrawerHost.Child = null;
+            Root.Children.Insert(0, SidebarPane);
+        }
+
+        MenuButton.IsVisible = compact;
+    }
+
+    void CloseDrawer()
+    {
+        if (_compact)
+            DrawerLayer.IsVisible = false;
+    }
+
+    public MainView()
+    {
+        InitializeComponent();
+        Dialogs = new OverlayDialogHost(DialogLayer);
+        PaletteHintButton.Click += (_, _) => OpenPalette();
+        PaletteSearchButton.Click += (_, _) => OpenPalette();
+        // A narrow view (a phone) has no room for the sidebar beside the panes: it becomes a drawer.
+        SizeChanged += (_, e) => SetCompact(e.NewSize.Width < CompactWidth);
+        MenuButton.Click += (_, _) => DrawerLayer.IsVisible = true;
+        DrawerScrim.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            CloseDrawer();
+        };
+        // Anything done from the drawer (an agent opened, the palette, a new workspace) closes it; a
+        // group's expander is a toggle button and keeps it open.
+        DrawerHost.AddHandler(Button.ClickEvent, (_, e) =>
+        {
+            if (e.Source is not ToggleButton)
+                CloseDrawer();
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+        // Agents' ages ("5m") move on while nothing else changes; started once the view is up (UI thread).
+        var ages = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        ages.Tick += (_, _) => ViewModel?.Agents.RefreshAges();
+        AttachedToVisualTree += (_, _) =>
+        {
+            ages.Start();
+            // Android's Back closes an open drawer before it leaves the app.
+            if (TopLevel.GetTopLevel(this) is { } top)
+                top.BackRequested += (_, e) =>
+                {
+                    if (DrawerLayer.IsVisible)
+                    {
+                        CloseDrawer();
+                        e.Handled = true;
+                    }
+                };
+            if (_shown)
+                return;
+            _shown = true;
+            // Once, after the view (and the window around it) shows: a notice needs somewhere to show.
+            Dispatcher.Post(() => ViewModel?.ShowStartupProblems());
+            // A single view is the app: there is no other window to be active instead (P8).
+            if (TopLevel.GetTopLevel(this) is not Window)
+                ViewModel?.WindowActive(true);
+        };
+        DetachedFromVisualTree += (_, _) => ages.Stop();
+        // The agents list may take up to half the sidebar (less its header), never pushing the tree out.
+        Sidebar.SizeChanged += (_, e) => AgentsScroll.MaxHeight = Math.Max(120, e.NewSize.Height / 2 - 40);
+        // App chords are taken on the way down, before the terminal control sees the key (06 §5).
+        AddHandler(KeyDownEvent, OnChord, RoutingStrategies.Tunnel);
+        // Where keyboard focus is decides what counts as read (P8).
+        AddHandler(GotFocusEvent, (_, e) => ViewModel?.KeyboardFocusIn(SlotOf(e.Source)), RoutingStrategies.Bubble, handledEventsToo: true);
+        // Tunnel: the terminal control handles its own pointer events.
+        PaneGrid.AddHandler(PointerPressedEvent, OnPanePointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Tree.ContextRequested += OnTreeContextRequested;
+        // A right press would select the row (or tab), and selecting opens it: the menu alone must not move panes.
+        Tree.AddHandler(PointerPressedEvent, IgnoreRightPress, RoutingStrategies.Tunnel);
+        TabStrip.AddHandler(PointerPressedEvent, IgnoreRightPress, RoutingStrategies.Tunnel);
+        // Terminals are dragged from the sidebar or a pane's title bar onto a pane (M9).
+        Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
+        Tree.KeyDown += OnTreeKeyDown;
+        PaneGrid.AddHandler(PointerPressedEvent, OnPaneTitlePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerMovedEvent, OnDragPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, OnDragPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragDrop.SetAllowDrop(PaneGrid, true);
+        PaneGrid.AddHandler(DragDrop.DragOverEvent, OnPaneDragOver);
+        PaneGrid.AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropPreview.IsVisible = false);
+        PaneGrid.AddHandler(DragDrop.DropEvent, OnPaneDrop);
+        DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
+        DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
+        // Groups are the tree's top-level items: they open by default and remember it.
+        Tree.ContainerPrepared += (_, e) =>
+        {
+            if (e.Container is TreeViewItem item && item.DataContext is WorkspaceGroupViewModel or Connection.ComputerNodeViewModel)
+                item.Bind(TreeViewItem.IsExpandedProperty, new Binding(nameof(WorkspaceGroupViewModel.IsExpanded)) { Mode = BindingMode.TwoWay });
+        };
+        PaletteBox.KeyDown += OnPaletteKey;
+        // One click or tap on an entry runs it, as Enter does (the press has already selected it); a tap
+        // on the list's scroll bar or padding does nothing.
+        PaletteList.Tapped += async (_, e) =>
+        {
+            if (e.Source is Visual source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+                await RunPaletteAsync();
+        };
+        DataContextChanged += (_, _) =>
+        {
+            if (ViewModel is not { } vm)
+                return;
+            vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
+            {
+                dialog.Closed += _ => close(null);
+                return new NewTerminalView { DataContext = dialog };
+            });
+            vm.SettingsRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_Settings, close =>
+            {
+                dialog.Closed += () => close(null);
+                return new SettingsView { DataContext = dialog };
+            }, DialogSize.Form);
+            vm.SettingsApplied += settings =>
+            {
+                App.ApplyTheme(settings.Theme);
+                var before = Localization.Localizer.Instance.Current;
+                Localization.Localizer.Instance.SetLanguage(settings.Language);
+                if (Localization.Localizer.Instance.Current != before)
+                    vm.RefreshLanguage();
+            };
+            vm.PairRequested += link => _ = Dialogs.ShowAsync(Tr.Pair_DeviceTitle,
+                close => Pairing.PairingDialogs.PairDevice(vm.Phones, vm.JoinSide, () => close(null), link,
+                    // Where a typed connection exists (the desktop), the dialog points to it: Settings opens once this closes.
+                    vm.Phones is not null ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null));
+            vm.Connection.PairRequested += () => vm.RequestPair();
+            vm.ConfirmPaste = ConfirmPasteAsync;
+            vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
+        };
+        // The button goes away with the banner once connected: give the keys back to the pane, or they go nowhere.
+        BannerAction.Click += (_, _) => Dispatcher.Post(() => ViewModel?.RefocusPane());
+        InstallHc.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is { } top)
+                await top.Launcher.LaunchUriAsync(new Uri(Connection.ConnectionViewModel.InstallPage));
+        };
+        ChooseHc.Click += async (_, _) =>
+        {
+            if (ViewModel is not { } vm || TopLevel.GetTopLevel(this) is not { } top)
+                return;
+            var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr.Dlg_WhereIsHc, AllowMultiple = false });
+            if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path && vm.Connection.UseHc(path) is { } error)
+                await Inform(Tr.Dlg_FileCannotBeUsed, error);
+        };
+        TabStrip.ContextRequested += OnTabContextRequested;
+    }
+
+    MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>
+    /// Where dialogs open: in this view by default; the desktop window puts them in windows. Callers
+    /// fire and forget, so a dialog that fails to open would vanish without a word: the host given here
+    /// is wrapped to say so (a notice) and log it.
+    /// </summary>
+    public IDialogHost Dialogs
+    {
+        get => _dialogs;
+        set => _dialogs = new ReportingDialogHost(value, e => ViewModel?.ReportDialogFailure(e));
+    }
+
+    IDialogHost _dialogs = null!;
+
+    static PaneSlotViewModel? SlotOf(object? source) =>
+        (source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<PaneSlotViewModel>().FirstOrDefault();
+
+    // Only marks the pane: a click on the terminal focuses it anyway, and moving focus here would
+    // un-press a title-bar button (Avalonia releases a Button that loses focus) so it never clicks.
+    void OnPanePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (SlotOf(e.Source) is { } slot && ViewModel is { } vm)
+            vm.PaneGotFocus(slot);
+    }
+
+    // ---- Drag and drop (M9) ---------------------------------------------------------------------
+
+    static readonly DataFormat<string> TerminalFormat = DataFormat.CreateStringApplicationFormat("peguwire-terminal");
+    const double DragThreshold = 6;
+
+    /// <summary>A left press that may become a drag: what it would carry, and where it started.</summary>
+    /// A row of a computer whose core was never reached has nothing to carry (<see cref="MainViewModel.PaneRefOf"/>): it only opens.
+    sealed record PendingDrag(PointerPressedEventArgs Press, Point Start, string? Address, int? FromPane, TerminalItemViewModel? Row);
+
+    PendingDrag? _pending;
+
+    /// <summary>
+    /// A left press on a terminal row is held back from the tree: selecting opens the terminal, which
+    /// a drag must not do first. Let go without moving, and it opens as a click always did.
+    /// </summary>
+    void OnTreePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(Tree).Properties.IsLeftButtonPressed
+            || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<TerminalItemViewModel>().FirstOrDefault() is not { } row)
+            return;
+        _pending = new PendingDrag(e, e.GetPosition(this), ViewModel?.PaneRefOf(row), null, row);
+        e.Handled = true;
+    }
+
+    void OnPaneTitlePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(PaneGrid).Properties.IsLeftButtonPressed || e.Source is not Visual source
+            || source.GetSelfAndVisualAncestors().OfType<Button>().Any()
+            || !source.GetSelfAndVisualAncestors().OfType<Control>().Any(c => c.Classes.Contains("paneTitle"))
+            || SlotOf(source) is not { Ref: { } address } slot)
+            return;
+        _pending = new PendingDrag(e, e.GetPosition(this), address, slot.Index, null);
+    }
+
+    async void OnDragPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_pending is not { } pending)
+            return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _pending = null;
+            return;
+        }
+
+        var moved = e.GetPosition(this) - pending.Start;
+        if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold || pending.Address is null)
+            return;
+        _pending = null;
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(TerminalFormat, $"{pending.Address}\n{pending.FromPane?.ToString() ?? ""}"));
+        try
+        {
+            await DragDrop.DoDragDropAsync(pending.Press, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            DropPreview.IsVisible = false;
+        }
+    }
+
+    void OnDragPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        // Pressed and let go on a row without dragging: the click the tree did not get.
+        if (_pending is { Row: { } row } && ViewModel is { } vm)
+        {
+            vm.SelectedNode = row;
+            CloseDrawer();
+        }
+        _pending = null;
+    }
+
+    /// <summary>The pane under the pointer, its pixel rectangle, and where in it the drop would land.</summary>
+    (PaneSlotViewModel Slot, Rect Rect, SplitSide? Side)? DropTarget(DragEventArgs e)
+    {
+        if (ViewModel is not { } vm || PaneGrid.ItemsPanelRoot is not UnitPanel panel)
+            return null;
+        var p = e.GetPosition(panel);
+        foreach (var slot in vm.Slots)
+        {
+            var rect = panel.PixelRect(slot.Rect, panel.Bounds.Size);
+            if (rect.Width > 0 && rect.Height > 0 && rect.Contains(p))
+                return (slot, rect, SplitGeometry.DropSide((p.X - rect.X) / rect.Width, (p.Y - rect.Y) / rect.Height));
+        }
+
+        return null;
+    }
+
+    static (string Address, int? From)? Dragged(DragEventArgs e) =>
+        e.DataTransfer.TryGetValue(TerminalFormat) is { } text && text.Split('\n') is [var address, var from]
+            ? (address, int.TryParse(from, out var i) ? i : null)
+            : null;
+
+    void OnPaneDragOver(object? sender, DragEventArgs e)
+    {
+        if (Dragged(e) is null || DropTarget(e) is not { } target || PaneGrid.ItemsPanelRoot is not { } panel)
+        {
+            e.DragEffects = DragDropEffects.None;
+            DropPreview.IsVisible = false;
+            return;
+        }
+
+        e.DragEffects = DragDropEffects.Move;
+        var r = target.Rect;
+        var preview = target.Side switch
+        {
+            SplitSide.Left => r.WithWidth(r.Width / 2),
+            SplitSide.Right => new Rect(r.X + r.Width / 2, r.Y, r.Width / 2, r.Height),
+            SplitSide.Top => r.WithHeight(r.Height / 2),
+            SplitSide.Bottom => new Rect(r.X, r.Y + r.Height / 2, r.Width, r.Height / 2),
+            _ => r,
+        };
+        ShowPreview(panel, preview);
+    }
+
+    async void OnPaneDrop(object? sender, DragEventArgs e)
+    {
+        DropPreview.IsVisible = false;
+        if (ViewModel is not { } vm || Dragged(e) is not { } dragged || DropTarget(e) is not { } target)
+            return;
+        e.DragEffects = DragDropEffects.Move;
+        await vm.DropAsync(dragged.Address, target.Slot.Index, target.Side, dragged.From);
+    }
+
+    void ShowPreview(Visual from, Rect rect)
+    {
+        var origin = from.TranslatePoint(rect.Position, DropLayer) ?? rect.Position;
+        Canvas.SetLeft(DropPreview, origin.X);
+        Canvas.SetTop(DropPreview, origin.Y);
+        (DropPreview.Width, DropPreview.Height) = (Math.Max(2, rect.Width), Math.Max(2, rect.Height));
+        DropPreview.IsVisible = true;
+    }
+
+    /// <summary>Where a divider dragged by <paramref name="by"/> pixels would sit, in its split's terms.</summary>
+    double? DividerRatio(DividerViewModel divider, Vector by)
+    {
+        if (DividerLayer.ItemsPanelRoot is not { } panel || panel.Bounds.Width <= 0 || panel.Bounds.Height <= 0)
+            return null;
+        var d = divider.Divider;
+        var position = divider.IsVertical ? d.Position + by.X / panel.Bounds.Width : d.Position + by.Y / panel.Bounds.Height;
+        return d.RatioAt(position);
+    }
+
+    void OnDividerDragDelta(object? sender, VectorEventArgs e)
+    {
+        if ((e.Source as Control)?.DataContext is not DividerViewModel divider || DividerLayer.ItemsPanelRoot is not UnitPanel panel
+            || DividerRatio(divider, e.Vector) is not { } ratio)
+            return;
+        // A line where it would land; the panes resize once, when it is let go (each resize is a RESIZE to the core).
+        var line = divider.Divider with { Ratio = ratio };
+        var at = new DividerViewModel(line).Rect;
+        var rect = panel.PixelRect(at, panel.Bounds.Size);
+        ShowPreview(panel, divider.IsVertical ? new Rect(rect.Center.X - 1, rect.Y, 2, rect.Height) : new Rect(rect.X, rect.Center.Y - 1, rect.Width, 2));
+    }
+
+    async void OnDividerDragCompleted(object? sender, VectorEventArgs e)
+    {
+        DropPreview.IsVisible = false;
+        if ((e.Source as Control)?.DataContext is DividerViewModel divider && ViewModel is { } vm && DividerRatio(divider, e.Vector) is { } ratio)
+            await vm.SetRatioAsync(divider.Divider.Path, ratio);
+    }
+
+    /// <summary>Keyboard focus to the sidebar, on the selected row (else the first); Esc there returns to the pane.</summary>
+    void FocusSidebar()
+    {
+        var row = Tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.IsSelected)
+            ?? Tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault();
+        if (row is null || !row.Focus(NavigationMethod.Tab))
+            Tree.Focus(NavigationMethod.Tab);
+    }
+
+    void OnTreeKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && ViewModel is { } vm)
+        {
+            vm.RefocusPane();
+            e.Handled = true;
+        }
+    }
+
+    static void IgnoreRightPress(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Visual v && e.GetCurrentPoint(v).Properties.IsRightButtonPressed)
+            e.Handled = true;
+    }
+
+    void OnChord(object? sender, KeyEventArgs e)
+    {
+        if (ViewModel is not { } vm || vm.Palette.IsOpen)
+            return;
+        Action? chord = vm.Chords.Find(e.Key, e.KeyModifiers) switch
+        {
+            ChordMap.NextTab => () => vm.CycleTab(1),
+            ChordMap.PreviousTab => () => vm.CycleTab(-1),
+            ChordMap.Palette => OpenPalette,
+            ChordMap.NewTerminal => () => vm.NewTerminalCommand.Execute(null),
+            ChordMap.NextNeedsYou => () => _ = vm.JumpToNextNeedsYouAsync(),
+            ChordMap.MarkRead => () => _ = vm.MarkFocusedReadAsync(),
+            ChordMap.FocusLeft => () => vm.FocusPaneBy(-1, 0),
+            ChordMap.FocusRight => () => vm.FocusPaneBy(1, 0),
+            ChordMap.FocusUp => () => vm.FocusPaneBy(0, -1),
+            ChordMap.FocusDown => () => vm.FocusPaneBy(0, 1),
+            ChordMap.Copy => () => _ = vm.CopyFocusedAsync(),
+            ChordMap.Paste => () => _ = vm.PasteFocusedAsync(),
+            ChordMap.SplitRight => () => _ = vm.SplitFocusedAsync(SplitSide.Right),
+            ChordMap.SplitDown => () => _ = vm.SplitFocusedAsync(SplitSide.Bottom),
+            ChordMap.ClosePane => () => _ = vm.CloseFocusedPaneAsync(),
+            ChordMap.FocusSidebar => FocusSidebar,
+            _ => null,
+        };
+        if (chord is null)
+            return;
+        e.Handled = true; // never reaches the program
+        chord();
+    }
+
+    /// <summary>A paste the program could run line by line, or a large one, is confirmed first; Cancel is the default.</summary>
+    Task<bool> ConfirmPasteAsync(string address, int lines, int characters) =>
+        Confirm(lines > 1 ? Fmt(Tr.Paste_Lines, lines, address) : Fmt(Tr.Paste_Chars, characters, address),
+            lines > 1
+                ? Tr.Paste_NotBracketed
+                : Tr.Paste_Large,
+            Tr.Palette_Paste, destructive: false);
+
+    void OnTabContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (ViewModel is not { } vm || vm.IsLayoutReadOnly || (e.Source as Control)?.DataContext is not TabViewModel tab)
+            return;
+        var menu = new ContextMenu
+        {
+            ItemsSource = new List<Control>
+            {
+                Item(Tr.Menu_Rename, async () =>
+                {
+                    if (await Prompt(Tr.Menu_RenameTab, vm.TabName(tab.Id) ?? tab.Title, Tr.Menu_RenameTabHint) is { } name)
+                        await vm.RenameTabAsync(tab.Id, name);
+                }),
+                Item(Tr.Main_CloseTab, () => vm.CloseTabCommand.ExecuteAsync(tab)),
+            },
+        };
+        menu.Open(e.Source as Control);
+        e.Handled = true;
+    }
+
+    void OpenPalette()
+    {
+        ViewModel?.OpenPalette();
+        PaletteBox.Focus();
+    }
+
+    async void OnPaletteKey(object? sender, KeyEventArgs e)
+    {
+        if (ViewModel is not { } vm)
+            return;
+        switch (e.Key)
+        {
+            case Key.Escape:
+                e.Handled = true;
+                vm.Palette.Close();
+                vm.FocusPane(FocusedIndex(vm));
+                break;
+            case Key.Down or Key.Up:
+                e.Handled = true;
+                vm.Palette.Move(e.Key == Key.Down ? 1 : -1);
+                break;
+            case Key.Enter:
+                e.Handled = true;
+                await RunPaletteAsync();
+                break;
+        }
+    }
+
+    static int FocusedIndex(MainViewModel vm) => vm.Slots.FirstOrDefault(s => s.IsFocused)?.Index ?? 0;
+
+    async Task RunPaletteAsync()
+    {
+        if (ViewModel is not { } vm)
+            return;
+        await vm.Palette.RunSelectedAsync();
+        if (!vm.Palette.IsOpen)
+            vm.FocusPane(FocusedIndex(vm));
+    }
+
+    /// <summary>
+    /// Context menus are built when asked, from the current workspaces. View actions first; below a
+    /// separator, the two that end a program or drop its record, each behind a confirmation (P13).
+    /// </summary>
+    void OnTreeContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (ViewModel is not { } vm || (e.Source as Control)?.DataContext is not { } node)
+            return;
+        var items = new List<Control>();
+        switch (node)
+        {
+            case TerminalItemViewModel terminal:
+            {
+                items.Add(Item(Tr.Palette_MarkRead, () => vm.MarkReadAsync(terminal), enabled: terminal.IsUnread, icon: MaterialIconKind.CheckAll));
+                items.Add(Item(terminal.IsPinned ? Tr.Menu_Unpin : Tr.Menu_Pin, () => vm.TogglePinAsync(terminal),
+                    icon: terminal.IsPinned ? MaterialIconKind.PinOffOutline : MaterialIconKind.PinOutline));
+                items.Add(Item(Tr.Menu_Rename, async () =>
+                {
+                    if (await Prompt(Tr.Menu_RenameTerminal, terminal.Title, Tr.Menu_RenameTerminalHint) is { } name)
+                        await vm.RenameTerminalAsync(terminal, name);
+                }, enabled: !vm.IsLayoutReadOnly, icon: MaterialIconKind.PencilOutline));
+                items.Add(Item(terminal.IsKept ? Tr.Menu_StopKeeping : Tr.Menu_Keep, () => vm.ToggleKeepAsync(terminal), enabled: !terminal.IsEnded,
+                    icon: terminal.IsKept ? MaterialIconKind.ShieldOffOutline : MaterialIconKind.ShieldOutline));
+                var current = terminal.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel);
+                var move = new MenuItem { Header = Tr.Menu_MoveTo, Icon = Icon(MaterialIconKind.FolderMoveOutline) };
+                foreach (var (id, name) in vm.WorkspaceChoices(terminal))
+                    move.Items.Add(Item(name, () => vm.MoveToWorkspaceAsync(terminal, id), enabled: id != current));
+                move.Items.Add(new Separator());
+                move.Items.Add(Item(Tr.Workspaces_Unassigned, () => vm.MoveToWorkspaceAsync(terminal, null), enabled: !string.IsNullOrEmpty(current)));
+                items.Add(move);
+                items.Add(Item(Tr.Menu_CopyAddress, () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask, icon: MaterialIconKind.ContentCopy));
+                items.Add(new Separator());
+                items.Add(Item(Tr.Menu_End, () => ConfirmEndAsync(vm, terminal), enabled: !terminal.IsEnded, icon: MaterialIconKind.StopCircleOutline));
+                items.Add(Item(Tr.Menu_RemoveFromList, () => ConfirmRemoveAsync(vm, terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.DeleteOutline));
+                break;
+            }
+            case WorkspaceGroupViewModel { WorkspaceId: { } id } group when !vm.IsLayoutReadOnly:
+                items.Add(Item(Tr.Menu_Rename, async () =>
+                {
+                    if (await Prompt(Tr.Menu_RenameWorkspace, group.Name) is { } name)
+                        await vm.RenameWorkspaceAsync(id, name);
+                }, icon: MaterialIconKind.PencilOutline));
+                var colours = new MenuItem { Header = Tr.Menu_TerminalColours, Icon = Icon(MaterialIconKind.PaletteOutline) };
+                var scheme = vm.SchemeOf(id);
+                // The current scheme carries a check, in the icon column.
+                colours.ItemsSource = TerminalPane.TerminalSchemes.All
+                    .Select(s => Item(s, () => vm.SetSchemeAsync(id, s), icon: s == scheme ? MaterialIconKind.Check : null))
+                    .ToList();
+                items.Add(colours);
+                items.Add(Item(Tr.Menu_RemoveWorkspace, () => vm.RemoveWorkspaceAsync(id), icon: MaterialIconKind.DeleteOutline));
+                break;
+            default:
+                return;
+        }
+
+        var menu = new ContextMenu { ItemsSource = items };
+        menu.Open(e.Source as Control);
+        e.Handled = true;
+    }
+
+    async Task ConfirmEndAsync(MainViewModel vm, TerminalItemViewModel terminal)
+    {
+        var program = terminal.Terminal.Foreground?.Name is { Length: > 0 } fg ? fg : terminal.Detail;
+        var where = terminal.Terminal.Cwd is { Length: > 0 } cwd ? Fmt(Tr.End_Where, cwd) : "";
+        if (await Confirm(Fmt(Tr.End_Title, terminal.Address, terminal.Title), Fmt(Tr.End_Body, program, where), Tr.End_Action))
+            await vm.EndConfirmedAsync(terminal);
+    }
+
+    async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)
+    {
+        if (await Confirm(Fmt(Tr.Remove_Title, terminal.Address, terminal.Title), Tr.Remove_Body, Tr.Common_Remove))
+            await vm.RemoveConfirmedAsync(terminal);
+    }
+
+    static MenuItem Item(string header, Func<Task> action, bool enabled = true, MaterialIconKind? icon = null)
+    {
+        var item = new MenuItem { Header = header, IsEnabled = enabled, Icon = icon is { } kind ? Icon(kind) : null };
+        item.Click += async (_, _) => await action();
+        return item;
+    }
+
+    /// <summary>A menu item's glyph; its header still says what it does.</summary>
+    static PathIcon Icon(MaterialIconKind kind) => new() { Data = PeguIcons.Get(kind) };
+
+    /// <summary>A yes/no question whose safe answer is the default (Esc and Enter both cancel).</summary>
+    async Task<bool> Confirm(string title, string message, string action, bool destructive = true)
+    {
+        var answer = await Dialogs.ShowAsync(title, close =>
+        {
+            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
+            var go = new Button { Content = action, Classes = { "filled", destructive ? "error" : "primary" } };
+            cancel.Click += (_, _) => close(false);
+            go.Click += (_, _) => close(true);
+            FocusWhenShown(cancel);
+            return Message(title, message, cancel, go);
+        });
+        return answer is true;
+    }
+
+    /// <summary>A message with one OK button.</summary>
+    Task Inform(string title, string message) => Dialogs.ShowAsync(title, close =>
+    {
+        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true };
+        ok.Click += (_, _) => close(null);
+        FocusWhenShown(ok);
+        return Message(title, message, ok);
+    });
+
+    /// <summary>A dialog's body: the title as a heading where the host does not show it, the text, the buttons at the right.</summary>
+    Control Message(string title, string message, params Button[] buttons)
+    {
+        var body = new StackPanel { Margin = new Thickness(24, 16), Spacing = 16, MaxWidth = 420 };
+        if (!Dialogs.ShowsTitle)
+            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = message, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.AddRange(buttons);
+        body.Children.Add(row);
+        return body;
+    }
+
+    /// <summary>Focuses <paramref name="control"/> once it is on screen, in a window or an overlay alike.</summary>
+    static void FocusWhenShown(Control control, Action? then = null) =>
+        control.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            control.Focus();
+            then?.Invoke();
+        });
+
+    /// <summary>A one-line text prompt; null when cancelled.</summary>
+    async Task<string?> Prompt(string title, string text, string? hint = null) =>
+        await Dialogs.ShowAsync(title, close =>
+        {
+            var box = new TextBox { Text = text, MinWidth = 280 };
+            var hintText = new TextBlock { Text = hint ?? "", Classes = { "caption" }, IsVisible = hint is not null, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 };
+            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true };
+            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
+            ok.Click += (_, _) => close(box.Text);
+            cancel.Click += (_, _) => close(null);
+            FocusWhenShown(box, box.SelectAll);
+            return new StackPanel
+            {
+                Margin = new Thickness(16),
+                Spacing = 12,
+                Children =
+                {
+                    box,
+                    hintText,
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } },
+                },
+            };
+        }) as string;
+}

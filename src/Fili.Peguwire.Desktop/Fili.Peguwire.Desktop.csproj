@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The desktop head: Windows, Linux and macOS. Arguments and the host (Program), Velopack updates
+       and installs, and other cores in windows of their own. Everything else is in Fili.Peguwire. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Fili.Peguwire.Desktop</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Desktop</AssemblyName>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The exe's icon in Explorer and the installer's (build/icon.ps1 writes it). -->
+    <ApplicationIcon>peguwire.ico</ApplicationIcon>
+
+    <!-- macOS bundle identity, the same on every head. Permanent once published. -->
+    <CFBundleIdentifier>com.filiarrochada.peguwire</CFBundleIdentifier>
+    <CFBundleName>Peguwire</CFBundleName>
+    <CFBundleDisplayName>Peguwire</CFBundleDisplayName>
+    <CFBundleShortVersionString>$(Version)</CFBundleShortVersionString>
+  </PropertyGroup>
+
+  <!-- Where installed copies look for new versions (Velopack): a GitHub repository URL (its
+       releases) or a plain feed. Set by the release build (-p:PeguwireUpdateUrl=...); without it the
+       app never checks. Read by VelopackUpdateClient from this assembly. -->
+  <ItemGroup Condition="'$(PeguwireUpdateUrl)' != ''">
+    <AssemblyMetadata Include="UpdateUrl" Value="$(PeguwireUpdateUrl)" />
+  </ItemGroup>
+
+  <!-- Shipped beside the executable and shown in About: the app's licence and every third-party notice. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- Reads this SSH server's key for a pairing code (Windows keeps its key file admin-only). -->
+    <ProjectReference Include="..\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Velopack" />
+    <PackageReference Include="QRCoder" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+
+</Project>

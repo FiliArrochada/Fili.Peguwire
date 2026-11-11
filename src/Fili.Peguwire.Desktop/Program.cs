@@ -2,9 +2,6 @@ using Avalonia;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
-using Fili.Peguwire.Shell;
-using Fili.Peguwire.TerminalPane;
-using Fili.Peguwire.Terminals;
 using HerdrNet;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,15 +9,16 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Velopack;
 
-namespace Fili.Peguwire;
+namespace Fili.Peguwire.Desktop;
 
 internal static class Program
 {
     // Synchronous and STA: Avalonia on Windows needs it.
-    //   Fili.Peguwire [--profile NAME | --local] [--session NAME] [--hc PATH] [--transport auto|direct|hc-connect] [--log FILE]
+    //   Fili.Peguwire [--profile NAME | --local] [--session NAME] [--hc PATH] [--transport auto|direct|hc-connect] [--log FILE] [--settings FILE]
     // --profile connects through a saved connection (ssh box hc connect); --local to this machine's core,
     // whatever the settings start with. --session overrides the saved session for this run only (a
-    // scratch core while developing) and means this machine.
+    // scratch core while developing) and means this machine. --settings reads and writes another
+    // settings file for this run (trying a theme or shortcuts without touching the person's own).
     [STAThread]
     public static int Main(string[] args)
     {
@@ -33,11 +31,18 @@ internal static class Program
         // --local is a bare switch: the configuration reads switches as key/value pairs.
         var local = args.Contains("--local");
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a != "--local")], DisableDefaults = false });
-        var settings = new SettingsStore();
+        var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
+            ? file
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
+        var settings = new SettingsStore(settingsFile);
         var session = builder.Configuration["session"] ?? settings.Current.Session;
         var hcPath = builder.Configuration["hc"] ?? settings.Current.HcPath;
 
+        // --profile, --local and --session are one-computer runs (tests and scripts never dial the
+        // person's other computers); otherwise the window shows this computer and every saved one
+        // (docs/design/16), this computer's core first.
         ConnectionProfile? profile = null;
+        var allComputers = false;
         if (builder.Configuration["profile"] is { Length: > 0 } asked)
         {
             profile = settings.Current.FindConnection(asked);
@@ -49,7 +54,7 @@ internal static class Program
         }
         else if (!local && builder.Configuration["session"] is null)
         {
-            profile = settings.Current.FindConnection(settings.Current.StartWith) is { Arguments: not null } start ? start : null;
+            allComputers = true;
         }
 
         // The defaults would also write warnings to the Windows Event Log; the debugger's output is enough.
@@ -63,37 +68,26 @@ internal static class Program
             builder.Services.AddSingleton<UiLagMonitor>();
         }
 
-        builder.Services.AddHerdr(o =>
+        builder.Services.AddPeguwire(new PeguwireStart(settings, profile, session, hcPath, builder.Configuration["transport"] switch
         {
-            o.Session = session;
-            o.HcPath = hcPath;
-            o.Command = profile?.Arguments;
-            o.Transport = builder.Configuration["transport"] switch
-            {
-                "direct" => HerdrTransportPreference.Direct,
-                "hc-connect" => HerdrTransportPreference.HcConnect,
-                _ => HerdrTransportPreference.DirectThenHcConnect,
-            };
-            o.Connection = new HerdrConnectionOptions
-            {
-                RequiredMethods = [HerdrMethods.TerminalAttach, HerdrMethods.EventsSubscribe, HerdrMethods.TerminalList,
-                                   HerdrMethods.DocGet, HerdrMethods.DocSet, HerdrMethods.TerminalLabel],
-            };
-        });
-        builder.Services.AddSingleton(settings);
-        builder.Services.AddSingleton(new ActiveConnection(profile));
-        builder.Services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
-        builder.Services.AddSingleton<ConnectionViewModel>();
-        builder.Services.AddSingleton<IMachineSource, CoreMachineSource>();
-        builder.Services.AddSingleton<MachinesViewModel>();
-        builder.Services.AddSingleton<TerminalListViewModel>();
-        builder.Services.AddSingleton<Workspaces.WorkspaceStore>();
-        builder.Services.AddSingleton<ITerminalActions, CoreTerminalActions>();
-        // Each pane reads the font when it opens: a saved change shows when the panes reattach.
-        builder.Services.AddSingleton<Func<ITerminalView>>(() => new DevolutionsTerminalView(settings.Current.FontFace, settings.Current.FontSize));
-        builder.Services.AddSingleton<Updates.IUpdateClient, Updates.VelopackUpdateClient>();
-        builder.Services.AddSingleton<Updates.UpdatesViewModel>();
-        builder.Services.AddSingleton<MainViewModel>();
+            "direct" => HerdrTransportPreference.Direct,
+            "hc-connect" => HerdrTransportPreference.HcConnect,
+            _ => HerdrTransportPreference.DirectThenHcConnect,
+        }, allComputers));
+        // What only a desktop has: Velopack updates, and other cores in windows of their own.
+        builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
+        builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
+        // Other devices reach this machine's core over its SSH server, with a key each (Pair a device).
+        builder.Services.AddSingleton<Pairing.IPhonePairing, AuthorizedKeysPhonePairing>();
+        // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
+        // keys, beside this run's settings (a scratch settings file keeps scratch keys).
+        if (DesktopSecretStores.For(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "keys")) is { } secrets)
+        {
+            builder.Services.AddSingleton(secrets);
+            builder.Services.AddSingleton<Ssh.JoinedComputers>();
+            builder.Services.AddSingleton<Pairing.IJoinedCarriers>(p => p.GetRequiredService<Ssh.JoinedComputers>());
+            builder.Services.AddSingleton<Pairing.IComputerJoining>(p => p.GetRequiredService<Ssh.JoinedComputers>());
+        }
 
         using var host = builder.Build();
         host.Start(); // starts the connection supervisor
@@ -103,7 +97,7 @@ internal static class Program
         }
         catch (Exception e)
         {
-            host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Fili.Peguwire.Program").LogCritical(e, "The app failed");
+            host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Fili.Peguwire.Desktop.Program").LogCritical(e, "The app failed");
             throw;
         }
         finally
@@ -116,6 +110,8 @@ internal static class Program
     static AppBuilder BuildAvaloniaApp(IServiceProvider services) =>
         AppBuilder.Configure(() => new App(services))
             .UsePlatformDetect()
+            // The X11 window class: what Linux taskbars group and name windows by (the assembly name otherwise).
+            .With(new X11PlatformOptions { WmClass = "Peguwire" })
             .LogToTrace();
 
     /// <summary>Used by the XAML previewer, which needs a parameterless builder.</summary>

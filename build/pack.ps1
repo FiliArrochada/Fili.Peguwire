@@ -52,7 +52,7 @@ if (-not $Version) {
 }
 $publish = Join-Path $repo "artifacts/publish/$Runtime"
 $releases = Join-Path $repo 'artifacts/releases'
-$mainExe = if ($os -eq 'win') { 'Fili.Peguwire.exe' } else { 'Fili.Peguwire' }
+$mainExe = if ($os -eq 'win') { 'Fili.Peguwire.Desktop.exe' } else { 'Fili.Peguwire.Desktop' }
 
 # The releases folder accumulates versions (deltas are made against the previous one), and vpk refuses
 # a version it already holds.
@@ -64,7 +64,7 @@ if ((Test-Path $feed) -and ((Get-Content $feed -Raw | ConvertFrom-Json).Assets |
 Push-Location $repo
 try {
     if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
-    $publishArgs = @('publish', 'src/Fili.Peguwire/Fili.Peguwire.csproj', '-c', 'Release', '-r', $Runtime, '--self-contained',
+    $publishArgs = @('publish', 'src/Fili.Peguwire.Desktop/Fili.Peguwire.Desktop.csproj', '-c', 'Release', '-r', $Runtime, '--self-contained',
         '-o', $publish, "-p:Version=$Version", "-p:PeguwireUpdateUrl=$UpdateUrl", '-v', 'q', '-nologo')
     if ($TerminalSrc) { $publishArgs += "-p:DevolutionsTerminalSrc=$TerminalSrc" }
     else { Write-Warning 'No patched terminal control (TerminalSrc): packing with the published package, input sources off.' }
@@ -79,8 +79,10 @@ try {
     & dotnet tool restore | Out-Null
     $vpk = @('vpk')
     if ($os -ne $hostOs) { $vpk += "[$os]" }   # cross-packing directive (Linux from Windows)
+    # The installer's and the AppImage's icon (build/icon.ps1); a Mac pack would need an .icns.
+    $icon = if ($os -eq 'win') { 'src/Fili.Peguwire.Desktop/peguwire.ico' } else { 'src/Fili.Peguwire/Assets/peguwire.png' }
     & dotnet @vpk pack --packId Peguwire --packVersion $Version --packDir $publish --mainExe $mainExe `
-        --packTitle Peguwire --packAuthors FiliArrochada --runtime $Runtime --outputDir $releases
+        --packTitle Peguwire --packAuthors FiliArrochada --runtime $Runtime --outputDir $releases --icon $icon
     if ($LASTEXITCODE -ne 0) { throw 'vpk pack failed' }
     Write-Output "Peguwire $Version ($Runtime) packed into $releases (update feed: $(if ($UpdateUrl) { $UpdateUrl } else { 'none' }))"
 }

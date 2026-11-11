@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The iOS head: the shared view, full screen. It compiles on Windows; signing and running need
+       a Mac. It reaches no core yet, like the Android head (docs/design/15). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Fili.Peguwire.iOS</RootNamespace>
+    <AssemblyName>Fili.Peguwire.iOS</AssemblyName>
+
+    <!-- The same identity on every head. Permanent once published. -->
+    <ApplicationId>com.filiarrochada.peguwire</ApplicationId>
+    <ApplicationTitle>Peguwire</ApplicationTitle>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <!-- The build number a store orders submissions by, raised by hand. -->
+    <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- SSH to the paired computer's hc connect. -->
+    <ProjectReference Include="..\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The launch-screen colour and the app icon (build/icon.ps1). -->
+    <BundleResource Include="Assets.xcassets\**\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.iOS" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- About reads these (AboutView.ReadShipped): this head has no files beside an executable. The
+         notices are this head's own, written by build/notices.ps1 -Head iOS. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Peguwire/LICENSE.txt" />
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="Peguwire/THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+</Project>

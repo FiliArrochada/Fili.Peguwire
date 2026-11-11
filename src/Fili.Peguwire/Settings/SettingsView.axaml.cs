@@ -7,9 +7,9 @@ using Fili.Peguwire.Shell;
 
 namespace Fili.Peguwire.Settings;
 
-public partial class SettingsWindow : Window
+public partial class SettingsView : UserControl
 {
-    public SettingsWindow()
+    public SettingsView()
     {
         InitializeComponent();
         FontBox.ItemsSource = FontManager.Current.SystemFonts.Select(f => f.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
@@ -18,7 +18,7 @@ public partial class SettingsWindow : Window
         {
             if (DataContext is not SettingsViewModel vm)
                 return;
-            var picked = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "hc executable", AllowMultiple = false });
+            var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "hc executable", AllowMultiple = false });
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
                 vm.HcPath = path;
         };
@@ -42,13 +42,5 @@ public partial class SettingsWindow : Window
             return; // a modifier alone, or plain keys (Tab moves on, Esc and Enter close)
         row.Text = ChordMap.Format(new KeyGesture(e.Key, e.KeyModifiers));
         e.Handled = true;
-    }
-
-    /// <summary>Shows the window for <paramref name="vm"/>; it closes itself on Save or Cancel.</summary>
-    public static Task ShowAsync(Window owner, SettingsViewModel vm)
-    {
-        var window = new SettingsWindow { DataContext = vm };
-        vm.Closed += window.Close;
-        return window.ShowDialog(owner);
     }
 }

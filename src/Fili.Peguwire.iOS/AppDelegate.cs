@@ -1,0 +1,29 @@
+using Avalonia;
+using Avalonia.iOS;
+using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Ssh;
+using Foundation;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Fili.Peguwire.iOS;
+
+/// <summary>
+/// The iOS composition root, as on Android: the services, a Keychain for the pairing key, and SSH to
+/// the paired computer. A pairing link (<c>peguwire-pair:</c>, from the Camera app's QR scan) reaches
+/// the app as an Avalonia activation (Info.plist registers the scheme).
+/// </summary>
+[Register("AppDelegate")]
+public partial class AppDelegate : AvaloniaAppDelegate<App>
+{
+    protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
+    {
+        var services = PeguwireServices.BuildSingleView(unavailable: null, platform: s =>
+        {
+            s.AddSingleton<ISecretStore, KeychainSecretStore>();
+            s.AddSingleton<ComputerPairing>();
+            s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
+        });
+        services.GetRequiredService<ComputerPairing>().StartIfPaired();
+        return base.CustomizeAppBuilder(builder).ConfigurePeguwire(services);
+    }
+}

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Settings;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Updates;
 
@@ -58,7 +59,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
         if (_client.Unavailable is { } why)
         {
             if (manual)
-                Say($"Updates: {why}");
+                Say(Fmt(Tr.Updates_Why, why));
             return;
         }
 
@@ -66,27 +67,27 @@ public sealed partial class UpdatesViewModel : ObservableObject
         try
         {
             if (manual)
-                Say("Checking for updates…");
+                Say(Tr.Updates_Checking);
             if (await _client.CheckAsync(CancellationToken.None) is not { } version)
             {
-                Say(manual ? $"Peguwire {Version} is the latest." : "");
+                Say(manual ? Fmt(Tr.Updates_Latest, Version) : "");
                 return;
             }
 
-            Say($"Downloading Peguwire {version}…");
+            Say(Fmt(Tr.Updates_Downloading, version));
             // Progress arrives from the download's thread; a late one must not overwrite "ready".
             await _client.DownloadAsync(p => _ui.Post(() =>
             {
                 if (!IsReady)
-                    Say($"Downloading Peguwire {version}… {p}%");
+                    Say(Fmt(Tr.Updates_DownloadingPercent, version, p));
             }), CancellationToken.None);
             IsReady = true;
-            Say($"Peguwire {version} is ready.");
+            Say(Fmt(Tr.Updates_Ready, version));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             // Offline or a feed problem: say so only when asked, try again next start.
-            Say(manual ? $"Could not check for updates: {e.Message}" : "");
+            Say(manual ? Fmt(Tr.Updates_Failed, e.Message) : "");
         }
         finally
         {

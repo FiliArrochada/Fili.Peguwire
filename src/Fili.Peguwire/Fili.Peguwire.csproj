@@ -1,54 +1,42 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The desktop app: Windows first; macOS and Linux later (roadmap M7). -->
+  <!-- The shared app: views, view models, connection and settings, for every head (Desktop,
+       Android, iOS, Browser). A head adds only what its platform has (docs/design/15). -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
     <RootNamespace>Fili.Peguwire</RootNamespace>
     <AssemblyName>Fili.Peguwire</AssemblyName>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-
-    <!-- macOS bundle identity. Permanent once published. -->
-    <CFBundleIdentifier>com.filiarrochada.peguwire</CFBundleIdentifier>
-    <CFBundleName>Peguwire</CFBundleName>
-    <CFBundleDisplayName>Peguwire</CFBundleDisplayName>
-    <CFBundleShortVersionString>$(Version)</CFBundleShortVersionString>
   </PropertyGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
-  </ItemGroup>
-
-  <!-- Where installed copies look for new versions (Velopack): a GitHub repository URL (its
-       releases) or a plain feed. Set by the release build (-p:PeguwireUpdateUrl=...); without it the
-       app never checks. -->
-  <ItemGroup Condition="'$(PeguwireUpdateUrl)' != ''">
-    <AssemblyMetadata Include="UpdateUrl" Value="$(PeguwireUpdateUrl)" />
-  </ItemGroup>
-
-  <!-- Shipped beside the executable and shown in About: the app's licence and every third-party notice. -->
-  <ItemGroup>
-    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The heads compose the app's own services (the lag monitor, the log file), not a public API. -->
+    <InternalsVisibleTo Include="Fili.Peguwire.Desktop" />
+    <InternalsVisibleTo Include="Fili.Peguwire.Android" />
+    <InternalsVisibleTo Include="Fili.Peguwire.iOS" />
+    <InternalsVisibleTo Include="Fili.Peguwire.Browser" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="Avalonia.Desktop" />
     <!-- Control structure: the Fili.Theme.MudAvalonia theme, published as the
          Fili.MudAvalonia.Theme package. It replaces FluentTheme and carries its own forked base. -->
     <PackageReference Include="Fili.MudAvalonia.Theme" />
+    <!-- Icons: Material Design path data only, drawn as PathIcon (Icons/PeguIcon.cs). -->
+    <PackageReference Include="Material.Icons" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
-    <PackageReference Include="Velopack" />
-    <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The window icon (build/icon.ps1 writes it). -->
+    <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- HerdrNet is not on nuget.org yet: built from its repository beside this one. -->
     <ProjectReference Include="..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Translations\Fili.Peguwire.Translations.csproj" />
   </ItemGroup>
 
   <!--

@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- A phone's computer pairings (ComputerPairing). -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
   </ItemGroup>
 
 </Project>

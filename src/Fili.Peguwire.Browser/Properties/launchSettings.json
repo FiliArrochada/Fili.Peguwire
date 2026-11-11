@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Fili.Peguwire.Browser": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:55420"
+    }
+  }
+}

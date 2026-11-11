@@ -12,10 +12,14 @@ public partial class App : Application
 {
     readonly IServiceProvider? _services;
 
-    /// <summary>For the XAML previewer.</summary>
-    public App()
-    {
-    }
+    /// <summary>
+    /// For a head where Avalonia builds the app itself (Android, iOS) and for the XAML previewer: the
+    /// services come from <see cref="PeguwireServices.ConfigurePeguwire"/>, none in the previewer.
+    /// </summary>
+    public App() => _services = HeadServices;
+
+    /// <summary>Set by <see cref="PeguwireServices.ConfigurePeguwire"/> before Avalonia creates the app.</summary>
+    internal static IServiceProvider? HeadServices { get; set; }
 
     public App(IServiceProvider services) => _services = services;
 
@@ -23,6 +27,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Before any view: labels read the language as they are built.
+        if (_services?.GetService<SettingsStore>() is { } settings)
+            Localization.Localizer.Instance.SetLanguage(settings.Current.Language);
         if (_services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
@@ -30,6 +37,27 @@ public partial class App : Application
             // Only now: touching Dispatcher.UIThread from another thread before Avalonia starts binds it there.
             _services.GetService<Common.UiLagMonitor>()?.Start();
             _services.GetRequiredService<Updates.UpdatesViewModel>().Start();
+            // SIGTERM (a Linux logout, a service stop) or Ctrl+C reaches the host, not Avalonia: without
+            // this the window stayed up after "Application is shutting down". Close it the normal way,
+            // which detaches every pane first; nothing ends (ADR-0009).
+            _services.GetService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>()?.ApplicationStopping
+                .Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => desktop.MainWindow?.Close()));
+        }
+        else if (_services is not null && ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            // A phone or a browser: the view is the app, its dialogs open inside it.
+            ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
+            var main = _services.GetRequiredService<MainViewModel>();
+            single.MainView = new MainView { DataContext = main };
+            // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+                activatable.Activated += (_, e) =>
+                {
+                    if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } open
+                        && open.Uri.OriginalString.StartsWith(Pairing.PairingCode.Scheme + ":", StringComparison.Ordinal))
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => main.RequestPair(open.Uri.OriginalString));
+                };
+            _services.GetService<Common.UiLagMonitor>()?.Start();
         }
         base.OnFrameworkInitializationCompleted();
     }

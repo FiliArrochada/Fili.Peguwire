@@ -1,0 +1,168 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+
+namespace Fili.Peguwire.Shell;
+
+/// <summary>
+/// How much room a dialog takes: as much as its content asks (Fit), a tall form that scrolls itself
+/// (Form: Settings), or a large reading area (Large: About).
+/// </summary>
+public enum DialogSize
+{
+    Fit,
+    Form,
+    Large,
+}
+
+/// <summary>
+/// Where a dialog opens: a window of its own on the desktop (<see cref="WindowDialogHost"/>), an
+/// overlay inside the one view on a phone or in a browser (<see cref="OverlayDialogHost"/>). A dialog
+/// is built for its host: <c>build</c> gets the close action and returns the content.
+/// </summary>
+public interface IDialogHost
+{
+    /// <summary>
+    /// True when the host puts the title above the content itself (an overlay card); a window shows
+    /// it only in its small title bar, so a dialog repeats it as a heading there.
+    /// </summary>
+    bool ShowsTitle { get; }
+
+    /// <summary>Shows the dialog until its content calls close; returns what close was given.</summary>
+    Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit);
+}
+
+/// <summary>Reports a dialog that failed to open (its content threw) instead of losing it in a discarded task.</summary>
+public sealed class ReportingDialogHost(IDialogHost inner, Action<Exception> failed) : IDialogHost
+{
+    public bool ShowsTitle => inner.ShowsTitle;
+
+    public async Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
+    {
+        try
+        {
+            return await inner.ShowAsync(title, build, size);
+        }
+        catch (Exception e)
+        {
+            failed(e);
+            return null;
+        }
+    }
+}
+
+/// <summary>Dialogs as modal windows over <paramref name="owner"/>.</summary>
+public sealed class WindowDialogHost(Window owner) : IDialogHost
+{
+    public bool ShowsTitle => false;
+
+    public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
+    {
+        var dialog = new Window
+        {
+            Title = title,
+            Icon = owner.Icon,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        if (size != DialogSize.Fit)
+        {
+            (dialog.Width, dialog.Height) = size == DialogSize.Large ? (860, 560) : (600, 680);
+            (dialog.MinWidth, dialog.MinHeight) = (480, 400);
+        }
+        else
+        {
+            dialog.SizeToContent = SizeToContent.WidthAndHeight;
+            dialog.CanResize = false;
+            // CenterOwner places the window once, at its first measured size; a dialog whose content
+            // changes (pairing: the form, then a large QR code) then grew down and right, off centre.
+            // Centre it again on each size change, unless the person has moved it since.
+            PixelPoint? placed = null;
+            dialog.SizeChanged += (_, e) =>
+            {
+                if (placed is { } where && dialog.Position != where)
+                    return;
+                var scale = dialog.RenderScaling;
+                var (w, h) = ((int)(e.NewSize.Width * scale), (int)(e.NewSize.Height * scale));
+                var (ow, oh) = ((int)(owner.Bounds.Width * owner.RenderScaling), (int)(owner.Bounds.Height * owner.RenderScaling));
+                var centre = new PixelPoint(owner.Position.X + (ow - w) / 2, owner.Position.Y + (oh - h) / 2);
+                dialog.Position = centre;
+                placed = centre;
+            };
+        }
+
+        dialog.Content = build(result => dialog.Close(result));
+        return dialog.ShowDialog<object?>(owner);
+    }
+}
+
+/// <summary>
+/// Dialogs inside the view: a scrim over everything, the dialog in a card with its title. Escape
+/// cancels (closes with null), as a window's close button would. Dialogs stack.
+/// </summary>
+public sealed class OverlayDialogHost(Panel layer) : IDialogHost
+{
+    public bool ShowsTitle => true;
+
+    public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
+    {
+        var done = new TaskCompletionSource<object?>();
+        Panel? frame = null;
+        void Close(object? result)
+        {
+            if (frame is null || !layer.Children.Remove(frame))
+                return;
+            layer.IsVisible = layer.Children.Count > 0;
+            done.TrySetResult(result);
+        }
+
+        var content = build(Close);
+        var card = new Border
+        {
+            Classes = { "paper", "elevation8" },
+            Padding = new Thickness(0, 16, 0, 0),
+            Margin = new Thickness(16),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = size == DialogSize.Large ? 900 : 640,
+            Child = new DockPanel
+            {
+                Children =
+                {
+                    Top(new TextBlock { Text = title, Classes = { "h6" }, Margin = new Thickness(24, 0, 24, 4), TextWrapping = TextWrapping.Wrap }),
+                    // A form or a reading area scrolls itself; a short dialog scrolls here on a small screen.
+                    size == DialogSize.Fit
+                        ? new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }
+                        : content,
+                },
+            },
+        };
+        if (size != DialogSize.Fit)
+        {
+            card.HorizontalAlignment = HorizontalAlignment.Stretch;
+            card.VerticalAlignment = VerticalAlignment.Stretch;
+        }
+
+        var scrim = new Border { Background = new SolidColorBrush(Colors.Black, 0.45) };
+        frame = new Panel { Children = { scrim, card } };
+        frame.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                Close(null);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Bubble);
+        layer.Children.Add(frame);
+        layer.IsVisible = true;
+        return done.Task;
+    }
+
+    static Control Top(Control c)
+    {
+        DockPanel.SetDock(c, Dock.Top);
+        return c;
+    }
+}

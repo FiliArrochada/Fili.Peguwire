@@ -1,0 +1,37 @@
+<!--
+  The WebAssembly SDK rather than the plain one: Avalonia.Browser publishes its runtime assets as
+  StaticWebAssets, and only this SDK collects them into an app bundle. With Microsoft.NET.Sdk the
+  build succeeds and emits no _framework, a site that cannot load rather than a build that failed.
+-->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The browser head: the shared view in a page. A page cannot reach Herdr Core (no socket, pipe or
+       process, and the core has no web endpoint); the banner says so (docs/design/15). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Fili.Peguwire.Browser</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Browser</AssemblyName>
+    <!-- AOT needs trimming, and Avalonia's XAML loading needs types a trimmer cannot see. -->
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- JSImport's generated marshalling (the site storage for settings). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- About reads these (AboutView.ReadShipped): this head has no files beside an executable. The
+         notices are this head's own, written by build/notices.ps1 -Head Browser. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Peguwire/LICENSE.txt" />
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="Peguwire/THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+</Project>

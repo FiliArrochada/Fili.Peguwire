@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Android head: the shared view, full screen. It reaches no core yet: a phone starts no
+       hc and the core has no network endpoint; SSH to another machine comes next (docs/design/15). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <!-- Android 7.0: what the dev emulator (BlueStacks, 7.1) runs, and older phones too. -->
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Fili.Peguwire.Android</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Android</AssemblyName>
+
+    <!-- The same identity on every head. Permanent once published: a store will not let it change. -->
+    <ApplicationId>com.filiarrochada.peguwire</ApplicationId>
+    <ApplicationTitle>Peguwire</ApplicationTitle>
+    <!-- versionCode: a whole number the store will not let you lower or reuse, raised by hand. -->
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+
+    <!-- AOT needs trimming, and Avalonia's XAML loading needs types a trimmer cannot see. -->
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <RunAOTCompilation>false</RunAOTCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- SSH to the paired computer's hc connect. -->
+    <ProjectReference Include="..\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- About reads these (AboutView.ReadShipped): this head has no files beside an executable. The
+         notices are this head's own, written by build/notices.ps1 -Head Android. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="Peguwire/LICENSE.txt" />
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="Peguwire/THIRD-PARTY-NOTICES.md" />
+  </ItemGroup>
+
+</Project>

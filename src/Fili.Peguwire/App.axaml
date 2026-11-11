@@ -3,11 +3,29 @@
              x:Class="Fili.Peguwire.App"
              RequestedThemeVariant="Dark">
 
+  <Application.Resources>
+    <!-- Labels as written ("New terminal", not "NEW TERMINAL"): a dense tool reads calmer in sentence case. -->
+    <x:String x:Key="FiliButtonTextTransform">none</x:String>
+    <!-- The drawn caption buttons sit on the tab bar, not on a coloured app bar: they take the window's
+         text and hover colours (the app-bar ones made them white on white in the light theme). -->
+    <SolidColorBrush x:Key="CaptionButtonForeground" Color="{DynamicResource FiliTextPrimaryColor}" />
+    <SolidColorBrush x:Key="CaptionButtonBackground" Color="{DynamicResource FiliActionDefaultHoverColor}" />
+  </Application.Resources>
+
   <Application.Styles>
     <!-- The workspace theme. Order is load-bearing: the theme's forked base first, then its control
          themes. No FluentTheme and no Avalonia.Themes.* reference: the theme carries its own templates. -->
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/Themes/Base/FiliBaseTheme.axaml" />
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/FiliTheme.axaml" />
+    <!-- A window that draws its own title bar shows the wordmark there, not the title text over it
+         (the taskbar still names the window). Opacity, because the template binds visibility itself. -->
+    <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <!-- Minimise, maximise, close: the three a desktop window has. Full screen stays a command. -->
+    <Style Selector="WindowDrawnDecorations /template/ Button#PART_FullScreenButton">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
   </Application.Styles>
 
 </Application>

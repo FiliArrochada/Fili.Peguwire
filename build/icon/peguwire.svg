@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Peguwire's placeholder icon: two pegs and the wire between them. Source of every head's icon (build/icon.ps1). -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6A5CEA" />
+      <stop offset="1" stop-color="#4A3BD0" />
+    </linearGradient>
+  </defs>
+  <rect id="ground-shape" x="0" y="0" width="512" height="512" rx="112" fill="url(#ground)" />
+  <g id="mark" fill="#FFFFFF" stroke="#FFFFFF">
+    <path d="M150 166 C 320 166, 192 346, 362 346" fill="none" stroke-width="44" stroke-linecap="round" />
+    <circle cx="150" cy="166" r="62" stroke="none" />
+    <circle cx="362" cy="346" r="62" stroke="none" />
+  </g>
+</svg>

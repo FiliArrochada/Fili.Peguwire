@@ -10,9 +10,14 @@
          packages on that version: a mismatched pair fails at runtime, not at build. -->
     <PackageVersion Include="Avalonia" Version="12.1.5" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Android" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.iOS" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Browser" Version="12.1.5" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <!-- The theme; its assembly and every avares:// path are Fili.Theme.MudAvalonia. -->
     <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.0" />
+    <!-- Material Design path data only (MIT, no Avalonia code), drawn through the theme's PathIcon. -->
+    <PackageVersion Include="Material.Icons" Version="3.0.2" />
   </ItemGroup>
 
   <ItemGroup Label="Terminal">
@@ -23,6 +28,15 @@
   <ItemGroup Label="Runtime">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup Label="Pairing">
+    <!-- A phone's SSH client to hc connect on its computer (MIT; BouncyCastle under MIT too). -->
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+    <!-- The pairing QR code, drawn by the desktop (MIT). -->
+    <PackageVersion Include="QRCoder" Version="1.8.1" />
+    <!-- Windows DPAPI: a desktop keeps a joined computer's key encrypted to the account (MIT). -->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
   </ItemGroup>
 
   <ItemGroup Label="Packaging">
