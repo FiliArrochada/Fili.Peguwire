@@ -115,6 +115,25 @@ public class SettingsViewModelTests
         new(settings ?? new AppSettings(), s => saved?.Add(s), mac: false);
 
     [Fact]
+    public void Off_a_computer_the_computer_sections_are_hidden_and_their_values_kept()
+    {
+        var saved = new List<AppSettings>();
+        var current = new AppSettings { Connections = [new("vm", "ssh vm hc connect")], LocalBadge = "ME", CheckForUpdates = false };
+        var vm = new SettingsViewModel(current, saved.Add, mac: false, onComputer: false);
+
+        Assert.False(vm.OnComputer);
+        vm.Theme = Themes.Light;
+        vm.SaveCommand.Execute(null);
+
+        var s = Assert.Single(saved);
+        Assert.Equal(Themes.Light, s.Theme);
+        Assert.Equal("ssh vm hc connect", Assert.Single(s.Connections).Command);
+        Assert.Equal("ME", s.LocalBadge);
+        Assert.False(s.CheckForUpdates);
+        Assert.True(Open().OnComputer);
+    }
+
+    [Fact]
     public void Starts_from_the_current_settings()
     {
         var vm = Open(new AppSettings { Theme = Themes.Light, FontFace = "Consolas", FontSize = 14, Chords = new() { [ChordMap.Copy] = "Ctrl+Alt+C" } });

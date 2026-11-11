@@ -4,6 +4,7 @@ using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Workspaces;
 
@@ -20,7 +21,7 @@ internal interface IWorkspaceDocuments
 /// <summary>The document on the supervisor's current connection.</summary>
 internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor) : IWorkspaceDocuments
 {
-    HerdrConnection Core => supervisor.Current ?? throw new InvalidOperationException("Not connected to Herdr Core.");
+    HerdrConnection Core => supervisor.Current ?? throw new InvalidOperationException(Tr.Core_NotConnected);
 
     public async Task<(JsonElement Value, ulong Version)> GetAsync(CancellationToken cancellationToken)
     {
@@ -98,6 +99,17 @@ public sealed class WorkspaceStore
 
     /// <summary>Raised on the UI thread after <see cref="Document"/> changed.</summary>
     public event Action? Changed;
+
+    /// <summary>
+    /// Forgets the document now (UI thread): its core is no longer the one in use. The next connection
+    /// reads its own core's document.
+    /// </summary>
+    public void Clear()
+    {
+        Follow(null);
+        Volatile.Write(ref _snapshot, new Snapshot(WorkspaceDocument.Empty, 0, false));
+        Changed?.Invoke();
+    }
 
     void Follow(TerminalMirror? mirror)
     {

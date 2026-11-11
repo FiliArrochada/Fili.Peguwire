@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fili.Peguwire.Terminals;
 
 namespace Fili.Peguwire.Shell;
 
@@ -7,10 +8,14 @@ namespace Fili.Peguwire.Shell;
 /// <param name="Title">What it does, as the person searches for it.</param>
 /// <param name="Shortcut">Its chord, if it has one.</param>
 /// <param name="Run">Runs it (UI thread).</param>
-public sealed record PaletteCommand(string Title, string? Shortcut, Func<Task> Run)
+/// <param name="Terminal">The terminal a <i>Go to</i> entry opens: its state is drawn as the sidebar's tag.</param>
+public sealed record PaletteCommand(string Title, string? Shortcut, Func<Task> Run, TerminalItemViewModel? Terminal = null)
 {
     /// <summary>True when the chord is shown.</summary>
     public bool HasShortcut => Shortcut is { Length: > 0 };
+
+    /// <summary>What the query matches: the title, and a terminal's state in words ("needs" finds who needs you).</summary>
+    public string SearchText => Terminal is { HasState: true } t ? $"{Title} {t.StateText}" : Title;
 }
 
 /// <summary>
@@ -47,7 +52,7 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
     {
         var words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Items.Clear();
-        foreach (var c in _all.Where(c => words.All(w => c.Title.Contains(w, StringComparison.OrdinalIgnoreCase))))
+        foreach (var c in _all.Where(c => words.All(w => c.SearchText.Contains(w, StringComparison.OrdinalIgnoreCase))))
             Items.Add(c);
         Selected = Items.FirstOrDefault();
     }

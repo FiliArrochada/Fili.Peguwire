@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fili.Peguwire.Common;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.TerminalPane;
 
@@ -28,6 +29,12 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
 
     [ObservableProperty] private string _overlay = "";
     [ObservableProperty] private bool _hasOverlay;
+
+    /// <summary>
+    /// The note sits at the pane's foot: once ended the screen is what is left to read, and a note at
+    /// the top would cover its first lines. While attaching or waiting it stays at the top, seen first.
+    /// </summary>
+    [ObservableProperty] private bool _overlayAtFoot;
 
     /// <summary>
     /// What a screen reader says when focus is in this terminal: which terminal, and where the pane is.
@@ -67,14 +74,18 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
 
         Overlay = state switch
         {
-            TerminalSessionState.Measuring or TerminalSessionState.Attaching => $"Attaching {Address}…",
+            TerminalSessionState.Measuring or TerminalSessionState.Attaching => Fmt(Tr.Pane_Attaching, Address),
             // Waiting, not necessarily reconnecting: a dropped remote line waits for the person (the banner says why).
-            TerminalSessionState.Reconnecting => "Waiting for the connection… (the last screen stays until then)",
-            TerminalSessionState.WaitingForShell => $"{Address} lost its program; waiting for its new shell…",
-            TerminalSessionState.Ended => $"{Address}: {_session.EndedReason}",
+            TerminalSessionState.Reconnecting => Tr.Pane_Reconnecting,
+            TerminalSessionState.WaitingForShell => Fmt(Tr.Pane_WaitingForShell, Address),
+            TerminalSessionState.Ended => _session.EndedReason is { Length: > 0 } how ? Fmt(Tr.Pane_EndedHow, Address, how)
+                : _session.IsGone ? Fmt(Tr.Pane_Gone, Address)
+                : _session.ShowsLastScreen ? Fmt(Tr.Pane_LastScreen, Address)
+                : Fmt(Tr.Pane_AlreadyEnded, Address),
             _ => "",
         };
         HasOverlay = Overlay.Length > 0;
+        OverlayAtFoot = state == TerminalSessionState.Ended;
     }
 
     /// <summary>Detaches. The program keeps running.</summary>

@@ -21,6 +21,9 @@ public sealed record AppSettings
     /// <summary>App theme: <see cref="Themes"/> word; null is dark.</summary>
     public string? Theme { get; init; }
 
+    /// <summary>The app's language, an ISO 639-2 code (<c>por</c>); null: the system's (English when it has none of them).</summary>
+    public string? Language { get; init; }
+
     /// <summary>Terminal font family; null: the OS's default (<c>PlatformDefaults.TerminalFont</c>).</summary>
     public string? FontFace { get; init; }
 
@@ -36,8 +39,51 @@ public sealed record AppSettings
     /// <summary>Cores reached through a command (<c>ssh box hc connect</c>), in the person's order.</summary>
     public List<Connection.ConnectionProfile> Connections { get; init; } = [];
 
-    /// <summary>The profile a plain start connects to; null: this machine's core.</summary>
-    public string? StartWith { get; init; }
+
+    /// <summary>
+    /// The computer whose workspace the window showed last (a <c>Machine</c> key, docs/design/16); null:
+    /// this computer.
+    /// </summary>
+    public string? LastComputer { get; init; }
+
+    /// <summary>
+    /// Each computer's core id as last seen (by <c>Machine</c> key), so a pane showing a terminal on
+    /// another computer finds that computer while it is away (docs/design/16, phase D).
+    /// </summary>
+    public Dictionary<string, string> CoreIds { get; init; } = [];
+
+    /// <summary>
+    /// How the sidebar lists workspaces when the window shows several computers (docs/design/16):
+    /// <see cref="SidebarLooks.ByComputer"/> (null) or <see cref="SidebarLooks.OneList"/>.
+    /// </summary>
+    public string? Sidebar { get; init; }
+
+    /// <summary>This computer's badge: up to three letters or digits; null: "PC".</summary>
+    public string? LocalBadge { get; init; }
+
+    /// <summary>This computer's badge colour, 0–5; null: its own by default.</summary>
+    public int? LocalAccent { get; init; }
+
+    /// <summary>
+    /// A phone's single computer, as builds before the list kept it: read once and moved into
+    /// <see cref="Computers"/> (<c>ComputerPairing</c>), then null.
+    /// </summary>
+    public Pairing.PairedMachine? Paired { get; init; }
+
+    /// <summary>
+    /// A phone's computers (scanned or pasted pairing links), in pairing order: each reached over SSH,
+    /// its key in the phone's encrypted store, never here. Null on a computer, or a phone not paired yet.
+    /// </summary>
+    public List<Pairing.PairedMachine>? Computers { get; init; }
+
+    /// <summary>The id of the computer in use (one of <see cref="Computers"/>).</summary>
+    public string? ActiveComputer { get; init; }
+
+    /// <summary>
+    /// Phones paired through Windows' <c>administrators_authorized_keys</c> (an administrator account):
+    /// that file is readable only elevated, so the computer lists them from here. Null: none.
+    /// </summary>
+    public List<Pairing.PairedPhone>? AdminPhones { get; init; }
 
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>
@@ -45,6 +91,16 @@ public sealed record AppSettings
 }
 
 /// <summary>The app themes the settings offer.</summary>
+/// <summary>The sidebar's two looks with several computers (settings <c>sidebar</c>).</summary>
+public static class SidebarLooks
+{
+    /// <summary>A node per computer, its workspaces under it (the default).</summary>
+    public const string ByComputer = "computers";
+
+    /// <summary>Every computer's workspaces in one list, each with its computer's badge.</summary>
+    public const string OneList = "unified";
+}
+
 public static class Themes
 {
     public const string System = "system";
@@ -62,10 +118,61 @@ public sealed record LastView(string? Workspace, string? Tab);
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class SettingsJsonContext : JsonSerializerContext;
 
-/// <summary>Reads and writes <see cref="AppSettings"/> as JSON in the app-data folder (<c>Peguwire</c>, frozen once published).</summary>
+/// <summary>
+/// Where the settings text lives: a file on a computer or phone, the site's storage in a browser
+/// (whose file system is in memory and gone on reload).
+/// </summary>
+public interface ISettingsMedium
+{
+    /// <summary>The saved text; null when nothing is saved yet. Throws <see cref="IOException"/> when it can't be read now.</summary>
+    string? Read();
+
+    /// <summary>Replaces the saved text. Throws <see cref="IOException"/> when it can't be written now.</summary>
+    void Write(string text);
+
+    /// <summary>
+    /// Keeps a copy of the saved text, which could not be read as settings, before the next save
+    /// writes the defaults over it, and says what happened and where the copy is.
+    /// </summary>
+    string KeepUnreadable();
+}
+
+/// <summary>Settings in a JSON file (<c>%AppData%\Peguwire\settings.json</c> or a path given to it).</summary>
+public sealed class FileSettingsMedium(string path) : ISettingsMedium
+{
+    /// <summary>The file.</summary>
+    public string Path => path;
+
+    public string? Read() => File.Exists(path) ? File.ReadAllText(path) : null;
+
+    public void Write(string text)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, text);
+        File.Move(temp, path, overwrite: true);
+    }
+
+    public string KeepUnreadable()
+    {
+        var copy = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!,
+            $"{System.IO.Path.GetFileNameWithoutExtension(path)}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}{System.IO.Path.GetExtension(path)}");
+        try
+        {
+            File.Copy(path, copy, overwrite: false);
+            return $"The settings file could not be read, so Peguwire uses its defaults. It was kept as {System.IO.Path.GetFileName(copy)}, in {System.IO.Path.GetDirectoryName(copy)}.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"The settings file could not be read, so Peguwire uses its defaults ({path}).";
+        }
+    }
+}
+
+/// <summary>Reads and writes <see cref="AppSettings"/> as JSON through an <see cref="ISettingsMedium"/> (by default the app-data folder, <c>Peguwire</c>, frozen once published).</summary>
 public sealed class SettingsStore
 {
-    readonly string _path;
+    readonly ISettingsMedium _medium;
     readonly Lock _gate = new();
     AppSettings? _current;
 
@@ -73,10 +180,13 @@ public sealed class SettingsStore
     public SettingsStore()
         : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json")) { }
 
-    /// <summary>A store at <paramref name="path"/> (tests).</summary>
-    public SettingsStore(string path) => _path = path;
+    /// <summary>A store in the file at <paramref name="path"/>.</summary>
+    public SettingsStore(string path) : this(new FileSettingsMedium(path)) { }
 
-    /// <summary>The settings; defaults when the file is missing or unreadable.</summary>
+    /// <summary>A store in <paramref name="medium"/> (the browser's site storage).</summary>
+    public SettingsStore(ISettingsMedium medium) => _medium = medium;
+
+    /// <summary>The settings; defaults when nothing is saved or it is unreadable.</summary>
     public AppSettings Current
     {
         get
@@ -87,9 +197,9 @@ public sealed class SettingsStore
     }
 
     /// <summary>
-    /// Applies <paramref name="change"/> to the file as it is now and writes it back: each window is its
-    /// own process (one per core), so another may have written since this one read it. A failed write
-    /// keeps the change in memory.
+    /// Applies <paramref name="change"/> to the settings as saved now and writes them back: each window
+    /// is its own process (one per core), so another may have written since this one read them. A
+    /// failed write keeps the change in memory.
     /// </summary>
     public void Update(Func<AppSettings, AppSettings> change)
     {
@@ -98,10 +208,7 @@ public sealed class SettingsStore
             _current = change(TryLoad() ?? _current ?? new AppSettings());
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-                var temp = _path + ".tmp";
-                File.WriteAllText(temp, JsonSerializer.Serialize(_current, SettingsJsonContext.Default.AppSettings));
-                File.Move(temp, _path, overwrite: true);
+                _medium.Write(JsonSerializer.Serialize(_current, SettingsJsonContext.Default.AppSettings));
             }
             catch (IOException)
             {
@@ -114,21 +221,33 @@ public sealed class SettingsStore
 
     AppSettings Load() => TryLoad() ?? new AppSettings();
 
-    /// <summary>The file's settings; defaults when there is no file; null when it can't be read now.</summary>
+    /// <summary>The saved settings; defaults when nothing is saved; null when they can't be read now.</summary>
     AppSettings? TryLoad()
     {
         try
         {
-            if (!File.Exists(_path))
+            if (_medium.Read() is not { } text)
                 return new AppSettings();
             // A file from an older build lacks newer keys, which then read as null, not as their defaults.
-            if (JsonSerializer.Deserialize(File.ReadAllText(_path), SettingsJsonContext.Default.AppSettings) is { } read)
-                return read with { LastViewByCore = read.LastViewByCore ?? [], Chords = read.Chords ?? [], Connections = read.Connections ?? [] };
+            if (JsonSerializer.Deserialize(text, SettingsJsonContext.Default.AppSettings) is { } read)
+                return read with { LastViewByCore = read.LastViewByCore ?? [], Chords = read.Chords ?? [], Connections = read.Connections ?? [], CoreIds = read.CoreIds ?? [] };
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        catch (JsonException)
+        {
+            // Not a passing lock but text that will never read: keep it before the next save writes
+            // the defaults over it (the window saves its view often), and say so once.
+            Problem ??= _medium.KeepUnreadable();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
 
         return null;
     }
+
+    /// <summary>
+    /// Set when the saved text could not be read as settings: what happened and where its copy is.
+    /// The app runs on defaults meanwhile; null when all is well.
+    /// </summary>
+    public string? Problem { get; private set; }
 }

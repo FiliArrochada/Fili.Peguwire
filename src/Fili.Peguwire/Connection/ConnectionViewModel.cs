@@ -4,6 +4,7 @@ using Fili.Peguwire.Common;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using Microsoft.Extensions.Options;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Connection;
 
@@ -20,9 +21,13 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
     /// <param name="options">The supervisor's own options: it reads <see cref="HerdrOptions.HcPath"/> on every attempt.</param>
     public ConnectionViewModel(ConnectionSupervisor supervisor, IOptions<HerdrOptions> options, SettingsStore settings, IUiDispatcher ui,
-        ActiveConnection? active = null)
+        ActiveConnection? active = null, CoreAccess? access = null, Pairing.IComputerPairing? pairing = null)
     {
         _supervisor = supervisor;
+        _unavailable = access?.Unavailable;
+        _pairing = pairing;
+        if (pairing is not null)
+            pairing.Changed += () => Show(supervisor.StateDetails);
         _options = options.Value;
         _settings = settings;
         _profile = active?.Profile;
@@ -42,10 +47,10 @@ public sealed partial class ConnectionViewModel : ObservableObject
     {
         path = path.Trim().Trim('"');
         if (!File.Exists(path))
-            return "No file there.";
+            return Tr.Common_NoFile;
         // The names the SDK's own search accepts.
         if (Path.GetFileNameWithoutExtension(path).ToLowerInvariant() is not ("hc" or "herdr-core"))
-            return "That is not hc: pick the hc executable from Herdr Core's install folder.";
+            return Tr.Conn_NotHc;
         _options.HcPath = path;
         _settings.Update(s => s with { HcPath = path });
         _supervisor.RetryNow();
@@ -56,8 +61,19 @@ public sealed partial class ConnectionViewModel : ObservableObject
     [ObservableProperty] private string _banner = "";
     [ObservableProperty] private bool _hasBanner;
     [ObservableProperty] private bool _isConnected;
-    [ObservableProperty] private string _actionText = "Retry";
+    [ObservableProperty] private string _actionText = Tr.Conn_Retry;
+
+    /// <summary>The banner button's icon; <see cref="ActionText"/> is its tooltip and accessible name.</summary>
+    [ObservableProperty] private Material.Icons.MaterialIconKind _actionIcon = Material.Icons.MaterialIconKind.Refresh;
+
+    /// <summary>The banner's button: hidden where no attempt can succeed (<see cref="CoreAccess"/>).</summary>
+    [ObservableProperty] private bool _hasAction = true;
     bool _mayStart;
+    readonly string? _unavailable;
+    readonly Pairing.IComputerPairing? _pairing;
+
+    /// <summary>The banner's button asks to pair (a phone with no computer yet): the view opens the dialog.</summary>
+    public event Action? PairRequested;
 
     /// <summary>The connection this window uses, for its title; null for this machine's core.</summary>
     public string? ProfileName => _profile?.Name;
@@ -67,40 +83,74 @@ public sealed partial class ConnectionViewModel : ObservableObject
     /// attempt may start Herdr Core: the person asked, and the banner said so.
     /// </summary>
     [RelayCommand]
-    private void Retry() => _supervisor.RetryNow(startCore: _mayStart);
+    private void Retry()
+    {
+        if (_pairing is { Machine: null })
+            PairRequested?.Invoke();
+        else
+            _supervisor.RetryNow(startCore: _mayStart);
+    }
+
+    /// <summary>Says the current state again (after a language change).</summary>
+    public void RefreshText() => Show(_supervisor.StateDetails);
 
     internal void Show(HerdrConnectionStateChange change)
     {
+        if (_unavailable is not null)
+        {
+            // This platform cannot reach a core: say why, once, and offer nothing that cannot work.
+            (Footer, Banner, HasBanner, HasAction, IsConnected) = (Tr.Conn_NotConnected, _unavailable, true, false, false);
+            return;
+        }
+
+        if (_pairing is { Machine: null })
+        {
+            // A phone reaches a core only through a computer it is paired with.
+            (Footer, Banner, HasBanner, HasAction, IsConnected, ActionText) = (Tr.Conn_NotPaired, Tr.Conn_NotPairedNote, true, true, false, Tr.Conn_Pair);
+            ActionIcon = Material.Icons.MaterialIconKind.QrcodeScan;
+            return;
+        }
+
+        HasAction = true;
+
         IsConnected = change.State == HerdrConnectionState.Connected;
         _mayStart = change.State is HerdrConnectionState.CoreStopped or HerdrConnectionState.Disconnected;
         IsNotInstalled = change.State == HerdrConnectionState.NotInstalled && _profile is null;
         ActionText = change.State switch
         {
-            HerdrConnectionState.CoreStopped => "Start Herdr Core",
-            HerdrConnectionState.Disconnected => "Reconnect",
-            _ => "Retry",
+            HerdrConnectionState.CoreStopped => Tr.Conn_StartCore,
+            HerdrConnectionState.Disconnected => Tr.Main_Reconnect,
+            _ => Tr.Conn_Retry,
         };
-        var next = change.NextAttemptIn is { } wait ? $", next try in {wait.TotalSeconds:0.#} s" : "";
-        var where = _profile is { } p ? $"{p.Name}" : "Herdr Core";
+        ActionIcon = change.State switch
+        {
+            HerdrConnectionState.CoreStopped => Material.Icons.MaterialIconKind.Play,
+            HerdrConnectionState.Disconnected => Material.Icons.MaterialIconKind.LinkVariant,
+            _ => Material.Icons.MaterialIconKind.Refresh,
+        };
+        var next = change.NextAttemptIn is { } wait ? Fmt(Tr.Conn_NextTry, wait.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName))) : "";
+        var where = _profile is { } p ? $"{p.Name}" : _pairing?.Machine is { } m ? m.Name : "Herdr Core";
         (Footer, Banner) = change.State switch
         {
             HerdrConnectionState.Connected when _supervisor.Current is { } core =>
-                ($"● {core.Hello.Core.Name} · hc {core.Hello.Version}{(_profile is { } via ? $" · via {via.Name}" : "")}", ""),
+                ($"{core.Hello.Core.Name} · hc {core.Hello.Version}{(_profile is { } via ? Fmt(Tr.Conn_Via, via.Name) : "")}", ""),
             HerdrConnectionState.Connecting when _profile is not null =>
-                ($"Connecting to {where}…", change.Error is null ? "" : $"Cannot reach {where}: {change.Error.Message}{next}. Its command must log in without asking (an SSH key or agent)."),
-            HerdrConnectionState.Disconnected => ($"Disconnected from {where}",
-                $"Lost the connection to {where}{(change.Error is { } e ? $" ({e.Message})" : "")}. Terminals there keep running. "
-                + "Peguwire does not reconnect on its own: from here a dropped line and a stopped core look the same, and reconnecting starts Herdr Core there if it was stopped."),
-            HerdrConnectionState.Connecting => ("Connecting…", change.Error is null ? "" : $"Cannot reach Herdr Core: {change.Error.Message}{next}"),
-            HerdrConnectionState.Reconnecting => ("Reconnecting…", $"Lost the connection to Herdr Core. Reconnecting (attempt {change.Attempt}{next}). Terminals keep running."),
-            HerdrConnectionState.NotInstalled => ("Herdr Core not found",
-                "Peguwire needs Herdr Core (hc) on this machine and found no hc. Install it (the instructions open in your browser), or show Peguwire where hc is."),
-            HerdrConnectionState.Incompatible => ("Incompatible core", $"{change.Error?.Message} Update hc or Peguwire, then Retry."),
-            HerdrConnectionState.CoreStopped => ("Herdr Core stopped",
-                "Herdr Core is not running: it was stopped. Peguwire reconnects when it runs again, and never starts it on its own. Terminals kept with keep come back as fresh shells."),
-            HerdrConnectionState.Stopped => ("Not connected", ""),
+                (Fmt(Tr.Conn_ConnectingTo, where), change.Error is null ? "" : Fmt(Tr.Conn_CannotReachVia, where, change.Error.Message, next)),
+            HerdrConnectionState.Disconnected => (Fmt(Tr.Conn_DisconnectedFrom, where),
+                Fmt(Tr.Conn_Lost, where, change.Error is { } e ? Fmt(Tr.Conn_Because, e.Message.TrimEnd('.')) : "")),
+            HerdrConnectionState.Connecting => (Tr.Conn_Connecting, change.Error is null ? "" : Fmt(Tr.Conn_CannotReach, change.Error.Message, next)),
+            HerdrConnectionState.Reconnecting => (Tr.Conn_Reconnecting, Fmt(Tr.Conn_ReconnectingNote, change.Attempt, next)),
+            HerdrConnectionState.NotInstalled => (Tr.Conn_NotFound, Tr.Conn_NotFoundNote),
+            HerdrConnectionState.Incompatible => (Tr.Conn_Incompatible, Fmt(Tr.Conn_IncompatibleNote, change.Error?.Message)),
+            HerdrConnectionState.CoreStopped => (Tr.Conn_Stopped, Tr.Conn_StoppedNote),
+            HerdrConnectionState.Stopped => (Tr.Conn_NotConnected, ""),
             _ => ("", ""),
         };
+        // Never reached, and no next attempt (a computer given a few tries, docs/design/16): it waits for
+        // the person, so it no longer says it is connecting.
+        if (change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting
+            && change.Error is not null && change.NextAttemptIn is null)
+            Footer = Fmt(Tr.Conn_NoAnswer, where);
         HasBanner = Banner.Length > 0;
     }
 }

@@ -1,0 +1,294 @@
+using System.Buffers;
+using System.Text.Json;
+using Avalonia.Controls;
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Shell;
+using Fili.Peguwire.TerminalPane;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Updates;
+using Fili.Peguwire.Workspaces;
+using HerdrNet;
+using HerdrNet.Model;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>
+/// One window over two computers (docs/design/16, phase C): every computer in the sidebar and the
+/// agents, the window showing one computer's workspace at a time, actions going to the terminal's own
+/// computer, and a badge saying which.
+/// </summary>
+public sealed class SeveralComputersTests : IAsyncDisposable
+{
+    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-several-").FullName;
+    readonly InlineDispatcher _ui = new();
+    readonly SettingsStore _settings;
+    readonly List<ConnectionSupervisor> _supervisors = [];
+    readonly Machine _here;
+    readonly Machine _box;
+    readonly Recording _hereActions = new();
+    readonly Recording _boxActions = new();
+    readonly MainViewModel _vm;
+
+    public SeveralComputersTests()
+    {
+        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _here = Make(Machine.LocalKey, null, _hereActions);
+        _box = Make(Machine.ProfileKey("scratch-b"), new ConnectionProfile("scratch-b", "ssh box hc connect"), _boxActions);
+        _vm = new MainViewModel(new MachineRegistry(_here, _box), _settings, _ui, () => new QuietView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        _here.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "blocked") });
+        _box.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "blocked"), ["t2"] = T("t2") });
+    }
+
+    Machine Make(string key, ConnectionProfile? profile, Recording actions)
+    {
+        var supervisor = new ConnectionSupervisor(new HerdrOptions());
+        _supervisors.Add(supervisor);
+        var active = new ActiveConnection(profile);
+        return new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, _ui, active),
+            new TerminalListViewModel(_ui), new WorkspaceStore(new Documents(), _ui),
+            new MachinesViewModel(new NoMachines(), _ui, NullLogger.Instance), actions);
+    }
+
+    [Fact]
+    public void The_tree_has_a_node_per_computer_and_the_agents_mix_them_with_badges()
+    {
+        Assert.Equal([_here, _box], _vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));
+        var agents = _vm.Agents.Groups.SelectMany(g => g.Items).ToList();
+        Assert.Equal(2, agents.Count(a => a.Address == "t1"));         // the same address on each computer
+        Assert.All(agents, a => Assert.True(a.Owner!.Badge.IsVisible));
+        Assert.Equal(("PC", "SB"), (_here.Badge.Text, _box.Badge.Text));
+    }
+
+    [Fact]
+    public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
+    {
+        _vm.SelectedNode = _box.Terminals.Find("t2");
+
+        Assert.Equal("t2", Assert.Single(_vm.Slots).Address);
+        Assert.Same(_box, _vm.Slots[0].Item!.Owner);
+        Assert.Single(_box.Store.Document.Workspaces);                // the layout change went to its own core
+        Assert.Empty(_here.Store.Document.Workspaces);
+        Assert.Equal(_box.Key, _settings.Current.LastComputer);
+    }
+
+    [Fact]
+    public async Task An_action_goes_to_the_terminals_own_computer()
+    {
+        await _vm.TogglePinAsync(_box.Terminals.Find("t1")!);
+        await _vm.TogglePinAsync(_here.Terminals.Find("t1")!);
+
+        Assert.Equal(["t1"], _boxActions.Labelled);
+        Assert.Equal(["t1"], _hereActions.Labelled);
+    }
+
+    [Fact]
+    public void Switching_computers_detaches_the_panes_of_the_one_left()
+    {
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+        Assert.Same(_here, _vm.Slots.Single().Item!.Owner);
+
+        _vm.SelectedNode = _box.Terminals.Find("t1");                 // the same address, another computer
+
+        Assert.Same(_box, _vm.Slots.Single().Item!.Owner);
+    }
+
+    [Fact]
+    public void A_terminal_of_a_computer_never_reached_opens_on_its_own_computer()
+    {
+        // Without its core id nothing here can name it: its own computer's workspace shows.
+        _vm.SelectedNode = _box.Terminals.Find("t2");
+
+        Assert.Single(_box.Store.Document.Workspaces);
+        Assert.Empty(_here.Store.Document.Workspaces);
+    }
+
+    // ---- Phase D: panes from any computer --------------------------------------------------
+
+    void KnowCores() => (_here.KnownCoreId, _box.KnownCoreId) = ("core-a", "core-b");
+
+    [Fact]
+    public void Another_computers_unassigned_terminal_opens_here_beside_this_ones()
+    {
+        KnowCores();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+        _vm.SelectedNode = _box.Terminals.Find("t2");
+
+        var tab = Assert.Single(Assert.Single(_here.Store.Document.Workspaces).Tabs);
+        Assert.Contains("@core-b:t2", tab.Panes);
+        Assert.Empty(_box.Store.Document.Workspaces);                 // nothing written on its own core
+        var slot = _vm.Slots.Single(s => s.Ref == "@core-b:t2");
+        Assert.Same(_box.Terminals.Find("t2"), slot.Item);
+        Assert.Same(_box, slot.Away);
+        Assert.NotNull(slot.Pane);                                    // attached through its computer, waiting for it
+        Assert.Equal("t2", slot.Address);
+    }
+
+    [Fact]
+    public async Task A_terminal_dropped_from_another_computer_splits_the_tab()
+    {
+        KnowCores();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+
+        await _vm.DropAsync(_vm.PaneRefOf(_box.Terminals.Find("t1")!)!, 0, SplitSide.Right, null);
+
+        Assert.Equal(["t1", "@core-b:t1"], Assert.Single(Assert.Single(_here.Store.Document.Workspaces).Tabs).Panes);
+        Assert.Equal([_here, _box], _vm.Slots.OrderBy(s => s.Index).Select(s => s.Item!.Owner));
+        Assert.Null(_vm.Slots.Single(s => s.Ref == "t1").Away);       // this computer's own: no away card
+    }
+
+    [Fact]
+    public async Task Removing_a_terminal_empties_its_panes_in_every_computers_layout()
+    {
+        KnowCores();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+        await _vm.DropAsync("@core-b:t1", 0, SplitSide.Right, null);
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b").WithTab("w-b", "t-b", t => t.WithPane(0, "t1"))).Wait();
+
+        await _vm.RemoveConfirmedAsync(_box.Terminals.Find("t1")!);
+
+        Assert.Empty(_here.Store.Document.Locate("@core-b:t1"));
+        Assert.Empty(_box.Store.Document.Locate("t1"));
+        Assert.NotEmpty(_here.Store.Document.Locate("t1"));           // this computer's t1 is another terminal
+    }
+
+    [Fact]
+    public async Task A_pane_of_a_computer_this_window_lacks_keeps_its_place_and_says_so()
+    {
+        KnowCores();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+
+        await _vm.DropAsync("@core-z:t9", 0, SplitSide.Right, null);
+
+        var slot = _vm.Slots.Single(s => s.Ref == "@core-z:t9");
+        Assert.Null(slot.Pane);
+        Assert.False(slot.IsEmpty);
+        Assert.Contains("t9", slot.Note);
+    }
+
+    [Fact]
+    public async Task A_terminal_started_on_another_computer_opens_here_without_this_layouts_label()
+    {
+        KnowCores();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+        var workspace = _here.Store.Document.Workspaces[0].Id;
+        var options = new TerminalRunOptions { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace } };
+
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, workspace, NewTab: false, Computer: _box.Key)));
+
+        Assert.Null(Assert.Single(_boxActions.Ran).Labels);              // that core has no such workspace
+        Assert.Empty(_hereActions.Ran);
+        Assert.NotEmpty(_here.Store.Document.Locate("@core-b:t9"));
+    }
+
+    [Theory]
+    [InlineData("t1", null, "t1")]
+    [InlineData("@core-b:t1", "core-b", "t1")]
+    [InlineData("@core-b:machine/t3", "core-b", "machine/t3")]
+    [InlineData("@nocolon", null, "@nocolon")]
+    [InlineData("@:t1", null, "@:t1")]
+    public void A_pane_value_names_a_core_and_an_address(string pane, string? core, string address) =>
+        Assert.Equal((core, address), PaneRef.Parse(pane));
+
+    [Fact]
+    public void A_pane_value_is_bare_on_its_own_core_and_marked_elsewhere()
+    {
+        Assert.Equal("t1", PaneRef.Of("t1", "core-a", "core-a"));
+        Assert.Equal("@core-b:t1", PaneRef.Of("t1", "core-b", "core-a"));
+        Assert.Equal(("core-b", "t1"), PaneRef.Parse(PaneRef.Of("t1", "core-b", "core-a")));
+    }
+
+    [Fact]
+    public void An_older_build_keeps_another_cores_pane_as_it_is()
+    {
+        var json = JsonDocument.Parse("""{"v":1,"workspaces":[{"id":"w","name":"W","tabs":[{"id":"t","panes":["t1","@core-b:t2"],"preset":"columns"}]}]}""").RootElement;
+        var document = WorkspaceDocument.Parse(json);
+
+        Assert.Equal(["t1", "@core-b:t2"], WorkspaceDocument.Parse(document.ToJson()).Workspaces[0].Tabs[0].Panes);
+    }
+
+    [Theory]
+    [InlineData("local", null, "PC")]
+    [InlineData("profile:scratch-b", "scratch-b", "SB")]
+    [InlineData("profile:away", "away", "AW")]
+    [InlineData("profile:home lab vm", "home lab vm", "HLV")]
+    public void A_badge_is_the_computers_initials(string key, string? name, string text) =>
+        Assert.Equal(text, Machine.BadgeText(key, name));
+
+    public async ValueTask DisposeAsync()
+    {
+        await _vm.CloseAsync();
+        foreach (var s in _supervisors)
+            await s.DisposeAsync();
+        Directory.Delete(_dir, recursive: true);
+    }
+
+    sealed class Documents : IWorkspaceDocuments
+    {
+        JsonElement _value = JsonDocument.Parse("null").RootElement;
+        ulong _version;
+        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((_value, _version));
+
+        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
+        {
+            if (version != _version)
+                return Task.FromResult<ulong?>(null);
+            (_value, _version) = (value, _version + 1);
+            return Task.FromResult<ulong?>(_version);
+        }
+    }
+
+    sealed class Recording : ITerminalActions
+    {
+        public List<string> Labelled { get; } = [];
+
+        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
+        {
+            Labelled.Add(address);
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
+        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
+        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
+        public List<TerminalRunOptions> Ran { get; } = [];
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options)
+        {
+            Ran.Add(options);
+            return Task.FromResult<(string?, string?)>(("t9", null));
+        }
+        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+    }
+
+    sealed class NoMachines : IMachineSource
+    {
+        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
+        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    sealed class QuietView : ITerminalView
+    {
+        public Control Control { get; } = new Border();
+        public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
+            Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
+        public string? ColorScheme { get; set; }
+        public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
+        public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public void Focus() { }
+        public Task<bool> CopyAsync() => Task.FromResult(false);
+        public Task PasteAsync() => Task.CompletedTask;
+        public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
+#pragma warning disable CS0067
+        public event Action<ReadOnlyMemory<byte>>? Typed;
+        public event Action<ReadOnlyMemory<byte>>? Replied;
+        public event Action<bool>? FocusChanged;
+        public event Action<ushort, ushort>? Resized;
+#pragma warning restore CS0067
+    }
+}

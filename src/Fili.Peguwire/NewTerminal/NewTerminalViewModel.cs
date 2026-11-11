@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.NewTerminal;
 
@@ -24,11 +25,19 @@ public sealed record WorkspaceChoice(string? Id, string Name)
     public override string ToString() => Name;
 }
 
+/// <summary>A computer the new terminal can start on (docs/design/16): its key, name, and whether it is another machine.</summary>
+public sealed record ComputerChoice(string Key, string Name, bool Remote)
+{
+    /// <inheritdoc />
+    public override string ToString() => Name;
+}
+
 /// <summary>What the dialog asks for: the run options, and where to show the terminal.</summary>
 /// <param name="Options">For <c>terminal.run</c>.</param>
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
 /// <param name="NewTab">Show it in a new tab instead of the focused pane.</param>
-public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, bool NewTab);
+/// <param name="Computer">The computer it starts on (a <c>Machine</c> key); null: the one the dialog opened for.</param>
+public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, bool NewTab, string? Computer = null);
 
 /// <summary>
 /// The new-terminal dialog (P5, `06` §4.2): program (shell, template or command), folder, name,
@@ -46,18 +55,52 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// empty (the core then uses the folder its <c>hc connect</c> runs in, the login's home over SSH) and
     /// there is no local folder picker.
     /// </param>
+    /// <param name="computers">
+    /// The connected computers it may start on, when there is more than one (docs/design/16); the
+    /// dialog then asks, starting at <paramref name="computer"/>.
+    /// </param>
     public NewTerminalViewModel(IReadOnlyList<WorkspaceChoice> workspaces, string? currentWorkspace, Func<NewTerminalRequest, Task<string?>> start,
-        bool remote = false)
+        bool remote = false, IReadOnlyList<ComputerChoice>? computers = null, string? computer = null)
     {
         _start = start;
-        IsLocal = !remote;
-        _folder = remote ? "" : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        Workspaces = [.. workspaces, new WorkspaceChoice(null, "Unassigned")];
+        Computers = computers is { Count: > 1 } ? computers : [];
+        _computer = Computers.FirstOrDefault(c => c.Key == computer) ?? Computers.FirstOrDefault();
+        _isLocal = _computer is { } c ? !c.Remote : !remote;
+        _folder = _isLocal ? Home : "";
+        Workspaces = [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_Unassigned)];
         _workspace = Workspaces.FirstOrDefault(w => w.Id == currentWorkspace) ?? Workspaces[0];
     }
 
+    static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>The computers to choose from; empty when there is only one (the section hides).</summary>
+    public IReadOnlyList<ComputerChoice> Computers { get; }
+
+    /// <summary>The dialog asks which computer.</summary>
+    public bool ChoosesComputer => Computers.Count > 1;
+
+    /// <summary>The computer it starts on (null without a choice).</summary>
+    [ObservableProperty] private ComputerChoice? _computer;
+
+    /// <summary>Another computer was chosen: its templates are loaded again (<see cref="SetTemplates"/>).</summary>
+    public event Action<ComputerChoice>? ComputerChanged;
+
+    partial void OnComputerChanged(ComputerChoice? value)
+    {
+        if (value is null)
+            return;
+        // This machine's folders mean nothing on another: the home folder goes, or comes back.
+        var wasDefault = Folder.Trim().Length == 0 || Folder == Home;
+        IsLocal = !value.Remote;
+        if (wasDefault)
+            Folder = IsLocal ? Home : "";
+        Template = null;
+        Templates = [];
+        ComputerChanged?.Invoke(value);
+    }
+
     /// <summary>The core runs on this machine: its folders can be picked here.</summary>
-    public bool IsLocal { get; }
+    [ObservableProperty] private bool _isLocal;
 
     /// <summary>Raised with true after the terminal started, false on Cancel.</summary>
     public event Action<bool>? Closed;
@@ -102,7 +145,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     public bool IsCommand { get => Program == NewTerminalProgram.Command; set { if (value) Program = NewTerminalProgram.Command; } }
 
     /// <summary>Why the name can't be used; empty when it can (or is left empty).</summary>
-    public string NameError => Name.Trim() is { Length: > 0 } n && !NamePattern.IsMatch(n) ? "1-32 of a-z 0-9 - _ ." : "";
+    public string NameError => Name.Trim() is { Length: > 0 } n && !NamePattern.IsMatch(n) ? Tr.NewTerminal_NameError : "";
 
     /// <summary>Loads the templates and drops those the core says are broken.</summary>
     public void SetTemplates(IReadOnlyList<TemplateInfo> templates)
@@ -140,7 +183,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Cwd = Folder.Trim() is { Length: > 0 } f ? f : null,
             Labels = Workspace.Id is { } id ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id } : null,
         };
-        return new NewTerminalRequest(options, Workspace.Id, NewTab);
+        return new NewTerminalRequest(options, Workspace.Id, NewTab, Computer?.Key);
     }
 
     bool CanStart() => !IsStarting && Build() is not null;

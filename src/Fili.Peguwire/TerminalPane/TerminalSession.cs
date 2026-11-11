@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using HerdrNet;
 using HerdrNet.Model;
+using Fili.Peguwire.Terminals;
 using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.TerminalPane;
@@ -68,6 +69,56 @@ public sealed class TerminalSession : IAsyncDisposable
     /// <summary>Why it ended (program exit, kill, an error), when <see cref="State"/> is <see cref="TerminalSessionState.Ended"/>.</summary>
     public string? EndedReason { get; private set; }
 
+    /// <summary>The core has no such terminal any more: it was removed while the layout still named it.</summary>
+    public bool IsGone { get; private set; }
+
+    /// <summary>The terminal had ended before this pane opened, and its last screen (as the core kept it) is shown.</summary>
+    public bool ShowsLastScreen { get; private set; }
+
+    async Task<bool> ShowLastScreenAsync(HerdrConnection core, CancellationToken stop)
+    {
+        try
+        {
+            var read = await core.Terminals.ReadAsync(Address, cancellationToken: stop).ConfigureAwait(false);
+            var bytes = LastScreenBytes(read.Text);
+            if (bytes.Length == 0)
+                return false;
+            // The control draws only once started. With no stream, anything typed into it is dropped (SendInputAsync).
+            await _view.StartAsync(_cols, _rows, stop).ConfigureAwait(false);
+            await _view.FeedAsync(new System.Buffers.ReadOnlySequence<byte>(bytes), stop).ConfigureAwait(false);
+            // Ours, not the text's: hide the cursor (DECTCEM), so the screen does not invite typing.
+            await _view.FeedAsync(new System.Buffers.ReadOnlySequence<byte>("\u001b[?25l"u8.ToArray()), stop).ConfigureAwait(false);
+            _logger.LogInformation("{Terminal} had ended; showing its last screen ({Bytes} bytes)", Address, bytes.Length);
+            return true;
+        }
+        catch (HerdrException e)
+        {
+            _logger.LogInformation("{Terminal} had ended; its last screen could not be read ({Kind})", Address, e.GetType().Name);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// A finished terminal's text (<c>terminal.read</c>) as bytes to feed the emulator: lines end in
+    /// CR LF, and every other control character but tab is dropped, so the text can only ever be
+    /// drawn, never act as a terminal command (a stray ESC would start one).
+    /// </summary>
+    internal static byte[] LastScreenBytes(string text)
+    {
+        var builder = new System.Text.StringBuilder(text.Length + 64);
+        foreach (var line in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (builder.Length > 0)
+                builder.Append("\r\n");
+            foreach (var ch in line)
+            {
+                if (ch == '\t' || !char.IsControl(ch))
+                    builder.Append(ch);
+            }
+        }
+        return System.Text.Encoding.UTF8.GetBytes(builder.ToString().TrimEnd());
+    }
+
     /// <summary>Raised on a background thread whenever <see cref="State"/> changes.</summary>
     public event Action<TerminalSessionState>? StateChanged;
 
@@ -122,6 +173,21 @@ public sealed class TerminalSession : IAsyncDisposable
                     await Task.Delay(TimeSpan.FromSeconds(1), stop).ConfigureAwait(false);
                     continue;
                 }
+                catch (HerdrRpcException e) when (e.Kind == HerdrErrorKinds.Finished)
+                {
+                    // Ended before this pane opened. The core keeps its last screen as text: show it
+                    // rather than a blank pane. Read-only: an ended session sends nothing. Its row says how it ended.
+                    ShowsLastScreen = await ShowLastScreenAsync(core, stop).ConfigureAwait(false);
+                    End("");
+                    return;
+                }
+                catch (HerdrRpcException e) when (e.Kind == HerdrErrorKinds.NotFound)
+                {
+                    // Removed from the core (hc rm, another client) while the layout still named it.
+                    IsGone = true;
+                    End("");
+                    return;
+                }
                 catch (HerdrRpcException e)
                 {
                     End($"{e.RpcMessage}{(e.Hint is { Length: > 0 } hint ? $" ({hint})" : "")}");
@@ -172,7 +238,7 @@ public sealed class TerminalSession : IAsyncDisposable
                     continue;
                 }
 
-                End(closed.ExitCode is { } code ? $"{closed.Reason} {code}" : closed.Reason);
+                End(TerminalDisplayRules.EndedText(closed.Reason, closed.ExitCode));
                 return;
             }
         }

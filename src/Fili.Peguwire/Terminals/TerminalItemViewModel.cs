@@ -1,20 +1,44 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using HerdrNet.Model;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Terminals;
 
 /// <summary>One row of the terminal list.</summary>
 public sealed partial class TerminalItemViewModel : ObservableObject
 {
-    public TerminalItemViewModel(Terminal terminal)
+    readonly TimeProvider _clock;
+    string? _statusWord;
+    long? _statusMs;
+    bool _updated;
+
+    public TerminalItemViewModel(Terminal terminal, TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         Address = terminal.Address;
         Terminal = terminal;
         Update(terminal);
     }
 
+    /// <summary>
+    /// Since when the program has said its current word: the core's <c>status_ms</c> when it gives a
+    /// new one (lists, reconnects), else the moment a changed word arrived (the live status event
+    /// carries no time). Null when it never said, or the time is not known.
+    /// </summary>
+    public DateTimeOffset? StateSince { get; private set; }
+
+    /// <summary>How long the state has lasted, as Herdr says it: "&lt;1m", "5m", "2h", "3d"; empty when unknown.</summary>
+    [ObservableProperty] private string _age = "";
+
+    /// <summary>Re-says <see cref="Age"/> for now (a timer calls this; ages change while nothing else does).</summary>
+    public void RefreshAge() =>
+        Age = StateSince is { } since && HasState && !IsEnded ? TerminalDisplayRules.AgeText(_clock.GetUtcNow() - since) : "";
+
     /// <summary><c>t7</c>, or <c>machine/t7</c>.</summary>
     public string Address { get; }
+
+    /// <summary>The computer it is on (docs/design/16): its actions go to that core; its badge says which.</summary>
+    public Connection.Machine? Owner { get; init; }
 
     /// <summary>The facts this row shows.</summary>
     public Terminal Terminal { get; private set; }
@@ -55,31 +79,44 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     public void Update(Terminal terminal)
     {
         Terminal = terminal;
-        var program = terminal.Foreground?.Name is { Length: > 0 } fg ? fg : ProgramName(terminal.Argv);
+        // One spelling per program: "pwsh" whether it comes from the running process ("pwsh.exe") or the command line.
+        var program = terminal.Foreground?.Name is { Length: > 0 } fg
+            ? (fg.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? fg[..^4] : fg)
+            : ProgramName(terminal.Argv);
         Title = DisplayName ?? (terminal.Name is { Length: > 0 } name ? name
             : terminal.Title is { Length: > 0 } title ? title
             : program);
         IsKept = terminal.Keep;
-        Detail = $"{terminal.Address} · {program}{(IsKept ? " · kept" : "")}";
+        // What the program said about itself (OSC 7501) names it better than the process does:
+        // "claude · rate limit" over "pwsh.exe". Only reported words, never screen text (ADR-0007).
+        var app = terminal.Status?.App is { Length: > 0 } reportedApp ? reportedApp : program;
+        var message = terminal.Status?.Message is { Length: > 0 } msg ? $" · {msg}" : "";
+        Detail = $"{terminal.Address} · {app}{message}{(IsKept ? $" · {Tr.Terminal_Kept}" : "")}";
         State = TerminalDisplayRules.State(terminal);
         StateText = State switch
         {
-            TerminalDisplayState.NeedsYou => terminal.Status?.Kind is { Length: > 0 } kind ? $"needs you · {kind}" : "needs you",
-            TerminalDisplayState.Working => "working",
-            TerminalDisplayState.Done => "done",
-            TerminalDisplayState.Idle => "idle",
-            // Killed or lost says so: an exit code after a kill is the kill's, not the program's.
-            TerminalDisplayState.Ended => terminal.Reason is "killed" or "lost" ? terminal.Reason
-                : terminal.ExitCode is { } code ? $"exited {code}" : terminal.Reason ?? "ended",
+            TerminalDisplayState.NeedsYou => terminal.Status?.Kind is { Length: > 0 } kind ? Fmt(Tr.Terminal_NeedsYouKind, kind) : Tr.Terminal_NeedsYou,
+            TerminalDisplayState.Working => Tr.Terminal_Working,
+            TerminalDisplayState.Done => Tr.Terminal_Done,
+            TerminalDisplayState.Idle => Tr.Terminal_Idle,
+            TerminalDisplayState.Ended => TerminalDisplayRules.EndedText(terminal.Reason, terminal.ExitCode),
             _ => "",
         };
         HasState = StateText.Length > 0;
         IsUnread = TerminalDisplayRules.IsUnread(terminal);
         IsPinned = TerminalDisplayRules.IsPinned(terminal);
         IsEnded = State == TerminalDisplayState.Ended;
+        var word = terminal.Status?.State is { Length: > 0 } w ? w : null;
+        if (terminal.StatusMs is { } ms && ms != _statusMs)
+            StateSince = DateTimeOffset.FromUnixTimeMilliseconds(ms);
+        else if (word != _statusWord)
+            // Seen changing, so it changed now; on the first sight with no time, unknown (never a guess).
+            StateSince = word is not null && _updated ? _clock.GetUtcNow() : null;
+        (_statusWord, _statusMs, _updated) = (word, terminal.StatusMs, true);
+        RefreshAge();
         AccessibleName = string.Join(", ", new[]
         {
-            Title, Detail.Replace(" · ", ", "), StateText, IsUnread ? "unread" : "", IsPinned ? "pinned" : "",
+            Title, Detail.Replace(" · ", ", "), StateText, IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }
 

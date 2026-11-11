@@ -1,0 +1,207 @@
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Shell;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Workspaces;
+using HerdrNet;
+using HerdrNet.Model;
+using HerdrNet.Transport;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>A desktop window's computers follow the saved connections (docs/design/16, phase B).</summary>
+public sealed class MachineRegistryTests : IDisposable
+{
+    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-registry-").FullName;
+    readonly InlineDispatcher _ui = new();
+    readonly SettingsStore _settings;
+    readonly List<Machine> _made = [];
+    List<ConnectionProfile> _profiles = [];
+
+    public MachineRegistryTests() => _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+
+    /// <summary>A computer whose connection never answers: nothing is run, nothing is reached.</summary>
+    Machine Make(string key, ConnectionProfile? profile)
+    {
+        var options = new HerdrOptions { Carrier = new Nowhere(), FirstAttempts = 1, MirrorTerminals = false };
+        var supervisor = new ConnectionSupervisor(options);
+        var active = new ActiveConnection(profile);
+        var machine = new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(options), _settings, _ui, active),
+            new TerminalListViewModel(_ui), new WorkspaceStore(new NoDocuments(), _ui),
+            new MachinesViewModel(new NoMachines(), _ui, NullLogger.Instance), new NoActions());
+        _made.Add(machine);
+        return machine;
+    }
+
+    MachineRegistry Registry() =>
+        new(Make(Machine.LocalKey, null), () => _profiles, p => Make(Machine.ProfileKey(p.Name), p));
+
+    [Fact]
+    public void Saved_connections_join_after_this_computer_in_the_persons_order()
+    {
+        _profiles = [new("box", "ssh box hc connect"), new("vm", "ssh vm hc connect")];
+        using var registry = Registry();
+        var changed = 0;
+        registry.Changed += () => changed++;
+
+        registry.Reconcile();
+
+        Assert.Equal([Machine.LocalKey, "profile:box", "profile:vm"], registry.All.Select(m => m.Key));
+        Assert.Equal(1, changed);
+        Assert.True(registry.ShowsComputers);
+    }
+
+    [Fact]
+    public void A_removed_connection_leaves_a_changed_one_is_made_again_and_this_computer_stays()
+    {
+        _profiles = [new("box", "ssh box hc connect"), new("vm", "ssh vm hc connect")];
+        using var registry = Registry();
+        registry.Reconcile();
+        var box = registry.Find("profile:box");
+
+        _profiles = [new("box", "ssh -p 2222 box hc connect")];
+        registry.Reconcile();
+
+        Assert.Equal([Machine.LocalKey, "profile:box"], registry.All.Select(m => m.Key));
+        Assert.NotSame(box, registry.Find("profile:box"));
+        Assert.Equal(Machine.LocalKey, registry.Primary.Key);
+    }
+
+    [Fact]
+    public void Nothing_changes_when_the_connections_did_not()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        using var registry = Registry();
+        registry.Reconcile();
+        var changed = 0;
+        registry.Changed += () => changed++;
+
+        registry.Reconcile();
+
+        Assert.Equal(0, changed);
+    }
+
+    [Fact]
+    public void A_connection_without_a_usable_command_is_left_out()
+    {
+        _profiles = [new("broken", "ssh 'box"), new("box", "ssh box hc connect")];
+        using var registry = Registry();
+
+        registry.Reconcile();
+
+        Assert.Equal([Machine.LocalKey, "profile:box"], registry.All.Select(m => m.Key));
+    }
+
+    [Fact]
+    public void A_computer_joined_by_a_code_is_one_more_computer_though_it_has_no_command()
+    {
+        _profiles = [new("joined", "") { Paired = new("joined", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1") }];
+        using var registry = Registry();
+
+        registry.Reconcile();
+
+        Assert.Equal([Machine.LocalKey, "profile:joined"], registry.All.Select(m => m.Key));
+        Assert.True(registry.All[1].Active.IsRemote);
+    }
+
+    [Fact]
+    public void Changing_only_a_badge_keeps_the_connection()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        using var registry = Registry();
+        registry.Reconcile();
+        var box = registry.Find("profile:box");
+
+        _profiles = [new("box", "ssh box hc connect") { Badge = "BX", Accent = 1 }];
+        registry.Reconcile();
+
+        Assert.Same(box, registry.Find("profile:box"));
+    }
+
+    MainViewModel Window(MachineRegistry registry) =>
+        new(registry, _settings, _ui, () => throw new InvalidOperationException("no pane attaches here"), NullLoggerFactory.Instance,
+            new Fili.Peguwire.Updates.UpdatesViewModel(new Fili.Peguwire.Updates.NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+
+    [Fact]
+    public async Task The_window_opens_on_the_computer_shown_last_and_takes_each_badge_from_settings()
+    {
+        _profiles = [new("box", "ssh box hc connect") { Badge = "bx", Accent = 2 }];
+        _settings.Update(s => s with { LastComputer = "profile:box", Connections = _profiles, LocalBadge = "ME" });
+        using var registry = Registry();
+
+        var vm = Window(registry);
+
+        var nodes = vm.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
+        Assert.Equal([false, true], nodes.Select(n => n.IsCurrent));
+        Assert.Equal(("ME", "BX", 2), (registry.Primary.Badge.Text, nodes[1].Machine.Badge.Text, nodes[1].Machine.Badge.Accent));
+        Assert.True(vm.ShowsComputerNodes);
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public async Task One_list_keeps_a_node_for_each_computer_that_is_away_where_its_reconnect_is()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        _settings.Update(s => s with { Sidebar = SidebarLooks.OneList, Connections = _profiles });
+        using var registry = Registry();
+
+        var vm = Window(registry);
+
+        Assert.True(vm.IsOneList);
+        Assert.False(vm.ShowsComputerNodes);                     // the header says Workspaces again
+        Assert.Equal(2, vm.TreeRoots.OfType<ComputerNodeViewModel>().Count());   // neither is connected
+        // Away, with nothing listed: no "Unassigned (0)" under it.
+        Assert.All(vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => Assert.Empty(n.Groups));
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public void A_fixed_registry_shows_one_computer_and_ignores_the_connections()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        using var registry = new MachineRegistry(Make(Machine.LocalKey, null));
+
+        registry.Reconcile();
+
+        Assert.Single(registry.All);
+        Assert.False(registry.ShowsComputers);
+    }
+
+    public void Dispose()
+    {
+        foreach (var m in _made)
+            m.Supervisor.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(5));
+        Directory.Delete(_dir, recursive: true);
+    }
+
+    sealed class Nowhere : IHerdrTransport
+    {
+        public string Description => "nowhere";
+        public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new IOException("No route to host.");
+    }
+
+    sealed class NoDocuments : IWorkspaceDocuments
+    {
+        public Task<(System.Text.Json.JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
+        public Task<ulong?> TrySetAsync(System.Text.Json.JsonElement value, ulong version, CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
+    }
+
+    sealed class NoMachines : IMachineSource
+    {
+        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
+        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    sealed class NoActions : ITerminalActions
+    {
+        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
+        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
+        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
+        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, null));
+        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+    }
+}

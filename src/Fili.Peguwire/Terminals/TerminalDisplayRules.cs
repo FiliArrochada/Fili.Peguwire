@@ -1,5 +1,6 @@
 using System.Globalization;
 using HerdrNet.Model;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Terminals;
 
@@ -49,6 +50,28 @@ public static class TerminalDisplayRules
             return TerminalDisplayState.Done;
         return t.Status is not null || t.Reported ? TerminalDisplayState.Idle : TerminalDisplayState.NoStatus;
     }
+
+    /// <summary>How long a state has lasted, short: "&lt;1m", "5m", "2h", "3d" (a clock behind the core's reads as "&lt;1m").</summary>
+    public static string AgeText(TimeSpan age) =>
+        age.TotalMinutes < 1 ? "<1m"
+        : age.TotalHours < 1 ? $"{(int)age.TotalMinutes}m"
+        : age.TotalDays < 1 ? $"{(int)age.TotalHours}h"
+        : $"{(int)age.TotalDays}d";
+
+    /// <summary>
+    /// How an ended terminal ended, in words, the same in its row and its pane: a known reason first
+    /// (an exit code after a kill or a core stop belongs to the kill or the stop, not the program),
+    /// then the exit code, then the core's own word with its underscores taken out.
+    /// </summary>
+    public static string EndedText(string? reason, int? exitCode) => reason switch
+    {
+        "killed" => Tr.Ended_Killed,
+        "lost" => Tr.Ended_Lost,
+        "server_stop" => Tr.Ended_CoreStopped,
+        _ when exitCode is { } code => Fmt(Tr.Ended_Exited, code),
+        null or "" => Tr.Ended_Ended,
+        _ => reason.Replace('_', ' '),
+    };
 
     /// <summary>A turn ended after the last one a person looked at.</summary>
     public static bool IsUnread(Terminal t) => t.Turn > Seen(t);

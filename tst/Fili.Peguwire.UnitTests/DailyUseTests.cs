@@ -92,6 +92,37 @@ public class NewTerminalViewModelTests
         new([new("w-a", "api")], "w-a", start ?? (_ => Task.FromResult<string?>(null)));
 
     [Fact]
+    public void With_one_computer_the_dialog_does_not_ask_which()
+    {
+        var dialog = new NewTerminalViewModel([], null, _ => Task.FromResult<string?>(null), computers: [new("local", "This computer", false)], computer: "local");
+
+        Assert.False(dialog.ChoosesComputer);
+        Assert.Null(dialog.Build()!.Computer);
+    }
+
+    [Fact]
+    public void Choosing_another_computer_drops_this_ones_folder_and_its_templates()
+    {
+        var dialog = new NewTerminalViewModel([], null, _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false), new("profile:box", "box", true)], computer: "local");
+        dialog.SetTemplates([new TemplateInfo { Name = "claude" }]);
+        var asked = new List<string>();
+        dialog.ComputerChanged += c => asked.Add(c.Key);
+        Assert.True(dialog.ChoosesComputer && dialog.IsLocal && dialog.Folder.Length > 0);
+
+        dialog.Computer = dialog.Computers[1];
+
+        Assert.Equal(["profile:box"], asked);                    // its own templates are asked for
+        Assert.Empty(dialog.Templates);
+        Assert.False(dialog.IsLocal);
+        Assert.Equal("", dialog.Folder);                         // a home folder here means nothing there
+        Assert.Equal("profile:box", dialog.Build()!.Computer);
+
+        dialog.Computer = dialog.Computers[0];
+        Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), dialog.Folder);
+    }
+
+    [Fact]
     public void A_shell_in_the_current_workspace_by_default()
     {
         var request = Dialog().Build()!;
@@ -181,6 +212,18 @@ public class CommandPaletteTests
     }
 
     [Fact]
+    public void A_terminal_entry_is_found_by_its_state_though_the_title_leaves_it_to_the_tag()
+    {
+        var blocked = new Fili.Peguwire.Terminals.TerminalItemViewModel(TerminalDisplayRulesTests.T("t9", status: "blocked"));
+        var palette = new CommandPaletteViewModel();
+        palette.Open([C("New terminal…"), new("Go to web · t9", null, () => Task.CompletedTask, blocked)]);
+
+        palette.Query = "needs";
+
+        Assert.Equal(["Go to web · t9"], palette.Items.Select(i => i.Title));
+    }
+
+    [Fact]
     public async Task Enter_closes_and_runs_the_selection_and_arrows_wrap()
     {
         var ran = "";
@@ -191,6 +234,20 @@ public class CommandPaletteTests
         await palette.RunSelectedAsync();
 
         Assert.Equal(("b", false), (ran, palette.IsOpen));
+    }
+}
+
+public class PaneNoteTests
+{
+    static bool Shows(params object?[] values) =>
+        ShellConverters.PaneNoteVisible.Convert(values, typeof(bool), null, System.Globalization.CultureInfo.InvariantCulture) is true;
+
+    [Fact]
+    public void The_waiting_note_gives_way_to_the_away_card()
+    {
+        Assert.True(Shows(true, false, false, false));   // waiting, this computer
+        Assert.False(Shows(true, true, true, false));    // at the foot under the banner
+        Assert.False(Shows(true, false, false, true));   // the pane's computer is away: its card says so
     }
 }
 

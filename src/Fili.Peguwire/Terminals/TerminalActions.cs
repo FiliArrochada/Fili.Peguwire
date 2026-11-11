@@ -2,6 +2,7 @@ using System.Globalization;
 using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Terminals;
 
@@ -49,7 +50,7 @@ public static class TerminalLabels
 /// <summary><see cref="ITerminalActions"/> on the supervisor's current connection.</summary>
 public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger<CoreTerminalActions> logger) : ITerminalActions
 {
-    const string NotConnected = "Not connected to Herdr Core.";
+    static string NotConnected => Tr.Core_NotConnected;
 
     public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) =>
         Call(HerdrMethods.TerminalLabel, address, c => c.Terminals.LabelAsync(address, labels));

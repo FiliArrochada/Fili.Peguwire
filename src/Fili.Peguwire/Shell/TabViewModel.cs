@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fili.Peguwire.Terminals;
 
 namespace Fili.Peguwire.Shell;
 
@@ -14,4 +15,7 @@ public sealed partial class TabViewModel(string id) : ObservableObject
     [ObservableProperty] private string _badge = "";
 
     [ObservableProperty] private bool _hasBadge;
+
+    /// <summary>The badge's colour: needs you when any pane does, otherwise done (unread turns).</summary>
+    [ObservableProperty] private TerminalDisplayState _badgeState;
 }

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Shell;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Settings;
 
@@ -12,6 +13,8 @@ public sealed partial class ChordRowViewModel(ChordAction action, string text, b
     public string Id => action.Id;
     public string Title => action.Title;
     public string Default => action.DefaultFor(mac);
+    /// <summary>What a screen reader says for this row's reset button: which shortcut it resets.</summary>
+    public string ResetName => Fmt(Tr.Settings_ResetShortcut, action.Title);
 
     [ObservableProperty] private string _text = text;
     [ObservableProperty] private string _error = "";
@@ -23,15 +26,30 @@ public sealed partial class ChordRowViewModel(ChordAction action, string text, b
     internal void SetError(string? error) => (Error, HasError) = (error ?? "", error is not null);
 }
 
-/// <summary>One saved connection: a name and the command that reaches that core.</summary>
-public sealed partial class ConnectionRowViewModel(string name, string command, Action<ConnectionRowViewModel> remove, Action changed) : ObservableObject
+/// <summary>
+/// One saved connection: a name, the command that reaches that core, and its computer's badge (short
+/// name and colour; blank and automatic: its initials on its own colour). A computer joined by a
+/// pairing code (<paramref name="paired"/>, docs/design/17) has no command: where it is shows instead,
+/// read-only, and Remove forgets it and its key when saved.
+/// </summary>
+public sealed partial class ConnectionRowViewModel(string name, string command, string? badge, int? accent, Action<ConnectionRowViewModel> remove,
+    Pairing.PairedMachine? paired = null) : ObservableObject
 {
     [ObservableProperty] private string _name = name;
-    [ObservableProperty] private string _command = command;
+    [ObservableProperty] private string _command = paired is { } p ? Fmt(Tr.Settings_PairedReach, p.User, p.Host) : command;
+
+    /// <summary>The pairing a joined computer is reached by; null for a typed command.</summary>
+    public Pairing.PairedMachine? Paired => paired;
+
+    /// <summary>Joined by a code: the command box only says where it is.</summary>
+    public bool IsPaired => paired is not null;
+    [ObservableProperty] private string _badge = badge ?? "";
+    [ObservableProperty] private AccentChoice _accent = AccentChoice.Of(accent);
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _hasError;
 
-    partial void OnNameChanged(string value) => changed();
+    /// <summary>Every colour a badge may take, automatic first.</summary>
+    public IReadOnlyList<AccentChoice> AccentChoices => AccentChoice.All;
 
     [RelayCommand]
     private void Remove() => remove(this);
@@ -53,12 +71,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     readonly bool _mac;
 
     /// <param name="mac">macOS shortcut rules and defaults; null: this machine's.</param>
-    public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null)
+    /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
+    public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true)
     {
+        OnComputer = onComputer;
         _original = current;
         _save = save;
         _mac = mac ?? Common.PlatformDefaults.IsMac;
         _theme = current.Theme is { } t && Themes.All.Contains(t) ? t : Themes.Dark;
+        LanguageChoices =
+        [
+            new LanguageChoice(null, Localization.Localizer.Instance.Current.Settings_LanguageSystem),
+            .. Localization.Localizer.Instance.Available.Select(l => new LanguageChoice(l.Iso6392, l.DisplayName)),
+        ];
+        _language = LanguageChoices.FirstOrDefault(c => c.Code == current.Language) ?? LanguageChoices[0];
         _fontFace = current.FontFace ?? "";
         _fontSize = (decimal?)current.FontSize;
         _hcPath = current.HcPath ?? "";
@@ -66,40 +92,56 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var action in ChordMap.Actions)
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
-            Connections.Add(NewRow(c.Name, c.Command));
-        SyncStartChoices();
-        _startWith = current.FindConnection(current.StartWith)?.Name ?? ThisMachine;
+            Connections.Add(NewRow(c.Name, c.Command, c.Badge, c.Accent, c.Paired));
+        _localBadge = current.LocalBadge ?? "";
+        _localAccent = AccentChoice.Of(current.LocalAccent);
+        SidebarChoices =
+        [
+            new SidebarChoice(SidebarLooks.ByComputer, Tr.Settings_SidebarByComputer),
+            new SidebarChoice(SidebarLooks.OneList, Tr.Settings_SidebarOneList),
+        ];
+        _sidebar = SidebarChoices.FirstOrDefault(c => c.Value == current.Sidebar) ?? SidebarChoices[0];
     }
 
-    /// <summary>The <i>Start with</i> choice for this machine's own core.</summary>
-    public const string ThisMachine = "This machine";
+    /// <summary>Whether this runs on a computer, which has a local hc, connection commands and self-update.</summary>
+    public bool OnComputer { get; }
+
+    /// <summary>What this machine's own core is called beside the connections.</summary>
+    public static string ThisMachine => Tr.Settings_ThisMachine;
 
     /// <summary>Saved connections, in order.</summary>
     public ObservableCollection<ConnectionRowViewModel> Connections { get; } = [];
 
-    /// <summary>What a plain start connects to: <see cref="ThisMachine"/>, then each connection's name.</summary>
-    public ObservableCollection<string> StartChoices { get; } = [];
-
-    [ObservableProperty] private string? _startWith;
-
-    ConnectionRowViewModel NewRow(string name, string command) => new(name, command, row =>
-    {
-        Connections.Remove(row);
-        SyncStartChoices();
-    }, SyncStartChoices);
+    ConnectionRowViewModel NewRow(string name, string command, string? badge = null, int? accent = null, Pairing.PairedMachine? paired = null) =>
+        new(name, command, badge, accent, row => Connections.Remove(row), paired);
 
     [RelayCommand]
     private void AddConnection() => Connections.Add(NewRow("", ""));
 
-    void SyncStartChoices()
-    {
-        var keep = StartWith;
-        var names = Connections.Select(c => c.Name.Trim()).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
-        StartChoices.SyncTo([ThisMachine, .. names]);
-        StartWith = keep is not null && StartChoices.Contains(keep) ? keep : ThisMachine;
-    }
+    /// <summary>This computer's badge ("PC" when blank) and colour.</summary>
+    [ObservableProperty] private string _localBadge;
+    [ObservableProperty] private AccentChoice _localAccent;
+    [ObservableProperty] private string _localBadgeError = "";
+    [ObservableProperty] private bool _hasLocalBadgeError;
+
+    /// <summary>Every colour a badge may take, automatic first.</summary>
+    public IReadOnlyList<AccentChoice> AccentChoices => AccentChoice.All;
+
+    /// <summary>The sidebar with several computers: a node per computer, or one list of workspaces.</summary>
+    public IReadOnlyList<SidebarChoice> SidebarChoices { get; }
+
+    [ObservableProperty] private SidebarChoice _sidebar;
+
+    /// <summary>Null when <paramref name="badge"/> is blank or up to three letters or digits; else what is wrong.</summary>
+    internal static string? CheckBadge(string badge) =>
+        badge.Trim() is var b && (b.Length == 0 || (b.Length <= 3 && b.All(char.IsLetterOrDigit))) ? null : Tr.Settings_BadgeShape;
 
     public IReadOnlyList<string> ThemeChoices => Themes.All;
+
+    /// <summary>The system's language first, then every language by its own name.</summary>
+    public IReadOnlyList<LanguageChoice> LanguageChoices { get; }
+
+    [ObservableProperty] private LanguageChoice _language;
 
     [ObservableProperty] private string _theme;
     [ObservableProperty] private string _fontFace;
@@ -136,7 +178,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 var written = ChordMap.Format(gesture, _mac);
                 if (taken.TryGetValue(written, out var other))
-                    error = $"Already used by {other}.";
+                    error = Fmt(Tr.Settings_UsedBy, other);
                 else
                 {
                     taken[written] = row.Title;
@@ -153,49 +195,60 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var row in Connections)
         {
             var name = row.Name.Trim();
-            var command = row.Command.Trim();
+            var command = row.IsPaired ? "" : row.Command.Trim();
             string? error = null;
             if (name.Length == 0)
-                error = "Give it a name.";
+                error = Tr.Settings_GiveName;
             else if (name.Length > 32)
-                error = "32 characters at most.";
+                error = Tr.Settings_NameTooLong;
             else if (name.Equals(ThisMachine, StringComparison.OrdinalIgnoreCase) || connections.Any(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                error = "That name is taken.";
-            else if (Connection.CommandLine.Split(command) is null)
-                error = command.Length == 0 ? "Give the command, such as ssh box hc connect." : "A quote is not closed.";
+                error = Tr.Settings_NameTaken;
+            else if (!row.IsPaired && Connection.CommandLine.Split(command) is null)
+                error = command.Length == 0 ? Tr.Settings_GiveCommand : Tr.Settings_QuoteOpen;
+            else
+                error = CheckBadge(row.Badge);
             row.SetError(error);
             ok &= error is null;
             if (error is null)
-                connections.Add(new Connection.ConnectionProfile(name, command));
+                connections.Add(new Connection.ConnectionProfile(name, command) { Badge = Blank(row.Badge), Accent = row.Accent.Value, Paired = row.Paired });
         }
 
+        var localError = CheckBadge(LocalBadge);
+        (LocalBadgeError, HasLocalBadgeError) = (localError ?? "", localError is not null);
+        ok &= localError is null;
+
         var hcPath = HcPath.Trim().Trim('"');
-        var hcError = hcPath.Length > 0 && !File.Exists(hcPath) ? "No file there." : null;
+        var hcError = hcPath.Length > 0 && !File.Exists(hcPath) ? Tr.Common_NoFile : null;
         (HcPathError, HasHcPathError) = (hcError ?? "", hcError is not null);
         ok &= hcError is null;
 
         if (FontSize is { } size && (size < (decimal)MinFontSize || size > (decimal)MaxFontSize))
         {
-            (Error, HasError) = ($"Font size goes from {MinFontSize} to {MaxFontSize}.", true);
+            (Error, HasError) = (Fmt(Tr.Settings_FontRange, MinFontSize, MaxFontSize), true);
             return null;
         }
 
-        (Error, HasError) = ok ? ("", false) : ("Some fields need a look.", true);
+        (Error, HasError) = ok ? ("", false) : (Tr.Settings_NeedsLook, true);
         if (!ok)
             return null;
 
         return _original with
         {
             Theme = Theme,
+            Language = Language.Code,
             FontFace = FontFace.Trim() is { Length: > 0 } face ? face : null,
             FontSize = FontSize is { } s ? (double)s : null,
             HcPath = hcPath.Length > 0 ? hcPath : null,
             CheckForUpdates = CheckForUpdates ? null : false,
             Chords = chords,
             Connections = connections,
-            StartWith = connections.FirstOrDefault(c => c.Name.Equals(StartWith, StringComparison.OrdinalIgnoreCase))?.Name,
+            Sidebar = Sidebar.Value == SidebarLooks.ByComputer ? null : Sidebar.Value,
+            LocalBadge = Blank(LocalBadge),
+            LocalAccent = LocalAccent.Value,
         };
     }
+
+    static string? Blank(string text) => text.Trim() is { Length: > 0 } t ? t.ToUpperInvariant() : null;
 
     /// <summary>True when the hc path differs from the one this run started with: it applies at the next start.</summary>
     public bool HcPathNeedsRestart => (HcPath.Trim().Trim('"') is { Length: > 0 } p ? p : null) != _original.HcPath;
@@ -211,4 +264,21 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private void Cancel() => Closed?.Invoke();
+}
+
+/// <summary>A language in the picker: its ISO 639-2 code (null: the system's), and its name in itself.</summary>
+public sealed record LanguageChoice(string? Code, string Name);
+
+/// <summary>A sidebar look in the picker (<see cref="SidebarLooks"/>) and its name.</summary>
+public sealed record SidebarChoice(string Value, string Name);
+
+/// <summary>A badge colour in the picker: 0-5 (null: automatic) and its name, for screen readers too.</summary>
+public sealed record AccentChoice(int? Value, string Name)
+{
+    /// <summary>Automatic, then each colour.</summary>
+    public static IReadOnlyList<AccentChoice> All =>
+        [new(null, Tr.Settings_ColourAuto), .. Enumerable.Range(0, Connection.MachineBadge.Accents).Select(i => new AccentChoice(i, Fmt(Tr.Settings_ColourN, i + 1)))];
+
+    /// <summary>The choice for a stored colour; automatic when none or out of range.</summary>
+    public static AccentChoice Of(int? value) => All.FirstOrDefault(c => c.Value == value) ?? All[0];
 }

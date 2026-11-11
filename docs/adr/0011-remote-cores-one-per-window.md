@@ -1,6 +1,8 @@
 # 0011 — Remote cores: one per window, reached by a command, reconnected only on request
 
-**Status:** accepted (2026-11-08). Proven from Windows against hc 0.1.18 in a Debian VM over
+**Status:** accepted (2026-11-08). **One core per window is replaced by ADR-0015** (2026-11-10):
+the desktop window shows every computer; profiles, reaching a core by a command and reconnecting
+only on request stand. Proven from Windows against hc 0.1.18 in a Debian VM over
 `ssh … hc connect --session …`: list, attach, typing, the layout document made by the Linux app
 shown here, a cut line held in *Disconnected* with no new `ssh` for 20 s, *Reconnect* reattaching;
 the core's own machine (`loop/t1`) listed, attached, shown unreachable and dialled again on request.

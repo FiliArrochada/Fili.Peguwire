@@ -1,0 +1,287 @@
+# 14 — UI refinement log
+
+A running record of the progressive visual pass: one area at a time, each change built, run against
+a scratch core and checked on a screenshot before the next. Reference: the official Herdr app's
+default layout as its public gallery shows it (sidebar with spaces and agents by status, small pill
+tabs, framed panes with a header, a status bar with counts and the palette chord). Peguwire is
+compared with it on hierarchy, density, alignment, colour and discoverability, never copied.
+
+## Pass 1 (2026-11-09)
+
+Baseline: Windows 11, dark theme, scratch core with four terminals (one plain shell, three programs
+reporting *working*, *blocked* and *done* through OSC 7501).
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 1 | Sidebar rows | Every state was the same grey pill; *needs you* did not stand out. Detail named the process (`pwsh.exe`), not the program | State is a coloured dot plus the word in that colour (error, warning, success, else secondary text); detail prefers the reported `app` and `msg`; title `body2`, tighter rows | screenshot; unit test for the detail line |
+| 2 | Tab bar | 72 px tall, all-caps buttons, layout glyphs spread wide, a stray vertical scrollbar in the tab list | 44 px bar; sentence case app-wide (`FiliButtonTextTransform` = `none`); one quiet `tool` button style; separators between split, preset and settings groups; tab pills 30 px; vertical scroll off | screenshots, zoomed crop |
+| 3 | State everywhere | Pane headers and tab badges still used grey pills | One `StateTag` template (sidebar, pane header); tab badge coloured by `BadgeState`; pane and tab × the same size and colour | screenshot with a split (also confirmed the layout restores after restart) |
+| 4 | Status bar | Counts only in the window title; the palette had no visible entry point | 26 px status bar under the panes: connection line (moved from the sidebar footer), "4 terminals · 1 working", "1 needs you" in the error colour, the palette chord on the right. Always present, so it never resizes terminals by appearing | screenshot; unit test for the counts |
+| 5 | Sidebar groups | Terminal rows indented ~73 px into a 280 px sidebar; groups had no visual identity | Tree indent 0 in this tree only (rows line up under the group name); workspace groups get a lettered tile in a palette colour stable per workspace id, its letter in that colour's contrast text | zoomed before/after crop |
+| 6 | Empty state | One grey sentence | Heading, one-line hint, a primary *New terminal*, the palette chord | screenshot |
+| 7 | New terminal dialog | Labels far from their fields; radio labels ~8 px above their inputs' text | Label and field grouped (`section`, 4 px), sections 18 px apart; radios aligned to the field's text line (±2 px) | zoomed before/after crop |
+| 8 | Settings | Same loose spacing; "dark" in lower case; *Start with* off its box's text line | Same sections; stored theme words shown capitalised (value unchanged); label aligned | screenshot, zoomed crop |
+
+Tests: 135 pass (two added). Build clean, no warnings.
+
+## Pass 2 (2026-11-09): window chrome, Windows
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 9 | Title bar | A stock title bar in a different grey above the app: a band of nothing, the app's top edge doubled | The client area extends into the decorations (`PlatformDefaults.ExtendIntoTitleBar`, Windows only, 44 px hint): the tab bar and the sidebar's top band are the title bar (`WindowDecorationProperties.ElementRole` `TitleBar`; buttons and the tab list `User`); the sidebar band carries the wordmark (*pegu* light, *wire* bold); space kept right of *Settings* for the caption buttons; the drawn title text hidden (the taskbar still carries the title and its "needs you" count) and the full-screen caption button dropped (three buttons, as on any Windows window) | screenshots and a crop of the caption row; 17 points hit-tested through `WM_NCHITTEST` (no mouse moved): wordmark and empty bar drag, tabs, tab ×, every toolbar button and the sidebar + stay clickable, minimise/maximise/close and the top and left resize edges are the OS's; closing still detaches first |
+
+## Pass 3 (2026-11-09): agents section
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 10 | Sidebar | Who needs you was only findable by scanning every workspace's rows; the official app's strongest idea is one list of agents by state | *Agents* section at the sidebar's foot (`AgentsViewModel`): every live terminal whose program reported a status, grouped *Needs you*, *Working*, *Done*, *Idle* with counts in the state's colour, most urgent first; empty groups and the whole section hide; a row opens its terminal as a tree row does (`OpenAgentCommand`); a plain shell is no agent (ADR-0007). Scrolls past 280 px | unit test (grouping, order, counts, plain shell excluded, ended excluded); screenshot; a row invoked through UI Automation opened its terminal |
+
+Found on the way: the first build crashed at start with a stack overflow, because a `Run`'s `Text`
+binds two-way and its `StringFormat` was written back into `Detail`. Both runs are `OneWay` now.
+
+## Pass 4 (2026-11-09): command palette
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 11 | Way in | The palette opened only by chord; nothing a pointer could reach | The status bar's "Ctrl+Shift+P commands" is a button that opens it (named *Command palette*) | opened through UI Automation |
+| 12 | Rows | Shortcuts glued to titles ("Next tabCtrl+Tab"); 48 px rows | Items stretch, shortcut flush right with a 16 px gap; 34 px rows (eight fit, was seven) | screenshot |
+| 13 | Order | Typing a terminal's name put *Pin web-shop* above *Go to web-shop*, so Enter pinned | *Go to* entries come before the actions on one terminal or workspace; general actions still lead an empty query | text set through UI Automation (`ValuePattern`), before/after crop; existing palette tests pass |
+
+## Pass 5 (2026-11-09): selection follows focus, palette tags
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 14 | Sidebar tree | Opening a terminal from the agents section, the palette or a click in a pane left the tree highlighting the last row clicked there | `SyncTreeSelection`: the tree selects the focused pane's terminal (none for an empty pane) after each refresh and focus move, under the refresh guard so following focus never opens anything | tree selection read back through UI Automation across restore, an agents row, a new empty split and a second agents row; screenshot |
+| 15 | Palette | Terminal entries carried their state as words in the title, unlike everywhere else | *Go to* entries carry their terminal (`PaletteCommand.Terminal`) and draw the shared `StateTag` on the right; the query still matches the state in words (`SearchText`: "needs" finds who needs you) | unit test; screenshot |
+
+## Pass 6 (2026-11-09): light theme, idle tools
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 16 | Trying a theme | No way to run with other settings without changing the person's own `settings.json` (on Windows the app-data folder is a known folder, not an environment variable) | `--settings FILE`: this run reads and writes that file instead (like `--session`, not passed to windows opened from the palette) | light run from a scratch file; the person's file's timestamp unchanged |
+| 17 | Light theme, caption buttons | Minimise, maximise and close were white on white: the theme gives drawn caption buttons the app-bar text colour, right for a coloured Material app bar, wrong on the tab bar | `CaptionButtonForeground` / `CaptionButtonBackground` overridden in the app to the window's text and hover colours (close keeps its red hover from the template) | caption row in light and dark, crop |
+| 18 | Light theme, the rest | — | Sidebar, tags, tile, status bar, agents section and palette colours all follow the theme and stay legible; no change needed | screenshot with three panes |
+| 19 | Toolbar | Split and layout tools showed with no tab, doing nothing | Shown only while a tab is (`HasTab`); both commands were no-ops without one | crop with the last tab closed; none left in the automation tree |
+
+## Pass 7 (2026-11-09): connection states and endings
+
+Run against the scratch core only: stopped with a pane shown, started again from the banner, then
+stopped with `--hc` naming a missing file.
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 20 | Core stopped | Banner, status bar ("Herdr Core stopped") and dimmed rows were clear; nothing to change. *Start Herdr Core* started it and the window reconnected by itself, banner gone | — | screenshots before, during, after |
+| 21 | How a terminal ended | Pane said "t2: server_stop 1" (wire words); rows said "exited 1" for programs the core's stop ended | `TerminalDisplayRules.EndedText`: a known reason before the exit code ("core stopped", "killed", "lost"), then "exited N", then the core's word without underscores; rows and pane notes both use it ("t2 ended: core stopped") | unit tests (five cases); screenshot |
+| 22 | Opening an ended terminal | "t2 ended: t2 has finished (read what it left: hc read t2)": the core's error, repeated and pointing at the CLI | The core's `finished` error ends the pane quietly: "t2 had already ended" (its row says how) | before/after crop |
+| 23 | Unread colour | The tab's unread count was green (done) while the sidebar's unread dot was purple: one signal, two colours | Unread dots take done's colour too (sidebar row, agents row) | screenshot |
+| 24 | Not connected | The empty state offered "Pick a terminal… New terminal" above a banner saying there was no core | With no connection the empty state says "Waiting for Herdr Core" and points at the banner, with no button | before/after crop with `--hc` missing |
+
+## Pass 8 (2026-11-09): an ended terminal's last screen
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 25 | Opening an ended terminal | A blank black pane: attach fails with `finished`, and nothing was drawn | The session reads what the core kept (`terminal.read`, plain text), starts the view and feeds it: the pane shows the last screen, and its note says so ("…its last screen, as the core kept it (no colours)"). Read-only: with no stream, typed input is dropped. `LastScreenBytes` ends lines in CR LF and drops every control character but tab, so the text is only ever drawn, never obeyed (an ESC in it would start a sequence: an OSC 52 clipboard write, say). Nothing of the text is logged, only its size | unit test (an embedded OSC 52 comes out as plain text); live with a scratch terminal that exited 2: the first try showed nothing (the control draws only once started), fixed and shown |
+
+## Pass 9 (2026-11-09): where pane notes sit
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 26 | Ended notes | At the top, a note covered a last screen's first lines | An ended pane's note sits at the pane's foot (`OverlayAtFoot`); attaching and waiting notes stay at the top, seen first | screenshot |
+| 27 | Note and banner | At the foot, "t7 ended: core stopped" landed on the connection banner's text (reproduced by stopping the scratch core under a shown pane) | A foot note hides while the banner shows (`PaneNoteVisible`): the banner says what happened and the row says how the terminal ended; it returns when the banner goes | crops with the core stopped (banner alone) and started again (note back) |
+
+Testing note: launching the app against a stopped core starts it (`hc connect`, first connection),
+as ADR-0009's amendment allows; only a loss afterwards waits for *Start Herdr Core*. To see the
+stopped state, stop the core while the app runs.
+
+## Pass 10 (2026-11-09): a dropped remote line
+
+Windows app against the Linux VM's scratch core through a profile (`ssh … hc connect --session
+pw-ui`, from a scratch `--settings` file with its own known-hosts file); the line dropped by ending
+only the app's own `ssh` child; the VM's core and its program untouched.
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 28 | Banner | "Lost the connection to vm (ssh.exe (a command) closed the connection.). Terminals there keep running." — nested brackets, doubled stop, and a promise the app cannot see to be true | "Lost the connection to vm: ssh.exe (a command) closed the connection. Its terminals keep running unless its core stopped too: from here the two look the same. Peguwire does not reconnect on its own; Reconnect starts Herdr Core there if it was stopped." | unit test updated; screenshot |
+| 29 | Stale lists | While disconnected the sidebar, agents section and status kept saying *working* as if live | Terminal tree and agents section dim (`StaleOpacity`) while not connected: what they show is the last thing known | screenshots dropped and reconnected |
+| 30 | Reconnect | — | *Reconnect* (through UI Automation) reattached the pane to the still-running remote program; the dimming lifted and the status bar reads "peguwire-linux · hc 0.1.19 · via vm"; nothing reconnected before it was pressed | screenshot; log |
+
+## Pass 11 (2026-11-09): a settings file that does not read
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 31 | Settings | A file that is not valid JSON read as empty without a word, and the window's next save (it saves its view often) wrote the defaults over it: one typo lost every setting | `SettingsStore` keeps the file once as `settings.unreadable-<time>.json` beside it before anything is written, and sets `Problem`; the window shows it when it opens, for 30 s (`ShowStartupProblems`). A passing I/O error (another window writing) is not treated so. Notices are at most 640 px wide | unit tests (the copy holds the person's text; a save after still works; a good file has no problem); live with a broken scratch file |
+
+## Pass 12 (2026-11-09): Linux desktop
+
+A self-contained `linux-x64` publish (patched control) on the Debian VM's Xfce desktop (X11),
+against the VM's scratch core, with a scratch `--settings`; screenshots through VirtualBox, clicks
+with `xdotool` on the VM's own display.
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 32 | Everything since Pass 1 | Rows, tags, tile, agents section, status bar, wordmark, toolbar, palette hint and pane notes look as on Windows; the system title bar stays (as designed); a real click opens a row | — | screenshots |
+| 33 | A removed terminal | The restored layout named a terminal removed since: "t1 ended: no terminal "t1" (see `hc ls --all`)" | The core's `not_found` ends the pane as gone: "t1 is gone: it was removed from the core, so closing this pane loses nothing." | screenshot |
+| 34 | SIGTERM | A logout or `kill` reached the host ("Application is shutting down…") but not Avalonia: the window stayed up, half stopped | `ApplicationStopping` closes the main window the normal way: panes detach, then the app exits (Ctrl+C in a console too) | on the VM: `kill` with a pane shown logs "Detached t3", then "Hosting stopped"; the program stays live in the core |
+| 35 | Window class | Xfce's taskbar named grouped windows "Fili.Peguwire" (the assembly) | `X11PlatformOptions.WmClass = "Peguwire"` | `xprop`: `WM_CLASS "Fili.Peguwire", "Peguwire"`; taskbar reads "Peguwire" |
+
+## Pass 13 (2026-11-09): Linux title bar tried; whole-window review
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 36 | Drawn title bar on Linux | — | Tried: on X11 under Xfce, Avalonia 12 does not extend into the decorations (the window manager's frame stays, `_NET_FRAME_EXTENTS` top 24, `IsExtendedIntoWindowDecorations` false) and the app correctly keeps no room for caption buttons. Reverted to Windows only, with the reason in `PlatformDefaults`; drawing our own decorations there would take over resize, snapping and focus from the window manager | `xprop` on the VM; screenshot |
+| 37 | One program, two spellings | The shell's row said "pwsh.exe" (its process) beside build-job's "pwsh" (its command line) | `.exe` dropped from the process name | unit test; crop |
+| 38 | A last screen's cursor | The cursor blinked after "Build FAILED.", inviting typing into a pane that sends nothing | After drawing a last screen the session hides the cursor (DECTCEM, written by the app, never taken from the text) | crop |
+
+Whole-window review (three panes: working, needs you, an ended build; agents section; status bar):
+the same state tag in rows, pane headers, tab badge and palette; one unread colour; sentence case
+throughout; dividers, focus border and notes consistent; nothing found that needs another pass
+without the owner's decisions below.
+
+## Pass 14 (2026-11-09): drawn title bar, by hand on Windows
+
+The owner checked the Windows title bar with a real mouse and keyboard (dark theme, then light).
+All of these passed: dragging by the empty tab bar and by the wordmark, with tabs and buttons in
+the bar still clicking; double-click to maximise and restore; a maximised window with nothing
+clipped; snap layouts when hovering maximise; Win+arrows and dragging to the top edge to snap;
+minimise, maximise and close (close only detaches); and the caption buttons in the light theme. No
+change was needed. The check did not include a second display scale.
+
+## Comparison with the real Herdr app (2026-11-09)
+
+Passes 1–14 were compared against a still image from Herdr's public gallery: a themed variant,
+with no interaction. Here, the owner's installed Herdr desktop app was run on the scratch core
+instead: a scratch `HERDR_APP_HOME` and `HC_SESSION=pw-ui`. It held one space with three panes,
+each running a demo agent (working, blocked, done). Its own `herdr-app shot` was used in dark and
+light. Peguwire was captured at the same window size, 1280×820, with the same terminals. Measured
+differences, largest first:
+
+| Area | Herdr | Peguwire | Gap |
+|---|---|---|---|
+| Terminal colours | Follow the app's appearance (`paper` light, `graphite` dark); a layout can set its own | Their own scheme, dark in both themes (owner's decision, kept) | Intended; the light window still has a black block |
+| Panes | Each pane is a card: rounded, 1 px border, ~8 px gutters on the canvas. The header shows the app icon, its name, the folder (`~`) and the status at the right (spinner, red *Needs you* pill). The focused pane has an accent border | A single pane runs edge to edge with no header; splits have headers but no cards or gutters | **Large** |
+| Sidebar | *Spaces* lists spaces only, one compact row each (lettered tile). *Agents* takes the lower half: icon, `space · t16`, age (`<1m`, `1m`), status icon | Every terminal has a two-line row under its workspace, and agents appear again in *Agents*, so web-shop is listed twice; no age | **Large**: longer, repeated, no age |
+| Tab bar | A tab pill with app icon, unread dot and ×. On the right only `+`, *Files*, *Changes* and thin caption glyphs; splits and layouts are in keys and the palette | *New terminal*, two split buttons, four layout glyphs and *Settings*: nine controls | Medium: busier |
+| Sidebar header and footer | Logo with *Herdr*, then search and collapse-sidebar icons; *Settings* and *Add machine* at the foot | Wordmark only; *Settings* is in the tab bar | Small |
+| Status bar | `This computer · 3 agents · 1 needs you` … `Ctrl+Shift+P commands` | `desktop-… · hc 0.1.19 · 6 terminals · 1 working · 2 need you` … the same chord | Parity |
+| State words | Icons in the agents list (spinner, `!`, hollow circle); a pill only for *Needs you* | Dot plus word everywhere | Peguwire says more in words; Herdr is quieter |
+| Chrome colours | Warm off-white sidebar and canvas, white cards (light); graphite (dark) | Theme white with a lavender selection (light) | Small, theme-level |
+
+The state's age needs no new core field: `terminal.get` and `terminal.list` give `status_ms`
+("when that word last changed"). The live `status` event leaves it out (seen with `hc events`:
+data is `records`, `reported` and `status` only), so the mirror's copy goes stale after a live
+change. When a status event changes the word, the time it arrives is the time to show.
+
+Screenshots: Herdr in the scratch `pwh/shots` (`02-dark.png`, `03-light.png`), Peguwire
+`60-pegu-dark.png` (light theme, despite the name).
+
+## Pass 15 (2026-11-09): panes as cards
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 39 | Panes | Panes were flush with each other and the window. A split showed only a 1 px frame, and a lone pane had no edge at all (the largest gap to Herdr above) | Every pane is a card: 4 px margin each side (8 px gutters, where the 8 px divider grips already sat), radius 8, a 1 px divider border, and the terminal clipped to the rounded corners. The accent border marks only the focused pane of a split (`ShowsFocus`) | single pane and three-pane split, light; corner zoom |
+| 40 | Pane header | 24 px header with no separation from the terminal | 30 px, with a divider line under it, as in Herdr | split screenshot |
+
+Kept: P9, no header on a lone pane, confirmed by the owner (2026-11-09). Herdr shows one on every
+pane, but on a lone pane it would repeat the tab's name and cost 31 px, and the state is already in
+the sidebar.
+
+## Pass 16 (2026-11-09): a sidebar to see whole; how long a state has lasted
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 41 | Terminal rows | Two lines per terminal (name, then address, program and message), so nine terminals overflowed the tree. Program and message also showed again in *Agents* | One line: name, then the address in secondary text; state tag and unread on the right. The full detail is the row's tooltip, and the accessible name is unchanged | screenshot: nine rows fit, no scrollbar |
+| 42 | Agents: age | No sign of how long an agent had waited or worked (Herdr shows `<1m`, `1m`) | The age at the right of each agent row (`<1m`, `5m`, `2h`, `3d`), from the core's `status_ms`. The live `status` event carries no time, so a word seen changing is dated when it arrives. On first sight with no time it shows nothing, never a guess. A 20 s window timer moves the ages on | ages equal `hc get` `status_ms` (9.28 h → 9h, 2.17 h → 2h); a live change to *blocked* shows `<1m`; 9 unit tests |
+
+Kept: an agent shows both in the tree (by place) and in *Agents* (by state). These are two views,
+as in Herdr (spaces and agents). With one-line rows, the repetition now costs one short line.
+
+## Pass 17 (2026-11-09): a calmer tab bar
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 43 | Tab bar | Nine standing controls: new tab, *New terminal*, two split glyphs, four layout glyphs, *Settings*, plus three separators. Herdr shows three | Splits and presets live in one *Layout* menu (Split pane right/down, then One pane, Two side by side, Two stacked, Two by two). They are also in the palette and on chords, as before. The bar is now +, *New terminal*, *Layout*, *Settings* | screenshot; UI Automation opens the menu and lists all six items; *Split pane down* from the menu made 3 panes into 4; `WM_NCHITTEST` 12 of 12 (empty bar and wordmark drag, every button is client, caption buttons as before) |
+
+The menu's own look was not captured: PrintWindow takes the main window, and a flyout is its own
+popup. It is the theme's standard menu.
+
+## Pass 18 (2026-11-09): the agents section's share
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 44 | Agents section | A fixed 280 px cap: it scrolled past six rows even with room to spare | Its cap is half the sidebar, less its header, set as the sidebar resizes (at least 120 px), as in Herdr's split | sidebar at window heights 820 and 600: at 820 tree and agents both fit without scrolling; at 600 each takes about half and scrolls |
+
+## Pass 19 (2026-11-09): icons rather than words (owner's request)
+
+Icons are Material Design glyphs (the `Material.Icons` package, path data only, MIT) drawn as the
+theme's `PathIcon` through `{icons:PeguIcon Kind}` (`Icons/PeguIcon.cs`), so the theme's icon
+classes and `Button.icon` sizing apply. Every icon-only button keeps its words as `ToolTip.Tip`
+and `AutomationProperties.Name` (`IconTests` reads every view and fails on one without both), and
+a state icon sits beside the state's word.
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 45 | Tab bar | Words in the bar (*New terminal*, *Layout*, *Settings*) and a typed `+`, where Herdr shows glyphs | Four small icon buttons: `Plus` new tab, `ConsoleLine` new terminal, `ViewQuiltOutline` layout, `CogOutline` settings. *Settings* gained the tooltip and accessible name it lacked | screenshot, 4× zoom of the icons; `WM_NCHITTEST` 14 of 14 (wordmark, workspace name, empty bar and the gap before the caption buttons drag; tab, tab ×, all four icons and a pane × are client; caption buttons as before); UI Automation lists every button by name |
+| 46 | Tab and pane × | A typed `×` | Material `Close` at 14 px in a small icon button | screenshot, split of four panes |
+| 47 | Sidebar | A typed `+` by *Workspaces*; no way into the palette from the sidebar | `Plus` icon button; a `Magnify` button in the wordmark band opens the palette (as Herdr's search), marked `User` so the band still drags | `WM_NCHITTEST` 6 of 6 (band and wordmark drag, search and + client); UI Automation invoke opened the palette |
+| 48 | States | A coloured dot: colour alone told *needs you* from *working* until the word was read | `StateTag` draws an icon in the state's colour beside the word: `AlertCircle` needs you, `ProgressClock` working, `CheckCircle` done, `CircleOutline` idle, `MinusCircleOutline` ended. *Agents* rows show the same icon (their word is the group header). The tree's pinned word became a `PinOutline` with the word as tooltip (it stays in the row's accessible name) | light and dark screenshots; 2× zoom of the tags. `StopCircleOutline` for ended was tried first and read as a radio button at 12 px |
+| 49 | Status bar | A typed `●` before the connection line | `MonitorSmall` (connected) or `MonitorOff`, then the line; `KeyboardOutline` before the palette chord | screenshot, light and dark |
+| 50 | Menus | Text-only menus | *Layout*: one glyph per action (`ArrowSplitVertical`/`Horizontal`, `SquareOutline`, `ViewParallelOutline`, `ViewSequentialOutline`, `ViewGridOutline`). Terminal and workspace context menus: a glyph per item (pencil, pin, shield for *keep*, folder move, copy, stop, delete, palette); the current terminal colours carry a `Check` in the icon column instead of a typed `✓` | popup windows captured on their own (PrintWindow of the process's other top-level windows), Portuguese, light. `ViewSplitVertical`/`Horizontal` were tried first for the presets and read as list glyphs |
+| 51 | Connection banner | Text only | `AlertOutline` in the alert's own icon slot (size, gap and colour are the theme's) | browser head (headless Edge), where the banner always shows: icon at the alert's start, warning colour; the status bar's crossed-out monitor beside *Sem ligação* |
+| 52 | Notice and palette | The notice and the palette both sat at the top centre, on their own: an open palette's search box was hidden under a notice | One column at the top: the palette, then the notice under it; with the palette closed the notice sits where it did | browser head, a broken stored value (which shows a notice) with the palette open, then closed |
+| 53 | App icon | None: the platform's default everywhere | Placeholder: two pegs and the wire between them, white on the primary (`#594AE2`, a light-to-deep gradient), rounded square; `build/icon/peguwire.svg`, every size from `build/icon.ps1` | exe in Explorer and the window's own icon (`WM_GETICON`) on Windows; BlueStacks (Android 7.1) home screen; favicon served and linked (headless Edge has no tab strip). Read at 16 px. Not seen: Android 8+'s adaptive icon (checked against a circle and a squircle mask in a contact sheet), iOS (needs a Mac), Linux |
+| 54 | Narrow views (a phone) | The 280 px sidebar stood beside the panes at every width: on a phone it took most of the screen and squeezed the connection banner to one word | Below 760 px the sidebar is a drawer: a menu button at the start of the tab bar opens it over a scrim; a tap on the scrim, opening a terminal or an agent, any button in it (search, new workspace) or Android's Back closes it. The palette shrinks to the view (16 px margins, at most 560 px) | browser head at 492 px: drawer open and closed, search from the drawer, palette filtered and fitting; at 1200 px nothing changed (sidebar docked, no menu button) |
+| 55 | Palette, by mouse | An entry ran on Enter or a double click only | One click or tap on an entry runs it; a tap on the list's scroll bar or padding does not | browser head: one click on *Definicoes...* opened Settings |
+| 56 | Connection banner's action | A text button (*Try again*, *Reconnect*, *Start the core*, *Pair...*) | An icon button, the words as its tooltip and accessible name: refresh, link, play, QR code | built and installed on BlueStacks; not yet seen there with a failing connection |
+| 57 | Several computers (docs/design/16) | One computer's workspaces | Sidebar *Computers*: one node per computer (icon with a connected dot, name, badge, what its connection says, Reconnect while it waits, + a workspace), its workspaces under it, greyed while away; agents from every computer in one list, each row with the computer's badge (initials on its colour), also on pane titles and palette rows | desktop on scratch settings: PC, SB and AW nodes, AW greyed with Reconnect; agents and panes marked PC; scratch-b's terminal opened into its own workspace |
+| 58 | Mixed panes (docs/design/16, phase D) | A tab showed one computer's terminals | A pane may show any computer's terminal: its title has that computer's badge, its accessible name adds the computer's name; while that computer is away a card over the pane says "X is not connected" with its Reconnect icon (tooltip: why); a terminal on a computer this window lacks keeps its pane with a line saying so | desktop on scratch settings: scratch-b's `probe-b2` (SB) live in this computer's tab beside three PC panes; 6 tests |
+| 59 | Settings and the one list (docs/design/16, phase E) | Settings had *Start with*, which no longer chose anything; badges were always the initials; the sidebar had one look | *Connections* opens with a row for this computer, then each connection with its badge (up to three letters) and colour (a swatch and "Colour n", automatic first) on a second line, as the command needs the width at 600 px (the first try put them on one line and the command ran under the badge); *Sidebar*: by computer or one list. One list: workspaces of every connected computer with their badges, an away computer keeps its node; the header says Workspaces | desktop on scratch settings: one list with PC and B2 (colour 4) badges, Settings scrolled to Connections before and after the second line |
+| 60 | New terminal, several computers | It started on the focused terminal's computer without saying which | *Computer* first, only with more than one connected; choosing a remote one empties the folder, hides *Browse* and shows the remote-folder note, and its templates load | desktop on scratch settings: dialog before and after choosing scratch-b; the shell it started shown with its B2 badge |
+| 61 | A pane whose computer is away | Two notes in one pane: the terminal's *Waiting for the connection…* at its top and the away card with *Reconnect* below it, touching in a short pane | The away card alone; the waiting note stays for this computer's own panes | desktop on scratch settings: scratch-b's `hc connect` ended by hand (its core kept running), both B2 panes showed the card alone; the pane's *Reconnect* brought both back (reattached in under 2 ms) |
+| 63 | Sidebar tree with several computers | Every level at one depth: a computer, its workspaces and their terminals all started at the same edge (the tree's indent was 0, chosen when it held only workspaces) | A 14 px step per level (the theme's is 17; the sidebar is narrow), so it reads computer › workspace › terminal; with one computer, terminals step in under their workspace | desktop on scratch settings, by-computer sidebar, *Sem área* expanded: three levels, states still fit |
+| 62 | New terminal's folder | The folder's hint floated above the filled path, a second label under *Folder* | No placeholder (the field is usually filled; a remote computer's empty folder has its note) | desktop in Spanish on scratch settings, before and after |
+
+Not changed: dialogs' buttons (optional in the brief; their words are the action, and a confirm's
+verb must stay readable), the empty state's *New terminal* button, the machines' *Reconnect*.
+
+## Comparison with Herdr again, after Passes 15–18 (2026-11-09)
+
+Same method as before: Herdr in light on the scratch core, and Peguwire in light at 1280×820, one
+stacked over the other (`68-compare.png`). Status per area:
+
+| Area | Now |
+|---|---|
+| Panes | Comparable: cards, gutters, 30 px header with the state on the right, accent on the focused pane |
+| Sidebar | Comparable in kind: agents by state with ages, one-line rows. Peguwire's sidebar still holds more (every terminal under its workspace), by design |
+| Tab bar | Comparable: four controls against Herdr's three |
+| Status bar | Parity |
+| Remaining visible gaps | (a) Herdr highlights, in *Agents*, the agent of the focused pane; Peguwire marks it in the tree only. (b) Herdr's canvas is tinted, so its white cards stand off it; Peguwire's canvas and cards are both white, so only the 1 px border separates them. (c) Herdr shows each agent's app icon (Claude, Codex) where Peguwire shows a state dot. (d) The terminal is a dark block in light (owner's decision) |
+| Not compared | Hover, animation, keyboard flows, how it feels in use: still screenshots only |
+
+No claim of parity overall: the areas above are comparable on a still screenshot, and (a)–(c)
+remain.
+
+## Unresolved
+- **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
+  caption buttons is measured at this machine's scale only. The rest of the title bar passed by
+  hand (Pass 14). macOS and Linux still use the system title bar.
+- **Terminal colours (decided 2026-11-09, owner):** terminals keep their own colour selection and do
+  not follow the app theme. A workspace sets its colours from the sidebar menu or the palette. In
+  the light theme that leaves a dark block, which is intended. Every scheme the control ships
+  (Campbell, One Half Dark, Solarized Dark) is dark.
+- **Palette keys unverified** in these passes (arrows, Enter, Escape): they need a keyboard. The
+  floating label over a filled query box is the theme's text-box look, kept.
+- **Not seen yet:** the *system* theme following the OS, Linux and macOS rendering, and a screen reader on the new tags (their
+  automation names are unchanged: the row's name still carries the state in words).
+- The reported `msg` did not reach the core from the scratch program used here (its OSC syntax),
+  so the detail line's message is covered by a unit test only.
+
+## Next priorities
+
+1. (Done in Pass 15 except the lone pane's header, which is the owner's call.)
+2. (Done in Pass 16: one-line rows, ages.)
+3. (Done in Pass 17: one *Layout* menu.)
+3a. From the second comparison: highlight the focused pane's agent in *Agents*; a tinted canvas
+    behind the pane cards (a colour choice, so shown to the owner first).
+4. The drawn title bar at a second display scale (the rest passed by hand, Pass 14). Linux keeps
+   the system title bar (Pass 13); macOS needs a Mac.
+5. An app icon: the Xfce taskbar shows a generic one (also left in M6, for the owner).

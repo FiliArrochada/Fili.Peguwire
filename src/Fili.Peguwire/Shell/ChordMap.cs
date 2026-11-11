@@ -1,15 +1,37 @@
 using Avalonia.Input;
 using Fili.Peguwire.Common;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Shell;
 
 /// <summary>An app action that has a shortcut (<c>06</c> §5).</summary>
 /// <param name="Id">Stable id, the key in <c>settings.json</c>.</param>
-/// <param name="Title">What the settings window calls it.</param>
 /// <param name="Default">The default gesture on Windows and Linux, as <see cref="KeyGesture.Parse"/> reads it.</param>
 /// <param name="MacDefault">The default on macOS (Cmd where the others use Ctrl+Shift); null: the same.</param>
-public sealed record ChordAction(string Id, string Title, string Default, string? MacDefault = null)
+public sealed record ChordAction(string Id, string Default, string? MacDefault = null)
 {
+    /// <summary>What the settings window calls it, in the current language.</summary>
+    public string Title => Id switch
+    {
+        ChordMap.Palette => Tr.Main_CommandPalette,
+        ChordMap.NewTerminal => Tr.Main_NewTerminal,
+        ChordMap.NextTab => Tr.Palette_NextTab,
+        ChordMap.PreviousTab => Tr.Palette_PreviousTab,
+        ChordMap.FocusLeft => Tr.Chord_FocusLeft,
+        ChordMap.FocusRight => Tr.Chord_FocusRight,
+        ChordMap.FocusUp => Tr.Chord_FocusUp,
+        ChordMap.FocusDown => Tr.Chord_FocusDown,
+        ChordMap.NextNeedsYou => Tr.Palette_NextNeedsYou,
+        ChordMap.MarkRead => Tr.Palette_MarkRead,
+        ChordMap.Copy => Tr.Palette_Copy,
+        ChordMap.Paste => Tr.Palette_Paste,
+        ChordMap.SplitRight => Tr.Main_SplitRight,
+        ChordMap.SplitDown => Tr.Main_SplitDown,
+        ChordMap.ClosePane => Tr.Chord_ClosePane,
+        ChordMap.FocusSidebar => Tr.Chord_FocusSidebar,
+        _ => Id,
+    };
+
     /// <summary>The default on the given platform.</summary>
     public string DefaultFor(bool mac) => mac ? MacDefault ?? Default : Default;
 }
@@ -45,23 +67,23 @@ public sealed class ChordMap
     /// </summary>
     public static IReadOnlyList<ChordAction> Actions { get; } =
     [
-        new(Palette, "Command palette", "Ctrl+Shift+P", "Cmd+Shift+P"),
-        new(NewTerminal, "New terminal", "Ctrl+Shift+T", "Cmd+Shift+T"),
-        new(NextTab, "Next tab", "Ctrl+Tab"),
-        new(PreviousTab, "Previous tab", "Ctrl+Shift+Tab"),
-        new(FocusLeft, "Focus pane left", "Ctrl+Shift+Left", "Cmd+Shift+Left"),
-        new(FocusRight, "Focus pane right", "Ctrl+Shift+Right", "Cmd+Shift+Right"),
-        new(FocusUp, "Focus pane up", "Ctrl+Shift+Up", "Cmd+Shift+Up"),
-        new(FocusDown, "Focus pane down", "Ctrl+Shift+Down", "Cmd+Shift+Down"),
-        new(NextNeedsYou, "Jump to next that needs you", "Ctrl+Shift+N", "Cmd+Shift+N"),
-        new(MarkRead, "Mark read", "Ctrl+Shift+R", "Cmd+Shift+R"),
-        new(Copy, "Copy selection", "Ctrl+Shift+C", "Cmd+C"),
-        new(Paste, "Paste", "Ctrl+Shift+V", "Cmd+V"),
-        new(SplitRight, "Split pane right", "Alt+Shift+OemPlus", "Cmd+D"),
-        new(SplitDown, "Split pane down", "Alt+Shift+OemMinus", "Cmd+Shift+D"),
-        new(ClosePane, "Close pane (detach)", "Ctrl+Shift+W", "Cmd+Shift+W"),
+        new(Palette, "Ctrl+Shift+P", "Cmd+Shift+P"),
+        new(NewTerminal, "Ctrl+Shift+T", "Cmd+Shift+T"),
+        new(NextTab, "Ctrl+Tab"),
+        new(PreviousTab, "Ctrl+Shift+Tab"),
+        new(FocusLeft, "Ctrl+Shift+Left", "Cmd+Shift+Left"),
+        new(FocusRight, "Ctrl+Shift+Right", "Cmd+Shift+Right"),
+        new(FocusUp, "Ctrl+Shift+Up", "Cmd+Shift+Up"),
+        new(FocusDown, "Ctrl+Shift+Down", "Cmd+Shift+Down"),
+        new(NextNeedsYou, "Ctrl+Shift+N", "Cmd+Shift+N"),
+        new(MarkRead, "Ctrl+Shift+R", "Cmd+Shift+R"),
+        new(Copy, "Ctrl+Shift+C", "Cmd+C"),
+        new(Paste, "Ctrl+Shift+V", "Cmd+V"),
+        new(SplitRight, "Alt+Shift+OemPlus", "Cmd+D"),
+        new(SplitDown, "Alt+Shift+OemMinus", "Cmd+Shift+D"),
+        new(ClosePane, "Ctrl+Shift+W", "Cmd+Shift+W"),
         // Out of the terminal by keyboard (Esc in the sidebar goes back).
-        new(FocusSidebar, "Go to the sidebar", "Ctrl+Shift+E", "Cmd+Shift+E"),
+        new(FocusSidebar, "Ctrl+Shift+E", "Cmd+Shift+E"),
     ];
 
     /// <summary>The defaults on this platform.</summary>
@@ -125,19 +147,19 @@ public sealed class ChordMap
         }
         catch (Exception e) when (e is ArgumentException or FormatException)
         {
-            error = $"Not a shortcut. Write it like {(isMac ? "Cmd" : "Ctrl")}+Shift+P.";
+            error = Fmt(Tr.Chord_NotAShortcut, isMac ? "Cmd" : "Ctrl");
             return null;
         }
 
         if (gesture.Key == Key.None)
         {
-            error = "Needs a key after the modifiers.";
+            error = Tr.Chord_NeedsKey;
             return null;
         }
 
         if (!HasCommandModifier(gesture.KeyModifiers, isMac))
         {
-            error = isMac ? "Needs Cmd, Ctrl or Alt: without them the key is typing." : "Needs Ctrl or Alt: without them the key is typing.";
+            error = isMac ? Tr.Chord_NeedsModifierMac : Tr.Chord_NeedsModifier;
             return null;
         }
 

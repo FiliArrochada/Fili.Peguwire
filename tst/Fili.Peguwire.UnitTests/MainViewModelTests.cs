@@ -1,0 +1,306 @@
+using System.Buffers;
+using System.Text.Json;
+using Avalonia.Controls;
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Shell;
+using Fili.Peguwire.TerminalPane;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Updates;
+using Fili.Peguwire.Workspaces;
+using HerdrNet;
+using HerdrNet.Model;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>
+/// The main view model over one computer (docs/design/16, phase A): the safety net before it learns
+/// about several. A real supervisor that never connects, an in-memory layout document, a terminal list
+/// fed directly, and actions that only record what was asked.
+/// </summary>
+public sealed class MainViewModelTests : IAsyncDisposable
+{
+    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-main-").FullName;
+    readonly ConnectionSupervisor _supervisor = new(new HerdrOptions());
+    readonly MemoryDocuments _documents = new();
+    readonly RecordingActions _actions = new();
+    readonly TerminalListViewModel _terminals;
+    readonly WorkspaceStore _store;
+    readonly MainViewModel _vm;
+
+    public MainViewModelTests()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _terminals = new TerminalListViewModel(ui);
+        _store = new WorkspaceStore(_documents, ui);
+        var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
+        var joined = new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance);
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, _store, joined, _actions);
+        _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher());
+    }
+
+    TerminalItemViewModel Row(string address) => _terminals.Find(address)!;
+
+    [Fact]
+    public void The_registry_holds_the_one_computer()
+    {
+        Assert.Equal(Machine.LocalKey, Assert.Single(_vm.Computers.All).Key);
+        Assert.Same(_vm.Connection, _vm.Computers.Primary.Connection);
+        Assert.Same(_vm.Terminals, _vm.Computers.Primary.Terminals);
+    }
+
+    [Fact]
+    public async Task A_new_tab_with_no_workspace_makes_one_and_shows_it()
+    {
+        await _vm.NewTabCommand.ExecuteAsync(null);
+
+        var workspace = Assert.Single(_store.Document.Workspaces);
+        Assert.Single(workspace.Tabs);
+        Assert.Equal(workspace.Tabs[0].Id, Assert.Single(_vm.Tabs).Id);
+    }
+
+    [Fact]
+    public async Task Opening_a_terminal_from_the_sidebar_puts_it_in_a_pane_of_the_document()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+
+        _vm.SelectedNode = Row("t1");
+
+
+        Assert.Equal("t1", Assert.Single(_vm.Slots).Address);
+        Assert.Contains(_store.Document.Workspaces.SelectMany(w => w.Tabs), t => t.Panes.Contains("t1"));
+    }
+
+    [Fact]
+    public async Task A_split_adds_a_pane_and_closing_one_never_ends_its_program()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        _vm.SelectedNode = Row("t1");
+
+
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        Assert.Equal(2, _vm.Slots.Count);
+
+        await _vm.ClosePaneCommand.ExecuteAsync(_vm.Slots.First(s => s.Address == "t1"));
+
+        Assert.Single(_vm.Slots);
+        Assert.Empty(_actions.Ended);                    // ADR-0009: closing detaches, nothing more
+        Assert.NotNull(_terminals.Find("t1"));
+    }
+
+    [Fact]
+    public void Settings_saved_from_the_window_are_kept_language_included()
+    {
+        SettingsViewModel? dialog = null;
+        _vm.SettingsRequested += d => dialog = d;
+        _vm.OpenSettingsCommand.Execute(null);
+
+        dialog!.Language = dialog.LanguageChoices.Single(c => c.Code == "fra");
+        dialog.Theme = dialog.ThemeChoices.First(t => t != dialog.Theme);
+        var theme = dialog.Theme;
+        dialog.SaveCommand.Execute(null);
+
+        var stored = new SettingsStore(Path.Combine(_dir, "settings.json")).Current; // as the next start reads it
+        Assert.Equal(("fra", theme), (stored.Language, stored.Theme));
+    }
+
+    [Fact]
+    public void The_registry_finds_a_computer_by_key_and_none_by_core_before_it_connects()
+    {
+        Assert.Same(_vm.Computers.Primary, _vm.Computers.Find(Machine.LocalKey));
+        Assert.Null(_vm.Computers.Find("elsewhere"));
+        Assert.Null(_vm.Computers.Primary.CoreId);
+        Assert.Null(_vm.Computers.FindByCore("core-1"));
+    }
+
+    [Fact]
+    public async Task A_phone_switching_computers_shows_nothing_of_the_old_one()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "phone.json"));
+        var terminals = new TerminalListViewModel(ui);
+        var store = new WorkspaceStore(new MemoryDocuments(), ui);
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), terminals, store,
+            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var pairing = new FakeComputers();
+        var phone = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: pairing);
+        terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+        phone.SelectedNode = terminals.Find("t1");
+        Assert.Single(phone.Slots);
+
+        pairing.SwitchTo("other");
+
+        Assert.Empty(terminals.Items);
+        Assert.Empty(store.Document.Workspaces);
+        Assert.All(phone.Slots, s => Assert.Null(s.Address));
+        await phone.CloseAsync();
+    }
+
+    [Fact]
+    public async Task The_plus_beside_computers_and_the_palette_open_pair_a_device()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "pairing.json"));
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: new FakeComputers());
+        var asked = new List<string?>();
+        vm.PairRequested += asked.Add;
+
+        vm.ComputerRows.AddCommand.Execute(null);
+        vm.OpenPalette();
+
+        Assert.Equal([null], asked);
+        Assert.Single(vm.Palette.Items, i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Palette_PairDevice);
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public async Task A_joined_computer_removed_in_settings_takes_its_key_with_it()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "joined.json"));
+        var paired = new Pairing.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1");
+        settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = paired }] });
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var joins = new FakeJoins();
+        var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
+        SettingsViewModel? dialog = null;
+        vm.SettingsRequested += d => dialog = d;
+        vm.OpenSettingsCommand.Execute(null);
+
+        dialog!.Connections.Single().RemoveCommand.Execute(null);
+        dialog.SaveCommand.Execute(null);
+
+        Assert.Equal(["a1"], joins.Forgotten);
+        Assert.Empty(settings.Current.Connections);
+        await vm.CloseAsync();
+    }
+
+    sealed class FakeJoins : Pairing.IComputerJoining
+    {
+        public List<string> Forgotten { get; } = [];
+        public Pairing.PairedMachine? Machine => null;
+        public IReadOnlyList<Pairing.PairedMachine> Machines => [];
+        public string? Pair(string link) => null;
+        public void Switch(string id) { }
+        public void Forget(string id) => Forgotten.Add(id);
+        public event Action? Changed { add { } remove { } }
+    }
+
+    [Fact]
+    public void Where_nothing_pairs_the_plus_opens_the_connections()
+    {
+        var opened = false;
+        _vm.SettingsRequested += _ => opened = true;
+
+        _vm.ComputerRows.AddCommand.Execute(null);
+
+        Assert.True(opened);
+    }
+
+    /// <summary>A phone's computers, switched by the test.</summary>
+    sealed class FakeComputers : Pairing.IComputerPairing
+    {
+        Pairing.PairedMachine? _machine = new("desk", "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", "desk");
+        public Pairing.PairedMachine? Machine => _machine;
+        public IReadOnlyList<Pairing.PairedMachine> Machines => _machine is { } m ? [m] : [];
+        public string? Pair(string link) => null;
+        public void Switch(string id) => SwitchTo(id);
+        public void Forget(string id) => SwitchTo(null);
+        public event Action? Changed;
+
+        public void SwitchTo(string? id)
+        {
+            _machine = id is null ? null : new(id, "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", id);
+            Changed?.Invoke();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _vm.CloseAsync();
+        await _supervisor.DisposeAsync();
+        Directory.Delete(_dir, recursive: true);
+    }
+
+    /// <summary>The core's document, in memory.</summary>
+    sealed class MemoryDocuments : IWorkspaceDocuments
+    {
+        JsonElement _value = JsonDocument.Parse("null").RootElement;
+        ulong _version;
+
+        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((_value, _version));
+
+        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
+        {
+            if (version != _version)
+                return Task.FromResult<ulong?>(null);
+            (_value, _version) = (value, _version + 1);
+            return Task.FromResult<ulong?>(_version);
+        }
+    }
+
+    /// <summary>Records what was asked; ends and removes nothing.</summary>
+    sealed class RecordingActions : ITerminalActions
+    {
+        public List<string> Ended { get; } = [];
+        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
+        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
+
+        public Task<string?> EndAsync(string address)
+        {
+            Ended.Add(address);
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<string?> RemoveAsync(string address)
+        {
+            Ended.Add(address);
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "not here"));
+        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+    }
+
+    sealed class NoMachines : IMachineSource
+    {
+        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
+        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>A view that is never laid out: measuring waits forever, so no pane attaches in a test.</summary>
+    sealed class SilentView : ITerminalView
+    {
+        public Control Control { get; } = new Border(); // named for screen readers, never shown in a test
+        public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
+            Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
+        public string? ColorScheme { get; set; }
+        public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
+        public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public void Focus() { }
+        public Task<bool> CopyAsync() => Task.FromResult(false);
+        public Task PasteAsync() => Task.CompletedTask;
+        public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
+#pragma warning disable CS0067 // never raised: nothing types into a view in a test
+        public event Action<ReadOnlyMemory<byte>>? Typed;
+        public event Action<ReadOnlyMemory<byte>>? Replied;
+        public event Action<bool>? FocusChanged;
+        public event Action<ushort, ushort>? Resized;
+#pragma warning restore CS0067
+    }
+}

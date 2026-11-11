@@ -50,6 +50,71 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Null(new SettingsStore(FilePath).Current.Session);
     }
 
+    [Fact]
+    public void A_broken_file_is_kept_before_a_save_writes_over_it_and_the_store_says_so()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(FilePath, """{ "session": "work", "connections": [ { "name": "vm", "command": "C:\Windows" } ] }""");
+        var store = new SettingsStore(FilePath);
+
+        _ = store.Current;
+        store.Update(s => s with { Theme = Themes.Light });
+
+        var copy = Assert.Single(Directory.GetFiles(_dir, "settings.unreadable-*.json"));
+        Assert.Contains(@"C:\Windows", File.ReadAllText(copy)); // the person's text, as it was
+        Assert.Contains(Path.GetFileName(copy), store.Problem);
+        Assert.Contains(_dir, store.Problem);
+        Assert.Equal(Themes.Light, new SettingsStore(FilePath).Current.Theme); // the next save still works
+    }
+
+    [Fact]
+    public void A_readable_file_has_no_problem() =>
+        Assert.Null(new SettingsStore(FilePath).Problem);
+
+    [Fact]
+    public void Settings_in_another_medium_survive_a_new_store_and_a_refused_write_keeps_them_in_memory()
+    {
+        var site = new MemoryMedium();
+        new SettingsStore(site).Update(s => s with { Language = "pt-PT", Theme = Themes.Light });
+
+        Assert.Equal(("pt-PT", Themes.Light), (new SettingsStore(site).Current.Language, new SettingsStore(site).Current.Theme));
+
+        site.Refuse = true;
+        var store = new SettingsStore(site);
+        store.Update(s => s with { Theme = Themes.Dark });
+        Assert.Equal(Themes.Dark, store.Current.Theme);
+        Assert.Equal(Themes.Light, new SettingsStore(site).Current.Theme);
+    }
+
+    [Fact]
+    public void Unreadable_settings_in_another_medium_are_kept_through_it()
+    {
+        var site = new MemoryMedium { Text = "{ not json" };
+        var store = new SettingsStore(site);
+
+        _ = store.Current;
+
+        Assert.Equal(["{ not json"], site.Kept);
+        Assert.Equal("kept", store.Problem);
+    }
+
+    sealed class MemoryMedium : ISettingsMedium
+    {
+        public string? Text { get; set; }
+        public bool Refuse { get; set; }
+        public List<string> Kept { get; } = [];
+
+        public string? Read() => Text;
+
+        public void Write(string text) => Text = Refuse ? throw new IOException("full") : text;
+
+        public string KeepUnreadable()
+        {
+            Kept.Add(Text!);
+            return "kept";
+        }
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_dir))

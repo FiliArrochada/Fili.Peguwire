@@ -5,6 +5,7 @@ using Fili.Peguwire.Common;
 using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Connection;
 
@@ -53,10 +54,10 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
         IsTemporary = m.Temporary;
         StateText = m.State switch
         {
-            MachineStates.Connected => "connected",
-            MachineStates.Connecting => "connecting…",
-            MachineStates.NeedsLogin => "needs a login (hc machine login)",
-            MachineStates.Unreachable => "unreachable",
+            MachineStates.Connected => Tr.Machines_Connected,
+            MachineStates.Connecting => Tr.Machines_Connecting,
+            MachineStates.NeedsLogin => Tr.Machines_NeedsLogin,
+            MachineStates.Unreachable => Tr.Machines_Unreachable,
             var other => other.Replace('_', ' '),
         };
         Detail = string.Join(" · ", new[] { m.Host is { Length: > 0 } h && h != m.Name ? h : "", StateText, m.Version is { Length: > 0 } v ? $"hc {v}" : "" }
@@ -110,7 +111,7 @@ public sealed partial class MachinesViewModel : ObservableObject
     public ObservableCollection<MachineItemViewModel> Items { get; } = [];
 
     [ObservableProperty] private bool _hasMachines;
-    [ObservableProperty] private string _header = "Machines";
+    [ObservableProperty] private string _header = Tr.Machines_Header;
 
     /// <summary>Why the last <i>Reconnect</i> failed; empty otherwise.</summary>
     [ObservableProperty] private string _error = "";
@@ -158,7 +159,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         Items.SyncTo(wanted);
         HasMachines = Items.Count > 0;
         var down = Items.Count(m => !m.IsConnected);
-        Header = down > 0 ? $"Machines · {down} not connected" : "Machines";
+        Header = down > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
     }
 
     /// <summary>Asks the core to dial the machine again now. The person's explicit action.</summary>
@@ -175,6 +176,6 @@ public sealed partial class MachinesViewModel : ObservableObject
             Error = $"{item.Name}: {e.Message}";
         }
 
-        Header = Items.Count(m => !m.IsConnected) is var down and > 0 ? $"Machines · {down} not connected" : "Machines";
+        Header = Items.Count(m => !m.IsConnected) is var down and > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
     }
 }

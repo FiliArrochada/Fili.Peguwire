@@ -1,3 +1,5 @@
+using static Fili.Peguwire.Localization.Texts;
+
 namespace Fili.Peguwire.Workspaces;
 
 /// <summary>Where a terminal opens, and the document change that puts it there (none when it is already shown).</summary>
@@ -68,7 +70,7 @@ public static class LayoutPlanner
     {
         for (var n = document.Workspaces.Count + 1; ; n++)
         {
-            var name = $"Workspace {n}";
+            var name = Fmt(Tr.Workspaces_Default, n);
             if (document.Workspaces.All(w => w.Name != name))
                 return name;
         }

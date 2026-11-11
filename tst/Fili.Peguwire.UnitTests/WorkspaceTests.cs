@@ -198,6 +198,20 @@ public class WorkspaceStoreTests
     }
 
     [Fact]
+    public async Task Clear_forgets_the_document_until_the_next_core_is_read()
+    {
+        var docs = new Docs();
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        await store.UpdateAsync(d => d.AddWorkspace("w-1", "One", "t-1"));
+        var changed = 0;
+        store.Changed += () => changed++;
+
+        store.Clear();
+
+        Assert.Equal((false, 0, 0UL, 1), (store.IsLoaded, store.Document.Workspaces.Count, store.Version, changed));
+    }
+
+    [Fact]
     public async Task An_update_writes_with_the_version_read()
     {
         var docs = new Docs();

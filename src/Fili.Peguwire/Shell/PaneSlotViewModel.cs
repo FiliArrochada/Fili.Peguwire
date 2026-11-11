@@ -26,17 +26,53 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     /// <summary>The terminal shown, if any.</summary>
     public string? Address => Pane?.Address;
 
+    /// <summary>
+    /// What the document's pane holds (<see cref="PaneRef"/>): a bare address on the shown computer's
+    /// core, or another core's terminal. Null: an empty pane.
+    /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Address), nameof(IsEmpty))]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    private string? _ref;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Address))]
     private TerminalPaneViewModel? _pane;
 
     /// <summary>The terminal's sidebar row, when the list has it.</summary>
     [ObservableProperty] private TerminalItemViewModel? _item;
 
-    /// <summary>Title bars only in splits (P9): a single pane shows nothing but the terminal.</summary>
-    [ObservableProperty] private bool _isSplit;
+    /// <summary>
+    /// The computer the terminal is on when that is not this computer: the pane says when it is not
+    /// connected and offers its Reconnect (docs/design/16, phase D). Null for this computer's own.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AwayText))]
+    private Connection.Machine? _away;
 
-    [ObservableProperty] private bool _isFocused;
+    /// <summary>"scratch-b is not connected", for the card over the pane while it is away.</summary>
+    public string AwayText => Away is { } m ? Localization.Texts.Fmt(Localization.Texts.Tr.Pane_Away, m.Name) : "";
+
+    /// <summary>The computer whose connection the shown terminal is attached through.</summary>
+    internal Connection.Machine? Computer { get; set; }
+
+    /// <summary>A pane holding a terminal of a computer this window does not have; empty otherwise.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote))]
+    private string _note = "";
+
+    public bool HasNote => Note.Length > 0;
+
+    /// <summary>Title bars only in splits (P9): a single pane shows nothing but the terminal.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsFocus))]
+    private bool _isSplit;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsFocus))]
+    private bool _isFocused;
+
+    /// <summary>The card's border takes the accent: the focused pane of a split (a lone pane needs no pointer).</summary>
+    public bool ShowsFocus => IsSplit && IsFocused;
 
     [ObservableProperty] private string _title = "";
 
@@ -44,7 +80,7 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     [ObservableProperty] private string _accessibleName = "";
 
     /// <summary>No terminal in this pane.</summary>
-    public bool IsEmpty => Pane is null;
+    public bool IsEmpty => Ref is null;
 }
 
 /// <summary>A draggable divider between two sides of a split.</summary>

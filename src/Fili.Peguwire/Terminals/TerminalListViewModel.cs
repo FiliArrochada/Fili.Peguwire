@@ -52,6 +52,16 @@ public sealed partial class TerminalListViewModel : ObservableObject
 
     void OnChanged(MirrorChange change) => RequestSync();
 
+    /// <summary>
+    /// Forgets every terminal now (UI thread): the core they belong to is no longer the one in use (a
+    /// phone switched computers, or forgot the last one). A loss keeps them, greyed; this does not.
+    /// </summary>
+    public void Clear()
+    {
+        Follow(null);
+        Sync(new Dictionary<string, Terminal>());
+    }
+
     void RequestSync()
     {
         if (Interlocked.Exchange(ref _syncPosted, 1) == 0)
@@ -82,7 +92,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
             }
             else
             {
-                Items.Add(new TerminalItemViewModel(terminal));
+                Items.Add(new TerminalItemViewModel(terminal) { Owner = Owner });
             }
         }
 
@@ -99,6 +109,9 @@ public sealed partial class TerminalListViewModel : ObservableObject
 
         Synced?.Invoke();
     }
+
+    /// <summary>The computer these terminals are on (docs/design/16); set by <see cref="Connection.Machine"/>, null in tests.</summary>
+    public Connection.Machine? Owner { get; set; }
 
     /// <summary>The row for <paramref name="address"/>, if listed.</summary>
     public TerminalItemViewModel? Find(string address) => Items.FirstOrDefault(i => i.Address == address);
