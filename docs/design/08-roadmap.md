@@ -26,7 +26,7 @@ L ≈ several weeks).
 | Upstream PR to `Devolutions/devolutions-terminal` (input sources) | after M1b, before M6 | their CONTRIBUTING needs a NativeAOT publish check first; until merged, ship a pinned private build (ADR-0004) |
 | Upstream issue: redraw drain starves the dispatcher under a flood | with the PR | `DrainEngineInvalidation` loops at Render priority while output arrives (`03`); suggest re-posting instead of looping |
 | HerdrNet on NuGet | after M2, before M6 | U8 (trademark wording) checked first; package `HerdrNet`, version = core API version |
-| Schema drift watch | each herdr-core release | add the new OpenRPC document, run the contract test, bump the version (`05` §7) |
+| Schema drift watch | each herdr-core release | add the new OpenRPC document, run the contract test, bump the version (`05` §7). **0.1.19** (2026-11-09): methods, schemas and the protocol README unchanged; HerdrNet 0.1.19; probe green against a 0.1.19 core on Debian 13. **0.1.20** (2026-11-10): `hello` adds `login_session`, `terminal.send` may answer `cancelled`, `terminal.run`'s `env` now overrides the terminal identity (Peguwire sends none, so the core's defaults apply), `server.restart` takes an `environment` (not offered); HerdrNet 0.1.20; probe green on both transports against a 0.1.20 core on Debian 13. After `hc update`, the running cores stay on the old version until `hc server restart` |
 | libghostty-vt view (fallback) | only if triggered | triggers: patch rejected and unmaintainable, width drift visible in agents, control abandoned |
 
 ## Gates

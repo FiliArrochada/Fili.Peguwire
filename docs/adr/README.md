@@ -15,5 +15,8 @@ marked with what replaced it.
 | [0008](0008-attach-visible-at-real-size.md) | Attach only visible panes, at their real size | accepted |
 | [0009](0009-viewers-never-end-programs.md) | The app never ends programs or the core on its own | accepted |
 | [0010](0010-app-updates-ask-first.md) | The app updates itself only when the person restarts or closes it | accepted |
-| [0011](0011-remote-cores-one-per-window.md) | Remote cores: one per window, reached by a command, reconnected only on request | accepted |
+| [0011](0011-remote-cores-one-per-window.md) | Remote cores: one per window, reached by a command, reconnected only on request | accepted; one per window replaced by [0015](0015-every-computer-in-one-window.md) |
 | [0012](0012-free-layout-split-tree.md) | Free layouts are a split tree beside the pane list, at most eight panes | accepted |
+| [0013](0013-platform-heads-gated.md) | One shared app, a head per platform; heads that cannot reach a core say so | accepted |
+| [0014](0014-phones-pair-over-ssh.md) | A phone pairs with a computer and reaches its core over SSH (amended: any device) | accepted |
+| [0015](0015-every-computer-in-one-window.md) | The desktop window shows every computer: one sidebar, panes from any computer | accepted |

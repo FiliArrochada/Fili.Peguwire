@@ -15,12 +15,12 @@ X11): connect, list, select, show, type, close, reopen and reattach (`docs/desig
 Peguwire needs Herdr Core installed (it never bundles, starts, stops or updates a core of its own).
 
 ```sh
-dotnet run --project src/Fili.Peguwire                                  # your default hc session
-dotnet run --project src/Fili.Peguwire -- --session scratch             # another session, this run only
-dotnet run --project src/Fili.Peguwire -- --log peguwire.log            # debug log: attaches, input sizes, UI lag
-dotnet run --project src/Fili.Peguwire -- --transport hc-connect        # auto (default), direct or hc-connect
-dotnet run --project src/Fili.Peguwire -- --profile box                 # a saved connection (Settings → Connections)
-dotnet run --project src/Fili.Peguwire -- --local                       # this machine's core, whatever Start with says
+dotnet run --project src/Fili.Peguwire.Desktop                                  # your default hc session
+dotnet run --project src/Fili.Peguwire.Desktop -- --session scratch             # another session, this run only
+dotnet run --project src/Fili.Peguwire.Desktop -- --log peguwire.log            # debug log: attaches, input sizes, UI lag
+dotnet run --project src/Fili.Peguwire.Desktop -- --transport hc-connect        # auto (default), direct or hc-connect
+dotnet run --project src/Fili.Peguwire.Desktop -- --profile box                 # one saved connection alone (Settings → Connections)
+dotnet run --project src/Fili.Peguwire.Desktop -- --local                       # this machine's core alone
 ```
 
 Closing the window only detaches; every program keeps running in the core.
@@ -30,10 +30,21 @@ up to eight per tab; drag a terminal from the sidebar or a pane's title onto a p
 an edge splits), drag the dividers, close a pane with its ×. The layout lives in the core, so another
 Peguwire on the same core shows the same tabs. A workspace's menu sets its terminal colours.
 
-**Another machine's core**: add a connection in *Settings → Connections*, a name and a command that
-speaks hc's protocol on its input and output, such as `ssh box hc connect --session work`. SSH has
-to log in without asking (a key or an agent). Each connection opens in a window of its own (*Open …
-in a new window* in the command palette). If the line drops, Peguwire waits for *Reconnect*: from
+**Another machine's core**: pair it, or add a connection. *Pair a device* (the + beside
+*Computers*, or the palette) has two sides. On the machine to be reached, *Let a device in* makes a
+key that may run only `hc connect` there, adds it to that machine's SSH server (one Windows prompt on
+an administrator account) and shows a code, as a QR code and as text, with the address and port to
+offer. On the other device, *Join a computer* takes the code and keeps the key in the system's
+secret store (Windows DPAPI, the Linux desktop keyring, a phone's Keystore or Keychain). *Unpair*
+and *Forget* undo each side. For a machine reached another way (a jump host, WSL, a script), add a
+connection in *Settings → Connections*: a name and a command that speaks hc's protocol on its input
+and output, such as `ssh box hc connect --session work`. SSH has to log in without asking (a key or
+an agent). Paired and typed computers show in the same window, connected
+at start: each computer in the sidebar with its workspaces under it (or every workspace in one list,
+a Settings choice), one *Agents* list for all, and a badge (short name and colour, set in Settings)
+on whatever comes from which computer. A tab may hold terminals from several computers side by side.
+A computer that does not answer at start is tried three times, then waits. After that, or if the
+line drops, Peguwire waits for *Reconnect*: from
 here a dropped line and a stopped core look the same, and reconnecting starts Herdr Core there.
 Machines the core itself added (`hc machine add`) show at the foot of the sidebar, and their
 terminals in the list as `machine/tN`.
@@ -84,7 +95,9 @@ certificate is set up (`vpk pack --signParams`).
 
 | Path | What |
 |---|---|
-| `src/Fili.Peguwire` | the app: `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Settings/`, `Updates/`, `Common/` |
+| `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Settings/`, `Updates/`, `Common/`; `PeguwireServices` registers what every head shares |
+| `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, other cores in new windows |
+| `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser cannot reach a core and says so (ADR-0013) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
 | `build/` | `pack.ps1` (installer and update packages), `notices.ps1` (third-party notices) |
 | `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |

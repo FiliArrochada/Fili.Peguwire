@@ -56,7 +56,7 @@ The simplest UI that serves jobs 1–4: a list on the left, one terminal on the 
 
 | # | Fixes | Change | Trade-off |
 |---|---|---|---|
-| P1 | U1 | **Two channels per row**: a status chip (*needs you*, *working*, *done*, *idle*, *no status*) from the `herdr.*` rules, and a separate **unread dot** (turn > `herdr.seen`). Liveness by text style: finished rows dim, with the exit code | Two signals to learn; matches the official clients' vocabulary, so nothing new for existing users |
+| P1 | U1 | **Two channels per row**: a status tag (*needs you*, *working*, *done*, *idle*, *no status*; a coloured dot and the word in that colour, the same in sidebar, pane header and tab badge, `14`) from the `herdr.*` rules, and a separate **unread dot** (turn > `herdr.seen`). Liveness by text style: finished rows dim, with the exit code | Two signals to learn; matches the official clients' vocabulary, so nothing new for existing users |
 | P2 | U2 | **Workspaces** as collapsible groups in the sidebar (document `peguwire`, membership by label); an *Unassigned* group always exists for terminals started elsewhere | A terminal belongs to one workspace at a time |
 | P3 | U3 | **Tabs** per workspace, each tab a **split layout** (horizontal/vertical, max 4 panes in the MVP) | Layout editing is the hardest UI to get right; MVP keeps it to splits, no free docking |
 | P4 | U4 | **Connection banner** with one action per failure: *Install hc*, *Choose hc…*, *Retry*, *Show details* | Banner takes a row when something's wrong |
@@ -130,7 +130,8 @@ legend: ⬤ needs you  ◐ working  ✓ done  · idle  (blank) no status   • u
 └───────────────────────┴─────────────────────────────────────────────────────┘
 ```
 
-**Connection states** (sidebar footer + banner)
+**Connection states** (status bar + banner; the wireframe above predates the status bar, which
+holds the connection line, the terminal counts and the palette chord since 2026-11-09, `14`)
 
 ```
 NotInstalled   ┌ hc was not found. Peguwire needs Herdr Core running on this machine. ┐

@@ -10,19 +10,41 @@ Peguwire, an Avalonia 12 desktop viewer for Herdr Core, over the `HerdrNet` libr
 `docs/adr/`. Vertical slice 1, M4 (workspaces, tabs, splits) and M5 (mark read, pin, confirmed
 end/remove, new-terminal dialog, palette, chords, copy/paste, renaming, keep, settings) are built,
 and M6's code (pack script, self-update, hc install guidance, notices); left in M6: clean-VM
-install, signing, icon, release feed. M7 runs on Linux (Debian 13, X11); M8 (remote cores through
+install, signing, the real icon (a placeholder is in), release feed. M7 runs on Linux (Debian 13, X11); M8 (remote cores through
 connection profiles, the core's machines in the sidebar) and M9 (free split layouts, drag and drop,
 workspace colours, accessibility) are built. The roadmap is `docs/design/08-roadmap.md`, live results per
 milestone in `07` §2.
+
+**Shape** (`docs/design/15`, in progress): `src/Fili.Peguwire` is the shared app, a library, and
+`AddPeguwire` registers what every head shares, with stand-ins for platform services
+(`IWindowLauncher`, `IUpdateClient`). `src/Fili.Peguwire.Desktop` is the desktop head: `Program`
+(arguments, host), `VelopackUpdateClient`, `ProcessWindowLauncher`, the manifest and the licence
+files. `Fili.Peguwire.Android`, `.iOS` and `.Browser` are single-view heads
+(`PeguwireServices.BuildSingleView` + `ConfigurePeguwire`, ADR-0013): they reach no core yet, so
+they pass the reason as `CoreAccess`, the banner says it with no button, and they never start the
+connection. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
+Translations follow the phases in `15`. Anything that
+starts a process, uses Velopack or needs `Avalonia.Desktop` belongs in the desktop head, behind an
+interface in the base.
+
+**The app is `MainView`** (a `UserControl`); `MainWindow` only hosts it on the desktop (title,
+drawn title bar, activity, closing). **Dialogs open through `MainView.Dialogs` (`IDialogHost`),
+never `new Window` / `ShowDialog` in the base**: `WindowDialogHost` on the desktop,
+`OverlayDialogHost` (a card over a scrim, in `DialogLayer`) where there is one view. A dialog's
+content is a `UserControl` (`NewTerminalView`, `SettingsView`, `AboutView`) or built in code, and
+takes the clipboard, file pickers and launcher from `TopLevel.GetTopLevel(this)`.
 
 ## Commands
 
 ```powershell
 dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # without it: the published control package
 dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json)
-dotnet run --project src/Fili.Peguwire -- --session <scratch> --log <file>
+dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>]
+dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; running needs a Mac) and .Browser
+dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot on localhost (it needs WebGL: no --disable-gpu)
 pwsh build/pack.ps1 [-Runtime win-x64|linux-x64] [-UpdateUrl <feed>] [-TerminalSrc <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
-pwsh build/notices.ps1                                                       # after any dependency change
+pwsh build/notices.ps1 [-Head Desktop|Browser|Android|iOS]                   # all four after any dependency change
+pwsh build/icon.ps1                                                          # every head's icon from build/icon/peguwire.svg (needs Edge)
 ```
 
 Try a packed build from its portable zip unpacked in a scratch folder: it behaves as installed
@@ -35,8 +57,34 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `server.restart` except behind an explicit, confirmed user action (ADR-0009). Closing a pane, a
   tab or the window detaches (CLOSE) and nothing more. Kill and rm go only through
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
-  only from `MainWindow`'s confirmation dialogs; they never get a chord or a palette entry.
-- **App chords are taken in a tunnel `KeyDown` on the window** (`MainWindow.OnChord`), marked
+  only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
+- **Pairing (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
+  run `hc connect`.** *Pair a device* has two sides: *Let a device in* (`IPhonePairing`, a computer
+  with a core and an SSH server) and *Join a computer* (`IComputerPairing` on a phone,
+  `IComputerJoining`/`JoinedComputers` on the desktop). The names keep "phone" and the tag stays
+  `peguwire-phone:` so lines and codes already written still work. The key line Peguwire writes is
+  `restrict,command="<hc> connect --session <s>"`, written last (after every step that can fail),
+  tagged `peguwire-phone:<id>:<name>`; never touch a line without that tag. An administrator on Windows
+  gets the line in `administrators_authorized_keys` through one elevated step (UAC, the person's
+  to accept; `AdminKeysScript`), recorded in settings `AdminPhones` to be listed. The private key leaves
+  the computer only in the pairing link, and on the joining device lives only in `ISecretStore`
+  (Keystore, Keychain; on the desktop `DesktopSecretStores`: DPAPI, or `secret-tool` on Linux, and
+  no joining where there is none), never in settings or logs. A joined computer is a
+  `ConnectionProfile` with `Paired` and no command, carried by `SshCarrier`; every SSH failure is a
+  `HerdrConnectionException` in words. The joining device accepts only the server key from the link. A
+  link only fills in the dialog: pairing waits for *Pair*.
+- **Every user-facing string is in `Fili.Peguwire.Translations`** (`IMessages`, `Area_Thing` keys,
+  one file per initial letter, the same split per language): views bind `{loc:Localize Key}`
+  (`xmlns:loc="using:Fili.Peguwire.Localization"`); code uses `using static
+  Fili.Peguwire.Localization.Texts;` and `Tr.Key`, `Fmt(Tr.Key, …)`, `Count(n, Tr.One, Tr.Many)`,
+  never a literal. A test that switches `Localizer.Instance` joins the `LanguageSwitch` collection
+  (it runs alone). Adding a key means adding it to all four
+  languages (the compiler insists); a format string keeps English's placeholders (tested).
+  Portuguese is European (definições, separador, ecrã, ficheiro); French puts a no-break space
+  (` `) before `:` `;` `?` `!`. Never translated: the wordmark, Herdr Core's words (reported
+  status, terminal names, its errors), commands and paths. No placeholder on a field that is
+  usually filled: the theme floats it as a label.
+- **App chords are taken in a tunnel `KeyDown` on the main view** (`MainView.OnChord`), marked
   handled so the program never sees them (`06` §5). Everything else goes to the terminal. The
   bindings are `ChordMap` (defaults plus `settings.json` overrides); every one needs Ctrl or Alt,
   and ending or removing a terminal is never an action there.
@@ -53,6 +101,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Never log terminal bytes or call parameters.** Addresses, sizes, timings and counts only.
 - **Status comes only from what the program reported** (OSC 7501) and the `herdr.seen` /
   `herdr.pinned` labels (`TerminalDisplayRules`, ADR-0007). No status is "no status", never "idle".
+- **A terminal's state looks the same everywhere**: the `StateTag` template in `MainView.axaml`
+  (dot plus word, coloured by `ShellConverters.StateBrush`), never a grey chip; the word stays, so
+  colour is never the only cue. Visual work is logged in `docs/design/14-ui-refinement.md`.
+- **Icons are `PathIcon`s with `Data="{icons:PeguIcon Kind}"`** (`Icons/PeguIcon.cs`, Material
+  Design path data from `Material.Icons`; `PeguIcons.Get` in code), so the theme's classes size and
+  colour them (`Button.icon small` in bars). **An icon-only button always has `ToolTip.Tip` and
+  `AutomationProperties.Name`** in words (`IconTests` checks every view); a state's icon sits beside
+  its word.
 - **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching;
   never attach at a default and resize after.
 - **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →
@@ -77,20 +133,51 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`SyncSlots`), and `UnitPanel` places slots by rectangle, so a terminal view never changes parent.
 - **A workspace's `scheme`** (terminal colours) is applied when a pane attaches; changing it
   reattaches the shown panes, like a font change.
-- **One core per window; a remote core comes back only on request** (ADR-0011). A profile's command
-  (`HerdrOptions.Command`) runs by itself only for the first connection; after a loss the
-  supervisor sits in `Disconnected` and the banner's *Reconnect* is the only way back (it may start
-  the core there). Another core opens as a new process (`SelfStart`, `--profile`/`--local`), never
-  in this window. Machines are shown and dialled again on request (`machine.connect`), never added,
+- **The desktop shows every computer** (docs/design/16, ADR-0015): without `--profile`/`--local`/`--session`,
+  this computer's core is the primary and each saved connection is a `Machine` of its own
+  (`MachineRegistry`, `MachineFactory`), made and started on the UI thread. **A remote comes back
+  only on request** (ADR-0011): its command runs by itself only before its first connection, at most
+  `MachineFactory.FirstAttempts` (3) times, then it waits for *Reconnect*; after a loss it waits too.
+  `--profile`/`--local`/`--session` are one-computer runs, used by every live test (never the
+  person's own computers). A phone keeps one computer at a time and switches in place
+  (`ComputerPairing.Switch`, HerdrNet's `ConnectionSupervisor.Reconnect`); the last view is restored
+  per core id. **A pane may show another computer's terminal** as `@<coreId>:<address>` in the shown
+  computer's document (`PaneRef`); resolve pane values through `MainViewModel.Resolve`/`ItemOf`, never
+  `Terminals.Find` on the current computer. A computer's badge (Settings: `LocalBadge`/`LocalAccent`,
+  a connection's `Badge`/`Accent`) applies through `Machine.SetBadge`; a connection is made again only
+  when its name or command changes (`ConnectionProfile.SameReach`). Machines are shown and dialled again on request (`machine.connect`), never added,
   renamed or removed by the app.
 - **App updates never restart on their own** (ADR-0010): download in the background, apply on
   *Restart to update* or quietly after the window closes; Velopack's apply-at-start stays off. An
   update closes the window the normal way first (panes detach). Herdr Core is never updated,
   installed or started by the app or its installer.
 - **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.ps1`, run by `pack.ps1` from the build
-  it packs); never edit it by hand.
+  it packs); never edit it by hand. Each head has its own: the desktop's at the root (beside the
+  executable), the others in their project folder, embedded with `LICENSE` for About
+  (`AboutView.ReadShipped`), as a phone or a page has no files beside an executable.
 
 ## Things that will bite you
+
+- **SIGTERM and Ctrl+C reach the host, not Avalonia**: `App` closes the main window on
+  `ApplicationStopping`, so panes detach and the app exits. Testing on Linux, `pkill -x` sends
+  SIGTERM; before this fix the window ignored it. A tar made on Windows drops the executable bit:
+  `chmod +x Fili.Peguwire` after unpacking.
+- **The terminal control draws nothing until `ITerminalView.StartAsync`**: fed bytes before it are
+  lost silently. A finished terminal (attach answers `finished`) shows its `terminal.read` text after
+  a start; that text goes through `TerminalSession.LastScreenBytes`, which strips control characters.
+- **`status_ms` goes stale after a live status change**: `terminal.list`/`get` give it, the
+  `status` event does not, so the mirror keeps the old time beside the new word.
+  `TerminalItemViewModel` dates a word seen changing at its arrival; never show the mirror's
+  `StatusMs` raw.
+- **A `Run`'s `Text` binds two-way by default**: with a `StringFormat` it writes the formatted text
+  back into the view model, which formats it again, until the stack overflows at start (no log
+  line; run the exe in a console to see it). Bind runs `Mode=OneWay`.
+
+- **On Windows the tab bar is the title bar** (`PlatformDefaults.ExtendIntoTitleBar`): anything
+  clickable in it needs `WindowDecorationProperties.ElementRole="User"` (the bar's style gives it to
+  every `Button` and `ListBox`), and a `User` element must not stretch: the tab list hugs its tabs,
+  or the empty bar stops dragging the window. Check with `WM_NCHITTEST` (2 caption, 1 client), which
+  needs no mouse.
 
 - **`Dispatcher.UIThread` must not be touched from another thread before Avalonia starts**: it binds
   to whichever thread touches it first, and the app then exits during startup with no window.
@@ -104,8 +191,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **PSReadLine redraws from a stale row** in a terminal whose size changed while nobody viewed it
   (the core sets 200×120 when unviewed). It is the shell's screen, not the viewer's: check with
   `hc read` before blaming the control.
-- Settings live in `%AppData%\Peguwire\settings.json` (folder name frozen once published). A file
-  from an older build reads missing collections as null: `SettingsStore.Load` fills them in.
+- Settings live in `%AppData%\Peguwire\settings.json` (folder name frozen once published); in the
+  browser, in `localStorage` key `Peguwire.settings` (`SiteStorageMedium`; the page's file system is
+  in memory). A file from an older build reads missing collections as null: `SettingsStore.Load`
+  fills them in.
 - **System.Text.Json cannot fill `[JsonExtensionData]` through `init`**: it throws at first use.
   Those properties are `set`.
 - **Don't move keyboard focus from a pointer-press handler around buttons**: an Avalonia `Button`
@@ -154,6 +243,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Test keys posted to a window you did not just start go nowhere** while someone works at the
   machine: Windows keeps the foreground with them. Check typing with `hc read`, never by pressing
   Alt or stealing focus; UI Automation's Invoke and Select work without the foreground.
+- **A Debug APK installed by hand (`adb install`) dies at start** ("No assemblies found … Fast
+  Deployment"): Debug builds leave the assemblies out of the APK for `-t:Install` to push. To hand
+  an APK over, build with `-p:EmbedAssembliesIntoApk=true` (or install with `dotnet build
+  src/Fili.Peguwire.Android -t:Install`).
+- **An administrator's key on Windows goes to `administrators_authorized_keys`** (sshd's default
+  `Match Group administrators`); sshd never reads their `~/.ssh/authorized_keys`.
+  `IsInRole(Administrator)` is false unelevated (UAC keeps the group deny-only): check the SID in
+  the token's claims, group or deny-only (`AuthorizedKeysPhonePairing.AdministratorKeysElsewhere`).
 - **The AppImage needs FUSE's `fusermount`** (`fuse3`): a minimal Linux install lacks it and the
   AppImage stops with its own FUSE message, not ours.
 - **Paste goes through the control** (`TermControl.PasteAsync`, bracketed when the program asked);
