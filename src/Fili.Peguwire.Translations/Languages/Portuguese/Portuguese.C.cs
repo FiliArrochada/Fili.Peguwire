@@ -1,0 +1,51 @@
+namespace Fili.Peguwire.Translations.Languages;
+
+public partial class Portuguese
+{
+    public string Common_Cancel => "Cancelar";
+    public string Common_Save => "Guardar";
+    public string Common_Browse => "Procurar…";
+    public string Common_Remove => "Remover";
+    public string Common_Default => "Repor";
+    public string Common_NextStart => "Aplica-se da próxima vez que o Peguwire abrir.";
+    public string Core_NotConnected => "Sem ligação ao Herdr Core.";
+    public string Common_NoFile => "Não há nenhum ficheiro aí.";
+    public string Common_Ok => "OK";
+    public string Common_Close => "Fechar";
+    public string Common_Done => "Concluído";
+    public string Conn_NotHc => "Isso não é o hc: escolha o executável hc na pasta de instalação do Herdr Core.";
+    public string Conn_Retry => "Tentar de novo";
+    public string Conn_StartCore => "Iniciar o Herdr Core";
+    public string Conn_Pair => "Emparelhar…";
+    public string Conn_NotConnected => "Sem ligação";
+    public string Conn_NotPaired => "Não emparelhado";
+    public string Conn_NotPairedNote => "Este telemóvel ainda não está emparelhado com um computador. No computador, escolha Emparelhar um telemóvel na paleta de comandos do Peguwire e leia o código com a câmara deste telemóvel.";
+    public string Conn_NextTry => ", nova tentativa em {0} s";
+    public string Conn_Via => " · via {0}";
+    public string Conn_Because => ": {0}";
+    public string Conn_ConnectingTo => "A ligar a {0}…";
+    public string Conn_CannotReachVia => "Não é possível chegar a {0}: {1}{2}. O comando tem de iniciar sessão sem perguntar (uma chave SSH ou um agente).";
+    public string Conn_DisconnectedFrom => "Desligado de {0}";
+    public string Conn_Lost => "A ligação a {0} perdeu-se{1}. Os terminais continuam a correr, a menos que o core também tenha parado: daqui os dois casos parecem iguais. O Peguwire não volta a ligar sozinho; Voltar a ligar inicia o Herdr Core lá, se estava parado.";
+    public string Conn_Connecting => "A ligar…";
+    public string Conn_NoAnswer => "{0} não respondeu";
+    public string Conn_CannotReach => "Não é possível chegar ao Herdr Core: {0}{1}";
+    public string Conn_Reconnecting => "A voltar a ligar…";
+    public string Conn_ReconnectingNote => "A ligação ao Herdr Core perdeu-se. A voltar a ligar (tentativa {0}{1}). Os terminais continuam a correr.";
+    public string Conn_NotFound => "Herdr Core não encontrado";
+    public string Conn_NotFoundNote => "O Peguwire precisa do Herdr Core (hc) nesta máquina e não encontrou o hc. Instale-o (as instruções abrem no navegador), ou indique ao Peguwire onde está o hc.";
+    public string Conn_Incompatible => "Core incompatível";
+    public string Conn_IncompatibleNote => "{0} Atualize o hc ou o Peguwire e tente de novo.";
+    public string Conn_Stopped => "Herdr Core parado";
+    public string Conn_StoppedNote => "O Herdr Core não está a correr: foi parado. O Peguwire volta a ligar quando ele voltar a correr, e nunca o inicia sozinho. Os terminais mantidos com keep regressam como shells novas.";
+    public string Chord_NotAShortcut => "Não é um atalho. Escreva-o como {0}+Shift+P.";
+    public string Chord_NeedsKey => "Falta uma tecla depois dos modificadores.";
+    public string Chord_NeedsModifierMac => "Precisa de Cmd, Ctrl ou Alt: sem eles a tecla é escrita.";
+    public string Chord_NeedsModifier => "Precisa de Ctrl ou Alt: sem eles a tecla é escrita.";
+    public string Chord_FocusLeft => "Painel à esquerda";
+    public string Chord_FocusRight => "Painel à direita";
+    public string Chord_FocusUp => "Painel acima";
+    public string Chord_FocusDown => "Painel abaixo";
+    public string Chord_ClosePane => "Fechar painel (desligar)";
+    public string Chord_FocusSidebar => "Ir para a barra lateral";
+}

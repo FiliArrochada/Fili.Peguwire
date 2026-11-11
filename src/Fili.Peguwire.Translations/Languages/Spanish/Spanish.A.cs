@@ -1,0 +1,11 @@
+namespace Fili.Peguwire.Translations.Languages;
+
+public partial class Spanish
+{
+    public string Agents_NeedsYou => "Te necesita";
+    public string Agents_Working => "Trabajando";
+    public string Agents_Done => "Terminados";
+    public string Agents_Idle => "Inactivos";
+    public string About_Text => "Un visor para Herdr Core. Herdr Core es un programa aparte con su propia licencia; Peguwire no lo incluye.";
+    public string About_Missing => "({0} falta en esta copia.)";
+}

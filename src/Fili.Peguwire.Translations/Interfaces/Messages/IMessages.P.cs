@@ -1,0 +1,85 @@
+namespace Fili.Peguwire.Translations.Interfaces;
+
+public partial interface IMessages
+{
+    string Pane_Empty { get; }
+    /// <summary>A pane's terminal is on a computer that is not connected: {0} computer name.</summary>
+    string Pane_Away { get; }
+    /// <summary>A pane shows a terminal on a computer this window does not have: {0} address.</summary>
+    string Pane_UnknownComputer { get; }
+    string Pane_TerminalName { get; }
+    string Pane_Position { get; }
+    string Pane_Attaching { get; }
+    string Pane_Reconnecting { get; }
+    string Pane_WaitingForShell { get; }
+    string Pane_EndedHow { get; }
+    string Pane_Gone { get; }
+    string Pane_LastScreen { get; }
+    string Pane_AlreadyEnded { get; }
+    string Palette_NewTerminal { get; }
+    string Palette_NextTab { get; }
+    string Palette_PreviousTab { get; }
+    string Palette_NextNeedsYou { get; }
+    string Palette_MarkRead { get; }
+    string Palette_Copy { get; }
+    string Palette_Paste { get; }
+    string Palette_Settings { get; }
+    string Palette_CheckUpdates { get; }
+    string Palette_About { get; }
+    string Palette_Wider { get; }
+    string Palette_Narrower { get; }
+    string Palette_Taller { get; }
+    string Palette_Shorter { get; }
+    string Palette_Layout { get; }
+    string Palette_GoTo { get; }
+    string Palette_Pin { get; }
+    string Palette_Unpin { get; }
+    string Palette_Colours { get; }
+    string Palette_OpenLocal { get; }
+    string Palette_OpenProfile { get; }
+    string Paste_Lines { get; }
+    string Paste_Chars { get; }
+    string Paste_NotBracketed { get; }
+    string Paste_Large { get; }
+    string Pair_Explain { get; }
+    string Pair_AddsLine { get; }
+    string Pair_AddKey { get; }
+    string Pair_CouldNot { get; }
+    string Pair_Scan { get; }
+    string Pair_Warning { get; }
+    string Pair_ComputerExplain { get; }
+    string Pair_PairedNow { get; }
+    string Pair_CodeLabel { get; }
+    string Pair_CodeName { get; }
+    string Pair_Forget { get; }
+    string Palette_UseComputer { get; }
+    string Pair_Pair { get; }
+    string Pair_Unpair { get; }
+    string Pair_CopyCode { get; }
+    string Pair_Copied { get; }
+    string Pair_Paired { get; }
+    string Pair_NotACode { get; }
+    string Pair_ServerKeyChanged { get; }
+    string Pair_AdminNote { get; }
+    string Pair_AdminDeclined { get; }
+    string Pair_AdminFailed { get; }
+    string PairUnavail_NoServer { get; }
+    string PairUnavail_NoHc { get; }
+    string PairUnavail_NoKeygen { get; }
+    string Palette_PairDevice { get; }
+    string Pair_DeviceTitle { get; }
+    string Pair_LetIn { get; }
+    string Pair_Join { get; }
+    string Pair_DeviceName { get; }
+    string Pair_DefaultDeviceName { get; }
+    string Pair_PairedDevices { get; }
+    string Pair_OtherWay { get; }
+    string Pair_AddConnection { get; }
+    string Pair_NoKey { get; }
+    string Pair_KeyNotKept { get; }
+    string Pair_KeyRefused { get; }
+    string Pair_Address { get; }
+    string Pair_Port { get; }
+    string Pair_AddressNote { get; }
+    string Pair_BadAddress { get; }
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Every user-facing string, per language. No dependencies: the app and the tests reference it,
+       and nothing here may reference them back. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Translations</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Translations</AssemblyName>
+  </PropertyGroup>
+
+</Project>

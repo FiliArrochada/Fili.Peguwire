@@ -1,0 +1,51 @@
+namespace Fili.Peguwire.Translations.Languages;
+
+public partial class English
+{
+    public string Common_Cancel => "Cancel";
+    public string Common_Save => "Save";
+    public string Common_Browse => "Browse…";
+    public string Common_Remove => "Remove";
+    public string Common_Default => "Default";
+    public string Common_NextStart => "Applies the next time Peguwire starts.";
+    public string Core_NotConnected => "Not connected to Herdr Core.";
+    public string Common_NoFile => "No file there.";
+    public string Common_Ok => "OK";
+    public string Common_Close => "Close";
+    public string Common_Done => "Done";
+    public string Conn_NotHc => "That is not hc: pick the hc executable from Herdr Core's install folder.";
+    public string Conn_Retry => "Retry";
+    public string Conn_StartCore => "Start Herdr Core";
+    public string Conn_Pair => "Pair…";
+    public string Conn_NotConnected => "Not connected";
+    public string Conn_NotPaired => "Not paired";
+    public string Conn_NotPairedNote => "This phone is not paired with a computer yet. On the computer, choose Pair a phone in Peguwire's command palette, then scan its code with this phone's camera.";
+    public string Conn_NextTry => ", next try in {0} s";
+    public string Conn_Via => " · via {0}";
+    public string Conn_Because => ": {0}";
+    public string Conn_ConnectingTo => "Connecting to {0}…";
+    public string Conn_CannotReachVia => "Cannot reach {0}: {1}{2}. Its command must log in without asking (an SSH key or agent).";
+    public string Conn_DisconnectedFrom => "Disconnected from {0}";
+    public string Conn_Lost => "Lost the connection to {0}{1}. Its terminals keep running unless its core stopped too: from here the two look the same. Peguwire does not reconnect on its own; Reconnect starts Herdr Core there if it was stopped.";
+    public string Conn_Connecting => "Connecting…";
+    public string Conn_NoAnswer => "{0} did not answer";
+    public string Conn_CannotReach => "Cannot reach Herdr Core: {0}{1}";
+    public string Conn_Reconnecting => "Reconnecting…";
+    public string Conn_ReconnectingNote => "Lost the connection to Herdr Core. Reconnecting (attempt {0}{1}). Terminals keep running.";
+    public string Conn_NotFound => "Herdr Core not found";
+    public string Conn_NotFoundNote => "Peguwire needs Herdr Core (hc) on this machine and found no hc. Install it (the instructions open in your browser), or show Peguwire where hc is.";
+    public string Conn_Incompatible => "Incompatible core";
+    public string Conn_IncompatibleNote => "{0} Update hc or Peguwire, then Retry.";
+    public string Conn_Stopped => "Herdr Core stopped";
+    public string Conn_StoppedNote => "Herdr Core is not running: it was stopped. Peguwire reconnects when it runs again, and never starts it on its own. Terminals kept with keep come back as fresh shells.";
+    public string Chord_NotAShortcut => "Not a shortcut. Write it like {0}+Shift+P.";
+    public string Chord_NeedsKey => "Needs a key after the modifiers.";
+    public string Chord_NeedsModifierMac => "Needs Cmd, Ctrl or Alt: without them the key is typing.";
+    public string Chord_NeedsModifier => "Needs Ctrl or Alt: without them the key is typing.";
+    public string Chord_FocusLeft => "Focus pane left";
+    public string Chord_FocusRight => "Focus pane right";
+    public string Chord_FocusUp => "Focus pane up";
+    public string Chord_FocusDown => "Focus pane down";
+    public string Chord_ClosePane => "Close pane (detach)";
+    public string Chord_FocusSidebar => "Go to the sidebar";
+}

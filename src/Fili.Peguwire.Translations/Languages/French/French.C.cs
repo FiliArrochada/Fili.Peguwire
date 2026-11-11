@@ -1,0 +1,51 @@
+namespace Fili.Peguwire.Translations.Languages;
+
+public partial class French
+{
+    public string Common_Cancel => "Annuler";
+    public string Common_Save => "Enregistrer";
+    public string Common_Browse => "Parcourir…";
+    public string Common_Remove => "Supprimer";
+    public string Common_Default => "Rétablir";
+    public string Common_NextStart => "S’applique au prochain démarrage de Peguwire.";
+    public string Core_NotConnected => "Pas connecté à Herdr Core.";
+    public string Common_NoFile => "Aucun fichier à cet endroit.";
+    public string Common_Ok => "OK";
+    public string Common_Close => "Fermer";
+    public string Common_Done => "Terminé";
+    public string Conn_NotHc => "Ce n’est pas hc\u00A0: choisissez l’exécutable hc dans le dossier d’installation de Herdr Core.";
+    public string Conn_Retry => "Réessayer";
+    public string Conn_StartCore => "Démarrer Herdr Core";
+    public string Conn_Pair => "Associer…";
+    public string Conn_NotConnected => "Non connecté";
+    public string Conn_NotPaired => "Non associé";
+    public string Conn_NotPairedNote => "Ce téléphone n’est pas encore associé à un ordinateur. Sur l’ordinateur, choisissez Associer un téléphone dans la palette de commandes de Peguwire, puis scannez son code avec l’appareil photo de ce téléphone.";
+    public string Conn_NextTry => ", nouvel essai dans {0} s";
+    public string Conn_Via => " · via {0}";
+    public string Conn_Because => "\u00A0: {0}";
+    public string Conn_ConnectingTo => "Connexion à {0}…";
+    public string Conn_CannotReachVia => "Impossible d’atteindre {0}\u00A0: {1}{2}. Sa commande doit se connecter sans rien demander (une clé SSH ou un agent).";
+    public string Conn_DisconnectedFrom => "Déconnecté de {0}";
+    public string Conn_Lost => "Connexion à {0} perdue{1}. Ses terminaux continuent sauf si son core s’est arrêté aussi\u00A0: d’ici, les deux se ressemblent. Peguwire ne se reconnecte pas tout seul\u00A0; Reconnecter démarre Herdr Core là-bas s’il était arrêté.";
+    public string Conn_Connecting => "Connexion…";
+    public string Conn_NoAnswer => "{0} n’a pas répondu";
+    public string Conn_CannotReach => "Impossible d’atteindre Herdr Core\u00A0: {0}{1}";
+    public string Conn_Reconnecting => "Reconnexion…";
+    public string Conn_ReconnectingNote => "Connexion à Herdr Core perdue. Reconnexion (essai {0}{1}). Les terminaux continuent.";
+    public string Conn_NotFound => "Herdr Core introuvable";
+    public string Conn_NotFoundNote => "Peguwire a besoin de Herdr Core (hc) sur cette machine et n’a pas trouvé hc. Installez-le (les instructions s’ouvrent dans le navigateur) ou indiquez à Peguwire où se trouve hc.";
+    public string Conn_Incompatible => "Core incompatible";
+    public string Conn_IncompatibleNote => "{0} Mettez à jour hc ou Peguwire, puis réessayez.";
+    public string Conn_Stopped => "Herdr Core arrêté";
+    public string Conn_StoppedNote => "Herdr Core ne tourne pas\u00A0: il a été arrêté. Peguwire se reconnecte quand il tourne de nouveau, et ne le démarre jamais de lui-même. Les terminaux conservés avec keep reviennent comme de nouveaux shells.";
+    public string Chord_NotAShortcut => "Ce n’est pas un raccourci. Écrivez-le comme {0}+Shift+P.";
+    public string Chord_NeedsKey => "Il faut une touche après les modificateurs.";
+    public string Chord_NeedsModifierMac => "Il faut Cmd, Ctrl ou Alt\u00A0: sans eux, la touche s’écrit.";
+    public string Chord_NeedsModifier => "Il faut Ctrl ou Alt\u00A0: sans eux, la touche s’écrit.";
+    public string Chord_FocusLeft => "Volet de gauche";
+    public string Chord_FocusRight => "Volet de droite";
+    public string Chord_FocusUp => "Volet du haut";
+    public string Chord_FocusDown => "Volet du bas";
+    public string Chord_ClosePane => "Fermer le volet (détacher)";
+    public string Chord_FocusSidebar => "Aller à la barre latérale";
+}
