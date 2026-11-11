@@ -66,8 +66,7 @@ dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<path to the clone>
 
 or set `DevolutionsTerminalSrc` in the environment. The build prints which one it used.
 
-HerdrNet, the protocol library, is built from its repository beside this one until it is on
-nuget.org.
+HerdrNet, the protocol library, comes from nuget.org like every other package.
 
 ## Package
 

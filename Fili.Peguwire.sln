@@ -1,13 +1,11 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.11.12328.437 stable
+VisualStudioVersion = 18.11.12328.437
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire", "src\Fili.Peguwire\Fili.Peguwire.csproj", "{B881F756-2BA9-4F4D-950C-5C123C7528C4}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HerdrNet", "..\Herdr.NET\src\HerdrNet\HerdrNet.csproj", "{7C2B219D-34AA-4016-8558-E5289F7C0A32}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tst", "tst", "{927D5C5A-C3F5-A059-FD9E-09B4C1EC2C3D}"
 EndProject
@@ -49,18 +47,6 @@ Global
 		{B881F756-2BA9-4F4D-950C-5C123C7528C4}.Release|x64.Build.0 = Release|Any CPU
 		{B881F756-2BA9-4F4D-950C-5C123C7528C4}.Release|x86.ActiveCfg = Release|Any CPU
 		{B881F756-2BA9-4F4D-950C-5C123C7528C4}.Release|x86.Build.0 = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|x64.Build.0 = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Debug|x86.Build.0 = Debug|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|Any CPU.Build.0 = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|x64.ActiveCfg = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|x64.Build.0 = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|x86.ActiveCfg = Release|Any CPU
-		{7C2B219D-34AA-4016-8558-E5289F7C0A32}.Release|x86.Build.0 = Release|Any CPU
 		{98C3B074-3234-45BC-BD99-7E666FECC9F8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{98C3B074-3234-45BC-BD99-7E666FECC9F8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{98C3B074-3234-45BC-BD99-7E666FECC9F8}.Debug|x64.ActiveCfg = Debug|Any CPU

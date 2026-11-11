@@ -4,8 +4,8 @@ Guidance for Claude Code in this repo. The workspace `CLAUDE.md` one level up st
 
 ## What this is
 
-Peguwire, an Avalonia 12 desktop viewer for Herdr Core, over the `HerdrNet` library (path
-`ProjectReference` to its repository until it is on nuget.org). Design and decisions:
+Peguwire, an Avalonia 12 desktop viewer for Herdr Core, over the `HerdrNet` package (nuget.org,
+its version in `Directory.Packages.props`). Design and decisions:
 `docs/design/` (read `04-final-architecture.md` and `09-implementation-blueprint.md` first) and
 `docs/adr/`. Vertical slice 1, M4 (workspaces, tabs, splits) and M5 (mark read, pin, confirmed
 end/remove, new-terminal dialog, palette, chords, copy/paste, renaming, keep, settings) are built,

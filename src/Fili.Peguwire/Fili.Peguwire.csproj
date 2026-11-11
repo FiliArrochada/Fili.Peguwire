@@ -26,6 +26,8 @@
     <PackageReference Include="Material.Icons" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <!-- Herdr Core's protocol: connection, terminal mirror, streams. -->
+    <PackageReference Include="HerdrNet" />
   </ItemGroup>
 
   <ItemGroup>
@@ -34,8 +36,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- HerdrNet is not on nuget.org yet: built from its repository beside this one. -->
-    <ProjectReference Include="..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Translations\Fili.Peguwire.Translations.csproj" />
   </ItemGroup>
 
