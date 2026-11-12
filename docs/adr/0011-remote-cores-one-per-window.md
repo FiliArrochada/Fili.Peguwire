@@ -39,7 +39,8 @@ says so).
 **Consequences.** A dropped SSH line needs one click to come back; in exchange a core someone
 stopped stays stopped. Each window is a process, so `settings.json` is now written by several:
 the store re-reads the file before every write. SSH must log in without asking (key or agent); a
-password prompt has no terminal to appear in.
+password prompt has no terminal to appear in. (Replaced by ADR-0016, 2026-11-12: ssh asks through
+the app.)
 
 **Alternatives.** Reconnecting automatically after a loss (starts stopped cores: rejected by
 ADR-0009); probing the remote socket path over SSH before reconnecting (OS-specific paths, a stale

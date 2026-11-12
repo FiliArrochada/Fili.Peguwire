@@ -147,6 +147,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   a connection's `Badge`/`Accent`) applies through `Machine.SetBadge`; a connection is made again only
   when its name or command changes (`ConnectionProfile.SameReach`). Machines are shown and dialled again on request (`machine.connect`), never added,
   renamed or removed by the app.
+- **ssh asks through the app** (ADR-0016): a saved connection's command gets `SSH_ASKPASS` (this
+  executable) and `SSH_ASKPASS_REQUIRE=force` through `HerdrOptions.CommandEnvironment` only
+  (`MachineFactory.AskThrough`), never in the app's own environment, which a core `hc connect`
+  starts and its terminals would inherit. `Program.Main` checks `SshAskpass.IsHelperRun` before
+  anything else. ssh's words are shown untranslated; an answer is never kept or logged (only the
+  connection, the kind and the outcome). A declined question stays declined for that connection
+  until `ConnectionViewModel.Retry` (`SshQuestions.Reset`).
 - **App updates never restart on their own** (ADR-0010): download in the background, apply on
   *Restart to update* or quietly after the window closes; Velopack's apply-at-start stays off. An
   update closes the window the normal way first (panes detach). Herdr Core is never updated,
@@ -253,6 +260,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   the token's claims, group or deny-only (`AuthorizedKeysPhonePairing.AdministratorKeysElsewhere`).
 - **The AppImage needs FUSE's `fusermount`** (`fuse3`): a minimal Linux install lacks it and the
   AppImage stops with its own FUSE message, not ours.
+- **Ending ssh does not end its askpass helper** (on Windows not at all, on Linux it is orphaned):
+  the helper watches its parent (`ParentProcess`) and exits with it, which closes the dialog. Keep
+  that, or a timed-out attempt leaves a question open that nothing will read.
+- **Testing ssh's questions**: give the profile's ssh `-o UserKnownHostsFile=<scratch file>
+  -o PubkeyAuthentication=no` so it must ask for both. In the VM, `pkill -f <path>` in an
+  `ssh vm '…'` command that also contains that path kills its own shell (exit 255): run a script.
 - **Paste goes through the control** (`TermControl.PasteAsync`, bracketed when the program asked);
   a paste it flags (several lines without bracketed paste, or large) is dropped unless
   `ConfirmPasteAsync` says yes, which the window's confirmation does.

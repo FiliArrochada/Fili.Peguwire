@@ -24,7 +24,7 @@ public partial class English
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";
     public string Conn_ConnectingTo => "Connecting to {0}…";
-    public string Conn_CannotReachVia => "Cannot reach {0}: {1}{2}. Its command must log in without asking (an SSH key or agent).";
+    public string Conn_CannotReachVia => "Cannot reach {0}: {1}{2}. Retrying asks again any question you turned down.";
     public string Conn_DisconnectedFrom => "Disconnected from {0}";
     public string Conn_Lost => "Lost the connection to {0}{1}. Its terminals keep running unless its core stopped too: from here the two look the same. Peguwire does not reconnect on its own; Reconnect starts Herdr Core there if it was stopped.";
     public string Conn_Connecting => "Connecting…";

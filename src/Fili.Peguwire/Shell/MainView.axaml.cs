@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -10,6 +11,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using Fili.Peguwire.Connection;
 using Fili.Peguwire.Icons;
 using Material.Icons;
 using Fili.Peguwire.NewTerminal;
@@ -191,9 +193,80 @@ public partial class MainView : UserControl
                 await Inform(Tr.Dlg_FileCannotBeUsed, error);
         };
         TabStrip.ContextRequested += OnTabContextRequested;
+        // ssh's questions wait until the view is on screen: a dialog window needs a shown owner.
+        Loaded += (_, _) =>
+        {
+            if (ViewModel?.Questions is { } questions)
+                questions.Presenter = AskSshAsync;
+        };
+        Unloaded += (_, _) =>
+        {
+            if (ViewModel?.Questions is { } questions)
+                questions.Presenter = null;
+        };
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>
+    /// One of ssh's questions (ADR-0016): a computer's new key, answered yes or not at all, or something
+    /// typed and hidden. ssh's own words are shown as they are. The dialog closes when ssh goes away.
+    /// </summary>
+    Task<string?> AskSshAsync(SshQuestion question, CancellationToken gone) =>
+        Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var hostKey = question.Kind == SshQuestionKind.HostKey;
+            var title = Fmt(hostKey ? Tr.Ssh_HostKeyTitle : Tr.Ssh_AskTitle, question.Connection);
+            Action<object?>? closeDialog = null;
+            using var _ = gone.Register(() => Avalonia.Threading.Dispatcher.UIThread.Post(() => closeDialog?.Invoke(null)));
+            var answer = await Dialogs.ShowAsync(title, close =>
+            {
+                closeDialog = close;
+                if (gone.IsCancellationRequested)
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => close(null));
+                return SshQuestionContent(title, question, hostKey, close);
+            });
+            return answer as string;
+        });
+
+    Control SshQuestionContent(string title, SshQuestion question, bool hostKey, Action<object?> close)
+    {
+        var body = new StackPanel { Margin = new Thickness(24, 16), Spacing = 12, MaxWidth = 560 };
+        if (!Dialogs.ShowsTitle)
+            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = hostKey ? Tr.Ssh_HostKeyNote : Tr.Ssh_AskNote, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
+        // ssh's words, never translated: they carry the host, the key type and the fingerprint.
+        body.Children.Add(new SelectableTextBlock
+        {
+            Text = question.Prompt.Trim(),
+            FontFamily = new FontFamily("Cascadia Mono,Consolas,DejaVu Sans Mono,monospace"),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
+        cancel.Click += (_, _) => close(null);
+        Button go;
+        if (hostKey)
+        {
+            // Trusting is never the default: Enter and Esc both cancel.
+            cancel.IsDefault = true;
+            go = new Button { Content = Tr.Ssh_Trust, Classes = { "filled", "primary" } };
+            go.Click += (_, _) => close(SshQuestion.Yes);
+            FocusWhenShown(cancel);
+        }
+        else
+        {
+            var box = new TextBox { PasswordChar = '•', MinWidth = 300 };
+            AutomationProperties.SetName(box, Tr.Ssh_Answer);
+            body.Children.Add(box);
+            go = new Button { Content = Tr.Ssh_Connect, IsDefault = true, Classes = { "filled", "primary" } };
+            go.Click += (_, _) => close(box.Text ?? "");
+            FocusWhenShown(box);
+        }
+
+        body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, go } });
+        return body;
+    }
 
     /// <summary>
     /// Where dialogs open: in this view by default; the desktop window puts them in windows. Callers

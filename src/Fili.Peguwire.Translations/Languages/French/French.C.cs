@@ -24,7 +24,7 @@ public partial class French
     public string Conn_Via => " · via {0}";
     public string Conn_Because => "\u00A0: {0}";
     public string Conn_ConnectingTo => "Connexion à {0}…";
-    public string Conn_CannotReachVia => "Impossible d’atteindre {0}\u00A0: {1}{2}. Sa commande doit se connecter sans rien demander (une clé SSH ou un agent).";
+    public string Conn_CannotReachVia => "Impossible d’atteindre {0}\u00A0: {1}{2}. Réessayer repose les questions que vous avez refusées.";
     public string Conn_DisconnectedFrom => "Déconnecté de {0}";
     public string Conn_Lost => "Connexion à {0} perdue{1}. Ses terminaux continuent sauf si son core s’est arrêté aussi\u00A0: d’ici, les deux se ressemblent. Peguwire ne se reconnecte pas tout seul\u00A0; Reconnecter démarre Herdr Core là-bas s’il était arrêté.";
     public string Conn_Connecting => "Connexion…";

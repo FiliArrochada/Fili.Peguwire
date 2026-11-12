@@ -24,7 +24,7 @@ public partial class Spanish
     public string Conn_Via => " · vía {0}";
     public string Conn_Because => ": {0}";
     public string Conn_ConnectingTo => "Conectando con {0}…";
-    public string Conn_CannotReachVia => "No se puede llegar a {0}: {1}{2}. Su comando debe iniciar sesión sin preguntar (una clave SSH o un agente).";
+    public string Conn_CannotReachVia => "No se puede llegar a {0}: {1}{2}. Al reintentar se repiten las preguntas que rechazó.";
     public string Conn_DisconnectedFrom => "Desconectado de {0}";
     public string Conn_Lost => "Se perdió la conexión con {0}{1}. Sus terminales siguen en marcha salvo que su core también se haya detenido: desde aquí ambos casos se ven igual. Peguwire no se reconecta solo; Reconectar inicia Herdr Core allí si estaba detenido.";
     public string Conn_Connecting => "Conectando…";

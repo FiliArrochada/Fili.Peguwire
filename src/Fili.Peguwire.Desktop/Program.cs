@@ -22,7 +22,12 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
-        // First, before anything else: the installer and updater run the app with their own arguments
+        // Started by ssh as its askpass (ADR-0016): hand ssh's question to the running app, print the
+        // answer, exit. No window, no host, no updater.
+        if (SshAskpass.IsHelperRun)
+            return SshAskpass.RunHelper(args);
+
+        // Then, before anything else: the installer and updater run the app with their own arguments
         // (install, update, uninstall hooks) and expect it to exit. A downloaded update is not applied at
         // start (that would restart the app on its own, without this run's arguments): it applies on
         // Restart to update, or quietly when the window closes (UpdatesViewModel).
@@ -77,6 +82,9 @@ internal static class Program
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
+        // A saved connection's ssh asks its questions (a new host key, a password) through this app.
+        builder.Services.AddSingleton<SshAskpass>();
+        builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
         // Other devices reach this machine's core over its SSH server, with a key each (Pair a device).
         builder.Services.AddSingleton<Pairing.IPhonePairing, AuthorizedKeysPhonePairing>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the

@@ -20,3 +20,4 @@ marked with what replaced it.
 | [0013](0013-platform-heads-gated.md) | One shared app, a head per platform; heads that cannot reach a core say so | accepted |
 | [0014](0014-phones-pair-over-ssh.md) | A phone pairs with a computer and reaches its core over SSH (amended: any device) | accepted |
 | [0015](0015-every-computer-in-one-window.md) | The desktop window shows every computer: one sidebar, panes from any computer | accepted |
+| [0016](0016-ssh-asks-through-the-app.md) | ssh asks its questions (host key, password) through the app | accepted |

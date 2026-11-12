@@ -43,6 +43,14 @@ public static class PeguwireServices
             o.Transport = start.Transport;
             o.Connection = MachineFactory.ConnectionOptions();
         });
+        // A head that can run a command and show its questions (ICommandEnvironment, the desktop) lets a
+        // one-computer --profile run's ssh ask too (ADR-0016).
+        services.AddOptions<HerdrOptions>().PostConfigure<IServiceProvider>((o, p) =>
+        {
+            if (start.Profile is { } profile)
+                MachineFactory.AskThrough(o, profile.Name, p.GetService<ICommandEnvironment>());
+        });
+        services.AddSingleton<SshQuestions>();
         services.AddSingleton(settings);
         services.AddSingleton(new ActiveConnection(start.Profile));
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();

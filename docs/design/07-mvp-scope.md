@@ -215,9 +215,20 @@ installing through the AppImage's update feed, aarch64; anything on macOS (needs
   now returns to the pane); the pane said *Reconnecting…* while nothing was (now *Waiting for the
   connection…*); the new-terminal folder sent this machine's home to the remote core.
 
-Not done (M8): SSH that asks for a password or a host key (a prompt has nowhere to appear: the
-profile's command must not ask), a real network with latency and drops, `via` machines, and the
-core-side `machine` management (add, login, rename, remove stay with `hc machine`).
+**SSH that asks** (2026-11-12, ADR-0016): ssh's questions come to the app through `SSH_ASKPASS`
+(the app's own executable in a windowless mode, over a per-user pipe). Live against the Debian VM's
+sshd with an empty known_hosts and no key: from Windows (`--profile` and the every-computer window,
+Portuguese) and from the VM itself (English), *É mesmo vm?* showed ssh's text with the fingerprint
+(the same as `ssh-keygen -lf` on the VM's host key), *Confiar e ligar* added it to known_hosts, the
+hidden password box logged in, and the VM's terminals listed. *Cancel* held: the next attempts'
+questions were declined without a dialog, and *Try again* asked again. Ending ssh during a question
+closed its dialog on both systems (found on the way: on Windows the helper outlived a killed ssh and
+kept the dialog open; it now watches its parent). The log held only *ssh asks for vm: HostKey* and
+*answered*; the password was in neither the log nor the settings. UI Automation reads the hidden box
+as bullets (Avalonia 12 has no password flag for it).
+
+Not done (M8): a real network with latency and drops, `via` machines, and the core-side `machine`
+management (add, login, rename, remove stay with `hc machine`); ssh's questions on macOS (no Mac).
 
 ### 2.6 Docking, colours and accessibility (M9)
 

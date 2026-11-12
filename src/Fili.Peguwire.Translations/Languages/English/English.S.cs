@@ -12,7 +12,7 @@ public partial class English
     public string Settings_Hc => "hc executable";
     public string Settings_HcHint => "found on PATH";
     public string Settings_Connections => "Connections";
-    public string Settings_ConnectionsNote => "A core on another machine, reached through a command that speaks hc’s protocol: ssh box hc connect --session work. It must log in without asking (an SSH key or agent). Each shows in the sidebar beside this computer, connected at start; its badge (up to three letters) and colour mark its terminals. Connecting may start Herdr Core there; after the line drops, Peguwire waits for you to reconnect.";
+    public string Settings_ConnectionsNote => "A core on another machine, reached through a command that speaks hc’s protocol: ssh box hc connect --session work. If ssh asks for a password or to trust a computer it has not met, Peguwire asks you; with an SSH key or agent it asks nothing. Each shows in the sidebar beside this computer, connected at start; its badge (up to three letters) and colour mark its terminals. Connecting may start Herdr Core there; after the line drops, Peguwire waits for you to reconnect.";
     public string Settings_ConnectionName => "name";
     public string Settings_ConnectionCommand => "command";
     public string Settings_AddConnection => "Add connection";
@@ -45,4 +45,11 @@ public partial class English
     public string Settings_ColourAuto => "Automatic";
     public string Settings_ColourN => "Colour {0}";
     public string Settings_PairedReach => "paired: {0}@{1}";
+    public string Ssh_HostKeyTitle => "Is this {0}?";
+    public string Ssh_HostKeyNote => "ssh has not met this computer before. Trust it only if the fingerprint below is the one the computer itself shows (ssh-keygen -lf on its host key). Once trusted, ssh remembers it in known_hosts.";
+    public string Ssh_Trust => "Trust and connect";
+    public string Ssh_AskTitle => "Connecting to {0}";
+    public string Ssh_AskNote => "ssh asks for this. Peguwire hands your answer to ssh and keeps no copy.";
+    public string Ssh_Answer => "Answer";
+    public string Ssh_Connect => "Connect";
 }

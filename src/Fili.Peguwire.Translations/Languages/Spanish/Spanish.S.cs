@@ -12,7 +12,7 @@ public partial class Spanish
     public string Settings_Hc => "Ejecutable hc";
     public string Settings_HcHint => "encontrado en el PATH";
     public string Settings_Connections => "Conexiones";
-    public string Settings_ConnectionsNote => "Un core en otra máquina, al que se llega con un comando que habla el protocolo de hc: ssh box hc connect --session work. Debe iniciar sesión sin preguntar (una clave SSH o un agente). Cada uno aparece en la barra lateral junto a este ordenador, conectado al iniciar; su distintivo (hasta tres letras) y su color marcan sus terminales. Conectar puede iniciar Herdr Core allí; si la conexión se corta, Peguwire espera a que vuelva a conectar.";
+    public string Settings_ConnectionsNote => "Un core en otra máquina, al que se llega con un comando que habla el protocolo de hc: ssh box hc connect --session work. Si ssh pide una contraseña o confiar en un ordenador que no conoce, Peguwire se lo pregunta; con una clave SSH o un agente no pregunta nada. Cada uno aparece en la barra lateral junto a este ordenador, conectado al iniciar; su distintivo (hasta tres letras) y su color marcan sus terminales. Conectar puede iniciar Herdr Core allí; si la conexión se corta, Peguwire espera a que vuelva a conectar.";
     public string Settings_ConnectionName => "nombre";
     public string Settings_ConnectionCommand => "comando";
     public string Settings_AddConnection => "Añadir conexión";
@@ -45,4 +45,11 @@ public partial class Spanish
     public string Settings_ColourAuto => "Automático";
     public string Settings_ColourN => "Color {0}";
     public string Settings_PairedReach => "vinculado: {0}@{1}";
+    public string Ssh_HostKeyTitle => "¿Es realmente {0}?";
+    public string Ssh_HostKeyNote => "ssh aún no conoce este ordenador. Confíe en él solo si la huella de abajo es la que muestra el propio ordenador (ssh-keygen -lf sobre su clave de host). Una vez aceptada, ssh la guarda en known_hosts.";
+    public string Ssh_Trust => "Confiar y conectar";
+    public string Ssh_AskTitle => "Conectando con {0}";
+    public string Ssh_AskNote => "ssh pide esto. Peguwire entrega su respuesta a ssh y no guarda ninguna copia.";
+    public string Ssh_Answer => "Respuesta";
+    public string Ssh_Connect => "Conectar";
 }

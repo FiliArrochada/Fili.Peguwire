@@ -14,10 +14,17 @@ namespace Fili.Peguwire.Connection;
 /// (docs/design/17), and everything that follows that core. Not started: the registry starts it.
 /// </summary>
 public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILoggerFactory loggers, CoreAccess access,
-    Pairing.IJoinedCarriers? carriers = null)
+    Pairing.IJoinedCarriers? carriers = null, ICommandEnvironment? commands = null, SshQuestions? questions = null)
 {
     /// <summary>Attempts before a computer never reached waits for the person (each runs ssh and may start its core).</summary>
     public const int FirstAttempts = 3;
+
+    /// <summary>
+    /// How long a command that may ask the person something (ADR-0016) has to finish the handshake: the
+    /// clock runs while they read a fingerprint or type a password. When it runs out the attempt ends,
+    /// ssh with it, and the question's dialog closes.
+    /// </summary>
+    public static readonly TimeSpan AskingHandshake = TimeSpan.FromMinutes(5);
 
     /// <summary>The handshake every Peguwire connection asks for.</summary>
     public static HerdrConnectionOptions ConnectionOptions() => new()
@@ -26,6 +33,18 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
                            HerdrMethods.DocGet, HerdrMethods.DocSet, HerdrMethods.TerminalLabel],
     };
 
+    /// <summary>
+    /// The settings a saved connection's command runs with: ssh's questions reach the person through
+    /// <paramref name="commands"/> when the head has it (the desktop), with time to answer.
+    /// </summary>
+    public static void AskThrough(HerdrOptions options, string connection, ICommandEnvironment? commands)
+    {
+        if (options.Command is null || commands?.For(connection) is not { } environment)
+            return;
+        options.CommandEnvironment = environment;
+        options.Connection = options.Connection with { HandshakeTimeout = AskingHandshake };
+    }
+
     public Machine Create(ConnectionProfile profile)
     {
         var options = new HerdrOptions { Command = profile.Arguments, Connection = ConnectionOptions(), FirstAttempts = FirstAttempts };
@@ -33,10 +52,12 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         // would reach this machine's own core under that computer's name.
         if (profile.Paired is { } paired)
             options.Carrier = carriers?.For(paired) ?? new Pairing.NoCarrier(paired.Name);
+        else
+            AskThrough(options, profile.Name, commands);
         var supervisor = new ConnectionSupervisor(options, loggers);
         var active = new ActiveConnection(profile);
         return new Machine(Machine.ProfileKey(profile.Name), active, supervisor,
-            new ConnectionViewModel(supervisor, Options.Create(options), settings, ui, active, access),
+            new ConnectionViewModel(supervisor, Options.Create(options), settings, ui, active, access, questions: questions),
             new TerminalListViewModel(supervisor, ui),
             new WorkspaceStore(supervisor, ui, loggers.CreateLogger<WorkspaceStore>()),
             new MachinesViewModel(new CoreMachineSource(supervisor), supervisor, ui, loggers.CreateLogger<MachinesViewModel>()),

@@ -62,16 +62,18 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
         Pairing.IPhonePairing? phones = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
-        Pairing.IComputerJoining? joins = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, phones, computer, access, joins)
+        Pairing.IComputerJoining? joins = null, SshQuestions? questions = null)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, phones, computer, access, joins, questions)
     {
     }
 
     MainViewModel(MachineRegistry computers, Machine primary, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
-        Pairing.IPhonePairing? phones, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins)
+        Pairing.IPhonePairing? phones, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
+        SshQuestions? questions)
     {
         Computers = computers;
+        Questions = questions;
         var (connection, terminals, store, active, machines) =
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
         _current = primary; // until the saved connections are made (below)
@@ -318,6 +320,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Joins this desktop to other computers by a pairing code, each one more computer in the window; null elsewhere.</summary>
     public Pairing.IComputerJoining? Joins { get; }
+
+    /// <summary>What ssh asks while connecting a saved connection (ADR-0016): the view shows each one.</summary>
+    public SshQuestions? Questions { get; }
 
     /// <summary>The joining side of Pair a device: a desktop's, else a phone's.</summary>
     public Pairing.IComputerPairing? JoinSide => (Pairing.IComputerPairing?)Joins ?? Computer;

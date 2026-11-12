@@ -24,7 +24,7 @@ public partial class Portuguese
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";
     public string Conn_ConnectingTo => "A ligar a {0}…";
-    public string Conn_CannotReachVia => "Não é possível chegar a {0}: {1}{2}. O comando tem de iniciar sessão sem perguntar (uma chave SSH ou um agente).";
+    public string Conn_CannotReachVia => "Não é possível chegar a {0}: {1}{2}. Tentar de novo volta a fazer as perguntas que recusou.";
     public string Conn_DisconnectedFrom => "Desligado de {0}";
     public string Conn_Lost => "A ligação a {0} perdeu-se{1}. Os terminais continuam a correr, a menos que o core também tenha parado: daqui os dois casos parecem iguais. O Peguwire não volta a ligar sozinho; Voltar a ligar inicia o Herdr Core lá, se estava parado.";
     public string Conn_Connecting => "A ligar…";

@@ -54,4 +54,18 @@ public partial interface IMessages
     /// <summary>Badge colour {0}: its number, 1-6.</summary>
     string Settings_ColourN { get; }
     string Settings_PairedReach { get; }
+    /// <summary>Title of the dialog when ssh meets a computer for the first time; {0}: the connection's name.</summary>
+    string Ssh_HostKeyTitle { get; }
+    /// <summary>Above ssh's own words (which hold the fingerprint).</summary>
+    string Ssh_HostKeyNote { get; }
+    /// <summary>The host-key dialog's button that answers yes.</summary>
+    string Ssh_Trust { get; }
+    /// <summary>Title of the dialog when ssh asks for a password, passphrase or code; {0}: the connection's name.</summary>
+    string Ssh_AskTitle { get; }
+    /// <summary>Above ssh's own question.</summary>
+    string Ssh_AskNote { get; }
+    /// <summary>The answer box's accessible name.</summary>
+    string Ssh_Answer { get; }
+    /// <summary>The answer dialog's button that sends the answer.</summary>
+    string Ssh_Connect { get; }
 }

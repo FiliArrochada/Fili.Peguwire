@@ -12,7 +12,7 @@ public partial class French
     public string Settings_Hc => "Exécutable hc";
     public string Settings_HcHint => "trouvé dans le PATH";
     public string Settings_Connections => "Connexions";
-    public string Settings_ConnectionsNote => "Un core sur une autre machine, atteint par une commande qui parle le protocole de hc\u00A0: ssh box hc connect --session work. Elle doit se connecter sans rien demander (une clé SSH ou un agent). Chacun apparaît dans la barre latérale à côté de cet ordinateur, connecté au démarrage\u00A0; son badge (jusqu’à trois lettres) et sa couleur marquent ses terminaux. Se connecter peut démarrer Herdr Core là-bas\u00A0; si la liaison tombe, Peguwire attend que vous vous reconnectiez.";
+    public string Settings_ConnectionsNote => "Un core sur une autre machine, atteint par une commande qui parle le protocole de hc\u00A0: ssh box hc connect --session work. Si ssh demande un mot de passe ou de faire confiance à un ordinateur inconnu, Peguwire vous le demande\u00A0; avec une clé SSH ou un agent, rien n’est demandé. Chacun apparaît dans la barre latérale à côté de cet ordinateur, connecté au démarrage\u00A0; son badge (jusqu’à trois lettres) et sa couleur marquent ses terminaux. Se connecter peut démarrer Herdr Core là-bas\u00A0; si la liaison tombe, Peguwire attend que vous vous reconnectiez.";
     public string Settings_ConnectionName => "nom";
     public string Settings_ConnectionCommand => "commande";
     public string Settings_AddConnection => "Ajouter une connexion";
@@ -45,4 +45,11 @@ public partial class French
     public string Settings_ColourAuto => "Automatique";
     public string Settings_ColourN => "Couleur {0}";
     public string Settings_PairedReach => "associé\u00A0: {0}@{1}";
+    public string Ssh_HostKeyTitle => "Est-ce bien {0}\u00A0?";
+    public string Ssh_HostKeyNote => "ssh ne connaît pas encore cet ordinateur. Ne lui faites confiance que si l’empreinte ci-dessous est celle que l’ordinateur affiche lui-même (ssh-keygen -lf sur sa clé d’hôte). Une fois acceptée, ssh la garde dans known_hosts.";
+    public string Ssh_Trust => "Faire confiance et se connecter";
+    public string Ssh_AskTitle => "Connexion à {0}";
+    public string Ssh_AskNote => "ssh demande ceci. Peguwire transmet votre réponse à ssh et n’en garde aucune copie.";
+    public string Ssh_Answer => "Réponse";
+    public string Ssh_Connect => "Se connecter";
 }

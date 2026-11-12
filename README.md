@@ -38,8 +38,10 @@ offer. On the other device, *Join a computer* takes the code and keeps the key i
 secret store (Windows DPAPI, the Linux desktop keyring, a phone's Keystore or Keychain). *Unpair*
 and *Forget* undo each side. For a machine reached another way (a jump host, WSL, a script), add a
 connection in *Settings → Connections*: a name and a command that speaks hc's protocol on its input
-and output, such as `ssh box hc connect --session work`. SSH has to log in without asking (a key or
-an agent). Paired and typed computers show in the same window, connected
+and output, such as `ssh box hc connect --session work`. When ssh asks for a password, a key's
+passphrase or whether to trust a computer it has not met, Peguwire shows the question with ssh's own
+words and keeps no copy of the answer; with a key or an agent nothing is asked. Paired and typed
+computers show in the same window, connected
 at start: each computer in the sidebar with its workspaces under it (or every workspace in one list,
 a Settings choice), one *Agents* list for all, and a badge (short name and colour, set in Settings)
 on whatever comes from which computer. A tab may hold terminals from several computers side by side.

@@ -18,12 +18,15 @@ public sealed partial class ConnectionViewModel : ObservableObject
     readonly HerdrOptions _options;
     readonly SettingsStore _settings;
     readonly ConnectionProfile? _profile;
+    readonly SshQuestions? _questions;
 
     /// <param name="options">The supervisor's own options: it reads <see cref="HerdrOptions.HcPath"/> on every attempt.</param>
     public ConnectionViewModel(ConnectionSupervisor supervisor, IOptions<HerdrOptions> options, SettingsStore settings, IUiDispatcher ui,
-        ActiveConnection? active = null, CoreAccess? access = null, Pairing.IComputerPairing? pairing = null)
+        ActiveConnection? active = null, CoreAccess? access = null, Pairing.IComputerPairing? pairing = null,
+        SshQuestions? questions = null)
     {
         _supervisor = supervisor;
+        _questions = questions;
         _unavailable = access?.Unavailable;
         _pairing = pairing;
         if (pairing is not null)
@@ -86,9 +89,15 @@ public sealed partial class ConnectionViewModel : ObservableObject
     private void Retry()
     {
         if (_pairing is { Machine: null })
+        {
             PairRequested?.Invoke();
-        else
-            _supervisor.RetryNow(startCore: _mayStart);
+            return;
+        }
+
+        // The person asks again: a question about this connection they declined is shown again.
+        if (_profile is { } profile)
+            _questions?.Reset(profile.Name);
+        _supervisor.RetryNow(startCore: _mayStart);
     }
 
     /// <summary>Says the current state again (after a language change).</summary>
