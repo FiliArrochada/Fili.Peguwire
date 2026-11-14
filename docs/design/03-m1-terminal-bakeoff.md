@@ -226,9 +226,14 @@ second, bytes/s, `Environment.WorkingSet`, GC heap and the UI thread's worst dis
   again, and a flood re-sets it continuously, so lower-priority dispatcher work (timers, posts,
   probably input) waits. Not memory, not scrollback (9,001 lines, full within a second).
   Mitigations: pace feeding to rendered frames in our adapter (feed, wait for the frame, then
-  `AdvanceTo`), which moves the backlog into the core's credit; and suggest upstream that the drain
-  re-posts itself instead of looping. Whether Ctrl+C gets through during a flood belongs to the
-  hands-on checklist.
+  `AdvanceTo`), which moves the backlog into the core's credit; and a fix upstream.
+  **Measured 2026-11-14** (upstream 9997fdb, M1.Window, `cmd type` of a 350 MiB file): with the
+  stock drain, Ctrl+C pressed after 10 or 30 s of flood never reached the window within 90 s and
+  Windows marked it *Not Responding*, though it kept drawing. Removing the loop alone changed
+  nothing: Avalonia runs every job above `Input` before reading window messages, and a new
+  Render-priority drain is always queued. Removing the loop **and** posting the drain at `Input`
+  (or `Background`) priority fixed it: the key reached the window in 13–15 ms, output stopped
+  within 1 s, dispatcher lag 1–5 ms, at 1.0–1.6 MiB/s.
 - A measuring mistake worth remembering: `Process.GetCurrentProcess().WorkingSet64` on the UI
   thread cost ~300 ms per call on this machine (it snapshots every process) and showed up as
   constant "lag" in every control; `Environment.WorkingSet` is free.
