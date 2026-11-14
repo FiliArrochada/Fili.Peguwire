@@ -16,7 +16,8 @@ namespace Fili.Peguwire.Ssh;
 /// </summary>
 public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport, IRefusingCarrier
 {
-    volatile string? _refused;
+    // Which refusal, worded at each attempt: the first can come before the app has its language.
+    volatile Func<string>? _refused;
 
     public string Description => $"ssh {machine.User}@{machine.Host}";
 
@@ -25,7 +26,7 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_refused is { } why)
-            throw new PairingRefusedException(why);
+            throw new PairingRefusedException(why());
         // Every failure leaves as a HerdrConnectionException, in words: the supervisor retries or waits on
         // those, and anything else (SSH.NET's own exceptions) would end its loop with the state stuck.
         string algorithm;
@@ -67,10 +68,16 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
             client.Dispose();
             // A refused server key is not "nothing listens": say so in words.
             if (hostKeyRefused)
-                throw new PairingRefusedException(_refused = Fmt(Tr.Pair_ServerKeyChanged, machine.Name));
+            {
+                _refused = () => Fmt(Tr.Pair_ServerKeyChanged, machine.Name);
+                throw new PairingRefusedException(_refused());
+            }
             // Nor is a key the computer no longer takes (it unpaired this device).
             if (e is Renci.SshNet.Common.SshAuthenticationException)
-                throw new PairingRefusedException(_refused = Fmt(Tr.Pair_KeyRefused, machine.Name), e);
+            {
+                _refused = () => Fmt(Tr.Pair_KeyRefused, machine.Name);
+                throw new PairingRefusedException(_refused(), e);
+            }
             throw new HerdrCoreUnavailableException(Description, e);
         }
 
