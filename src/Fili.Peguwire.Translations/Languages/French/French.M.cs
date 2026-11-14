@@ -72,8 +72,8 @@ public partial class French
     public string Menu_RenameWorkspace => "Renommer l’espace de travail";
     public string Menu_TerminalColours => "Couleurs du terminal";
     public string Menu_RemoveWorkspace => "Supprimer l’espace de travail";
-    public string Main_PreviousPane => "Volet prÃ©cÃ©dent";
+    public string Main_PreviousPane => "Volet précédent";
     public string Main_NextPane => "Volet suivant";
     public string Main_PaneOf => "{0} sur {1}";
-    public string Main_MoreActions => "Plus dâ€™actions";
+    public string Main_MoreActions => "Plus d’actions";
 }

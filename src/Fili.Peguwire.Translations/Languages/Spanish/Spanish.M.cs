@@ -75,5 +75,5 @@ public partial class Spanish
     public string Main_PreviousPane => "Panel anterior";
     public string Main_NextPane => "Panel siguiente";
     public string Main_PaneOf => "{0} de {1}";
-    public string Main_MoreActions => "MÃ¡s acciones";
+    public string Main_MoreActions => "Más acciones";
 }

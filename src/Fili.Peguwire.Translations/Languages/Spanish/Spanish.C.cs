@@ -19,7 +19,7 @@ public partial class Spanish
     public string Conn_Pair => "Vincular…";
     public string Conn_NotConnected => "Sin conexión";
     public string Conn_NotPaired => "Sin vincular";
-    public string Conn_NotPairedNote => "Este telÃ©fono aÃºn no estÃ¡ vinculado a un ordenador. En el ordenador, elija Vincular en Peguwire (el + junto a Ordenadores, o la paleta de comandos) y luego Dar acceso, y escanee su cÃ³digo con la cÃ¡mara de este telÃ©fono.";
+    public string Conn_NotPairedNote => "Este teléfono aún no está vinculado a un ordenador. En el ordenador, elija Vincular en Peguwire (el + junto a Ordenadores, o la paleta de comandos) y luego Dar acceso, y escanee su código con la cámara de este teléfono.";
     public string Conn_NextTry => ", próximo intento en {0} s";
     public string Conn_Via => " · vía {0}";
     public string Conn_Because => ": {0}";

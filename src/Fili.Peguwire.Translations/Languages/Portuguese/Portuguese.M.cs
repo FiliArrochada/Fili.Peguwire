@@ -75,5 +75,5 @@ public partial class Portuguese
     public string Main_PreviousPane => "Painel anterior";
     public string Main_NextPane => "Painel seguinte";
     public string Main_PaneOf => "{0} de {1}";
-    public string Main_MoreActions => "Mais aÃ§Ãµes";
+    public string Main_MoreActions => "Mais ações";
 }

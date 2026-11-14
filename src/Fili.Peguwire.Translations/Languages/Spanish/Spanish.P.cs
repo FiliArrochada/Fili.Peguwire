@@ -45,7 +45,7 @@ public partial class Spanish
     public string Pair_CouldNot => "No se pudo vincular: {0}";
     public string Pair_Scan => "Escanee esto con la cámara del otro dispositivo: se abre en Peguwire. O copie el código de abajo en Peguwire allí.";
     public string Pair_Warning => "Se conecta a {0}@{1}. Cualquiera que copie este código puede hacer lo mismo hasta que desvincule el dispositivo: cierre esto cuando esté vinculado.";
-    public string Pair_ComputerExplain => "En el ordenador, abra Peguwire, elija Vincular (el + junto a Ordenadores, o la paleta) y luego Dar acceso. Escanee su cÃ³digo QR con la cÃ¡mara de este dispositivo o pegue aquÃ­ el cÃ³digo que muestra.";
+    public string Pair_ComputerExplain => "En el ordenador, abra Peguwire, elija Vincular (el + junto a Ordenadores, o la paleta) y luego Dar acceso. Escanee su código QR con la cámara de este dispositivo o pegue aquí el código que muestra.";
     public string Pair_PairedNow => "En uso: {0} ({1}@{2}). Un código nuevo añade otro ordenador y cambia a él.";
     public string Pair_CodeLabel => "Código de vinculación (empieza por peguwire-pair:)";
     public string Pair_CodeName => "Código de vinculación";
@@ -64,7 +64,8 @@ public partial class Spanish
     public string PairUnavail_NoServer => "Ningún servidor SSH responde en esta máquina (puerto 22). En Windows, añada la característica opcional OpenSSH Server e inicie el servicio sshd; en Linux, instale e inicie openssh-server.";
     public string PairUnavail_NoHc => "No se encontró hc: un teléfono vinculado ejecuta hc connect aquí.";
     public string PairUnavail_NoKeygen => "No se encontró ssh-keygen (viene con OpenSSH).";
-    public string Palette_PairDevice => "Vincularâ€¦";
+    public string Palette_PairDevice => "Vincular…";
+    public string Palette_RecentNotices => "Mensajes recientes…";
     public string Pair_DeviceTitle => "Vincular";
     public string Pair_LetIn => "Dar acceso";
     public string Pair_Join => "Acceder";

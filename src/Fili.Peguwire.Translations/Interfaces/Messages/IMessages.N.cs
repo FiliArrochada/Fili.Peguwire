@@ -20,6 +20,8 @@ public partial interface IMessages
     string NewTerminal_NewTab { get; }
     string NewTerminal_Start { get; }
     string Notice_NothingToCopy { get; }
+    string Notice_Recent { get; }
+    string Notice_Dismiss { get; }
     string Notice_NotStarted { get; }
     string Notice_NothingNeedsYou { get; }
     string Notice_NoNewWindow { get; }

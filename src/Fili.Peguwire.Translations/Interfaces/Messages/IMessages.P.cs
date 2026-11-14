@@ -67,6 +67,7 @@ public partial interface IMessages
     string PairUnavail_NoHc { get; }
     string PairUnavail_NoKeygen { get; }
     string Palette_PairDevice { get; }
+    string Palette_RecentNotices { get; }
     string Pair_DeviceTitle { get; }
     string Pair_LetIn { get; }
     string Pair_Join { get; }

@@ -64,7 +64,8 @@ public partial class English
     public string PairUnavail_NoServer => "No SSH server answers on this machine (port 22). On Windows, add the optional feature OpenSSH Server and start the sshd service; on Linux, install and start openssh-server.";
     public string PairUnavail_NoHc => "hc was not found: a paired phone runs hc connect here.";
     public string PairUnavail_NoKeygen => "ssh-keygen was not found (it comes with OpenSSH).";
-    public string Palette_PairDevice => "Pairâ€¦";
+    public string Palette_PairDevice => "Pair…";
+    public string Palette_RecentNotices => "Recent messages…";
     public string Pair_DeviceTitle => "Pair";
     public string Pair_LetIn => "Give access";
     public string Pair_Join => "Get access";

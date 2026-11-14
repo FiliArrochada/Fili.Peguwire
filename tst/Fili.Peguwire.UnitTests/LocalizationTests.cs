@@ -59,6 +59,21 @@ public partial class LocalizationTests
         }
     }
 
+    /// <summary>
+    /// UTF-8 read back as Windows-1252 and saved again ("telemÃ³vel", "Associerâ€¦"): an edit through a
+    /// tool with the wrong code page. It compiles and reads as garbage on screen.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Languages))]
+    public void No_string_is_double_encoded(string iso)
+    {
+        var language = LanguageCache.Find(iso)!;
+        var broken = Keys.Select(k => (k.Name, Text: (string)k.GetValue(language)!))
+            .Where(k => k.Text.Contains('Ã') || k.Text.Contains("â€") || k.Text.Contains('Â'))
+            .Select(k => $"{k.Name}: {k.Text}");
+        Assert.Empty(broken);
+    }
+
     [Theory]
     [InlineData("por", "por")]
     [InlineData("pt-PT", "por")]
