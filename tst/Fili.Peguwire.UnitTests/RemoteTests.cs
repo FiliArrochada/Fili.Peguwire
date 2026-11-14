@@ -3,6 +3,7 @@ using Fili.Peguwire.Settings;
 using Fili.Peguwire.Terminals;
 using HerdrNet;
 using HerdrNet.Model;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -28,6 +29,30 @@ public class CommandLineTests
     [InlineData("ssh 'box")]
     [InlineData("ssh \"box")]
     public void Nothing_to_run_or_an_open_quote_is_null(string? line) => Assert.Null(CommandLine.Split(line));
+}
+
+/// <summary>A phone or a page has no core of its own: whatever it reaches is another machine, so its folders mean nothing there.</summary>
+public class CoreElsewhereTests
+{
+    static SettingsStore Scratch() => new(Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("n"), "settings.json"));
+
+    [Fact]
+    public void A_single_view_head_counts_the_core_it_reaches_as_another_machine()
+    {
+        using var services = (ServiceProvider)PeguwireServices.BuildSingleView(null, settings: Scratch());
+        Assert.True(services.GetRequiredService<ActiveConnection>().IsRemote);
+    }
+
+    [Fact]
+    public void A_desktop_on_its_own_core_is_local_and_a_profile_is_remote()
+    {
+        var collection = new ServiceCollection();
+        collection.AddLogging();
+        collection.AddPeguwire(new PeguwireStart(Scratch(), Profile: null, Session: null, HcPath: null));
+        using var services = collection.BuildServiceProvider();
+        Assert.False(services.GetRequiredService<ActiveConnection>().IsRemote);
+        Assert.True(new ActiveConnection(new ConnectionProfile("box", "ssh box hc connect")).IsRemote);
+    }
 }
 
 public sealed class ConnectionSettingsTests : IDisposable

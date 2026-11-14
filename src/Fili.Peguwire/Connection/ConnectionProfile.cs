@@ -32,10 +32,14 @@ public sealed record ConnectionProfile(string Name, string Command)
 }
 
 /// <summary>Which core this window shows: this machine's (no profile), or one reached through a profile.</summary>
-public sealed record ActiveConnection(ConnectionProfile? Profile)
+/// <param name="Elsewhere">
+/// This device has no core of its own (a phone, a browser: <see cref="CoreAccess.OnComputer"/> false), so
+/// whatever it reaches, a joined computer included, is another machine even without a profile.
+/// </param>
+public sealed record ActiveConnection(ConnectionProfile? Profile, bool Elsewhere = false)
 {
-    /// <summary>A core on another machine (any profile): local folders, pickers and paths mean nothing there.</summary>
-    public bool IsRemote => Profile is not null;
+    /// <summary>A core on another machine (any profile, or any core from a device without one): local folders, pickers and paths mean nothing there.</summary>
+    public bool IsRemote => Profile is not null || Elsewhere;
 }
 
 /// <summary>Splits a command line into arguments the way a POSIX shell would, without running anything.</summary>

@@ -52,7 +52,8 @@ public static class PeguwireServices
         });
         services.AddSingleton<SshQuestions>();
         services.AddSingleton(settings);
-        services.AddSingleton(new ActiveConnection(start.Profile));
+        // A phone's or a page's core is always on another machine: its folders are not this device's.
+        services.AddSingleton(p => new ActiveConnection(start.Profile, Elsewhere: !(p.GetService<CoreAccess>() ?? CoreAccess.Available).OnComputer));
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();
         services.AddSingleton<ConnectionViewModel>();
         services.AddSingleton<IMachineSource, CoreMachineSource>();
