@@ -19,7 +19,7 @@ public partial class English
     public string Conn_Pair => "Pair…";
     public string Conn_NotConnected => "Not connected";
     public string Conn_NotPaired => "Not paired";
-    public string Conn_NotPairedNote => "This phone is not paired with a computer yet. On the computer, choose Pair a phone in Peguwire's command palette, then scan its code with this phone's camera.";
+    public string Conn_NotPairedNote => "This phone is not paired with a computer yet. On the computer, choose Pair in Peguwire (the + beside Computers, or the command palette), then Give access, and scan its code with this phone's camera.";
     public string Conn_NextTry => ", next try in {0} s";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";

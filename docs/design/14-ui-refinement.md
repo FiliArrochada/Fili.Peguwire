@@ -260,6 +260,72 @@ stacked over the other (`68-compare.png`). Status per area:
 No claim of parity overall: the areas above are comparable on a still screenshot, and (a)–(c)
 remain.
 
+## Pass 20 (2026-11-13): the audit's first round (docs/design/18)
+
+Owner's decisions (2026-11-13): phone use comes first; identity colours apart from status colours,
+hues picked here; quick wins plus design tokens. Checked on the desktop (scratch core `pw-ux`,
+scratch `--settings`, dark and light, 1280 and 700 px wide, driven through UI Automation) and on
+BlueStacks (portrait, not paired; taps still do not reach the app there).
+
+| # | Area | Problem seen | Change | Verified |
+|---|---|---|---|---|
+| 64 | Tokens | Literal type sizes (10–16), five radii, two scrims, two dialog paddings | `Themes/Tokens.axaml` (surface radius, scrim, row/badge/wordmark sizes, dialog padding, section gap, hit targets) and `Themes/PeguStyles.axaml` (`TextBlock.row`, `.badge`, `.stale`, `.ended`); views use them or the theme's (`FiliCornerRadius`, `FiliCaptionFontSize`, type classes) | build, no AVLN; screenshots |
+| 65 | Identity colours | Workspace tiles and badges cycled the status colours, so a workspace could be alarm-red | `IdentityPalette`: six hues (teal, pink, brown, blue grey, olive, mauve), deep with white text in light, light with near-black text in dark, recoloured on a theme switch; same count as `MachineBadge.Accents`, so stored colours keep their slot | test: ≥ 4.5:1 for every fill in both sets; teal tile in dark and light screenshots |
+| 66 | State colours | *Working* in the warning colour (the banner's); unread in done's green | *Working* in the info colour; unread dots in the primary colour | test suite; not seen with a reporting program (the OSC 7501 syntax tried did not register on the scratch core) |
+| 67 | Stale and ended rows | Opacity 0.55 / 0.6 took text under 4.5:1 | Classes `stale` / `ended`: text to the secondary colour, glyphs at 0.6; a state word keeps its colour | core stopped under two panes (dark); ended rows in light |
+| 68 | Banner and away card | The one recovery action was a bare glyph | Text button: glyph and the action's words (*Iniciar o Herdr Core*) | core stopped from `hc server stop`; started again from the button through UI Automation |
+| 69 | One pane at a time | Below 760 px every split pane squeezed into the width | `MainViewModel.OnePane` (set by the view when compact): the focused pane alone, full size; a ‹ *n of m* › strip; no pane header, Layout button, dividers or split palette entries; the document is never edited | tests (shown pane, wrap-round, document unchanged, palette); 700 px: switcher both ways, back to 1280 with the split intact |
+| 70 | Touch density | Desktop sizes on touch | Class `touch` on the view (a phone head, then whatever pressed last): 44 px icon buttons, 48 px rows, 40 px tabs, the chord hint hidden; counts hidden when compact | BlueStacks portrait: toolbar targets, banner, no chord hint |
+| 71 | Key row | A touch keyboard has no Esc, Tab, Ctrl or arrows | Touch only: Esc, Tab, ⇧Tab, Ctrl and Alt held for one key, four arrows; never focusable; keys go through the control as key events (`TerminalPaneViewModel.PressKey`), so modes and win32-input-mode apply; a letter typed while Ctrl is held becomes Ctrl+letter | tests for the latch; **not seen**: needs a paired phone |
+| 72 | Row actions on touch | Right click only; details only in tooltips | ⋮ on each terminal and workspace row (on hover with a pointer, always on touch) opening the same menu; the detail as a second line on touch; a long press clears the pending tap | **not seen**: hover needs a real pointer, touch needs a phone |
+| 73 | Touch scrolling the sidebar | A finger moving on a row started a drag | A touch press never drags: moving cancels it (the list scrolls), a tap opens; pane-title drags are pointer only | **not seen on a device** |
+| 74 | Dialogs on a phone | New terminal fixed at 520 px; overlay focus stayed behind the scrim | New terminal 520 in a window, at most 520 in a view; overlay cards full width under 600 px, forms full screen; Tab cycles in the card, focus goes in and comes back; rename prompt has the theme's padding, its title in a window, a filled OK | build; desktop dialogs unchanged; overlay **not seen** on a phone with a core |
+| 75 | Drawer | Opened without focus; Esc did nothing | Focus to the selected row on open; Esc closes it and returns to the pane; Tab cycles inside | 700 px: focus ring on the row; scrim dims (55 → 30) |
+| 76 | Glyphs and targets | Two `+` with different meanings; 20 px close buttons | Folder-plus (workspace), link-plus (add a computer), tab-plus (tab); tab and pane × at 24 px; status-bar palette button 24 px | screenshots |
+
+Tests: 296 pass (19 added). Owner to see: the ⋮ on hover, the key row and touch scrolling on a
+real phone, and whether the status bar's counts belong on the right (moved there so the connection
+line can shorten).
+
+## Pass 21 (2026-11-13): touch, on BlueStacks paired with this computer
+
+BlueStacks (Android 7.1) paired with the scratch core `pw-ux` through *Let a device in* (the
+person accepted the UAC prompt; the link handed over as a `peguwire-pair:` intent) and driven by
+**raw touchscreen events** (`sendevent` to its virtual touch device): `adb shell input tap` on that
+Android version injects a tool type Avalonia does not take for a finger (a hover, no button), which
+is why taps "did not reach the app" in pass 20. Typing went through `adb shell input text`; what the
+shell received was read with `hc read`.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 77 | Rows 71–75 on a device | — | — | Key row: Ctrl lit while held, Ctrl+`c` stopped a `sleep 100` and released itself; ↑ recalled it, Esc cleared it, Tab completed `Get-ChildI`. Row ⋮ opens the menu without selecting. A swipe scrolls the list, no drag. One pane at a time in portrait, ‹ moves between panes. Dialogs fit the width |
+| 78 | New terminal from a phone | The folder defaulted to the phone's own app folder (`/data/user/0/…`), with a picker on the phone's files; *Iniciar* failed (`cannot start "pwsh.exe": O nome do diretório é inválido`) | `ActiveConnection.Elsewhere`: a head with no core of its own (`CoreAccess.OnComputer` false) counts whatever it reaches as another machine, so the folder starts empty and there is no picker | tests (single view remote, desktop local); on the device the folder was empty and `phone-test` started and opened |
+| 79 | Long press | It opened the row as well as its menu: the tree selected it on release | The release after a finger's long press is handled (`_heldTouch`, or a still finger past 450 ms): the menu only | long press on `docs`: menu, the pane kept `notes`; a quick tap still opens a row |
+| 80 | Android Back | Closed only the drawer | Back closes, topmost first, a dialog (`OverlayDialogHost.CancelTop`), the palette, the drawer | dialog closed by Back, the app stayed |
+| 81 | Focus after a finger | Keyboard focus rings after opening the drawer or a dialog by touch; Settings opened on *Cancelar* | On touch, the drawer focuses its row and a dialog its card with no ring (and no field, so no on-screen keyboard); with a keyboard a dialog starts at its first field, not the first stop (a form docks its buttons first) | drawer and new-terminal dialog by finger: no ring; the keyboard rule **not seen** on the desktop |
+
+| 82 | Pairing names | The dialog said *dispositivo*, one tab *dispositivo* and the other *computador* (owner: "why not the same name?") | Owner's choice: the dialog is *Emparelhar* (Pair, Vincular, Associer), its tabs *Dar acesso* / *Aceder* (Give access / Get access, Dar acceso / Acceder, Donner accès / Accéder); the + tooltip, the palette entry, the phone's directions and the not-paired banner (which still said "Pair a phone") follow; README and CLAUDE.md too. The design docs and ADR keep the names of their day | desktop dialog screenshot; 298 tests |
+
+| 83 | Turned away by the computer | After *Desemparelhar* the phone logged in every 5 s (sshd began penalising the address), counted down to the next try, kept *em uso* with its check, and wrote "…de novo., nova tentativa"; the open dialog kept "Em uso: …" after *Esquecer* | `PairingRefusedException` (key refused, or another server key): `SshCarrier` remembers it and fails without dialling until *Tentar de novo* (`IRefusingCarrier.AllowAgain`) or a new pairing; the banner has no countdown, the footer says *Não emparelhado*; a reason's own stop is dropped before the countdown; the computer row shows *em uso* and its check only while connected, else *sem ligação* in the secondary colour; the dialog's in-use line and list refresh after *Esquecer*, the heading hides when the list is empty | tests (banner both states, single stop, Try again re-allows, row words); **not seen live** (needs another pairing and unpairing) |
+
+Tests: 303 pass.
+
+**Still open from this pass:** Back with a row's menu open does nothing (the menu takes the key, and
+neither the view's nor the popup's `BackRequested` came; tapping outside closes it, and that tap also
+reaches what is beneath, e.g. focuses a pane). Group rows ("Sem área") stay about 32 dp on touch, under
+the 48 the `touch` style sets; terminal rows are about 52 dp (two lines and the ⋮). The new-terminal
+hint says an empty folder is the account's home; on this core it was the folder the core started in.
+Not seen: the on-screen keyboard (BlueStacks types from the PC's), Alt, ⇧Tab, the ⋮ on hover with a mouse.
+
+**Unpaired after the pass** (2026-11-14, the person accepted UAC): *Desemparelhar* on the desktop removed
+the line, and sshd refused the key ("failed authentication"). Seen on the phone then: it went on
+retrying every 5 s, and sshd's penalty for failed logins dropped some attempts, which the banner showed
+as "No herdr-core is listening" before the right reason (*já não aceita a chave deste dispositivo: foi
+desemparelhado lá*); a refused key should stop the retries. The computer row kept *em uso* through the
+failures; the banner reads "…Emparelhe de novo., nova tentativa em 5 s" (two stops); the open *Pair a
+device* dialog kept "Em uso: …" after *Esquecer*. *Esquecer* on the phone removed the computer and its
+key, and the attempts stopped.
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by

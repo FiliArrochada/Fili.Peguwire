@@ -16,9 +16,10 @@ public partial class French
     public string Main_Computers => "Ordinateurs";
     public string Main_InUse => "utilisé";
     public string Main_UseComputer => "Utiliser {0}";
+    public string Main_NotConnected => "non connecté";
     public string Main_ThisComputer => "Cet ordinateur";
     public string Main_SameCoreAs => "Même core que {0}";
-    public string Main_AddComputer => "Associer un appareil";
+    public string Main_AddComputer => "Associer";
     public string Main_DialogFailed => "Impossible d’ouvrir : {0}";
     public string Main_Layout => "Disposition";
     public string Main_LayoutTip => "Diviser le volet actif ou choisir une disposition";
@@ -71,4 +72,8 @@ public partial class French
     public string Menu_RenameWorkspace => "Renommer l’espace de travail";
     public string Menu_TerminalColours => "Couleurs du terminal";
     public string Menu_RemoveWorkspace => "Supprimer l’espace de travail";
+    public string Main_PreviousPane => "Volet prÃ©cÃ©dent";
+    public string Main_NextPane => "Volet suivant";
+    public string Main_PaneOf => "{0} sur {1}";
+    public string Main_MoreActions => "Plus dâ€™actions";
 }

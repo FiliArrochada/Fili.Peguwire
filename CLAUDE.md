@@ -59,8 +59,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
   only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
 - **Pairing (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
-  run `hc connect`.** *Pair a device* has two sides: *Let a device in* (`IPhonePairing`, a computer
-  with a core and an SSH server) and *Join a computer* (`IComputerPairing` on a phone,
+  run `hc connect`.** *Pair* has two sides: *Give access* (`IPhonePairing`, a computer
+  with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,
   `IComputerJoining`/`JoinedComputers` on the desktop). The names keep "phone" and the tag stays
   `peguwire-phone:` so lines and codes already written still work. The key line Peguwire writes is
   `restrict,command="<hc> connect --session <s>"`, written last (after every step that can fail),
@@ -104,6 +104,16 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **A terminal's state looks the same everywhere**: the `StateTag` template in `MainView.axaml`
   (dot plus word, coloured by `ShellConverters.StateBrush`), never a grey chip; the word stays, so
   colour is never the only cue. Visual work is logged in `docs/design/14-ui-refinement.md`.
+- **Sizes, radii and the scrim are tokens** (`Themes/Tokens.axaml`, classes in `Themes/PeguStyles.axaml`)
+  or the theme's (`FiliCornerRadius`, `FiliCaptionFontSize`, type classes): no literal font size,
+  corner radius or scrim colour in a view. Stale and ended rows dim through the `stale`/`ended`
+  classes (secondary text), never `Opacity` on text. The audit behind them is `docs/design/18`.
+- **Colour that tells workspaces and computers apart comes from `IdentityPalette`**, never a status
+  colour (error, warning, success, info mean states); its count stays `MachineBadge.Accents`.
+- **Width and input are separate** (`MainView`): `compact` (< 760 px) is the drawer and one pane at a
+  time (`MainViewModel.OnePane`, which never edits the layout document); `touch` (a phone head, or the
+  last press was a finger) is target sizes, the key row and always-shown row menus. A touch press
+  never starts a drag.
 - **Icons are `PathIcon`s with `Data="{icons:PeguIcon Kind}"`** (`Icons/PeguIcon.cs`, Material
   Design path data from `Material.Icons`; `PeguIcons.Get` in code), so the theme's classes size and
   colour them (`Button.icon small` in bars). **An icon-only button always has `ToolTip.Tip` and
@@ -254,6 +264,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Deployment"): Debug builds leave the assemblies out of the APK for `-t:Install` to push. To hand
   an APK over, build with `-p:EmbedAssembliesIntoApk=true` (or install with `dotnet build
   src/Fili.Peguwire.Android -t:Install`).
+- **`adb shell input tap` is not a finger on an old Android** (BlueStacks' 7.1): Avalonia gets a
+  hover with no button, so nothing clicks (a tooltip may show). Write touchscreen events instead
+  (`getevent -p` for the device and its 0–32767 axes; `sendevent` position, `SYN_MT_REPORT`,
+  `SYN_REPORT`, then an empty report to lift). `input text` and `input keyevent` work. A pairing link
+  reaches the app as `am start -a android.intent.action.VIEW -d '<link>'`; from Git Bash set
+  `MSYS_NO_PATHCONV=1` or device paths turn into Windows ones.
+- **A phone or a page has no core of its own** (`CoreAccess.OnComputer` false), so `ActiveConnection`
+  is remote there even without a profile: never offer this device's folders or pickers for a core.
 - **An administrator's key on Windows goes to `administrators_authorized_keys`** (sshd's default
   `Match Group administrators`); sshd never reads their `~/.ssh/authorized_keys`.
   `IsInRole(Administrator)` is false unelevated (UAC keeps the group deny-only): check the SID in

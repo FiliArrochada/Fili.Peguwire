@@ -155,6 +155,8 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             RememberCore(machine);
             NewTerminalCommand.NotifyCanExecuteChanged();
+            if (machine == Computers.Primary)
+                ComputerList.SetConnected(machine.Connection.IsConnected);
             // Its node greys or lights up; in one list its workspaces come or go.
             if (Computers.ShowsComputers && !_refreshing)
                 Refresh();
@@ -324,7 +326,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>What ssh asks while connecting a saved connection (ADR-0016): the view shows each one.</summary>
     public SshQuestions? Questions { get; }
 
-    /// <summary>The joining side of Pair a device: a desktop's, else a phone's.</summary>
+    /// <summary>The joining side of Pair: a desktop's, else a phone's.</summary>
     public Pairing.IComputerPairing? JoinSide => (Pairing.IComputerPairing?)Joins ?? Computer;
 
     /// <summary>Whether this head pairs at all (either side of docs/design/17).</summary>
@@ -333,11 +335,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A phone's paired computers, for the sidebar.</summary>
     public Pairing.ComputerListViewModel ComputerList { get; }
 
-    /// <summary>The view opens the Pair a device dialog, with a scanned link filled in when there is one.</summary>
+    /// <summary>The view opens the Pair dialog, with a scanned link filled in when there is one.</summary>
     public event Action<string?>? PairRequested;
 
     /// <summary>
-    /// Opens the Pair a device dialog: the + beside Computers, the palette, the banner's button, or a
+    /// Opens the Pair dialog: the + beside Computers, the palette, the banner's button, or a
     /// scanned link (which only fills in the code: joining still waits for Pair).
     /// </summary>
     public void RequestPair(string? link = null)
@@ -687,7 +689,9 @@ public sealed partial class MainViewModel : ObservableObject
             slot.Away = machine is not null && machine != Computers.Primary ? machine : null;
             slot.Note = pane is not null && machine is null ? Fmt(Tr.Pane_UnknownComputer, address!) : "";
             slot.Title = slot.Item is { } item ? $"{item.Title} · {item.Address}" : address ?? Tr.Pane_Empty;
-            slot.IsSplit = count > 1;
+            // One pane at a time shows no pane header and no focus accent: the switcher says which.
+            slot.OnePane = OnePane;
+            slot.IsSplit = count > 1 && !OnePane;
             slot.IsFocused = i == _focusedPane;
             // Numbered as read on screen (left to right, top to bottom), not by index: indices follow creation.
             // Another computer's terminal says which computer.
@@ -697,6 +701,7 @@ public sealed partial class MainViewModel : ObservableObject
             slot.Pane?.SetAccessibleName(slot.AccessibleName);
         }
 
+        NotifyPaneSwitcher();
         var dividers = count > 1 ? SplitGeometry.Dividers(tree) : [];
         if (!dividers.SequenceEqual(Dividers.Select(d => d.Divider)))
         {
@@ -738,6 +743,7 @@ public sealed partial class MainViewModel : ObservableObject
         _focusedPane = index;
         foreach (var slot in Slots)
             slot.IsFocused = slot.Index == index;
+        NotifyPaneSwitcher();
         SyncTreeSelection();
         if (Slots.FirstOrDefault(s => s.Index == index)?.Pane is { } pane)
             pane.RequestFocus();
@@ -773,6 +779,7 @@ public sealed partial class MainViewModel : ObservableObject
         _focusedPane = slot.Index;
         foreach (var s in Slots)
             s.IsFocused = ReferenceEquals(s, slot);
+        NotifyPaneSwitcher();
         SyncTreeSelection();
     }
 
@@ -880,6 +887,77 @@ public sealed partial class MainViewModel : ObservableObject
     public Func<string, int, int, Task<bool>>? ConfirmPaste { get; set; }
 
     TerminalPaneViewModel? FocusedPane => Slots.FirstOrDefault(s => s.Index == _focusedPane)?.Pane;
+
+    // ---- One pane at a time, and keys a touch keyboard lacks (docs/design/18) -----------------
+
+    /// <summary>
+    /// A narrow view (a phone) shows the focused pane alone, full size, and moves between panes; it never
+    /// edits the tab's split tree, which a wider window (perhaps another device) shows as it is. Set by the view.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPaneSwitcher), nameof(PaneSwitcherText))]
+    private bool _onePane;
+
+    partial void OnOnePaneChanged(bool value)
+    {
+        foreach (var slot in Slots)
+            (slot.OnePane, slot.IsSplit) = (value, Slots.Count > 1 && !value);
+    }
+
+    /// <summary>The ‹ n of m › strip: one pane at a time, and more than one to move between.</summary>
+    public bool ShowsPaneSwitcher => OnePane && Slots.Count > 1;
+
+    /// <summary>"web-shop · t3 — 2 of 4": the shown pane and where it is in reading order.</summary>
+    public string PaneSwitcherText
+    {
+        get
+        {
+            var order = ReadingOrder();
+            if (order.Count == 0 || Slots.FirstOrDefault(s => s.Index == _focusedPane) is not { } slot)
+                return "";
+            return $"{slot.Title} — {Fmt(Tr.Main_PaneOf, order.IndexOf(_focusedPane) + 1, order.Count)}";
+        }
+    }
+
+    /// <summary>Pane indices as read on screen (left to right, top to bottom), never by creation.</summary>
+    List<int> ReadingOrder() =>
+        VisibleTab is { } tab ? tab.Tree.Leaves().Where(i => i < Slots.Count).ToList() : [];
+
+    /// <summary>Shows the next (or previous) pane in reading order, wrapping round.</summary>
+    public void CyclePane(int by)
+    {
+        var order = ReadingOrder();
+        if (order.Count < 2)
+            return;
+        var at = Math.Max(0, order.IndexOf(_focusedPane));
+        FocusPane(order[((at + by) % order.Count + order.Count) % order.Count]);
+    }
+
+    [RelayCommand]
+    private void NextPane() => CyclePane(1);
+
+    [RelayCommand]
+    private void PreviousPane() => CyclePane(-1);
+
+    void NotifyPaneSwitcher()
+    {
+        OnPropertyChanged(nameof(ShowsPaneSwitcher));
+        OnPropertyChanged(nameof(PaneSwitcherText));
+    }
+
+    /// <summary>Ctrl and Alt held for the next key, from the touch key row.</summary>
+    public TouchKeys Keys { get; } = new();
+
+    /// <summary>
+    /// A key from the touch key row (or a letter typed while Ctrl or Alt is held there) to the focused
+    /// terminal, with the held modifiers, which it then lets go. The terminal encodes it as it would a
+    /// real key, in whatever mode the program asked for.
+    /// </summary>
+    public void PressKey(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers with = Avalonia.Input.KeyModifiers.None, string? symbol = null)
+    {
+        var modifiers = with | Keys.Take();
+        FocusedPane?.PressKey(key, modifiers, symbol);
+    }
 
     /// <summary>Copies the focused pane's selection.</summary>
     public async Task CopyFocusedAsync()
@@ -1106,18 +1184,31 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
-            new(Tr.Main_SplitRight, Chords.Gesture(ChordMap.SplitRight), () => SplitFocusedAsync(SplitSide.Right)),
-            new(Tr.Main_SplitDown, Chords.Gesture(ChordMap.SplitDown), () => SplitFocusedAsync(SplitSide.Bottom)),
-            new(Tr.Main_ClosePaneTip, Chords.Gesture(ChordMap.ClosePane), CloseFocusedPaneAsync),
-            new(Tr.Palette_Wider, null, () => GrowFocusedAsync(SplitDirections.Row, 0.1)),
-            new(Tr.Palette_Narrower, null, () => GrowFocusedAsync(SplitDirections.Row, -0.1)),
-            new(Tr.Palette_Taller, null, () => GrowFocusedAsync(SplitDirections.Column, 0.1)),
-            new(Tr.Palette_Shorter, null, () => GrowFocusedAsync(SplitDirections.Column, -0.1)),
-            new(Fmt(Tr.Palette_Layout, Tr.Main_OnePane), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Single)),
-            new(Fmt(Tr.Palette_Layout, Tr.Main_TwoSideBySide), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Columns)),
-            new(Fmt(Tr.Palette_Layout, Tr.Main_TwoStacked), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Rows)),
-            new(Fmt(Tr.Palette_Layout, Tr.Main_TwoByTwo), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Grid)),
         };
+        // One pane at a time (a phone): moving between panes, and nothing that edits the shared layout,
+        // which a desktop shows as splits (docs/design/18, UX-007).
+        if (OnePane)
+        {
+            commands.Add(new(Tr.Main_NextPane, null, () => { CyclePane(1); return Task.CompletedTask; }));
+            commands.Add(new(Tr.Main_PreviousPane, null, () => { CyclePane(-1); return Task.CompletedTask; }));
+        }
+        else
+        {
+            commands.AddRange(
+            [
+                new(Tr.Main_SplitRight, Chords.Gesture(ChordMap.SplitRight), () => SplitFocusedAsync(SplitSide.Right)),
+                new(Tr.Main_SplitDown, Chords.Gesture(ChordMap.SplitDown), () => SplitFocusedAsync(SplitSide.Bottom)),
+                new(Tr.Main_ClosePaneTip, Chords.Gesture(ChordMap.ClosePane), CloseFocusedPaneAsync),
+                new(Tr.Palette_Wider, null, () => GrowFocusedAsync(SplitDirections.Row, 0.1)),
+                new(Tr.Palette_Narrower, null, () => GrowFocusedAsync(SplitDirections.Row, -0.1)),
+                new(Tr.Palette_Taller, null, () => GrowFocusedAsync(SplitDirections.Column, 0.1)),
+                new(Tr.Palette_Shorter, null, () => GrowFocusedAsync(SplitDirections.Column, -0.1)),
+                new(Fmt(Tr.Palette_Layout, Tr.Main_OnePane), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Single)),
+                new(Fmt(Tr.Palette_Layout, Tr.Main_TwoSideBySide), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Columns)),
+                new(Fmt(Tr.Palette_Layout, Tr.Main_TwoStacked), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Rows)),
+                new(Fmt(Tr.Palette_Layout, Tr.Main_TwoByTwo), null, () => SetPresetCommand.ExecuteAsync(LayoutPresets.Grid))
+            ]);
+        }
         // Offered only when it can work (a connected core); the first entry is what Enter runs.
         if (!CanStartTerminal)
             commands.RemoveAt(0);

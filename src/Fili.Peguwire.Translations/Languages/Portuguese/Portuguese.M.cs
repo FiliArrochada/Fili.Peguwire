@@ -17,9 +17,10 @@ public partial class Portuguese
     public string Main_Computers => "Computadores";
     public string Main_InUse => "em uso";
     public string Main_UseComputer => "Usar {0}";
+    public string Main_NotConnected => "sem ligação";
     public string Main_ThisComputer => "Este computador";
     public string Main_SameCoreAs => "O mesmo core que {0}";
-    public string Main_AddComputer => "Emparelhar um dispositivo";
+    public string Main_AddComputer => "Emparelhar";
     public string Main_Layout => "Disposição";
     public string Main_LayoutTip => "Dividir o painel em foco, ou escolher uma disposição";
     public string Main_SplitRight => "Dividir o painel para a direita";
@@ -71,4 +72,8 @@ public partial class Portuguese
     public string Menu_RenameWorkspace => "Mudar o nome da área de trabalho";
     public string Menu_TerminalColours => "Cores do terminal";
     public string Menu_RemoveWorkspace => "Remover área de trabalho";
+    public string Main_PreviousPane => "Painel anterior";
+    public string Main_NextPane => "Painel seguinte";
+    public string Main_PaneOf => "{0} de {1}";
+    public string Main_MoreActions => "Mais aÃ§Ãµes";
 }

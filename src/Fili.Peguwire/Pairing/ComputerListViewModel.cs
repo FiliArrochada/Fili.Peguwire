@@ -14,6 +14,17 @@ public sealed partial class ComputerListViewModel : ObservableObject
     readonly IComputerPairing? _pairing;
     readonly Action _pairAnother;
 
+    bool _connected;
+
+    /// <summary>Whether the computer in use is connected: its row says so (a check and "in use"), else "not connected".</summary>
+    public void SetConnected(bool connected)
+    {
+        if (connected == _connected)
+            return;
+        _connected = connected;
+        Refresh();
+    }
+
     public ComputerListViewModel(IComputerPairing? pairing, Action pairAnother)
     {
         (_pairing, _pairAnother) = (pairing, pairAnother);
@@ -35,7 +46,7 @@ public sealed partial class ComputerListViewModel : ObservableObject
             return;
         var inUse = _pairing.Machine?.Id;
         foreach (var m in _pairing.Machines)
-            Items.Add(new ComputerItemViewModel(m.Id, m.Name, $"{m.User}@{m.Host}", m.Id == inUse));
+            Items.Add(new ComputerItemViewModel(m.Id, m.Name, $"{m.User}@{m.Host}", m.Id == inUse, _connected));
     }
 
     [RelayCommand]
@@ -49,12 +60,18 @@ public sealed partial class ComputerListViewModel : ObservableObject
     void Add() => _pairAnother();
 }
 
-/// <summary>One paired computer in the sidebar.</summary>
-public sealed record ComputerItemViewModel(string Id, string Name, string Detail, bool IsActive)
+/// <summary>One paired computer in the sidebar; <paramref name="Connected"/>: the one in use is connected now.</summary>
+public sealed record ComputerItemViewModel(string Id, string Name, string Detail, bool IsActive, bool Connected = true)
 {
     /// <summary>What a screen reader says for the row: the name, where, and whether it is in use.</summary>
-    public string AccessibleName => IsActive ? $"{Name}, {Detail}, {Tr.Main_InUse}" : Fmt(Tr.Main_UseComputer, Name);
+    public string AccessibleName => IsActive ? $"{Name}, {Detail}, {InUseText}" : Fmt(Tr.Main_UseComputer, Name);
 
-    /// <summary>The word beside the in-use mark.</summary>
-    public string InUseText => Tr.Main_InUse;
+    /// <summary>In use and connected: the check and "in use" in the success colour.</summary>
+    public bool IsLive => IsActive && Connected;
+
+    /// <summary>In use but not connected (connecting, refused, unreachable): the word alone, secondary.</summary>
+    public bool IsDown => IsActive && !Connected;
+
+    /// <summary>The word beside the mark.</summary>
+    public string InUseText => Connected ? Tr.Main_InUse : Tr.Main_NotConnected;
 }

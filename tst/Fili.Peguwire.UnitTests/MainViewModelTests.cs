@@ -95,6 +95,53 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task One_pane_at_a_time_shows_the_focused_pane_whole_and_leaves_the_split_alone()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        _vm.SelectedNode = Row("t1");
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        var document = _store.Document;
+
+        _vm.OnePane = true;
+
+        Assert.True(_vm.ShowsPaneSwitcher);
+        var shown = Assert.Single(_vm.Slots, s => s.IsShown);
+        Assert.Equal(new UnitRect(0, 0, 1, 1), shown.ShownRect);
+        Assert.All(_vm.Slots, s => Assert.False(s.IsSplit));        // no pane header, no focus accent
+        // A split focuses its new pane, on the right: the second as read.
+        Assert.EndsWith(Fili.Peguwire.Localization.Texts.Fmt(Fili.Peguwire.Localization.Texts.Tr.Main_PaneOf, 2, 2), _vm.PaneSwitcherText);
+
+        var first = shown.Index;
+        _vm.NextPaneCommand.Execute(null);
+        Assert.NotEqual(first, Assert.Single(_vm.Slots, s => s.IsShown).Index);
+        _vm.NextPaneCommand.Execute(null);                            // wraps round
+        Assert.Equal(first, Assert.Single(_vm.Slots, s => s.IsShown).Index);
+
+        Assert.Same(document, _store.Document);                      // the shared layout was never edited
+
+        _vm.OnePane = false;
+        Assert.All(_vm.Slots, s => Assert.True(s.IsShown && s.IsSplit));
+        Assert.False(_vm.ShowsPaneSwitcher);
+    }
+
+    [Fact]
+    public async Task One_pane_at_a_time_the_palette_moves_between_panes_and_offers_no_split()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        _vm.SelectedNode = Row("t1");
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        var tr = Fili.Peguwire.Localization.Texts.Tr;
+
+        _vm.OnePane = true;
+        _vm.OpenPalette();
+        var titles = _vm.Palette.Items.Select(i => i.Title).ToList();
+
+        Assert.Contains(tr.Main_NextPane, titles);
+        Assert.DoesNotContain(tr.Main_SplitRight, titles);
+        Assert.DoesNotContain(tr.Main_ClosePaneTip, titles);
+    }
+
+    [Fact]
     public void Settings_saved_from_the_window_are_kept_language_included()
     {
         SettingsViewModel? dialog = null;

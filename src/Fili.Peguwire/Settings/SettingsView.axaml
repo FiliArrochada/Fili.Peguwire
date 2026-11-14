@@ -17,7 +17,7 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <DockPanel Margin="24,16">
+  <DockPanel Margin="{DynamicResource PeguDialogPadding}">
 
     <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
       <TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
@@ -29,7 +29,7 @@
     </StackPanel>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="22" Margin="0,4,16,8">
+      <StackPanel Spacing="{DynamicResource PeguSectionGap}" Margin="0,4,16,8">
         <StackPanel.Styles>
           <!-- A section's label sits close to its fields; sections keep their distance. -->
           <Style Selector="StackPanel.section">

@@ -1,0 +1,36 @@
+<!--
+  Peguwire's own tokens, on top of the theme's (FiliSpacingN, FiliCornerRadius, the type classes and
+  the semantic brushes). A view takes a value from here or from the theme, never a literal, so a
+  density or a look changes in one place. docs/design/18 §E is the table these come from.
+
+  Colour that tells workspaces and computers apart is not here: it is IdentityPalette (code), which
+  recolours its brushes on a theme switch.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+  <!-- Radius: the theme's FiliCornerRadius (4) for chips, badges, tiles, inputs and list rows; this
+       for anything that is a surface of its own: tabs, pane cards, dialogs. -->
+  <CornerRadius x:Key="PeguRadiusSurface">8</CornerRadius>
+
+  <!-- The dim behind a drawer or a dialog that sits in the view (a phone, a browser). -->
+  <SolidColorBrush x:Key="PeguScrimBrush" Color="#73000000" />
+
+  <!-- Type sizes the theme's classes do not have. A sidebar row is denser than body2 (14); a badge is
+       the smallest text, always semibold; the wordmark sits in the title band. -->
+  <sys:Double x:Key="PeguRowFontSize">13</sys:Double>
+  <sys:Double x:Key="PeguBadgeFontSize">10</sys:Double>
+  <sys:Double x:Key="PeguWordmarkFontSize">16</sys:Double>
+
+  <!-- Dialogs: the same inner padding everywhere, and one gap between a form's sections. -->
+  <Thickness x:Key="PeguDialogPadding">24,16</Thickness>
+  <sys:Double x:Key="PeguSectionGap">20</sys:Double>
+
+  <!-- Hit targets. Pointer: WCAG 2.2's 24 px floor for the smallest buttons. Touch: Material's 48 dp
+       for rows, 44 for buttons that sit in a 44 px bar. -->
+  <sys:Double x:Key="PeguPointerTarget">24</sys:Double>
+  <sys:Double x:Key="PeguTouchTarget">44</sys:Double>
+  <sys:Double x:Key="PeguTouchRow">48</sys:Double>
+
+</ResourceDictionary>

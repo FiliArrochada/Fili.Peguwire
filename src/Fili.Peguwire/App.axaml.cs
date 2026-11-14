@@ -27,6 +27,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Workspace and computer colours follow the theme: their brushes are recoloured, not swapped.
+        IdentityPalette.Apply(ActualThemeVariant);
+        ActualThemeVariantChanged += (_, _) => IdentityPalette.Apply(ActualThemeVariant);
         // Before any view: labels read the language as they are built.
         if (_services?.GetService<SettingsStore>() is { } settings)
             Localization.Localizer.Instance.SetLanguage(settings.Current.Language);

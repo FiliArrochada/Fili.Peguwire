@@ -40,7 +40,7 @@ public sealed partial class ComputersViewModel : ObservableObject
             Items.Add(new ComputerRowViewModel(machine, _registry));
     }
 
-    /// <summary>+: Pair a device (docs/design/17), or Settings › Connections where nothing pairs.</summary>
+    /// <summary>+: Pair (docs/design/17), or Settings › Connections where nothing pairs.</summary>
     [RelayCommand]
     void Add() => _addComputer();
 }

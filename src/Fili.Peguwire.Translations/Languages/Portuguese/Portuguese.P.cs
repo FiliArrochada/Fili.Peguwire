@@ -45,7 +45,7 @@ public partial class Portuguese
     public string Pair_CouldNot => "Não foi possível emparelhar: {0}";
     public string Pair_Scan => "Leia isto com a câmara do outro dispositivo: abre no Peguwire. Ou copie o código abaixo para o Peguwire nesse dispositivo.";
     public string Pair_Warning => "Liga a {0}@{1}. Quem copiar este código pode fazer o mesmo, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
-    public string Pair_ComputerExplain => "No computador, abra o Peguwire, escolha Emparelhar um dispositivo (o + ao lado de Computadores, ou a paleta) e depois Deixar entrar um dispositivo. Leia o código QR com a câmara deste dispositivo, ou cole aqui o código que ele mostra.";
+    public string Pair_ComputerExplain => "No computador, abra o Peguwire, escolha Emparelhar (o + ao lado de Computadores, ou a paleta) e depois Dar acesso. Leia o cÃ³digo QR com a cÃ¢mara deste dispositivo, ou cole aqui o cÃ³digo que ele mostra.";
     public string Pair_PairedNow => "Em uso: {0} ({1}@{2}). Um código novo junta outro computador e muda para ele.";
     public string Pair_CodeLabel => "Código de emparelhamento (começa por peguwire-pair:)";
     public string Pair_CodeName => "Código de emparelhamento";
@@ -64,10 +64,10 @@ public partial class Portuguese
     public string PairUnavail_NoServer => "Nenhum servidor SSH responde nesta máquina (porta 22). No Windows, adicione a funcionalidade opcional OpenSSH Server e inicie o serviço sshd; no Linux, instale e inicie o openssh-server.";
     public string PairUnavail_NoHc => "O hc não foi encontrado: um telemóvel emparelhado executa o hc connect aqui.";
     public string PairUnavail_NoKeygen => "O ssh-keygen não foi encontrado (vem com o OpenSSH).";
-    public string Palette_PairDevice => "Emparelhar um dispositivo…";
-    public string Pair_DeviceTitle => "Emparelhar um dispositivo";
-    public string Pair_LetIn => "Deixar entrar um dispositivo";
-    public string Pair_Join => "Juntar-se a um computador";
+    public string Palette_PairDevice => "Emparelharâ€¦";
+    public string Pair_DeviceTitle => "Emparelhar";
+    public string Pair_LetIn => "Dar acesso";
+    public string Pair_Join => "Aceder";
     public string Pair_DeviceName => "Nome do dispositivo";
     public string Pair_DefaultDeviceName => "dispositivo";
     public string Pair_PairedDevices => "Dispositivos emparelhados";

@@ -30,11 +30,11 @@ up to eight per tab; drag a terminal from the sidebar or a pane's title onto a p
 an edge splits), drag the dividers, close a pane with its ×. The layout lives in the core, so another
 Peguwire on the same core shows the same tabs. A workspace's menu sets its terminal colours.
 
-**Another machine's core**: pair it, or add a connection. *Pair a device* (the + beside
-*Computers*, or the palette) has two sides. On the machine to be reached, *Let a device in* makes a
+**Another machine's core**: pair it, or add a connection. *Pair* (the + beside
+*Computers*, or the palette) has two sides. On the machine to be reached, *Give access* makes a
 key that may run only `hc connect` there, adds it to that machine's SSH server (one Windows prompt on
 an administrator account) and shows a code, as a QR code and as text, with the address and port to
-offer. On the other device, *Join a computer* takes the code and keeps the key in the system's
+offer. On the other device, *Get access* takes the code and keeps the key in the system's
 secret store (Windows DPAPI, the Linux desktop keyring, a phone's Keystore or Keychain). *Unpair*
 and *Forget* undo each side. For a machine reached another way (a jump host, WSL, a script), add a
 connection in *Settings → Connections*: a name and a command that speaks hc's protocol on its input

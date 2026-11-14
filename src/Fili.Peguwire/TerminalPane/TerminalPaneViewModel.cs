@@ -61,6 +61,25 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// <summary>Copies the selection; false when there is none.</summary>
     public Task<bool> CopyAsync() => _view.CopyAsync();
 
+    /// <summary>
+    /// A key pressed and let go on the terminal, as if typed (a touch key row has no real keys), only while
+    /// live. The control encodes it for the program's input mode, so arrows follow cursor-key mode and
+    /// win32-input-mode gets its press and release. Goes as DATA, in the same queue as typing (ADR-0005).
+    /// </summary>
+    public void PressKey(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers modifiers, string? symbol)
+    {
+        if (_session.State != TerminalSessionState.Live)
+            return;
+        View.RaiseEvent(new Avalonia.Input.KeyEventArgs
+        {
+            RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers, KeySymbol = symbol, Source = View,
+        });
+        View.RaiseEvent(new Avalonia.Input.KeyEventArgs
+        {
+            RoutedEvent = Avalonia.Input.InputElement.KeyUpEvent, Key = key, KeyModifiers = modifiers, KeySymbol = symbol, Source = View,
+        });
+    }
+
     /// <summary>Pastes the clipboard as typed input, only while live.</summary>
     public Task PasteAsync() => _session.State == TerminalSessionState.Live ? _view.PasteAsync() : Task.CompletedTask;
 

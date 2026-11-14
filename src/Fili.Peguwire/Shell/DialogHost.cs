@@ -1,9 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Fili.Peguwire.Shell;
 
@@ -100,21 +103,48 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
 
 /// <summary>
 /// Dialogs inside the view: a scrim over everything, the dialog in a card with its title. Escape
-/// cancels (closes with null), as a window's close button would. Dialogs stack.
+/// cancels (closes with null), as a window's close button would. Dialogs stack. On a narrow view (a
+/// phone) a short dialog takes the full width, and a form or a reading area the whole screen; Tab
+/// stays inside the dialog, and focus goes back where it was when it closes.
 /// </summary>
 public sealed class OverlayDialogHost(Panel layer) : IDialogHost
 {
+    /// <summary>Narrower than this (a phone), dialogs fill the width, or the screen.</summary>
+    public const double CompactWidth = 600;
+
     public bool ShowsTitle => true;
+
+    /// <summary>
+    /// The person uses a touch screen: a dialog takes focus on its card, with no ring and no field focused
+    /// (a focused field would raise the on-screen keyboard over the dialog before anything is asked).
+    /// </summary>
+    public bool Touch { get; set; }
+
+    /// <summary>The open dialogs' cancels, newest last.</summary>
+    readonly List<Action> _cancels = [];
+
+    /// <summary>Cancels the dialog on top (as Escape would; Android's Back); false when none is open.</summary>
+    public bool CancelTop()
+    {
+        if (_cancels.Count == 0)
+            return false;
+        _cancels[^1]();
+        return true;
+    }
 
     public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
     {
         var done = new TaskCompletionSource<object?>();
         Panel? frame = null;
+        var returnTo = TopLevel.GetTopLevel(layer)?.FocusManager?.GetFocusedElement();
+        Action? cancel = null;
         void Close(object? result)
         {
             if (frame is null || !layer.Children.Remove(frame))
                 return;
+            _cancels.Remove(cancel!);
             layer.IsVisible = layer.Children.Count > 0;
+            (returnTo as InputElement)?.Focus();
             done.TrySetResult(result);
         }
 
@@ -134,19 +164,27 @@ public sealed class OverlayDialogHost(Panel layer) : IDialogHost
                     Top(new TextBlock { Text = title, Classes = { "h6" }, Margin = new Thickness(24, 0, 24, 4), TextWrapping = TextWrapping.Wrap }),
                     // A form or a reading area scrolls itself; a short dialog scrolls here on a small screen.
                     size == DialogSize.Fit
-                        ? new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }
+                        ? new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
                         : content,
                 },
             },
         };
-        if (size != DialogSize.Fit)
-        {
+        var compact = layer.Bounds.Width is > 0 and < CompactWidth;
+        if (size != DialogSize.Fit || compact)
             card.HorizontalAlignment = HorizontalAlignment.Stretch;
+        if (size != DialogSize.Fit)
             card.VerticalAlignment = VerticalAlignment.Stretch;
-        }
+        // A form or a reading area on a phone is a screen of its own (Material's full-screen dialog).
+        if (size != DialogSize.Fit && compact)
+            (card.Margin, card.CornerRadius) = (default, default);
 
-        var scrim = new Border { Background = new SolidColorBrush(Colors.Black, 0.45) };
+        var scrim = new Border
+        {
+            Background = layer.TryFindResource("PeguScrimBrush", out var brush) && brush is IBrush b ? b : new SolidColorBrush(Colors.Black, 0.45),
+        };
         frame = new Panel { Children = { scrim, card } };
+        // Tab and Shift+Tab go round the dialog, never to what is behind the scrim.
+        KeyboardNavigation.SetTabNavigation(card, KeyboardNavigationMode.Cycle);
         frame.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Escape)
@@ -157,6 +195,25 @@ public sealed class OverlayDialogHost(Panel layer) : IDialogHost
         }, RoutingStrategies.Bubble);
         layer.Children.Add(frame);
         layer.IsVisible = true;
+        _cancels.Add(cancel = () => Close(null));
+        // Into the dialog, unless its content already put focus somewhere in it (a confirmation's Cancel):
+        // with a keyboard, its first field (a form docks its buttons first, so not simply the first stop);
+        // on a touch screen, the card itself.
+        Dispatcher.UIThread.Post(() =>
+        {
+            var focused = TopLevel.GetTopLevel(card)?.FocusManager?.GetFocusedElement() as Visual;
+            if (focused is not null && card.IsVisualAncestorOf(focused))
+                return;
+            if (Touch)
+            {
+                card.Focusable = true;
+                card.Focus(NavigationMethod.Unspecified);
+                return;
+            }
+            var stops = card.GetVisualDescendants().OfType<InputElement>()
+                .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled).ToList();
+            (stops.FirstOrDefault(e => e is not Button || e is ToggleButton) ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
+        }, DispatcherPriority.Loaded);
         return done.Task;
     }
 

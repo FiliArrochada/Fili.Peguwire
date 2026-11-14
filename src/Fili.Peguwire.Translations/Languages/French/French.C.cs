@@ -19,7 +19,7 @@ public partial class French
     public string Conn_Pair => "Associer…";
     public string Conn_NotConnected => "Non connecté";
     public string Conn_NotPaired => "Non associé";
-    public string Conn_NotPairedNote => "Ce téléphone n’est pas encore associé à un ordinateur. Sur l’ordinateur, choisissez Associer un téléphone dans la palette de commandes de Peguwire, puis scannez son code avec l’appareil photo de ce téléphone.";
+    public string Conn_NotPairedNote => "Ce tÃ©lÃ©phone nâ€™est pas encore associÃ© Ã  un ordinateur. Sur lâ€™ordinateur, choisissez Associer dans Peguwire (le + Ã  cÃ´tÃ© dâ€™Ordinateurs, ou la palette de commandes), puis Donner accÃ¨s, et scannez son code avec lâ€™appareil photo de ce tÃ©lÃ©phone.";
     public string Conn_NextTry => ", nouvel essai dans {0} s";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => "\u00A0: {0}";

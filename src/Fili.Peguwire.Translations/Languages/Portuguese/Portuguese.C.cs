@@ -19,7 +19,7 @@ public partial class Portuguese
     public string Conn_Pair => "Emparelhar…";
     public string Conn_NotConnected => "Sem ligação";
     public string Conn_NotPaired => "Não emparelhado";
-    public string Conn_NotPairedNote => "Este telemóvel ainda não está emparelhado com um computador. No computador, escolha Emparelhar um telemóvel na paleta de comandos do Peguwire e leia o código com a câmara deste telemóvel.";
+    public string Conn_NotPairedNote => "Este telemÃ³vel ainda nÃ£o estÃ¡ emparelhado com um computador. No computador, escolha Emparelhar no Peguwire (o + ao lado de Computadores, ou a paleta de comandos) e depois Dar acesso, e leia o cÃ³digo com a cÃ¢mara deste telemÃ³vel.";
     public string Conn_NextTry => ", nova tentativa em {0} s";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";

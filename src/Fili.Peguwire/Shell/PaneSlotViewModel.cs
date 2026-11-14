@@ -21,7 +21,20 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     [ObservableProperty] private int _index = index;
 
     /// <summary>Where the pane is, in fractions of the pane area.</summary>
-    [ObservableProperty] private UnitRect _rect = new(0, 0, 1, 1);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShownRect))]
+    private UnitRect _rect = new(0, 0, 1, 1);
+
+    /// <summary>One pane at a time (a phone): only the focused pane shows, over the whole area.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShownRect))]
+    private bool _onePane;
+
+    /// <summary>Where the pane is drawn: its place in the split, or the whole area one pane at a time.</summary>
+    public UnitRect ShownRect => OnePane ? new UnitRect(0, 0, 1, 1) : Rect;
+
+    /// <summary>Drawn at all: every pane in a split, the focused one alone one pane at a time.</summary>
+    public bool IsShown => !OnePane || IsFocused;
 
     /// <summary>The terminal shown, if any.</summary>
     public string? Address => Pane?.Address;
@@ -68,7 +81,7 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     private bool _isSplit;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsFocus))]
+    [NotifyPropertyChangedFor(nameof(ShowsFocus), nameof(IsShown))]
     private bool _isFocused;
 
     /// <summary>The card's border takes the accent: the focused pane of a split (a lone pane needs no pointer).</summary>

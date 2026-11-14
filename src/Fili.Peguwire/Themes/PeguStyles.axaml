@@ -1,0 +1,27 @@
+<!--
+  App-wide classes built on Tokens.axaml. Each selector starts at a class, so it is only matched where
+  that class is set.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Type roles beside the theme's classes. -->
+  <Style Selector="TextBlock.row">
+    <Setter Property="FontSize" Value="{DynamicResource PeguRowFontSize}" />
+  </Style>
+  <Style Selector="TextBlock.badge">
+    <Setter Property="FontSize" Value="{DynamicResource PeguBadgeFontSize}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <!-- What is shown is the last thing known (not connected), or a terminal that ended: its words go to
+       the secondary text colour, which keeps its contrast, and only the glyphs dim. Opacity on the text
+       took it under 4.5:1 (docs/design/18, A11Y-013). A state word keeps its own colour. -->
+  <Style Selector=":is(Control).stale TextBlock, :is(Control).ended TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
+  </Style>
+  <Style Selector=":is(Control).stale PathIcon, :is(Control).stale Ellipse, :is(Control).ended PathIcon, :is(Control).ended Ellipse">
+    <Setter Property="Opacity" Value="0.6" />
+  </Style>
+
+</Styles>

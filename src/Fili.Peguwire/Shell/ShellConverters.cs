@@ -40,15 +40,6 @@ public static class ShellConverters
     public static readonly IValueConverter FootOrTop = new FuncValueConverter<bool, VerticalAlignment>(foot =>
         foot ? VerticalAlignment.Bottom : VerticalAlignment.Top);
 
-    /// <summary>
-    /// Lists dim while not connected: what they show is the last thing known (a "working" may have
-    /// finished since). The banner says so in words.
-    /// </summary>
-    public static readonly IValueConverter StaleOpacity = new FuncValueConverter<bool, double>(connected => connected ? 1.0 : 0.55);
-
-    /// <summary>Ended terminals dim.</summary>
-    public static readonly IValueConverter EndedOpacity = new FuncValueConverter<bool, double>(ended => ended ? 0.6 : 1.0);
-
     /// <summary>The current workspace's group header is bold.</summary>
     public static readonly IValueConverter CurrentWeight = new FuncValueConverter<bool, FontWeight>(current => current ? FontWeight.Bold : FontWeight.Normal);
 
@@ -66,14 +57,15 @@ public static class ShellConverters
             : null);
 
     /// <summary>
-    /// A terminal state's colour: needs you in the error colour, working in the warning colour, done in
-    /// the success colour, the rest quiet. The state is always also written out, so colour is never the only cue.
+    /// A terminal state's colour: needs you in the error colour, working in the info colour (activity, not
+    /// caution: the warning colour is the connection banner's), done in the success colour, the rest quiet.
+    /// The state is always also written out, so colour is never the only cue.
     /// </summary>
     public static readonly IValueConverter StateBrush = new FuncValueConverter<TerminalDisplayState, IBrush?>(state =>
         Application.Current is { } app && app.TryGetResource(state switch
         {
             TerminalDisplayState.NeedsYou => "FiliErrorTextBrush",
-            TerminalDisplayState.Working => "FiliWarningTextBrush",
+            TerminalDisplayState.Working => "FiliInfoTextBrush",
             TerminalDisplayState.Done => "FiliSuccessTextBrush",
             _ => "FiliTextSecondaryBrush",
         }, app.ActualThemeVariant, out var brush)
@@ -103,21 +95,11 @@ public static class ShellConverters
     public static readonly IValueConverter ConnectionIcon = new FuncValueConverter<bool, Geometry>(connected =>
         PeguIcons.Get(connected ? MaterialIconKind.MonitorSmall : MaterialIconKind.MonitorOff));
 
-    static readonly string[] AccentKeys =
-        ["FiliPrimaryBrush", "FiliInfoBrush", "FiliSuccessBrush", "FiliWarningBrush", "FiliErrorBrush", "FiliSecondaryBrush"];
+    /// <summary>A workspace tile's or a computer badge's colour, from <see cref="IdentityPalette"/> (never a status colour).</summary>
+    public static readonly IValueConverter AccentBrush = new FuncValueConverter<int, IBrush?>(IdentityPalette.Fill);
 
-    /// <summary>A workspace tile's colour from its <see cref="Workspaces.WorkspaceGroupViewModel.Accent"/>, in the theme's palette.</summary>
-    public static readonly IValueConverter AccentBrush = new FuncValueConverter<int, IBrush?>(accent =>
-        Application.Current is { } app && app.TryGetResource(AccentKeys[Math.Abs(accent) % AccentKeys.Length], app.ActualThemeVariant, out var brush)
-            ? brush as IBrush
-            : null);
-
-    /// <summary>The letter on a workspace tile: the theme's contrast text for that accent, so it stays legible on every one.</summary>
-    public static readonly IValueConverter AccentTextBrush = new FuncValueConverter<int, IBrush?>(accent =>
-        Application.Current is { } app && app.TryGetResource(AccentKeys[Math.Abs(accent) % AccentKeys.Length].Replace("Brush", "ContrastTextBrush"),
-            app.ActualThemeVariant, out var brush)
-            ? brush as IBrush
-            : null);
+    /// <summary>The letter on a tile or badge: the palette's text colour for that fill, at least 4.5:1.</summary>
+    public static readonly IValueConverter AccentTextBrush = new FuncValueConverter<int, IBrush?>(IdentityPalette.Text);
 
     /// <summary>The focused pane's border takes the primary colour.</summary>
     public static readonly IValueConverter FocusBrush = new FuncValueConverter<bool, IBrush?>(focused =>

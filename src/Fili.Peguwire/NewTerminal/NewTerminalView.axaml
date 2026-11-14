@@ -6,7 +6,8 @@
              x:Class="Fili.Peguwire.NewTerminal.NewTerminalView"
              x:DataType="nt:NewTerminalViewModel">
 
-  <StackPanel Margin="24,20" Spacing="18" Width="520">
+  <!-- Width set in code: fixed in a window of its own, at most that inside a view (a phone). -->
+  <StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
     <StackPanel.Styles>
       <!-- A section's label sits close to its field; sections keep their distance. -->
       <Style Selector="StackPanel.section">

@@ -17,9 +17,10 @@ public partial class English
     public string Main_Computers => "Computers";
     public string Main_InUse => "in use";
     public string Main_UseComputer => "Use {0}";
+    public string Main_NotConnected => "not connected";
     public string Main_ThisComputer => "This computer";
     public string Main_SameCoreAs => "Same core as {0}";
-    public string Main_AddComputer => "Pair a device";
+    public string Main_AddComputer => "Pair";
     public string Main_Layout => "Layout";
     public string Main_LayoutTip => "Split the focused pane, or pick a layout";
     public string Main_SplitRight => "Split pane right";
@@ -71,4 +72,8 @@ public partial class English
     public string Menu_RenameWorkspace => "Rename workspace";
     public string Menu_TerminalColours => "Terminal colours";
     public string Menu_RemoveWorkspace => "Remove workspace";
+    public string Main_PreviousPane => "Previous pane";
+    public string Main_NextPane => "Next pane";
+    public string Main_PaneOf => "{0} of {1}";
+    public string Main_MoreActions => "More actions";
 }

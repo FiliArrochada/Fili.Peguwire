@@ -4,12 +4,18 @@
              RequestedThemeVariant="Dark">
 
   <Application.Resources>
-    <!-- Labels as written ("New terminal", not "NEW TERMINAL"): a dense tool reads calmer in sentence case. -->
-    <x:String x:Key="FiliButtonTextTransform">none</x:String>
-    <!-- The drawn caption buttons sit on the tab bar, not on a coloured app bar: they take the window's
-         text and hover colours (the app-bar ones made them white on white in the light theme). -->
-    <SolidColorBrush x:Key="CaptionButtonForeground" Color="{DynamicResource FiliTextPrimaryColor}" />
-    <SolidColorBrush x:Key="CaptionButtonBackground" Color="{DynamicResource FiliActionDefaultHoverColor}" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <!-- Peguwire's own tokens (radius, scrim, type sizes, dialog padding, hit targets). -->
+        <ResourceInclude Source="avares://Fili.Peguwire/Themes/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- Labels as written ("New terminal", not "NEW TERMINAL"): a dense tool reads calmer in sentence case. -->
+      <x:String x:Key="FiliButtonTextTransform">none</x:String>
+      <!-- The drawn caption buttons sit on the tab bar, not on a coloured app bar: they take the window's
+           text and hover colours (the app-bar ones made them white on white in the light theme). -->
+      <SolidColorBrush x:Key="CaptionButtonForeground" Color="{DynamicResource FiliTextPrimaryColor}" />
+      <SolidColorBrush x:Key="CaptionButtonBackground" Color="{DynamicResource FiliActionDefaultHoverColor}" />
+    </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>
@@ -17,6 +23,8 @@
          themes. No FluentTheme and no Avalonia.Themes.* reference: the theme carries its own templates. -->
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/Themes/Base/FiliBaseTheme.axaml" />
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/FiliTheme.axaml" />
+    <!-- Peguwire's classes on top of the theme's (type roles, stale and ended rows). -->
+    <StyleInclude Source="avares://Fili.Peguwire/Themes/PeguStyles.axaml" />
     <!-- A window that draws its own title bar shows the wordmark there, not the title text over it
          (the taskbar still names the window). Opacity, because the template binds visibility itself. -->
     <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">

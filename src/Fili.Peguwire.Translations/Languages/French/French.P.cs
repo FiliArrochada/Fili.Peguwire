@@ -45,7 +45,7 @@ public partial class French
     public string Pair_CouldNot => "Association impossible\u00A0: {0}";
     public string Pair_Scan => "Scannez ceci avec la caméra de l’autre appareil\u00A0: il s’ouvre dans Peguwire. Ou copiez le code ci-dessous dans Peguwire sur celui-ci.";
     public string Pair_Warning => "Se connecte à {0}@{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil\u00A0: fermez ceci une fois l’association faite.";
-    public string Pair_ComputerExplain => "Sur l’ordinateur, ouvrez Peguwire, choisissez Associer un appareil (le + à côté d’Ordinateurs, ou la palette), puis Laisser entrer un appareil. Scannez son code QR avec la caméra de cet appareil, ou collez ici le code affiché.";
+    public string Pair_ComputerExplain => "Sur lâ€™ordinateur, ouvrez Peguwire, choisissez Associer (le + Ã  cÃ´tÃ© dâ€™Ordinateurs, ou la palette), puis Donner accÃ¨s. Scannez son code QR avec la camÃ©ra de cet appareil, ou collez ici le code affichÃ©.";
     public string Pair_PairedNow => "Utilisé : {0} ({1}@{2}). Un nouveau code ajoute un autre ordinateur et passe à celui-ci.";
     public string Pair_CodeLabel => "Code d’association (commence par peguwire-pair:)";
     public string Pair_CodeName => "Code d’association";
@@ -64,10 +64,10 @@ public partial class French
     public string PairUnavail_NoServer => "Aucun serveur SSH ne répond sur cette machine (port 22). Sous Windows, ajoutez la fonctionnalité facultative OpenSSH Server et démarrez le service sshd\u00A0; sous Linux, installez et démarrez openssh-server.";
     public string PairUnavail_NoHc => "hc est introuvable\u00A0: un téléphone associé exécute hc connect ici.";
     public string PairUnavail_NoKeygen => "ssh-keygen est introuvable (il est fourni avec OpenSSH).";
-    public string Palette_PairDevice => "Associer un appareil…";
-    public string Pair_DeviceTitle => "Associer un appareil";
-    public string Pair_LetIn => "Laisser entrer un appareil";
-    public string Pair_Join => "Rejoindre un ordinateur";
+    public string Palette_PairDevice => "Associerâ€¦";
+    public string Pair_DeviceTitle => "Associer";
+    public string Pair_LetIn => "Donner accÃ¨s";
+    public string Pair_Join => "AccÃ©der";
     public string Pair_DeviceName => "Nom de l’appareil";
     public string Pair_DefaultDeviceName => "appareil";
     public string Pair_PairedDevices => "Appareils associés";

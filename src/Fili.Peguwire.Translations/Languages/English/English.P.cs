@@ -45,7 +45,7 @@ public partial class English
     public string Pair_CouldNot => "Could not pair: {0}";
     public string Pair_Scan => "Scan this with the other device's camera: it opens in Peguwire. Or copy the code below into Peguwire there.";
     public string Pair_Warning => "Connects to {0}@{1}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
-    public string Pair_ComputerExplain => "On the computer, open Peguwire, choose Pair a device (the + beside Computers, or the palette), then Let a device in. Scan its QR code with this device's camera, or paste the code it shows here.";
+    public string Pair_ComputerExplain => "On the computer, open Peguwire, choose Pair (the + beside Computers, or the palette), then Give access. Scan its QR code with this device's camera, or paste the code it shows here.";
     public string Pair_PairedNow => "Using {0} ({1}@{2}). A new code adds another computer and switches to it.";
     public string Pair_CodeLabel => "Pairing code (starts with peguwire-pair:)";
     public string Pair_CodeName => "Pairing code";
@@ -64,10 +64,10 @@ public partial class English
     public string PairUnavail_NoServer => "No SSH server answers on this machine (port 22). On Windows, add the optional feature OpenSSH Server and start the sshd service; on Linux, install and start openssh-server.";
     public string PairUnavail_NoHc => "hc was not found: a paired phone runs hc connect here.";
     public string PairUnavail_NoKeygen => "ssh-keygen was not found (it comes with OpenSSH).";
-    public string Palette_PairDevice => "Pair a device…";
-    public string Pair_DeviceTitle => "Pair a device";
-    public string Pair_LetIn => "Let a device in";
-    public string Pair_Join => "Join a computer";
+    public string Palette_PairDevice => "Pairâ€¦";
+    public string Pair_DeviceTitle => "Pair";
+    public string Pair_LetIn => "Give access";
+    public string Pair_Join => "Get access";
     public string Pair_DeviceName => "Device name";
     public string Pair_DefaultDeviceName => "device";
     public string Pair_PairedDevices => "Paired devices";

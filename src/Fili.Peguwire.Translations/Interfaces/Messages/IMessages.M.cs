@@ -17,6 +17,7 @@ public partial interface IMessages
     string Main_Computers { get; }
     string Main_InUse { get; }
     string Main_UseComputer { get; }
+    string Main_NotConnected { get; }
     string Main_ThisComputer { get; }
     string Main_SameCoreAs { get; }
     string Main_AddComputer { get; }
@@ -71,4 +72,8 @@ public partial interface IMessages
     string Menu_RenameWorkspace { get; }
     string Menu_TerminalColours { get; }
     string Menu_RemoveWorkspace { get; }
+    string Main_PreviousPane { get; }
+    string Main_NextPane { get; }
+    string Main_PaneOf { get; }
+    string Main_MoreActions { get; }
 }

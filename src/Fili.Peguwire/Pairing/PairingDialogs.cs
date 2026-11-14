@@ -8,7 +8,7 @@ using static Fili.Peguwire.Localization.Texts;
 namespace Fili.Peguwire.Pairing;
 
 /// <summary>
-/// The Pair a device dialog's content, for any <c>IDialogHost</c> (docs/design/17): pairing is one idea
+/// The Pair dialog's content, for any <c>IDialogHost</c> (docs/design/17): pairing is one idea
 /// with two sides, letting a device in to this machine's core and joining a computer, and the dialog
 /// shows the ones this device has.
 /// </summary>
@@ -214,13 +214,18 @@ public static class PairingDialogs
     {
         var body = Body(480);
         body.Children.Add(Text(Tr.Pair_ComputerExplain));
-        if (pairing.Machine is { } current)
-            body.Children.Add(Caption(Fmt(Tr.Pair_PairedNow, current.Name, current.User, current.Host)));
+        // Which computer is in use, and the paired list, are filled again after Forget.
+        var now = Caption("");
+        body.Children.Add(now);
         if (pairing.Machines.Count > 0)
         {
             var list = new StackPanel { Spacing = 4 };
+            var section = Labelled(Tr.Main_Computers, list);
             void Fill()
             {
+                now.Text = pairing.Machine is { } current ? Fmt(Tr.Pair_PairedNow, current.Name, current.User, current.Host) : "";
+                now.IsVisible = pairing.Machine is not null;
+                section.IsVisible = pairing.Machines.Count > 0;
                 list.Children.Clear();
                 foreach (var machine in pairing.Machines)
                 {
@@ -242,8 +247,10 @@ public static class PairingDialogs
             }
 
             Fill();
-            body.Children.Add(Labelled(Tr.Main_Computers, list));
+            body.Children.Add(section);
         }
+        else
+            now.IsVisible = false;
         // A scanned link arrives here filled in: pairing still waits for Pair, so a link alone changes nothing.
         // No placeholder: the theme floats it above a filled box as a label; the label above says it instead.
         var box = new TextBox { Text = link, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 160 };

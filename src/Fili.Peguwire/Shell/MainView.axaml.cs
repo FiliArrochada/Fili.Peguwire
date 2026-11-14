@@ -35,12 +35,18 @@ public partial class MainView : UserControl
 
     bool _compact;
 
-    /// <summary>Moves the sidebar between its column and the drawer; it is the same control, so its state stays.</summary>
+    /// <summary>
+    /// Moves the sidebar between its column and the drawer; it is the same control, so its state stays.
+    /// A compact view also shows one pane at a time and fills dialogs to its width.
+    /// </summary>
     void SetCompact(bool compact)
     {
         if (compact == _compact)
             return;
         _compact = compact;
+        Classes.Set("compact", compact);
+        if (ViewModel is { } vm)
+            vm.OnePane = compact;
         if (compact)
         {
             Root.Children.Remove(SidebarPane);
@@ -62,15 +68,53 @@ public partial class MainView : UserControl
             DrawerLayer.IsVisible = false;
     }
 
+    /// <summary>Opens the drawer with keyboard focus in it, on the selected row (Esc or Back closes it).</summary>
+    void OpenDrawer()
+    {
+        DrawerLayer.IsVisible = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(FocusSidebar, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    bool _touch;
+
+    /// <summary>
+    /// Touch density (docs/design/18 D1): bigger targets, the key row, row menus and details always shown.
+    /// Set from the head (a phone is touch) and then from whatever pressed last, apart from the width.
+    /// </summary>
+    void SetTouch(bool touch)
+    {
+        if (touch == _touch)
+            return;
+        _touch = touch;
+        Classes.Set("touch", touch);
+        _overlay.Touch = touch;
+    }
+
     public MainView()
     {
         InitializeComponent();
-        Dialogs = new OverlayDialogHost(DialogLayer);
+        Dialogs = _overlay = new OverlayDialogHost(DialogLayer);
+        SetTouch(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
+        AddHandler(PointerPressedEvent, (_, e) => SetTouch(e.Pointer.Type == PointerType.Touch), RoutingStrategies.Tunnel, handledEventsToo: true);
+        // The key row: each key goes to the focused terminal with any held Ctrl or Alt.
+        KeyRowKeys.AddHandler(Button.ClickEvent, OnKeyRowClick);
+        // A letter typed on the touch keyboard while Ctrl or Alt is held there is that chord (Ctrl+C).
+        AddHandler(TextInputEvent, OnHeldText, RoutingStrategies.Tunnel);
+        // A row's ⋮ opens the menu a right click would.
+        Tree.AddHandler(Button.ClickEvent, OnRowMenuClick);
         PaletteHintButton.Click += (_, _) => OpenPalette();
         PaletteSearchButton.Click += (_, _) => OpenPalette();
         // A narrow view (a phone) has no room for the sidebar beside the panes: it becomes a drawer.
         SizeChanged += (_, e) => SetCompact(e.NewSize.Width < CompactWidth);
-        MenuButton.Click += (_, _) => DrawerLayer.IsVisible = true;
+        MenuButton.Click += (_, _) => OpenDrawer();
+        DrawerLayer.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || !DrawerLayer.IsVisible)
+                return;
+            e.Handled = true;
+            CloseDrawer();
+            ViewModel?.RefocusPane();
+        };
         DrawerScrim.PointerPressed += (_, e) =>
         {
             e.Handled = true;
@@ -80,7 +124,7 @@ public partial class MainView : UserControl
         // group's expander is a toggle button and keeps it open.
         DrawerHost.AddHandler(Button.ClickEvent, (_, e) =>
         {
-            if (e.Source is not ToggleButton)
+            if (e.Source is not ToggleButton && !(e.Source is Button { Classes: var c } && c.Contains("rowMenu")))
                 CloseDrawer();
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         // Agents' ages ("5m") move on while nothing else changes; started once the view is up (UI thread).
@@ -89,16 +133,9 @@ public partial class MainView : UserControl
         AttachedToVisualTree += (_, _) =>
         {
             ages.Start();
-            // Android's Back closes an open drawer before it leaves the app.
+            // Android's Back closes what is open, the topmost first, before it leaves the app.
             if (TopLevel.GetTopLevel(this) is { } top)
-                top.BackRequested += (_, e) =>
-                {
-                    if (DrawerLayer.IsVisible)
-                    {
-                        CloseDrawer();
-                        e.Handled = true;
-                    }
-                };
+                top.BackRequested += (_, e) => e.Handled = Back();
             if (_shown)
                 return;
             _shown = true;
@@ -151,6 +188,7 @@ public partial class MainView : UserControl
         {
             if (ViewModel is not { } vm)
                 return;
+            vm.OnePane = _compact;
             vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
             {
                 dialog.Closed += _ => close(null);
@@ -231,7 +269,7 @@ public partial class MainView : UserControl
 
     Control SshQuestionContent(string title, SshQuestion question, bool hostKey, Action<object?> close)
     {
-        var body = new StackPanel { Margin = new Thickness(24, 16), Spacing = 12, MaxWidth = 560 };
+        var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 560 };
         if (!Dialogs.ShowsTitle)
             body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = hostKey ? Tr.Ssh_HostKeyNote : Tr.Ssh_AskNote, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
@@ -299,9 +337,18 @@ public partial class MainView : UserControl
 
     /// <summary>A left press that may become a drag: what it would carry, and where it started.</summary>
     /// A row of a computer whose core was never reached has nothing to carry (<see cref="MainViewModel.PaneRefOf"/>): it only opens.
-    sealed record PendingDrag(PointerPressedEventArgs Press, Point Start, string? Address, int? FromPane, TerminalItemViewModel? Row);
+    /// A touch press never drags: moving the finger scrolls the list, and only a tap opens the row; a
+    /// finger held still is a long press (the row's menu), never a tap, whichever comes first.
+    sealed record PendingDrag(PointerPressedEventArgs Press, Point Start, string? Address, int? FromPane, TerminalItemViewModel? Row, bool IsTouch = false,
+        long PressedAt = 0);
+
+    /// <summary>A finger held at least this long (ms) is a long press, not a tap.</summary>
+    const int LongPressMs = 450;
 
     PendingDrag? _pending;
+
+    /// <summary>A finger's long press opened a row's menu: its release is swallowed.</summary>
+    bool _heldTouch;
 
     /// <summary>
     /// A left press on a terminal row is held back from the tree: selecting opens the terminal, which
@@ -310,15 +357,16 @@ public partial class MainView : UserControl
     void OnTreePointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(Tree).Properties.IsLeftButtonPressed
+            || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Button>().Any() == true
             || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<TerminalItemViewModel>().FirstOrDefault() is not { } row)
             return;
-        _pending = new PendingDrag(e, e.GetPosition(this), ViewModel?.PaneRefOf(row), null, row);
+        _pending = new PendingDrag(e, e.GetPosition(this), ViewModel?.PaneRefOf(row), null, row, e.Pointer.Type == PointerType.Touch, Environment.TickCount64);
         e.Handled = true;
     }
 
     void OnPaneTitlePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(PaneGrid).Properties.IsLeftButtonPressed || e.Source is not Visual source
+        if (!e.GetCurrentPoint(PaneGrid).Properties.IsLeftButtonPressed || e.Pointer.Type == PointerType.Touch || e.Source is not Visual source
             || source.GetSelfAndVisualAncestors().OfType<Button>().Any()
             || !source.GetSelfAndVisualAncestors().OfType<Control>().Any(c => c.Classes.Contains("paneTitle"))
             || SlotOf(source) is not { Ref: { } address } slot)
@@ -337,7 +385,16 @@ public partial class MainView : UserControl
         }
 
         var moved = e.GetPosition(this) - pending.Start;
-        if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold || pending.Address is null)
+        if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold)
+            return;
+        // A finger that moves is scrolling: no drag, and no open when it lifts.
+        if (pending.IsTouch)
+        {
+            _pending = null;
+            return;
+        }
+
+        if (pending.Address is null)
             return;
         _pending = null;
         var data = new DataTransfer();
@@ -354,6 +411,15 @@ public partial class MainView : UserControl
 
     void OnDragPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        // A finger held still was a long press (its menu): nothing opens, and the tree must not select (and so
+        // open) the row on this release either.
+        if (_heldTouch || _pending is { IsTouch: true, Row: not null } held && Environment.TickCount64 - held.PressedAt >= LongPressMs)
+        {
+            _heldTouch = false;
+            _pending = null;
+            e.Handled = true;
+            return;
+        }
         // Pressed and let go on a row without dragging: the click the tree did not get.
         if (_pending is { Row: { } row } && ViewModel is { } vm)
         {
@@ -458,8 +524,10 @@ public partial class MainView : UserControl
     {
         var row = Tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(i => i.IsSelected)
             ?? Tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault();
-        if (row is null || !row.Focus(NavigationMethod.Tab))
-            Tree.Focus(NavigationMethod.Tab);
+        // A finger opened it: focus moves (keys go there, not to the pane behind) without a keyboard's ring.
+        var how = _touch ? NavigationMethod.Unspecified : NavigationMethod.Tab;
+        if (row is null || !row.Focus(how))
+            Tree.Focus(how);
     }
 
     void OnTreeKeyDown(object? sender, KeyEventArgs e)
@@ -531,8 +599,42 @@ public partial class MainView : UserControl
                 Item(Tr.Main_CloseTab, () => vm.CloseTabCommand.ExecuteAsync(tab)),
             },
         };
-        menu.Open(e.Source as Control);
+        OpenMenu(menu, e.Source as Control);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Android's Back: closes a row's or tab's menu, else the dialog on top, else the palette, else the
+    /// drawer; false when nothing was open (the app may then go to the background).
+    /// </summary>
+    bool Back()
+    {
+        if (_openMenu is { IsOpen: true } menu)
+            menu.Close();
+        else if (_overlay.CancelTop())
+        {
+        }
+        else if (ViewModel is { Palette.IsOpen: true } vm)
+        {
+            vm.Palette.Close();
+            vm.FocusPane(FocusedIndex(vm));
+        }
+        else if (DrawerLayer.IsVisible)
+            CloseDrawer();
+        else
+            return false;
+        return true;
+    }
+
+    readonly OverlayDialogHost _overlay;
+
+    /// <summary>The row's or tab's menu last opened, for Back.</summary>
+    ContextMenu? _openMenu;
+
+    void OpenMenu(ContextMenu menu, Control? target)
+    {
+        _openMenu = menu;
+        menu.Open(target);
     }
 
     void OpenPalette()
@@ -574,14 +676,67 @@ public partial class MainView : UserControl
             vm.FocusPane(FocusedIndex(vm));
     }
 
+    /// <summary>A right click, a long press or the menu key on a row: its menu.</summary>
+    void OnTreeContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        // A long press that became a menu is not a tap: the row must not open as well when the finger lifts.
+        _heldTouch = _pending is { IsTouch: true };
+        _pending = null;
+        if ((e.Source as Control)?.DataContext is not { } node || NodeMenu(node) is not { } menu)
+            return;
+        OpenMenu(menu, e.Source as Control);
+        e.Handled = true;
+    }
+
+    /// <summary>A row's ⋮: the same menu as a right click, under the button.</summary>
+    void OnRowMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not Button { Classes: var c } button || !c.Contains("rowMenu") || button.DataContext is not { } node)
+            return;
+        e.Handled = true;
+        if (NodeMenu(node) is { } menu)
+        {
+            menu.PlacementTarget = button;
+            menu.Placement = PlacementMode.BottomEdgeAlignedRight;
+            OpenMenu(menu, button);
+        }
+    }
+
+    /// <summary>A key of the touch key row, to the focused terminal; Ctrl and Alt there are toggles.</summary>
+    void OnKeyRowClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm || e.Source is not Button { Tag: string tag })
+            return;
+        e.Handled = true;
+        switch (tag)
+        {
+            case "ShiftTab":
+                vm.PressKey(Key.Tab, KeyModifiers.Shift);
+                break;
+            case var name when Enum.TryParse<Key>(name, out var key):
+                vm.PressKey(key);
+                break;
+        }
+    }
+
+    /// <summary>Text from the touch keyboard while Ctrl or Alt is held: that chord instead (Ctrl+C), once.</summary>
+    void OnHeldText(object? sender, TextInputEventArgs e)
+    {
+        if (ViewModel is not { } vm || !vm.Keys.IsHeld || TouchKeys.KeyFor(e.Text) is not { } chord)
+            return;
+        e.Handled = true;
+        vm.PressKey(chord.Key, symbol: chord.Symbol);
+    }
+
     /// <summary>
     /// Context menus are built when asked, from the current workspaces. View actions first; below a
     /// separator, the two that end a program or drop its record, each behind a confirmation (P13).
+    /// Null for a row with nothing to offer (Unassigned, a computer).
     /// </summary>
-    void OnTreeContextRequested(object? sender, ContextRequestedEventArgs e)
+    ContextMenu? NodeMenu(object node)
     {
-        if (ViewModel is not { } vm || (e.Source as Control)?.DataContext is not { } node)
-            return;
+        if (ViewModel is not { } vm)
+            return null;
         var items = new List<Control>();
         switch (node)
         {
@@ -626,12 +781,10 @@ public partial class MainView : UserControl
                 items.Add(Item(Tr.Menu_RemoveWorkspace, () => vm.RemoveWorkspaceAsync(id), icon: MaterialIconKind.DeleteOutline));
                 break;
             default:
-                return;
+                return null;
         }
 
-        var menu = new ContextMenu { ItemsSource = items };
-        menu.Open(e.Source as Control);
-        e.Handled = true;
+        return new ContextMenu { ItemsSource = items };
     }
 
     async Task ConfirmEndAsync(MainViewModel vm, TerminalItemViewModel terminal)
@@ -676,7 +829,7 @@ public partial class MainView : UserControl
     /// <summary>A message with one OK button.</summary>
     Task Inform(string title, string message) => Dialogs.ShowAsync(title, close =>
     {
-        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true };
+        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
         ok.Click += (_, _) => close(null);
         FocusWhenShown(ok);
         return Message(title, message, ok);
@@ -685,7 +838,7 @@ public partial class MainView : UserControl
     /// <summary>A dialog's body: the title as a heading where the host does not show it, the text, the buttons at the right.</summary>
     Control Message(string title, string message, params Button[] buttons)
     {
-        var body = new StackPanel { Margin = new Thickness(24, 16), Spacing = 16, MaxWidth = 420 };
+        var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MaxWidth = 420 };
         if (!Dialogs.ShowsTitle)
             body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = message, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
@@ -709,21 +862,21 @@ public partial class MainView : UserControl
         {
             var box = new TextBox { Text = text, MinWidth = 280 };
             var hintText = new TextBlock { Text = hint ?? "", Classes = { "caption" }, IsVisible = hint is not null, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 };
-            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true };
+            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, Classes = { "filled", "primary" } };
             var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
             ok.Click += (_, _) => close(box.Text);
             cancel.Click += (_, _) => close(null);
             FocusWhenShown(box, box.SelectAll);
-            return new StackPanel
-            {
-                Margin = new Thickness(16),
-                Spacing = 12,
-                Children =
-                {
-                    box,
-                    hintText,
-                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } },
-                },
-            };
+            var body = new StackPanel { Margin = DialogPadding, Spacing = 12 };
+            // Like every other dialog: a heading where the host shows no title (a window shows it only in its bar).
+            if (!Dialogs.ShowsTitle)
+                body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 });
+            body.Children.Add(box);
+            body.Children.Add(hintText);
+            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } });
+            return body;
         }) as string;
+
+    /// <summary>The dialogs' inner padding (token <c>PeguDialogPadding</c>).</summary>
+    Thickness DialogPadding => this.TryFindResource("PeguDialogPadding", out var value) && value is Thickness padding ? padding : new Thickness(24, 16);
 }

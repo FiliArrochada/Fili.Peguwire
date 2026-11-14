@@ -85,7 +85,7 @@ internal static class Program
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
-        // Other devices reach this machine's core over its SSH server, with a key each (Pair a device).
+        // Other devices reach this machine's core over its SSH server, with a key each (Pair).
         builder.Services.AddSingleton<Pairing.IPhonePairing, AuthorizedKeysPhonePairing>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
         // keys, beside this run's settings (a scratch settings file keeps scratch keys).
