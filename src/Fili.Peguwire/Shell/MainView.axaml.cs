@@ -64,8 +64,12 @@ public partial class MainView : UserControl
 
     void CloseDrawer()
     {
-        if (_compact)
-            DrawerLayer.IsVisible = false;
+        if (!_compact)
+            return;
+        DrawerLayer.IsVisible = false;
+        // A row's menu goes with its row: left open, it would float over the pane with nothing under it.
+        if (_openMenu is { IsOpen: true } menu)
+            menu.Close();
     }
 
     /// <summary>Opens the drawer with keyboard focus in it, on the selected row (Esc or Back closes it).</summary>
