@@ -94,9 +94,11 @@ public sealed partial class ConnectionViewModel : ObservableObject
             return;
         }
 
-        // The person asks again: a question about this connection they declined is shown again.
+        // The person asks again: a question about this connection they declined is shown again, and a
+        // computer that turned this device away is dialled again.
         if (_profile is { } profile)
             _questions?.Reset(profile.Name);
+        (_options.Carrier as Pairing.IRefusingCarrier)?.AllowAgain();
         _supervisor.RetryNow(startCore: _mayStart);
     }
 
@@ -137,17 +139,21 @@ public sealed partial class ConnectionViewModel : ObservableObject
             HerdrConnectionState.Disconnected => Material.Icons.MaterialIconKind.LinkVariant,
             _ => Material.Icons.MaterialIconKind.Refresh,
         };
-        var next = change.NextAttemptIn is { } wait ? Fmt(Tr.Conn_NextTry, wait.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName))) : "";
+        // Turned away by the paired computer: trying again changes nothing until the person acts, so no countdown.
+        var refused = change.Error is Pairing.PairingRefusedException;
+        var next = !refused && change.NextAttemptIn is { } wait ? Fmt(Tr.Conn_NextTry, wait.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName))) : "";
+        // The reason is a sentence of its own; whatever follows it in the banner brings its own stop.
+        var reason = change.Error?.Message.TrimEnd().TrimEnd('.') ?? "";
         var where = _profile is { } p ? $"{p.Name}" : _pairing?.Machine is { } m ? m.Name : "Herdr Core";
         (Footer, Banner) = change.State switch
         {
             HerdrConnectionState.Connected when _supervisor.Current is { } core =>
                 ($"{core.Hello.Core.Name} · hc {core.Hello.Version}{(_profile is { } via ? Fmt(Tr.Conn_Via, via.Name) : "")}", ""),
             HerdrConnectionState.Connecting when _profile is not null =>
-                (Fmt(Tr.Conn_ConnectingTo, where), change.Error is null ? "" : Fmt(Tr.Conn_CannotReachVia, where, change.Error.Message, next)),
+                (Fmt(Tr.Conn_ConnectingTo, where), change.Error is null ? "" : Fmt(Tr.Conn_CannotReachVia, where, reason, next)),
             HerdrConnectionState.Disconnected => (Fmt(Tr.Conn_DisconnectedFrom, where),
                 Fmt(Tr.Conn_Lost, where, change.Error is { } e ? Fmt(Tr.Conn_Because, e.Message.TrimEnd('.')) : "")),
-            HerdrConnectionState.Connecting => (Tr.Conn_Connecting, change.Error is null ? "" : Fmt(Tr.Conn_CannotReach, change.Error.Message, next)),
+            HerdrConnectionState.Connecting => (Tr.Conn_Connecting, change.Error is null ? "" : Fmt(Tr.Conn_CannotReach, reason, next.Length > 0 ? next : ".")),
             HerdrConnectionState.Reconnecting => (Tr.Conn_Reconnecting, Fmt(Tr.Conn_ReconnectingNote, change.Attempt, next)),
             HerdrConnectionState.NotInstalled => (Tr.Conn_NotFound, Tr.Conn_NotFoundNote),
             HerdrConnectionState.Incompatible => (Tr.Conn_Incompatible, Fmt(Tr.Conn_IncompatibleNote, change.Error?.Message)),
@@ -160,6 +166,13 @@ public sealed partial class ConnectionViewModel : ObservableObject
         if (change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting
             && change.Error is not null && change.NextAttemptIn is null)
             Footer = Fmt(Tr.Conn_NoAnswer, where);
+        // A refusal is not silence: the footer says the device is not paired (there) any more.
+        if (refused)
+        {
+            Footer = Tr.Conn_NotPaired;
+            if (change.State == HerdrConnectionState.Reconnecting)
+                Banner = Fmt(Tr.Conn_CannotReach, reason, ".");
+        }
         HasBanner = Banner.Length > 0;
     }
 }

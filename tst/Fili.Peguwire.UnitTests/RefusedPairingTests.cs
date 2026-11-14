@@ -1,0 +1,80 @@
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Settings;
+using HerdrNet;
+using HerdrNet.Transport;
+using Microsoft.Extensions.Options;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>A paired computer that turns this device away: no countdown, no dialling until the person asks.</summary>
+public sealed class RefusedPairingTests : IDisposable
+{
+    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly HerdrOptions _options = new();
+    readonly ConnectionViewModel _vm;
+
+    public RefusedPairingTests()
+    {
+        Directory.CreateDirectory(_dir);
+        _vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options),
+            new SettingsStore(Path.Combine(_dir, "settings.json")), new InlineDispatcher());
+    }
+
+    public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Theory]
+    [InlineData(HerdrConnectionState.Connecting)]
+    [InlineData(HerdrConnectionState.Reconnecting)]
+    public void A_refusal_says_so_with_no_countdown_and_the_footer_says_not_paired(HerdrConnectionState state)
+    {
+        _vm.Show(new HerdrConnectionStateChange(state,
+            new PairingRefusedException("box no longer accepts this device's key: it was unpaired there. Pair again."), 3, TimeSpan.FromSeconds(5)));
+
+        Assert.Equal("Cannot reach Herdr Core: box no longer accepts this device's key: it was unpaired there. Pair again.", _vm.Banner);
+        Assert.Equal("Not paired", _vm.Footer);
+    }
+
+    [Fact]
+    public void Another_failure_keeps_its_countdown_after_a_single_stop()
+    {
+        _vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connecting,
+            new HerdrConnectionException("No herdr-core is listening at ssh me@box."), 1, TimeSpan.FromSeconds(5)));
+
+        Assert.Equal("Cannot reach Herdr Core: No herdr-core is listening at ssh me@box, next try in 5 s", _vm.Banner);
+    }
+
+    [Fact]
+    public void Try_again_lets_a_refusing_carrier_dial_again()
+    {
+        var carrier = new RefusingCarrier();
+        _options.Carrier = carrier;
+
+        _vm.RetryCommand.Execute(null);
+
+        Assert.True(carrier.Allowed);
+    }
+
+    [Fact]
+    public void The_computer_in_use_says_in_use_only_while_connected()
+    {
+        var live = new ComputerItemViewModel("a", "box", "me@box", IsActive: true, Connected: true);
+        var down = live with { Connected = false };
+
+        Assert.True(live.IsLive);
+        Assert.False(live.IsDown);
+        Assert.Equal("in use", live.InUseText);
+        Assert.False(down.IsLive);
+        Assert.True(down.IsDown);
+        Assert.Equal("not connected", down.InUseText);
+        Assert.Equal("box, me@box, not connected", down.AccessibleName);
+    }
+
+    sealed class RefusingCarrier : IHerdrTransport, IRefusingCarrier
+    {
+        public bool Allowed { get; private set; }
+        public string Description => "test";
+        public void AllowAgain() => Allowed = true;
+        public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new PairingRefusedException("refused");
+    }
+}

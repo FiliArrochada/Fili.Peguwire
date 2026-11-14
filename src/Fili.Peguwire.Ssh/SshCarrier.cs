@@ -11,13 +11,21 @@ namespace Fili.Peguwire.Ssh;
 /// The protocol over SSH: logs in to a paired computer with the phone's own key and runs
 /// <c>hc connect</c> there (the computer forces that command whatever is asked). Only the server key
 /// the pairing carried is accepted: a machine answering with another key is refused, as ssh does.
+/// Once refused (either way), it does not dial again until <see cref="AllowAgain"/>: the supervisor
+/// keeps its rhythm, but no failed login reaches the computer every few seconds.
 /// </summary>
-public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport
+public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport, IRefusingCarrier
 {
+    volatile string? _refused;
+
     public string Description => $"ssh {machine.User}@{machine.Host}";
+
+    public void AllowAgain() => _refused = null;
 
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
+        if (_refused is { } why)
+            throw new PairingRefusedException(why);
         // Every failure leaves as a HerdrConnectionException, in words: the supervisor retries or waits on
         // those, and anything else (SSH.NET's own exceptions) would end its loop with the state stuck.
         string algorithm;
@@ -59,10 +67,10 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
             client.Dispose();
             // A refused server key is not "nothing listens": say so in words.
             if (hostKeyRefused)
-                throw new HerdrConnectionException(Fmt(Tr.Pair_ServerKeyChanged, machine.Name));
+                throw new PairingRefusedException(_refused = Fmt(Tr.Pair_ServerKeyChanged, machine.Name));
             // Nor is a key the computer no longer takes (it unpaired this device).
             if (e is Renci.SshNet.Common.SshAuthenticationException)
-                throw new HerdrConnectionException(Fmt(Tr.Pair_KeyRefused, machine.Name), e);
+                throw new PairingRefusedException(_refused = Fmt(Tr.Pair_KeyRefused, machine.Name), e);
             throw new HerdrCoreUnavailableException(Description, e);
         }
 
