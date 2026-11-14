@@ -14,8 +14,9 @@ contract requires (ADR-0005). herdr-app solves this by owning its view over libg
 **Decision.** Use `Devolutions.Terminal.Control` behind the `ITerminalView` seam, with a small
 patch: `ITerminalConnection` gains default-implemented `WriteResponse(span)` and
 `bool ReportFocus(bool)`; `TermControl` routes engine replies and focus through them. +29/−3 lines
-and 5 tests, all 167 control tests passing. Offered upstream; carried as a pinned private build
-until merged.
+and 5 tests, all 167 control tests passing. Offered upstream (Devolutions/devolutions-terminal#73,
+2026-11-14); carried as a pinned private build until merged. The control's redraw drain shuts out
+input under a flood (#72, fixed in the same PR); until then Peguwire feeds once per frame, which works around it.
 
 **Consequences.** A production-quality control now (rendering, win32-input-mode and kitty keys,
 selection, IME, accessibility) for a patch instead of a renderer. Accepted costs: its engine
