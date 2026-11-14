@@ -87,6 +87,7 @@ public partial class MainView : UserControl
             return;
         _touch = touch;
         Classes.Set("touch", touch);
+        Tree.Classes.Set("touch", touch);
         _overlay.Touch = touch;
     }
 
@@ -135,7 +136,27 @@ public partial class MainView : UserControl
             ages.Start();
             // Android's Back closes what is open, the topmost first, before it leaves the app.
             if (TopLevel.GetTopLevel(this) is { } top)
+            {
                 top.BackRequested += (_, e) => e.Handled = Back();
+                // Android's Back arrives as Escape at whatever has focus (a tree row, say, whose own Esc
+                // goes back to the pane): close an open menu, else the drawer, on the way down. A dialog
+                // on top takes its own Escape; with nothing open, Escape goes on to the program.
+                top.AddHandler(KeyDownEvent, (_, e) =>
+                {
+                    if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None || _overlay.HasDialog)
+                        return;
+                    if (_openMenu is { IsOpen: true } menu)
+                        menu.Close();
+                    else if (DrawerLayer.IsVisible)
+                    {
+                        CloseDrawer();
+                        ViewModel?.RefocusPane();
+                    }
+                    else
+                        return;
+                    e.Handled = true;
+                }, RoutingStrategies.Tunnel);
+            }
             if (_shown)
                 return;
             _shown = true;
@@ -214,6 +235,7 @@ public partial class MainView : UserControl
             vm.Connection.PairRequested += () => vm.RequestPair();
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
+            vm.RecentNoticesRequested += () => _ = Dialogs.ShowAsync(Tr.Notice_Recent, close => RecentNotices(vm, close));
         };
         // The button goes away with the banner once connected: give the keys back to the pane, or they go nowhere.
         BannerAction.Click += (_, _) => Dispatcher.Post(() => ViewModel?.RefocusPane());
@@ -601,6 +623,30 @@ public partial class MainView : UserControl
         };
         OpenMenu(menu, e.Source as Control);
         e.Handled = true;
+    }
+
+    /// <summary>The recent notices, newest first: the time, then the words (errors in the error colour).</summary>
+    static Control RecentNotices(MainViewModel vm, Action<object?> close)
+    {
+        var list = new StackPanel { Spacing = 12 };
+        foreach (var notice in vm.RecentNotices)
+        {
+            var text = new SelectableTextBlock { Text = notice.Text, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
+            if (notice.IsError)
+                text.Bind(TextBlock.ForegroundProperty, text.GetResourceObservable("FiliErrorTextBrush"));
+            list.Children.Add(new StackPanel
+            {
+                Spacing = 2,
+                Children = { new TextBlock { Text = notice.Time, Classes = { "caption" } }, text },
+            });
+        }
+        var ok = new Button { Content = Tr.Common_Close, Classes = { "filled", "primary" }, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true };
+        ok.Click += (_, _) => close(null);
+        var body = new DockPanel { Margin = new Thickness(24, 8, 24, 16), MinWidth = 320, MaxWidth = 560 };
+        DockPanel.SetDock(ok, Dock.Bottom);
+        body.Children.Add(ok);
+        body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 420, Margin = new Thickness(0, 0, 0, 16) });
+        return body;
     }
 
     /// <summary>

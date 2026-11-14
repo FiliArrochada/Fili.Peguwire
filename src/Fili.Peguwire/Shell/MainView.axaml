@@ -45,7 +45,7 @@
       <Setter Property="MinWidth" Value="{DynamicResource PeguTouchTarget}" />
       <Setter Property="MinHeight" Value="{DynamicResource PeguTouchTarget}" />
     </Style>
-    <Style Selector="shell|MainView.touch Button.row, shell|MainView.touch TreeViewItem">
+    <Style Selector="shell|MainView.touch Button.row">
       <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
     </Style>
     <Style Selector="shell|MainView.touch ListBox#TabStrip > ListBoxItem">
@@ -53,6 +53,10 @@
     </Style>
     <Style Selector="shell|MainView.touch ListBox#PaletteList > ListBoxItem">
       <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
+    </Style>
+    <!-- The agent the focused pane shows (UI-016): tinted as the tree's selected row is. -->
+    <Style Selector="Button.row.current">
+      <Setter Property="Background" Value="{DynamicResource FiliPrimaryHoverBrush}" />
     </Style>
     <!-- A chord means nothing without a keyboard: the sidebar's search opens the palette instead. -->
     <Style Selector="shell|MainView.touch Button#PaletteHintButton">
@@ -202,6 +206,7 @@
                             <DataTemplate x:DataType="terminals:TerminalItemViewModel">
                               <Button Classes="text row" Padding="16,4,12,4" Margin="0" CornerRadius="0"
                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      Classes.current="{Binding IsInFocusedPane}"
                                       AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Detail}"
                                       Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).OpenAgentCommand, FallbackValue={x:Null}}"
                                       CommandParameter="{Binding}">
@@ -270,6 +275,11 @@
                    the group's header, or the terminal with its state, unread and pinned in words. -->
               <Style Selector="TreeViewItem">
                 <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding AccessibleName}" />
+              </Style>
+              <!-- Touch rows: the tree carries the view's touch class itself (MainView.SetTouch); a rule
+                   from the view's own styles (MainView.touch TreeViewItem) never matched the rows. -->
+              <Style Selector="TreeView.touch TreeViewItem">
+                <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
               </Style>
             </TreeView.Styles>
             <TreeView.DataTemplates>
@@ -497,6 +507,12 @@
               <PathIcon Width="14" Height="14" Data="{icons:PeguIcon KeyboardOutline}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding PaletteHint}" VerticalAlignment="Center" />
             </StackPanel>
+          </Button>
+          <!-- The notices that went, to read again (UX-008); a text button keeps the bar's height on touch. -->
+          <Button DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowRecentNoticesCommand}" IsVisible="{Binding HasRecentNotices}"
+                  Padding="6,0" Height="24" MinWidth="0" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                  ToolTip.Tip="{loc:Localize Notice_Recent}" AutomationProperties.Name="{loc:Localize Notice_Recent}">
+            <PathIcon Width="14" Height="14" Data="{icons:PeguIcon History}" VerticalAlignment="Center" />
           </Button>
           <!-- Where this window is connected (a screen, crossed out while not; the line says it in words), the
                counts, who needs you. Narrow, the connection line shortens and the counts go (they are in the sidebar). -->
@@ -750,10 +766,19 @@
               </ListBox>
             </DockPanel>
           </Border>
-          <!-- What the last action said (mostly an error from the core); clears itself. -->
+          <!-- What the last action said (UX-008): an error stays until dismissed, anything else clears itself;
+               both are kept under Recent messages. -->
           <Border Classes="paper elevation4" Padding="16,8" HorizontalAlignment="Center"
                   MaxWidth="640" IsVisible="{Binding HasNotice}">
-            <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" Margin="8,0,-8,0" VerticalAlignment="Center"
+                      IsVisible="{Binding NoticeIsError}" Command="{Binding DismissNoticeCommand}"
+                      ToolTip.Tip="{loc:Localize Notice_Dismiss}" AutomationProperties.Name="{loc:Localize Notice_Dismiss}">
+                <PathIcon Data="{icons:PeguIcon Close}" Width="14" Height="14" />
+              </Button>
+              <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
           </Border>
         </StackPanel>
         <!-- Only when something is wrong: what happened, and the one thing to do about it. Over the

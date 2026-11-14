@@ -97,7 +97,28 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
         }
 
         dialog.Content = build(result => dialog.Close(result));
+        // A keyboard starts at the first field, as in the overlay (not at whatever is docked first).
+        dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() => DialogFocus.FirstField(dialog), DispatcherPriority.Loaded);
         return dialog.ShowDialog<object?>(owner);
+    }
+}
+
+/// <summary>Where keyboard focus starts in a dialog.</summary>
+static class DialogFocus
+{
+    /// <summary>
+    /// The first field (a form docks its buttons first, so not simply the first stop), else the first
+    /// button; nothing when the content already put focus inside (a confirmation's Cancel). Text that
+    /// can only be selected is not a field.
+    /// </summary>
+    public static void FirstField(Visual root)
+    {
+        var focused = TopLevel.GetTopLevel(root)?.FocusManager?.GetFocusedElement() as Visual;
+        if (focused is not null && root.IsVisualAncestorOf(focused))
+            return;
+        var stops = root.GetVisualDescendants().OfType<InputElement>()
+            .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled && e is not TextBlock).ToList();
+        (stops.FirstOrDefault(e => e is not Button || e is ToggleButton) ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
     }
 }
 
@@ -122,6 +143,9 @@ public sealed class OverlayDialogHost(Panel layer) : IDialogHost
 
     /// <summary>The open dialogs' cancels, newest last.</summary>
     readonly List<Action> _cancels = [];
+
+    /// <summary>A dialog is open: Escape is its own.</summary>
+    public bool HasDialog => _cancels.Count > 0;
 
     /// <summary>Cancels the dialog on top (as Escape would; Android's Back); false when none is open.</summary>
     public bool CancelTop()
@@ -210,9 +234,7 @@ public sealed class OverlayDialogHost(Panel layer) : IDialogHost
                 card.Focus(NavigationMethod.Unspecified);
                 return;
             }
-            var stops = card.GetVisualDescendants().OfType<InputElement>()
-                .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled).ToList();
-            (stops.FirstOrDefault(e => e is not Button || e is ToggleButton) ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
+            DialogFocus.FirstField(card);
         }, DispatcherPriority.Loaded);
         return done.Task;
     }

@@ -270,6 +270,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `SYN_REPORT`, then an empty report to lift). `input text` and `input keyevent` work. A pairing link
   reaches the app as `am start -a android.intent.action.VIEW -d '<link>'`; from Git Bash set
   `MSYS_NO_PATHCONV=1` or device paths turn into Windows ones.
+- **Android's Back arrives as Escape at the focused element**, not as `BackRequested` (seen on
+  Android 7.1): anything that must close on Back closes on Escape, in the view's top-level tunnel
+  handler, or a focused row's own Esc takes it first.
+- **A rule in `MainView`'s styles never matched the tree's rows** (`MainView.touch TreeViewItem`
+  stayed at the theme's height though the view had the class): row styles live in the tree's own
+  styles, keyed on a class the view sets on the tree (`TreeView.touch TreeViewItem`).
 - **A phone or a page has no core of its own** (`CoreAccess.OnComputer` false), so `ActiveConnection`
   is remote there even without a profile: never offer this device's folders or pickers for a core.
 - **An administrator's key on Windows goes to `administrators_authorized_keys`** (sshd's default

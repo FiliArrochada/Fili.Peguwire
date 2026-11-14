@@ -45,6 +45,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
 
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private string _detail = "";
+
+    /// <summary>The focused pane shows it (UI-016): its row in the Agents list is marked.</summary>
+    [ObservableProperty] private bool _isInFocusedPane;
     [ObservableProperty] private TerminalDisplayState _state;
     [ObservableProperty] private string _stateText = "";
     [ObservableProperty] private bool _hasState;

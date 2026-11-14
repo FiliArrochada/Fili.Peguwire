@@ -326,6 +326,23 @@ failures; the banner reads "…Emparelhe de novo., nova tentativa em 5 s" (two s
 device* dialog kept "Em uso: …" after *Esquecer*. *Esquecer* on the phone removed the computer and its
 key, and the attempts stopped.
 
+## Pass 22 (2026-11-14): the small leftovers, notice history, the focused agent
+
+BlueStacks (not paired) with temporary logging read from logcat (removed after), and the desktop
+against the scratch core.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 84 | Tree rows on touch | Group rows ~32 dp: logging showed `touch` on the view, yet the row's `MinHeight` at the theme's 32; a plain tree-local style did win, so the view's `MainView.touch TreeViewItem` rule never matched the rows (the view is their logical ancestor; cause in Avalonia not found) | The view sets `touch` on the tree too; the rule is `TreeView.touch TreeViewItem` in the tree's styles | logcat: `min=48 h=48`; drawer row visibly taller |
+| 85 | Android's Back | Arrives as **Escape** at the focused element (logcat), not as `BackRequested`: a tree row took it (its Esc goes to the pane), so Back left the drawer and a finger-opened menu open | A tunnel Escape handler on the top level closes an open row or tab menu, else the drawer (focus back to the pane); a dialog keeps its own Escape, and with nothing open Escape reaches the program | Back closed the drawer; **menu not seen** (no rows without a pairing) |
+| 86 | First focus in dialogs | Desktop dialog windows set none (the first Tab went to whatever is docked first) | `DialogFocus.FirstField` for windows and the overlay: the first field, not selectable text, else the first button | Recent messages window: focus on its button, no box on the text; Settings in a window **not seen** (needs the foreground) |
+| 87 | Double-encoded words | "telemÃ³vel", "Associerâ€¦" in 19 strings (pairing names, folder hint, three keys of pass 20), from an edit script decoded with the wrong code page; on screen in the phone's banner | Repaired; `LocalizationTests.No_string_is_double_encoded` | tests; banner |
+| 88 | New-terminal folder hint | Said an empty folder is the login's home | "Left empty, Herdr Core chooses one there" | — |
+| 89 | Notice history (UX-008) | A notice cleared itself after 6–30 s, errors too | Errors stay until dismissed (×); the rest still clear; the last 10 under *Mensagens recentes* (palette, and a history button in the status bar once there is one), each with its time | tests (error stays, info clears, ten kept, palette entry); desktop: notice, button, dialog |
+| 90 | The focused pane's agent (UI-016) | Agents rows did not say which one the focused pane shows | `TerminalItemViewModel.IsInFocusedPane`, set as focus moves; that row tinted as the tree's selected row | test (mark follows focus); **not seen** (no reporting program on the scratch core) |
+
+Tests: 312 pass.
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by

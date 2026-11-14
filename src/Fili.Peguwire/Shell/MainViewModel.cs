@@ -267,22 +267,60 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; } = new();
 
-    /// <summary>A short message about the last action (an error from the core, mostly); clears itself.</summary>
+    /// <summary>
+    /// A short message about the last action (UX-008): an error (from the core, mostly) stays until
+    /// dismissed; anything else clears itself. Each is kept in <see cref="RecentNotices"/>.
+    /// </summary>
     [ObservableProperty] private string _notice = "";
     [ObservableProperty] private bool _hasNotice;
+
+    /// <summary>The notice shown is an error: it waits for <see cref="DismissNoticeCommand"/>.</summary>
+    [ObservableProperty] private bool _noticeIsError;
+
+    /// <summary>How many notices <see cref="RecentNotices"/> keeps.</summary>
+    public const int RecentNoticeCount = 10;
+
+    /// <summary>The last notices, newest first, to read again after they went (palette, status bar).</summary>
+    public ObservableCollection<NoticeEntry> RecentNotices { get; } = [];
+
+    /// <summary>There is something to read again: the status bar offers it.</summary>
+    [ObservableProperty] private bool _hasRecentNotices;
+
+    /// <summary>The view shows <see cref="RecentNotices"/>.</summary>
+    public event Action? RecentNoticesRequested;
+
+    [RelayCommand]
+    private void DismissNotice()
+    {
+        _noticeTimer?.Dispose();
+        _noticeTimer = null;
+        HasNotice = false;
+    }
+
+    [RelayCommand]
+    private void ShowRecentNotices() => RecentNoticesRequested?.Invoke();
 
     /// <summary>A dialog could not open: say so, and log what happened (type and message, no content).</summary>
     public void ReportDialogFailure(Exception e)
     {
         _logger.LogError(e, "A dialog failed to open");
-        ShowNotice(Fmt(Tr.Main_DialogFailed, e.Message), TimeSpan.FromSeconds(12));
+        ShowError(Fmt(Tr.Main_DialogFailed, e.Message));
     }
 
-    void ShowNotice(string text, TimeSpan? showFor = null)
+    /// <summary>Something did not work: shown until dismissed, and kept.</summary>
+    void ShowError(string text) => ShowNotice(text, error: true);
+
+    void ShowNotice(string text, TimeSpan? showFor = null, bool error = false)
     {
         _noticeTimer?.Dispose();
-        (Notice, HasNotice) = (text, true);
-        _noticeTimer = _ui.PostAfter(showFor ?? TimeSpan.FromSeconds(6), () => HasNotice = false);
+        _noticeTimer = null;
+        (Notice, NoticeIsError, HasNotice) = (text, error, true);
+        RecentNotices.Insert(0, new NoticeEntry(text, DateTimeOffset.Now, error));
+        while (RecentNotices.Count > RecentNoticeCount)
+            RecentNotices.RemoveAt(RecentNotices.Count - 1);
+        HasRecentNotices = true;
+        if (!error)
+            _noticeTimer = _ui.PostAfter(showFor ?? TimeSpan.FromSeconds(6), () => HasNotice = false);
     }
 
     /// <summary>
@@ -292,7 +330,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void ShowStartupProblems()
     {
         if (_settings.Problem is { } problem)
-            ShowNotice(problem, TimeSpan.FromSeconds(30));
+            ShowError(problem);
     }
 
     public ConnectionViewModel Connection { get; }
@@ -824,7 +862,7 @@ public sealed partial class MainViewModel : ObservableObject
     async Task Report(Task<string?> action)
     {
         if (await action is { } error)
-            ShowNotice(error);
+            ShowError(error);
     }
 
     // ---- Terminal actions (06 §4, P8, P13) -------------------------------------------------
@@ -844,7 +882,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (await ActionsOf(item).RemoveAsync(item.Address) is { } error)
         {
-            ShowNotice(error);
+            ShowError(error);
             return;
         }
 
@@ -943,6 +981,22 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(ShowsPaneSwitcher));
         OnPropertyChanged(nameof(PaneSwitcherText));
+        MarkFocusedTerminal();
+    }
+
+    TerminalItemViewModel? _marked;
+
+    /// <summary>The terminal the focused pane shows is marked (UI-016: its Agents row), and only that one.</summary>
+    void MarkFocusedTerminal()
+    {
+        var now = FocusedTerminal;
+        if (now == _marked)
+            return;
+        if (_marked is { } before)
+            before.IsInFocusedPane = false;
+        if (now is not null)
+            now.IsInFocusedPane = true;
+        _marked = now;
     }
 
     /// <summary>Ctrl and Alt held for the next key, from the touch key row.</summary>
@@ -1223,6 +1277,8 @@ public sealed partial class MainViewModel : ObservableObject
                 commands.Add(new(Fmt(Tr.Palette_Colours, scheme), null, () => SetSchemeAsync(wid, scheme)));
         if (CanPair)
             commands.Add(new(Tr.Palette_PairDevice, null, () => { RequestPair(); return Task.CompletedTask; }));
+        if (HasRecentNotices)
+            commands.Add(new(Tr.Palette_RecentNotices, null, () => { ShowRecentNotices(); return Task.CompletedTask; }));
         // The other paired computers: switch from the palette too.
         if (Computer is not null)
             foreach (var other in Computer.Machines.Where(m => m.Id != Computer.Machine?.Id))
@@ -1250,7 +1306,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            ShowNotice(Fmt(Tr.Notice_NoNewWindow, e.Message));
+            ShowError(Fmt(Tr.Notice_NoNewWindow, e.Message));
         }
 
         return Task.CompletedTask;

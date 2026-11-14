@@ -31,10 +31,11 @@ public sealed class MainViewModelTests : IAsyncDisposable
     readonly TerminalListViewModel _terminals;
     readonly WorkspaceStore _store;
     readonly MainViewModel _vm;
+    readonly InlineDispatcher _ui = new();
 
     public MainViewModelTests()
     {
-        var ui = new InlineDispatcher();
+        var ui = _ui;
         var settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
         _terminals = new TerminalListViewModel(ui);
         _store = new WorkspaceStore(_documents, ui);
@@ -46,6 +47,58 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     TerminalItemViewModel Row(string address) => _terminals.Find(address)!;
+
+    [Fact]
+    public void An_error_stays_until_dismissed_and_is_kept()
+    {
+        _vm.ReportDialogFailure(new InvalidOperationException("boom"));
+
+        Assert.True(_vm.HasNotice);
+        Assert.True(_vm.NoticeIsError);
+        Assert.Equal(0, _ui.FireDue()); // no timer: it waits for the person
+        Assert.True(_vm.HasNotice);
+
+        _vm.DismissNoticeCommand.Execute(null);
+        Assert.False(_vm.HasNotice);
+        Assert.True(Assert.Single(_vm.RecentNotices).IsError);
+        Assert.True(_vm.HasRecentNotices);
+    }
+
+    [Fact]
+    public async Task Anything_else_clears_itself_but_can_be_read_again()
+    {
+        await _vm.JumpToNextNeedsYouAsync(); // nothing needs you: a notice, not an error
+
+        Assert.True(_vm.HasNotice);
+        Assert.False(_vm.NoticeIsError);
+        _ui.FireDue();
+        Assert.False(_vm.HasNotice);
+        Assert.False(Assert.Single(_vm.RecentNotices).IsError);
+
+        var asked = false;
+        _vm.RecentNoticesRequested += () => asked = true;
+        _vm.OpenPalette();
+        await _vm.Palette.Items.Single(i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Palette_RecentNotices).Run();
+        Assert.True(asked);
+    }
+
+    [Fact]
+    public void The_last_ten_notices_are_kept_newest_first()
+    {
+        for (var i = 0; i < 12; i++)
+            _vm.ReportDialogFailure(new InvalidOperationException($"n{i}"));
+
+        Assert.Equal(MainViewModel.RecentNoticeCount, _vm.RecentNotices.Count);
+        Assert.Contains("n11", _vm.RecentNotices[0].Text);
+        Assert.Contains("n2", _vm.RecentNotices[^1].Text);
+    }
+
+    [Fact]
+    public void With_nothing_to_read_again_the_palette_does_not_offer_it()
+    {
+        _vm.OpenPalette();
+        Assert.DoesNotContain(_vm.Palette.Items, i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Palette_RecentNotices);
+    }
 
     [Fact]
     public void The_registry_holds_the_one_computer()
@@ -122,6 +175,22 @@ public sealed class MainViewModelTests : IAsyncDisposable
         _vm.OnePane = false;
         Assert.All(_vm.Slots, s => Assert.True(s.IsShown && s.IsSplit));
         Assert.False(_vm.ShowsPaneSwitcher);
+    }
+
+    [Fact]
+    public async Task Only_the_focused_panes_terminal_is_marked_and_the_mark_follows_focus()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        _vm.SelectedNode = Row("t1");
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        _vm.SelectedNode = Row("t2"); // into the new, focused pane
+
+        Assert.True(Row("t2").IsInFocusedPane);
+        Assert.False(Row("t1").IsInFocusedPane);
+
+        _vm.FocusPane(_vm.Slots.Single(s => s.Item == Row("t1")).Index);
+        Assert.True(Row("t1").IsInFocusedPane);
+        Assert.False(Row("t2").IsInFocusedPane);
     }
 
     [Fact]
