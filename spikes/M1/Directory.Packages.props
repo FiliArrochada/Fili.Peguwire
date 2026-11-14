@@ -16,5 +16,7 @@
     <PackageVersion Include="Avalonia" Version="12.1.5" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <!-- Herdr Core's protocol, as the app takes it. -->
+    <PackageVersion Include="HerdrNet" Version="0.1.21" />
   </ItemGroup>
 </Project>

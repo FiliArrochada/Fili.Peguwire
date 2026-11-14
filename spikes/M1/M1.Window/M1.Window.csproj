@@ -16,16 +16,12 @@
     <PackageReference Include="RoyalApps.RoyalTerminal.Avalonia" />
     <PackageReference Include="RoyalApps.RoyalTerminal.Terminal.Vt.Ghostty" />
     <PackageReference Include="RoyalApps.RoyalTerminal.GhosttySharp.Native.Win64" />
+    <PackageReference Include="HerdrNet" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
-  </ItemGroup>
-
-  <!-- Devolutions.Terminal.Control: the patched local clone (input-source hooks) when present,
-       else the published package. Override with -p:DevolutionsTerminalSrc=<clone>. -->
-  <PropertyGroup>
-    <DevolutionsTerminalSrc Condition="'$(DevolutionsTerminalSrc)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\..\Workspace Github\devolutions-terminal</DevolutionsTerminalSrc>
+  <!-- Devolutions.Terminal.Control: the published package, or a patched clone (input-source hooks)
+       given with -p:DevolutionsTerminalSrc=<clone>. -->
+  <PropertyGroup Condition="'$(DevolutionsTerminalSrc)' != ''">
     <DevolutionsControlProject>$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Control\Devolutions.Terminal.Control.csproj</DevolutionsControlProject>
     <UseLocalDevolutions Condition="Exists('$(DevolutionsControlProject)')">true</UseLocalDevolutions>
     <DefineConstants Condition="'$(UseLocalDevolutions)' == 'true'">$(DefineConstants);DEVOLUTIONS_INPUT_SOURCES</DefineConstants>

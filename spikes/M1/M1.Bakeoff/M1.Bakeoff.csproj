@@ -14,10 +14,7 @@
     <PackageReference Include="Devolutions.Terminal.Control" />
     <PackageReference Include="RoyalApps.RoyalTerminal.Terminal.Vt.Managed" />
     <PackageReference Include="DeBlasis.GhosttyVt" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\..\Herdr.NET\src\HerdrNet\HerdrNet.csproj" />
+    <PackageReference Include="HerdrNet" />
   </ItemGroup>
 
 </Project>

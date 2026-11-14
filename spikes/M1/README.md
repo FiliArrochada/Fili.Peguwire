@@ -1,7 +1,7 @@
 # M1 spike — terminal control bake-off
 
 Throwaway code. Results and conclusions: `../../docs/design/03-m1-terminal-bakeoff.md`.
-Both projects reference the HerdrNet SDK by path and expect a herdr-core session to talk to
+Both projects take the HerdrNet package and expect a herdr-core session to talk to
 (default `herdrnet-probe`; start it with `HC_SESSION=herdrnet-probe hc ls`).
 
 ## M1.Bakeoff (headless, four VT engines)
@@ -21,6 +21,9 @@ Recordings hold real terminal output (paths, user names); keep them out of any r
 dotnet run --project M1.Window -- --control devolutions   # or iciclecreek, royal
 dotnet run --project M1.Window -- --control royal --terminal t7
 ```
+
+It takes the published Devolutions control; to try a patched clone with the input-source hooks,
+add `-p:DevolutionsTerminalSrc=<clone>` to the `dotnet run`.
 
 Without `--terminal` it starts (or reuses) a shell named `m1-window-<control>` in the session.
 Closing the window only detaches. The status bar shows bytes/s and the UI thread's worst lag per
