@@ -60,6 +60,9 @@ public sealed class ReportingDialogHost(IDialogHost inner, Action<Exception> fai
 /// <summary>Dialogs as modal windows over <paramref name="owner"/>.</summary>
 public sealed class WindowDialogHost(Window owner) : IDialogHost
 {
+    /// <summary>A dialog window's own title bar and borders, in device-independent pixels, besides its content.</summary>
+    const double WindowFrame = 48;
+
     public bool ShowsTitle => false;
 
     public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
@@ -70,10 +73,19 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
             Icon = owner.Icon,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
+        // Never taller or wider than what is visible on the owner's screen (a 1366x768 laptop has 720 px
+        // above the taskbar): a taller dialog put its title bar, and its close button, off the top.
+        var screen = owner.Screens.ScreenFromWindow(owner) ?? owner.Screens.Primary;
+        PixelRect? work = screen?.WorkingArea;
+        var screenScale = screen?.Scaling ?? 1;
+        if (work is { } area)
+            (dialog.MaxWidth, dialog.MaxHeight) = (area.Width / screenScale - 16, area.Height / screenScale - WindowFrame);
         if (size != DialogSize.Fit)
         {
             (dialog.Width, dialog.Height) = size == DialogSize.Large ? (860, 560) : (600, 680);
             (dialog.MinWidth, dialog.MinHeight) = (480, 400);
+            dialog.Height = Math.Min(dialog.Height, dialog.MaxHeight);
+            dialog.MinHeight = Math.Min(dialog.MinHeight, dialog.MaxHeight);
         }
         else
         {
@@ -81,7 +93,8 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
             dialog.CanResize = false;
             // CenterOwner places the window once, at its first measured size; a dialog whose content
             // changes (pairing: the form, then a large QR code) then grew down and right, off centre.
-            // Centre it again on each size change, unless the person has moved it since.
+            // Centre it again on each size change, unless the person has moved it since, and keep it
+            // on the screen (a maximized owner starts above and left of it).
             PixelPoint? placed = null;
             dialog.SizeChanged += (_, e) =>
             {
@@ -91,12 +104,23 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
                 var (w, h) = ((int)(e.NewSize.Width * scale), (int)(e.NewSize.Height * scale));
                 var (ow, oh) = ((int)(owner.Bounds.Width * owner.RenderScaling), (int)(owner.Bounds.Height * owner.RenderScaling));
                 var centre = new PixelPoint(owner.Position.X + (ow - w) / 2, owner.Position.Y + (oh - h) / 2);
+                if (work is { } area)
+                {
+                    var frame = (int)(WindowFrame * scale);
+                    centre = new PixelPoint(
+                        Math.Clamp(centre.X, area.X, Math.Max(area.X, area.Right - w)),
+                        Math.Clamp(centre.Y, area.Y, Math.Max(area.Y, area.Bottom - h - frame)));
+                }
                 dialog.Position = centre;
                 placed = centre;
             };
         }
 
-        dialog.Content = build(result => dialog.Close(result));
+        var content = build(result => dialog.Close(result));
+        // A short dialog scrolls rather than outgrow the screen; a form or a reading area scrolls itself.
+        dialog.Content = size == DialogSize.Fit
+            ? new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
+            : content;
         // A keyboard starts at the first field, as in the overlay (not at whatever is docked first).
         dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() => DialogFocus.FirstField(dialog), DispatcherPriority.Loaded);
         return dialog.ShowDialog<object?>(owner);
@@ -109,7 +133,7 @@ static class DialogFocus
     /// <summary>
     /// The first field (a form docks its buttons first, so not simply the first stop), else the first
     /// button; nothing when the content already put focus inside (a confirmation's Cancel). Text that
-    /// can only be selected is not a field.
+    /// can only be selected is not a field, nor is a page's tab (Settings starts at its first setting).
     /// </summary>
     public static void FirstField(Visual root)
     {
@@ -117,7 +141,7 @@ static class DialogFocus
         if (focused is not null && root.IsVisualAncestorOf(focused))
             return;
         var stops = root.GetVisualDescendants().OfType<InputElement>()
-            .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled && e is not TextBlock).ToList();
+            .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled && e is not (TextBlock or TabItem)).ToList();
         (stops.FirstOrDefault(e => e is not Button || e is ToggleButton) ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
     }
 }
