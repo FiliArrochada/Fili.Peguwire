@@ -580,8 +580,9 @@
         </DockPanel>
       </Border>
 
-      <!-- The visible tab: one cell per pane. Only these are attached; hidden tabs are detached. -->
-      <Panel>
+      <!-- The visible tab: one cell per pane. Only these are attached; hidden tabs are detached. The
+           canvas is the theme's own grey background, so the panes (surface) stand out from it (UI-017). -->
+      <Panel Background="{DynamicResource FiliBackgroundGrayBrush}">
         <!-- Nothing shown yet: what to do next, and the one key that reaches everything else. -->
         <!-- Not connected: nothing here can work yet; the banner below says why and what to do. -->
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="360">
