@@ -20,6 +20,7 @@ public partial class English
     public string Settings_CheckUpdates => "Check for a new Peguwire after it starts";
     public string Settings_UpdatesNote => "Updates Peguwire only. Herdr Core updates itself (hc update).";
     public string Settings_Shortcuts => "Shortcuts";
+    public string Settings_General => "General";
     public string Settings_ShortcutsNote => "Click a box and press the keys. Each needs Ctrl or Alt (or Cmd on a Mac); these keys never reach the terminal. Backspace turns one off.";
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminals";

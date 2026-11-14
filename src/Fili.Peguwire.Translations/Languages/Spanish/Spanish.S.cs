@@ -20,6 +20,7 @@ public partial class Spanish
     public string Settings_CheckUpdates => "Buscar un Peguwire nuevo tras iniciarse";
     public string Settings_UpdatesNote => "Solo actualiza Peguwire. Herdr Core se actualiza solo (hc update).";
     public string Settings_Shortcuts => "Atajos";
+    public string Settings_General => "General";
     public string Settings_ShortcutsNote => "Haga clic en un cuadro y pulse las teclas. Cada atajo necesita Ctrl o Alt (o Cmd en un Mac); estas teclas nunca llegan al terminal. Retroceso desactiva uno.";
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminales";

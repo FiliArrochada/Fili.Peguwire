@@ -345,6 +345,21 @@ against the scratch core.
 
 Tests: 312 pass.
 
+## Pass 23 (2026-11-14): owner's choices, dialog windows on a small screen, Settings in pages
+
+Owner (2026-11-14): the canvas may be darker, but with the theme's own colours, not customisation;
+the status bar's counts stay on the right. Built in Release (Visual Studio held the Debug output),
+desktop against the scratch core on this machine's 1366×768 screen (720 px above the taskbar).
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 92 | Dialog windows on a small screen (owner) | The pair window, ~786 px tall, was centred over a maximized main window with its title bar and close button above the screen | A dialog window is never taller or wider than the owner screen's working area; a short dialog's content scrolls; its position is kept on that screen | Maximized main window: pair window from 4 to 715 px, close button visible |
+| 93 | Canvas (UI-017) | Panes (surface) on a background of nearly the same colour | The panes' area is the theme's `FiliBackgroundGrayBrush` (#27272F under #373740 cards in dark, #F5F5F5 under white in light); no colour of the app's own | Dark screenshot |
+| 94 | Settings (UX-009) | One long form: language to sixteen shortcuts, connections in the middle | The theme's tabs: *Geral* (language, theme, font, sidebar, updates), *Ligações* (hc, connections; computers only), *Atalhos*; one Save, the error under the pages | Desktop: three pages; BlueStacks: *Geral* and *Atalhos* only |
+| 95 | First focus | Settings in a window started on its first tab header | `DialogFocus.FirstField` skips tab headers as well as selectable text | Settings window: focus on *Idioma* (closes pass 22's open check) |
+
+Tests: 312 pass.
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by

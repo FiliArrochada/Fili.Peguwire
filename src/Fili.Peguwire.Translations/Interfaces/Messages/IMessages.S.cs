@@ -20,6 +20,7 @@ public partial interface IMessages
     string Settings_CheckUpdates { get; }
     string Settings_UpdatesNote { get; }
     string Settings_Shortcuts { get; }
+    string Settings_General { get; }
     string Settings_ShortcutsNote { get; }
     string Summary_TerminalsOne { get; }
     string Summary_TerminalsMany { get; }

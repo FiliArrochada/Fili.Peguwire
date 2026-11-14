@@ -17,6 +17,19 @@
     </DataTemplate>
   </UserControl.Resources>
 
+  <UserControl.Styles>
+    <!-- A section's label sits close to its fields; sections keep their distance. -->
+    <Style Selector="StackPanel.section">
+      <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="StackPanel.page">
+      <Setter Property="Spacing" Value="{DynamicResource PeguSectionGap}" />
+      <Setter Property="Margin" Value="0,16,16,8" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- In pages (UX-009), as the theme's tabs: everyday preferences, how this computer reaches cores,
+       and the shortcuts. One Save for all; an error shows below the pages, whichever page it is on. -->
   <DockPanel Margin="{DynamicResource PeguDialogPadding}">
 
     <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
@@ -28,151 +41,163 @@
       </StackPanel>
     </StackPanel>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Spacing="{DynamicResource PeguSectionGap}" Margin="0,4,16,8">
-        <StackPanel.Styles>
-          <!-- A section's label sits close to its fields; sections keep their distance. -->
-          <Style Selector="StackPanel.section">
-            <Setter Property="Spacing" Value="4" />
-          </Style>
-        </StackPanel.Styles>
+    <TabControl>
 
-        <StackPanel Classes="section">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Language}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
-                    AutomationProperties.Name="{loc:Localize Settings_Language}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="s:LanguageChoice">
-                <TextBlock Text="{Binding Name}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+      <TabItem Header="{loc:Localize Settings_General}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="page">
 
-        <StackPanel Classes="section">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Theme}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="200"
-                    AutomationProperties.Name="{loc:Localize Settings_Theme}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <TextBlock Text="{Binding Converter={x:Static shell:ShellConverters.ThemeName}}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Language}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_Language}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:LanguageChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
 
-        <StackPanel Classes="section">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_TerminalFont}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <Grid ColumnDefinitions="*,12,140">
-            <AutoCompleteBox x:Name="FontBox" Text="{Binding FontFace}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
-                             AutomationProperties.Name="{loc:Localize Settings_TerminalFont}" />
-            <NumericUpDown Grid.Column="2" Value="{Binding FontSize}" Minimum="6" Maximum="48" Increment="1"
-                           FormatString="0.#" PlaceholderText="12" AutomationProperties.Name="{loc:Localize Settings_FontSize}" />
-          </Grid>
-          <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                     Text="{loc:Localize Settings_FontNote}" />
-        </StackPanel>
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Theme}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_Theme}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding Converter={x:Static shell:ShellConverters.ThemeName}}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
 
-        <!-- hc, connections and updates exist only on a computer: a phone or a browser does not show them. -->
-        <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Hc}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <DockPanel>
-            <Button x:Name="BrowseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0" />
-            <TextBox Text="{Binding HcPath}" PlaceholderText="{loc:Localize Settings_HcHint}" />
-          </DockPanel>
-          <TextBlock Classes="caption" Text="{Binding HcPathError}" Foreground="{DynamicResource FiliErrorTextBrush}"
-                     IsVisible="{Binding HasHcPathError}" />
-          <TextBlock Classes="caption" Text="{loc:Localize Common_NextStart}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-        </StackPanel>
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_TerminalFont}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <Grid ColumnDefinitions="*,12,140">
+                <AutoCompleteBox x:Name="FontBox" Text="{Binding FontFace}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
+                                 AutomationProperties.Name="{loc:Localize Settings_TerminalFont}" />
+                <NumericUpDown Grid.Column="2" Value="{Binding FontSize}" Minimum="6" Maximum="48" Increment="1"
+                               FormatString="0.#" PlaceholderText="12" AutomationProperties.Name="{loc:Localize Settings_FontSize}" />
+              </Grid>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_FontNote}" />
+            </StackPanel>
 
-        <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Connections}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                     Text="{loc:Localize Settings_ConnectionsNote}" />
-          <!-- This computer first: no command, only its badge (docs/design/16). -->
-          <StackPanel Spacing="2" Margin="0,2">
-            <Grid ColumnDefinitions="140,8,96,8,160">
-              <TextBlock Classes="body2" Text="{loc:Localize Main_ThisComputer}" VerticalAlignment="Bottom" Margin="0,0,0,10" />
-              <TextBox Grid.Column="2" Text="{Binding LocalBadge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
-              <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding LocalAccent}" ItemTemplate="{StaticResource AccentItem}"
-                        HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                        AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
-            </Grid>
-            <TextBlock Classes="caption" Text="{Binding LocalBadgeError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
-                       IsVisible="{Binding HasLocalBadgeError}" />
+            <!-- The sidebar's shape and updates exist only on a computer: a phone or a browser does not show them. -->
+            <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Sidebar}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_Sidebar}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:SidebarChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_SidebarNote}" />
+            </StackPanel>
+
+            <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Updates}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_UpdatesNote}" />
+            </StackPanel>
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Connections}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="s:ConnectionRowViewModel">
-                <StackPanel Spacing="2" Margin="0,2">
-                  <Grid ColumnDefinitions="140,8,*,Auto">
-                    <TextBox Text="{Binding Name}" PlaceholderText="{loc:Localize Settings_ConnectionName}" />
-                    <!-- A computer joined by a code (docs/design/17) has no command: it says where it is, read-only. -->
-                    <TextBox Grid.Column="2" Text="{Binding Command}" PlaceholderText="{loc:Localize Settings_ConnectionCommand}"
-                             IsReadOnly="{Binding IsPaired}" />
-                    <Button Grid.Column="3" Classes="text" Content="{loc:Localize Common_Remove}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" />
-                  </Grid>
-                  <!-- Its badge on a line of its own: the command needs the width. -->
-                  <Grid ColumnDefinitions="140,8,96,8,160">
-                    <TextBox Grid.Column="2" Text="{Binding Badge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
-                    <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding Accent}" ItemTemplate="{StaticResource AccentItem}"
-                              HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
-                              AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
-                  </Grid>
-                  <TextBlock Classes="caption" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
-                             IsVisible="{Binding HasError}" />
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Classes="text" Content="{loc:Localize Settings_AddConnection}" Command="{Binding AddConnectionCommand}" HorizontalAlignment="Left" Margin="-8,0,0,0" />
-        </StackPanel>
+        </ScrollViewer>
+      </TabItem>
 
-        <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Sidebar}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <ComboBox ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar}" MinWidth="200"
-                    AutomationProperties.Name="{loc:Localize Settings_Sidebar}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="s:SidebarChoice">
-                <TextBlock Text="{Binding Name}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                     Text="{loc:Localize Settings_SidebarNote}" />
-        </StackPanel>
+      <!-- hc and connections exist only on a computer. -->
+      <TabItem Header="{loc:Localize Settings_Connections}" IsVisible="{Binding OnComputer}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="page">
 
-        <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Updates}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />
-          <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                     Text="{loc:Localize Settings_UpdatesNote}" />
-        </StackPanel>
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Hc}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <DockPanel>
+                <Button x:Name="BrowseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0" />
+                <TextBox Text="{Binding HcPath}" PlaceholderText="{loc:Localize Settings_HcHint}" />
+              </DockPanel>
+              <TextBlock Classes="caption" Text="{Binding HcPathError}" Foreground="{DynamicResource FiliErrorTextBrush}"
+                         IsVisible="{Binding HasHcPathError}" />
+              <TextBlock Classes="caption" Text="{loc:Localize Common_NextStart}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            </StackPanel>
 
-        <StackPanel Classes="section">
-          <TextBlock Classes="overline" Text="{loc:Localize Settings_Shortcuts}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                     Text="{loc:Localize Settings_ShortcutsNote}" />
-          <ItemsControl ItemsSource="{Binding Chords}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="s:ChordRowViewModel">
-                <Grid ColumnDefinitions="*,180,Auto" Margin="0,2">
-                  <TextBlock Classes="body2" Text="{Binding Title}" VerticalAlignment="Center" />
-                  <StackPanel Grid.Column="1" Spacing="2">
-                    <!-- No placeholder: the theme floats it above a box that has text, as a label. -->
-                    <TextBox Classes="chord" Text="{Binding Text}" IsReadOnly="True" AutomationProperties.Name="{Binding Title}" />
-                    <TextBlock Classes="caption" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
-                               IsVisible="{Binding HasError}" />
-                  </StackPanel>
-                  <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Default}" Command="{Binding ResetCommand}" Margin="8,0,0,0"
-                          VerticalAlignment="Top" AutomationProperties.Name="{Binding ResetName}" />
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Connections}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_ConnectionsNote}" />
+              <!-- This computer first: no command, only its badge (docs/design/16). -->
+              <StackPanel Spacing="2" Margin="0,2">
+                <Grid ColumnDefinitions="140,8,96,8,160">
+                  <TextBlock Classes="body2" Text="{loc:Localize Main_ThisComputer}" VerticalAlignment="Bottom" Margin="0,0,0,10" />
+                  <TextBox Grid.Column="2" Text="{Binding LocalBadge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
+                  <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding LocalAccent}" ItemTemplate="{StaticResource AccentItem}"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                            AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
                 </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </StackPanel>
-    </ScrollViewer>
+                <TextBlock Classes="caption" Text="{Binding LocalBadgeError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+                           IsVisible="{Binding HasLocalBadgeError}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Connections}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="s:ConnectionRowViewModel">
+                    <StackPanel Spacing="2" Margin="0,2">
+                      <Grid ColumnDefinitions="140,8,*,Auto">
+                        <TextBox Text="{Binding Name}" PlaceholderText="{loc:Localize Settings_ConnectionName}" />
+                        <!-- A computer joined by a code (docs/design/17) has no command: it says where it is, read-only. -->
+                        <TextBox Grid.Column="2" Text="{Binding Command}" PlaceholderText="{loc:Localize Settings_ConnectionCommand}"
+                                 IsReadOnly="{Binding IsPaired}" />
+                        <Button Grid.Column="3" Classes="text" Content="{loc:Localize Common_Remove}" Command="{Binding RemoveCommand}" Margin="8,0,0,0" />
+                      </Grid>
+                      <!-- Its badge on a line of its own: the command needs the width. -->
+                      <Grid ColumnDefinitions="140,8,96,8,160">
+                        <TextBox Grid.Column="2" Text="{Binding Badge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
+                        <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding Accent}" ItemTemplate="{StaticResource AccentItem}"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                                  AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
+                      </Grid>
+                      <TextBlock Classes="caption" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+                                 IsVisible="{Binding HasError}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="text" Content="{loc:Localize Settings_AddConnection}" Command="{Binding AddConnectionCommand}" HorizontalAlignment="Left" Margin="-8,0,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="{loc:Localize Settings_Shortcuts}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="page">
+            <StackPanel Classes="section">
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_ShortcutsNote}" />
+              <ItemsControl ItemsSource="{Binding Chords}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="s:ChordRowViewModel">
+                    <Grid ColumnDefinitions="*,180,Auto" Margin="0,2">
+                      <TextBlock Classes="body2" Text="{Binding Title}" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <!-- No placeholder: the theme floats it above a box that has text, as a label. -->
+                        <TextBox Classes="chord" Text="{Binding Text}" IsReadOnly="True" AutomationProperties.Name="{Binding Title}" />
+                        <TextBlock Classes="caption" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+                                   IsVisible="{Binding HasError}" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Default}" Command="{Binding ResetCommand}" Margin="8,0,0,0"
+                              VerticalAlignment="Top" AutomationProperties.Name="{Binding ResetName}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
   </DockPanel>
 
 </UserControl>
