@@ -279,10 +279,11 @@ Two control bugs found and fixed in the same PR (#73):
 
 Not the viewer's (seen while testing, outside the checklist):
 
-- Text sent raw through the core reaches the program in the console's code page: `hc send` of
-  “ção é €” arrives as “Ã§Ã£o Ã© â‚¬”. Inside a Win32 key record the same characters arrive intact,
-  which the dead-key fix relies on. To raise with herdr-core. Whether a Ctrl+Shift+V paste of accented
-  text, which goes out as raw text, is garbled the same way is not checked yet.
+- Accented text sent with `hc send` from the test script's Git Bash arrived as “Ã§Ã£o Ã© â‚¬”. Not
+  herdr-core's (checked 2026-11-15): the same `hc send` from pwsh reaches pwsh as the right code
+  points (ç ã é €), so raw text through the core is intact, and so is a paste, which takes the same
+  path. The text was already garbled in the command line handed to Git Bash; drive accented input
+  from pwsh.
 - After the window is made larger, the shell's text does not move down to fill the new rows: the
   console adds the rows at the bottom. Likely ConPTY's behaviour, not checked against another terminal.
 
