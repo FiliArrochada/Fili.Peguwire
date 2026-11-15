@@ -8,7 +8,7 @@ marked with what replaced it.
 | [0001](0001-native-protocol-client.md) | Speak herdr-core's own protocol; no HTTP, Refit or StreamJsonRpc | accepted |
 | [0002](0002-one-sdk-package-hand-written-models.md) | One SDK package, hand-written models checked against the schema | accepted |
 | [0003](0003-external-core.md) | Use the installed `hc`; never bundle a core in the MVP | accepted |
-| [0004](0004-terminal-control-devolutions.md) | Devolutions.Terminal.Control with an input-source patch | accepted, pending hands-on check |
+| [0004](0004-terminal-control-devolutions.md) | Devolutions.Terminal.Control with an input-source patch | accepted; hands-on check passed with the upstream PR's fixes |
 | [0005](0005-input-routed-by-source.md) | Route input by source: keys, engine replies, focus, size | accepted |
 | [0006](0006-workspaces-in-core-document.md) | Workspaces in core document `peguwire`, membership by label | accepted |
 | [0007](0007-status-only-from-reports.md) | Show status only from what programs report; never infer | accepted |

@@ -1,8 +1,9 @@
 # 04 — Final architecture (Deliverable 4)
 
 Status: **accepted for the MVP (2026-11-08)**, built on the baseline (`02`), proven by M0 (protocol,
-`02` §9) and M1 (terminal control, `03`). One open validation: the hands-on M1 checklist (keys,
-mouse, paste, IME, live agents) on the chosen control. Decisions are recorded as ADRs in `../adr/`.
+`02` §9) and M1 (terminal control, `03`). The hands-on M1 checklist passed on the chosen control
+with the upstream PR's fixes (2026-11-15, `03`); IME and Codex are still to try. Decisions are
+recorded as ADRs in `../adr/`.
 
 ## 1. Shape in one picture
 
@@ -152,6 +153,7 @@ restart, M0) and by the M1 window (close → exit 0, terminal live).
 | Upstream rejects or reshapes the input-source patch | the patch is small (+29/−3) and isolated; carry it, or move to the libghostty-vt view (ADR-0004 fallback) |
 | Emoji width drift between Devolutions and the core (grapheme clustering, M1) | rare, cosmetic; the core's repaints position explicitly; revisit if agents use ZWJ/skin-tone emoji in their UI |
 | Single maintainer of the control | same fallback |
-| Hands-on checklist not yet run (keys, mouse, IME, live agents) | first task of the MVP; blocks nothing else in the SDK |
+| Keyboard fixes live only in the patched build (dead keys, Alt+letter; checklist 2026-11-15, `03`) | in Devolutions/devolutions-terminal#73 with the input-source patch; the pinned private build carries them until merged |
+| IME and Codex not tried by hand | both need installing on the test machine; the IME path is the control's own |
 | PSReadLine redraw after size churn | attach-at-real-size rule; nothing more the viewer can do |
-| UI thread saturated by the control's redraw drain under a flood (measured, §3.3) | frame-paced feeding in the adapter; upstream issue; verify that Ctrl+C still gets through during a flood (hands-on checklist) |
+| UI thread saturated by the control's redraw drain under a flood (measured, §3.3) | fixed upstream in #73 (issue #72); frame-paced feeding in the adapter meanwhile; Ctrl+C got through a flood by hand (2026-11-15) |

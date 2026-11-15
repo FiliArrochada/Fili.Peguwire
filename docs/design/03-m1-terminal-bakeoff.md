@@ -1,7 +1,8 @@
 # M1 — Terminal control bake-off
 
 Status (2026-11-08): **headless half done; windowed half first pass done; recommendation below
-awaits a decision.** The hands-on checklist (keys, mouse, paste, IME, live agents) is still open.
+awaits a decision.** Hands-on checklist run 2026-11-15 (below): everything run passes with the
+fixes in Devolutions/devolutions-terminal#73; IME and Codex not yet run.
 Spike code: `spikes/M1/` (throwaway; `README.md` there says how to run it).
 
 ## Candidates
@@ -238,6 +239,52 @@ second, bytes/s, `Environment.WorkingSet`, GC heap and the UI thread's worst dis
   thread cost ~300 ms per call on this machine (it snapshots every process) and showed up as
   constant "lag" in every control; `Environment.WorkingSet` is free.
 
-Still open, needs a person at the keyboard: keyboard path under `?9001h` (Ctrl, Alt, function keys
-in pwsh and vim), mouse, bracketed paste, selection and copy, IME, resize, a flood, and Claude Code
-and Codex running live in each control.
+### Hands-on checklist (2026-11-15)
+
+Peguwire Release on a scratch core (hc 0.1.21, Windows 11, Portuguese keyboard), built with
+`DevolutionsTerminalSrc` set to a clone of the upstream PR branch (#73, all four commits). A person
+did each step; a script set up the terminals and checked what reached the program (`hc read`, vim's
+key log, the clipboard, the saved file).
+
+| Step | Result |
+|---|---|
+| 28 keys in pwsh under `?9001h` (Ctrl, Alt, Shift, F-keys, Home/End, Esc, Shift+Enter, Alt+Enter) | pass, each with the right modifiers |
+| AltGr (@ { [ ] } €) and ç, º | pass, with real key presses |
+| Dead keys (~ ´ ^ ` then a letter; ~ then Space) | **failed**, fixed in #73: see below |
+| vim: F1 F5 Shift/Ctrl+F5 F10 F12, Ctrl+arrows, Home End PgUp PgDn Del Ins, Shift+Tab, Ctrl+Home/End, Alt+X | pass after the Alt+letter fix (below); F10 and Ctrl+F5 each missed once and came on the retry |
+| Mouse in vim (click, wheel, right click) | pass |
+| Line editing in pwsh (PSReadLine) | pass |
+| Mouse selection and Ctrl+Shift+C | pass, clipboard exactly the selection |
+| Ctrl+Shift+V of three lines into pwsh | pass |
+| 3,000-line paste into vim | pass, every line exact |
+| Resize: window 110×37 → 135×27, the shell sees the same; vim follows | pass |
+| Ctrl+C during a flood | pass, prompt back 4.7 s after the countdown ended |
+| Typing after the flood | pass |
+| Claude Code: start-up screen, a prompt and answer, multi-line input, menus and modes, Esc interrupts, scrollback | pass |
+| IME (日本語) | not run: no Japanese or Chinese IME installed |
+| Codex | not run: not installed |
+
+Two control bugs found and fixed in the same PR (#73):
+
+- **Dead keys did not compose under `?9001h`.** On a Portuguese layout “~” then “a” reached the
+  program as two characters, never “ã”. The control encoded the dead key's KeyDown at once, with the
+  accent as its character, and the composed character came afterwards as raw text. Fixed by sending
+  a text-typing key when its `TextInput` arrives, as a key record carrying that text. After the fix,
+  `echo 'Ação é já às 3€, pôr ~til'` typed key by key, with dead keys for every accent, printed
+  exactly that.
+- **Alt+letter arrived as Alt+Shift+letter.** On Windows, Avalonia gives Alt+X the symbol “X”
+  whether or not Shift is held, so vim saw `ESC X`: a `<M-x>` mapping never fired and the key ran
+  `X` (delete the character before the cursor). The control now lowercases the letter when Alt is
+  held without Shift or Ctrl.
+
+Not the viewer's (seen while testing, outside the checklist):
+
+- Text sent raw through the core reaches the program in the console's code page: `hc send` of
+  “ção é €” arrives as “Ã§Ã£o Ã© â‚¬”. Inside a Win32 key record the same characters arrive intact,
+  which the dead-key fix relies on. To raise with herdr-core. Whether a Ctrl+Shift+V paste of accented
+  text, which goes out as raw text, is garbled the same way is not checked yet.
+- After the window is made larger, the shell's text does not move down to fill the new rows: the
+  console adds the rows at the bottom. Likely ConPTY's behaviour, not checked against another terminal.
+
+Without `DevolutionsTerminalSrc` the build uses the published control package, which has none of
+#73: no input sources, the starved drain, and both key bugs.

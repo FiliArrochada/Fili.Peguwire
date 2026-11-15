@@ -1,7 +1,7 @@
 # 0004 — Devolutions.Terminal.Control with an input-source patch
 
-**Status:** accepted (2026-11-08), pending the hands-on checklist (keys, mouse, paste, IME, flood,
-live agents). Evidence: `../design/03-m1-terminal-bakeoff.md`.
+**Status:** accepted (2026-11-08); hands-on checklist passed 2026-11-15 with the fixes in #73 (IME
+and Codex still to try). Evidence: `../design/03-m1-terminal-bakeoff.md`.
 
 **Context.** The terminal view decides the product. M1 compared Iciclecreek (XTerm.NET),
 Devolutions, RoyalTerminal (managed and libghostty-vt) and a bare libghostty-vt binding: every
@@ -17,6 +17,9 @@ patch: `ITerminalConnection` gains default-implemented `WriteResponse(span)` and
 and 5 tests, all 167 control tests passing. Offered upstream (Devolutions/devolutions-terminal#73,
 2026-11-14); carried as a pinned private build until merged. The control's redraw drain shuts out
 input under a flood (#72, fixed in the same PR); until then Peguwire feeds once per frame, which works around it.
+The hands-on checklist found two keyboard bugs under ConPTY's win32-input-mode, both fixed in the
+same PR: dead keys did not compose (“~” then “a” never typed “ã”), and Alt+letter arrived as
+Alt+Shift+letter.
 
 **Consequences.** A production-quality control now (rendering, win32-input-mode and kitty keys,
 selection, IME, accessibility) for a patch instead of a renderer. Accepted costs: its engine
