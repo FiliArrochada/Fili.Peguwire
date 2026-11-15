@@ -244,9 +244,11 @@ The SDK only noticed a loss when the transport ended, and nothing watched the co
 so a dead line looked like a quiet one for as long as TCP took. HerdrNet now counts a connection as
 lost once a subscribed core sends nothing for `SilenceLimit` (45 s): live with the changed SDK over the
 same ssh, a 90 s blackhole failed the call in flight 45 s after the last frame and the state turned
-*Disconnected* 2 s later (ssh ended). The app gets it with the next HerdrNet release; then a cut
-longer than 45 s shows the banner instead of a frozen pane, and a shorter one passes unnoticed as
-before.
+*Disconnected* 2 s later (ssh ended). In the app since HerdrNet 0.1.21.1, live the same evening: a
+90 s blackhole with the `tick` pane open logged *no word … for 48 s: the line counts as lost* (the
+limit is checked every 5 s), the pending `machine.list` failed, and the connection was reported lost
+2 s later, so the window waits on *Disconnected* with *Reconnect*; nothing redialled. A cut shorter
+than 45 s still passes unnoticed and recovers by itself.
 
 Not done (M8): a real WAN, `via` machines, and the core-side `machine`
 management (add, login, rename, remove stay with `hc machine`); ssh's questions on macOS (no Mac).
