@@ -99,7 +99,8 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         StateText = State switch
         {
             TerminalDisplayState.NeedsYou => terminal.Status?.Kind is { Length: > 0 } kind ? Fmt(Tr.Terminal_NeedsYouKind, kind) : Tr.Terminal_NeedsYou,
-            TerminalDisplayState.Working => Tr.Terminal_Working,
+            // The percentage only as the program reported it (OSC 7501 progress, 0–100).
+            TerminalDisplayState.Working => terminal.Status?.Progress is { } p and >= 0 and <= 100 ? Fmt(Tr.Terminal_WorkingProgress, p) : Tr.Terminal_Working,
             TerminalDisplayState.Done => Tr.Terminal_Done,
             TerminalDisplayState.Idle => Tr.Terminal_Idle,
             TerminalDisplayState.Ended => TerminalDisplayRules.EndedText(terminal.Reason, terminal.ExitCode),

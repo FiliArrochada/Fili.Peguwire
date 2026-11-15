@@ -5,6 +5,8 @@ public partial interface IMessages
     string Terminal_NeedsYou { get; }
     string Terminal_NeedsYouKind { get; }
     string Terminal_Working { get; }
+    /// <summary>Working, with the percentage the program reported ({0}, 0–100) in the language's own form.</summary>
+    string Terminal_WorkingProgress { get; }
     string Terminal_Done { get; }
     string Terminal_Idle { get; }
     string Terminal_Unread { get; }

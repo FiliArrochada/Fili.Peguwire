@@ -182,6 +182,18 @@ public class TerminalListViewModelTests
         Assert.Equal(("", ""), (row.Age, ended.Age));
     }
 
+    [Theory]
+    [InlineData(40, "working · 40%")]
+    [InlineData(0, "working · 0%")]
+    [InlineData(null, "working")]
+    [InlineData(140, "working")] // out of range: not a percentage
+    public void A_working_row_shows_the_reported_progress(int? progress, string text)
+    {
+        var t = T("t1", status: "working");
+        var row = new TerminalItemViewModel(t with { Status = t.Status! with { Progress = progress } });
+        Assert.Equal(text, row.StateText);
+    }
+
     [Fact]
     public void An_ended_row_says_how()
     {

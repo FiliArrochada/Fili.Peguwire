@@ -5,6 +5,7 @@ public partial class English
     public string Terminal_NeedsYou => "needs you";
     public string Terminal_NeedsYouKind => "needs you · {0}";
     public string Terminal_Working => "working";
+    public string Terminal_WorkingProgress => "working · {0}%";
     public string Terminal_Done => "done";
     public string Terminal_Idle => "idle";
     public string Terminal_Unread => "unread";

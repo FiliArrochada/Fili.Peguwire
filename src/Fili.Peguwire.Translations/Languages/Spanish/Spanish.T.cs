@@ -5,6 +5,7 @@ public partial class Spanish
     public string Terminal_NeedsYou => "te necesita";
     public string Terminal_NeedsYouKind => "te necesita · {0}";
     public string Terminal_Working => "trabajando";
+    public string Terminal_WorkingProgress => "trabajando · {0} %";
     public string Terminal_Done => "terminado";
     public string Terminal_Idle => "inactivo";
     public string Terminal_Unread => "sin leer";
