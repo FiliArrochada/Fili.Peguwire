@@ -1,6 +1,7 @@
 # 0007 — Show status only from what programs report
 
-**Status:** accepted (2026-11-08).
+**Status:** accepted (2026-11-08); when viewing marks read is made precise by
+[0017](0017-unread-clears-on-focus.md) (a second of keyboard focus, not attach).
 
 **Context.** A terminal's status in herdr-core is whatever its program reported through OSC 7501
 (`idle`, `working`, `done`, `blocked`, `error`, …, with an optional `kind` and message); the core

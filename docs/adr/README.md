@@ -11,7 +11,7 @@ marked with what replaced it.
 | [0004](0004-terminal-control-devolutions.md) | Devolutions.Terminal.Control with an input-source patch | accepted; hands-on check passed with the upstream PR's fixes |
 | [0005](0005-input-routed-by-source.md) | Route input by source: keys, engine replies, focus, size | accepted |
 | [0006](0006-workspaces-in-core-document.md) | Workspaces in core document `peguwire`, membership by label | accepted |
-| [0007](0007-status-only-from-reports.md) | Show status only from what programs report; never infer | accepted |
+| [0007](0007-status-only-from-reports.md) | Show status only from what programs report; never infer | accepted; when a view marks read made precise by [0017](0017-unread-clears-on-focus.md) |
 | [0008](0008-attach-visible-at-real-size.md) | Attach only visible panes, at their real size | accepted |
 | [0009](0009-viewers-never-end-programs.md) | The app never ends programs or the core on its own | accepted |
 | [0010](0010-app-updates-ask-first.md) | The app updates itself only when the person restarts or closes it | accepted |
@@ -21,3 +21,4 @@ marked with what replaced it.
 | [0014](0014-phones-pair-over-ssh.md) | A phone pairs with a computer and reaches its core over SSH (amended: any device) | accepted |
 | [0015](0015-every-computer-in-one-window.md) | The desktop window shows every computer: one sidebar, panes from any computer | accepted |
 | [0016](0016-ssh-asks-through-the-app.md) | ssh asks its questions (host key, password) through the app | accepted |
+| [0017](0017-unread-clears-on-focus.md) | Unread clears on a second of keyboard focus, not on attach | accepted |
