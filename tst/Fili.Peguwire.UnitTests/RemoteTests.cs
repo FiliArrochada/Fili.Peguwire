@@ -229,6 +229,25 @@ public sealed class MachinesViewModelTests
     }
 
     [Fact]
+    public void A_machine_whose_programs_stop_at_logout_says_how_to_keep_them()
+    {
+        var vm = new MachinesViewModel(new FakeMachines(), new InlineDispatcher(), NullLogger.Instance);
+        vm.Apply([
+            Machine("rohan", "connected") with { KeepsRunningAfterLogout = false, LogoutLingerUser = "me" },
+            Machine("gondor", "connected") with { KeepsRunningAfterLogout = false },
+            Machine("shire", "connected") with { KeepsRunningAfterLogout = true, LogoutLingerUser = "me" },
+            Machine("bree", "connected"), // before 0.1.21, or not known: nothing to say
+        ]);
+
+        Assert.Equal("Programs stop when the last login of me ends; to keep them: loginctl enable-linger me", vm.Items[0].LogoutNote);
+        Assert.Equal("Programs stop when the last login ends", vm.Items[1].LogoutNote);
+        Assert.Equal(("", ""), (vm.Items[2].LogoutNote, vm.Items[3].LogoutNote));
+
+        vm.Apply([Machine("rohan", "connected") with { KeepsRunningAfterLogout = true }]); // lingering turned on
+        Assert.Equal("", vm.Items[0].LogoutNote);
+    }
+
+    [Fact]
     public async Task Reconnect_dials_only_on_request_and_shows_why_it_failed()
     {
         var source = new FakeMachines { Machines = [Machine("gondor", "needs_login")] };

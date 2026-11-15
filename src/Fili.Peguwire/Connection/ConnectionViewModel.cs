@@ -66,6 +66,9 @@ public sealed partial class ConnectionViewModel : ObservableObject
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private string _actionText = Tr.Conn_Retry;
 
+    /// <summary>The connected core's programs stop when its user's last login ends (<see cref="LogoutNotes"/>); empty otherwise.</summary>
+    [ObservableProperty] private string _logoutNote = "";
+
     /// <summary>The banner button's icon; <see cref="ActionText"/> is its tooltip and accessible name.</summary>
     [ObservableProperty] private Material.Icons.MaterialIconKind _actionIcon = Material.Icons.MaterialIconKind.Refresh;
 
@@ -174,5 +177,8 @@ public sealed partial class ConnectionViewModel : ObservableObject
                 Banner = Fmt(Tr.Conn_CannotReach, reason, ".");
         }
         HasBanner = Banner.Length > 0;
+        // Said at hello; kept while the line is down (the last word heard), replaced on the next hello.
+        if (change.State == HerdrConnectionState.Connected && _supervisor.Current is { } connected)
+            LogoutNote = LogoutNotes.For(connected.Hello.KeepsRunningAfterLogout, connected.Hello.LogoutLingerUser);
     }
 }

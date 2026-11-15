@@ -54,6 +54,8 @@ public partial class English
     public string Machines_Connecting => "connecting…";
     public string Machines_NeedsLogin => "needs a login (hc machine login)";
     public string Machines_Unreachable => "unreachable";
+    public string Machines_StopsAtLogout => "Programs stop when the last login of {0} ends; to keep them: loginctl enable-linger {0}";
+    public string Machines_StopsAtLogoutAnyone => "Programs stop when the last login ends";
     public string Machines_Header => "Machines";
     public string Machines_HeaderDown => "Machines · {0} not connected";
     public string Menu_Rename => "Rename…";

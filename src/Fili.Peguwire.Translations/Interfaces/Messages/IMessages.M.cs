@@ -54,6 +54,8 @@ public partial interface IMessages
     string Machines_Connecting { get; }
     string Machines_NeedsLogin { get; }
     string Machines_Unreachable { get; }
+    string Machines_StopsAtLogout { get; }
+    string Machines_StopsAtLogoutAnyone { get; }
     string Machines_Header { get; }
     string Machines_HeaderDown { get; }
     string Menu_Rename { get; }

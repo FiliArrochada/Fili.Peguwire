@@ -54,6 +54,8 @@ public partial class Spanish
     public string Machines_Connecting => "conectando…";
     public string Machines_NeedsLogin => "necesita iniciar sesión (hc machine login)";
     public string Machines_Unreachable => "inaccesible";
+    public string Machines_StopsAtLogout => "Los programas se detienen cuando termina la última sesión de {0}; para mantenerlos: loginctl enable-linger {0}";
+    public string Machines_StopsAtLogoutAnyone => "Los programas se detienen cuando termina la última sesión";
     public string Machines_Header => "Máquinas";
     public string Machines_HeaderDown => "Máquinas · {0} sin conexión";
     public string Menu_Rename => "Cambiar nombre…";

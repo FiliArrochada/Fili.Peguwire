@@ -43,6 +43,9 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private bool _isTemporary;
 
+    /// <summary>Its programs stop when its user's last login ends (<see cref="LogoutNotes"/>); empty otherwise.</summary>
+    [ObservableProperty] private string _logoutNote = "";
+
     /// <summary>Not connected and not already trying: <i>Reconnect</i> makes sense.</summary>
     [ObservableProperty] private bool _canReconnect;
 
@@ -63,6 +66,7 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
         Detail = string.Join(" · ", new[] { m.Host is { Length: > 0 } h && h != m.Name ? h : "", StateText, m.Version is { Length: > 0 } v ? $"hc {v}" : "" }
             .Where(s => s.Length > 0));
         Why = m.Why ?? "";
+        LogoutNote = LogoutNotes.For(m.KeepsRunningAfterLogout, m.LogoutLingerUser);
     }
 }
 

@@ -54,6 +54,8 @@ public partial class Portuguese
     public string Machines_Connecting => "a ligar…";
     public string Machines_NeedsLogin => "precisa de iniciar sessão (hc machine login)";
     public string Machines_Unreachable => "inacessível";
+    public string Machines_StopsAtLogout => "Os programas param quando termina a última sessão de {0}; para os manter: loginctl enable-linger {0}";
+    public string Machines_StopsAtLogoutAnyone => "Os programas param quando termina a última sessão";
     public string Machines_Header => "Máquinas";
     public string Machines_HeaderDown => "Máquinas · {0} sem ligação";
     public string Menu_Rename => "Mudar o nome…";

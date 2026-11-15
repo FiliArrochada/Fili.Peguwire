@@ -171,6 +171,13 @@
                       <TextBlock Classes="body2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
                                  Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                      <!-- hc 0.1.21: its programs stop at its user's last logout (no systemd lingering). -->
+                      <DockPanel IsVisible="{Binding LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <PathIcon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,2,4,0" VerticalAlignment="Top"
+                                  Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
+                        <TextBlock Classes="caption" Text="{Binding LogoutNote}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                      </DockPanel>
                     </StackPanel>
                   </DockPanel>
                 </DataTemplate>
@@ -179,6 +186,13 @@
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
+          <!-- The connected core said its programs stop at its user's last logout (hc 0.1.21). -->
+          <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0"
+                     IsVisible="{Binding Connection.LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <PathIcon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,2,6,0" VerticalAlignment="Top"
+                      Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
+            <TextBlock Classes="caption" Text="{Binding Connection.LogoutNote}" TextWrapping="Wrap" />
+          </DockPanel>
           <!-- Peguwire's own update: a line, and a restart only when the person asks. -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0" IsVisible="{Binding Updates.HasMessage}">
             <Button DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Main_RestartToUpdate}"
