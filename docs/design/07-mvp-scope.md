@@ -227,7 +227,28 @@ kept the dialog open; it now watches its parent). The log held only *ssh asks fo
 *answered*; the password was in neither the log nor the settings. UI Automation reads the hidden box
 as bullets (Avalonia 12 has no password flag for it).
 
-Not done (M8): a real network with latency and drops, `via` machines, and the core-side `machine`
+**A bad network, emulated** (2026-11-15): `tc netem` on the Linux VM's interface, a `--profile` run
+from Windows over `ssh … hc connect` with a scratch core (a terminal printing every 200 ms open in
+the pane), timed by the app's 10 s `machine.list`. VirtualBox NAT ends the TCP connection on the
+host, so this shapes the VM's side only: an approximation, not a WAN.
+
+| Network | What happened |
+|---|---|
+| 150 ms ±30, 2 % loss | worked; calls 122–254 ms |
+| 300 ms ±100, 10 % loss | worked; calls 326–946 ms; UI input lag stayed under 50 ms |
+| blackhole 45 s | *Connected*, pane frozen; the call in flight answered after 51 s, then normal |
+| blackhole 180 s | the same; answered after 177.5 s |
+| blackhole kept on | *Connected* and frozen for **9 min 16 s**, until the VM's sshd gave up; then *Disconnected* and *Reconnect* as designed |
+
+The SDK only noticed a loss when the transport ended, and nothing watched the core's 15 s heartbeat,
+so a dead line looked like a quiet one for as long as TCP took. HerdrNet now counts a connection as
+lost once a subscribed core sends nothing for `SilenceLimit` (45 s): live with the changed SDK over the
+same ssh, a 90 s blackhole failed the call in flight 45 s after the last frame and the state turned
+*Disconnected* 2 s later (ssh ended). The app gets it with the next HerdrNet release; then a cut
+longer than 45 s shows the banner instead of a frozen pane, and a shorter one passes unnoticed as
+before.
+
+Not done (M8): a real WAN, `via` machines, and the core-side `machine`
 management (add, login, rename, remove stay with `hc machine`); ssh's questions on macOS (no Mac).
 
 ### 2.6 Docking, colours and accessibility (M9)
