@@ -12,7 +12,7 @@ points to what proves the score; "Gap" is what would raise it. Re-score before t
 | Persistent terminals; closing the app ends nothing | 5 | App close, pane and tab close and tab switches only detach (logged, `07` §2, §2.1); a stopped core is never started on its own (ADR-0009 amendment); `terminal.kill`/`rm` are reachable only from the two confirmation dialogs, and the live logs hold them only after a confirmed click (`07` §2.2) | — |
 | Reattach after restart | 5 | M0: reattach 0.6 ms, reconnect 1.6 ms (direct); supervisor reconnects with backoff (tests, live); tab-switch reattach drawn in p50 2.8–6.8 ms, max 15 ms (M2b) | — |
 | Interactive terminals (keys, mouse, paste, IME) | 4 | hands-on checklist (M1b, 2026-11-15, `03`): keys in pwsh and vim, AltGr and dead keys, mouse in vim, selection and copy, multi-line and 3,000-line pastes, resize, Ctrl+C in a flood, all by a person; engine replies and focus routed by source (patch tests); dead keys and Alt+letter needed fixes, now in the upstream PR (#73) | IME untried; the keyboard fixes ship only in the patched build until #73 is merged |
-| Agent status | 4 | status only from OSC 7501 (ADR-0007); display rules, unread dot, tab badges, window-title count and mark read (1 s of focus, or explicit) built and unit-tested; pin live; Claude Code runs live (M1b: rendering, prompts, menus, Esc, scrollback) | status from a program that reports 7501 not yet watched; Codex not run |
+| Agent status | 5 | status only from OSC 7501 (ADR-0007); display rules, unread dot, tab badges, window-title count and mark read (1 s of focus, or explicit) built and unit-tested; Claude Code runs live (M1b: rendering, prompts, menus, Esc, scrollback); watched live (2026-11-15, the Linux test machine, scripted programs reporting real 7501): working, blocked with its kind, error, idle and no status shown and grouped as the rules say, messages decoded, the title counting who needs you; a turn ending unseen gives the done chip, dot and tab badge; one second of focus writes `herdr.seen` once, and again for a turn ending under focus; a turn ending while the window is behind another stays unread until it comes back; a pin set from the CLI shows at once; a killed program shows *killed* and leaves the agents | a real agent's own reports (Claude Code, Codex) not yet watched; the reported `progress` is not shown anywhere |
 | Workspaces, layouts, tabs | 5 | M4 live (`07` §2.1): document `peguwire`, groups by label (a CLI label regroups at once), only the visible tab attached, restore on start; conflict retry, unknown fields and newer versions unit-tested; tab and terminal names live; M9 (`07` §2.6, ADR-0012): free split tree (older builds keep it), split/close live with only the changed pane detaching, drag and resize edits unit-tested, workspace colours live; the same layout seen from the Linux app and the Windows app (`07` §2.5) | drags by hand untried |
 | Backpressure under floods | 5 | SDK credit end to end; stalled stream doesn't block others (tests); 59 MiB flood with flat memory (M2b); the frame-paced feed keeps UI input lag at 32–69 ms through it (M3) | — |
 | Protocol versioning | 5 | generation check, `RequiredMethods`, schema contract test, open word sets as strings; the probe compares a live core's `rpc.discover` with the vendored document (U7, 2026-11-15: identical on hc 0.1.21; against 0.1.20 it lists exactly 0.1.21's eight new fields) | — |
@@ -35,13 +35,13 @@ points to what proves the score; "Gap" is what would raise it. Re-score before t
 
 ## 3. Totals and reading
 
-- Requirements: **46 / 50** (45 before the live schema diff, 44 before the hands-on checklist, 43 before M9, 41 before M8, 40 before the Linux run, 39 after M5, 36 after M2b, 34 before). Attributes: **40 / 45** (39 before ADR-0017, 38, 36).
+- Requirements: **47 / 50** (46 before agent status was watched live, 45 before the live schema diff, 44 before the hands-on checklist, 43 before M9, 41 before M8, 40 before the Linux run, 39 after M5, 36 after M2b, 34 before). Attributes: **40 / 45** (39 before ADR-0017, 38, 36).
 - The app exists and carries the design: persistence, reattach and flood handling are proven live;
   workspaces and the daily-use actions work against a real core.
-- Weakest: IME and live agents reporting real 7501 status, macOS, packaging. The hands-on
+- Weakest: IME, macOS, packaging. The hands-on
   checklist passed (2026-11-15) with the control fixes offered upstream.
 - **Not production-ready** until M6 is finished (clean-VM install, signing, icon, release feed) and
-  the release build carries #73's fixes; §1 rows 4 and 5 are the ones to watch.
+  the release build carries #73's fixes; §1 row 4 is the one to watch.
 
 ## 4. Risks scored
 

@@ -21,7 +21,9 @@ through the mirror rather than writing it again.
 actually in front of them. Other clients see the same marks. Moving focus quickly across panes marks
 nothing; a terminal glanced at for less than a second stays unread, which errs on the side of
 showing a turn twice rather than hiding it. The rule is unit-tested (`SeenTrackerTests`, with a
-fake scheduler); seen live only for the explicit mark, since no program in a scratch core reports turns.
+fake scheduler) and seen live (2026-11-15) with scripted programs reporting turns: a second of focus
+marks once, a turn ending under focus is marked again, and one ending while the window is in the
+background stays unread until it comes to the front.
 
 **Alternatives.** Mark on attach (clears panes nobody read, restored layouts included). Mark on any
 visibility (a split clears everything in it). Mark only explicitly (every turn needs a click; other

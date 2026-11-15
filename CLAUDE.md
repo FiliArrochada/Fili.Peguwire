@@ -101,6 +101,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Never log terminal bytes or call parameters.** Addresses, sizes, timings and counts only.
 - **Status comes only from what the program reported** (OSC 7501) and the `herdr.seen` /
   `herdr.pinned` labels (`TerminalDisplayRules`, ADR-0007). No status is "no status", never "idle".
+  To test it live without a real agent, print reports from a script in a scratch terminal:
+  `ESC ] 7501 ; state=working:progress=40:msg=<base64> BEL` (fields `:`-separated; `kind` when
+  blocked; `msg` and `title` are base64, and a value that doesn't decode to UTF-8 drops the whole
+  report). The turn rises when the state leaves `working`.
 - **A terminal's state looks the same everywhere**: the `StateTag` template in `MainView.axaml`
   (dot plus word, coloured by `ShellConverters.StateBrush`), never a grey chip; the word stays, so
   colour is never the only cue. Visual work is logged in `docs/design/14-ui-refinement.md`.
