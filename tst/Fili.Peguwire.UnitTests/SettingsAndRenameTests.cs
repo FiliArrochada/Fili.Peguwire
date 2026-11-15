@@ -3,6 +3,7 @@ using Fili.Peguwire.Settings;
 using Fili.Peguwire.Shell;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Workspaces;
+using static Fili.Peguwire.Localization.Texts;
 using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
 
 namespace Fili.Peguwire.UnitTests;
@@ -134,19 +135,41 @@ public class SettingsViewModelTests
     }
 
     [Fact]
-    public void Software_rendering_is_off_by_default_and_saved_only_when_on()
+    public void Rendering_is_automatic_by_default_and_each_choice_is_saved()
     {
         var saved = new List<AppSettings>();
         var vm = Open(saved: saved);
-        Assert.False(vm.SoftwareRendering);
+        Assert.Equal([null, false, true], vm.RenderingChoices.Select(c => c.Value));
+        Assert.Null(vm.Rendering.Value);
         vm.SaveCommand.Execute(null);
         Assert.Null(saved[^1].SoftwareRendering);
 
-        vm = Open(saved[^1], saved);
-        vm.SoftwareRendering = true;
+        foreach (var choice in new bool?[] { true, false })
+        {
+            vm = Open(saved[^1], saved);
+            vm.Rendering = vm.RenderingChoices.Single(c => c.Value == choice);
+            vm.SaveCommand.Execute(null);
+            Assert.Equal(choice, saved[^1].SoftwareRendering);
+            Assert.Equal(choice, Open(saved[^1]).Rendering.Value);
+        }
+    }
+
+    [Fact]
+    public void A_found_lack_of_GPU_is_kept_until_a_rendering_choice_is_made_again()
+    {
+        var saved = new List<AppSettings>();
+        var noGpu = new AppSettings { NoGpuFound = true };
+
+        var vm = Open(noGpu, saved);
+        Assert.EndsWith(Tr.Settings_RenderingNoGpu, vm.RenderingNote);
         vm.SaveCommand.Execute(null);
-        Assert.True(saved[^1].SoftwareRendering);
-        Assert.True(Open(saved[^1]).SoftwareRendering);
+        Assert.True(saved[^1].NoGpuFound); // Automatic kept: still no GPU
+
+        vm = Open(noGpu, saved);
+        vm.Rendering = vm.RenderingChoices.Single(c => c.Value == false);
+        vm.SaveCommand.Execute(null);
+        Assert.Null(saved[^1].NoGpuFound); // a choice made again: checked again
+        Assert.Equal(Tr.Settings_RenderingNote, Open(saved[^1]).RenderingNote);
     }
 
     [Fact]
@@ -273,4 +296,30 @@ public class RenameAndKeepTests
         Assert.True(item.IsKept);
         Assert.EndsWith("· kept", item.Detail);
     }
+}
+
+public class RenderingTests
+{
+    [Theory]
+    [InlineData(null, null, false, true)]   // automatic, nothing found yet: GPU, and look
+    [InlineData(null, true, true, false)]   // automatic, no GPU found: processor, nothing to look at
+    [InlineData(false, true, false, false)] // the graphics card, whatever was found
+    [InlineData(true, null, true, false)]   // the processor
+    public void Automatic_draws_on_the_processor_only_once_a_start_found_no_GPU(bool? choice, bool? noGpu, bool software, bool probe)
+    {
+        var settings = new AppSettings { SoftwareRendering = choice, NoGpuFound = noGpu };
+        Assert.Equal(software, Rendering.UseSoftware(settings));
+        Assert.Equal(probe, Rendering.ShouldProbe(settings));
+    }
+
+    [Theory]
+    [InlineData("llvmpipe (LLVM 19.1.7, 256 bits)", true)]
+    [InlineData("softpipe", true)]
+    [InlineData("Google SwiftShader", true)]
+    [InlineData("ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)", true)]
+    [InlineData("ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)", false)]
+    [InlineData("Mesa Intel(R) UHD Graphics 620 (KBL GT2)", false)]
+    [InlineData(null, false)]
+    public void Software_renderers_are_told_apart_by_name(string? renderer, bool software) =>
+        Assert.Equal(software, Rendering.IsSoftwareRenderer(renderer));
 }

@@ -5,6 +5,7 @@ using Avalonia.Styling;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Shell;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire;
 
@@ -36,7 +37,33 @@ public partial class App : Application
         if (_services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
-            desktop.MainWindow = new MainWindow { DataContext = _services.GetRequiredService<MainViewModel>() };
+            var store = _services.GetRequiredService<SettingsStore>();
+            var window = new MainWindow { DataContext = _services.GetRequiredService<MainViewModel>() };
+            desktop.MainWindow = window;
+            // Automatic rendering: no GPU means the next start draws on the processor. Not on macOS, which
+            // always has a GPU and draws through Metal.
+            if (Rendering.ShouldProbe(store.Current) && !Common.PlatformDefaults.IsMac)
+            {
+                var log = _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Rendering");
+                window.Opened += async (_, _) =>
+                {
+                    var compositor = Avalonia.Rendering.Composition.ElementComposition.GetElementVisual(window)?.Compositor;
+                    if (compositor is not null && await compositor.TryGetCompositionGpuInterop() is null)
+                    {
+                        // Avalonia already draws on the processor: it turned the graphics stack down after
+                        // loading it (on Linux it refuses Mesa's software GL). The next start skips loading it.
+                        log?.LogInformation("Graphics renderer: none (drawing on the processor)");
+                        store.Update(s => s with { NoGpuFound = true });
+                        return;
+                    }
+                    window.ProbeRenderer(renderer =>
+                    {
+                        log?.LogInformation("Graphics renderer: {Renderer}", renderer ?? "(OpenGL did not start)");
+                        if (Rendering.IsSoftwareRenderer(renderer))
+                            store.Update(s => s with { NoGpuFound = true });
+                    });
+                };
+            }
             // Only now: touching Dispatcher.UIThread from another thread before Avalonia starts binds it there.
             _services.GetService<Common.UiLagMonitor>()?.Start();
             _services.GetRequiredService<Updates.UpdatesViewModel>().Start();

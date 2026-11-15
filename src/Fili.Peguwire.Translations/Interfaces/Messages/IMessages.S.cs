@@ -20,10 +20,16 @@ public partial interface IMessages
     string Settings_CheckUpdates { get; }
     string Settings_UpdatesNote { get; }
     string Settings_Rendering { get; }
-    /// <summary>Checkbox: draw on the processor instead of the graphics card.</summary>
-    string Settings_SoftwareRendering { get; }
-    /// <summary>What drawing without the graphics card trades, and that it applies at the next start.</summary>
+    /// <summary>Rendering choice: the graphics card unless the computer has none.</summary>
+    string Settings_RenderingAuto { get; }
+    /// <summary>Rendering choice: always the graphics card.</summary>
+    string Settings_RenderingGpu { get; }
+    /// <summary>Rendering choice: always the processor.</summary>
+    string Settings_RenderingCpu { get; }
+    /// <summary>What drawing on the processor trades, what Automatic does, and that it applies at the next start.</summary>
     string Settings_RenderingNote { get; }
+    /// <summary>Added to the note once a start found no graphics card.</summary>
+    string Settings_RenderingNoGpu { get; }
     string Settings_Shortcuts { get; }
     string Settings_General { get; }
     string Settings_ShortcutsNote { get; }

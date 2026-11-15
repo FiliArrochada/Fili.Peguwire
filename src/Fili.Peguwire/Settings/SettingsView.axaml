@@ -107,9 +107,16 @@
 
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
               <TextBlock Classes="overline" Text="{loc:Localize Settings_Rendering}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <CheckBox Content="{loc:Localize Settings_SoftwareRendering}" IsChecked="{Binding SoftwareRendering}" />
+              <ComboBox ItemsSource="{Binding RenderingChoices}" SelectedItem="{Binding Rendering}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_Rendering}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:RenderingChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                         Text="{loc:Localize Settings_RenderingNote}" />
+                         Text="{Binding RenderingNote}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

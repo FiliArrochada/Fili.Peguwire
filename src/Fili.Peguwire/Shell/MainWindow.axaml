@@ -7,6 +7,8 @@
         Width="1280" Height="800" MinWidth="640" MinHeight="400">
 
   <!-- The desktop window: its title, the drawn title bar and closing (panes detach first). The app is MainView. -->
-  <shell:MainView x:Name="View" />
+  <Panel x:Name="Root">
+    <shell:MainView x:Name="View" />
+  </Panel>
 
 </Window>

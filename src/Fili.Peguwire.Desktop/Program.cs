@@ -101,7 +101,7 @@ internal static class Program
         host.Start(); // starts the connection supervisor
         try
         {
-            return BuildAvaloniaApp(host.Services, settings.Current.SoftwareRendering == true).StartWithClassicDesktopLifetime(args);
+            return BuildAvaloniaApp(host.Services, Rendering.UseSoftware(settings.Current)).StartWithClassicDesktopLifetime(args);
         }
         catch (Exception e)
         {
@@ -122,7 +122,7 @@ internal static class Program
         var x11 = new X11PlatformOptions { WmClass = "Peguwire" };
         if (software)
         {
-            // Settings, Draw without the graphics card: less memory, more processor time (docs/design/13).
+            // Settings, Rendering (Processor, or Automatic with no GPU found): less memory, more processor time (docs/design/13).
             x11.RenderingMode = [X11RenderingMode.Software];
             builder = builder
                 .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })

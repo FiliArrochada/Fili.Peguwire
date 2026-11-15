@@ -33,6 +33,28 @@ public partial class MainWindow : Window
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    /// <summary>
+    /// Reads the graphics renderer's name once OpenGL draws this window, then removes the probe
+    /// (automatic rendering, <see cref="Settings.Rendering"/>). Without OpenGL it never answers.
+    /// </summary>
+    public void ProbeRenderer(Action<string?> found)
+    {
+        RendererProbe? probe = null;
+        probe = new RendererProbe(renderer =>
+        {
+            Root.Children.Remove(probe!);
+            found(renderer);
+        })
+        {
+            Width = 1,
+            Height = 1,
+            IsHitTestVisible = false,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Bottom,
+        };
+        Root.Children.Add(probe);
+    }
+
     /// <summary>Closing detaches first (CLOSE on every pane's stream), then closes for real. Nothing ends.</summary>
     async void OnClosing(object? sender, WindowClosingEventArgs e)
     {

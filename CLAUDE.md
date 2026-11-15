@@ -179,6 +179,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 
 ## Things that will bite you
 
+- **Avalonia logs to Trace, which nobody reads**: when something graphical silently doesn't happen
+  (an `OpenGlControlBase` never initialising), a throwaway build with
+  `.LogToTextWriter(Console.Error, LogEventLevel.Debug, "OpenGL")` says why. It is how we learnt that
+  Avalonia refuses Mesa's llvmpipe for GLX after loading it, so a Linux machine without a GPU draws
+  on the processor anyway, carrying ~70 MB of GL libraries; *Rendering: Automatic* records that
+  (`Rendering`, `App`) and skips the load from the next start. `AvaloniaLocator.Current` is gone in
+  Avalonia 12: ask the compositor (`TryGetCompositionGpuInterop`) instead.
 - **SIGTERM and Ctrl+C reach the host, not Avalonia**: `App` closes the main window on
   `ApplicationStopping`, so panes detach and the app exits. Testing on Linux, `pkill -x` sends
   SIGTERM; before this fix the window ignored it. A tar made on Windows drops the executable bit:
