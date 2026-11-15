@@ -19,6 +19,9 @@ public partial class Spanish
     public string Settings_Updates => "Actualizaciones";
     public string Settings_CheckUpdates => "Buscar un Peguwire nuevo tras iniciarse";
     public string Settings_UpdatesNote => "Solo actualiza Peguwire. Herdr Core se actualiza solo (hc update).";
+    public string Settings_Rendering => "Renderizado";
+    public string Settings_SoftwareRendering => "Dibujar sin la tarjeta gráfica";
+    public string Settings_RenderingNote => "Usa unos 100 MB menos de memoria, pero más procesador mientras los terminales escriben. Se aplica la próxima vez que se inicie Peguwire.";
     public string Settings_Shortcuts => "Atajos";
     public string Settings_General => "General";
     public string Settings_ShortcutsNote => "Haga clic en un cuadro y pulse las teclas. Cada atajo necesita Ctrl o Alt (o Cmd en un Mac); estas teclas nunca llegan al terminal. Retroceso desactiva uno.";

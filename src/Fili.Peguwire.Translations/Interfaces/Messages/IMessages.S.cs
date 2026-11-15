@@ -19,6 +19,11 @@ public partial interface IMessages
     string Settings_Updates { get; }
     string Settings_CheckUpdates { get; }
     string Settings_UpdatesNote { get; }
+    string Settings_Rendering { get; }
+    /// <summary>Checkbox: draw on the processor instead of the graphics card.</summary>
+    string Settings_SoftwareRendering { get; }
+    /// <summary>What drawing without the graphics card trades, and that it applies at the next start.</summary>
+    string Settings_RenderingNote { get; }
     string Settings_Shortcuts { get; }
     string Settings_General { get; }
     string Settings_ShortcutsNote { get; }

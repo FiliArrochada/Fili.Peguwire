@@ -19,6 +19,9 @@ public partial class English
     public string Settings_Updates => "Updates";
     public string Settings_CheckUpdates => "Check for a new Peguwire after it starts";
     public string Settings_UpdatesNote => "Updates Peguwire only. Herdr Core updates itself (hc update).";
+    public string Settings_Rendering => "Rendering";
+    public string Settings_SoftwareRendering => "Draw without the graphics card";
+    public string Settings_RenderingNote => "Uses about 100 MB less memory, but more processor time while terminals print. Applies the next time Peguwire starts.";
     public string Settings_Shortcuts => "Shortcuts";
     public string Settings_General => "General";
     public string Settings_ShortcutsNote => "Click a box and press the keys. Each needs Ctrl or Alt (or Cmd on a Mac); these keys never reach the terminal. Backspace turns one off.";

@@ -33,6 +33,13 @@ public sealed record AppSettings
     /// <summary>Check for a new Peguwire shortly after start; null is yes.</summary>
     public bool? CheckForUpdates { get; init; }
 
+    /// <summary>
+    /// Draw on the processor instead of the graphics card; null is the graphics card. Read once, at start.
+    /// Measured on Windows: ~100 MB less memory, ~50 % more of the app's processor time while terminals
+    /// print in a maximised window (docs/design/13).
+    /// </summary>
+    public bool? SoftwareRendering { get; init; }
+
     /// <summary>Shortcut overrides, action id → gesture (<c>ChordMap</c>); an empty value turns one off.</summary>
     public Dictionary<string, string> Chords { get; init; } = [];
 

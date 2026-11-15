@@ -134,6 +134,22 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public void Software_rendering_is_off_by_default_and_saved_only_when_on()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(saved: saved);
+        Assert.False(vm.SoftwareRendering);
+        vm.SaveCommand.Execute(null);
+        Assert.Null(saved[^1].SoftwareRendering);
+
+        vm = Open(saved[^1], saved);
+        vm.SoftwareRendering = true;
+        vm.SaveCommand.Execute(null);
+        Assert.True(saved[^1].SoftwareRendering);
+        Assert.True(Open(saved[^1]).SoftwareRendering);
+    }
+
+    [Fact]
     public void Starts_from_the_current_settings()
     {
         var vm = Open(new AppSettings { Theme = Themes.Light, FontFace = "Consolas", FontSize = 14, Chords = new() { [ChordMap.Copy] = "Ctrl+Alt+C" } });

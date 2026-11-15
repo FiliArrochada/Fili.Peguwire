@@ -101,7 +101,7 @@ internal static class Program
         host.Start(); // starts the connection supervisor
         try
         {
-            return BuildAvaloniaApp(host.Services).StartWithClassicDesktopLifetime(args);
+            return BuildAvaloniaApp(host.Services, settings.Current.SoftwareRendering == true).StartWithClassicDesktopLifetime(args);
         }
         catch (Exception e)
         {
@@ -115,12 +115,22 @@ internal static class Program
         }
     }
 
-    static AppBuilder BuildAvaloniaApp(IServiceProvider services) =>
-        AppBuilder.Configure(() => new App(services))
-            .UsePlatformDetect()
-            // The X11 window class: what Linux taskbars group and name windows by (the assembly name otherwise).
-            .With(new X11PlatformOptions { WmClass = "Peguwire" })
-            .LogToTrace();
+    static AppBuilder BuildAvaloniaApp(IServiceProvider services, bool software)
+    {
+        var builder = AppBuilder.Configure(() => new App(services)).UsePlatformDetect();
+        // The X11 window class: what Linux taskbars group and name windows by (the assembly name otherwise).
+        var x11 = new X11PlatformOptions { WmClass = "Peguwire" };
+        if (software)
+        {
+            // Settings, Draw without the graphics card: less memory, more processor time (docs/design/13).
+            x11.RenderingMode = [X11RenderingMode.Software];
+            builder = builder
+                .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
+                .With(new AvaloniaNativePlatformOptions { RenderingMode = [AvaloniaNativeRenderingMode.Software] });
+        }
+
+        return builder.With(x11).LogToTrace();
+    }
 
     /// <summary>Used by the XAML previewer, which needs a parameterless builder.</summary>
     public static AppBuilder BuildAvaloniaApp() =>

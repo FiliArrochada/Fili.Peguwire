@@ -104,6 +104,13 @@
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_UpdatesNote}" />
             </StackPanel>
+
+            <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Rendering}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <CheckBox Content="{loc:Localize Settings_SoftwareRendering}" IsChecked="{Binding SoftwareRendering}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_RenderingNote}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

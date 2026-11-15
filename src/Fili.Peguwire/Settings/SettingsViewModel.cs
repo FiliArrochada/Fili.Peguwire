@@ -89,6 +89,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _fontSize = (decimal?)current.FontSize;
         _hcPath = current.HcPath ?? "";
         _checkForUpdates = current.CheckForUpdates != false;
+        _softwareRendering = current.SoftwareRendering == true;
         foreach (var action in ChordMap.Actions)
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
@@ -149,6 +150,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private decimal? _fontSize;
     [ObservableProperty] private string _hcPath;
     [ObservableProperty] private bool _checkForUpdates;
+    /// <summary>Draw without the graphics card; applies at the next start.</summary>
+    [ObservableProperty] private bool _softwareRendering;
     [ObservableProperty] private string _hcPathError = "";
     [ObservableProperty] private bool _hasHcPathError;
     [ObservableProperty] private string _error = "";
@@ -240,6 +243,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             FontSize = FontSize is { } s ? (double)s : null,
             HcPath = hcPath.Length > 0 ? hcPath : null,
             CheckForUpdates = CheckForUpdates ? null : false,
+            SoftwareRendering = SoftwareRendering ? true : null,
             Chords = chords,
             Connections = connections,
             Sidebar = Sidebar.Value == SidebarLooks.ByComputer ? null : Sidebar.Value,
