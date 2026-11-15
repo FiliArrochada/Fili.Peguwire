@@ -91,7 +91,27 @@ public sealed record WorkspaceDocument
     public static WorkspaceDocument Parse(JsonElement value) =>
         value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined
             ? Empty
-            : value.Deserialize(WorkspaceJsonContext.Default.WorkspaceDocument) ?? Empty;
+            : value.Deserialize(WorkspaceJsonContext.Default.WorkspaceDocument) is { } document ? document.Filled() : Empty;
+
+    // The source generator builds these records through their init setters and passes null for a
+    // field the JSON leaves out, over the initializer's default: a document another client (or an
+    // older build) wrote without "names", "tabs" or "panes" would otherwise crash the first reader.
+    // Null elements of a list (a hand-edited document) are dropped the same way.
+    WorkspaceDocument Filled() => this with
+    {
+        Workspaces = [.. (Workspaces ?? []).OfType<Workspace>().Select(w => w with
+        {
+            Id = w.Id ?? "",
+            Name = w.Name ?? "",
+            Tabs = [.. (w.Tabs ?? []).OfType<WorkspaceTab>().Select(t => t with
+            {
+                Id = t.Id ?? "",
+                Preset = t.Preset ?? LayoutPresets.Single,
+                Panes = t.Panes ?? [null],
+            })],
+        })],
+        Names = Names ?? new Dictionary<string, string>(),
+    };
 
     /// <summary>The value to store.</summary>
     public JsonElement ToJson() => JsonSerializer.SerializeToElement(this, WorkspaceJsonContext.Default.WorkspaceDocument);

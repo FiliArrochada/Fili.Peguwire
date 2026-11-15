@@ -40,6 +40,29 @@ public class WorkspaceDocumentTests
     }
 
     [Fact]
+    public void A_document_missing_fields_reads_with_the_defaults()
+    {
+        // Written by another client or by hand: no "names", a workspace without "tabs", a tab without
+        // "preset" or "panes". Before the fix the source generator left these null and the first
+        // refresh crashed the app.
+        const string stored = """
+            {"v":1,"workspaces":[{"id":"w-1","name":"api","tabs":[{"id":"t-1"},{"id":"t-2","preset":"columns","panes":["t7"]}]},
+                                 {"id":"w-2"}, null]}
+            """;
+
+        var doc = WorkspaceDocument.Parse(JsonDocument.Parse(stored).RootElement);
+
+        Assert.Empty(doc.Names);
+        Assert.Null(doc.Names.GetValueOrDefault("t7"));
+        Assert.Equal(2, doc.Workspaces.Count);
+        var first = doc.Workspaces[0].Tabs[0];
+        Assert.Equal((LayoutPresets.Single, 1), (first.Preset, first.Panes.Count));
+        Assert.Equal(["t7"], doc.Workspaces[0].Tabs[1].Panes);
+        Assert.Equal(("", 0), (doc.Workspaces[1].Name, doc.Workspaces[1].Tabs.Count));
+        Assert.Equal([("w-1", "t-2", 0)], doc.Locate("t7").Select(l => (l.Workspace.Id, l.Tab.Id, l.Pane)));
+    }
+
+    [Fact]
     public void An_empty_pane_is_stored_as_null()
     {
         var json = WorkspaceDocument.Empty.AddWorkspace("w-1", "One", "t-1").WithTab("w-1", "t-1", t => t.WithPreset(LayoutPresets.Columns)).ToJson();

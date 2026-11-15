@@ -214,6 +214,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   fills them in.
 - **System.Text.Json cannot fill `[JsonExtensionData]` through `init`**: it throws at first use.
   Those properties are `set`.
+- **The source generator passes null for an `init` field the JSON leaves out**, over the
+  initializer's default. A layout document without `names` (another client, a hand edit) crashed
+  the first refresh until `WorkspaceDocument.Parse` filled the gaps (`Filled`); anything read from
+  the core or disk needs the same.
 - **Don't move keyboard focus from a pointer-press handler around buttons**: an Avalonia `Button`
   that loses focus while pressed never clicks (the pane × did nothing until the tunnel handler
   stopped focusing the terminal).
