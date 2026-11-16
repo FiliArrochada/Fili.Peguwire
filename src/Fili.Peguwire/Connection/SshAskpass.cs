@@ -40,6 +40,7 @@ public sealed class SshAskpass : ICommandEnvironment, IAsyncDisposable
     readonly CancellationTokenSource _stop = new();
     readonly object _gate = new();
     Task? _listening;
+    int _disposed;
 
     /// <summary>Answers through <paramref name="questions"/>; the helper is this process's own executable.</summary>
     public SshAskpass(SshQuestions questions, ILogger<SshAskpass> logger)
@@ -251,8 +252,15 @@ public sealed class SshAskpass : ICommandEnvironment, IAsyncDisposable
         return Encoding.UTF8.GetString(bytes);
     }
 
+    /// <summary>
+    /// Stops listening. Safe to call twice: the desktop's container disposes this once as itself and
+    /// once as the <see cref="ICommandEnvironment"/> it also is, and a second cancel on the disposed
+    /// source threw on every close.
+    /// </summary>
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
         await _stop.CancelAsync();
         if (_listening is { } listening)
             await listening.ConfigureAwait(false);

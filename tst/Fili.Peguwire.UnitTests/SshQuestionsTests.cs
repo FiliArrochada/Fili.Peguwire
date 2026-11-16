@@ -194,4 +194,15 @@ public class SshQuestionsTests
         Assert.Null(local.CommandEnvironment);
         Assert.Equal(TimeSpan.FromSeconds(10), local.Connection.HandshakeTimeout);
     }
+
+    [Fact]
+    public async Task Closing_the_app_disposes_the_helper_twice_without_a_throw()
+    {
+        // The desktop registers it as itself and as ICommandEnvironment: the container disposes both.
+        var askpass = new SshAskpass(new SshQuestions(), null, helper: "peguwire-helper");
+        askpass.For("vm"); // listening, as after a saved connection was used
+
+        await askpass.DisposeAsync();
+        await askpass.DisposeAsync();
+    }
 }
