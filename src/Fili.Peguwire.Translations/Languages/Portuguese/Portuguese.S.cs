@@ -20,6 +20,11 @@ public partial class Portuguese
     public string Settings_CheckUpdates => "Procurar um Peguwire novo depois de abrir";
     public string Settings_UpdatesNote => "Atualiza só o Peguwire. O Herdr Core atualiza-se sozinho (hc update).";
     public string Settings_Rendering => "Renderização";
+    public string Settings_Motion => "Animações";
+    public string Settings_MotionSystem => "Como o sistema";
+    public string Settings_MotionOn => "Ligadas";
+    public string Settings_MotionOff => "Desligadas";
+    public string Settings_MotionNote => "Os agentes a trabalhar giram e os que requerem ação saltitam. Desligadas, todos os ícones ficam parados. No Windows, a definição do sistema é Efeitos de animação, em Acessibilidade.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Placa gráfica";
     public string Settings_RenderingCpu => "Processador";
@@ -31,8 +36,8 @@ public partial class Portuguese
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminais";
     public string Summary_Working => "{0} a trabalhar";
-    public string Summary_NeedYouOne => "{0} precisa de si";
-    public string Summary_NeedYouMany => "{0} precisam de si";
+    public string Summary_NeedYouOne => "{0} requer ação";
+    public string Summary_NeedYouMany => "{0} requerem ação";
     public string Settings_ThisMachine => "Esta máquina";
     public string Settings_UsedBy => "Já usado por {0}.";
     public string Settings_GiveName => "Dê-lhe um nome.";

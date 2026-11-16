@@ -12,12 +12,13 @@ namespace Fili.Peguwire.Shell;
 /// <summary>Converters the shell's bindings use.</summary>
 public static class ShellConverters
 {
-    /// <summary>A stored theme word (<c>system</c>, <c>light</c>, <c>dark</c>) in the current language; the stored value is unchanged.</summary>
+    /// <summary>A stored theme word (<c>system</c>, <c>light</c>, <c>dark</c>, <c>high-contrast</c>) in the current language; the stored value is unchanged.</summary>
     public static readonly IValueConverter ThemeName = new FuncValueConverter<string?, string?>(word => word switch
     {
         Settings.Themes.System => Localization.Texts.Tr.Theme_System,
         Settings.Themes.Light => Localization.Texts.Tr.Theme_Light,
         Settings.Themes.Dark => Localization.Texts.Tr.Theme_Dark,
+        Settings.Themes.HighContrast => Localization.Texts.Tr.Theme_HighContrast,
         _ => word,
     });
 
@@ -73,23 +74,37 @@ public static class ShellConverters
             : null);
 
     /// <summary>
-    /// A terminal state's glyph, drawn in <see cref="StateBrush"/>'s colour: needs you an alert, working a
-    /// clock in progress, done a check, idle an empty circle, ended a struck-through one. A shape as well as a
-    /// colour, and still beside the word wherever there is room for it.
+    /// A faint wash of <see cref="StateBrush"/>'s colour, behind a count drawn in that colour (the agent
+    /// groups' pills): light enough that the number keeps its contrast.
     /// </summary>
-    public static readonly IValueConverter StateIcon = new FuncValueConverter<TerminalDisplayState, Geometry?>(state =>
-        StateIconKind(state) is { } kind ? PeguIcons.Get(kind) : null);
+    public static readonly IValueConverter StateTint = new FuncValueConverter<TerminalDisplayState, IBrush?>(state =>
+        StateBrush.Convert(state, typeof(IBrush), null, System.Globalization.CultureInfo.InvariantCulture) is ISolidColorBrush solid
+            ? new SolidColorBrush(solid.Color, 0.16)
+            : null);
 
-    /// <summary>The glyph <see cref="StateIcon"/> draws for a state; none for no status, which shows nothing.</summary>
-    internal static MaterialIconKind? StateIconKind(TerminalDisplayState state) => state switch
+    /// <summary>
+    /// A terminal state's pixel art (<see cref="Icons.StateArt"/>), drawn in <see cref="StateBrush"/>'s colour:
+    /// needs you a hopping exclamation mark, working three circling blocks, done a check, idle an empty
+    /// square, ended a filled one. None for no status, which shows nothing.
+    /// </summary>
+    public static readonly IValueConverter StateArt = new FuncValueConverter<TerminalDisplayState, Icons.PixelArt?>(StatePixelArt);
+
+    internal static Icons.PixelArt? StatePixelArt(TerminalDisplayState state) => state switch
     {
-        TerminalDisplayState.NeedsYou => MaterialIconKind.AlertCircle,
-        TerminalDisplayState.Working => MaterialIconKind.ProgressClock,
-        TerminalDisplayState.Done => MaterialIconKind.CheckCircle,
-        TerminalDisplayState.Idle => MaterialIconKind.CircleOutline,
-        TerminalDisplayState.Ended => MaterialIconKind.MinusCircleOutline,
+        TerminalDisplayState.NeedsYou => Icons.StateArt.NeedsYou,
+        TerminalDisplayState.Working => Icons.StateArt.Working,
+        TerminalDisplayState.Done => Icons.StateArt.Done,
+        TerminalDisplayState.Idle => Icons.StateArt.Idle,
+        TerminalDisplayState.Ended => Icons.StateArt.Ended,
         _ => null,
     };
+
+    /// <summary>A count shown only when there is something to count.</summary>
+    public static readonly IValueConverter Positive = new FuncValueConverter<int, bool>(n => n > 0);
+
+    /// <summary>What runs in a pane: a robot for a program that reports its status (an agent), else a terminal.</summary>
+    public static readonly IValueConverter ProgramIcon = new FuncValueConverter<bool, Geometry>(agent =>
+        PeguIcons.Get(agent ? MaterialIconKind.Robot : MaterialIconKind.ConsoleLine));
 
     /// <summary>The status bar's connection glyph: a screen while connected, a crossed-out one otherwise.</summary>
     public static readonly IValueConverter ConnectionIcon = new FuncValueConverter<bool, Geometry>(connected =>
@@ -101,9 +116,9 @@ public static class ShellConverters
     /// <summary>The letter on a tile or badge: the palette's text colour for that fill, at least 4.5:1.</summary>
     public static readonly IValueConverter AccentTextBrush = new FuncValueConverter<int, IBrush?>(IdentityPalette.Text);
 
-    /// <summary>The focused pane's border takes the primary colour.</summary>
+    /// <summary>The focused pane's border takes the primary's non-text tone: 3:1 against the canvas, quieter than the fill.</summary>
     public static readonly IValueConverter FocusBrush = new FuncValueConverter<bool, IBrush?>(focused =>
-        Application.Current is { } app && app.TryGetResource(focused ? "FiliPrimaryBrush" : "FiliDividerBrush", app.ActualThemeVariant, out var brush)
+        Application.Current is { } app && app.TryGetResource(focused ? "FiliPrimaryNonTextBrush" : "FiliDividerBrush", app.ActualThemeVariant, out var brush)
             ? brush as IBrush
             : null);
 }

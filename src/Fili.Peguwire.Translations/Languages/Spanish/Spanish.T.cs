@@ -15,4 +15,5 @@ public partial class Spanish
     public string Theme_System => "Sistema";
     public string Theme_Light => "Claro";
     public string Theme_Dark => "Oscuro";
+    public string Theme_HighContrast => "Alto contraste";
 }

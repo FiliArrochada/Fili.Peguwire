@@ -227,6 +227,7 @@ public partial class MainView : UserControl
             vm.SettingsApplied += settings =>
             {
                 App.ApplyTheme(settings.Theme);
+                App.ApplyMotion(settings);
                 var before = Localization.Localizer.Instance.Current;
                 Localization.Localizer.Instance.SetLanguage(settings.Language);
                 if (Localization.Localizer.Instance.Current != before)

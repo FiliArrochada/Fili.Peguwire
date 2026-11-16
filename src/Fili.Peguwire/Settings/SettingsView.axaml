@@ -71,6 +71,21 @@
               </ComboBox>
             </StackPanel>
 
+            <!-- Moving state icons (WCAG 2.2.2: what moves can be stopped); by default the system's choice. -->
+            <StackPanel Classes="section">
+              <TextBlock Classes="overline" Text="{loc:Localize Settings_Motion}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <ComboBox ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding Motion}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_Motion}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:MotionChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_MotionNote}" />
+            </StackPanel>
+
             <StackPanel Classes="section">
               <TextBlock Classes="overline" Text="{loc:Localize Settings_TerminalFont}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
               <Grid ColumnDefinitions="*,12,140">

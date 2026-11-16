@@ -360,6 +360,69 @@ desktop against the scratch core on this machine's 1366×768 screen (720 px abov
 
 Tests: 312 pass.
 
+## Pass 24 (2026-11-16): one plane of chrome, a neutral accent (owner's request)
+
+Owner (2026-11-16): "not a fan of the visual"; agreed to the direction below. **This supersedes
+Pass 23's "the theme's own colours, not customisation"**: Peguwire now sets its own surfaces and
+accent over the theme (`App.axaml`, `ThemeDictionaries`, Light and Dark). Seen and checked with
+Spyglass (read-only MCP) on a scratch build against a scratch core, before and after.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 96 | Surfaces | Three unrelated darks: a raised violet-grey sidebar (paper, elevation 1), a grey bar, near-black terminals | One chrome surface (#111113, close to the terminal's black) for sidebar, bars and canvas; pane cards #18181B; the sidebar set off by a 1 px divider, no shadow | Dark and light screenshots |
+| 97 | Accent | The theme's stock violet on focus, selection and the primary button | A neutral primary (#E4E4E7 dark, #27272A light) with its text and non-text keys: colour in the window now means a state or a workspace's identity only | Screenshots |
+| 98 | Focused pane | Violet ring | `FocusBrush` takes `FiliPrimaryNonTextBrush` (#A1A1AA dark): 3:1, quieter than the fill | Screenshot |
+| 99 | Sidebar type | Five levels: letter-spaced overline, 14 px workspace names bold when shown, 13 px rows | Three: `section` (caption, Medium, secondary), `group` (row size, Medium; no bold-for-shown on workspaces), rows. Medium, not SemiBold: the theme's Roboto has no SemiBold and a synthesised one smeared | Screenshot, zoomed |
+| 100 | Unassigned | No tile, so its name sat at the tiles' indent | An outlined tile with an inbox glyph | Screenshot |
+| 101 | Tab bar | The workspace's name repeated before the tabs | Shown only when the sidebar is a drawer (`compact`) | Desktop screenshot; compact not yet seen |
+| 102 | Terminal voice | Addresses and counts in the UI font | `PeguMonoFontFamily` (Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono) for `t3`, the status bar's connection line and counts | Screenshot |
+| 103 | Radius | 8 px surfaces | 6 px (`PeguRadiusSurface`) | Screenshot |
+| 104 | Clipped detail | *core parado* cut at the sidebar's edge; the search glyph drawn over the tab bar | Both gone once the sidebar lost its elevation | Screenshot |
+| 105 | Theme in the tab bar (owner) | The theme only in Settings | A theme button (light/dark glyph) left of Settings: a menu of the four themes, the one in use checked; a choice is saved and applied at once (`MainViewModel.SetTheme`) | Button seen in a screenshot; the menu needs a click (Spyglass ran read-only); command unit-tested |
+| 106 | High contrast (owner) | The theme's high-contrast variant unreachable | Fourth theme word `high-contrast` (`FiliThemeVariants.HighContrast`), in Settings and the menu; its own entries in `App.axaml` (black surfaces, white accent), since it inherits Dark and would otherwise take Peguwire's dark values | Screenshot |
+
+Tests: 337 pass.
+
+## Pass 25 (2026-11-16): icons first, in pixel art; states that move (owner's request)
+
+Owner (2026-11-16): "more icon centric", pixel art icons, and states as "icons that move and stand
+still"; all four areas; motion follows the OS. **This changes the state rule**: a state is its picture,
+a shape per state; the word is its tooltip and in the accessible name, and visible only in the pane
+header. This machine runs at 100 % (96 dpi) with Windows' *Animation effects* off, so motion stayed off
+by default and was checked with Settings › Motion on (scratch settings). Spyglass captures at 125 % unless
+asked for 1280 px; the 1:1 captures are the ones that show the pixels.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 107 | Pixel icon | Material glyphs, smooth vectors at any size | `PixelIcon`: draws `PixelArt` with each art pixel a whole number of screen pixels, aliased; measured again when it joins a window (a template had measured it at scale 1) | 1:1 screenshots; `PixelsPerUnit` unit-tested at 100/125/200 % |
+| 108 | States | Material icon plus the word everywhere | Peguwire's own 12-pixel art (`StateArt`): working three blocks circling (8 steps of 140 ms), needs you an exclamation mark that hops twice every ~3 s, done a check, idle an empty square, ended a filled one. Picture alone in the tree, tabs and agents; picture plus word in the pane header | Screenshots; frame change seen with motion on; shapes, steps and the 3-per-second ceiling unit-tested |
+| 109 | Motion | None | `PixelMotion`: one timer for every moving icon, only while one is shown; Settings › Motion (as the system says / on / off), the system's answer from `SPI_GETCLIENTAREAANIMATION` on Windows, on elsewhere | Off by default here (system off); on via settings; choice saved and unit-tested |
+| 110 | Bars and menus | Material glyphs | pixelarticons 2.4.2 (MIT; 41 copied into `Icons/Pixelarticons`, credited in every head's notices) and two of Peguwire's own (`PixelOwn`: two panes side by side, stacked) at 24 px; `build/pixel-icons.ps1` generates `PixelIconKind` | Screenshot; every path on whole pixels unit-tested |
+| 111 | Small places | 12–14 px Material glyphs (tab and pane ×, status bar, pin, notes) | `SmallArt`, Peguwire's own 12-pixel set: close, keyboard, clock, screen (and crossed out), pin, tray, alert, terminal, robot, folder, dot | Screenshot; shapes distinct and on the grid, unit-tested |
+| 112 | Status bar | "3 terminals · 1 working", "1 needs you", "Ctrl+Shift+P commands" | A terminal and 3, the working picture and 1, the needs-you picture and 1, a keyboard and the chord; the words are each group's tooltip and name | Screenshot; counts unit-tested |
+| 113 | Tabs | Badge in words ("needs you 1 • 2") | The needs-you picture and its count, a dot and the unread count; the tab's accessible name adds the badge in words | Screenshot; name unit-tested |
+| 114 | Sidebar | Section titles and agent groups in words | A folder, a screen or a robot before each title; each agent group is its state's picture and count, its words the tooltip and name | Screenshot |
+| 115 | Pane header | Title only | A robot before an agent's title (it reports its status), a terminal before any other | Screenshot |
+
+**Revised the same day (owner): "I only want pixel art for the states".** Rows 110 and 111 are undone:
+bars, menus and small places are Material `PathIcon`s again (pixelarticons, `PixelOwn`, `SmallArt`,
+`build/pixel-icons.ps1` and the notices entry removed), and the unread marks are round dots again. The
+icon-first layout of rows 112–115 stays, with Material glyphs (terminal, robot, folder, screen) wherever
+it is not a state; the state pictures (rows 107–109, and the needs-you and working pictures in the
+status bar, tabs and agent groups) stay pixel art. Agent group headings show the picture and their words
+again ("Working 2"): the list is divided by state, so the heading names it (owner); the rows under it show
+the picture alone. The count sits in a pill (`Border.count`), so the number reads apart from the words;
+the pill is tinted with the state's colour at 16 % and the number drawn in it (owner). The theme menu's four items carry their glyphs (light-dark, sun, moon, contrast).
+Portuguese says "requer ação" for needs you, not "precisa de si" (owner). Working's still frame
+(motion off) was three blocks in a column, the ⋮ "more actions" glyph beside it; it now rests as a turn
+(an L), unit-tested. Seen in light, high contrast and compact (600 px): pills, colours and the drawer
+layout hold.
+
+Not yet: a screen reader has not been run over the pictures (their names are unchanged or added, as
+listed); motion seen as a frame change only, not watched by a person.
+
+Tests: 354 pass.
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by

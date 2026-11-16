@@ -12,7 +12,13 @@
 
   <!-- Radius: the theme's FiliCornerRadius (4) for chips, badges, tiles, inputs and list rows; this
        for anything that is a surface of its own: tabs, pane cards, dialogs. -->
-  <CornerRadius x:Key="PeguRadiusSurface">8</CornerRadius>
+  <CornerRadius x:Key="PeguRadiusSurface">6</CornerRadius>
+  <!-- A count's pill: half its 16 px height, so the ends are round. -->
+  <CornerRadius x:Key="PeguRadiusPill">8</CornerRadius>
+
+  <!-- The chrome's words in the terminal's voice: addresses (t3), counts and the connection line. The
+       first installed one wins: Windows, macOS, then Linux. -->
+  <FontFamily x:Key="PeguMonoFontFamily">Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace</FontFamily>
 
   <!-- The dim behind a drawer or a dialog that sits in the view (a phone, a browser). -->
   <SolidColorBrush x:Key="PeguScrimBrush" Color="#73000000" />

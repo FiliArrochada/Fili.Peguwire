@@ -155,6 +155,23 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public void Motion_follows_the_system_by_default_and_each_choice_is_saved()
+    {
+        var saved = new List<AppSettings>();
+        var vm = Open(saved: saved);
+        Assert.Equal([null, true, false], vm.MotionChoices.Select(c => c.Value));
+        Assert.Null(vm.Motion.Value);
+
+        foreach (var choice in new bool?[] { false, true, null })
+        {
+            vm.Motion = vm.MotionChoices.Single(c => c.Value == choice);
+            vm.SaveCommand.Execute(null);
+            Assert.Equal(choice, saved[^1].Motion);
+            Assert.Equal(choice, Open(saved[^1]).Motion.Value);
+        }
+    }
+
+    [Fact]
     public void A_found_lack_of_GPU_is_kept_until_a_rendering_choice_is_made_again()
     {
         var saved = new List<AppSettings>();

@@ -16,4 +16,5 @@ public partial interface IMessages
     string Theme_System { get; }
     string Theme_Light { get; }
     string Theme_Dark { get; }
+    string Theme_HighContrast { get; }
 }

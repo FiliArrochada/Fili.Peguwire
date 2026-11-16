@@ -12,6 +12,7 @@ public partial class French
     public string Main_Pinned => "épinglé";
     public string Main_Unread => "Non lu";
     public string Main_Settings => "Paramètres";
+    public string Main_Theme => "Thème";
     public string Main_ShowSidebar => "Afficher la barre latérale";
     public string Main_Computers => "Ordinateurs";
     public string Main_InUse => "utilisé";

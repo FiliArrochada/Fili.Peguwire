@@ -227,6 +227,43 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void The_theme_menu_saves_and_applies_a_choice_at_once()
+    {
+        AppSettings? applied = null;
+        _vm.SettingsApplied += s => applied = s;
+        var changed = new List<string?>();
+        _vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        _vm.SetThemeCommand.Execute(Themes.HighContrast);
+
+        Assert.Equal(Themes.HighContrast, _vm.Theme);
+        Assert.Equal(Themes.HighContrast, applied?.Theme);
+        Assert.Contains(nameof(MainViewModel.Theme), changed);
+        Assert.Equal(Themes.HighContrast, new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Theme);
+    }
+
+    [Fact]
+    public void The_theme_menu_ignores_a_word_it_does_not_offer_and_the_one_in_use()
+    {
+        _vm.SetThemeCommand.Execute(Themes.Light);
+        var applied = 0;
+        _vm.SettingsApplied += _ => applied++;
+
+        _vm.SetThemeCommand.Execute("sepia");
+        _vm.SetThemeCommand.Execute(Themes.Light);
+
+        Assert.Equal((Themes.Light, 0), (_vm.Theme, applied));
+    }
+
+    [Theory]
+    [InlineData(null, Themes.Dark)]
+    [InlineData("sepia", Themes.Dark)]
+    [InlineData(Themes.HighContrast, Themes.HighContrast)]
+    [InlineData(Themes.System, Themes.System)]
+    public void A_stored_theme_word_is_read_as_one_the_app_offers(string? stored, string expected) =>
+        Assert.Equal(expected, Themes.Normalize(stored));
+
+    [Fact]
     public void The_registry_finds_a_computer_by_key_and_none_by_core_before_it_connects()
     {
         Assert.Same(_vm.Computers.Primary, _vm.Computers.Find(Machine.LocalKey));

@@ -53,15 +53,4 @@ public class IconTests
             .ToList();
         Assert.Empty(missing);
     }
-
-    [Fact]
-    public void Every_state_but_no_status_has_its_own_icon()
-    {
-        var states = Enum.GetValues<TerminalDisplayState>().Where(s => s != TerminalDisplayState.NoStatus).ToList();
-        var kinds = states.Select(ShellConverters.StateIconKind).ToList();
-
-        Assert.All(kinds, k => Assert.NotNull(k));
-        Assert.Equal(kinds.Count, kinds.Distinct().Count());
-        Assert.Null(ShellConverters.StateIconKind(TerminalDisplayState.NoStatus));
-    }
 }

@@ -78,6 +78,28 @@ public class TerminalListViewModelTests
 
         Assert.Equal(("4 terminals · 2 working", "1 needs you"), Fili.Peguwire.Shell.MainViewModel.StatusSummary(rows));
         Assert.Equal(("1 terminal", ""), Fili.Peguwire.Shell.MainViewModel.StatusSummary([new TerminalItemViewModel(T())]));
+        // The numbers the bar shows beside its pictures say the same as the words.
+        Assert.Equal((4, 2, 1), Fili.Peguwire.Shell.MainViewModel.StatusCounts(rows));
+    }
+
+    [Fact]
+    public void A_tab_is_heard_with_its_badge_in_words()
+    {
+        var tab = new Fili.Peguwire.Shell.TabViewModel("t-1") { Title = "api +1" };
+        Assert.Equal("api +1", tab.AccessibleName);
+
+        tab.Badge = "needs you 1, Unread 2";
+        Assert.Equal("api +1, needs you 1, Unread 2", tab.AccessibleName);
+    }
+
+    [Fact]
+    public void An_agents_group_counts_its_rows()
+    {
+        var agents = new AgentsViewModel();
+        agents.Sync([new TerminalItemViewModel(T("t2", status: "working")), new TerminalItemViewModel(T("t3", status: "working"))]);
+
+        var working = agents.Groups.Single(g => g.State == TerminalDisplayState.Working);
+        Assert.Equal((2, "Working 2"), (working.Count, working.Header));
     }
 
     [Fact]

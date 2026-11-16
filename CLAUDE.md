@@ -105,9 +105,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `ESC ] 7501 ; state=working:progress=40:msg=<base64> BEL` (fields `:`-separated; `kind` when
   blocked; `msg` and `title` are base64, and a value that doesn't decode to UTF-8 drops the whole
   report). The turn rises when the state leaves `working`.
-- **A terminal's state looks the same everywhere**: the `StateTag` template in `MainView.axaml`
-  (dot plus word, coloured by `ShellConverters.StateBrush`), never a grey chip; the word stays, so
-  colour is never the only cue. Visual work is logged in `docs/design/14-ui-refinement.md`.
+- **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
+  coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
+  colour is never the only cue, and the word is always its tooltip and in the row's accessible name.
+  Dense places show the picture alone (`StateTag`: tree, tabs, agents); the pane header shows the word
+  beside it (`StateTagWord`). Only working and needs-you move, stepped by `PixelMotion` (no more than
+  three changes a second), and motion follows the system unless Settings › Motion says otherwise
+  (owner, 2026-11-16). Visual work is logged in `docs/design/14-ui-refinement.md`.
 - **Sizes, radii and the scrim are tokens** (`Themes/Tokens.axaml`, classes in `Themes/PeguStyles.axaml`)
   or the theme's (`FiliCornerRadius`, `FiliCaptionFontSize`, type classes): no literal font size,
   corner radius or scrim colour in a view. Stale and ended rows dim through the `stale`/`ended`
@@ -121,8 +125,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Icons are `PathIcon`s with `Data="{icons:PeguIcon Kind}"`** (`Icons/PeguIcon.cs`, Material
   Design path data from `Material.Icons`; `PeguIcons.Get` in code), so the theme's classes size and
   colour them (`Button.icon small` in bars). **An icon-only button always has `ToolTip.Tip` and
-  `AutomationProperties.Name`** in words (`IconTests` checks every view); a state's icon sits beside
-  its word.
+  `AutomationProperties.Name`** in words (`IconTests` checks every view). **Pixel art is for states
+  only** (owner, 2026-11-16): `StateArt` in a `PixelIcon` (`Icons/PixelIcon.cs`), which sizes itself so
+  each art pixel is a whole number of screen pixels (a 12-pixel picture stays 12 at 125 %, not a
+  blurred 15); every other icon is a Material `PathIcon`. A count shown as a picture and a number
+  keeps its words as the tooltip and accessible name.
 - **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching;
   never attach at a default and resize after.
 - **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →

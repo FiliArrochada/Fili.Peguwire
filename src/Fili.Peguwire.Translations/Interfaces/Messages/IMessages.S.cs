@@ -20,6 +20,14 @@ public partial interface IMessages
     string Settings_CheckUpdates { get; }
     string Settings_UpdatesNote { get; }
     string Settings_Rendering { get; }
+    /// <summary>Settings section: whether state icons move.</summary>
+    string Settings_Motion { get; }
+    /// <summary>Motion choice: as the operating system's own animation setting says.</summary>
+    string Settings_MotionSystem { get; }
+    string Settings_MotionOn { get; }
+    string Settings_MotionOff { get; }
+    /// <summary>Under the motion choice: what moves, and where the system's setting is.</summary>
+    string Settings_MotionNote { get; }
     /// <summary>Rendering choice: the graphics card unless the computer has none.</summary>
     string Settings_RenderingAuto { get; }
     /// <summary>Rendering choice: always the graphics card.</summary>

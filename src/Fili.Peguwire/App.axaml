@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:theme="using:Fili.Theme.MudAvalonia"
              x:Class="Fili.Peguwire.App"
              RequestedThemeVariant="Dark">
 
@@ -9,6 +10,53 @@
         <!-- Peguwire's own tokens (radius, scrim, type sizes, dialog padding, hit targets). -->
         <ResourceInclude Source="avares://Fili.Peguwire/Themes/Tokens.axaml" />
       </ResourceDictionary.MergedDictionaries>
+      <!-- Peguwire's palette over the theme's (docs/design/14, pass 24). The chrome is one quiet surface
+           next to the terminal's black, and the accent is neutral: colour in the window means a state
+           (error, warning, success, info) or a workspace's identity, never decoration. A theme colour is
+           overridden here by its *Color key, per variant, with its text and non-text keys beside it. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <Color x:Key="FiliPrimaryColor">#E4E4E7</Color>
+          <Color x:Key="FiliPrimaryContrastTextColor">#18181B</Color>
+          <Color x:Key="FiliPrimaryTextColor">#E4E4E7</Color>
+          <Color x:Key="FiliPrimaryNonTextColor">#A1A1AA</Color>
+          <Color x:Key="FiliPrimaryHoverColor">#14E4E4E7</Color>
+          <Color x:Key="FiliPrimaryDarkenColor">#D4D4D8</Color>
+          <Color x:Key="FiliPrimaryLightenColor">#F4F4F5</Color>
+          <Color x:Key="FiliBackgroundColor">#111113</Color>
+          <Color x:Key="FiliBackgroundGrayColor">#111113</Color>
+          <Color x:Key="FiliSurfaceColor">#18181B</Color>
+          <Color x:Key="FiliAppbarBackgroundColor">#111113</Color>
+          <Color x:Key="FiliDrawerBackgroundColor">#111113</Color>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <Color x:Key="FiliPrimaryColor">#27272A</Color>
+          <Color x:Key="FiliPrimaryContrastTextColor">#FFFFFF</Color>
+          <Color x:Key="FiliPrimaryTextColor">#27272A</Color>
+          <Color x:Key="FiliPrimaryNonTextColor">#52525B</Color>
+          <Color x:Key="FiliPrimaryHoverColor">#0F27272A</Color>
+          <Color x:Key="FiliPrimaryDarkenColor">#18181B</Color>
+          <Color x:Key="FiliPrimaryLightenColor">#3F3F46</Color>
+          <Color x:Key="FiliBackgroundGrayColor">#FAFAFA</Color>
+          <Color x:Key="FiliAppbarBackgroundColor">#FFFFFF</Color>
+        </ResourceDictionary>
+        <!-- High contrast inherits from Dark, so without its own entries it would take Peguwire's dark
+             values above. The theme's black surfaces, and the neutral accent at full strength: white. -->
+        <ResourceDictionary x:Key="{x:Static theme:FiliThemeVariants.HighContrast}">
+          <Color x:Key="FiliPrimaryColor">#FFFFFF</Color>
+          <Color x:Key="FiliPrimaryContrastTextColor">#000000</Color>
+          <Color x:Key="FiliPrimaryTextColor">#FFFFFF</Color>
+          <Color x:Key="FiliPrimaryNonTextColor">#FFFFFF</Color>
+          <Color x:Key="FiliPrimaryHoverColor">#33FFFFFF</Color>
+          <Color x:Key="FiliPrimaryDarkenColor">#E0E0E0</Color>
+          <Color x:Key="FiliPrimaryLightenColor">#FFFFFF</Color>
+          <Color x:Key="FiliBackgroundColor">#000000</Color>
+          <Color x:Key="FiliBackgroundGrayColor">#000000</Color>
+          <Color x:Key="FiliSurfaceColor">#0D0D0D</Color>
+          <Color x:Key="FiliAppbarBackgroundColor">#000000</Color>
+          <Color x:Key="FiliDrawerBackgroundColor">#000000</Color>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
       <!-- Labels as written ("New terminal", not "NEW TERMINAL"): a dense tool reads calmer in sentence case. -->
       <x:String x:Key="FiliButtonTextTransform">none</x:String>
       <!-- The drawn caption buttons sit on the tab bar, not on a coloured app bar: they take the window's

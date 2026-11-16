@@ -21,4 +21,20 @@ public static class PlatformDefaults
     /// system title bar.
     /// </summary>
     public static bool ExtendIntoTitleBar { get; } = OperatingSystem.IsWindows();
+
+    /// <summary>
+    /// The system's own answer to "may things on screen move": on Windows, Settings › Accessibility ›
+    /// Visual effects › Animation effects (<c>SPI_GETCLIENTAREAANIMATION</c>). Elsewhere yes: macOS's
+    /// reduce-motion and GNOME's enable-animations need a native call or a process this library does not
+    /// make, so there Settings › Motion is the switch. Read when asked; the setting rarely changes.
+    /// </summary>
+    public static bool SystemAllowsMotion() =>
+        !OperatingSystem.IsWindows() || !SystemParametersInfo(SpiGetClientAreaAnimation, 0, out var on, 0) || on;
+
+    private const uint SpiGetClientAreaAnimation = 0x1042;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint action, uint param,
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] out bool value, uint winIni);
 }

@@ -23,7 +23,9 @@ public sealed partial class AgentGroupViewModel(TerminalDisplayState state) : Ob
     /// <summary>Its terminals, in list order.</summary>
     public ObservableCollection<TerminalItemViewModel> Items { get; } = [];
 
+    /// <summary>"Needs you 2": the header's tooltip and accessible name; the header shows the state's picture and <see cref="Count"/>.</summary>
     [ObservableProperty] private string _header = "";
+    [ObservableProperty] private int _count;
     [ObservableProperty] private bool _hasItems;
 }
 
@@ -55,6 +57,7 @@ public sealed partial class AgentsViewModel : ObservableObject
             var wanted = all.Where(i => i.State == group.State).ToList();
             group.Items.SyncTo(wanted);
             group.Header = $"{group.Title} {wanted.Count}";
+            group.Count = wanted.Count;
             group.HasItems = wanted.Count > 0;
         }
         HasAny = Groups.Any(g => g.HasItems);

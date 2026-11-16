@@ -23,10 +23,10 @@ public class LanguageSwitchTests
             var agents = new AgentsViewModel();
             agents.Sync(rows);
 
-            Assert.Equal(("4 terminais · 2 a trabalhar", "1 precisa de si"), Shell.MainViewModel.StatusSummary(rows));
+            Assert.Equal(("4 terminais · 2 a trabalhar", "1 requer ação"), Shell.MainViewModel.StatusSummary(rows));
             Assert.Equal("saiu com 2", TerminalDisplayRules.EndedText("exited", 2));
             Assert.Equal("a trabalhar", rows[1].StateText);
-            Assert.Equal("Precisa de si 1", agents.Groups[0].Header);
+            Assert.Equal("Requer ação 1", agents.Groups[0].Header);
 
             // Back in English, the same rows say it again when they next update.
             Localizer.Instance.SetLanguage("eng");

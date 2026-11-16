@@ -429,6 +429,21 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The status bar's reminder of the palette chord: "Ctrl+Shift+P  commands".</summary>
     [ObservableProperty] private string _paletteHint = "";
 
+    /// <summary>The status bar's numbers beside its pictures: live terminals, working ones, ones that need you.
+    /// <see cref="Summary"/> and <see cref="NeedsYouText"/> say the same in words (tooltips, accessible names).</summary>
+    [ObservableProperty] private int _liveCount;
+    [ObservableProperty] private int _workingCount;
+    [ObservableProperty] private int _needsYouCount;
+
+    /// <summary>The palette's chord alone ("Ctrl+Shift+P"), shown beside a keyboard; empty when none is bound.</summary>
+    [ObservableProperty] private string _paletteGesture = "";
+
+    internal static (int Live, int Working, int NeedsYou) StatusCounts(IEnumerable<TerminalItemViewModel> items)
+    {
+        var live = items.Where(i => !i.IsEnded).ToList();
+        return (live.Count, live.Count(i => i.State == TerminalDisplayState.Working), live.Count(i => i.State == TerminalDisplayState.NeedsYou));
+    }
+
     /// <summary>The status bar's counts for <paramref name="items"/>: live terminals and working ones, then who needs you.</summary>
     internal static (string Summary, string NeedsYou) StatusSummary(IEnumerable<TerminalItemViewModel> items)
     {
@@ -529,6 +544,7 @@ public sealed partial class MainViewModel : ObservableObject
             Agents.Sync(all);
             SyncTreeSelection();
             (Summary, NeedsYouText) = StatusSummary(all);
+            (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
             HasNeedsYou = NeedsYouText.Length > 0;
             SaveView();
         }
@@ -639,7 +655,8 @@ public sealed partial class MainViewModel : ObservableObject
                 : Fmt(Tr.Tab_Default, n + 1);
             var needYou = shown.Count(i => i.State == TerminalDisplayState.NeedsYou);
             var unread = shown.Count(i => i.IsUnread);
-            vm.Badge = string.Join(" ", new[] { needYou > 0 ? Fmt(Tr.Tab_BadgeNeedsYou, needYou) : "", unread > 0 ? $"• {unread}" : "" }.Where(s => s.Length > 0));
+            vm.Badge = string.Join(", ", new[] { needYou > 0 ? Fmt(Tr.Tab_BadgeNeedsYou, needYou) : "", unread > 0 ? $"{Tr.Main_Unread} {unread}" : "" }.Where(s => s.Length > 0));
+            (vm.NeedsYouCount, vm.UnreadCount) = (needYou, unread);
             vm.HasBadge = vm.Badge.Length > 0;
             vm.BadgeState = needYou > 0 ? TerminalDisplayState.NeedsYou : TerminalDisplayState.Done;
             wanted.Add(vm);
@@ -1042,14 +1059,31 @@ public sealed partial class MainViewModel : ObservableObject
         Refresh();
     }
 
-    partial void OnChordsChanged(ChordMap value) =>
-        PaletteHint = value.Gesture(ChordMap.Palette) is { Length: > 0 } g ? Fmt(Tr.Main_PaletteHint, g) : "";
+    partial void OnChordsChanged(ChordMap value)
+    {
+        PaletteGesture = value.Gesture(ChordMap.Palette) ?? "";
+        PaletteHint = PaletteGesture.Length > 0 ? Fmt(Tr.Main_PaletteHint, PaletteGesture) : "";
+    }
 
     /// <summary>Raised to show the settings window; the view opens it.</summary>
     public event Action<SettingsViewModel>? SettingsRequested;
 
     /// <summary>Raised after saved settings are in use, for what only the view can apply (the theme).</summary>
     public event Action<AppSettings>? SettingsApplied;
+
+    /// <summary>The theme in use, as a <see cref="Themes"/> word: the tab bar's theme menu marks it.</summary>
+    public string Theme => Themes.Normalize(_settings.Current.Theme);
+
+    /// <summary>The tab bar's theme menu: saved and in use at once, as Settings would.</summary>
+    [RelayCommand]
+    private void SetTheme(string? theme)
+    {
+        if (theme is null || !Themes.All.Contains(theme) || theme == Theme)
+            return;
+        _settings.Update(s => s with { Theme = theme });
+        OnPropertyChanged(nameof(Theme));
+        SettingsApplied?.Invoke(_settings.Current);
+    }
 
     [RelayCommand]
     private void OpenSettings() => SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved =>
@@ -1066,6 +1100,7 @@ public sealed partial class MainViewModel : ObservableObject
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent,
         });
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
+        OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
     }, onComputer: _access.OnComputer));
 

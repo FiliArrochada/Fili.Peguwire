@@ -15,4 +15,5 @@ public partial class English
     public string Theme_System => "System";
     public string Theme_Light => "Light";
     public string Theme_Dark => "Dark";
+    public string Theme_HighContrast => "High contrast";
 }

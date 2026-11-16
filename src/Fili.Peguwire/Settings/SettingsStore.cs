@@ -21,6 +21,15 @@ public sealed record AppSettings
     /// <summary>App theme: <see cref="Themes"/> word; null is dark.</summary>
     public string? Theme { get; init; }
 
+    /// <summary>
+    /// Moving state icons (working circles, needs-you hops): true on, false off, null as the system says
+    /// (<c>PlatformDefaults.SystemAllowsMotion</c>).
+    /// </summary>
+    public bool? Motion { get; init; }
+
+    /// <summary>Whether icons move with these settings on this system.</summary>
+    public bool MotionAllowed(Func<bool> system) => Motion ?? system();
+
     /// <summary>The app's language, an ISO 639-2 code (<c>por</c>); null: the system's (English when it has none of them).</summary>
     public string? Language { get; init; }
 
@@ -103,7 +112,6 @@ public sealed record AppSettings
         name is null ? null : Connections.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
 }
 
-/// <summary>The app themes the settings offer.</summary>
 /// <summary>The sidebar's two looks with several computers (settings <c>sidebar</c>).</summary>
 public static class SidebarLooks
 {
@@ -114,14 +122,21 @@ public static class SidebarLooks
     public const string OneList = "unified";
 }
 
+/// <summary>The app themes the settings and the tab bar's theme menu offer.</summary>
 public static class Themes
 {
     public const string System = "system";
     public const string Light = "light";
     public const string Dark = "dark";
 
+    /// <summary>The theme's high-contrast variant: white on black, every line and glyph at full strength.</summary>
+    public const string HighContrast = "high-contrast";
+
     /// <summary>In menu order.</summary>
-    public static IReadOnlyList<string> All { get; } = [System, Light, Dark];
+    public static IReadOnlyList<string> All { get; } = [System, Light, Dark, HighContrast];
+
+    /// <summary>A stored word as one of <see cref="All"/>: missing or unknown (a newer Peguwire's) is dark.</summary>
+    public static string Normalize(string? theme) => theme is { } t && All.Contains(t) ? t : Dark;
 }
 
 /// <summary>A workspace and one of its tabs, by id.</summary>

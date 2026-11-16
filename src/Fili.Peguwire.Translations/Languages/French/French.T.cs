@@ -15,4 +15,5 @@ public partial class French
     public string Theme_System => "Système";
     public string Theme_Light => "Clair";
     public string Theme_Dark => "Sombre";
+    public string Theme_HighContrast => "Contraste élevé";
 }

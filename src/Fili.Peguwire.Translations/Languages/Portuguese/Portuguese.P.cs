@@ -17,7 +17,7 @@ public partial class Portuguese
     public string Palette_NewTerminal => "Novo terminal…";
     public string Palette_NextTab => "Separador seguinte";
     public string Palette_PreviousTab => "Separador anterior";
-    public string Palette_NextNeedsYou => "Ir para o próximo que precisa de si";
+    public string Palette_NextNeedsYou => "Ir para o próximo que requer ação";
     public string Palette_MarkRead => "Marcar como lido";
     public string Palette_Copy => "Copiar seleção";
     public string Palette_Paste => "Colar";

@@ -20,6 +20,11 @@ public partial class English
     public string Settings_CheckUpdates => "Check for a new Peguwire after it starts";
     public string Settings_UpdatesNote => "Updates Peguwire only. Herdr Core updates itself (hc update).";
     public string Settings_Rendering => "Rendering";
+    public string Settings_Motion => "Motion";
+    public string Settings_MotionSystem => "As the system says";
+    public string Settings_MotionOn => "On";
+    public string Settings_MotionOff => "Off";
+    public string Settings_MotionNote => "Working agents circle and the ones that need you hop. Off, every icon stands still. On Windows the system's setting is Animation effects, in Accessibility.";
     public string Settings_RenderingAuto => "Automatic";
     public string Settings_RenderingGpu => "Graphics card";
     public string Settings_RenderingCpu => "Processor";

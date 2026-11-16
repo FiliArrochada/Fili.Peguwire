@@ -12,6 +12,7 @@ public partial class English
     public string Main_Pinned => "pinned";
     public string Main_Unread => "Unread";
     public string Main_Settings => "Settings";
+    public string Main_Theme => "Theme";
     public string Main_ShowSidebar => "Show the sidebar";
     public string Main_DialogFailed => "That could not open: {0}";
     public string Main_Computers => "Computers";

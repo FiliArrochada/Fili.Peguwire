@@ -20,6 +20,11 @@ public partial class French
     public string Settings_CheckUpdates => "Chercher un nouveau Peguwire après le démarrage";
     public string Settings_UpdatesNote => "Met à jour Peguwire seulement. Herdr Core se met à jour lui-même (hc update).";
     public string Settings_Rendering => "Rendu";
+    public string Settings_Motion => "Animations";
+    public string Settings_MotionSystem => "Comme le système";
+    public string Settings_MotionOn => "Activées";
+    public string Settings_MotionOff => "Désactivées";
+    public string Settings_MotionNote => "Les agents au travail tournent et ceux qui ont besoin de vous sautillent. Désactivées, toutes les icônes restent immobiles. Sous Windows, le réglage du système est Effets d’animation, dans Accessibilité.";
     public string Settings_RenderingAuto => "Automatique";
     public string Settings_RenderingGpu => "Carte graphique";
     public string Settings_RenderingCpu => "Processeur";

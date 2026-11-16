@@ -22,7 +22,7 @@ public partial class Portuguese
     public string Notice_Recent => "Mensagens recentes";
     public string Notice_Dismiss => "Fechar";
     public string Notice_NotStarted => "O Herdr Core não iniciou o terminal.";
-    public string Notice_NothingNeedsYou => "Nada precisa de si.";
+    public string Notice_NothingNeedsYou => "Nada requer ação.";
     public string Notice_NoNewWindow => "Não foi possível abrir uma janela nova: {0}";
     public string Notice_MaxPanes => "Um separador mostra no máximo {0} painéis.";
     public string NewTerminal_NameError => "1 a 32 de a-z 0-9 - _ .";

@@ -24,13 +24,20 @@
                    Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}" />
       </Border>
     </DataTemplate>
-    <!-- A terminal's state, the same everywhere (sidebar, pane header): an icon and the word in that
-         colour. The word is what counts; shape and colour help scanning. -->
+    <!-- A terminal's state, the same picture everywhere (Icons/StateArt): a shape of its own per state,
+         in the state's colour, moving only while something happens. Where rows are dense (tree, tabs,
+         agents) the picture stands alone and the word is its tooltip; the row's accessible name says it
+         too. The pane header has room, so it shows the word beside it (StateTagWord). -->
     <DataTemplate x:Key="StateTag" x:DataType="terminals:TerminalItemViewModel">
-      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasState}" VerticalAlignment="Center">
-        <PathIcon Width="12" Height="12" VerticalAlignment="Center"
-                  Data="{Binding State, Converter={x:Static shell:ShellConverters.StateIcon}}"
-                  Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+      <icons:PixelIcon IsVisible="{Binding HasState}" VerticalAlignment="Center" ToolTip.Tip="{Binding StateText}"
+                       Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                       Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="StateTagWord" x:DataType="terminals:TerminalItemViewModel">
+      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasState}" VerticalAlignment="Center">
+        <icons:PixelIcon VerticalAlignment="Center"
+                         Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                         Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
         <TextBlock Classes="caption" Text="{Binding StateText}" VerticalAlignment="Center"
                    Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
       </StackPanel>
@@ -87,8 +94,15 @@
     <Style Selector="shell|MainView.touch TextBlock.touchDetail">
       <Setter Property="IsVisible" Value="True" />
     </Style>
+    <!-- The tab bar names the workspace only when the sidebar is a drawer; beside the sidebar it repeated it. -->
+    <Style Selector="TextBlock#WorkspaceTitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="shell|MainView.compact TextBlock#WorkspaceTitle">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
     <!-- On a phone the counts are in the sidebar; the status bar keeps who needs you and the connection. -->
-    <Style Selector="shell|MainView.compact TextBlock#SummaryText">
+    <Style Selector="shell|MainView.compact StackPanel#SummaryText">
       <Setter Property="IsVisible" Value="False" />
     </Style>
   </UserControl.Styles>
@@ -98,7 +112,9 @@
 
       <!-- Sidebar: workspaces with their terminals (by label), then the ones no workspace claims. On a
            narrow view (a phone) it moves into DrawerLayer, opened by MenuButton (MainView.SetCompact). -->
-      <Border x:Name="SidebarPane" DockPanel.Dock="Left" Width="280" Classes="paper square elevation1">
+      <!-- The same surface as the bars, set off by a line rather than a shadow: one plane of chrome. -->
+      <Border x:Name="SidebarPane" DockPanel.Dock="Left" Width="280" Background="{DynamicResource FiliBackgroundBrush}"
+              BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FiliDividerBrush}">
         <DockPanel x:Name="Sidebar">
           <!-- The wordmark, level with the tab bar; with the title bar drawn by the app it is a drag area too. -->
           <Border DockPanel.Dock="Top" Height="44" Background="Transparent" Padding="16,0,8,0"
@@ -123,8 +139,7 @@
                       ToolTip.Tip="{loc:Localize Main_AddComputer}" AutomationProperties.Name="{loc:Localize Main_AddComputer}">
                 <PathIcon Data="{icons:PeguIcon LinkPlus}" />
               </Button>
-              <TextBlock Classes="overline" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center"
-                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
             </DockPanel>
             <ItemsControl ItemsSource="{Binding ComputerList.Items}">
               <ItemsControl.ItemTemplate>
@@ -136,11 +151,11 @@
                           CommandParameter="{Binding}">
                     <DockPanel>
                       <PathIcon DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"
-                                Data="{icons:PeguIcon Laptop}" />
+                                       Data="{icons:PeguIcon Laptop}" />
                       <!-- The in-use mark is a word beside its icon, never colour alone. -->
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center"
                                   IsVisible="{Binding IsActive}">
-                        <PathIcon Width="12" Height="12" Data="{icons:PeguIcon Check}" Foreground="{DynamicResource FiliSuccessTextBrush}" IsVisible="{Binding IsLive}" />
+                        <PathIcon Width="12" Height="12" Data="{icons:PeguIcon Check}" VerticalAlignment="Center" Foreground="{DynamicResource FiliSuccessTextBrush}" IsVisible="{Binding IsLive}" />
                         <TextBlock Classes="caption" Text="{Binding InUseText}" Foreground="{DynamicResource FiliSuccessTextBrush}" IsVisible="{Binding IsLive}" />
                         <TextBlock Classes="caption" Text="{Binding InUseText}" Foreground="{DynamicResource FiliTextSecondaryBrush}" IsVisible="{Binding IsDown}" />
                       </StackPanel>
@@ -157,7 +172,7 @@
           <!-- The core's other machines (hc machine add): their terminals are the machine/tN rows above. -->
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding Machines.HasMachines}"
                       x:Name="MachinesPanel">
-            <TextBlock Classes="overline" Text="{Binding Machines.Header}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            <TextBlock Classes="section" Text="{Binding Machines.Header}" />
             <ItemsControl ItemsSource="{Binding Machines.Items}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="connection:MachineItemViewModel">
@@ -173,8 +188,8 @@
                                  Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                       <!-- hc 0.1.21: its programs stop at its user's last logout (no systemd lingering). -->
                       <DockPanel IsVisible="{Binding LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <PathIcon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,2,4,0" VerticalAlignment="Top"
-                                  Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
+                        <PathIcon Width="12" Height="12" DockPanel.Dock="Left" Margin="0,2,4,0" VerticalAlignment="Top"
+                                         Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
                         <TextBlock Classes="caption" Text="{Binding LogoutNote}" TextWrapping="Wrap"
                                    Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                       </DockPanel>
@@ -189,8 +204,8 @@
           <!-- The connected core said its programs stop at its user's last logout (hc 0.1.21). -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0"
                      IsVisible="{Binding Connection.LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <PathIcon DockPanel.Dock="Left" Width="12" Height="12" Margin="0,2,6,0" VerticalAlignment="Top"
-                      Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
+            <PathIcon Width="12" Height="12" DockPanel.Dock="Left" Margin="0,2,6,0" VerticalAlignment="Top"
+                             Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
             <TextBlock Classes="caption" Text="{Binding Connection.LogoutNote}" TextWrapping="Wrap" />
           </DockPanel>
           <!-- Peguwire's own update: a line, and a restart only when the person asks. -->
@@ -205,16 +220,31 @@
                   Padding="0,8,0,4" IsVisible="{Binding Agents.HasAny}"
                   Classes.stale="{Binding !TreeConnected}">
             <DockPanel>
-              <TextBlock DockPanel.Dock="Top" Classes="overline" Text="{loc:Localize Main_Agents}" Margin="16,0,8,4"
-                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="16,0,8,4">
+                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
+              </StackPanel>
               <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. -->
               <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="terminals:AgentGroupViewModel">
                       <StackPanel IsVisible="{Binding HasItems}" Margin="0,0,0,6">
-                        <TextBlock Classes="caption" Text="{Binding Header}" Margin="16,2,8,2"
-                                   Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                        <!-- The group as its state's picture, its word and its count in a pill tinted with the
+                             state's colour (owner): the list is divided
+                             by state, so the heading names it; the rows below show the picture alone. Heard as
+                             "Working 2". -->
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,4,8,2" AutomationProperties.Name="{Binding Header}">
+                          <icons:PixelIcon VerticalAlignment="Center"
+                                           Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                                           Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          <TextBlock Classes="caption" Text="{Binding Title}" VerticalAlignment="Center"
+                                     Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          <Border Classes="count" Background="{Binding State, Converter={x:Static shell:ShellConverters.StateTint}}">
+                            <TextBlock Text="{Binding Count}"
+                                       Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          </Border>
+                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Items}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="terminals:TerminalItemViewModel">
@@ -226,9 +256,9 @@
                                       CommandParameter="{Binding}">
                                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
                                   <!-- The state's icon; its word is the group's header above. -->
-                                  <PathIcon Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
-                                            Data="{Binding State, Converter={x:Static shell:ShellConverters.StateIcon}}"
-                                            Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                                  <icons:PixelIcon Margin="0,0,8,0" VerticalAlignment="Center"
+                                                   Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                                                   Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
                                   <!-- Which computer, at a glance (docs/design/16): agents from every computer share this list. -->
                                   <ContentControl Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Center"
                                                   Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
@@ -242,7 +272,7 @@
                                   <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" Margin="8,0,0,0" VerticalAlignment="Center"
                                              Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
-                                           Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
+                                                   Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
                                 </Grid>
                               </Button>
                             </DataTemplate>
@@ -269,10 +299,14 @@
               <PathIcon Data="{icons:PeguIcon LinkPlus}" />
             </Button>
             <Panel>
-              <TextBlock Classes="overline" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" IsVisible="{Binding !ShowsComputerNodes}"
-                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <TextBlock Classes="overline" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" IsVisible="{Binding ShowsComputerNodes}"
-                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !ShowsComputerNodes}">
+                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                <TextBlock Classes="section" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsComputerNodes}">
+                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
+              </StackPanel>
             </Panel>
           </DockPanel>
           <TreeView x:Name="Tree" ItemsSource="{Binding TreeRoots}" SelectedItem="{Binding SelectedNode}"
@@ -321,7 +355,7 @@
                   </Panel>
                   <StackPanel Spacing="0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                      <TextBlock Classes="subtitle2" Text="{Binding Row.Name}" VerticalAlignment="Center"
+                      <TextBlock Classes="group" Text="{Binding Row.Name}" VerticalAlignment="Center"
                                  FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
                       <ContentControl Content="{Binding Machine.Badge}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center" />
                     </StackPanel>
@@ -338,16 +372,22 @@
                         ToolTip.Tip="{loc:Localize Main_MoreActions}" AutomationProperties.Name="{loc:Localize Main_MoreActions}">
                   <PathIcon Data="{icons:PeguIcon DotsVertical}" />
                 </Button>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
                   <!-- A lettered tile in a colour of its own, so a workspace is found by eye; Unassigned has none. -->
-                  <Border Width="20" Height="20" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding !IsUnassigned}" VerticalAlignment="Center"
+                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding !IsUnassigned}" VerticalAlignment="Center"
                           Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
-                    <TextBlock Classes="caption" Text="{Binding Initial}" FontWeight="SemiBold"
+                    <TextBlock Classes="badge" Text="{Binding Initial}"
                                Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
-                  <TextBlock Classes="subtitle2" Text="{Binding Header}" VerticalAlignment="Center"
-                             FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
+                  <!-- Unassigned: an outlined tile, so its name lines up with the workspaces'. -->
+                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding IsUnassigned}" VerticalAlignment="Center"
+                          BorderThickness="1" BorderBrush="{DynamicResource FiliDividerBrush}">
+                    <PathIcon Width="12" Height="12" Data="{icons:PeguIcon InboxOutline}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                  </Border>
+                  <!-- One weight whether shown or not: the selected row and the tab bar already say which. -->
+                  <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center" />
                   <!-- In one list, which computer the workspace is on. -->
                   <ContentControl Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center"
                                   IsVisible="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).IsOneList, FallbackValue=False}" />
@@ -362,7 +402,7 @@
                   <TextBlock Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
                     <Run Text="{Binding Title, Mode=OneWay}" />
                     <Run Text="{Binding Address, Mode=OneWay, StringFormat='  {0}'}" FontSize="{DynamicResource FiliCaptionFontSize}"
-                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                         FontFamily="{DynamicResource PeguMonoFontFamily}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                   </TextBlock>
                   <!-- On touch there is no tooltip: the program and its message are a second line. -->
                   <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="caption touchDetail" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
@@ -370,11 +410,11 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="8,0,0,0">
                     <!-- Pinned: a pin, its word in the tooltip and in the row's accessible name. -->
                     <PathIcon Width="12" Height="12" Data="{icons:PeguIcon PinOutline}" IsVisible="{Binding IsPinned}" VerticalAlignment="Center"
-                              Foreground="{DynamicResource FiliTextSecondaryBrush}" ToolTip.Tip="{loc:Localize Main_Pinned}" />
+                                     Foreground="{DynamicResource FiliTextSecondaryBrush}" ToolTip.Tip="{loc:Localize Main_Pinned}" />
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StateTag}" VerticalAlignment="Center" />
                     <!-- Unread: a turn ended after the last one a person looked at. Not colour alone: the row's name says it. -->
                     <Ellipse Width="8" Height="8" Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}"
-                             ToolTip.Tip="{loc:Localize Main_Unread}" AutomationProperties.Name="{loc:Localize Main_Unread}" VerticalAlignment="Center" />
+                                     ToolTip.Tip="{loc:Localize Main_Unread}" AutomationProperties.Name="{loc:Localize Main_Unread}" VerticalAlignment="Center" />
                   </StackPanel>
                   <!-- Pin, rename, keep, move, copy, end, remove: the right-click menu, by pointer and by touch. -->
                   <Button Grid.Column="2" Grid.RowSpan="2" Classes="icon small rowMenu" VerticalAlignment="Center" Margin="4,0,0,0"
@@ -412,8 +452,9 @@
             <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
           </Style>
           <Style Selector="ListBox#TabStrip > ListBoxItem">
-            <!-- Heard by its title: without a name a screen reader reads the item's type. -->
-            <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding Title}" />
+            <!-- Heard by its title and, in words, what its badge shows as pictures: without a name a screen
+                 reader reads the item's type. -->
+            <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding AccessibleName}" />
           </Style>
           <Style Selector="ListBox#TabStrip > ListBoxItem:selected">
             <Setter Property="Foreground" Value="{DynamicResource FiliTextPrimaryBrush}" />
@@ -433,6 +474,35 @@
           <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding OpenSettingsCommand}" Margin="4,0,0,0"
                   ToolTip.Tip="{loc:Localize Main_Settings}" AutomationProperties.Name="{loc:Localize Main_Settings}">
             <PathIcon Data="{icons:PeguIcon CogOutline}" />
+          </Button>
+          <!-- The theme, a click away: the same four choices as Settings, each with its glyph, the one in use checked. -->
+          <Button x:Name="ThemeButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
+                  ToolTip.Tip="{loc:Localize Main_Theme}" AutomationProperties.Name="{loc:Localize Main_Theme}">
+            <PathIcon Data="{icons:PeguIcon ThemeLightDark}" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                <MenuItem Header="{loc:Localize Theme_System}" ToggleType="Radio" GroupName="Theme"
+                          IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=system}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="system">
+                  <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ThemeLightDark}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Localize Theme_Light}" ToggleType="Radio" GroupName="Theme"
+                          IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=light}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="light">
+                  <MenuItem.Icon><PathIcon Data="{icons:PeguIcon WhiteBalanceSunny}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Localize Theme_Dark}" ToggleType="Radio" GroupName="Theme"
+                          IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=dark}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="dark">
+                  <MenuItem.Icon><PathIcon Data="{icons:PeguIcon WeatherNight}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{loc:Localize Theme_HighContrast}" ToggleType="Radio" GroupName="Theme"
+                          IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=high-contrast}"
+                          Command="{Binding SetThemeCommand}" CommandParameter="high-contrast">
+                  <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ContrastBox}" /></MenuItem.Icon>
+                </MenuItem>
+              </MenuFlyout>
+            </Button.Flyout>
           </Button>
           <!-- Splits and presets in one menu: used now and then, so they need not stand in the bar
                (they are also in the palette and on chords). Each item shows its shape beside its name. -->
@@ -470,7 +540,8 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
-          <TextBlock DockPanel.Dock="Left" Classes="subtitle2" Text="{Binding WorkspaceName}" VerticalAlignment="Center" Margin="6,0,14,0" />
+          <!-- The workspace's name, only where the sidebar that says it is a closed drawer (style above). -->
+          <TextBlock x:Name="WorkspaceTitle" DockPanel.Dock="Left" Classes="subtitle2" Text="{Binding WorkspaceName}" VerticalAlignment="Center" Margin="6,0,14,0" />
           <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewTerminalCommand}" Margin="4,0,0,0"
                   ToolTip.Tip="{loc:Localize Main_NewTerminalTip}" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
             <PathIcon Data="{icons:PeguIcon ConsoleLine}" />
@@ -491,15 +562,25 @@
               <DataTemplate x:DataType="shell:TabViewModel">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <TextBlock Classes="body2" Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Classes="caption" Text="{Binding Badge}" IsVisible="{Binding HasBadge}" VerticalAlignment="Center"
-                             Foreground="{Binding BadgeState, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                  <!-- What its panes need, as pictures and numbers; the words are the tooltip and in the tab's name. -->
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasBadge}" VerticalAlignment="Center"
+                              Background="Transparent" ToolTip.Tip="{Binding Badge}">
+                    <StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding NeedsYouCount, Converter={x:Static shell:ShellConverters.Positive}}">
+                      <icons:PixelIcon Art="{x:Static icons:StateArt.NeedsYou}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
+                      <TextBlock Classes="caption mono" Text="{Binding NeedsYouCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding UnreadCount, Converter={x:Static shell:ShellConverters.Positive}}">
+                      <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource FiliPrimaryBrush}" />
+                      <TextBlock Classes="caption mono" Text="{Binding UnreadCount}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </StackPanel>
                   <!-- A smaller × than the toolbar's icons: it belongs to the tab, not the bar. -->
                   <!-- A 14 px glyph in a 24 px target (WCAG 2.2's floor). -->
                   <Button Classes="icon small" Padding="5" VerticalAlignment="Center"
                           ToolTip.Tip="{loc:Localize Main_CloseTabTip}" AutomationProperties.Name="{loc:Localize Main_CloseTab}"
                           Command="{Binding $parent[ListBox].((shell:MainViewModel)DataContext).CloseTabCommand, FallbackValue={x:Null}}"
                           CommandParameter="{Binding}">
-                    <PathIcon Data="{icons:PeguIcon Close}" Width="14" Height="14" />
+                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
                   </Button>
                 </StackPanel>
               </DataTemplate>
@@ -519,7 +600,7 @@
                   ToolTip.Tip="{loc:Localize Main_PaletteTip}" AutomationProperties.Name="{loc:Localize Main_CommandPalette}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <PathIcon Width="14" Height="14" Data="{icons:PeguIcon KeyboardOutline}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding PaletteHint}" VerticalAlignment="Center" />
+              <TextBlock Classes="mono" Text="{Binding PaletteGesture}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
           <!-- The notices that went, to read again (UX-008); a text button keeps the bar's height on touch. -->
@@ -532,12 +613,24 @@
                counts, who needs you. Narrow, the connection line shortens and the counts go (they are in the sidebar). -->
           <DockPanel LastChildFill="False" VerticalAlignment="Center">
             <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                      Data="{Binding Connection.IsConnected, Converter={x:Static shell:ShellConverters.ConnectionIcon}}" />
-            <TextBlock DockPanel.Dock="Right" Classes="caption" Text="{Binding NeedsYouText}" IsVisible="{Binding HasNeedsYou}" Margin="16,0,0,0"
-                       Foreground="{DynamicResource FiliErrorTextBrush}" VerticalAlignment="Center" />
-            <TextBlock x:Name="SummaryText" DockPanel.Dock="Right" Classes="caption" Text="{Binding Summary}" Margin="16,0,0,0"
-                       Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />
-            <TextBlock DockPanel.Dock="Left" Classes="caption" Text="{Binding Connection.Footer}" TextTrimming="CharacterEllipsis"
+                             Data="{Binding Connection.IsConnected, Converter={x:Static shell:ShellConverters.ConnectionIcon}}" />
+            <!-- The counts as pictures and numbers; the same in words is each group's tooltip and name. -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center"
+                        IsVisible="{Binding HasNeedsYou}" Background="Transparent"
+                        ToolTip.Tip="{Binding NeedsYouText}" AutomationProperties.Name="{Binding NeedsYouText}">
+              <icons:PixelIcon Art="{x:Static icons:StateArt.NeedsYou}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
+              <TextBlock Classes="caption mono" Text="{Binding NeedsYouCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
+            </StackPanel>
+            <StackPanel x:Name="SummaryText" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center"
+                        Background="Transparent" ToolTip.Tip="{Binding Summary}" AutomationProperties.Name="{Binding Summary}">
+              <PathIcon Width="14" Height="14" Data="{icons:PeguIcon ConsoleLine}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="caption mono" Text="{Binding LiveCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <icons:PixelIcon Art="{x:Static icons:StateArt.Working}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource FiliInfoTextBrush}"
+                               IsVisible="{Binding WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
+              <TextBlock Classes="caption mono" Text="{Binding WorkingCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliInfoTextBrush}"
+                         IsVisible="{Binding WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Left" Classes="caption mono" Text="{Binding Connection.Footer}" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />
           </DockPanel>
         </DockPanel>
@@ -656,10 +749,15 @@
                             ToolTip.Tip="{loc:Localize Main_ClosePaneTip}" AutomationProperties.Name="{loc:Localize Main_ClosePane}"
                             Command="{Binding $parent[ItemsControl].((shell:MainViewModel)DataContext).ClosePaneCommand, FallbackValue={x:Null}}"
                             CommandParameter="{Binding}">
-                      <PathIcon Data="{icons:PeguIcon Close}" Width="14" Height="14" />
+                      <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
                     </Button>
                     <ContentControl DockPanel.Dock="Right" Margin="0,0,8,0" Content="{Binding Item, FallbackValue={x:Null}}"
-                                    ContentTemplate="{StaticResource StateTag}" IsVisible="{Binding Item.HasState, FallbackValue=False}" />
+                                    ContentTemplate="{StaticResource StateTagWord}" IsVisible="{Binding Item.HasState, FallbackValue=False}" />
+                    <!-- What runs here: a robot for an agent (it reports its status), else a terminal. -->
+                    <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                                     IsVisible="{Binding Item, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     Data="{Binding Item.HasState, FallbackValue=False, Converter={x:Static shell:ShellConverters.ProgramIcon}}" />
                     <!-- Which computer the pane's terminal is on (docs/design/16). -->
                     <ContentControl DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center"
                                     Content="{Binding Item.Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
@@ -697,7 +795,7 @@
                                 AutomationProperties.Name="{Binding Away.Connection.ActionText, FallbackValue={x:Null}}">
                           <StackPanel Orientation="Horizontal" Spacing="6">
                             <PathIcon Width="18" Height="18" VerticalAlignment="Center"
-                                      Data="{Binding Away.Connection.ActionIcon, FallbackValue={x:Null}, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                                             Data="{Binding Away.Connection.ActionIcon, FallbackValue={x:Null}, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
                             <TextBlock Text="{Binding Away.Connection.ActionText, FallbackValue={x:Null}}" VerticalAlignment="Center" />
                           </StackPanel>
                         </Button>
@@ -789,7 +887,7 @@
               <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" Margin="8,0,-8,0" VerticalAlignment="Center"
                       IsVisible="{Binding NoticeIsError}" Command="{Binding DismissNoticeCommand}"
                       ToolTip.Tip="{loc:Localize Notice_Dismiss}" AutomationProperties.Name="{loc:Localize Notice_Dismiss}">
-                <PathIcon Data="{icons:PeguIcon Close}" Width="14" Height="14" />
+                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
               </Button>
               <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" />
@@ -808,7 +906,7 @@
                     IsVisible="{Binding Connection.HasAction}" AutomationProperties.Name="{Binding Connection.ActionText}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Width="18" Height="18" VerticalAlignment="Center"
-                          Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                                 Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
                 <TextBlock Text="{Binding Connection.ActionText}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>

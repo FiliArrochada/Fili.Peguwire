@@ -37,6 +37,7 @@ public partial class App : Application
         if (_services is not null && ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
+            ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var store = _services.GetRequiredService<SettingsStore>();
             var window = new MainWindow { DataContext = _services.GetRequiredService<MainViewModel>() };
             desktop.MainWindow = window;
@@ -77,6 +78,7 @@ public partial class App : Application
         {
             // A phone or a browser: the view is the app, its dialogs open inside it.
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
+            ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
             single.MainView = new MainView { DataContext = main };
             // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
@@ -92,6 +94,10 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>Lets the state icons move, or not, as the settings and the system say.</summary>
+    public static void ApplyMotion(AppSettings settings) =>
+        Icons.PixelMotion.Enabled = settings.MotionAllowed(Common.PlatformDefaults.SystemAllowsMotion);
+
     /// <summary>Sets the app theme from a <see cref="Themes"/> word (null: dark). The terminals keep their own colours.</summary>
     public static void ApplyTheme(string? theme)
     {
@@ -100,6 +106,7 @@ public partial class App : Application
             {
                 Themes.System => ThemeVariant.Default,
                 Themes.Light => ThemeVariant.Light,
+                Themes.HighContrast => Fili.Theme.MudAvalonia.FiliThemeVariants.HighContrast,
                 _ => ThemeVariant.Dark,
             };
     }

@@ -12,6 +12,7 @@ public partial interface IMessages
     string Main_Pinned { get; }
     string Main_Unread { get; }
     string Main_Settings { get; }
+    string Main_Theme { get; }
     string Main_ShowSidebar { get; }
     string Main_DialogFailed { get; }
     string Main_Computers { get; }

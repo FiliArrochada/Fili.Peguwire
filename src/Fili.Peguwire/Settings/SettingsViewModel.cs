@@ -78,7 +78,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _original = current;
         _save = save;
         _mac = mac ?? Common.PlatformDefaults.IsMac;
-        _theme = current.Theme is { } t && Themes.All.Contains(t) ? t : Themes.Dark;
+        _theme = Themes.Normalize(current.Theme);
         LanguageChoices =
         [
             new LanguageChoice(null, Localization.Localizer.Instance.Current.Settings_LanguageSystem),
@@ -96,6 +96,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             new RenderingChoice(true, Tr.Settings_RenderingCpu),
         ];
         _rendering = RenderingChoices.First(c => c.Value == current.SoftwareRendering);
+        MotionChoices =
+        [
+            new MotionChoice(null, Tr.Settings_MotionSystem),
+            new MotionChoice(true, Tr.Settings_MotionOn),
+            new MotionChoice(false, Tr.Settings_MotionOff),
+        ];
+        _motion = MotionChoices.First(c => c.Value == current.Motion);
         foreach (var action in ChordMap.Actions)
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
@@ -161,6 +168,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Automatic first, then the graphics card, then the processor.</summary>
     public IReadOnlyList<RenderingChoice> RenderingChoices { get; }
+
+    /// <summary>Moving state icons: as the system says, on, or off; applies when saved.</summary>
+    [ObservableProperty] private MotionChoice _motion;
+
+    /// <summary>As the system says first, then on, then off.</summary>
+    public IReadOnlyList<MotionChoice> MotionChoices { get; }
 
     /// <summary>What automatic does on this computer: "no graphics card found" once a start found none.</summary>
     public string RenderingNote => _original.NoGpuFound == true && _original.SoftwareRendering is null
@@ -252,6 +265,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         return _original with
         {
             Theme = Theme,
+            Motion = Motion.Value,
             Language = Language.Code,
             FontFace = FontFace.Trim() is { Length: > 0 } face ? face : null,
             FontSize = FontSize is { } s ? (double)s : null,
@@ -291,6 +305,9 @@ public sealed record LanguageChoice(string? Code, string Name);
 
 /// <summary>A rendering choice in the picker: null automatic, false the graphics card, true the processor.</summary>
 public sealed record RenderingChoice(bool? Value, string Name);
+
+/// <summary>A motion choice in the picker: null as the system says, true on, false off.</summary>
+public sealed record MotionChoice(bool? Value, string Name);
 
 /// <summary>A sidebar look in the picker (<see cref="SidebarLooks"/>) and its name.</summary>
 public sealed record SidebarChoice(string Value, string Name);
