@@ -53,6 +53,7 @@ public partial class Spanish
     public string Pair_Unpair => "Desvincular";
     public string Pair_CopyCode => "Copiar el código";
     public string Pair_Copied => "Copiado";
+    public string Pair_QrCode => "Código QR de emparejamiento";
     public string Pair_Paired => "Vinculado: {0}";
     public string Pair_NotACode => "Eso no es un código de vinculación de Peguwire. Cópielo entero, desde peguwire-pair hasta el final.";
     public string Pair_ServerKeyChanged => "{0} respondió con una clave de servidor distinta de la del vínculo. Vuelva a vincular si se reinstaló.";

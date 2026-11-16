@@ -282,6 +282,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   error Avalonia logs, as a broken binding is only logged. A binding's `FallbackValue` is the
   target's type, not the converter's input (`False` for a `Geometry` logs an error). xUnit counts a
   cleanup failure as an *error*, which `dotnet test` reports as passed: run the test exe to see them.
+  They draw for real (Skia): set `PEGUWIRE_CAPTURE` to a folder and a run saves each view as a PNG
+  (main view, both sides of the pairing dialog, per theme) and `spoken-main.txt`, the automation
+  tree a screen reader reads. No button, picture, field, menu item, tree row or list may be
+  nameless there (tested), and a theme part with no words of its own is left out
+  (`AutomationProperties.AccessibilityView` Raw), as the tree's expand arrows are.
 - **A `Panel` or `Border` has no automation peer**: `AutomationProperties.Name` on one never
   reaches a screen reader. Name the element that has a peer: the `TreeViewItem` (a style), the
   terminal control itself (`TerminalPaneViewModel.SetAccessibleName`), the button.

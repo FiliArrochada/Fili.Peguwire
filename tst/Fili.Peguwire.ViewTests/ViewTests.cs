@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -31,11 +32,14 @@ using Fili.Peguwire.UnitTests;
 
 namespace Fili.Peguwire.ViewTests;
 
-/// <summary>The real app (its XAML, theme and styles) on Avalonia's headless platform: no window on screen.</summary>
+/// <summary>
+/// The real app (its XAML, theme and styles) on Avalonia's headless platform: no window on screen, but
+/// drawn for real (Skia), so a run with <c>PEGUWIRE_CAPTURE</c> set to a folder saves what views look like.
+/// </summary>
 public static class ViewTestApp
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true });
+        AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 /// <summary>
@@ -108,6 +112,46 @@ public sealed class ViewTests : IAsyncDisposable
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Saves the window as drawn to <c>PEGUWIRE_CAPTURE</c>/<paramref name="name"/>.png, when that is set.</summary>
+    static void Capture(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE") is not { Length: > 0 } dir)
+            return;
+        Directory.CreateDirectory(dir);
+        Settle();
+        window.CaptureRenderedFrame()?.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+
+    /// <summary>Writes <paramref name="lines"/> to <c>PEGUWIRE_CAPTURE</c>/<paramref name="name"/>.txt, when that is set.</summary>
+    static void Report(string name, IEnumerable<string> lines)
+    {
+        if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE") is { Length: > 0 } dir)
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllLines(Path.Combine(dir, name + ".txt"), lines);
+        }
+    }
+
+    /// <summary>
+    /// What a screen reader is told: the automation tree under <paramref name="root"/>, as Narrator or
+    /// Orca gets it (control type, name, help text), one line per element, indented by depth.
+    /// </summary>
+    static IEnumerable<(int Depth, AutomationPeer Peer, string Line)> Spoken(Control root)
+    {
+        static IEnumerable<(int, AutomationPeer, string)> Walk(AutomationPeer peer, int depth)
+        {
+            var help = peer.GetHelpText();
+            var owner = (peer as ControlAutomationPeer)?.Owner;
+            var what = owner is null ? "" : $" [{owner.GetType().Name}{(string.IsNullOrEmpty(owner.Name) ? "" : "#" + owner.Name)}{(owner.Classes.Count > 0 ? "." + string.Join(".", owner.Classes) : "")}]";
+            yield return (depth, peer, $"{new string(' ', depth * 2)}{peer.GetAutomationControlType()} \"{peer.GetName()}\"{what}{(string.IsNullOrEmpty(help) ? "" : $" help=\"{help}\"")}{(peer.IsOffscreen() ? " (offscreen)" : "")}");
+            foreach (var child in peer.GetChildren())
+            foreach (var line in Walk(child, depth + 1))
+                yield return line;
+        }
+
+        return Walk(ControlAutomationPeer.CreatePeerForElement(root), 0);
     }
 
     void AssertNoProblems()
@@ -291,6 +335,101 @@ public sealed class ViewTests : IAsyncDisposable
         {
             await DoneAsync([.. windows]);
         }
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_pairing_dialog_builds_both_sides_in_every_theme(string theme)
+    {
+        App.ApplyTheme(theme);
+        var dialog = Pairing.PairingDialogs.PairDevice(new FakeLetIn(), new FakeJoin(), () => { }, addConnection: () => { });
+        var window = Show(dialog, 560, 760);
+        try
+        {
+            var tabs = window.GetVisualDescendants().OfType<TabControl>().Single();
+            Capture(window, $"pair-give-{theme}");
+            tabs.SelectedIndex = 1;
+            Settle();
+            Capture(window, $"pair-get-{theme}");
+
+            Assert.Equal(2, tabs.ItemCount);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var spoken = Spoken(window).ToList();
+            Report("spoken-main", spoken.Select(s => s.Line));
+            Capture(window, "main-dark");
+
+            // Every terminal row: its name carries the state in words, as the picture alone says nothing.
+            var rows = window.GetVisualDescendants().OfType<TreeViewItem>().Where(r => r.DataContext is TerminalItemViewModel).ToList();
+            Assert.NotEmpty(rows);
+            foreach (var row in rows)
+            {
+                var item = (TerminalItemViewModel)row.DataContext!;
+                var name = ControlAutomationPeer.CreatePeerForElement(row).GetName();
+                Assert.Equal(item.AccessibleName, name);
+                if (item.HasState)
+                    Assert.Contains(item.StateText, name);
+            }
+
+            // Nothing a screen reader lands on is nameless: a button, a picture or a field with no words is
+            // read as "button" or "image" and nothing more.
+            AutomationControlType[] needWords = [AutomationControlType.Button, AutomationControlType.Image, AutomationControlType.Edit,
+                AutomationControlType.ComboBox, AutomationControlType.CheckBox, AutomationControlType.MenuItem, AutomationControlType.TreeItem,
+                AutomationControlType.List];
+
+            // The workspace on screen says so: the sidebar marks it only in bold.
+            var group = window.GetVisualDescendants().OfType<TreeViewItem>().Single(r => r.DataContext is WorkspaceGroupViewModel);
+            var header = ((WorkspaceGroupViewModel)group.DataContext!).Header;
+            Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Workspaces_Shown, header), ControlAutomationPeer.CreatePeerForElement(group).GetName());
+            var nameless = spoken.Where(s => needWords.Contains(s.Peer.GetAutomationControlType()) && s.Peer.IsControlElement()
+                                             && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
+                .Select(s => s.Line.Trim()).ToList();
+            Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    sealed class FakeLetIn : Pairing.IPhonePairing
+    {
+        public string? Unavailable => null;
+        public string KeysFile => "~/.ssh/authorized_keys";
+        public string? Note => null;
+        public string ForcedCommand => "hc connect --session main";
+        public string DefaultHost => "192.168.1.20";
+        public Pairing.PhoneOffer Offer(string phoneName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Pairing.PairedPhone> Phones() => [new("p1", "Pixel 8")];
+        public void Unpair(string id) { }
+    }
+
+    sealed class FakeJoin : Pairing.IComputerJoining
+    {
+        public Pairing.PairedMachine? Machine => null;
+        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1")];
+        public string? Pair(string link) => null;
+        public void Switch(string id) { }
+        public void Forget(string id) { }
+#pragma warning disable CS0067 // never raised: nothing pairs in a view test
+        public event Action? Changed;
+#pragma warning restore CS0067
     }
 
     /// <summary>

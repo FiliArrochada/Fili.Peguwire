@@ -44,6 +44,8 @@ public partial interface IMessages
     string Main_ClosePaneTip { get; }
     string Main_EmptyPane { get; }
     string Main_PaneDivider { get; }
+    string Main_Panes { get; }
+    string Main_PaneDividers { get; }
     string Main_ChooseHc { get; }
     string Main_InstallInstructions { get; }
     string Main_PaletteHint { get; }

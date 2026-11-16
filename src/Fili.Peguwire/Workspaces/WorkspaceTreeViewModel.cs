@@ -43,10 +43,16 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     private string _header = "";
 
-    /// <summary>What a screen reader says for the group: its name.</summary>
-    public string AccessibleName => Header;
+    /// <summary>
+    /// What a screen reader says for the group: its name, and "shown" for the one on screen, which the
+    /// sidebar marks only in bold.
+    /// </summary>
+    public string AccessibleName => IsCurrent ? Fmt(Tr.Workspaces_Shown, Header) : Header;
     [ObservableProperty] private bool _isExpanded = true;
-    [ObservableProperty] private bool _isCurrent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    private bool _isCurrent;
 
     /// <summary>Its terminals, in list order.</summary>
     public ObservableCollection<TerminalItemViewModel> Terminals { get; } = [];

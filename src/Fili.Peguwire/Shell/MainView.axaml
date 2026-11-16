@@ -238,7 +238,8 @@
                                        Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
                           </Border>
                         </StackPanel>
-                        <ItemsControl ItemsSource="{Binding Items}">
+                        <!-- Named as its heading: a list with no name is read as just "list". -->
+                        <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="{Binding Header}">
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="terminals:TerminalItemViewModel">
                               <Button Classes="text row" Padding="16,4,12,4" Margin="0" CornerRadius="0"
@@ -325,6 +326,11 @@
                    from the view's own styles (MainView.touch TreeViewItem) never matched the rows. -->
               <Style Selector="TreeView.touch TreeViewItem">
                 <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
+              </Style>
+              <!-- The theme's expand arrow is a nameless button to a screen reader, read as just "button": the
+                   row itself already expands and collapses (and says so), so the arrow is left out of what is read. -->
+              <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
+                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
               </Style>
               <!-- A terminal just dropped, for a moment where it landed (MainView.RevealMovedAsync). -->
               <Style Selector="TreeViewItem.justMoved /template/ :is(Border)#SelectionBorder">
@@ -668,7 +674,7 @@
                      Foreground="{DynamicResource FiliTextSecondaryBrush}" />
         </StackPanel>
         <!-- Panes by their place in the tab's split tree; a slot keeps its container as the tree changes. -->
-        <ItemsControl x:Name="PaneGrid" ItemsSource="{Binding Slots}">
+        <ItemsControl x:Name="PaneGrid" ItemsSource="{Binding Slots}" AutomationProperties.Name="{loc:Localize Main_Panes}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <shell:UnitPanel />
@@ -760,7 +766,8 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <!-- Dividers between split panes: drag to resize (stored when let go, so terminals resize once). -->
-        <ItemsControl x:Name="DividerLayer" ItemsSource="{Binding Dividers}" IsVisible="{Binding !OnePane}">
+        <ItemsControl x:Name="DividerLayer" ItemsSource="{Binding Dividers}" IsVisible="{Binding !OnePane}"
+                      AutomationProperties.Name="{loc:Localize Main_PaneDividers}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
               <shell:UnitPanel Grip="8" />

@@ -44,6 +44,8 @@ public partial class English
     public string Main_ClosePaneTip => "Close pane (the program keeps running)";
     public string Main_EmptyPane => "Empty pane: pick a terminal in the sidebar.";
     public string Main_PaneDivider => "Pane divider";
+    public string Main_Panes => "Panes";
+    public string Main_PaneDividers => "Pane dividers";
     public string Main_ChooseHc => "Choose hc…";
     public string Main_InstallInstructions => "Install instructions";
     public string Main_PaletteHint => "{0}  commands";

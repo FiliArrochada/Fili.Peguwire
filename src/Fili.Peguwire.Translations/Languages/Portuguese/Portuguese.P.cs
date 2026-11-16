@@ -53,6 +53,7 @@ public partial class Portuguese
     public string Pair_Unpair => "Desemparelhar";
     public string Pair_CopyCode => "Copiar o código";
     public string Pair_Copied => "Copiado";
+    public string Pair_QrCode => "Código QR de emparelhamento";
     public string Pair_Paired => "Emparelhado: {0}";
     public string Pair_NotACode => "Isso não é um código de emparelhamento do Peguwire. Copie-o todo, de peguwire-pair até ao fim.";
     public string Pair_ServerKeyChanged => "{0} respondeu com uma chave de servidor diferente da do emparelhamento. Emparelhe de novo se foi reinstalado.";

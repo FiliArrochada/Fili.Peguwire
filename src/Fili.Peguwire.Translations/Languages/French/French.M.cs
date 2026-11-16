@@ -44,6 +44,8 @@ public partial class French
     public string Main_ClosePaneTip => "Fermer le volet (le programme continue)";
     public string Main_EmptyPane => "Volet vide\u00A0: choisissez un terminal dans la barre latérale.";
     public string Main_PaneDivider => "Séparateur de volets";
+    public string Main_Panes => "Volets";
+    public string Main_PaneDividers => "Séparateurs de volets";
     public string Main_ChooseHc => "Choisir hc…";
     public string Main_InstallInstructions => "Instructions d’installation";
     public string Main_PaletteHint => "{0}  commandes";

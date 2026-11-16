@@ -51,6 +51,8 @@
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <!-- Views built with the real theme, no window on screen (Fili.Peguwire.ViewTests). Keep in step with Avalonia. -->
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.5" />
+    <!-- Real drawing in the view tests, so a run can save what a view looks like (PEGUWIRE_CAPTURE). -->
+    <PackageVersion Include="Avalonia.Skia" Version="12.1.5" />
   </ItemGroup>
 
 </Project>

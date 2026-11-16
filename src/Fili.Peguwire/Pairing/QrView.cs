@@ -16,7 +16,7 @@ public sealed class QrView : Control
     public QrView(bool[,] modules)
     {
         _modules = modules;
-        AutomationProperties.SetName(this, "Pairing QR code");
+        AutomationProperties.SetName(this, Localization.Texts.Tr.Pair_QrCode);
     }
 
     const int Quiet = 4;

@@ -44,6 +44,8 @@ public partial class Portuguese
     public string Main_ClosePaneTip => "Fechar painel (o programa continua a correr)";
     public string Main_EmptyPane => "Painel vazio: escolha um terminal na barra lateral.";
     public string Main_PaneDivider => "Divisória de painéis";
+    public string Main_Panes => "Painéis";
+    public string Main_PaneDividers => "Divisórias de painéis";
     public string Main_ChooseHc => "Escolher o hc…";
     public string Main_InstallInstructions => "Instruções de instalação";
     public string Main_PaletteHint => "{0}  comandos";

@@ -53,6 +53,7 @@ public partial class French
     public string Pair_Unpair => "Dissocier";
     public string Pair_CopyCode => "Copier le code";
     public string Pair_Copied => "Copié";
+    public string Pair_QrCode => "Code QR d’appairage";
     public string Pair_Paired => "Associé\u00A0: {0}";
     public string Pair_NotACode => "Ce n’est pas un code d’association Peguwire. Copiez-le en entier, de peguwire-pair jusqu’à la fin.";
     public string Pair_ServerKeyChanged => "{0} a répondu avec une autre clé de serveur qu’à l’association. Associez de nouveau s’il a été réinstallé.";
