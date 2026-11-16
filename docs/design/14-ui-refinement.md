@@ -435,7 +435,7 @@ Settings' *Save* blank while the window showed it.
 | 118 | Motion on Linux | *As the system says* meant on: no Linux setting was read | `PlatformDefaults.LinuxAllowsMotion`: GTK's `settings.ini` (`gtk-enable-animations`), KDE's `AnimationDurationFactor` (0 is off), GNOME's `enable-animations` (gsettings, on GNOME), then Xfce's XSETTINGS `/Gtk/EnableAnimations` (xfconf-query); the first that answers wins, a tool only if installed and for a second at most; none: on | Parsing unit-tested; live in the Linux test machine (Xfce 4.20): unset, *working* moved (two screenshots differ only at its pictures); set to false, both identical and *working* at its resting corner |
 | 119 | Linux look | Not seen since Pass 23 | Nothing to change: the 12-pixel states stay sharp at 100 %, pills, section icons and Settings' floating labels as on Windows | Screenshots of the main window and Settings |
 
-Not done: **the tabs in Settings stay uppercase**. The theme draws a tab's header uppercase (as
+Not done (and not an issue, owner, Pass 28): **the tabs in Settings stay uppercase**. The theme draws a tab's header uppercase (as
 MudBlazor's tab does) through an attached property it keeps internal; set from this app it compiles,
 then throws when the window opens (`FieldAccessException`). Sentence case there needs the theme to
 offer a tab-case resource. No test builds the views, which is how that slipped past the build.
@@ -458,6 +458,16 @@ functional purpose". [ADR-0018](../adr/0018-a-workspace-is-one-layout.md) has th
 | 124 | Motion | *Working* circled all the time (a turn a second); *needs action* hopped twice every ~3 s: the busy state drew more eye than the one waiting for a person | *Needs action* hops all the time (rest 0.42 s, up 0.28 s: 2.9 changes a second, under WCAG 2.3.1's three); *working* steps every 0.56 s (1.8 a second, a turn in 4.5 s) (owner) | Unit-tested: needs action changes more often than working, under three a second |
 | 125 | Which terminal, which workspace | A lone pane had no title bar (only splits did), and with the tab bar gone nothing said which workspace was shown: the owner could not tell which terminal a workspace showed | Every pane has its title bar on the desktop (`ShowsHeader`; one pane at a time the switcher bar says it); the shown workspace's name is bold in the sidebar again | Demo screenshot; unit test for the lone pane's header |
 | 126 | Terminals in no workspace | An *Unassigned* group that looked like a workspace but showed nothing when chosen (it has no layout) | No group: those terminals sit at the workspaces' level, after them, a line above the first (none when there is no workspace, so a new person sees a plain list). The menu's *Move to › Unassigned* is *Remove from workspace*; New terminal offers *No workspace*. In one list, every connected computer's loose terminals follow all the workspaces (owner) | Demo screenshot; tests for the order, the line, a plain list and an away computer |
+
+## Pass 28 (2026-11-16): views under test (owner's request)
+
+The owner chose these two from Pass 27's leftovers, and said Settings' uppercase tabs are not an
+issue: they stay as the theme draws them, and nothing more is planned for them.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 127 | Tests | No test built a view: a style setting a property the theme keeps internal compiled and then threw as the window opened (Pass 26) | `tst/Fili.Peguwire.ViewTests`: the real app (its XAML, theme and styles) on Avalonia's headless platform builds the main view with a split workspace, a loose terminal and every state, opens Settings and the palette in it, builds it narrow, builds the main window, and builds Settings, New terminal and About, in dark, light and high contrast; any error Avalonia logs (a binding, a template) fails the test, and so does a dialog that failed to open. A project of its own: Avalonia's UI thread is whichever thread touches it first, which in the unit tests' process is any test that makes a brush | Breaking a binding's fallback back fails four of the tests |
+| 128 | Pane title bar | Two bindings logged an error on every pane without a terminal yet: `FallbackValue=False` given to a geometry (the program icon) and to an alignment (the pane note), where a fallback is the target's type, not the converter's input | Fallbacks of the right type: the terminal glyph, and `Top` | Found by row 127's test, which now passes |
 
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the

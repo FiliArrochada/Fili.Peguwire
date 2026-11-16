@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Views built with the real app's theme on Avalonia's headless platform. A project of its own, so a
+       process of its own: Avalonia's UI thread is whichever thread touches it first, and in the unit tests
+       that is any test that makes a brush, never the headless app's thread. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.ViewTests</RootNamespace>
+    <AssemblyName>Fili.Peguwire.ViewTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Fili.Peguwire.UnitTests\InlineDispatcher.cs" Link="InlineDispatcher.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+</Project>

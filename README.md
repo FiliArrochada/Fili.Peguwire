@@ -100,6 +100,7 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, other cores in new windows |
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser cannot reach a core and says so (ADR-0013) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
+| `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant; a drop on the sidebar |
 | `build/` | `pack.ps1` (installer and update packages), `notices.ps1` (third-party notices) |
 | `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |
 | `docs/adr/` | decisions |

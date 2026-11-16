@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.ViewTests" />
     <!-- The heads compose the app's own services (the lag monitor, the log file), not a public API. -->
     <InternalsVisibleTo Include="Fili.Peguwire.Desktop" />
     <InternalsVisibleTo Include="Fili.Peguwire.Android" />

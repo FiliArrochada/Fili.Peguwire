@@ -38,7 +38,7 @@ takes the clipboard, file pickers and launcher from `TopLevel.GetTopLevel(this)`
 
 ```powershell
 dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # without it: the published control package
-dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json)
+dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json); UnitTests + ViewTests
 dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>]
 dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; running needs a Mac) and .Browser
 dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot on localhost (it needs WebGL: no --disable-gpu)
@@ -275,6 +275,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Driving a Linux desktop over SSH** (`DISPLAY=:0 xdotool type ...` from Git Bash): non-ASCII
   text arrives double-encoded, so the screen looks garbled when the app is fine. Type ASCII only
   (`printf '\303\274'` for ü) and check the bytes with `hc read` before blaming the control.
+- **Views are tested in `tst/Fili.Peguwire.ViewTests`, a process of its own** (the real `App` on
+  Avalonia's headless platform, one app for the assembly): `Dispatcher.UIThread` binds to the first
+  thread that touches it, and in the unit tests' process that is any test making a brush, so the
+  headless app could not touch the app's static brushes (`IdentityPalette`). A view test fails on any
+  error Avalonia logs, as a broken binding is only logged. A binding's `FallbackValue` is the
+  target's type, not the converter's input (`False` for a `Geometry` logs an error). xUnit counts a
+  cleanup failure as an *error*, which `dotnet test` reports as passed: run the test exe to see them.
 - **A `Panel` or `Border` has no automation peer**: `AutomationProperties.Name` on one never
   reaches a screen reader. Name the element that has a peer: the `TreeViewItem` (a style), the
   terminal control itself (`TerminalPaneViewModel.SetAccessibleName`), the button.
