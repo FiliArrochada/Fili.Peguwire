@@ -253,7 +253,7 @@ public sealed class SshAskpass : ICommandEnvironment, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _stop.Cancel();
+        await _stop.CancelAsync();
         if (_listening is { } listening)
             await listening.ConfigureAwait(false);
         _stop.Dispose();
