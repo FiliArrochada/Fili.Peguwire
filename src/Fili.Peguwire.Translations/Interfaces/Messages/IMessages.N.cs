@@ -15,9 +15,6 @@ public partial interface IMessages
     string NewTerminal_Name { get; }
     string NewTerminal_NameHint { get; }
     string NewTerminal_Workspace { get; }
-    string NewTerminal_OpenIn { get; }
-    string NewTerminal_FocusedPane { get; }
-    string NewTerminal_NewTab { get; }
     string NewTerminal_Start { get; }
     string Notice_NothingToCopy { get; }
     string Notice_Recent { get; }

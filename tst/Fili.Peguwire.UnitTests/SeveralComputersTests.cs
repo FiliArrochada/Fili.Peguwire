@@ -179,7 +179,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         var workspace = _here.Store.Document.Workspaces[0].Id;
         var options = new TerminalRunOptions { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace } };
 
-        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, workspace, NewTab: false, Computer: _box.Key)));
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, workspace, Computer: _box.Key)));
 
         Assert.Null(Assert.Single(_boxActions.Ran).Labels);              // that core has no such workspace
         Assert.Empty(_hereActions.Ran);

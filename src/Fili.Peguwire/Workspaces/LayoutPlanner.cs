@@ -4,7 +4,7 @@ namespace Fili.Peguwire.Workspaces;
 
 /// <summary>Where a terminal opens, and the document change that puts it there (none when it is already shown).</summary>
 /// <param name="Workspace">The workspace to show.</param>
-/// <param name="Tab">The tab to show.</param>
+/// <param name="Tab">The workspace's layout (its first stored tab).</param>
 /// <param name="Pane">The pane to focus.</param>
 /// <param name="Change">The edit to store; null when nothing changes.</param>
 public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change);
@@ -13,17 +13,17 @@ public sealed record Placement(string Workspace, string Tab, int Pane, Func<Work
 public static class LayoutPlanner
 {
     /// <summary>
-    /// Opening <paramref name="address"/> from the sidebar. Already in the visible tab: focus it. Shown
-    /// in another tab: go there, its own workspace first. Otherwise put it in a pane of its workspace
-    /// (or the current one, or a new one), in the visible tab or else the workspace's first: the
-    /// focused pane if empty, else the first empty pane, else (a full tab) the focused pane.
+    /// Opening <paramref name="address"/> from the sidebar. Already shown here: focus it. Shown in another
+    /// workspace: go there, its own workspace first. Otherwise put it in a pane of its workspace (or the
+    /// current one, or a new one): the focused pane if empty, else the first empty pane, else (every
+    /// pane full) the focused pane. A workspace is one layout, its first stored tab.
     /// </summary>
     public static Placement Place(WorkspaceDocument document, string address, string? membership,
-        string? currentWorkspace, string? currentTab, int focusedPane, Func<string, string>? newId = null)
+        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null)
     {
         newId ??= WorkspaceDocument.NewId;
         var current = document.Find(currentWorkspace);
-        var visible = current?.FindTab(currentTab) ?? current?.Tabs.FirstOrDefault();
+        var visible = current?.Tabs.FirstOrDefault();
         if (visible is not null && IndexOf(visible, address) is var shown and >= 0)
             return new(current!.Id, visible.Id, shown, null);
 
@@ -42,7 +42,7 @@ public static class LayoutPlanner
             return new(w, t, 0, d => d.AddWorkspace(w, NextWorkspaceName(d), t).WithTab(w, t, x => x.WithPane(0, address)));
         }
 
-        var tab = target.Id == current?.Id ? visible : target.Tabs.FirstOrDefault();
+        var tab = target.Tabs.FirstOrDefault();
         if (tab is null)
         {
             var t = newId("t-");
@@ -50,7 +50,7 @@ public static class LayoutPlanner
             return new(id, t, 0, d => d.WithWorkspace(id, w => w.AddTab(t)).WithTab(id, t, x => x.WithPane(0, address)));
         }
 
-        // The focused pane if it is empty, else the first empty one; replace only when the tab is full.
+        // The focused pane if it is empty, else the first empty one; replace only when every pane is full.
         var count = PaneCount(tab);
         var focused = tab == visible ? Math.Clamp(focusedPane, 0, count - 1) : 0;
         // "First" as read on screen: indices follow the order panes were made in, not where they are.

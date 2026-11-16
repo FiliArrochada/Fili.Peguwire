@@ -17,14 +17,13 @@
 
     <!-- Which computer runs it, when more than one is connected (docs/design/16); it shows here either way. -->
     <StackPanel Classes="section" IsVisible="{Binding ChoosesComputer}">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_Computer}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-      <ComboBox ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
+      <ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
                 AutomationProperties.Name="{loc:Localize NewTerminal_Computer}" />
     </StackPanel>
 
     <!-- Program: the machine's shell, a core template, or a command line. -->
     <StackPanel Classes="section">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_Program}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Program}" />
       <StackPanel Spacing="4">
         <RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Shell}" IsChecked="{Binding IsShell}" />
         <DockPanel>
@@ -53,7 +52,7 @@
     </StackPanel>
 
     <StackPanel Classes="section">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_Folder}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Folder}" />
       <DockPanel>
         <Button x:Name="Browse" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0"
                 IsVisible="{Binding IsLocal}" />
@@ -66,7 +65,7 @@
     </StackPanel>
 
     <StackPanel Classes="section">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_Name}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Name}" />
       <StackPanel Spacing="2">
         <TextBox Text="{Binding Name}" PlaceholderText="{loc:Localize NewTerminal_NameHint}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
         <TextBlock Classes="caption" Text="{Binding NameError}" Foreground="{DynamicResource FiliErrorTextBrush}"
@@ -75,17 +74,8 @@
     </StackPanel>
 
     <StackPanel Classes="section">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_Workspace}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-      <ComboBox ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace}" HorizontalAlignment="Stretch"
+      <ComboBox PlaceholderText="{loc:Localize NewTerminal_Workspace}" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace}" HorizontalAlignment="Stretch"
                 AutomationProperties.Name="{loc:Localize NewTerminal_Workspace}" />
-    </StackPanel>
-
-    <StackPanel Classes="section">
-      <TextBlock Classes="overline" Text="{loc:Localize NewTerminal_OpenIn}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-      <StackPanel Orientation="Horizontal" Spacing="16">
-        <RadioButton GroupName="open" Content="{loc:Localize NewTerminal_FocusedPane}" IsChecked="{Binding !NewTab}" />
-        <RadioButton GroupName="open" Content="{loc:Localize NewTerminal_NewTab}" IsChecked="{Binding NewTab}" />
-      </StackPanel>
     </StackPanel>
 
     <TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"

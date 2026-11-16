@@ -24,7 +24,7 @@ public partial class Spanish
     public string Settings_MotionSystem => "Como el sistema";
     public string Settings_MotionOn => "Activadas";
     public string Settings_MotionOff => "Desactivadas";
-    public string Settings_MotionNote => "Los agentes trabajando giran y los que te necesitan dan saltitos. Desactivadas, todos los iconos se quedan quietos. En Windows, el ajuste del sistema es Efectos de animación, en Accesibilidad.";
+    public string Settings_MotionNote => "Los agentes trabajando giran y los que requieren acción dan saltitos. Desactivadas, todos los iconos se quedan quietos. En Windows, el ajuste del sistema es Efectos de animación, en Accesibilidad.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Tarjeta gráfica";
     public string Settings_RenderingCpu => "Procesador";
@@ -36,8 +36,8 @@ public partial class Spanish
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminales";
     public string Summary_Working => "{0} trabajando";
-    public string Summary_NeedYouOne => "{0} te necesita";
-    public string Summary_NeedYouMany => "{0} te necesitan";
+    public string Summary_NeedYouOne => "{0} requiere acción";
+    public string Summary_NeedYouMany => "{0} requieren acción";
     public string Settings_ThisMachine => "Esta máquina";
     public string Settings_UsedBy => "Ya lo usa {0}.";
     public string Settings_GiveName => "Póngale un nombre.";

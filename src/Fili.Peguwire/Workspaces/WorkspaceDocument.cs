@@ -39,11 +39,15 @@ public sealed record WorkspaceDocument
     /// <summary>The workspace with <paramref name="id"/>, if any.</summary>
     public Workspace? Find(string? id) => id is null ? null : Workspaces.FirstOrDefault(w => w.Id == id);
 
-    /// <summary>Every place <paramref name="address"/> is shown: workspace, tab and pane index.</summary>
+    /// <summary>
+    /// Every place <paramref name="address"/> is shown: workspace, its layout and pane index. A workspace
+    /// is one layout, its first stored tab; tabs after it (written by builds that had a tab strip) show
+    /// nothing and are kept only so the document reads back as it was.
+    /// </summary>
     public IEnumerable<(Workspace Workspace, WorkspaceTab Tab, int Pane)> Locate(string address)
     {
         foreach (var w in Workspaces)
-            foreach (var t in w.Tabs)
+            foreach (var t in w.Tabs.Take(1))
                 for (var i = 0; i < Math.Min(t.Panes.Count, t.PaneCount); i++)
                     if (t.Panes[i] == address)
                         yield return (w, t, i);

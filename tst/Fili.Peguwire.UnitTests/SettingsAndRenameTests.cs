@@ -16,8 +16,7 @@ public class ChordMapTests
         var map = new ChordMap(new Dictionary<string, string>(), mac: false);
 
         Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
-        Assert.Equal(ChordMap.NextTab, map.Find(Key.Tab, KeyModifiers.Control));
-        Assert.Equal(ChordMap.PreviousTab, map.Find(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Find(Key.Tab, KeyModifiers.Control)); // no tabs: Ctrl+Tab is the program's
         Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Control | KeyModifiers.Shift));
         Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Control | KeyModifiers.Shift));
         Assert.Null(map.Find(Key.C, KeyModifiers.Control)); // Ctrl+C is the program's
@@ -32,6 +31,15 @@ public class ChordMapTests
         Assert.Equal(ChordMap.Palette, map.Find(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
         Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
         Assert.Equal("Ctrl+Alt+K", map.Gesture(ChordMap.Palette));
+    }
+
+    [Fact]
+    public void A_saved_shortcut_for_the_gone_tab_actions_is_ignored()
+    {
+        var map = new ChordMap(new Dictionary<string, string> { ["nextTab"] = "Ctrl+Alt+T", ["previousTab"] = "Ctrl+Alt+Y" }, mac: false);
+
+        Assert.Null(map.Find(Key.T, KeyModifiers.Control | KeyModifiers.Alt));
+        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
     }
 
     [Fact]
@@ -80,7 +88,6 @@ public class ChordMapTests
         Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Meta | KeyModifiers.Shift));
         Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Meta));
         Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Meta));
-        Assert.Equal(ChordMap.NextTab, map.Find(Key.Tab, KeyModifiers.Control));
         Assert.Null(map.Find(Key.C, KeyModifiers.Control));
         Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
         Assert.Equal("Cmd+Shift+P", map.Gesture(ChordMap.Palette));

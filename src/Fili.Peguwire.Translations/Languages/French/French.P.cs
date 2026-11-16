@@ -15,9 +15,7 @@ public partial class French
     public string Pane_LastScreen => "{0} était déjà terminé\u00A0: son dernier écran, tel que le core l’a gardé (sans couleurs)";
     public string Pane_AlreadyEnded => "{0} était déjà terminé";
     public string Palette_NewTerminal => "Nouveau terminal…";
-    public string Palette_NextTab => "Onglet suivant";
-    public string Palette_PreviousTab => "Onglet précédent";
-    public string Palette_NextNeedsYou => "Aller au suivant qui a besoin de vous";
+    public string Palette_NextNeedsYou => "Aller au suivant qui requiert une action";
     public string Palette_MarkRead => "Marquer comme lu";
     public string Palette_Copy => "Copier la sélection";
     public string Palette_Paste => "Coller";

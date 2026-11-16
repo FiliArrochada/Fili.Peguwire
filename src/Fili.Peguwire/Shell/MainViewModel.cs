@@ -398,9 +398,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The sidebar: workspaces, then <i>Unassigned</i>.</summary>
     public WorkspaceTreeViewModel Tree => Computers.Primary.Tree;
 
-    /// <summary>The current workspace's tabs.</summary>
-    public ObservableCollection<TabViewModel> Tabs { get; } = [];
-
     /// <summary>The visible tab's panes; each is placed by its <see cref="PaneSlotViewModel.Rect"/>, not its position here.</summary>
     public ObservableCollection<PaneSlotViewModel> Slots { get; } = [];
 
@@ -411,7 +408,6 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<string> Presets => LayoutPresets.All;
 
     [ObservableProperty] private object? _selectedNode;
-    [ObservableProperty] private TabViewModel? _activeTab;
     [ObservableProperty] private string _workspaceName = "";
     [ObservableProperty] private bool _hasWorkspace;
 
@@ -475,12 +471,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    partial void OnActiveTabChanged(TabViewModel? value)
-    {
-        if (!_refreshing && value is not null && value.Id != _tabId)
-            Show(_workspaceId, value.Id, 0);
-    }
-
     /// <summary>Shows a workspace and tab (null: the first) with a pane focused.</summary>
     void Show(string? workspace, string? tab, int pane)
     {
@@ -509,7 +499,7 @@ public sealed partial class MainViewModel : ObservableObject
         var pane = PaneRefOf(item)!;
         // Membership is a label on the terminal's own core, naming that core's workspace.
         var membership = owner == _current ? WorkspaceTreeViewModel.MembershipOf(item, document) : null;
-        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _tabId, _focusedPane);
+        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane);
         if (placement.Change is { } change && !await _store.UpdateAsync(change))
             return;
         Show(placement.Workspace, placement.Tab, placement.Pane);
@@ -526,7 +516,8 @@ public sealed partial class MainViewModel : ObservableObject
             var document = _store.Document;
             RestoreOnce();
             var workspace = document.Find(_workspaceId) ?? document.Workspaces.FirstOrDefault();
-            var tab = workspace?.FindTab(_tabId) ?? workspace?.Tabs.FirstOrDefault();
+            // A workspace is one layout: its first stored tab (extra ones from older builds are ignored).
+            var tab = workspace?.Tabs.FirstOrDefault();
             if (_store.IsLoaded)
                 (_workspaceId, _tabId) = (workspace?.Id, tab?.Id);
 
@@ -534,8 +525,6 @@ public sealed partial class MainViewModel : ObservableObject
             HasWorkspace = workspace is not null;
             HasTab = tab is not null;
             WorkspaceName = workspace?.Name ?? "";
-            SyncTabs(workspace);
-            ActiveTab = Tabs.FirstOrDefault(t => t.Id == tab?.Id);
             SyncSlots(tab);
 
             var all = AllItems.ToList();
@@ -637,32 +626,6 @@ public sealed partial class MainViewModel : ObservableObject
         var view = new LastView(_workspaceId, _tabId);
         if (_settings.Current.LastViewByCore.GetValueOrDefault(core) != view)
             _settings.Update(s => s with { LastViewByCore = new(s.LastViewByCore) { [core] = view } });
-    }
-
-    void SyncTabs(Workspace? workspace)
-    {
-        var known = Tabs.ToDictionary(t => t.Id);
-        var wanted = new List<TabViewModel>();
-        foreach (var (tab, n) in (workspace?.Tabs ?? []).Select((t, n) => (t, n)))
-        {
-            var vm = known.GetValueOrDefault(tab.Id) ?? new TabViewModel(tab.Id);
-            // In reading order: the tab is named after its top-left terminal.
-            var shown = tab.Tree.Leaves()
-                .Select(i => ItemOf(LayoutPlanner.PaneAt(tab, i)))
-                .OfType<TerminalItemViewModel>().ToList();
-            vm.Title = tab.Name is { Length: > 0 } name ? name
-                : shown.Count > 0 ? shown[0].Title + (shown.Count > 1 ? $" +{shown.Count - 1}" : "")
-                : Fmt(Tr.Tab_Default, n + 1);
-            var needYou = shown.Count(i => i.State == TerminalDisplayState.NeedsYou);
-            var unread = shown.Count(i => i.IsUnread);
-            vm.Badge = string.Join(", ", new[] { needYou > 0 ? Fmt(Tr.Tab_BadgeNeedsYou, needYou) : "", unread > 0 ? $"{Tr.Main_Unread} {unread}" : "" }.Where(s => s.Length > 0));
-            (vm.NeedsYouCount, vm.UnreadCount) = (needYou, unread);
-            vm.HasBadge = vm.Badge.Length > 0;
-            vm.BadgeState = needYou > 0 ? TerminalDisplayState.NeedsYou : TerminalDisplayState.Done;
-            wanted.Add(vm);
-        }
-
-        Tabs.SyncTo(wanted);
     }
 
     void SyncSlots(WorkspaceTab? tab)
@@ -925,17 +888,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Renames a terminal in its own computer's layout (names live with the terminal's core).</summary>
     public Task RenameTerminalAsync(TerminalItemViewModel item, string name) => StoreOf(item).UpdateAsync(d => d.WithName(item.Address, name));
 
-    /// <summary>Names a tab of the current workspace. Blank: named after its first terminal again.</summary>
-    public async Task RenameTabAsync(string tabId, string name)
-    {
-        name = name.Trim();
-        if (_workspaceId is { } w)
-            await _store.UpdateAsync(d => d.WithTab(w, tabId, t => t with { Name = name.Length > 0 ? name : null }));
-    }
-
-    /// <summary>A tab's stored name, if it has one.</summary>
-    public string? TabName(string tabId) => _store.Document.Find(_workspaceId)?.FindTab(tabId)?.Name;
-
     // ---- Clipboard (06 §5) ---------------------------------------------------------------------
 
     /// <summary>Asks before a paste of several lines, or a large one (address, lines, characters); true to paste. Set by the window.</summary>
@@ -1184,8 +1136,8 @@ public sealed partial class MainViewModel : ObservableObject
         StartTerminalAsync(request, Computers.Find(request.Computer ?? "") ?? _current);
 
     /// <summary>
-    /// Starts the terminal on <paramref name="on"/>, then shows it here: a new tab, or the focused pane
-    /// (an empty one first).
+    /// Starts the terminal on <paramref name="on"/>, then shows it here: in the focused pane (an empty one
+    /// first).
     /// </summary>
     async Task<string?> StartTerminalAsync(NewTerminalRequest request, Machine on)
     {
@@ -1198,36 +1150,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         var address = on == _current ? started : PaneRef.Of(started, on.KnownCoreId, _current.KnownCoreId);
         var document = _store.Document;
-        if (request.NewTab)
-        {
-            var w = request.Workspace ?? _workspaceId;
-            var t = WorkspaceDocument.NewId("t-");
-            var created = w is null || document.Find(w) is null;
-            if (created)
-                w = WorkspaceDocument.NewId("w-");
-            var id = w!;
-            if (await _store.UpdateAsync(d => (created ? d.AddWorkspace(id, LayoutPlanner.NextWorkspaceName(d), t) : d.WithWorkspace(id, x => x.AddTab(t)))
-                    .WithTab(id, t, x => x.WithPane(0, address))))
-                Show(id, t, 0);
-            return null;
-        }
-
-        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _tabId, _focusedPane);
+        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane);
         if (placement.Change is null || await _store.UpdateAsync(placement.Change))
             Show(placement.Workspace, placement.Tab, placement.Pane);
         return null; // it runs; a layout write that failed only means it shows in the sidebar
     }
 
     // ---- Navigation and the palette (06 §5) -------------------------------------------------
-
-    /// <summary>Next (+1) or previous (-1) tab of the current workspace, wrapping.</summary>
-    public void CycleTab(int by)
-    {
-        if (Tabs.Count < 2)
-            return;
-        var i = Tabs.IndexOf(ActiveTab!);
-        Show(_workspaceId, Tabs[((i + by) % Tabs.Count + Tabs.Count) % Tabs.Count].Id, 0);
-    }
 
     /// <summary>Moves pane focus to the pane left/right/up/down of the focused one, by where they are on screen.</summary>
     public void FocusPaneBy(int columns, int rows)
@@ -1237,7 +1166,7 @@ public sealed partial class MainViewModel : ObservableObject
             FocusPane(next);
     }
 
-    WorkspaceTab? VisibleTab => _store.Document.Find(_workspaceId)?.FindTab(_tabId);
+    WorkspaceTab? VisibleTab => _store.Document.Find(_workspaceId)?.Tabs.FirstOrDefault();
 
     /// <summary>Opens the next terminal that needs the person, after the focused one in list order.</summary>
     public Task JumpToNextNeedsYouAsync()
@@ -1262,10 +1191,7 @@ public sealed partial class MainViewModel : ObservableObject
         var commands = new List<PaletteCommand>
         {
             new(Tr.Palette_NewTerminal, Chords.Gesture(ChordMap.NewTerminal), () => NewTerminalCommand.ExecuteAsync(null)),
-            new(Tr.Main_NewTab, null, () => NewTabCommand.ExecuteAsync(null)),
             new(Tr.Main_NewWorkspace, null, () => NewWorkspaceCommand.ExecuteAsync(null)),
-            new(Tr.Palette_NextTab, Chords.Gesture(ChordMap.NextTab), () => { CycleTab(1); return Task.CompletedTask; }),
-            new(Tr.Palette_PreviousTab, Chords.Gesture(ChordMap.PreviousTab), () => { CycleTab(-1); return Task.CompletedTask; }),
             new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),
             new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
             new(Tr.Palette_Copy, Chords.Gesture(ChordMap.Copy), CopyFocusedAsync),
@@ -1357,34 +1283,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The workspace document cannot be written by this build (a newer Peguwire wrote it).</summary>
     public bool IsLayoutReadOnly => _store.IsReadOnly;
 
-    // ---- Tabs and panes ---------------------------------------------------------------------
-
-    [RelayCommand]
-    private async Task NewTabAsync()
-    {
-        var t = WorkspaceDocument.NewId("t-");
-        if (_workspaceId is not { } w)
-        {
-            w = WorkspaceDocument.NewId("w-");
-            if (await _store.UpdateAsync(d => d.AddWorkspace(w, LayoutPlanner.NextWorkspaceName(d), t)))
-                Show(w, t, 0);
-            return;
-        }
-
-        if (await _store.UpdateAsync(d => d.WithWorkspace(w, x => x.AddTab(t))))
-            Show(w, t, 0);
-    }
-
-    [RelayCommand]
-    private async Task CloseTabAsync(TabViewModel tab)
-    {
-        if (_workspaceId is not { } w)
-            return;
-        var index = Tabs.IndexOf(tab);
-        var next = tab.Id == _tabId ? Tabs.ElementAtOrDefault(index + 1) ?? Tabs.ElementAtOrDefault(index - 1) : ActiveTab;
-        if (await _store.UpdateAsync(d => d.WithWorkspace(w, x => x.RemoveTab(tab.Id))))
-            Show(w, next?.Id, 0);
-    }
+    // ---- Panes --------------------------------------------------------------------------
 
     [RelayCommand]
     private async Task SetPresetAsync(string preset)

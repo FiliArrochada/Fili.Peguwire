@@ -32,10 +32,6 @@ public partial class French
     public string Main_TwoByTwo => "Deux par deux";
     public string Main_NewTerminal => "Nouveau terminal";
     public string Main_NewTerminalTip => "Nouveau terminal (raccourci dans les Paramètres)";
-    public string Main_NewTab => "Nouvel onglet";
-    public string Main_Tabs => "Onglets";
-    public string Main_CloseTab => "Fermer l’onglet";
-    public string Main_CloseTabTip => "Fermer l’onglet (les programmes continuent)";
     public string Main_CommandPalette => "Palette de commandes";
     public string Main_PaletteTip => "Toutes les commandes et tous les terminaux";
     public string Main_PaletteSearch => "Tapez une commande ou un terminal";
@@ -60,8 +56,6 @@ public partial class French
     public string Machines_Header => "Machines";
     public string Machines_HeaderDown => "Machines · {0} non connectées";
     public string Menu_Rename => "Renommer…";
-    public string Menu_RenameTab => "Renommer l’onglet";
-    public string Menu_RenameTabHint => "Vide\u00A0: il prend le nom de son premier terminal.";
     public string Menu_Pin => "Épingler";
     public string Menu_Unpin => "Désépingler";
     public string Menu_RenameTerminal => "Renommer le terminal";

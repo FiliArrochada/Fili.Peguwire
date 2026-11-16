@@ -15,8 +15,6 @@ public sealed record ChordAction(string Id, string Default, string? MacDefault =
     {
         ChordMap.Palette => Tr.Main_CommandPalette,
         ChordMap.NewTerminal => Tr.Main_NewTerminal,
-        ChordMap.NextTab => Tr.Palette_NextTab,
-        ChordMap.PreviousTab => Tr.Palette_PreviousTab,
         ChordMap.FocusLeft => Tr.Chord_FocusLeft,
         ChordMap.FocusRight => Tr.Chord_FocusRight,
         ChordMap.FocusUp => Tr.Chord_FocusUp,
@@ -45,8 +43,6 @@ public sealed class ChordMap
 {
     public const string Palette = "palette";
     public const string NewTerminal = "newTerminal";
-    public const string NextTab = "nextTab";
-    public const string PreviousTab = "previousTab";
     public const string FocusLeft = "focusLeft";
     public const string FocusRight = "focusRight";
     public const string FocusUp = "focusUp";
@@ -61,16 +57,15 @@ public sealed class ChordMap
     public const string FocusSidebar = "focusSidebar";
 
     /// <summary>
-    /// Every action, in settings order. Ctrl+Tab stays Ctrl on macOS too, as in Mac browsers. Splits
-    /// follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm (Cmd+D, Cmd+Shift+D). Closing a pane
-    /// only detaches its terminal.
+    /// Every action, in settings order. Splits follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm
+    /// (Cmd+D, Cmd+Shift+D). Closing a pane only detaches its terminal. An override saved for an action
+    /// that is gone (the tab ones, <c>nextTab</c> and <c>previousTab</c>) is ignored, so Ctrl+Tab reaches the
+    /// program again.
     /// </summary>
     public static IReadOnlyList<ChordAction> Actions { get; } =
     [
         new(Palette, "Ctrl+Shift+P", "Cmd+Shift+P"),
         new(NewTerminal, "Ctrl+Shift+T", "Cmd+Shift+T"),
-        new(NextTab, "Ctrl+Tab"),
-        new(PreviousTab, "Ctrl+Shift+Tab"),
         new(FocusLeft, "Ctrl+Shift+Left", "Cmd+Shift+Left"),
         new(FocusRight, "Ctrl+Shift+Right", "Cmd+Shift+Right"),
         new(FocusUp, "Ctrl+Shift+Up", "Cmd+Shift+Up"),

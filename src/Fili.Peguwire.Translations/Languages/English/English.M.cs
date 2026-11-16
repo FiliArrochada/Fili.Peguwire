@@ -32,10 +32,6 @@ public partial class English
     public string Main_TwoByTwo => "Two by two";
     public string Main_NewTerminal => "New terminal";
     public string Main_NewTerminalTip => "New terminal (shortcut in Settings)";
-    public string Main_NewTab => "New tab";
-    public string Main_Tabs => "Tabs";
-    public string Main_CloseTab => "Close tab";
-    public string Main_CloseTabTip => "Close tab (programs keep running)";
     public string Main_CommandPalette => "Command palette";
     public string Main_PaletteTip => "Every command and terminal";
     public string Main_PaletteSearch => "Type a command or a terminal";
@@ -60,8 +56,6 @@ public partial class English
     public string Machines_Header => "Machines";
     public string Machines_HeaderDown => "Machines · {0} not connected";
     public string Menu_Rename => "Rename…";
-    public string Menu_RenameTab => "Rename tab";
-    public string Menu_RenameTabHint => "Blank: named after its first terminal.";
     public string Menu_Pin => "Pin";
     public string Menu_Unpin => "Unpin";
     public string Menu_RenameTerminal => "Rename terminal";

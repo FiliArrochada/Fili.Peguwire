@@ -180,9 +180,8 @@ public partial class MainView : UserControl
         // Tunnel: the terminal control handles its own pointer events.
         PaneGrid.AddHandler(PointerPressedEvent, OnPanePointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         Tree.ContextRequested += OnTreeContextRequested;
-        // A right press would select the row (or tab), and selecting opens it: the menu alone must not move panes.
+        // A right press would select the row, and selecting opens it: the menu alone must not move panes.
         Tree.AddHandler(PointerPressedEvent, IgnoreRightPress, RoutingStrategies.Tunnel);
-        TabStrip.AddHandler(PointerPressedEvent, IgnoreRightPress, RoutingStrategies.Tunnel);
         // Terminals are dragged from the sidebar or a pane's title bar onto a pane (M9).
         Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
         Tree.KeyDown += OnTreeKeyDown;
@@ -257,7 +256,6 @@ public partial class MainView : UserControl
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path && vm.Connection.UseHc(path) is { } error)
                 await Inform(Tr.Dlg_FileCannotBeUsed, error);
         };
-        TabStrip.ContextRequested += OnTabContextRequested;
         // ssh's questions wait until the view is on screen: a dialog window needs a shown owner.
         Loaded += (_, _) =>
         {
@@ -578,8 +576,6 @@ public partial class MainView : UserControl
             return;
         Action? chord = vm.Chords.Find(e.Key, e.KeyModifiers) switch
         {
-            ChordMap.NextTab => () => vm.CycleTab(1),
-            ChordMap.PreviousTab => () => vm.CycleTab(-1),
             ChordMap.Palette => OpenPalette,
             ChordMap.NewTerminal => () => vm.NewTerminalCommand.Execute(null),
             ChordMap.NextNeedsYou => () => _ = vm.JumpToNextNeedsYouAsync(),
@@ -609,26 +605,6 @@ public partial class MainView : UserControl
                 ? Tr.Paste_NotBracketed
                 : Tr.Paste_Large,
             Tr.Palette_Paste, destructive: false);
-
-    void OnTabContextRequested(object? sender, ContextRequestedEventArgs e)
-    {
-        if (ViewModel is not { } vm || vm.IsLayoutReadOnly || (e.Source as Control)?.DataContext is not TabViewModel tab)
-            return;
-        var menu = new ContextMenu
-        {
-            ItemsSource = new List<Control>
-            {
-                Item(Tr.Menu_Rename, async () =>
-                {
-                    if (await Prompt(Tr.Menu_RenameTab, vm.TabName(tab.Id) ?? tab.Title, Tr.Menu_RenameTabHint) is { } name)
-                        await vm.RenameTabAsync(tab.Id, name);
-                }),
-                Item(Tr.Main_CloseTab, () => vm.CloseTabCommand.ExecuteAsync(tab)),
-            },
-        };
-        OpenMenu(menu, e.Source as Control);
-        e.Handled = true;
-    }
 
     /// <summary>The recent notices, newest first: the time, then the words (errors in the error colour).</summary>
     static Control RecentNotices(MainViewModel vm, Action<object?> close)

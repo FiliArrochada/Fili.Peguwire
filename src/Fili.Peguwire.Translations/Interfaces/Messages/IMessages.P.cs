@@ -17,8 +17,6 @@ public partial interface IMessages
     string Pane_LastScreen { get; }
     string Pane_AlreadyEnded { get; }
     string Palette_NewTerminal { get; }
-    string Palette_NextTab { get; }
-    string Palette_PreviousTab { get; }
     string Palette_NextNeedsYou { get; }
     string Palette_MarkRead { get; }
     string Palette_Copy { get; }

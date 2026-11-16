@@ -25,8 +25,7 @@
     <Style Selector="StackPanel.page">
       <Setter Property="Spacing" Value="{DynamicResource PeguSectionGap}" />
       <Setter Property="Margin" Value="0,16,16,8" />
-    </Style>
-  </UserControl.Styles>
+    </Style>  </UserControl.Styles>
 
   <!-- In pages (UX-009), as the theme's tabs: everyday preferences, how this computer reaches cores,
        and the shortcuts. One Save for all; an error shows below the pages, whichever page it is on. -->
@@ -48,8 +47,7 @@
           <StackPanel Classes="page">
 
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Language}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Language}" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Language}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:LanguageChoice">
@@ -60,8 +58,7 @@
             </StackPanel>
 
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Theme}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <ComboBox ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Theme}" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Theme}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
@@ -73,8 +70,7 @@
 
             <!-- Moving state icons (WCAG 2.2.2: what moves can be stopped); by default the system's choice. -->
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Motion}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <ComboBox ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding Motion}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Motion}" ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding Motion}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Motion}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:MotionChoice">
@@ -87,7 +83,7 @@
             </StackPanel>
 
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_TerminalFont}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="section" Text="{loc:Localize Settings_TerminalFont}" />
               <Grid ColumnDefinitions="*,12,140">
                 <AutoCompleteBox x:Name="FontBox" Text="{Binding FontFace}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
                                  AutomationProperties.Name="{loc:Localize Settings_TerminalFont}" />
@@ -100,8 +96,7 @@
 
             <!-- The sidebar's shape and updates exist only on a computer: a phone or a browser does not show them. -->
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Sidebar}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <ComboBox ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Sidebar}" ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Sidebar}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:SidebarChoice">
@@ -114,15 +109,14 @@
             </StackPanel>
 
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Updates}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="section" Text="{loc:Localize Settings_Updates}" />
               <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_UpdatesNote}" />
             </StackPanel>
 
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Rendering}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <ComboBox ItemsSource="{Binding RenderingChoices}" SelectedItem="{Binding Rendering}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Rendering}" ItemsSource="{Binding RenderingChoices}" SelectedItem="{Binding Rendering}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Rendering}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:RenderingChoice">
@@ -143,7 +137,7 @@
           <StackPanel Classes="page">
 
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Hc}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="section" Text="{loc:Localize Settings_Hc}" />
               <DockPanel>
                 <Button x:Name="BrowseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0" />
                 <TextBox Text="{Binding HcPath}" PlaceholderText="{loc:Localize Settings_HcHint}" />
@@ -154,7 +148,7 @@
             </StackPanel>
 
             <StackPanel Classes="section">
-              <TextBlock Classes="overline" Text="{loc:Localize Settings_Connections}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="section" Text="{loc:Localize Settings_Connections}" />
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_ConnectionsNote}" />
               <!-- This computer first: no command, only its badge (docs/design/16). -->

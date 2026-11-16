@@ -22,3 +22,4 @@ marked with what replaced it.
 | [0015](0015-every-computer-in-one-window.md) | The desktop window shows every computer: one sidebar, panes from any computer | accepted |
 | [0016](0016-ssh-asks-through-the-app.md) | ssh asks its questions (host key, password) through the app | accepted |
 | [0017](0017-unread-clears-on-focus.md) | Unread clears on a second of keyboard focus, not on attach | accepted |
+| [0018](0018-a-workspace-is-one-layout.md) | A workspace is one layout: no tabs | accepted |

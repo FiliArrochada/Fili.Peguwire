@@ -11,8 +11,6 @@ public partial interface IMessages
     string Terminal_Idle { get; }
     string Terminal_Unread { get; }
     string Terminal_Kept { get; }
-    string Tab_Default { get; }
-    string Tab_BadgeNeedsYou { get; }
     string Theme_System { get; }
     string Theme_Light { get; }
     string Theme_Dark { get; }

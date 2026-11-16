@@ -2,7 +2,7 @@ namespace Fili.Peguwire.Translations.Languages;
 
 public partial class English
 {
-    public string Agents_NeedsYou => "Needs you";
+    public string Agents_NeedsYou => "Needs action";
     public string Agents_Working => "Working";
     public string Agents_Done => "Done";
     public string Agents_Idle => "Idle";

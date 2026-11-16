@@ -130,7 +130,7 @@ public class NewTerminalViewModelTests
         Assert.Null(request.Options.Argv);
         Assert.Null(request.Options.Line);
         Assert.Equal("w-a", request.Options.Labels![WorkspaceDocument.WorkspaceLabel]);
-        Assert.Equal(("w-a", false), (request.Workspace, request.NewTab));
+        Assert.Equal("w-a", request.Workspace);
     }
 
     [Fact]

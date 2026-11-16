@@ -15,9 +15,7 @@ public partial class Spanish
     public string Pane_LastScreen => "{0} ya había terminado: su última pantalla, tal como la guardó el core (sin colores)";
     public string Pane_AlreadyEnded => "{0} ya había terminado";
     public string Palette_NewTerminal => "Nuevo terminal…";
-    public string Palette_NextTab => "Pestaña siguiente";
-    public string Palette_PreviousTab => "Pestaña anterior";
-    public string Palette_NextNeedsYou => "Ir al siguiente que te necesita";
+    public string Palette_NextNeedsYou => "Ir al siguiente que requiere acción";
     public string Palette_MarkRead => "Marcar como leído";
     public string Palette_Copy => "Copiar selección";
     public string Palette_Paste => "Pegar";

@@ -109,13 +109,13 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_new_tab_with_no_workspace_makes_one_and_shows_it()
+    public async Task A_new_workspace_is_one_layout_and_shows()
     {
-        await _vm.NewTabCommand.ExecuteAsync(null);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
 
         var workspace = Assert.Single(_store.Document.Workspaces);
-        Assert.Single(workspace.Tabs);
-        Assert.Equal(workspace.Tabs[0].Id, Assert.Single(_vm.Tabs).Id);
+        Assert.Single(workspace.Tabs); // its layout, stored as one tab
+        Assert.True(_vm.HasTab);
     }
 
     [Fact]

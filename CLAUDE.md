@@ -45,6 +45,8 @@ dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/w
 pwsh build/pack.ps1 [-Runtime win-x64|linux-x64] [-UpdateUrl <feed>] [-TerminalSrc <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 pwsh build/notices.ps1 [-Head Desktop|Browser|Android|iOS]                   # all four after any dependency change
 pwsh build/icon.ps1                                                          # every head's icon from build/icon/peguwire.svg (needs Edge)
+dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo   # the app on demo core "peguwire-demo", filled first (IDE: the Demo profile)
+HC_SESSION=peguwire-demo hc server stop                                     # start the demo afresh next time (its agents remove themselves)
 ```
 
 Try a packed build from its portable zip unpacked in a scratch folder: it behaves as installed
@@ -55,7 +57,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 
 - **The app never ends a program.** No `terminal.kill`, `terminal.rm`, `server.stop` or
   `server.restart` except behind an explicit, confirmed user action (ADR-0009). Closing a pane, a
-  tab or the window detaches (CLOSE) and nothing more. Kill and rm go only through
+  workspace switch or the window detaches (CLOSE) and nothing more. Kill and rm go only through
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
   only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
 - **Pairing (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
@@ -95,7 +97,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (0.1.18). `MainViewModel.Refresh` applies them to the rows; blank drops the override.
 - **Unread clears on focus, not on attach** (P8): `SeenTracker` marks read after 1 s of keyboard
   focus in the active window; a pane merely visible in a split stays unread.
-- **Live runs use a scratch `--session`**, never the person's own core. Start terminals there for
+- **Live runs use a scratch `--session`**, never the person's own core. For looking at the UI,
+  `--demo` (the *Demo* launch profile, debug builds only) is the ready one: `DemoRun` fills session
+  `peguwire-demo` with an agent in every state (the system's shell printing text built in C#: running
+  the app's own files would lock the build output while the agents live) and keeps its settings in gitignored
+  `artifacts/demo/`. Start terminals there for
   tests (`HC_SESSION=<scratch> hc run --name ... --no-parent`; with no program it attaches to the
   new shell and waits, so run it in the background) and leave everything else alone.
 - **Never log terminal bytes or call parameters.** Addresses, sizes, timings and counts only.
@@ -108,10 +114,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.
-  Dense places show the picture alone (`StateTag`: tree, tabs, agents); the pane header shows the word
+  Dense places show the picture alone (`StateTag`: tree, agents); the pane header shows the word
   beside it (`StateTagWord`). Only working and needs-you move, stepped by `PixelMotion` (no more than
   three changes a second), and motion follows the system unless Settings › Motion says otherwise
-  (owner, 2026-11-16). Visual work is logged in `docs/design/14-ui-refinement.md`.
+  (owner, 2026-11-16): Windows' animation effects, or on Linux the desktop's switch
+  (`PlatformDefaults.LinuxAllowsMotion`); macOS is not read yet. Visual work is logged in `docs/design/14-ui-refinement.md`.
 - **Sizes, radii and the scrim are tokens** (`Themes/Tokens.axaml`, classes in `Themes/PeguStyles.axaml`)
   or the theme's (`FiliCornerRadius`, `FiliCaptionFontSize`, type classes): no literal font size,
   corner radius or scrim colour in a view. Stale and ended rows dim through the `stale`/`ended`
@@ -142,14 +149,18 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`TerminalListViewModel`).
 - **The layout is core document `peguwire`, and the screen follows it** (ADR-0006, `09` §3.5).
   Every layout action is a `WorkspaceStore.UpdateAsync` edit (a pure function of the document: it is
-  re-applied after a conflict); `MainViewModel.Refresh` then makes tree, tabs and panes match. Keep
+  re-applied after a conflict); `MainViewModel.Refresh` then makes tree and panes match. Keep
   unknown fields (`Extra`) on every record. Membership is label `peguwire.workspace`, never the
-  document. Which tab a window shows is local (`settings.json`, per core id).
-- **Only the visible tab is attached**: `MainViewModel` holds pane slots for that tab alone.
-- **A tab's layout is a split tree** (ADR-0012): `panes[i]` is pane `i`'s terminal, `split` (preset
+  document. Which workspace a window shows is local (`settings.json`, per core id).
+- **A workspace is one layout, and there are no tabs** (ADR-0018, owner 2026-11-16: everything in
+  the main window must have a purpose, and the sidebar already switches workspaces). The document
+  still stores a workspace's layout as its first entry in `tabs`; later entries (from builds with a
+  tab strip) are read, kept and never shown, and `Locate` looks only at the first.
+- **Only the shown workspace is attached**: `MainViewModel` holds pane slots for its layout alone.
+- **A workspace's layout is a split tree** (ADR-0012): `panes[i]` is pane `i`'s terminal, `split` (preset
   `split`) places the panes; presets are trees too. Edits are pure (`SplitPane`, `RemovePane`,
   `WithRatio`, `GrowPane`); at most `LayoutPresets.MaxPanes` (8). **Indices are identities, not
-  positions**: anything a person sees or hears (focus moves, first empty pane, tab name, "pane n of
+  positions**: anything a person sees or hears (focus moves, first empty pane, "pane n of
   m") follows `Tree.Leaves()` or `SplitGeometry`. A slot follows its terminal when indices move
   (`SyncSlots`), and `UnitPanel` places slots by rectangle, so a terminal view never changes parent.
 - **A workspace's `scheme`** (terminal colours) is applied when a pane attaches; changing it
@@ -208,10 +219,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   back into the view model, which formats it again, until the stack overflows at start (no log
   line; run the exe in a console to see it). Bind runs `Mode=OneWay`.
 
-- **On Windows the tab bar is the title bar** (`PlatformDefaults.ExtendIntoTitleBar`): anything
-  clickable in it needs `WindowDecorationProperties.ElementRole="User"` (the bar's style gives it to
-  every `Button` and `ListBox`), and a `User` element must not stretch: the tab list hugs its tabs,
-  or the empty bar stops dragging the window. Check with `WM_NCHITTEST` (2 caption, 1 client), which
+- **On Windows the bar over the panes is the title bar** (`PlatformDefaults.ExtendIntoTitleBar`):
+  anything clickable in it needs `WindowDecorationProperties.ElementRole="User"` (the bar's style
+  gives it to every `Button`), and a `User` element must not stretch (the bar's `DockPanel` has
+  `LastChildFill="False"`), or the empty bar stops dragging the window. Check with `WM_NCHITTEST` (2 caption, 1 client), which
   needs no mouse.
 
 - **`Dispatcher.UIThread` must not be touched from another thread before Avalonia starts**: it binds
@@ -251,7 +262,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **The theme floats a text box's `PlaceholderText` above it as a label once it has text**: don't
   use a placeholder as an "empty means X" hint on a box that is usually filled.
 - **A right press selects a `TreeView`/`ListBox` item**, and selecting a row opens it here: the
-  tree and tab strip swallow right presses in a tunnel handler so a context menu moves nothing.
+  tree swallows right presses in a tunnel handler so a context menu moves nothing.
 - **Velopack restarts without the command line** unless `WaitExitThenApplyUpdates` gets it back
   (`VelopackUpdateClient` passes this run's arguments): without them an updated `--session` run
   comes back on the person's default core.

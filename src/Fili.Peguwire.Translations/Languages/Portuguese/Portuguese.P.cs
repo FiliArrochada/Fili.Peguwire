@@ -15,8 +15,6 @@ public partial class Portuguese
     public string Pane_LastScreen => "{0} já tinha terminado: o último ecrã, como o core o guardou (sem cores)";
     public string Pane_AlreadyEnded => "{0} já tinha terminado";
     public string Palette_NewTerminal => "Novo terminal…";
-    public string Palette_NextTab => "Separador seguinte";
-    public string Palette_PreviousTab => "Separador anterior";
     public string Palette_NextNeedsYou => "Ir para o próximo que requer ação";
     public string Palette_MarkRead => "Marcar como lido";
     public string Palette_Copy => "Copiar seleção";

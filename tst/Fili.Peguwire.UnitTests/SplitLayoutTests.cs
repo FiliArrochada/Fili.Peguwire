@@ -175,7 +175,7 @@ public class SplitLayoutTests
         Assert.Equal([2, 0, 1], tab.Tree.Leaves());
         var document = WorkspaceDocument.Empty with { Workspaces = [new Workspace { Id = "w", Name = "W", Tabs = [tab with { Id = "t" }] }] };
 
-        var placement = LayoutPlanner.Place(document, "b", null, "w", "t", focusedPane: 0);
+        var placement = LayoutPlanner.Place(document, "b", null, "w", focusedPane: 0);
         Assert.Equal(2, placement.Pane); // the leftmost empty pane, not index 1
     }
 

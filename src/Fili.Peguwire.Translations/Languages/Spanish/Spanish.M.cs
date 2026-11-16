@@ -32,10 +32,6 @@ public partial class Spanish
     public string Main_TwoByTwo => "Dos por dos";
     public string Main_NewTerminal => "Nuevo terminal";
     public string Main_NewTerminalTip => "Nuevo terminal (atajo en Ajustes)";
-    public string Main_NewTab => "Nueva pestaña";
-    public string Main_Tabs => "Pestañas";
-    public string Main_CloseTab => "Cerrar pestaña";
-    public string Main_CloseTabTip => "Cerrar pestaña (los programas siguen en marcha)";
     public string Main_CommandPalette => "Paleta de comandos";
     public string Main_PaletteTip => "Todos los comandos y terminales";
     public string Main_PaletteSearch => "Escriba un comando o un terminal";
@@ -60,8 +56,6 @@ public partial class Spanish
     public string Machines_Header => "Máquinas";
     public string Machines_HeaderDown => "Máquinas · {0} sin conexión";
     public string Menu_Rename => "Cambiar nombre…";
-    public string Menu_RenameTab => "Cambiar nombre de la pestaña";
-    public string Menu_RenameTabHint => "En blanco: toma el nombre de su primer terminal.";
     public string Menu_Pin => "Fijar";
     public string Menu_Unpin => "Desfijar";
     public string Menu_RenameTerminal => "Cambiar nombre del terminal";

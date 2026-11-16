@@ -35,9 +35,8 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
 /// <summary>What the dialog asks for: the run options, and where to show the terminal.</summary>
 /// <param name="Options">For <c>terminal.run</c>.</param>
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
-/// <param name="NewTab">Show it in a new tab instead of the focused pane.</param>
 /// <param name="Computer">The computer it starts on (a <c>Machine</c> key); null: the one the dialog opened for.</param>
-public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, bool NewTab, string? Computer = null);
+public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null);
 
 /// <summary>
 /// The new-terminal dialog (P5, `06` §4.2): program (shell, template or command), folder, name,
@@ -136,7 +135,6 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     private string _name = "";
 
     [ObservableProperty] private WorkspaceChoice _workspace;
-    [ObservableProperty] private bool _newTab;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _isStarting;
 
@@ -183,7 +181,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Cwd = Folder.Trim() is { Length: > 0 } f ? f : null,
             Labels = Workspace.Id is { } id ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id } : null,
         };
-        return new NewTerminalRequest(options, Workspace.Id, NewTab, Computer?.Key);
+        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key);
     }
 
     bool CanStart() => !IsStarting && Build() is not null;

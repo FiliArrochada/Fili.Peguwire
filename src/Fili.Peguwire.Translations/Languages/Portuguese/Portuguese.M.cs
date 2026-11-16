@@ -32,10 +32,6 @@ public partial class Portuguese
     public string Main_TwoByTwo => "Dois por dois";
     public string Main_NewTerminal => "Novo terminal";
     public string Main_NewTerminalTip => "Novo terminal (atalho nas Definições)";
-    public string Main_NewTab => "Novo separador";
-    public string Main_Tabs => "Separadores";
-    public string Main_CloseTab => "Fechar separador";
-    public string Main_CloseTabTip => "Fechar separador (os programas continuam a correr)";
     public string Main_CommandPalette => "Paleta de comandos";
     public string Main_PaletteTip => "Todos os comandos e terminais";
     public string Main_PaletteSearch => "Escreva um comando ou um terminal";
@@ -60,8 +56,6 @@ public partial class Portuguese
     public string Machines_Header => "Máquinas";
     public string Machines_HeaderDown => "Máquinas · {0} sem ligação";
     public string Menu_Rename => "Mudar o nome…";
-    public string Menu_RenameTab => "Mudar o nome do separador";
-    public string Menu_RenameTabHint => "Em branco: fica com o nome do primeiro terminal.";
     public string Menu_Pin => "Afixar";
     public string Menu_Unpin => "Desafixar";
     public string Menu_RenameTerminal => "Mudar o nome do terminal";

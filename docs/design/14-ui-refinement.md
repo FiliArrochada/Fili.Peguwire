@@ -423,6 +423,40 @@ listed); motion seen as a frame change only, not watched by a person.
 
 Tests: 354 pass.
 
+## Pass 26 (2026-11-16): dialogs in line with the main window (owner's request)
+
+Captured with Windows' own `PrintWindow` of a scratch window, not Spyglass: Spyglass's bitmap left
+Settings' *Save* blank while the window showed it.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 116 | Settings, New terminal | A small label, a gap, then the field: about 100 px a field, four on screen in Settings | A lone dropdown takes its name as the theme's floating label (`PlaceholderText`), so label and value share one field; sections of several controls keep a heading in the quiet `section` style the sidebar uses. Settings shows six sections where it showed four; New terminal is about 100 px shorter | Captures in dark, light and high contrast |
+| 117 | Pairing dialog | `overline` labels | `section` headings, as above | Not seen (the scratch core has one computer, so its button is hidden) |
+| 118 | Motion on Linux | *As the system says* meant on: no Linux setting was read | `PlatformDefaults.LinuxAllowsMotion`: GTK's `settings.ini` (`gtk-enable-animations`), KDE's `AnimationDurationFactor` (0 is off), GNOME's `enable-animations` (gsettings, on GNOME), then Xfce's XSETTINGS `/Gtk/EnableAnimations` (xfconf-query); the first that answers wins, a tool only if installed and for a second at most; none: on | Parsing unit-tested; live in the Linux test machine (Xfce 4.20): unset, *working* moved (two screenshots differ only at its pictures); set to false, both identical and *working* at its resting corner |
+| 119 | Linux look | Not seen since Pass 23 | Nothing to change: the 12-pixel states stay sharp at 100 %, pills, section icons and Settings' floating labels as on Windows | Screenshots of the main window and Settings |
+
+Not done: **the tabs in Settings stay uppercase**. The theme draws a tab's header uppercase (as
+MudBlazor's tab does) through an attached property it keeps internal; set from this app it compiles,
+then throws when the window opens (`FieldAccessException`). Sentence case there needs the theme to
+offer a tab-case resource. No test builds the views, which is how that slipped past the build.
+Settings' Motion note names only Windows' setting; on Linux it is read too (row 118), unsaid. macOS's
+reduce-motion is still not read.
+
+Tests: 364 pass.
+
+## Pass 27 (2026-11-16): no tabs, "needs action" everywhere, a demo to start from (owner's request)
+
+Owner: "lets drop the tabs i see no functional purpose, everything of main window must have a
+functional purpose". [ADR-0018](../adr/0018-a-workspace-is-one-layout.md) has the decision.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 120 | Bar over the panes | A tab strip that mostly held one tab named after its terminals, a new-tab button, and a hidden tab's *needs action* out of sight | No tabs: a workspace is one layout. The bar is the title bar plus split and layout, new terminal, theme and settings; narrow, the drawer button and the workspace's name. Gone with it: next/previous tab and their shortcuts, rename and close tab, *open in a new tab*, 13 strings in four languages | Demo screenshot; tests for the ignored saved shortcuts, the one-layout document and a new workspace |
+| 121 | Words | Portuguese said "requer ação", the others still "needs you" | English "needs action", French "requiert une action", Spanish "requiere acción", in every string that said it | Tests (English and Portuguese) |
+| 122 | Closing | `ObjectDisposedException` from `SshAskpass` on every close | Disposing twice is safe: the container disposes it as itself and as `ICommandEnvironment` | Unit test; demo closed through its window with nothing logged |
+| 123 | Demo | Looking at the UI meant hand-made scratch cores | The desktop's *Demo* launch profile (`--demo`, debug builds): before the window, `DemoRun` fills core `peguwire-demo` with two workspaces, an agent per state, a shell and an ended job, the agents being the system's shell (PowerShell on Windows, sh elsewhere) printing text and reports built in C#: the app's own exe printed nothing (a Windows window program has no console), and its DLL under `dotnet` locked the build output for as long as the agents lived, so F5 could not rebuild. Agents run with `--rm`, so after `hc server stop` the next start is fresh; the layout is rewritten whenever terminals were started again. Settings in `artifacts/demo/`. All C#: an earlier PowerShell version was dropped (owner) | Started from nothing, stopped, started again: states, layout and the ended job right each time; captured |
+| 124 | Motion | *Working* circled all the time (a turn a second); *needs action* hopped twice every ~3 s: the busy state drew more eye than the one waiting for a person | *Needs action* hops all the time (rest 0.42 s, up 0.28 s: 2.9 changes a second, under WCAG 2.3.1's three); *working* steps every 0.56 s (1.8 a second, a turn in 4.5 s) (owner) | Unit-tested: needs action changes more often than working, under three a second |
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by

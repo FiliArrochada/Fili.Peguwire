@@ -24,7 +24,7 @@ public partial class French
     public string Settings_MotionSystem => "Comme le système";
     public string Settings_MotionOn => "Activées";
     public string Settings_MotionOff => "Désactivées";
-    public string Settings_MotionNote => "Les agents au travail tournent et ceux qui ont besoin de vous sautillent. Désactivées, toutes les icônes restent immobiles. Sous Windows, le réglage du système est Effets d’animation, dans Accessibilité.";
+    public string Settings_MotionNote => "Les agents au travail tournent et ceux qui requièrent une action sautillent. Désactivées, toutes les icônes restent immobiles. Sous Windows, le réglage du système est Effets d’animation, dans Accessibilité.";
     public string Settings_RenderingAuto => "Automatique";
     public string Settings_RenderingGpu => "Carte graphique";
     public string Settings_RenderingCpu => "Processeur";
@@ -36,8 +36,8 @@ public partial class French
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminaux";
     public string Summary_Working => "{0} en cours";
-    public string Summary_NeedYouOne => "{0} a besoin de vous";
-    public string Summary_NeedYouMany => "{0} ont besoin de vous";
+    public string Summary_NeedYouOne => "{0} requiert une action";
+    public string Summary_NeedYouMany => "{0} requièrent une action";
     public string Settings_ThisMachine => "Cette machine";
     public string Settings_UsedBy => "Déjà utilisé par {0}.";
     public string Settings_GiveName => "Donnez-lui un nom.";

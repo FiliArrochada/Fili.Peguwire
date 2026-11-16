@@ -76,20 +76,10 @@ public class TerminalListViewModelTests
             T("t5", state: TerminalStates.Finished),
         }.Select(t => new TerminalItemViewModel(t));
 
-        Assert.Equal(("4 terminals · 2 working", "1 needs you"), Fili.Peguwire.Shell.MainViewModel.StatusSummary(rows));
+        Assert.Equal(("4 terminals · 2 working", "1 needs action"), Fili.Peguwire.Shell.MainViewModel.StatusSummary(rows));
         Assert.Equal(("1 terminal", ""), Fili.Peguwire.Shell.MainViewModel.StatusSummary([new TerminalItemViewModel(T())]));
         // The numbers the bar shows beside its pictures say the same as the words.
         Assert.Equal((4, 2, 1), Fili.Peguwire.Shell.MainViewModel.StatusCounts(rows));
-    }
-
-    [Fact]
-    public void A_tab_is_heard_with_its_badge_in_words()
-    {
-        var tab = new Fili.Peguwire.Shell.TabViewModel("t-1") { Title = "api +1" };
-        Assert.Equal("api +1", tab.AccessibleName);
-
-        tab.Badge = "needs you 1, Unread 2";
-        Assert.Equal("api +1, needs you 1, Unread 2", tab.AccessibleName);
     }
 
     [Fact]
@@ -115,7 +105,7 @@ public class TerminalListViewModelTests
         agents.Sync(rows);
 
         Assert.True(agents.HasAny);
-        Assert.Equal(["Needs you 1", "Working 2", "Done 0", "Idle 1"], agents.Groups.Select(g => g.Header));
+        Assert.Equal(["Needs action 1", "Working 2", "Done 0", "Idle 1"], agents.Groups.Select(g => g.Header));
         Assert.Equal(["t2", "t5"], agents.Groups[1].Items.Select(i => i.Address));
         Assert.False(agents.Groups[2].HasItems);
 

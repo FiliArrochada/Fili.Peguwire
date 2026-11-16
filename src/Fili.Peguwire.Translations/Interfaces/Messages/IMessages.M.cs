@@ -32,10 +32,6 @@ public partial interface IMessages
     string Main_TwoByTwo { get; }
     string Main_NewTerminal { get; }
     string Main_NewTerminalTip { get; }
-    string Main_NewTab { get; }
-    string Main_Tabs { get; }
-    string Main_CloseTab { get; }
-    string Main_CloseTabTip { get; }
     string Main_CommandPalette { get; }
     string Main_PaletteTip { get; }
     string Main_PaletteSearch { get; }
@@ -60,8 +56,6 @@ public partial interface IMessages
     string Machines_Header { get; }
     string Machines_HeaderDown { get; }
     string Menu_Rename { get; }
-    string Menu_RenameTab { get; }
-    string Menu_RenameTabHint { get; }
     string Menu_Pin { get; }
     string Menu_Unpin { get; }
     string Menu_RenameTerminal { get; }

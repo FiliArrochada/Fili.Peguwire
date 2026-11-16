@@ -15,9 +15,7 @@ public partial class English
     public string Pane_LastScreen => "{0} had already ended: its last screen, as the core kept it (no colours)";
     public string Pane_AlreadyEnded => "{0} had already ended";
     public string Palette_NewTerminal => "New terminal…";
-    public string Palette_NextTab => "Next tab";
-    public string Palette_PreviousTab => "Previous tab";
-    public string Palette_NextNeedsYou => "Jump to next that needs you";
+    public string Palette_NextNeedsYou => "Jump to next that needs action";
     public string Palette_MarkRead => "Mark read";
     public string Palette_Copy => "Copy selection";
     public string Palette_Paste => "Paste";

@@ -301,12 +301,9 @@ public static class PairingDialogs
         return caption;
     }
 
-    static Control Labelled(string label, Control field)
-    {
-        var overline = new TextBlock { Text = label, Classes = { "overline" } };
-        overline.Bind(TextBlock.ForegroundProperty, overline.GetResourceObservable("FiliTextSecondaryBrush"));
-        return new StackPanel { Spacing = 4, Children = { overline, field } };
-    }
+    /// <summary>A field under its heading, in the same quiet <c>section</c> style as the sidebar and Settings.</summary>
+    static Control Labelled(string label, Control field) =>
+        new StackPanel { Spacing = 4, Children = { new TextBlock { Text = label, Classes = { "section" } }, field } };
 
     static Control PhoneRow(PairedPhone phone, Action unpair)
     {

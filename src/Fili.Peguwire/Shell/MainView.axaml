@@ -55,9 +55,6 @@
     <Style Selector="shell|MainView.touch Button.row">
       <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
     </Style>
-    <Style Selector="shell|MainView.touch ListBox#TabStrip > ListBoxItem">
-      <Setter Property="Height" Value="40" />
-    </Style>
     <Style Selector="shell|MainView.touch ListBox#PaletteList > ListBoxItem">
       <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
     </Style>
@@ -428,12 +425,14 @@
         </DockPanel>
       </Border>
 
-      <!-- Tab strip of the current workspace, with the layout presets of the visible tab. -->
+      <!-- The bar over the panes: the window's title bar (it drags the window), the tools that act on the
+           panes and the window; on a narrow view, the drawer button and the workspace's name. A workspace
+           is one layout: there are no tabs (owner, 2026-11-16: the sidebar already switches workspaces). -->
       <Border DockPanel.Dock="Top" Height="44" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FiliDividerBrush}"
               Background="Transparent" chrome:WindowDecorationProperties.ElementRole="TitleBar">
         <Border.Styles>
           <!-- In the drawn title bar, what can be clicked stays clickable; the rest drags the window. -->
-          <Style Selector="Button, ListBox">
+          <Style Selector="Button">
             <Setter Property="chrome:WindowDecorationProperties.ElementRole" Value="User" />
           </Style>
           <!-- Toolbar buttons: the theme's small icon buttons (grey, 26 px), the word in the tooltip and
@@ -441,29 +440,8 @@
           <Style Selector="Button.icon">
             <Setter Property="VerticalAlignment" Value="Center" />
           </Style>
-          <!-- Tabs: small pills; the shown one lifts, the rest sit flat. -->
-          <Style Selector="ListBox#TabStrip > ListBoxItem">
-            <Setter Property="Padding" Value="10,0,4,0" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Margin" Value="0,0,4,0" />
-            <Setter Property="CornerRadius" Value="{DynamicResource PeguRadiusSurface}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
-          </Style>
-          <Style Selector="ListBox#TabStrip > ListBoxItem">
-            <!-- Heard by its title and, in words, what its badge shows as pictures: without a name a screen
-                 reader reads the item's type. -->
-            <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding AccessibleName}" />
-          </Style>
-          <Style Selector="ListBox#TabStrip > ListBoxItem:selected">
-            <Setter Property="Foreground" Value="{DynamicResource FiliTextPrimaryBrush}" />
-          </Style>
-          <Style Selector="ListBox#TabStrip > ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource FiliActionDefaultHoverBrush}" />
-          </Style>
         </Border.Styles>
-        <DockPanel Margin="8,0">
+        <DockPanel Margin="8,0" LastChildFill="False">
           <!-- The sidebar, on a narrow view where it is a drawer. -->
           <Button x:Name="MenuButton" DockPanel.Dock="Left" Classes="icon small" Margin="0,0,4,0" IsVisible="False"
                   ToolTip.Tip="{loc:Localize Main_ShowSidebar}" AutomationProperties.Name="{loc:Localize Main_ShowSidebar}">
@@ -546,46 +524,6 @@
                   ToolTip.Tip="{loc:Localize Main_NewTerminalTip}" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
             <PathIcon Data="{icons:PeguIcon ConsoleLine}" />
           </Button>
-          <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewTabCommand}"
-                  ToolTip.Tip="{loc:Localize Main_NewTab}" AutomationProperties.Name="{loc:Localize Main_NewTab}">
-            <PathIcon Data="{icons:PeguIcon TabPlus}" />
-          </Button>
-          <ListBox x:Name="TabStrip" ItemsSource="{Binding Tabs}" SelectedItem="{Binding ActiveTab}" Background="Transparent"
-                   VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="{loc:Localize Main_Tabs}"
-                   ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Hidden">
-            <ListBox.ItemsPanel>
-              <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="shell:TabViewModel">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <TextBlock Classes="body2" Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                  <!-- What its panes need, as pictures and numbers; the words are the tooltip and in the tab's name. -->
-                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasBadge}" VerticalAlignment="Center"
-                              Background="Transparent" ToolTip.Tip="{Binding Badge}">
-                    <StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding NeedsYouCount, Converter={x:Static shell:ShellConverters.Positive}}">
-                      <icons:PixelIcon Art="{x:Static icons:StateArt.NeedsYou}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
-                      <TextBlock Classes="caption mono" Text="{Binding NeedsYouCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="3" IsVisible="{Binding UnreadCount, Converter={x:Static shell:ShellConverters.Positive}}">
-                      <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource FiliPrimaryBrush}" />
-                      <TextBlock Classes="caption mono" Text="{Binding UnreadCount}" VerticalAlignment="Center" />
-                    </StackPanel>
-                  </StackPanel>
-                  <!-- A smaller × than the toolbar's icons: it belongs to the tab, not the bar. -->
-                  <!-- A 14 px glyph in a 24 px target (WCAG 2.2's floor). -->
-                  <Button Classes="icon small" Padding="5" VerticalAlignment="Center"
-                          ToolTip.Tip="{loc:Localize Main_CloseTabTip}" AutomationProperties.Name="{loc:Localize Main_CloseTab}"
-                          Command="{Binding $parent[ListBox].((shell:MainViewModel)DataContext).CloseTabCommand, FallbackValue={x:Null}}"
-                          CommandParameter="{Binding}">
-                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
-                  </Button>
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
         </DockPanel>
       </Border>
 

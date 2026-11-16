@@ -59,7 +59,9 @@ public class WorkspaceDocumentTests
         Assert.Equal((LayoutPresets.Single, 1), (first.Preset, first.Panes.Count));
         Assert.Equal(["t7"], doc.Workspaces[0].Tabs[1].Panes);
         Assert.Equal(("", 0), (doc.Workspaces[1].Name, doc.Workspaces[1].Tabs.Count));
-        Assert.Equal([("w-1", "t-2", 0)], doc.Locate("t7").Select(l => (l.Workspace.Id, l.Tab.Id, l.Pane)));
+        // A workspace is one layout, its first tab: t7, only in the second (from a build with tabs), is
+        // read back and kept, but not shown anywhere, so opening it places it in the layout.
+        Assert.Empty(doc.Locate("t7"));
     }
 
     [Fact]
@@ -123,7 +125,7 @@ public class LayoutPlannerTests
     [Fact]
     public void Already_in_the_visible_tab_focuses_its_pane()
     {
-        var p = LayoutPlanner.Place(Two, "t7", null, "w-a", "t-a1", 1);
+        var p = LayoutPlanner.Place(Two, "t7", null, "w-a", 1);
 
         Assert.Equal(("w-a", "t-a1", 0, true), (p.Workspace, p.Tab, p.Pane, p.Change is null));
     }
@@ -131,7 +133,7 @@ public class LayoutPlannerTests
     [Fact]
     public void Shown_in_another_workspace_goes_there_without_a_change()
     {
-        var p = LayoutPlanner.Place(Two, "t4", null, "w-a", "t-a1", 0);
+        var p = LayoutPlanner.Place(Two, "t4", null, "w-a", 0);
 
         Assert.Equal(("w-b", "t-b1", 0, true), (p.Workspace, p.Tab, p.Pane, p.Change is null));
     }
@@ -139,7 +141,7 @@ public class LayoutPlannerTests
     [Fact]
     public void Not_shown_goes_into_the_focused_pane_of_the_visible_tab()
     {
-        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", "t-a1", 1);
+        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", 1);
 
         Assert.Equal(("w-a", "t-a1", 1), (p.Workspace, p.Tab, p.Pane));
         Assert.Equal(["t7", "t9"], p.Change!(Two).Find("w-a")!.FindTab("t-a1")!.Panes);
@@ -148,17 +150,17 @@ public class LayoutPlannerTests
     [Fact]
     public void An_empty_pane_is_filled_before_the_focused_one_is_replaced()
     {
-        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", "t-a1", 0);
+        var p = LayoutPlanner.Place(Two, "t9", null, "w-a", 0);
 
         Assert.Equal(1, p.Pane);
         var full = p.Change!(Two);
-        Assert.Equal(0, LayoutPlanner.Place(full, "t5", null, "w-a", "t-a1", 0).Pane); // full: the focused one
+        Assert.Equal(0, LayoutPlanner.Place(full, "t5", null, "w-a", 0).Pane); // full: the focused one
     }
 
     [Fact]
     public void A_labelled_terminal_opens_in_its_own_workspace()
     {
-        var p = LayoutPlanner.Place(Two, "t9", "w-b", "w-a", "t-a1", 0);
+        var p = LayoutPlanner.Place(Two, "t9", "w-b", "w-a", 0);
 
         Assert.Equal(("w-b", "t-b1", 0), (p.Workspace, p.Tab, p.Pane)); // its only pane: replaced, t4 detaches
         Assert.Equal(["t9"], p.Change!(Two).Find("w-b")!.FindTab("t-b1")!.Panes);
@@ -167,7 +169,7 @@ public class LayoutPlannerTests
     [Fact]
     public void With_no_workspace_one_is_created()
     {
-        var p = LayoutPlanner.Place(WorkspaceDocument.Empty, "t1", null, null, null, 0, Id);
+        var p = LayoutPlanner.Place(WorkspaceDocument.Empty, "t1", null, null, 0, Id);
 
         var doc = p.Change!(WorkspaceDocument.Empty);
         var workspace = Assert.Single(doc.Workspaces);
@@ -180,7 +182,7 @@ public class LayoutPlannerTests
     {
         var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1").WithWorkspace("w-a", w => w.RemoveTab("t-1"));
 
-        var p = LayoutPlanner.Place(doc, "t1", null, "w-a", null, 0, Id);
+        var p = LayoutPlanner.Place(doc, "t1", null, "w-a", 0, Id);
 
         Assert.Equal(["t1"], Assert.Single(p.Change!(doc).Find("w-a")!.Tabs).Panes);
     }

@@ -24,7 +24,7 @@ public partial class English
     public string Settings_MotionSystem => "As the system says";
     public string Settings_MotionOn => "On";
     public string Settings_MotionOff => "Off";
-    public string Settings_MotionNote => "Working agents circle and the ones that need you hop. Off, every icon stands still. On Windows the system's setting is Animation effects, in Accessibility.";
+    public string Settings_MotionNote => "Working agents circle and the ones that need action hop. Off, every icon stands still. On Windows the system's setting is Animation effects, in Accessibility.";
     public string Settings_RenderingAuto => "Automatic";
     public string Settings_RenderingGpu => "Graphics card";
     public string Settings_RenderingCpu => "Processor";
@@ -36,8 +36,8 @@ public partial class English
     public string Summary_TerminalsOne => "{0} terminal";
     public string Summary_TerminalsMany => "{0} terminals";
     public string Summary_Working => "{0} working";
-    public string Summary_NeedYouOne => "{0} needs you";
-    public string Summary_NeedYouMany => "{0} need you";
+    public string Summary_NeedYouOne => "{0} needs action";
+    public string Summary_NeedYouMany => "{0} need action";
     public string Settings_ThisMachine => "This machine";
     public string Settings_UsedBy => "Already used by {0}.";
     public string Settings_GiveName => "Give it a name.";

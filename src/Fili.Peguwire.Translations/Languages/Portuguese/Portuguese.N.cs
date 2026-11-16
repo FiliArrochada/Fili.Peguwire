@@ -14,9 +14,6 @@ public partial class Portuguese
     public string NewTerminal_Name => "Nome";
     public string NewTerminal_NameHint => "opcional: a-z 0-9 - _ .";
     public string NewTerminal_Workspace => "Área de trabalho";
-    public string NewTerminal_OpenIn => "Abrir em";
-    public string NewTerminal_FocusedPane => "O painel em foco";
-    public string NewTerminal_NewTab => "Um novo separador";
     public string NewTerminal_Start => "Iniciar";
     public string Notice_NothingToCopy => "Nada selecionado para copiar.";
     public string Notice_Recent => "Mensagens recentes";
