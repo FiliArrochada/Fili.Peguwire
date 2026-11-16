@@ -19,6 +19,8 @@ internal static class Program
     // whatever the settings start with. --session overrides the saved session for this run only (a
     // scratch core while developing) and means this machine. --settings reads and writes another
     // settings file for this run (trying a theme or shortcuts without touching the person's own).
+    // --demo (debug builds only) is --session peguwire-demo, filled first with terminals in every state,
+    // with the repo's own demo settings (DemoRun; the Demo launch profile).
     [STAThread]
     public static int Main(string[] args)
     {
@@ -33,15 +35,19 @@ internal static class Program
         // Restart to update, or quietly when the window closes (UpdatesViewModel).
         VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
-        // --local is a bare switch: the configuration reads switches as key/value pairs.
+        // --local and --demo are bare switches: the configuration reads switches as key/value pairs.
         var local = args.Contains("--local");
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a != "--local")], DisableDefaults = false });
+        var demo = DemoRun.Asked(args);
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo")], DisableDefaults = false });
         var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
             ? file
+            : demo ? DemoRun.SettingsFile()
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
         var settings = new SettingsStore(settingsFile);
-        var session = builder.Configuration["session"] ?? settings.Current.Session;
+        var session = builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
         var hcPath = builder.Configuration["hc"] ?? settings.Current.HcPath;
+        if (demo)
+            DemoRun.Fill(hcPath ?? "hc");
 
         // --profile, --local and --session are one-computer runs (tests and scripts never dial the
         // person's other computers); otherwise the window shows this computer and every saved one
@@ -57,7 +63,7 @@ internal static class Program
                 return 2;
             }
         }
-        else if (!local && builder.Configuration["session"] is null)
+        else if (!local && !demo && builder.Configuration["session"] is null)
         {
             allComputers = true;
         }

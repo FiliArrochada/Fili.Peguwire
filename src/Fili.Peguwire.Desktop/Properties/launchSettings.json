@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "Fili.Peguwire.Desktop": {
+      "commandName": "Project"
+    },
+    "Demo": {
+      "commandName": "Project",
+      "commandLineArgs": "--demo"
+    }
+  }
+}
