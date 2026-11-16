@@ -278,10 +278,59 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
-    /// <summary>Runs the UI thread (timers included) until <paramref name="done"/>, for at most 3 s.</summary>
-    static bool PumpUntil(Func<bool> done)
+    [AvaloniaFact]
+    public async Task A_drag_held_at_the_lists_edge_scrolls_it_to_a_workspace_out_of_sight()
     {
-        for (var start = Environment.TickCount64; Environment.TickCount64 - start < 3000; Thread.Sleep(20))
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var a = _store.Document.Workspaces[0].Id;
+        _terminals.Sync(Enumerable.Range(1, 40).ToDictionary(i => $"t{i}", i => T($"t{i}")));
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, 1280, 420);   // a small screen: the list is far taller than its room
+        try
+        {
+            var tree = view.GetVisualDescendants().OfType<TreeView>().Single(t => t.Name == "Tree");
+            var viewer = tree.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.True(viewer.Extent.Height > viewer.Viewport.Height * 2);
+            viewer.Offset = viewer.Offset.WithY(viewer.Extent.Height);   // down at the end: the workspace is out of sight
+            Settle();
+            var group = tree.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext is WorkspaceGroupViewModel);
+            Assert.True(group.TranslatePoint(default, viewer)!.Value.Y < 0);
+
+            // Held still just inside the top edge: the list scrolls up by itself until the workspace is under it.
+            var edge = viewer.TranslatePoint(new Point(viewer.Bounds.Width / 2, 4), window)!.Value;
+            Drag(window, edge, "t40", RawDragEventType.DragEnter);
+            Drag(window, edge, "t40", RawDragEventType.DragOver);
+            var started = Environment.TickCount64;
+            Assert.True(PumpUntil(() => viewer.Offset.Y == 0));
+            Assert.InRange(Environment.TickCount64 - started, 0, 2500);   // ~1,000 px at the edge: about a second, not a long wait
+            var outline = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DropHighlight");
+            Assert.True(PumpUntil(() => outline.IsVisible));          // the workspace now under the pointer lights
+
+            Drag(window, edge, "t40", RawDragEventType.Drop);                 // let go without moving: lands where the list now is
+            var (address, labels) = Assert.Single(_actions.Labelled);
+            Assert.Equal(("t40", a), (address, labels[WorkspaceDocument.WorkspaceLabel]));
+
+            // In the middle nothing scrolls.
+            var offset = viewer.Offset.Y;
+            var middle = viewer.TranslatePoint(new Point(viewer.Bounds.Width / 2, viewer.Bounds.Height / 2), window)!.Value;
+            Drag(window, middle, "t1", RawDragEventType.DragEnter);
+            Drag(window, middle, "t1", RawDragEventType.DragOver);
+            PumpUntil(() => false, 300);
+            Assert.Equal(offset, viewer.Offset.Y);
+            Drag(window, middle, "t1", RawDragEventType.DragLeave);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>Runs the UI thread (timers included) until <paramref name="done"/>, for at most <paramref name="ms"/>.</summary>
+    static bool PumpUntil(Func<bool> done, int ms = 3000)
+    {
+        for (var start = Environment.TickCount64; Environment.TickCount64 - start < ms; Thread.Sleep(20))
         {
             Settle();
             if (done())

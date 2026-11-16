@@ -297,7 +297,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   live, then by number), so a drag draws one outline (`DropHighlight`, over the tree) round the whole
   destination: the workspace with all its terminals, or from the first terminal in no workspace to the
   list's end. No drop zone and no message (owner). After the drop the moved row is scrolled to and
-  marked for a moment (`justMoved`), not selected: selecting opens it in a pane.
+  marked for a moment (`justMoved`), not selected: selecting opens it in a pane. A drag held near the
+  list's top or bottom edge scrolls it (`ScrollWhileDragging`), so a small screen reaches a workspace
+  out of sight; the row under a drag is hit-tested at the pointer, never taken from the event's
+  source, which is stale once the list has scrolled under a still pointer.
 - **A sidebar row opens on release, not on press** (`OnTreePointerPressed` holds the press back so
   it can become a drag); a `Thumb`'s drag vector is measured from the press, so don't move the thumb
   while dragging (the divider shows a separate preview line).

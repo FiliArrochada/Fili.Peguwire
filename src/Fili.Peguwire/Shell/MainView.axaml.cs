@@ -198,7 +198,8 @@ public partial class MainView : UserControl
         // Enter too: moving onto another row leaves the last one (which clears the light) and enters this one.
         Tree.AddHandler(DragDrop.DragEnterEvent, OnSidebarDragOver);
         Tree.AddHandler(DragDrop.DragOverEvent, OnSidebarDragOver);
-        Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => ClearSidebarDrop());
+        // Leaving one row for the next raises a leave too: the next move starts the scrolling again.
+        Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { ClearSidebarDrop(); StopDragScroll(); });
         Tree.AddHandler(DragDrop.DropEvent, OnSidebarDrop);
         DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
         DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
@@ -440,6 +441,7 @@ public partial class MainView : UserControl
         {
             DropPreview.IsVisible = false;
             ClearSidebarDrop();
+            StopDragScroll();
         }
     }
 
@@ -450,7 +452,9 @@ public partial class MainView : UserControl
     /// </summary>
     (TreeViewItem? Row, string? Target) SidebarDrop(DragEventArgs e)
     {
-        var row = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault();
+        // Hit-tested where the pointer is, not the event's source: the list may have scrolled under a still
+        // pointer since the last move (ScrollWhileDragging), and the source is the row that was there then.
+        var row = (Tree.InputHitTest(e.GetPosition(Tree)) as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault();
         var target = ViewModel is { } vm && Dragged(e) is { } dragged ? vm.SidebarDropTarget(dragged.Address, row?.DataContext) : null;
         return (row, target);
     }
@@ -514,11 +518,82 @@ public partial class MainView : UserControl
             LightSidebarDrop(dragged.Address, target);
         else
             ClearSidebarDrop();
+        if (Dragged(e) is { } carried && TreeScroller() is { } viewer)
+            ScrollWhileDragging(carried.Address, e.GetPosition(viewer));
         e.Handled = true;
+    }
+
+    // ---- Scrolling the sidebar while a terminal is dragged over it ----------------------------------
+
+    /// <summary>How near the list's top or bottom edge (px) a drag scrolls it, and how fast at the very edge (px per second).</summary>
+    const double DragScrollEdge = 40, DragScrollMaxSpeed = 900;
+
+    double _dragScrollStep;
+    bool _dragScrolling;
+    Point _dragAt;
+    string? _dragPane;
+
+    ScrollViewer? TreeScroller() => Tree.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+
+    /// <summary>
+    /// A drag held near the list's top or bottom edge scrolls it, faster the nearer the edge, so a small
+    /// screen can still reach a workspace out of sight. A timer keeps it going while the pointer rests
+    /// there (a drag reports only moves), and the outline follows whatever comes under the pointer.
+    /// </summary>
+    async void ScrollWhileDragging(string pane, Point inViewer)
+    {
+        (_dragPane, _dragAt) = (pane, inViewer);
+        var height = TreeScroller()?.Bounds.Height ?? 0;
+        // A speed (px per second, signed), deeper into the edge band faster.
+        _dragScrollStep = inViewer.Y < DragScrollEdge ? -DragScrollMaxSpeed * (DragScrollEdge - Math.Max(0, inViewer.Y)) / DragScrollEdge
+            : inViewer.Y > height - DragScrollEdge ? DragScrollMaxSpeed * (Math.Min(height, inViewer.Y) - (height - DragScrollEdge)) / DragScrollEdge
+            : 0;
+        if (_dragScrollStep == 0 || _dragScrolling)
+            return;
+        _dragScrolling = true;
+        try
+        {
+            // Steps as often as the system's timer allows while the pointer stays at the edge, each as far as
+            // the time since the last one at that speed; a move away or the drop ends it.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (_dragScrollStep != 0 && this.IsAttachedToVisualTree())
+            {
+                await Task.Delay(16);
+                DragScrollStep(_dragScrollStep * clock.Elapsed.TotalSeconds);
+                clock.Restart();
+            }
+        }
+        finally
+        {
+            _dragScrolling = false;
+        }
+    }
+
+    void StopDragScroll() => _dragScrollStep = 0;
+
+    void DragScrollStep(double by)
+    {
+        if (TreeScroller() is not { } viewer || _dragPane is not { } pane || ViewModel is not { } vm)
+        {
+            StopDragScroll();
+            return;
+        }
+        var y = Math.Clamp(viewer.Offset.Y + by, 0, Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height));
+        if (Math.Abs(y - viewer.Offset.Y) < 0.5)
+            return; // at the end: nothing more to show
+        viewer.Offset = viewer.Offset.WithY(y);
+        viewer.UpdateLayout();
+        // The rows moved under a pointer that did not: what it is over now decides the outline.
+        var row = (viewer.InputHitTest(_dragAt) as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault();
+        if (vm.SidebarDropTarget(pane, row?.DataContext) is { } target)
+            LightSidebarDrop(pane, target);
+        else
+            ClearSidebarDrop();
     }
 
     async void OnSidebarDrop(object? sender, DragEventArgs e)
     {
+        StopDragScroll();
         var (row, target) = SidebarDrop(e);
         ClearSidebarDrop();
         if (target is null || ViewModel is not { } vm || Dragged(e) is not { } dragged || vm.ItemOf(dragged.Address) is not { } item)

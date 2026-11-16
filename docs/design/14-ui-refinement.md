@@ -489,6 +489,8 @@ were done there. The pairing dialog was not run end to end with the Linux test m
 | 136 | Screen reader: lists | Each state's list of agents, the panes and the pane dividers were nameless lists ("list") | Named: by the state's heading ("Needs action 1"), *Panes*, *Pane dividers* (four languages) | Same test |
 | 137 | Screen reader: QR code | Its name was English in every language ("Pairing QR code") | Translated (`Pair_QrCode`) | Build; every key in four languages |
 
+| 138 | Sidebar | Owner (the outline tested and ok): "if the screen is small the drag does not move the scroll hence i cannot drop in anything out of sight" | A drag held within 40 px of the list's top or bottom edge scrolls it, faster the nearer the edge (up to 900 px a second, by elapsed time, so the system's timer does not set the speed), while the pointer rests there; the outline follows what comes under the pointer, and a drop lands on the row under the pointer now (hit-tested, not the event's source, which is the row there at the last move) | Headless test: a list three times its room, scrolled to the end; a drag held at the top edge scrolls to the workspace in under 2.5 s, the workspace lights, a drop without moving joins it; in the middle nothing scrolls |
+
 Each terminal row is read with its state in words ("t2, shell, needs action, unread"), and the pane
 header says the state as text: the state pictures are never the only cue (tested). Not heard: no
 screen reader was run; the test reads the same tree one would.
