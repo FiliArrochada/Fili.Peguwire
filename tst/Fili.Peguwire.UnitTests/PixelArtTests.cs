@@ -38,10 +38,23 @@ public class PixelArtTests
     {
         var art = StateArt.Working;
 
-        Assert.Equal(8, art.Sequence.Count);
+        Assert.Equal(32, art.Sequence.Count); // eight places, four steps each
         Assert.All(Enumerable.Range(0, 8), i => Assert.Equal(3, art.Frames[i].Length));
-        Assert.Equal(Shape(art, art.FrameIndexAt(0)), Shape(art, art.FrameIndexAt(8)));
-        Assert.NotEqual(Shape(art, art.FrameIndexAt(0)), Shape(art, art.FrameIndexAt(1)));
+        Assert.Equal(Shape(art, art.FrameIndexAt(0)), Shape(art, art.FrameIndexAt(32)));
+        Assert.Equal(Shape(art, art.FrameIndexAt(0)), Shape(art, art.FrameIndexAt(3)));
+        Assert.NotEqual(Shape(art, art.FrameIndexAt(0)), Shape(art, art.FrameIndexAt(4)));
+    }
+
+    static double ChangesPerSecond(PixelArt art) =>
+        art.Sequence.Zip(art.Sequence.Skip(1).Append(art.Sequence[0])).Count(p => p.First != p.Second)
+        / (art.Sequence.Count * PixelMotion.Interval.TotalSeconds);
+
+    [Fact]
+    public void Needs_action_moves_more_than_working()
+    {
+        // The state that needs a person draws the eye; the busy one stays calm.
+        Assert.True(ChangesPerSecond(StateArt.NeedsYou) > ChangesPerSecond(StateArt.Working),
+            $"{ChangesPerSecond(StateArt.NeedsYou):0.0} vs {ChangesPerSecond(StateArt.Working):0.0}");
     }
 
     [Fact]
@@ -54,17 +67,14 @@ public class PixelArtTests
     }
 
     [Fact]
-    public void Needs_you_rests_most_of_the_time_and_starts_at_rest()
+    public void Needs_action_starts_at_rest_and_stays_under_the_flash_limit()
     {
         var art = StateArt.NeedsYou;
-        var resting = art.Sequence.Count(i => i == art.Sequence[0]);
 
-        Assert.Equal(0, art.FrameIndexAt(0));
-        Assert.True(resting >= art.Sequence.Count * 3 / 4);
-        // Never more than three light-dark changes a second (WCAG 2.3.1) at the clock's pace.
-        var changes = art.Sequence.Zip(art.Sequence.Skip(1)).Count(p => p.First != p.Second);
-        var seconds = art.Sequence.Count * PixelMotion.Interval.TotalSeconds;
-        Assert.True(changes / seconds <= 3, $"{changes} changes in {seconds:0.0} s");
+        Assert.Equal(0, art.FrameIndexAt(0)); // motion off shows the resting mark
+        // Never more than three light-dark changes a second (WCAG 2.3.1) at the clock's pace, the loop's
+        // wrap included.
+        Assert.True(ChangesPerSecond(art) <= 3, $"{ChangesPerSecond(art):0.0} changes a second");
     }
 
     [Fact]
@@ -90,4 +100,26 @@ public class PixelArtTests
     [InlineData(false, true, false)]
     public void Motion_follows_the_system_unless_set(bool? setting, bool system, bool expected) =>
         Assert.Equal(expected, new AppSettings { Motion = setting }.MotionAllowed(() => system));
+
+    [Theory]
+    [InlineData("[Settings]\ngtk-theme-name=Adwaita\ngtk-enable-animations=false\n", false)]
+    [InlineData("[Settings]\r\ngtk-enable-animations = 1\r\n", true)]
+    [InlineData("[Settings]\ngtk-theme-name=Adwaita\n", null)] // says nothing: ask the next source
+    [InlineData(null, null)]                                   // no file
+    public void A_gtk_settings_file_says_whether_things_move(string? ini, bool? expected) =>
+        Assert.Equal(expected, Fili.Peguwire.Common.PlatformDefaults.GtkIniMotion(ini));
+
+    [Theory]
+    [InlineData("[KDE]\nAnimationDurationFactor=0\n", false)]
+    [InlineData("[KDE]\nAnimationDurationFactor=0.5\n", true)]
+    [InlineData("[General]\nColorScheme=Breeze\n", null)]
+    public void Kde_turns_animation_off_with_a_zero_speed(string globals, bool? expected) =>
+        Assert.Equal(expected, Fili.Peguwire.Common.PlatformDefaults.KdeMotion(globals));
+
+    [Theory]
+    [InlineData("false\n", false)] // gsettings and xfconf-query end their answer with a newline
+    [InlineData("true", true)]
+    [InlineData("Property \"/Gtk/EnableAnimations\" does not exist", null)]
+    public void A_tool_answer_is_read_as_yes_no_or_nothing(string output, bool? expected) =>
+        Assert.Equal(expected, Fili.Peguwire.Common.PlatformDefaults.BoolWord(output));
 }
