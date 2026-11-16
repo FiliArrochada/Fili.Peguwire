@@ -190,6 +190,45 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_terminal_dropped_on_the_sidebar_goes_where_it_lands_and_back()
+    {
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var (a, b) = (_store.Document.Workspaces[0].Id, _store.Document.Workspaces[1].Id);
+        Terminal In(string address, string? workspace) => T(address) with
+        {
+            Labels = workspace is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace },
+        };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = In("t1", a), ["t2"] = In("t2", null), ["t3"] = In("t3", b), ["t4"] = In("t4", "w-gone"),
+        });
+        var groupA = new WorkspaceGroupViewModel(a);
+        var groupB = new WorkspaceGroupViewModel(b);
+
+        // Where it lands: no row or a terminal in no workspace is none; a workspace or a terminal in it is that one.
+        Assert.Equal("", _vm.SidebarDropTarget("t1", null));
+        Assert.Equal("", _vm.SidebarDropTarget("t1", Row("t2")));
+        Assert.Equal("", _vm.SidebarDropTarget("t1", Row("t4")));   // a workspace that is gone counts as none
+        Assert.Equal(b, _vm.SidebarDropTarget("t1", groupB));
+        Assert.Equal(b, _vm.SidebarDropTarget("t1", Row("t3")));
+        Assert.Equal(a, _vm.SidebarDropTarget("t2", groupA));      // back in: the way the owner could not go
+        // Where it already is changes nothing.
+        Assert.Null(_vm.SidebarDropTarget("t1", groupA));
+        Assert.Null(_vm.SidebarDropTarget("t2", null));
+        Assert.Null(_vm.SidebarDropTarget("t2", Row("t4")));
+        Assert.Null(_vm.SidebarDropTarget("t1", new WorkspaceGroupViewModel("w-gone")));
+        Assert.Null(_vm.SidebarDropTarget("gone", null));
+
+        await _vm.DropOnSidebarAsync("t1", null);
+        await _vm.DropOnSidebarAsync("t2", groupA);
+        await _vm.DropOnSidebarAsync("t2", null);                  // where it is: nothing sent
+
+        Assert.Equal([("t1", ""), ("t2", a)], _actions.Labelled.Select(l => (l.Address, l.Labels[WorkspaceDocument.WorkspaceLabel])));
+        Assert.Empty(_actions.Ended);
+    }
+
+    [Fact]
     public async Task Only_the_focused_panes_terminal_is_marked_and_the_mark_follows_focus()
     {
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
@@ -423,7 +462,14 @@ public sealed class MainViewModelTests : IAsyncDisposable
     sealed class RecordingActions : ITerminalActions
     {
         public List<string> Ended { get; } = [];
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
+        public List<(string Address, IReadOnlyDictionary<string, string> Labels)> Labelled { get; } = [];
+
+        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
+        {
+            Labelled.Add((address, labels));
+            return Task.FromResult<string?>(null);
+        }
+
         public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
 
         public Task<string?> EndAsync(string address)

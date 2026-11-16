@@ -285,6 +285,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **A `Panel` or `Border` has no automation peer**: `AutomationProperties.Name` on one never
   reaches a screen reader. Name the element that has a peer: the `TreeViewItem` (a style), the
   terminal control itself (`TerminalPaneViewModel.SetAccessibleName`), the button.
+- **A terminal dropped on the sidebar goes where it lands** (`MainViewModel.SidebarDropTarget`): on a
+  workspace or a terminal in it, into that workspace; on a terminal in no workspace or the tree's
+  empty area, out of its workspace. Never across computers; where it already is, nothing is sent.
+  **Where it lands sets the group, never the place in it**: the list keeps its own order (pinned,
+  live, then by number), so a drag draws one outline (`DropHighlight`, over the tree) round the whole
+  destination: the workspace with all its terminals, or from the first terminal in no workspace to the
+  list's end. No drop zone and no message (owner). After the drop the moved row is scrolled to and
+  marked for a moment (`justMoved`), not selected: selecting opens it in a pane.
 - **A sidebar row opens on release, not on press** (`OnTreePointerPressed` holds the press back so
   it can become a drag); a `Thumb`'s drag vector is measured from the press, so don't move the thumb
   while dragging (the divider shows a separate preview line).

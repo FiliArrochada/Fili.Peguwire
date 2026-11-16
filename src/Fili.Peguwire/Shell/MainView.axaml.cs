@@ -192,6 +192,14 @@ public partial class MainView : UserControl
         PaneGrid.AddHandler(DragDrop.DragOverEvent, OnPaneDragOver);
         PaneGrid.AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropPreview.IsVisible = false);
         PaneGrid.AddHandler(DragDrop.DropEvent, OnPaneDrop);
+        // A terminal dropped on the sidebar moves: onto a workspace, into it; onto a terminal in none or the
+        // empty area, out of its workspace.
+        DragDrop.SetAllowDrop(Tree, true);
+        // Enter too: moving onto another row leaves the last one (which clears the light) and enters this one.
+        Tree.AddHandler(DragDrop.DragEnterEvent, OnSidebarDragOver);
+        Tree.AddHandler(DragDrop.DragOverEvent, OnSidebarDragOver);
+        Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => ClearSidebarDrop());
+        Tree.AddHandler(DragDrop.DropEvent, OnSidebarDrop);
         DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
         DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
         // Groups are the tree's top-level items: they open by default and remember it.
@@ -431,7 +439,121 @@ public partial class MainView : UserControl
         finally
         {
             DropPreview.IsVisible = false;
+            ClearSidebarDrop();
         }
+    }
+
+    /// <summary>
+    /// The row under a drag over the sidebar (null where there is no row), and where dropping there would
+    /// put the terminal (<see cref="MainViewModel.SidebarDropTarget"/>: a workspace id, "" for none, null
+    /// for nowhere).
+    /// </summary>
+    (TreeViewItem? Row, string? Target) SidebarDrop(DragEventArgs e)
+    {
+        var row = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault();
+        var target = ViewModel is { } vm && Dragged(e) is { } dragged ? vm.SidebarDropTarget(dragged.Address, row?.DataContext) : null;
+        return (row, target);
+    }
+
+    void ClearSidebarDrop() => DropHighlight.IsVisible = false;
+
+    /// <summary>
+    /// Outlines the whole place a drop would go, never one row: the order inside it is the list's own
+    /// (pinned, live, then by number), wherever the terminal is let go. A workspace: its row and every
+    /// terminal under it. No workspace: from the first terminal in none to the last, and on to the list's
+    /// end when they are last (the empty area below is that place too). Placed again on every move, so it
+    /// follows a scroll.
+    /// </summary>
+    void LightSidebarDrop(string pane, string target)
+    {
+        if (ViewModel is not { } vm || DropHighlight.Parent is not Visual area)
+        {
+            ClearSidebarDrop();
+            return;
+        }
+
+        var rows = Tree.GetVisualDescendants().OfType<TreeViewItem>().Where(r => r.IsEffectivelyVisible).ToList();
+        double Top(Visual v) => v.TranslatePoint(default, area)?.Y ?? 0;
+        double top, bottom;
+        if (target.Length > 0)
+        {
+            if (rows.FirstOrDefault(r => r.DataContext is WorkspaceGroupViewModel g && g.WorkspaceId == target
+                                         && vm.SidebarDropTarget(pane, g) == target) is not { } group)
+            {
+                ClearSidebarDrop();
+                return;
+            }
+            (top, bottom) = (Top(group), Top(group) + group.Bounds.Height);
+        }
+        else
+        {
+            var loose = rows.Where(r => r.DataContext is TerminalItemViewModel && vm.SidebarDropTarget(pane, r.DataContext) == "").ToList();
+            var last = rows.Count > 0 ? Top(rows[^1]) + rows[^1].Bounds.Height : 0;
+            top = loose.Count > 0 ? Top(loose[0]) : last;
+            bottom = loose.Count > 0 && loose[^1] != rows[^1] && !rows[^1].GetVisualAncestors().Contains(loose[^1])
+                ? Top(loose[^1]) + loose[^1].Bounds.Height
+                : area.Bounds.Height;
+        }
+
+        (top, bottom) = (Math.Max(0, top), Math.Min(area.Bounds.Height, bottom));
+        if (bottom - top < 4)
+        {
+            ClearSidebarDrop();
+            return;
+        }
+        DropHighlight.Margin = new Thickness(0, top, 0, 0);
+        DropHighlight.Height = bottom - top;
+        DropHighlight.IsVisible = true;
+    }
+
+    void OnSidebarDragOver(object? sender, DragEventArgs e)
+    {
+        var (_, target) = SidebarDrop(e);
+        e.DragEffects = target is null ? DragDropEffects.None : DragDropEffects.Move;
+        if (target is not null && Dragged(e) is { } dragged)
+            LightSidebarDrop(dragged.Address, target);
+        else
+            ClearSidebarDrop();
+        e.Handled = true;
+    }
+
+    async void OnSidebarDrop(object? sender, DragEventArgs e)
+    {
+        var (row, target) = SidebarDrop(e);
+        ClearSidebarDrop();
+        if (target is null || ViewModel is not { } vm || Dragged(e) is not { } dragged || vm.ItemOf(dragged.Address) is not { } item)
+            return;
+        e.DragEffects = DragDropEffects.Move;
+        e.Handled = true;
+        await vm.DropOnSidebarAsync(dragged.Address, row?.DataContext);
+        await RevealMovedAsync(item, target);
+    }
+
+    /// <summary>How long a moved terminal stays marked in the sidebar (ms).</summary>
+    const int MovedMarkMs = 1500;
+
+    /// <summary>
+    /// Shows where a dropped terminal went: once the core has its new workspace (the tree regroups on the
+    /// next list), its group opens, its row scrolls into view and is marked for a moment. It is not
+    /// selected: selecting a row opens it in a pane, which a move must not do.
+    /// </summary>
+    async Task RevealMovedAsync(TerminalItemViewModel item, string target)
+    {
+        for (var waited = 0; waited < 3000 && (item.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel) ?? "") != target; waited += 100)
+            await Task.Delay(100);
+        if ((item.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel) ?? "") != target || !this.IsAttachedToVisualTree())
+            return;
+        if (target.Length > 0
+            && Tree.GetVisualDescendants().OfType<TreeViewItem>().Select(r => r.DataContext).OfType<WorkspaceGroupViewModel>()
+                .FirstOrDefault(g => g.WorkspaceId == target && g.Terminals.Contains(item)) is { IsExpanded: false } group)
+            group.IsExpanded = true;
+        await Dispatcher.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background); // laid out first
+        if (Tree.GetVisualDescendants().OfType<TreeViewItem>().FirstOrDefault(r => r.DataContext == item) is not { } row)
+            return;
+        row.BringIntoView();
+        row.Classes.Add("justMoved");
+        await Task.Delay(MovedMarkMs);
+        row.Classes.Remove("justMoved");
     }
 
     void OnDragPointerReleased(object? sender, PointerReleasedEventArgs e)

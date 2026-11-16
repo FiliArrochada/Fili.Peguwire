@@ -302,6 +302,10 @@
               </StackPanel>
             </Panel>
           </DockPanel>
+          <!-- The tree, and over it one outline round where a dragged terminal would go (MainView.LightSidebarDrop):
+               a workspace with all its terminals, or, out of its workspace, everything below the workspaces down
+               to the list's end. A whole place, never a spot in it: the list keeps its own order. -->
+          <Panel>
           <TreeView x:Name="Tree" ItemsSource="{Binding TreeRoots}" SelectedItem="{Binding SelectedNode}"
                     Classes.stale="{Binding !TreeConnected}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -321,6 +325,12 @@
                    from the view's own styles (MainView.touch TreeViewItem) never matched the rows. -->
               <Style Selector="TreeView.touch TreeViewItem">
                 <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
+              </Style>
+              <!-- A terminal just dropped, for a moment where it landed (MainView.RevealMovedAsync). -->
+              <Style Selector="TreeViewItem.justMoved /template/ :is(Border)#SelectionBorder">
+                <Setter Property="Background" Value="{DynamicResource FiliPrimaryHoverBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource FiliPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="2" />
               </Style>
             </TreeView.Styles>
             <TreeView.DataTemplates>
@@ -417,6 +427,10 @@
               </DataTemplate>
             </TreeView.DataTemplates>
           </TreeView>
+          <Border x:Name="DropHighlight" IsVisible="False" IsHitTestVisible="False" VerticalAlignment="Top"
+                  CornerRadius="{DynamicResource FiliCornerRadius}" BorderThickness="2"
+                  BorderBrush="{DynamicResource FiliPrimaryBrush}" Background="{DynamicResource FiliPrimaryHoverBrush}" />
+          </Panel>
         </DockPanel>
       </Border>
 

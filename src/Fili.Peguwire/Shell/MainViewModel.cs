@@ -238,7 +238,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>The row of the terminal a pane value names, when its computer lists it.</summary>
-    TerminalItemViewModel? ItemOf(string? pane) =>
+    internal TerminalItemViewModel? ItemOf(string? pane) =>
         pane is not null && Resolve(pane) is ({ } machine, var address) ? machine.Terminals.Find(address) : null;
 
     /// <summary>
@@ -844,6 +844,38 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public Task MoveToWorkspaceAsync(TerminalItemViewModel item, string? workspaceId) =>
         Report(ActionsOf(item).LabelAsync(item.Address, new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspaceId ?? "" }));
+
+    /// <summary>
+    /// Where a terminal (a pane value) dropped on the sidebar would go: on a workspace, or on a terminal in
+    /// it, that workspace's id; on a terminal in no workspace, or where there is no row (<paramref name="row"/>
+    /// null), "" for none. Null when the drop would change nothing or crosses computers (membership is
+    /// each core's own label).
+    /// </summary>
+    public string? SidebarDropTarget(string pane, object? row)
+    {
+        if (ItemOf(pane) is not { } item)
+            return null;
+        var workspaces = StoreOf(item).Document.Workspaces;
+        string? Existing(string? id) => id is not null && workspaces.Any(w => w.Id == id) ? id : "";
+        var target = row switch
+        {
+            null => "",
+            WorkspaceGroupViewModel group when workspaces.Any(w => w.Id == group.WorkspaceId) => group.WorkspaceId,
+            TerminalItemViewModel other when OwnerOf(other) == OwnerOf(item) =>
+                Existing(other.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel)),
+            _ => null,
+        };
+        return target is null || target == Existing(item.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel)) ? null : target;
+    }
+
+    /// <summary>
+    /// A terminal dropped on the sidebar: into the workspace it was dropped on, or out of its workspace
+    /// (<see cref="SidebarDropTarget"/>), as the menu's <i>Move to</i> and <i>Remove from workspace</i> do.
+    /// </summary>
+    public Task DropOnSidebarAsync(string pane, object? row) =>
+        SidebarDropTarget(pane, row) is { } target && ItemOf(pane) is { } item
+            ? MoveToWorkspaceAsync(item, target.Length == 0 ? null : target)
+            : Task.CompletedTask;
 
     async Task Report(Task<string?> action)
     {

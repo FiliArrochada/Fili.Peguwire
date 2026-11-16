@@ -173,6 +173,103 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_terminal_dragged_onto_the_sidebar_goes_into_a_workspace_and_out_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var a = _store.Document.Workspaces[0].Id;
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = a } },
+            ["t2"] = T("t2"),
+        });
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var tree = view.GetVisualDescendants().OfType<TreeView>().Single(t => t.Name == "Tree");
+            TreeViewItem RowOf(object item) => tree.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext == item);
+            Point Middle(TreeViewItem row) => row.TranslatePoint(new Point(row.Bounds.Width / 2, 12), window)!.Value;
+            var group = tree.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext is WorkspaceGroupViewModel);
+            var (t1, t2) = (_terminals.Find("t1")!, _terminals.Find("t2")!);
+            var empty = tree.TranslatePoint(new Point(tree.Bounds.Width / 2, tree.Bounds.Height - 8), window)!.Value;
+
+            // One outline round the whole place it would join: never that one row as a spot in it.
+            var outline = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DropHighlight");
+            var area = (Visual)outline.Parent!;
+            (double Top, double Bottom) Span(Visual v) => (v.TranslatePoint(default, area)!.Value.Y, v.TranslatePoint(default, area)!.Value.Y + v.Bounds.Height);
+            (double Top, double Bottom) Outlined() => (outline.Margin.Top, outline.Margin.Top + outline.Bounds.Height);
+
+            Drag(window, Middle(RowOf(t2)), "t1", RawDragEventType.DragEnter);
+            Drag(window, Middle(RowOf(t2)), "t1", RawDragEventType.DragOver);
+            Assert.True(outline.IsVisible);                           // out: the terminals in no workspace, to the list's end
+            Assert.Equal((Span(RowOf(t2)).Top, area.Bounds.Height), Outlined(), (x, y) => Math.Abs(x.Item1 - y.Item1) < 1 && Math.Abs(x.Item2 - y.Item2) < 1);
+            Drag(window, Middle(RowOf(t1)), "t2", RawDragEventType.DragOver);
+            Assert.True(outline.IsVisible);                           // in: the workspace with all its terminals, from any of its rows
+            Assert.Equal(Span(group), Outlined(), (x, y) => Math.Abs(x.Item1 - y.Item1) < 1 && Math.Abs(x.Item2 - y.Item2) < 1);
+            Assert.True(Span(RowOf(t1)).Bottom <= Span(group).Bottom + 1);
+            Drag(window, Middle(group), "t2", RawDragEventType.Drop);
+            Assert.False(outline.IsVisible);
+
+            // The core takes the label; the moved row is shown where it went, marked, and not opened.
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = t1.Terminal,
+                ["t2"] = T("t2") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = a } },
+            });
+            Assert.True(PumpUntil(() => tree.GetVisualDescendants().OfType<TreeViewItem>().Any(r => r.DataContext == t2 && r.Classes.Contains("justMoved"))));
+            Assert.Contains(t2, ((WorkspaceGroupViewModel)group.DataContext!).Terminals);
+            Assert.NotSame(t2, _vm.SelectedNode);
+
+            Drop(window, Middle(group), "t1");                       // already there: nothing sent
+            Drop(window, empty, "t1");                               // out, beside the workspaces
+
+            Assert.Equal([("t2", a), ("t1", "")], _actions.Labelled.Select(l => (l.Address, l.Labels[WorkspaceDocument.WorkspaceLabel])));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>Runs the UI thread (timers included) until <paramref name="done"/>, for at most 3 s.</summary>
+    static bool PumpUntil(Func<bool> done)
+    {
+        for (var start = Environment.TickCount64; Environment.TickCount64 - start < 3000; Thread.Sleep(20))
+        {
+            Settle();
+            if (done())
+                return true;
+        }
+
+        return false;
+    }
+
+    static DataTransfer Carrying(string address)
+    {
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(DataFormat.CreateStringApplicationFormat("peguwire-terminal"), $"{address}\n"));
+        return data;
+    }
+
+    static void Drag(Window window, Point at, string address, RawDragEventType type)
+    {
+        window.DragDrop(at, type, Carrying(address), DragDropEffects.Move, RawInputModifiers.LeftMouseButton);
+        Settle();
+    }
+
+    /// <summary>A terminal dragged over <paramref name="at"/> and let go, as the sidebar or a pane title carries it.</summary>
+    static void Drop(Window window, Point at, string address)
+    {
+        var data = Carrying(address);
+        window.DragDrop(at, RawDragEventType.DragEnter, data, DragDropEffects.Move, RawInputModifiers.LeftMouseButton);
+        window.DragDrop(at, RawDragEventType.DragOver, data, DragDropEffects.Move, RawInputModifiers.LeftMouseButton);
+        window.DragDrop(at, RawDragEventType.Drop, data, DragDropEffects.Move, RawInputModifiers.LeftMouseButton);
+        Settle();
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_dialogs_build_in_every_theme(string theme)
