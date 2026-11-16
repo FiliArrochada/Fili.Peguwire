@@ -24,7 +24,10 @@ public partial class English
     public string Settings_MotionSystem => "As the system says";
     public string Settings_MotionOn => "On";
     public string Settings_MotionOff => "Off";
-    public string Settings_MotionNote => "Working agents circle and the ones that need action hop. Off, every icon stands still. On Windows the system's setting is Animation effects, in Accessibility.";
+    public string Settings_MotionNote => "Working agents circle and the ones that need action hop. Off, every icon stands still.";
+    public string Settings_MotionFollowsWindows => "As the system says follows Animation effects, in Windows' Accessibility settings.";
+    public string Settings_MotionFollowsLinux => "As the system says follows the desktop's animation setting (GNOME, KDE, Xfce or GTK).";
+    public string Settings_MotionNotRead => "This system's setting is not read here, so As the system says means on.";
     public string Settings_RenderingAuto => "Automatic";
     public string Settings_RenderingGpu => "Graphics card";
     public string Settings_RenderingCpu => "Processor";

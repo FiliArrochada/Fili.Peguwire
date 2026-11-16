@@ -28,6 +28,9 @@ public partial interface IMessages
     string Settings_MotionOff { get; }
     /// <summary>Under the motion choice: what moves, and where the system's setting is.</summary>
     string Settings_MotionNote { get; }
+    string Settings_MotionFollowsWindows { get; }
+    string Settings_MotionFollowsLinux { get; }
+    string Settings_MotionNotRead { get; }
     /// <summary>Rendering choice: the graphics card unless the computer has none.</summary>
     string Settings_RenderingAuto { get; }
     /// <summary>Rendering choice: always the graphics card.</summary>

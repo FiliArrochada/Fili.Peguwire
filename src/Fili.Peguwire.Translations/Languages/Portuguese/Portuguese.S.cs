@@ -24,7 +24,10 @@ public partial class Portuguese
     public string Settings_MotionSystem => "Como o sistema";
     public string Settings_MotionOn => "Ligadas";
     public string Settings_MotionOff => "Desligadas";
-    public string Settings_MotionNote => "Os agentes a trabalhar giram e os que requerem ação saltitam. Desligadas, todos os ícones ficam parados. No Windows, a definição do sistema é Efeitos de animação, em Acessibilidade.";
+    public string Settings_MotionNote => "Os agentes a trabalhar giram e os que requerem ação saltitam. Desligadas, todos os ícones ficam parados.";
+    public string Settings_MotionFollowsWindows => "Como o sistema segue Efeitos de animação, nas definições de acessibilidade do Windows.";
+    public string Settings_MotionFollowsLinux => "Como o sistema segue a definição de animações do ambiente de trabalho (GNOME, KDE, Xfce ou GTK).";
+    public string Settings_MotionNotRead => "A definição deste sistema não é lida aqui, por isso Como o sistema quer dizer ligadas.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Placa gráfica";
     public string Settings_RenderingCpu => "Processador";

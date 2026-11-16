@@ -24,7 +24,10 @@ public partial class French
     public string Settings_MotionSystem => "Comme le système";
     public string Settings_MotionOn => "Activées";
     public string Settings_MotionOff => "Désactivées";
-    public string Settings_MotionNote => "Les agents au travail tournent et ceux qui requièrent une action sautillent. Désactivées, toutes les icônes restent immobiles. Sous Windows, le réglage du système est Effets d’animation, dans Accessibilité.";
+    public string Settings_MotionNote => "Les agents au travail tournent et ceux qui requièrent une action sautillent. Désactivées, toutes les icônes restent immobiles.";
+    public string Settings_MotionFollowsWindows => "Comme le système suit Effets d’animation, dans les paramètres d’accessibilité de Windows.";
+    public string Settings_MotionFollowsLinux => "Comme le système suit le réglage d’animation du bureau (GNOME, KDE, Xfce ou GTK).";
+    public string Settings_MotionNotRead => "Le réglage de ce système n’est pas lu ici, donc Comme le système veut dire activées.";
     public string Settings_RenderingAuto => "Automatique";
     public string Settings_RenderingGpu => "Carte graphique";
     public string Settings_RenderingCpu => "Processeur";

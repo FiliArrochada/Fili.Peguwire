@@ -79,7 +79,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                         Text="{loc:Localize Settings_MotionNote}" />
+                         Text="{Binding MotionNote}" />
             </StackPanel>
 
             <StackPanel Classes="section">

@@ -122,6 +122,20 @@ public class SettingsViewModelTests
     static SettingsViewModel Open(AppSettings? settings = null, List<AppSettings>? saved = null) =>
         new(settings ?? new AppSettings(), s => saved?.Add(s), mac: false);
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void The_motion_note_names_the_setting_this_system_has_or_says_none_is_read(bool windows, bool linux)
+    {
+        var note = SettingsViewModel.MotionNoteFor(windows, linux);
+        var follows = windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux : Tr.Settings_MotionNotRead;
+
+        Assert.Equal($"{Tr.Settings_MotionNote} {follows}", note);
+        // Only this system's sentence: Windows' setting is never named on Linux, nor on a Mac.
+        Assert.Single(new[] { Tr.Settings_MotionFollowsWindows, Tr.Settings_MotionFollowsLinux, Tr.Settings_MotionNotRead }, note.Contains);
+    }
+
     [Fact]
     public void Off_a_computer_the_computer_sections_are_hidden_and_their_values_kept()
     {

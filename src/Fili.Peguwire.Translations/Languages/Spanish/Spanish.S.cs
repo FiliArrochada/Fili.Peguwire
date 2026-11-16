@@ -24,7 +24,10 @@ public partial class Spanish
     public string Settings_MotionSystem => "Como el sistema";
     public string Settings_MotionOn => "Activadas";
     public string Settings_MotionOff => "Desactivadas";
-    public string Settings_MotionNote => "Los agentes trabajando giran y los que requieren acción dan saltitos. Desactivadas, todos los iconos se quedan quietos. En Windows, el ajuste del sistema es Efectos de animación, en Accesibilidad.";
+    public string Settings_MotionNote => "Los agentes trabajando giran y los que requieren acción dan saltitos. Desactivadas, todos los iconos se quedan quietos.";
+    public string Settings_MotionFollowsWindows => "Como el sistema sigue Efectos de animación, en la configuración de accesibilidad de Windows.";
+    public string Settings_MotionFollowsLinux => "Como el sistema sigue el ajuste de animaciones del escritorio (GNOME, KDE, Xfce o GTK).";
+    public string Settings_MotionNotRead => "Aquí no se lee el ajuste de este sistema, así que Como el sistema significa activadas.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Tarjeta gráfica";
     public string Settings_RenderingCpu => "Procesador";

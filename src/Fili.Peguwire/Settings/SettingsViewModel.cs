@@ -103,6 +103,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             new MotionChoice(false, Tr.Settings_MotionOff),
         ];
         _motion = MotionChoices.First(c => c.Value == current.Motion);
+        MotionNote = MotionNoteFor(OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
         foreach (var action in ChordMap.Actions)
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
@@ -174,6 +175,17 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>As the system says first, then on, then off.</summary>
     public IReadOnlyList<MotionChoice> MotionChoices { get; }
+
+    /// <summary>What moves, and what <i>As the system says</i> follows on this OS.</summary>
+    public string MotionNote { get; }
+
+    /// <summary>
+    /// The note for an OS: the system's setting is read on Windows (Animation effects) and Linux (the
+    /// desktop's switch, <see cref="Common.PlatformDefaults.SystemAllowsMotion"/>); elsewhere (macOS, a
+    /// phone, a browser) it is not, and the note says so rather than name a setting that does nothing.
+    /// </summary>
+    internal static string MotionNoteFor(bool windows, bool linux) =>
+        $"{Tr.Settings_MotionNote} {(windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux : Tr.Settings_MotionNotRead)}";
 
     /// <summary>What automatic does on this computer: "no graphics card found" once a start found none.</summary>
     public string RenderingNote => _original.NoGpuFound == true && _original.SoftwareRendering is null
