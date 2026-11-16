@@ -153,8 +153,8 @@ public sealed class MachineRegistryTests : IDisposable
         Assert.True(vm.IsOneList);
         Assert.False(vm.ShowsComputerNodes);                     // the header says Workspaces again
         Assert.Equal(2, vm.TreeRoots.OfType<ComputerNodeViewModel>().Count());   // neither is connected
-        // Away, with nothing listed: no "Unassigned (0)" under it.
-        Assert.All(vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => Assert.Empty(n.Groups));
+        // Away, with nothing listed: nothing under it.
+        Assert.All(vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => Assert.Empty(n.Nodes));
         await vm.CloseAsync();
     }
 

@@ -27,8 +27,14 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
 
     /// <summary>One pane at a time (a phone): only the focused pane shows, over the whole area.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShownRect))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShownRect), nameof(ShowsHeader))]
     private bool _onePane;
+
+    /// <summary>
+    /// The title bar (name, address, state, close): on every pane, a lone one included, so what is shown
+    /// is always said where it is. One pane at a time (a phone) the switcher bar says it instead.
+    /// </summary>
+    public bool ShowsHeader => !OnePane;
 
     /// <summary>Where the pane is drawn: its place in the split, or the whole area one pane at a time.</summary>
     public UnitRect ShownRect => OnePane ? new UnitRect(0, 0, 1, 1) : Rect;
@@ -75,7 +81,7 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
 
     public bool HasNote => Note.Length > 0;
 
-    /// <summary>Title bars only in splits (P9): a single pane shows nothing but the terminal.</summary>
+    /// <summary>One of several panes: its card's border shows focus (a lone pane needs no pointer).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsFocus))]
     private bool _isSplit;

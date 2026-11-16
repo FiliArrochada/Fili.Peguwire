@@ -68,8 +68,8 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
     /// <summary>Its name, state and Reconnect, as in the computers list.</summary>
     public ComputerRowViewModel Row { get; }
 
-    /// <summary>Its workspaces, then its unassigned terminals.</summary>
-    public ObservableCollection<Workspaces.WorkspaceGroupViewModel> Groups => Machine.Tree.Groups;
+    /// <summary>Its workspaces, then its terminals in no workspace, at the same level.</summary>
+    public ObservableCollection<object> Nodes => Machine.Tree.Nodes;
 
     [ObservableProperty] private bool _isExpanded = true;
 

@@ -63,6 +63,7 @@ public partial class French
     public string Menu_StopKeeping => "Ne plus conserver après une perte";
     public string Menu_Keep => "Conserver après une perte";
     public string Menu_MoveTo => "Déplacer vers l’espace de travail";
+    public string Menu_RemoveFromWorkspace => "Retirer de l’espace de travail";
     public string Menu_CopyAddress => "Copier l’adresse";
     public string Menu_End => "Arrêter le terminal…";
     public string Menu_RemoveFromList => "Retirer de la liste…";

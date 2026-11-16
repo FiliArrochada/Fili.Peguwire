@@ -6,19 +6,16 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Workspaces;
 
-/// <summary>One sidebar group: a workspace, or the terminals no workspace claims.</summary>
+/// <summary>A workspace in the sidebar, with its terminals under it.</summary>
 public sealed partial class WorkspaceGroupViewModel : ObservableObject
 {
-    internal WorkspaceGroupViewModel(string? workspaceId, Connection.Machine? owner = null) => (WorkspaceId, Owner) = (workspaceId, owner);
+    internal WorkspaceGroupViewModel(string workspaceId, Connection.Machine? owner = null) => (WorkspaceId, Owner) = (workspaceId, owner);
 
     /// <summary>The computer whose layout holds it (docs/design/16); null in tests.</summary>
     public Connection.Machine? Owner { get; }
 
-    /// <summary>The workspace's id; null for <i>Unassigned</i>.</summary>
-    public string? WorkspaceId { get; }
-
-    /// <summary>True for the <i>Unassigned</i> group.</summary>
-    public bool IsUnassigned => WorkspaceId is null;
+    /// <summary>The workspace's id.</summary>
+    public string WorkspaceId { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Initial))]
@@ -32,7 +29,7 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
     /// The tile's colour, 0–5, from the workspace id: stable across renames and runs (a fixed hash,
     /// never <see cref="string.GetHashCode()"/>, which changes per process).
     /// </summary>
-    public int Accent => WorkspaceId is null ? 0 : (int)(Fnv(WorkspaceId) % 6);
+    public int Accent => (int)(Fnv(WorkspaceId) % 6);
 
     static uint Fnv(string s)
     {
@@ -46,7 +43,7 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
     private string _header = "";
 
-    /// <summary>What a screen reader says for the group: its header (name and count).</summary>
+    /// <summary>What a screen reader says for the group: its name.</summary>
     public string AccessibleName => Header;
     [ObservableProperty] private bool _isExpanded = true;
     [ObservableProperty] private bool _isCurrent;
@@ -56,26 +53,27 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
 }
 
 /// <summary>
-/// The sidebar tree (P2): one group per workspace in document order, then <i>Unassigned</i>. A terminal
-/// belongs to the workspace its <c>peguwire.workspace</c> label names; no label, or a workspace the
-/// document no longer has, is unassigned. Rows are the list's own view models, regrouped on each sync.
+/// The sidebar tree (P2): one group per workspace in document order, then the terminals no workspace
+/// holds, at the same level (owner, 2026-11-16: "no workspace" was a group that showed nothing when
+/// chosen). A terminal belongs to the workspace its <c>peguwire.workspace</c> label names; no label, or a
+/// workspace the document no longer has, leaves it loose. Rows are the list's own view models,
+/// regrouped on each sync.
 /// </summary>
 public sealed class WorkspaceTreeViewModel
 {
     readonly Dictionary<string, WorkspaceGroupViewModel> _groups = [];
     readonly Connection.Machine? _owner;
 
-    public WorkspaceTreeViewModel(Connection.Machine? owner = null)
-    {
-        _owner = owner;
-        Unassigned = new(null, owner) { Name = Tr.Workspaces_Unassigned };
-    }
+    public WorkspaceTreeViewModel(Connection.Machine? owner = null) => _owner = owner;
 
-    /// <summary>Terminals started elsewhere, or whose workspace was removed. Always present.</summary>
-    public WorkspaceGroupViewModel Unassigned { get; }
-
-    /// <summary>The groups shown.</summary>
+    /// <summary>The workspaces, in document order.</summary>
     public ObservableCollection<WorkspaceGroupViewModel> Groups { get; } = [];
+
+    /// <summary>The terminals in no workspace, in list order.</summary>
+    public ObservableCollection<TerminalItemViewModel> Loose { get; } = [];
+
+    /// <summary>What the tree shows at this level: <see cref="Groups"/>, then <see cref="Loose"/>.</summary>
+    public ObservableCollection<object> Nodes { get; } = [];
 
     /// <summary>The workspace group with <paramref name="id"/>, if shown.</summary>
     public WorkspaceGroupViewModel? Find(string? id) => id is not null && _groups.TryGetValue(id, out var g) ? g : null;
@@ -85,11 +83,7 @@ public sealed class WorkspaceTreeViewModel
         item.Terminal.Labels.TryGetValue(WorkspaceDocument.WorkspaceLabel, out var id) && document.Find(id) is not null ? id : null;
 
     /// <summary>Regroups <paramref name="terminals"/> (already sorted) under <paramref name="document"/>'s workspaces.</summary>
-    /// <param name="emptyUnassigned">
-    /// False to leave <i>Unassigned</i> out while it is empty (a computer that is away: "(0)" says
-    /// nothing about it).
-    /// </param>
-    public void Sync(WorkspaceDocument document, IReadOnlyList<TerminalItemViewModel> terminals, string? current, bool emptyUnassigned = true)
+    public void Sync(WorkspaceDocument document, IReadOnlyList<TerminalItemViewModel> terminals, string? current)
     {
         var wanted = new List<WorkspaceGroupViewModel>();
         var members = new Dictionary<WorkspaceGroupViewModel, List<TerminalItemViewModel>>();
@@ -105,25 +99,34 @@ public sealed class WorkspaceTreeViewModel
         foreach (var gone in _groups.Keys.Where(id => document.Find(id) is null).ToList())
             _groups.Remove(gone);
 
-        wanted.Add(Unassigned);
-        members[Unassigned] = [];
+        var loose = new List<TerminalItemViewModel>();
         foreach (var item in terminals)
-            members[Find(MembershipOf(item, document)) ?? Unassigned].Add(item);
-        if (!emptyUnassigned && members[Unassigned].Count == 0)
         {
-            wanted.Remove(Unassigned);
-            Unassigned.Terminals.Clear();
+            if (Find(MembershipOf(item, document)) is { } group)
+                members[group].Add(item);
+            else
+                loose.Add(item);
         }
 
         foreach (var group in wanted)
         {
             group.Terminals.SyncTo(members[group]);
-            if (group.IsUnassigned)
-                group.Name = Tr.Workspaces_Unassigned; // the current language's word, after a change too
-            group.Header = group.IsUnassigned ? $"{group.Name} ({group.Terminals.Count})" : group.Name;
-            group.IsCurrent = group.WorkspaceId is not null && group.WorkspaceId == current;
+            group.Header = group.Name;
+            group.IsCurrent = group.WorkspaceId == current;
         }
 
+        MarkLoose(terminals, loose, afterGroups: wanted.Count > 0);
         Groups.SyncTo(wanted);
+        Loose.SyncTo(loose);
+        Nodes.SyncTo([.. wanted, .. loose]);
+    }
+
+    /// <summary>The first of <paramref name="loose"/> starts below a line when workspaces come before it; no other row does.</summary>
+    internal static void MarkLoose(IEnumerable<TerminalItemViewModel> all, IReadOnlyList<TerminalItemViewModel> loose, bool afterGroups)
+    {
+        foreach (var item in all)
+            item.StartsLoose = false;
+        if (afterGroups && loose.Count > 0)
+            loose[0].StartsLoose = true;
     }
 }

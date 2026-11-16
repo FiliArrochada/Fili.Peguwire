@@ -63,6 +63,7 @@ public partial class English
     public string Menu_StopKeeping => "Stop keeping after loss";
     public string Menu_Keep => "Keep after loss";
     public string Menu_MoveTo => "Move to workspace";
+    public string Menu_RemoveFromWorkspace => "Remove from workspace";
     public string Menu_CopyAddress => "Copy address";
     public string Menu_End => "End terminal…";
     public string Menu_RemoveFromList => "Remove from list…";

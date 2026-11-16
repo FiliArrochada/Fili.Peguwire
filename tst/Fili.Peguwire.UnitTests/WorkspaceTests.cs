@@ -315,7 +315,7 @@ public class WorkspaceTreeViewModelTests
         });
 
     [Fact]
-    public void Terminals_group_by_label_and_the_rest_are_unassigned()
+    public void Terminals_group_by_label_and_the_rest_sit_beside_the_workspaces()
     {
         var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1").AddWorkspace("w-b", "infra", "t-2");
         var rows = new[] { Row("t1", "w-a"), Row("t2"), Row("t3", "w-gone"), Row("t4", "w-b") };
@@ -323,9 +323,12 @@ public class WorkspaceTreeViewModelTests
 
         tree.Sync(doc, rows, "w-a");
 
-        Assert.Equal(["api", "infra", "Unassigned (2)"], tree.Groups.Select(g => g.Header));
+        Assert.Equal(["api", "infra"], tree.Groups.Select(g => g.Header));
         Assert.Equal(["t1"], tree.Groups[0].Terminals.Select(t => t.Address));
-        Assert.Equal(["t2", "t3"], tree.Unassigned.Terminals.Select(t => t.Address));
+        // No "no workspace" group: those terminals are at the workspaces' level, after them, a line above the first.
+        Assert.Equal(["api", "infra", "t2", "t3"], tree.Nodes.Select(n => n is WorkspaceGroupViewModel g ? g.Header : ((TerminalItemViewModel)n).Address));
+        Assert.Equal([true, false], tree.Loose.Select(t => t.StartsLoose));
+        Assert.False(rows[0].StartsLoose);
         Assert.True(tree.Groups[0].IsCurrent);
     }
 
@@ -343,7 +346,20 @@ public class WorkspaceTreeViewModelTests
         Assert.Equal(("API", false), (group.Name, group.IsExpanded));
 
         tree.Sync(doc.RemoveWorkspace("w-a"), [], null);
-        Assert.Same(tree.Unassigned, Assert.Single(tree.Groups));
+        Assert.Empty(tree.Groups);
+        Assert.Empty(tree.Nodes);
+    }
+
+    [Fact]
+    public void With_no_workspace_the_terminals_are_a_plain_list()
+    {
+        var rows = new[] { Row("t1"), Row("t2") };
+        var tree = new WorkspaceTreeViewModel();
+
+        tree.Sync(WorkspaceDocument.Empty, rows, null);
+
+        Assert.Equal(rows, tree.Nodes);
+        Assert.All(rows, r => Assert.False(r.StartsLoose)); // no workspaces above: no line
     }
 
     [Fact]

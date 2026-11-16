@@ -395,7 +395,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private Task OpenAgentAsync(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : OpenAsync(item);
 
-    /// <summary>The sidebar: workspaces, then <i>Unassigned</i>.</summary>
+    /// <summary>The sidebar: workspaces, then the terminals in none, at the same level.</summary>
     public WorkspaceTreeViewModel Tree => Computers.Primary.Tree;
 
     /// <summary>The visible tab's panes; each is placed by its <see cref="PaneSlotViewModel.Rect"/>, not its position here.</summary>
@@ -554,9 +554,7 @@ public sealed partial class MainViewModel : ObservableObject
             var document = machine.Store.Document;
             foreach (var item in machine.Terminals.Items)
                 item.SetDisplayName(document.Names.GetValueOrDefault(item.Address));
-            // An away computer with nothing listed shows no "Unassigned (0)".
-            machine.Tree.Sync(document, machine.Terminals.Items, machine == _current ? currentWorkspace : null,
-                emptyUnassigned: !Computers.ShowsComputers || machine.Connection.IsConnected);
+            machine.Tree.Sync(document, machine.Terminals.Items, machine == _current ? currentWorkspace : null);
         }
 
         // A phone or a one-computer run: no computer level. A window showing every computer always has
@@ -564,25 +562,33 @@ public sealed partial class MainViewModel : ObservableObject
         ShowsComputerNodes = Computers.ShowsComputers && !IsOneList;
         if (!Computers.ShowsComputers && Computers.All.Count == 1)
         {
-            TreeRoots.SyncTo([.. Computers.Primary.Tree.Groups]);
+            TreeRoots.SyncTo([.. Computers.Primary.Tree.Nodes]);
             return;
         }
 
         var roots = new List<object>();
+        var loose = new List<TerminalItemViewModel>();
         foreach (var machine in Computers.All)
         {
             if (!_nodes.TryGetValue(machine, out var node))
                 _nodes[machine] = node = new ComputerNodeViewModel(machine, Computers);
             node.IsCurrent = machine == _current;
-            // One list: every connected computer's workspaces side by side, each with its badge; one that
-            // is away keeps its node, where its Reconnect is.
+            // One list: every connected computer's workspaces side by side, each with its badge, then all
+            // their loose terminals; one that is away keeps its node, where its Reconnect is.
             if (IsOneList && machine.Connection.IsConnected)
+            {
                 roots.AddRange(machine.Tree.Groups);
+                loose.AddRange(machine.Tree.Loose);
+            }
             else
+            {
                 roots.Add(node);
+            }
         }
 
-        TreeRoots.SyncTo(roots);
+        if (IsOneList)
+            WorkspaceTreeViewModel.MarkLoose(loose, loose, afterGroups: roots.Count > 0);
+        TreeRoots.SyncTo([.. roots, .. loose]);
     }
 
     /// <summary>The person chose one list of workspaces over a node per computer (Settings, docs/design/16).</summary>

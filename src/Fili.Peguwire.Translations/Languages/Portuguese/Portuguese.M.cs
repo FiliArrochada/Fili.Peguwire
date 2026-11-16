@@ -63,6 +63,7 @@ public partial class Portuguese
     public string Menu_StopKeeping => "Deixar de manter após perda";
     public string Menu_Keep => "Manter após perda";
     public string Menu_MoveTo => "Mover para área de trabalho";
+    public string Menu_RemoveFromWorkspace => "Tirar da área de trabalho";
     public string Menu_CopyAddress => "Copiar endereço";
     public string Menu_End => "Terminar terminal…";
     public string Menu_RemoveFromList => "Remover da lista…";

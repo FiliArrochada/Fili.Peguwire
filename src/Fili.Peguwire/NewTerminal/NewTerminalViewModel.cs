@@ -66,7 +66,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         _computer = Computers.FirstOrDefault(c => c.Key == computer) ?? Computers.FirstOrDefault();
         _isLocal = _computer is { } c ? !c.Remote : !remote;
         _folder = _isLocal ? Home : "";
-        Workspaces = [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_Unassigned)];
+        Workspaces = [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_None)];
         _workspace = Workspaces.FirstOrDefault(w => w.Id == currentWorkspace) ?? Workspaces[0];
     }
 

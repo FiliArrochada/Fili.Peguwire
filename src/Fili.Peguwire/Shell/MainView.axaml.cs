@@ -758,7 +758,7 @@ public partial class MainView : UserControl
     /// <summary>
     /// Context menus are built when asked, from the current workspaces. View actions first; below a
     /// separator, the two that end a program or drop its record, each behind a confirmation (P13).
-    /// Null for a row with nothing to offer (Unassigned, a computer).
+    /// Null for a row with nothing to offer (a computer).
     /// </summary>
     ContextMenu? NodeMenu(object node)
     {
@@ -783,9 +783,10 @@ public partial class MainView : UserControl
                 var move = new MenuItem { Header = Tr.Menu_MoveTo, Icon = Icon(MaterialIconKind.FolderMoveOutline) };
                 foreach (var (id, name) in vm.WorkspaceChoices(terminal))
                     move.Items.Add(Item(name, () => vm.MoveToWorkspaceAsync(terminal, id), enabled: id != current));
-                move.Items.Add(new Separator());
-                move.Items.Add(Item(Tr.Workspaces_Unassigned, () => vm.MoveToWorkspaceAsync(terminal, null), enabled: !string.IsNullOrEmpty(current)));
                 items.Add(move);
+                // Out of its workspace: it goes back to the sidebar's top level, beside the workspaces.
+                if (!string.IsNullOrEmpty(current))
+                    items.Add(Item(Tr.Menu_RemoveFromWorkspace, () => vm.MoveToWorkspaceAsync(terminal, null), icon: MaterialIconKind.FolderRemoveOutline));
                 items.Add(Item(Tr.Menu_CopyAddress, () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask, icon: MaterialIconKind.ContentCopy));
                 items.Add(new Separator());
                 items.Add(Item(Tr.Menu_End, () => ConfirmEndAsync(vm, terminal), enabled: !terminal.IsEnded, icon: MaterialIconKind.StopCircleOutline));

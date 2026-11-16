@@ -80,10 +80,6 @@
     <Style Selector=":is(Panel).rowHost:pointerover Button.rowMenu, shell|MainView.touch Button.rowMenu">
       <Setter Property="IsVisible" Value="True" />
     </Style>
-    <!-- Unassigned has nothing to rename or remove. -->
-    <Style Selector="Button.noMenu">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
     <!-- On touch a row has no tooltip: its detail is its second line. -->
     <Style Selector="TextBlock.touchDetail">
       <Setter Property="IsVisible" Value="False" />
@@ -329,8 +325,9 @@
             </TreeView.Styles>
             <TreeView.DataTemplates>
               <!-- A computer (docs/design/16): its icon with a connected dot, name and badge, what its connection
-                   says, Reconnect while it waits, + a workspace there; its workspaces under it. Greyed while away. -->
-              <TreeDataTemplate DataType="connection:ComputerNodeViewModel" ItemsSource="{Binding Groups}">
+                   says, Reconnect while it waits, + a workspace there; its workspaces and loose terminals under
+                   it. Greyed while away. -->
+              <TreeDataTemplate DataType="connection:ComputerNodeViewModel" ItemsSource="{Binding Nodes}">
                 <DockPanel Background="Transparent" ToolTip.Tip="{Binding Row.Why}"
                            Classes.stale="{Binding !Row.IsConnected}">
                   <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" Margin="4,0,0,0"
@@ -364,27 +361,21 @@
               <TreeDataTemplate DataType="workspaces:WorkspaceGroupViewModel" ItemsSource="{Binding Terminals}">
                 <DockPanel Classes="rowHost" Background="Transparent">
                 <!-- Rename, colours, remove: the right-click menu, and the only way to it on touch. -->
-                <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" Margin="4,0,0,0"
-                        Classes.rowMenu="{Binding !IsUnassigned}" Classes.noMenu="{Binding IsUnassigned}"
+                <Button DockPanel.Dock="Right" Classes="icon small rowMenu" VerticalAlignment="Center" Margin="4,0,0,0"
                         ToolTip.Tip="{loc:Localize Main_MoreActions}" AutomationProperties.Name="{loc:Localize Main_MoreActions}">
                   <PathIcon Data="{icons:PeguIcon DotsVertical}" />
                 </Button>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <!-- A lettered tile in a colour of its own, so a workspace is found by eye; Unassigned has none. -->
-                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding !IsUnassigned}" VerticalAlignment="Center"
+                  <!-- A lettered tile in a colour of its own, so a workspace is found by eye. -->
+                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" VerticalAlignment="Center"
                           Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
                     <TextBlock Classes="badge" Text="{Binding Initial}"
                                Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
-                  <!-- Unassigned: an outlined tile, so its name lines up with the workspaces'. -->
-                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding IsUnassigned}" VerticalAlignment="Center"
-                          BorderThickness="1" BorderBrush="{DynamicResource FiliDividerBrush}">
-                    <PathIcon Width="12" Height="12" Data="{icons:PeguIcon InboxOutline}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                  </Border>
-                  <!-- One weight whether shown or not: the selected row and the tab bar already say which. -->
-                  <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center" />
+                  <!-- The shown workspace in bold: with no tab bar, the sidebar is where it is said. -->
+                  <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center"
+                             FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
                   <!-- In one list, which computer the workspace is on. -->
                   <ContentControl Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center"
                                   IsVisible="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).IsOneList, FallbackValue=False}" />
@@ -393,7 +384,10 @@
               </TreeDataTemplate>
               <DataTemplate DataType="terminals:TerminalItemViewModel">
                 <!-- One line per terminal: name and address; the program and its message are in the tooltip
-                     and the agents section, so the tree stays short enough to see whole. -->
+                     and the agents section, so the tree stays short enough to see whole. A terminal in no
+                     workspace sits at the workspaces' level, after them; a line marks where they start. -->
+                <DockPanel>
+                <Border DockPanel.Dock="Top" Height="1" Margin="0,2,0,8" Background="{DynamicResource FiliDividerBrush}" IsVisible="{Binding StartsLoose}" />
                 <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Classes="rowHost" Classes.ended="{Binding IsEnded}"
                       Background="Transparent" ToolTip.Tip="{Binding Detail}">
                   <TextBlock Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
@@ -419,6 +413,7 @@
                     <PathIcon Data="{icons:PeguIcon DotsVertical}" />
                   </Button>
                 </Grid>
+                </DockPanel>
               </DataTemplate>
             </TreeView.DataTemplates>
           </TreeView>
@@ -679,9 +674,10 @@
                       Background="{DynamicResource FiliSurfaceBrush}"
                       BorderBrush="{Binding ShowsFocus, Converter={x:Static shell:ShellConverters.FocusBrush}}">
                 <DockPanel>
-                  <!-- Title bar only in splits (P9); drag it onto another pane to move the terminal there.
-                       Closing a pane detaches; the program keeps running. -->
-                  <DockPanel DockPanel.Dock="Top" IsVisible="{Binding IsSplit}" Height="30" Margin="10,0,6,0" Classes="paneTitle" Background="Transparent"
+                  <!-- Title bar on every pane, a lone one too (owner: which terminal is shown must be said);
+                       drag it onto another pane to move the terminal there. Closing a pane detaches; the
+                       program keeps running. One pane at a time, the switcher bar says it instead. -->
+                  <DockPanel DockPanel.Dock="Top" IsVisible="{Binding ShowsHeader}" Height="30" Margin="10,0,6,0" Classes="paneTitle" Background="Transparent"
                              Cursor="SizeAll" ToolTip.Tip="{loc:Localize Main_PaneDragTip}">
                     <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" VerticalAlignment="Center"
                             ToolTip.Tip="{loc:Localize Main_ClosePaneTip}" AutomationProperties.Name="{loc:Localize Main_ClosePane}"
@@ -701,7 +697,7 @@
                                     Content="{Binding Item.Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
                     <TextBlock Classes="caption" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
-                  <Border DockPanel.Dock="Top" Height="1" IsVisible="{Binding IsSplit}" Background="{DynamicResource FiliDividerBrush}" />
+                  <Border DockPanel.Dock="Top" Height="1" IsVisible="{Binding ShowsHeader}" Background="{DynamicResource FiliDividerBrush}" />
                   <Panel Background="Transparent">
                     <TextBlock Classes="body2" Text="{loc:Localize Main_EmptyPane}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"

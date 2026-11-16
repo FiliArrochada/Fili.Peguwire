@@ -48,6 +48,12 @@ public sealed partial class TerminalItemViewModel : ObservableObject
 
     /// <summary>The focused pane shows it (UI-016): its row in the Agents list is marked.</summary>
     [ObservableProperty] private bool _isInFocusedPane;
+
+    /// <summary>
+    /// The first terminal in no workspace, listed after the workspaces: the sidebar draws a line above
+    /// it, between the workspaces and the loose terminals (<see cref="Workspaces.WorkspaceTreeViewModel"/>).
+    /// </summary>
+    [ObservableProperty] private bool _startsLoose;
     [ObservableProperty] private TerminalDisplayState _state;
     [ObservableProperty] private string _stateText = "";
     [ObservableProperty] private bool _hasState;

@@ -160,7 +160,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.True(_vm.ShowsPaneSwitcher);
         var shown = Assert.Single(_vm.Slots, s => s.IsShown);
         Assert.Equal(new UnitRect(0, 0, 1, 1), shown.ShownRect);
-        Assert.All(_vm.Slots, s => Assert.False(s.IsSplit));        // no pane header, no focus accent
+        Assert.All(_vm.Slots, s => Assert.False(s.IsSplit || s.ShowsHeader)); // the switcher names it; no focus accent
         // A split focuses its new pane, on the right: the second as read.
         Assert.EndsWith(Fili.Peguwire.Localization.Texts.Fmt(Fili.Peguwire.Localization.Texts.Tr.Main_PaneOf, 2, 2), _vm.PaneSwitcherText);
 
@@ -173,8 +173,20 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.Same(document, _store.Document);                      // the shared layout was never edited
 
         _vm.OnePane = false;
-        Assert.All(_vm.Slots, s => Assert.True(s.IsShown && s.IsSplit));
+        Assert.All(_vm.Slots, s => Assert.True(s.IsShown && s.IsSplit && s.ShowsHeader));
         Assert.False(_vm.ShowsPaneSwitcher);
+    }
+
+    [Fact]
+    public void A_lone_pane_says_which_terminal_it_shows()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+
+        _vm.SelectedNode = Row("t1");
+
+        var slot = Assert.Single(_vm.Slots);
+        Assert.True(slot.ShowsHeader);   // name, address and state above it, as in a split
+        Assert.False(slot.ShowsFocus);   // but no focus border: there is nothing else to focus
     }
 
     [Fact]
