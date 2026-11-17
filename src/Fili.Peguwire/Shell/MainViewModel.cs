@@ -499,10 +499,38 @@ public sealed partial class MainViewModel : ObservableObject
         var pane = PaneRefOf(item)!;
         // Membership is a label on the terminal's own core, naming that core's workspace.
         var membership = owner == _current ? WorkspaceTreeViewModel.MembershipOf(item, document) : null;
-        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane);
+        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
         if (placement.Change is { } change && !await _store.UpdateAsync(change))
             return;
         Show(placement.Workspace, placement.Tab, placement.Pane);
+        SayIfReplaced(placement);
+        await JoinIfLooseAsync(item, placement.Workspace);
+    }
+
+    /// <summary>
+    /// The pane area's width over its height, set by the view: a full split opens a terminal by splitting
+    /// the focused pane along its longer side on screen (<see cref="LayoutPlanner.Place"/>).
+    /// </summary>
+    public double PaneAreaAspect { get; set; } = 16.0 / 9;
+
+    /// <summary>A full split at its limit replaced the focused pane's terminal: say so, as it ran on out of sight.</summary>
+    void SayIfReplaced(Placement placement)
+    {
+        if (placement.Replaced)
+            ShowNotice(Fmt(Tr.Notice_PaneReplaced, LayoutPresets.MaxPanes));
+    }
+
+    /// <summary>
+    /// A workspace's split holds only its own terminals (owner, 2026-11-17): a terminal in no workspace
+    /// put into one's panes (opened from the sidebar, dropped on a pane) joins it, so the sidebar lists
+    /// it where it is shown. Only this computer's: another core's label would name a workspace it lacks.
+    /// </summary>
+    async Task JoinIfLooseAsync(TerminalItemViewModel? item, string workspaceId)
+    {
+        if (item is null || OwnerOf(item) != _current || _store.Document.Find(workspaceId) is null
+            || WorkspaceTreeViewModel.MembershipOf(item, _store.Document) is not null)
+            return;
+        await Report(ActionsOf(item).LabelAsync(item.Address, new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspaceId }));
     }
 
     /// <summary>Makes the visible state match the document: tree, tabs, panes. UI thread.</summary>
@@ -844,8 +872,21 @@ public sealed partial class MainViewModel : ObservableObject
     /// Puts a terminal in a workspace (null: none) with label <c>peguwire.workspace</c>, which other clients
     /// see and may ignore. Labels never touch the program.
     /// </summary>
-    public Task MoveToWorkspaceAsync(TerminalItemViewModel item, string? workspaceId) =>
-        Report(ActionsOf(item).LabelAsync(item.Address, new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspaceId ?? "" }));
+    public async Task MoveToWorkspaceAsync(TerminalItemViewModel item, string? workspaceId)
+    {
+        if (await ActionsOf(item).LabelAsync(item.Address, new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspaceId ?? "" }) is { } error)
+        {
+            ShowError(error);
+            return;
+        }
+
+        // A workspace's split holds only its own terminals: leaving one empties its pane there (it
+        // detaches; the program runs on). A workspace it joins does not open it in a pane by itself.
+        var store = StoreOf(item);
+        IEnumerable<(Workspace Workspace, WorkspaceTab Tab, int Pane)> Left(WorkspaceDocument d) => d.Locate(item.Address).Where(l => l.Workspace.Id != workspaceId);
+        if (Left(store.Document).Any())
+            await store.UpdateAsync(d => Left(d).Aggregate(d, (doc, l) => doc.WithTab(l.Workspace.Id, l.Tab.Id, x => x.WithPane(l.Pane, null))));
+    }
 
     /// <summary>
     /// Where a terminal (a pane value) dropped on the sidebar would go: on a workspace, or on a terminal in
@@ -1188,11 +1229,19 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
 
+        // Started in no workspace: it stays out of every workspace's split (they hold only their own) and
+        // is listed beside the workspaces. Another computer's terminal has no label here and shows as before.
+        if (on == _current && request.Workspace is null)
+            return null;
+
         var address = on == _current ? started : PaneRef.Of(started, on.KnownCoreId, _current.KnownCoreId);
         var document = _store.Document;
-        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane);
+        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
         if (placement.Change is null || await _store.UpdateAsync(placement.Change))
+        {
             Show(placement.Workspace, placement.Tab, placement.Pane);
+            SayIfReplaced(placement);
+        }
         return null; // it runs; a layout write that failed only means it shows in the sidebar
     }
 
@@ -1397,7 +1446,10 @@ public sealed partial class MainViewModel : ObservableObject
         var from = fromPane;
         var edit = (WorkspaceTab x) => Drop(x, address, target, side, from);
         if (await _store.UpdateAsync(d => d.WithTab(w, t, x => edit(x).Tab)))
+        {
             Show(w, t, edit(tab).Focus);
+            await JoinIfLooseAsync(ItemOf(address), w);
+        }
     }
 
     /// <summary>The drop as a pure edit of the tab, and the pane to focus after it.</summary>

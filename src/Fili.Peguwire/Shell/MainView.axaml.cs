@@ -207,6 +207,12 @@ public partial class MainView : UserControl
         Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
         Tree.KeyDown += OnTreeKeyDown;
         PaneGrid.AddHandler(PointerPressedEvent, OnPaneTitlePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // A full split opens a terminal by splitting the focused pane along its longer side on screen.
+        PaneGrid.SizeChanged += (_, e) =>
+        {
+            if (ViewModel is { } vm && e.NewSize is { Width: > 0, Height: > 0 } size)
+                vm.PaneAreaAspect = size.Width / size.Height;
+        };
         AddHandler(PointerMovedEvent, OnDragPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnDragPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         DragDrop.SetAllowDrop(PaneGrid, true);

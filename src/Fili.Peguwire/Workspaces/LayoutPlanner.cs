@@ -7,7 +7,8 @@ namespace Fili.Peguwire.Workspaces;
 /// <param name="Tab">The workspace's layout (its first stored tab).</param>
 /// <param name="Pane">The pane to focus.</param>
 /// <param name="Change">The edit to store; null when nothing changes.</param>
-public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change);
+/// <param name="Replaced">A full split at its limit: the focused pane's terminal was replaced (it runs on, unshown).</param>
+public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change, bool Replaced = false);
 
 /// <summary>Pure layout decisions, kept apart from the view models so they are tested on their own.</summary>
 public static class LayoutPlanner
@@ -15,11 +16,14 @@ public static class LayoutPlanner
     /// <summary>
     /// Opening <paramref name="address"/> from the sidebar. Already shown here: focus it. Shown in another
     /// workspace: go there, its own workspace first. Otherwise put it in a pane of its workspace (or the
-    /// current one, or a new one): the focused pane if empty, else the first empty pane, else (every
-    /// pane full) the focused pane. A workspace is one layout, its first stored tab.
+    /// current one, or a new one): the focused pane if empty, else the first empty pane. Every pane full:
+    /// a lone pane shows it instead; a split gets a new pane, the focused one split along its longer
+    /// side (<paramref name="areaAspect"/>: the pane area's width over its height), so nothing arranged
+    /// is swapped out (owner, 2026-11-17); at <see cref="LayoutPresets.MaxPanes"/> the focused pane's
+    /// terminal is replaced, and the placement says so. A workspace is one layout, its first stored tab.
     /// </summary>
     public static Placement Place(WorkspaceDocument document, string address, string? membership,
-        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null)
+        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null, double areaAspect = 16.0 / 9)
     {
         newId ??= WorkspaceDocument.NewId;
         var current = document.Find(currentWorkspace);
@@ -54,9 +58,19 @@ public static class LayoutPlanner
         var count = PaneCount(tab);
         var focused = tab == visible ? Math.Clamp(focusedPane, 0, count - 1) : 0;
         // "First" as read on screen: indices follow the order panes were made in, not where they are.
-        var pane = PaneAt(tab, focused) is null ? focused : tab.Tree.Leaves().FirstOrDefault(i => PaneAt(tab, i) is null, focused);
+        var pane = PaneAt(tab, focused) is null ? focused : tab.Tree.Leaves().FirstOrDefault(i => PaneAt(tab, i) is null, -1);
         var (workspaceId, tabId) = (target.Id, tab.Id);
-        return new(workspaceId, tabId, pane, d => d.WithTab(workspaceId, tabId, x => x.WithPane(pane, address)));
+        if (pane >= 0 || count == 1)
+        {
+            var into = pane >= 0 ? pane : focused;   // an empty pane, else the lone one
+            return new(workspaceId, tabId, into, d => d.WithTab(workspaceId, tabId, x => x.WithPane(into, address)));
+        }
+
+        var rect = SplitGeometry.Rects(tab.Tree).GetValueOrDefault(focused, new UnitRect(0, 0, 1, 1));
+        var side = rect.W * areaAspect >= rect.H ? SplitSide.Right : SplitSide.Bottom;
+        if (tab.SplitPane(focused, side, address) is { } split)
+            return new(workspaceId, tabId, split.Pane, d => d.WithTab(workspaceId, tabId, x => x.SplitPane(focused, side, address)?.Tab ?? x.WithPane(focused, address)));
+        return new(workspaceId, tabId, focused, d => d.WithTab(workspaceId, tabId, x => x.WithPane(focused, address)), Replaced: true);
     }
 
     /// <summary>Panes the tab shows: its layout's count (a list written short is padded with empty panes).</summary>

@@ -21,6 +21,7 @@ public partial class Spanish
     public string Notice_NotStarted => "Herdr Core no inició el terminal.";
     public string Notice_NothingNeedsYou => "Nada requiere acción.";
     public string Notice_NoNewWindow => "No se pudo abrir una ventana nueva: {0}";
-    public string Notice_MaxPanes => "Una pestaña muestra como máximo {0} paneles.";
+    public string Notice_MaxPanes => "Un espacio de trabajo muestra como máximo {0} paneles.";
+    public string Notice_PaneReplaced => "Todos los paneles en uso (como máximo {0}): ocupó el lugar del panel enfocado.";
     public string NewTerminal_NameError => "1 a 32 de a-z 0-9 - _ .";
 }

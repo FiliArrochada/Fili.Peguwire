@@ -151,7 +151,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Every layout action is a `WorkspaceStore.UpdateAsync` edit (a pure function of the document: it is
   re-applied after a conflict); `MainViewModel.Refresh` then makes tree and panes match. Keep
   unknown fields (`Extra`) on every record. Membership is label `peguwire.workspace`, never the
-  document. Which workspace a window shows is local (`settings.json`, per core id).
+  document. **A workspace's split holds only its own terminals** (owner, 2026-11-17): a terminal in no
+  workspace opened or dropped into one's panes joins it (`JoinIfLooseAsync`); leaving a workspace
+  empties its pane there (`MoveToWorkspaceAsync`); one started in *No workspace* goes into no split.
+  Another computer's terminal in a pane is exempt (its label could not name this core's workspace).
+  **Opening a terminal never swaps out one on screen in a split** (owner, 2026-11-17): every pane
+  full, `LayoutPlanner.Place` splits the focused pane along its longer side (`PaneAreaAspect`, set
+  by the view); only a lone pane is replaced, and at `MaxPanes` the focused one, with a notice. Which workspace a window shows is local (`settings.json`, per core id).
 - **A workspace is one layout, and there are no tabs** (ADR-0018, owner 2026-11-16: everything in
   the main window must have a purpose, and the sidebar already switches workspaces). The document
   still stores a workspace's layout as its first entry in `tabs`; later entries (from builds with a

@@ -148,13 +148,43 @@ public class LayoutPlannerTests
     }
 
     [Fact]
-    public void An_empty_pane_is_filled_before_the_focused_one_is_replaced()
+    public void An_empty_pane_is_filled_first_and_a_full_split_gets_a_new_pane()
     {
         var p = LayoutPlanner.Place(Two, "t9", null, "w-a", 0);
 
         Assert.Equal(1, p.Pane);
         var full = p.Change!(Two);
-        Assert.Equal(0, LayoutPlanner.Place(full, "t5", null, "w-a", 0).Pane); // full: the focused one
+
+        // Full: nothing on screen is swapped out; the focused pane splits along its longer side.
+        WorkspaceTab Placed(Placement placement) => placement.Change!(full).Find("w-a")!.FindTab("t-a1")!;
+        var tall = LayoutPlanner.Place(full, "t5", null, "w-a", 0);   // half of a 16:9 area is 8:9, taller than wide
+        var tab = Placed(tall);
+        Assert.False(tall.Replaced);
+        Assert.Equal(3, tab.PaneCount);
+        Assert.Equal("t5", tab.Panes[tall.Pane]);
+        Assert.Equal(["t5", "t7", "t9"], tab.Panes.Where(x => x is not null).Order());   // every one still shown
+        var rects = SplitGeometry.Rects(tab.Tree);
+        Assert.True(rects[tall.Pane].Y > rects[0].Y && rects[tall.Pane].X == rects[0].X);   // below it
+
+        var wide = LayoutPlanner.Place(full, "t5", null, "w-a", 0, areaAspect: 3);   // an ultra-wide area: beside it
+        rects = SplitGeometry.Rects(Placed(wide).Tree);
+        Assert.True(rects[wide.Pane].X > rects[0].X && rects[wide.Pane].Y == rects[0].Y);
+    }
+
+    [Fact]
+    public void A_split_at_its_limit_replaces_the_focused_pane_and_says_so()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", x => x.WithPane(0, "a0"));
+        for (var i = 1; i < LayoutPresets.MaxPanes; i++)
+            doc = doc.WithTab("w", "t", x => x.SplitPane(0, SplitSide.Right, $"a{i}")!.Value.Tab);
+
+        var p = LayoutPlanner.Place(doc, "new", null, "w", 3);
+
+        Assert.True(p.Replaced);
+        Assert.Equal(3, p.Pane);
+        var tab = p.Change!(doc).Find("w")!.FindTab("t")!;
+        Assert.Equal(LayoutPresets.MaxPanes, tab.PaneCount);
+        Assert.Equal("new", tab.Panes[3]);
     }
 
     [Fact]

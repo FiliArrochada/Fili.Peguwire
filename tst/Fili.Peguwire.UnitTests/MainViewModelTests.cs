@@ -229,6 +229,48 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_workspace_split_holds_only_its_own_terminals()
+    {
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var a = _store.Document.Workspaces[0].Id;
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = a };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1") with { Labels = member }, ["t2"] = T("t2"), ["t3"] = T("t3"),
+        });
+        (string, string)[] Sent() => [.. _actions.Labelled.Select(l => (l.Address, l.Labels[WorkspaceDocument.WorkspaceLabel]))];
+        string?[] Panes() => _store.Document.Workspaces[0].Tabs[0].Panes.ToArray();
+
+        // A terminal in no workspace opened into the workspace's split joins it.
+        _vm.SelectedNode = Row("t2");
+        Assert.Contains("t2", Panes());
+        Assert.Equal([("t2", a)], Sent());
+
+        // Dropped on one of its panes: the same.
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        var empty = _vm.Slots.Single(s => s.IsEmpty).Index;
+        await _vm.DropAsync("t3", empty, null, null);
+        Assert.Equal([("t2", a), ("t3", a)], Sent());
+
+        // A member opened sends nothing.
+        _vm.SelectedNode = Row("t1");
+        Assert.Equal(2, _actions.Labelled.Count);
+
+        // Out of the workspace: its pane empties there, and the program runs on.
+        Assert.Contains("t1", Panes());
+        await _vm.MoveToWorkspaceAsync(Row("t1"), null);
+        Assert.DoesNotContain("t1", Panes());
+        Assert.Equal(("t1", ""), Sent()[^1]);
+        Assert.Empty(_actions.Ended);
+
+        // Started in no workspace: it goes into no split.
+        var before = _store.Document;
+        _actions.Starts = "t9";
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(new TerminalRunOptions(), null)));
+        Assert.Same(before, _store.Document);
+    }
+
+    [Fact]
     public async Task Only_the_focused_panes_terminal_is_marked_and_the_mark_follows_focus()
     {
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
@@ -484,7 +526,11 @@ public sealed class MainViewModelTests : IAsyncDisposable
             return Task.FromResult<string?>(null);
         }
 
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "not here"));
+        /// <summary>The address <see cref="RunAsync"/> starts; null: it refuses.</summary>
+        public string? Starts { get; set; }
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) =>
+            Task.FromResult<(string?, string?)>(Starts is { } address ? (address, null) : (null, "not here"));
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
     }
 
