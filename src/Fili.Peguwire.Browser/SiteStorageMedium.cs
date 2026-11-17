@@ -10,7 +10,7 @@ namespace Fili.Peguwire.Browser;
 sealed partial class SiteStorageMedium : ISettingsMedium
 {
     /// <summary>The module name <see cref="LoadAsync"/> registers <c>storage.js</c> under.</summary>
-    const string Module = "peguwire-storage";
+    internal const string Module = "peguwire-storage";
 
     /// <summary>The key the settings live under (frozen once published, like the app-data folder).</summary>
     const string Key = "Peguwire.settings";

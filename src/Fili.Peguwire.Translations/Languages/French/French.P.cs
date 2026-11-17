@@ -37,7 +37,7 @@ public partial class French
     public string Paste_Chars => "Coller {0:N0} caractères dans {1}\u00A0?";
     public string Paste_NotBracketed => "Le programme n’a pas demandé le collage délimité\u00A0: il peut exécuter chaque ligne dès qu’elle arrive.";
     public string Paste_Large => "C’est un gros collage\u00A0; il arrive au programme comme s’il était tapé.";
-    public string Pair_Explain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par SSH. Il reçoit sa propre clé, qui ne peut exécuter ici que «\u00A0{0}\u00A0»\u00A0: pas de shell, pas de fichiers, pas de redirection. Dissocier la supprime.";
+    public string Pair_Explain => "Un autre appareil avec Peguwire, un téléphone, un ordinateur ou un navigateur web, peut afficher les terminaux de cette machine par SSH. Il reçoit sa propre clé, qui ne peut exécuter ici que «\u00A0{0}\u00A0»\u00A0: pas de shell, pas de fichiers, pas de redirection. Dissocier la supprime.";
     public string Pair_AddsLine => "Ajoute une ligne à {0}. L’appareil doit atteindre cette machine\u00A0: le même réseau, ou un VPN.";
     public string Pair_AddKey => "Ajouter la clé et afficher le code";
     public string Pair_CouldNot => "Association impossible\u00A0: {0}";
@@ -79,6 +79,7 @@ public partial class French
     public string Pair_MethodWeb => "Web, par la passerelle de Peguwire";
     public string Pair_WebExplain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par une passerelle que Peguwire fait tourner ici tant qu’il est ouvert. L’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
     public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; Windows peut demander de l’autoriser dans le pare-feu. La connexion est chiffrée avec un certificat que cet ordinateur crée, et le code indique à l’appareil lequel accepter.";
+    public string Pair_WebBrowser => "Dans un navigateur, ouvrez {0}\u00A0: acceptez une fois l’avertissement du certificat (c’est celui de cet ordinateur), puis collez ce code dans Accéder.";
     public string Pair_WebWarning => "Se connecte à {0}:{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil : fermez ceci une fois l’association faite.";
     public string Pair_WebPortTaken => "La passerelle écoute déjà sur le port {0} pour d’autres appareils : utilisez ce port, ou dissociez-les d’abord.";
     public string Pair_WebCouldNotListen => "Peguwire n’a pas pu écouter sur le port {0} : {1}";

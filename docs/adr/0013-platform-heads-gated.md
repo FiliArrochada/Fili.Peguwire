@@ -5,6 +5,8 @@ against a scratch core (title bar `WM_NCHITTEST` 10 of 10, dialogs as windows); 
 published and served on localhost, shows the app with the banner below and opens Settings and New
 terminal as in-view cards (headless Edge); the Android and iOS heads build (an APK; iOS compiles,
 running it needs a Mac). No Android emulator on this machine, so the Android head has not run.
+Amended by ADR-0014 (phones join a computer over SSH) and ADR-0019 (2026-11-17): no head is gated
+any more; the browser reaches a core through a computer's web gateway, which serves it.
 
 **Context.** Peguwire was one desktop project. The owner wants Android, iOS and browser builds from
 the same base. Herdr Core listens only on its own machine (a socket or a pipe), and otherwise

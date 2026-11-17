@@ -154,6 +154,11 @@ jobs:
       - name: Restore tools
         run: dotnet tool restore
 
+      # pack.cs publishes the browser head beside the app (the web gateway serves it); 
+      # its native libraries are linked by the WebAssembly tools.
+      - name: Install the WebAssembly tools
+        run: dotnet workload install wasm-tools
+
       # The previous release's packages, so this one carries delta updates (none before the first).
       - name: Download the previous release
         env:

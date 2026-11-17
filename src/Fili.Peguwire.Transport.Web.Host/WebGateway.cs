@@ -18,10 +18,13 @@ namespace Fili.Peguwire.Transport.Web.Host;
 /// bytes passed both ways until either side ends. No token, or one it does not know, is refused before
 /// anything runs. Nothing listens until <see cref="StartAsync"/>; disposing stops it and ends every
 /// socket. Logs only addresses, device ids, counts and outcomes, never a token or what passes through.
+/// With <paramref name="site"/> it also serves the browser head on every other path, so a page and the
+/// socket it opens come from the same address and the same certificate.
 /// </summary>
 /// <param name="core">A fresh connection to this computer's core.</param>
 /// <param name="authorize">The device a token belongs to, or null when it belongs to none.</param>
-public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?> authorize, ILogger? logger = null) : IAsyncDisposable
+/// <param name="site">The browser head's files; null serves no page.</param>
+public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?> authorize, ILogger? logger = null, SitePages? site = null) : IAsyncDisposable
 {
     /// <summary>The path a carrier connects to.</summary>
     public const string ConnectPath = WebCode.ConnectPath;
@@ -54,6 +57,8 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
         var app = builder.Build();
         app.UseWebSockets();
         app.Map(ConnectPath, JoinAsync);
+        if (site is not null)
+            app.MapGet("/{**path}", (HttpContext context, string? path) => site.ServeAsync(context, path));
         try
         {
             await app.StartAsync(cancellationToken).ConfigureAwait(false);

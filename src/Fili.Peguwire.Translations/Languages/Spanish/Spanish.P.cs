@@ -37,7 +37,7 @@ public partial class Spanish
     public string Paste_Chars => "¿Pegar {0:N0} caracteres en {1}?";
     public string Paste_NotBracketed => "El programa no pidió pegado delimitado, así que puede ejecutar cada línea según llega.";
     public string Paste_Large => "Es un pegado grande; llega al programa como si se escribiera.";
-    public string Pair_Explain => "Otro dispositivo con Peguwire, un teléfono o un ordenador, puede mostrar los terminales de esta máquina por SSH. Recibe una clave propia, que aquí solo puede ejecutar «{0}»: sin shell, sin archivos, sin reenvío. Desvincular la elimina.";
+    public string Pair_Explain => "Otro dispositivo con Peguwire, un teléfono, un ordenador o un navegador web, puede mostrar los terminales de esta máquina por SSH. Recibe una clave propia, que aquí solo puede ejecutar «{0}»: sin shell, sin archivos, sin reenvío. Desvincular la elimina.";
     public string Pair_AddsLine => "Añade una línea a {0}. El dispositivo debe llegar a esta máquina: la misma red o una VPN.";
     public string Pair_AddKey => "Añadir clave y mostrar código";
     public string Pair_CouldNot => "No se pudo vincular: {0}";
@@ -79,6 +79,7 @@ public partial class Spanish
     public string Pair_MethodWeb => "Web, mediante la pasarela de Peguwire";
     public string Pair_WebExplain => "Otro dispositivo con Peguwire, un teléfono o un ordenador, puede mostrar los terminales de esta máquina a través de una pasarela que Peguwire ejecuta aquí mientras está abierto. El dispositivo recibe un token propio, que solo llega a los terminales de esta máquina. Desvincular lo elimina.";
     public string Pair_WebNote => "Peguwire escucha en el puerto de abajo mientras está abierto y hay un dispositivo vinculado así; Windows puede pedir permitirlo en el cortafuegos. La conexión se cifra con un certificado que crea este ordenador, y el código indica al dispositivo en cuál confiar.";
+    public string Pair_WebBrowser => "En un navegador, abra {0}: acepte una vez el aviso del certificado (es el de este ordenador) y pegue este código en Acceder.";
     public string Pair_WebWarning => "Se conecta a {0}:{1}. Cualquiera que copie este código puede hacer lo mismo hasta que desvincule el dispositivo: cierre esto cuando esté vinculado.";
     public string Pair_WebPortTaken => "La pasarela ya escucha en el puerto {0} para otros dispositivos: use ese puerto o desvincúlelos primero.";
     public string Pair_WebCouldNotListen => "Peguwire no pudo escuchar en el puerto {0}: {1}";

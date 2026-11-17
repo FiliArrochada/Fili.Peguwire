@@ -7,7 +7,8 @@ Asked by the owner (2026-11-09): split the app into a shared base with one proje
   over a built-in SSH client that runs `hc connect` on the other machine: a phone cannot start
   `hc` or `ssh`, and the core listens only on a local socket or pipe. The browser builds and runs,
   and says plainly that a browser cannot reach a core yet. The core has no TCP or WebSocket
-  endpoint, and a relay would be a new server, which is not part of this work.
+  endpoint, and a relay would be a new server, which is not part of this work. (Since ADR-0019,
+  2026-11-17: the browser reaches a core through a computer's web gateway, which serves it.)
 - **Translations as a typed contract**, the pattern used across Fili apps. An `IMessages`
   interface holds every user-facing string, split by initial letter, with one class per language
   split the same way, so the compiler enforces completeness. Languages are discovered by

@@ -5,9 +5,10 @@ transport-neutral seam, SSH the only way), and step 2 up to pairing: the gateway
 WebSocket to `hc connect`, the carrier reading it as a stream, and *Web* as a second way in on the
 desktop (a token per device, `peguwire-pair:1:web:…`), joinable from the desktop and the phones,
 over TLS with a self-signed certificate kept in the platform's secret store (owner: the same stores
-as the joining keys) and pinned by the fingerprint in the code; tested end to end on loopback and
-checked live against a scratch core. Still to come in step 2: the browser head, `wss://` typed
-connections. The other ways are planned, in the order below.
+as the joining keys) and pinned by the fingerprint in the code; and the browser head served by the
+gateway, pairing with a pasted code and reaching the core through it. Tested end to end on loopback
+and checked live against a scratch core (the page in headless Chrome, listing the core's machine).
+Still to come in step 2: `wss://` typed connections. The other ways are planned, in the order below.
 
 **Context.** ADR-0014 pairs devices over SSH only. SSH is a good default (sshd listens,
 authenticates and encrypts; the key line is enforced by sshd; Peguwire listens on nothing; it works
@@ -45,7 +46,13 @@ give different pair options" (owner).
   2. **Web gateway**: `Fili.Peguwire.Transport.Web` (a WebSocket as the stream, usable inside the
      browser) and `.Web.Host` (Kestrel serving the browser head and `/connect` → `hc connect`).
      It runs **only while Peguwire runs** (owner). Tokens through pairing, revocable in the list;
-     TLS with the certificate's fingerprint pinned in the code.
+     TLS with the certificate's fingerprint pinned in the code. **The browser head** is shipped
+     beside the desktop app (`browser/`, mostly Brotli-compressed) and served by the gateway on every
+     path but `/connect`, so the page and its socket share one address and one certificate. A browser
+     cannot pin a fingerprint: the person accepts the self-signed certificate's warning once (owner,
+     2026-11-17); a certificate browsers trust comes with the relay's public name (step 3). The offer
+     names the page's address; the page joins with the same code pasted in *Get access*, and keeps
+     its token in the site's storage, the only store a page has.
   3. **Relay**: both ends dial out (wss on 443) to `Fili.Peguwire.Transport.Relay.Server`, which
      joins them and sees only ciphertext (end-to-end encryption keyed by the pairing). Where it
      runs, its name and domain: the owner decides at that step.
@@ -57,7 +64,12 @@ give different pair options" (owner).
 which ADR-0014's SSH design avoided and the design scorecard's security row ("no TCP listener")
 assumes: by the owner's decision, with the rules that come with it (nothing listens until switched
 on, no anonymous access, only `hc connect` is ever run, no secrets or terminal bytes in logs).
-ADR-0013's "the browser head cannot reach a core" ends with the gateway. A Windows-only project
+ADR-0013's "the browser head cannot reach a core" ends with the gateway: the page is served without
+a token (it holds no secret), and everything past it still needs one. A browser's check of the
+gateway is weaker than an app's (it trusts what the person accepted, not the pinned fingerprint),
+and the page's token is readable by anything run on that site in that browser. The release build
+publishes the browser head too, so it needs the WebAssembly tools, and the desktop install grows by
+about 24 MB. A Windows-only project
 (RDP) must not break the Linux CI leg. A web or relay pairing's token stays valid until the device
 is unpaired, as an SSH key does; a computer may offer several ways at once, each with its own list
 of devices let in (owner, 2026-11-17).

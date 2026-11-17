@@ -81,6 +81,7 @@ public partial interface IMessages
     string Pair_MethodWeb { get; }
     string Pair_WebExplain { get; }
     string Pair_WebNote { get; }
+    string Pair_WebBrowser { get; }
     string Pair_WebWarning { get; }
     string Pair_WebPortTaken { get; }
     string Pair_WebCouldNotListen { get; }

@@ -21,7 +21,8 @@ namespace Fili.Peguwire.Transport.Web.Host;
 /// the app runs and at least one device is let in this way: offering the first starts it, unpairing
 /// the last stops it. It speaks TLS only, with a certificate made once and kept in the platform's
 /// secret store (<see cref="GatewayCertificate"/>); the code carries its fingerprint. Where there is no
-/// such store it is not offered.
+/// such store it is not offered. When this build carries the browser head (<see cref="SitePages"/>), the
+/// gateway serves it too, and the offer says where a browser opens it.
 /// </summary>
 public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDisposable
 {
@@ -35,6 +36,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     readonly Func<IHerdrTransport>? _core;
     readonly IPAddress _listen;
     readonly ISecretStore? _secrets;
+    readonly SitePages? _site;
     readonly object _gate = new();
     WebGateway? _gateway;
     X509Certificate2? _certificate;
@@ -44,15 +46,16 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     /// kept in <paramref name="secrets"/>; without one (no keyring) the web way is not offered.
     /// </summary>
     public WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers, ISecretStore? secrets = null)
-        : this(options, settings, loggers, secrets, core: null, listen: IPAddress.Any) { }
+        : this(options, settings, loggers, secrets, core: null, listen: IPAddress.Any, SitePages.Beside(AppContext.BaseDirectory)) { }
 
     /// <summary>
-    /// With <paramref name="core"/> in place of <c>hc connect</c> and listening on <paramref name="listen"/>
-    /// (tests: loopback, which needs no firewall permission).
+    /// With <paramref name="core"/> in place of <c>hc connect</c>, listening on <paramref name="listen"/>
+    /// (tests: loopback, which needs no firewall permission) and serving <paramref name="site"/>.
     /// </summary>
     internal WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers, ISecretStore? secrets,
-        Func<IHerdrTransport>? core, IPAddress listen)
+        Func<IHerdrTransport>? core, IPAddress listen, SitePages? site = null)
     {
+        _site = site;
         _secrets = secrets;
         _options = options.Value;
         _settings = settings;
@@ -112,7 +115,10 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
             WebGatewayPort = port,
         });
         _logger.LogInformation("Let in device {Id} through the web gateway", id);
-        return new PairingOffer(id, link, Fmt(Tr.Pair_WebWarning, host, port), Modules(link));
+        var warning = Fmt(Tr.Pair_WebWarning, host, port);
+        if (_site is not null)
+            warning += " " + Fmt(Tr.Pair_WebBrowser, PageAddress(host, port));
+        return new PairingOffer(id, link, warning, Modules(link));
     }
 
     public IReadOnlyList<PairedDevice> Devices() =>
@@ -148,7 +154,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
         StopListening();
         var gateway = new WebGateway(_core ?? (() => new HcConnectTransport(Hc ?? throw new InvalidOperationException(Tr.PairUnavail_NoHc), Session)),
-            Authorize, _gatewayLogger);
+            Authorize, _gatewayLogger, _site);
         try
         {
             // Off the caller's thread (the dialog's): Kestrel's start must not wait on the UI.
@@ -226,6 +232,9 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         certificate?.Dispose();
         return ValueTask.CompletedTask;
     }
+
+    /// <summary>Where a browser opens the gateway's page (an IPv6 host in brackets).</summary>
+    internal static string PageAddress(string host, int port) => new UriBuilder("https", host, port).Uri.GetLeftPart(UriPartial.Authority) + "/";
 
     static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 

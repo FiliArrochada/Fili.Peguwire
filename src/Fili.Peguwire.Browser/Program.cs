@@ -1,5 +1,8 @@
 using Avalonia;
 using Avalonia.Browser;
+using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport.Web;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Fili.Peguwire.Browser;
 
@@ -7,6 +10,8 @@ namespace Fili.Peguwire.Browser;
 /// <remarks>
 /// Nothing here may block: the page's one thread cannot wait, and a GetAwaiter().GetResult() at
 /// start throws before the first frame (a blank page and one line in the console).
+/// A page reaches a core only through a computer's web gateway (ADR-0019): the gateway serves this
+/// page, and a pairing code pasted in <i>Get access</i> gives it the token, as on a phone.
 /// </remarks>
 static class Program
 {
@@ -17,10 +22,18 @@ static class Program
             // Settings live in the site's storage: the page's file system is gone on reload.
             await SiteStorageMedium.LoadAsync().ConfigureAwait(true);
             var settings = new Settings.SettingsStore(new SiteStorageMedium());
-            // The person's language first: the banner below is built now.
             Localization.Localizer.Instance.SetLanguage(settings.Current.Language);
+            var services = PeguwireServices.BuildSingleView(unavailable: null, settings: settings, platform: s =>
+            {
+                s.AddSingleton<ISecretStore, SiteSecretStore>();
+                s.AddSingleton<IPairingTransport, WebTransport>();
+                s.AddSingleton<ComputerPairing>();
+                s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
+            });
+            // Before the first view: the carrier is set, and a paired page starts connecting.
+            services.GetRequiredService<ComputerPairing>().StartIfPaired();
             await AppBuilder.Configure<App>()
-                .ConfigurePeguwire(PeguwireServices.BuildSingleView(Localization.Texts.Tr.Gate_Browser, settings: settings))
+                .ConfigurePeguwire(services)
                 .StartBrowserAppAsync("out")
                 .ConfigureAwait(true);
         }

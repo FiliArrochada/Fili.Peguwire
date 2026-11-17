@@ -20,9 +20,9 @@ milestone in `07` §2.
 (`IWindowLauncher`, `IUpdateClient`). `src/Fili.Peguwire.Desktop` is the desktop head: `Program`
 (arguments, host), `VelopackUpdateClient`, `ProcessWindowLauncher`, the manifest and the licence
 files. `Fili.Peguwire.Android`, `.iOS` and `.Browser` are single-view heads
-(`PeguwireServices.BuildSingleView` + `ConfigurePeguwire`, ADR-0013): they reach no core yet, so
-they pass the reason as `CoreAccess`, the banner says it with no button, and they never start the
-connection. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
+(`PeguwireServices.BuildSingleView` + `ConfigurePeguwire`, ADR-0013): each reaches a core only by
+joining a computer (`ComputerPairing`, *Get access*): the phones over SSH or the web gateway, the
+browser over the gateway alone (ADR-0019), which also serves it. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
 Translations follow the phases in `15`. Anything that
 starts a process, uses Velopack or needs `Avalonia.Desktop` belongs in the desktop head (or a
 desktop-only `.Host` project, ADR-0019), behind an interface in the base.
@@ -41,7 +41,7 @@ dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # wit
 dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json); UnitTests + ViewTests
 dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>]
 dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; running needs a Mac) and .Browser
-dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot on localhost (it needs WebGL: no --disable-gpu)
+dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot (a loopback WebGateway, to reach a core; it needs WebGL: no --disable-gpu)
 dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
 dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
@@ -84,6 +84,15 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Store the PKCS#12 bytes as made: a key loaded back is not exportable on Windows. **Tests bind 127.0.0.1 only** (the
   internal constructor's `listen`, `WebGateway.StartAsync(IPAddress.Loopback, …)`): binding every
   interface makes Windows ask for firewall permission, which a test run must never do.
+- **The gateway serves the browser head** (`SitePages`) from `browser/` beside the desktop app, which
+  only `build/pack.cs` puts there (most files kept only as `.br`, served as is or decompressed for a
+  browser without `br`); a build without it serves no page and the offer names no address. Only files
+  inside that folder with a known type are served, `/connect` stays the socket's. A browser cannot pin
+  the fingerprint: the person accepts the certificate warning once (owner, 2026-11-17; a real
+  certificate comes with the relay's domain). The page keeps its token in the site's storage
+  (`SiteSecretStore`, `Peguwire.secret.<id>`), the only store a page has. Live: publish the browser
+  head, copy its `wwwroot` as pack.cs does, serve it with a loopback `WebGateway` and drive headless
+  Chrome (`--ignore-certificate-errors` stands in for accepting the warning).
 - **Pairing over SSH (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
   run `hc connect`.** *Pair* has two sides: *Give access* (`IPairingMethod`s; SSH's needs a computer
   with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,

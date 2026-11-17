@@ -1,4 +1,5 @@
-// The site's storage, for the settings: the page's file system is in memory and gone on reload.
+// The site's storage, for the settings and the pairing tokens: the page's file system is in memory
+// and gone on reload.
 // Every call answers rather than throws: storage can be off (private windows, blocked site data)
 // or full, and the app then runs on what it holds in memory.
 
@@ -16,5 +17,12 @@ export function setItem(key, value) {
         return true;
     } catch {
         return false;
+    }
+}
+
+export function removeItem(key) {
+    try {
+        globalThis.localStorage.removeItem(key);
+    } catch {
     }
 }

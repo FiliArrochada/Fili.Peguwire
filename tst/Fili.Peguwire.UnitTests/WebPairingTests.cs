@@ -156,6 +156,22 @@ public sealed class WebPairingTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_build_carrying_the_browser_page_says_where_a_browser_opens_it()
+    {
+        var site = Directory.CreateDirectory(Path.Combine(_dir, "site")).FullName;
+        File.WriteAllText(Path.Combine(site, "index.html"), "<html></html>");
+        await using var withPage = new WebPairingMethod(Options.Create(new HerdrOptions()), new SettingsStore(Path.Combine(_dir, "page.json")),
+            NullLoggerFactory.Instance, _secrets, () => _core, IPAddress.Loopback, new SitePages(site));
+        var port = FreePort();
+
+        var offer = withPage.Offer("Laptop", "127.0.0.1", port);
+
+        Assert.EndsWith(Fmt(Tr.Pair_WebBrowser, $"https://127.0.0.1:{port}/"), offer.Warning);
+        Assert.DoesNotContain("https://", _web.Offer("Phone", "127.0.0.1", FreePort()).Warning);
+        Assert.Equal("https://[fe80::1]:8822/", WebPairingMethod.PageAddress("fe80::1", 8822));
+    }
+
+    [Fact]
     public void Without_a_secret_store_the_web_way_is_not_offered()
     {
         var web = new WebPairingMethod(Options.Create(new HerdrOptions()), _settings, NullLoggerFactory.Instance);

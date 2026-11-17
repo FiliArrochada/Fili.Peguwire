@@ -37,7 +37,7 @@ public partial class English
     public string Paste_Chars => "Paste {0:N0} characters into {1}?";
     public string Paste_NotBracketed => "The program did not ask for bracketed paste, so it may run each line as it arrives.";
     public string Paste_Large => "That is a large paste; it goes to the program as if typed.";
-    public string Pair_Explain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals over SSH. It gets a key of its own, which may run only \"{0}\" here: no shell, no files, no forwarding. Unpair removes it.";
+    public string Pair_Explain => "Another device with Peguwire, a phone, a computer or a web browser, can show this machine's terminals over SSH. It gets a key of its own, which may run only \"{0}\" here: no shell, no files, no forwarding. Unpair removes it.";
     public string Pair_AddsLine => "Adds one line to {0}. The device must reach this machine: the same network, or a VPN.";
     public string Pair_AddKey => "Add key and show code";
     public string Pair_CouldNot => "Could not pair: {0}";
@@ -79,6 +79,7 @@ public partial class English
     public string Pair_MethodWeb => "Web, through Peguwire's own gateway";
     public string Pair_WebExplain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals through a gateway Peguwire runs here while it is open. The device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
     public string Pair_WebNote => "Peguwire listens on the port below while it is open and a device is paired this way; Windows may ask to let it through the firewall. The connection is encrypted with a certificate this computer makes, and the code tells the device which one to trust.";
+    public string Pair_WebBrowser => "In a browser, open {0}: accept the certificate warning once (the certificate is this computer's own), then paste this code in Get access.";
     public string Pair_WebWarning => "Connects to {0}:{1}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
     public string Pair_WebPortTaken => "The gateway already listens on port {0} for other devices: use that port, or unpair them first.";
     public string Pair_WebCouldNotListen => "Peguwire could not listen on port {0}: {1}";

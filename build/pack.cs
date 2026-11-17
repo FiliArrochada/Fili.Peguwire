@@ -3,7 +3,8 @@
 //
 //   1. Publishes the app self-contained for the runtime, in Release, into artifacts/publish/<runtime>.
 //   2. Writes the third-party notices for that build (build/notices.cs) into its output; for
-//      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy.
+//      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy. Publishes the
+//      browser head into its browser/ folder, which the web gateway serves (ADR-0019).
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
 //      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
 //      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload.
@@ -75,6 +76,16 @@ if (!string.IsNullOrEmpty(terminalSrc)) noticesArgs.AddRange(["--terminal-src", 
 if (Run.Inherit("dotnet", noticesArgs, repo) != 0) return Fail("notices failed");
 if (runtime == "win-x64") File.Copy(notices, Path.Combine(repo, "THIRD-PARTY-NOTICES.md"), overwrite: true);
 
+// The browser head, which the web gateway serves (ADR-0019), in browser/ beside the app with its own notices.
+var browserPublish = Path.Combine(repo, "artifacts", "publish", "browser");
+if (Directory.Exists(browserPublish)) Directory.Delete(browserPublish, recursive: true);
+if (Run.Inherit("dotnet", ["publish", "src/Fili.Peguwire.Browser/Fili.Peguwire.Browser.csproj", "-c", "Release", "-o", browserPublish,
+        $"-p:Version={version}", "-v", "q", "-nologo"], repo) != 0)
+    return Fail("browser publish failed");
+var site = Path.Combine(publish, "browser");
+Site.Copy(Path.Combine(browserPublish, "wwwroot"), site);
+File.Copy(Path.Combine(repo, "src", "Fili.Peguwire.Browser", "THIRD-PARTY-NOTICES.md"), Path.Combine(site, "THIRD-PARTY-NOTICES.md"));
+
 if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");
 List<string> vpk = ["vpk"];
 if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from Windows)
@@ -114,6 +125,24 @@ static class Args
             result[name] = args[++i];
         }
         return result;
+    }
+}
+
+static class Site
+{
+    // The page's files, each once: Brotli-compressed where the publish made a .br (the gateway serves it
+    // as is, or decompressed for a browser without br), as is otherwise; no .gz copies or source maps.
+    public static void Copy(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            if (file.EndsWith(".gz", StringComparison.Ordinal) || file.EndsWith(".map", StringComparison.Ordinal)
+                || !file.EndsWith(".br", StringComparison.Ordinal) && File.Exists(file + ".br"))
+                continue;
+            var target = Path.Combine(to, Path.GetRelativePath(from, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
     }
 }
 
