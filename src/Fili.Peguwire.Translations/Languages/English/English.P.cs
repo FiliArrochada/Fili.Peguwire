@@ -44,7 +44,7 @@ public partial class English
     public string Pair_Scan => "Scan this with the other device's camera: it opens in Peguwire. Or copy the code below into Peguwire there.";
     public string Pair_Warning => "Connects to {0}@{1}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
     public string Pair_ComputerExplain => "On the computer, open Peguwire, choose Pair (the + beside Computers, or the palette), then Give access. Scan its QR code with this device's camera, or paste the code it shows here.";
-    public string Pair_PairedNow => "Using {0} ({1}@{2}). A new code adds another computer and switches to it.";
+    public string Pair_PairedNow => "Using {0} ({1}). A new code adds another computer and switches to it.";
     public string Pair_CodeLabel => "Pairing code (starts with peguwire-pair:)";
     public string Pair_CodeName => "Pairing code";
     public string Pair_Forget => "Forget";
@@ -76,6 +76,12 @@ public partial class English
     public string Pair_NoKey => "This computer no longer has the key for {0}. Pair with it again.";
     public string Pair_Method => "Connect through";
     public string Pair_MethodSsh => "SSH, through this computer's SSH server";
+    public string Pair_MethodWeb => "Web, through Peguwire's own gateway";
+    public string Pair_WebExplain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals through a gateway Peguwire runs here while it is open. The device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
+    public string Pair_WebNote => "Peguwire listens on the port below while it is open and a device is paired this way; Windows may ask to let it through the firewall. The connection is not encrypted yet: use it only on a network you trust.";
+    public string Pair_WebWarning => "Connects to {0}:{1}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
+    public string Pair_WebPortTaken => "The gateway already listens on port {0} for other devices: use that port, or unpair them first.";
+    public string Pair_WebCouldNotListen => "Peguwire could not listen on port {0}: {1}";
     public string Pair_KeyNotKept => "The key could not be kept, so nothing was paired: {0}";
     public string Pair_KeyRefused => "{0} no longer accepts this device's key: it was unpaired there. Pair again.";
     public string Pair_Address => "Address";

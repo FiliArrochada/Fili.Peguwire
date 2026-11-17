@@ -292,7 +292,7 @@ public static class PairingDialogs
             var section = Labelled(Tr.Main_Computers, list);
             void Fill()
             {
-                now.Text = pairing.Machine is { } current ? Fmt(Tr.Pair_PairedNow, current.Name, current.User, current.Host) : "";
+                now.Text = pairing.Machine is { } current ? Fmt(Tr.Pair_PairedNow, current.Name, current.Reach) : "";
                 now.IsVisible = pairing.Machine is not null;
                 section.IsVisible = pairing.Machines.Count > 0;
                 list.Children.Clear();
@@ -308,7 +308,7 @@ public static class PairingDialogs
                     row.Children.Add(forget);
                     row.Children.Add(new TextBlock
                     {
-                        Text = $"{machine.Name} ({machine.User}@{machine.Host})", Classes = { "body2" },
+                        Text = $"{machine.Name} ({machine.Reach})", Classes = { "body2" },
                         VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                     });
                     list.Children.Add(row);

@@ -59,7 +59,7 @@ public partial class Portuguese
     public string Settings_BadgeShape => "Um distintivo tem até três letras ou algarismos.";
     public string Settings_ColourAuto => "Automática";
     public string Settings_ColourN => "Cor {0}";
-    public string Settings_PairedReach => "emparelhado: {0}@{1}";
+    public string Settings_PairedReach => "emparelhado: {0}";
     public string Ssh_HostKeyTitle => "É mesmo {0}?";
     public string Ssh_HostKeyNote => "O ssh ainda não conhece este computador. Confie nele só se a impressão digital abaixo for a que o próprio computador mostra (ssh-keygen -lf na sua chave de anfitrião). Depois de confiar, o ssh guarda-a em known_hosts.";
     public string Ssh_Trust => "Confiar e ligar";

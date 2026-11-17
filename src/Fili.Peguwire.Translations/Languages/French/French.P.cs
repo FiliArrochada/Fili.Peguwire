@@ -44,7 +44,7 @@ public partial class French
     public string Pair_Scan => "Scannez ceci avec la caméra de l’autre appareil\u00A0: il s’ouvre dans Peguwire. Ou copiez le code ci-dessous dans Peguwire sur celui-ci.";
     public string Pair_Warning => "Se connecte à {0}@{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil\u00A0: fermez ceci une fois l’association faite.";
     public string Pair_ComputerExplain => "Sur l’ordinateur, ouvrez Peguwire, choisissez Associer (le + à côté d’Ordinateurs, ou la palette), puis Donner accès. Scannez son code QR avec la caméra de cet appareil, ou collez ici le code affiché.";
-    public string Pair_PairedNow => "Utilisé : {0} ({1}@{2}). Un nouveau code ajoute un autre ordinateur et passe à celui-ci.";
+    public string Pair_PairedNow => "Utilisé : {0} ({1}). Un nouveau code ajoute un autre ordinateur et passe à celui-ci.";
     public string Pair_CodeLabel => "Code d’association (commence par peguwire-pair:)";
     public string Pair_CodeName => "Code d’association";
     public string Pair_Forget => "Oublier";
@@ -76,6 +76,12 @@ public partial class French
     public string Pair_NoKey => "Cet ordinateur n’a plus la clé de {0}. Associez-le à nouveau.";
     public string Pair_Method => "Se connecter par";
     public string Pair_MethodSsh => "SSH, par le serveur SSH de cet ordinateur";
+    public string Pair_MethodWeb => "Web, par la passerelle de Peguwire";
+    public string Pair_WebExplain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par une passerelle que Peguwire fait tourner ici tant qu’il est ouvert. L’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
+    public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; Windows peut demander de l’autoriser dans le pare-feu. La connexion n’est pas encore chiffrée : ne l’utilisez que sur un réseau de confiance.";
+    public string Pair_WebWarning => "Se connecte à {0}:{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil : fermez ceci une fois l’association faite.";
+    public string Pair_WebPortTaken => "La passerelle écoute déjà sur le port {0} pour d’autres appareils : utilisez ce port, ou dissociez-les d’abord.";
+    public string Pair_WebCouldNotListen => "Peguwire n’a pas pu écouter sur le port {0} : {1}";
     public string Pair_KeyNotKept => "La clé n’a pas pu être conservée, rien n’a donc été associé\u00A0: {0}";
     public string Pair_KeyRefused => "{0} n’accepte plus la clé de cet appareil\u00A0: il y a été dissocié. Associez-le à nouveau.";
     public string Pair_Address => "Adresse";

@@ -104,6 +104,15 @@ public sealed record AppSettings
     /// </summary>
     public List<Pairing.PairedDevice>? AdminDevices { get; init; }
 
+    /// <summary>
+    /// Devices let in through this computer's web gateway: each with the SHA-256 of its token, never
+    /// the token, which leaves this computer only in the pairing link. Null: none.
+    /// </summary>
+    public List<Pairing.TokenDevice>? WebDevices { get; init; }
+
+    /// <summary>The port the web gateway listens on while a device is let in that way; null: the default.</summary>
+    public int? WebGatewayPort { get; init; }
+
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>
         name is null ? null : Connections.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));

@@ -18,6 +18,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- The code it hands out and the names the carrier and the gateway share. -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
 </Project>

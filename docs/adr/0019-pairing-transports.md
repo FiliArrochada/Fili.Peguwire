@@ -1,10 +1,11 @@
 # 0019 — Pairing offers several ways in, each a transport project of its own
 
 **Status:** accepted (2026-11-17, owner). Built so far: step 1 below (SSH in its own projects, the
-transport-neutral seam, SSH the only way), and the first part of step 2: the gateway joining a
-WebSocket to `hc connect` and the carrier reading it as a stream, tested end to end on loopback and
-checked live against a scratch core; it is not in any head yet, so nothing listens. The other ways
-are planned, in the order below.
+transport-neutral seam, SSH the only way), and step 2 up to pairing: the gateway joining a
+WebSocket to `hc connect`, the carrier reading it as a stream, and *Web* as a second way in on the
+desktop (a token per device, `peguwire-pair:1:web:…`), joinable from the desktop and the phones;
+tested end to end on loopback and checked live against a scratch core. Still to come in step 2:
+TLS, the browser head, `wss://` connections. The other ways are planned, in the order below.
 
 **Context.** ADR-0014 pairs devices over SSH only. SSH is a good default (sshd listens,
 authenticates and encrypts; the key line is enforced by sshd; Peguwire listens on nothing; it works

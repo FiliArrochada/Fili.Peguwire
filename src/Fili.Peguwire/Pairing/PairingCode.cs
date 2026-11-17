@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -34,7 +33,7 @@ public sealed record PairingCode(string Name, string Host, int Port, string User
     public string Kind => PairingKinds.Ssh;
 
     /// <summary>The link a QR code carries.</summary>
-    public string ToLink() => SshPrefix + Base64Url(JsonSerializer.SerializeToUtf8Bytes(this, PairingJson.Default.PairingCode));
+    public string ToLink() => PairingLink.Write(Kind, JsonSerializer.SerializeToUtf8Bytes(this, PairingJson.Default.PairingCode));
 
     /// <summary>
     /// Reads a link (or the same text pasted, with stray spaces or line breaks); null when it is not
@@ -43,18 +42,17 @@ public sealed record PairingCode(string Name, string Host, int Port, string User
     /// </summary>
     public static PairingCode? Parse(string? text)
     {
-        var link = new string((text ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
-        if (!link.StartsWith(SshPrefix, StringComparison.Ordinal))
+        if (PairingLink.Body(PairingLink.Normalize(text), PairingKinds.Ssh) is not { } body)
             return null;
         try
         {
-            var code = JsonSerializer.Deserialize(FromBase64Url(link[SshPrefix.Length..]), PairingJson.Default.PairingCode);
+            var code = JsonSerializer.Deserialize(body, PairingJson.Default.PairingCode);
             return code is { Port: > 0 and < 65536 } && new[] { code.Name, code.Host, code.User, code.HostKey, code.Key, code.Id }.All(s => s is { Length: > 0 })
                    && code.HostKey.StartsWith("ssh-", StringComparison.Ordinal) && code.Key.Contains("PRIVATE KEY", StringComparison.Ordinal)
                 ? code
                 : null;
         }
-        catch (Exception e) when (e is FormatException or JsonException)
+        catch (JsonException)
         {
             return null;
         }
@@ -62,19 +60,58 @@ public sealed record PairingCode(string Name, string Host, int Port, string User
 
     /// <summary>What the phone keeps in its settings: everything but the key, which goes to the encrypted store.</summary>
     public PairedMachine ToMachine() => new(Name, Host, Port, User, HostKey, Id, Kind);
+}
 
-    static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+/// <summary>
+/// The link every pairing code travels as: <c>peguwire-pair:1:&lt;kind&gt;:&lt;base64url JSON&gt;</c>,
+/// URL-safe so a QR scanner hands it over whole.
+/// </summary>
+public static class PairingLink
+{
+    /// <summary>The text with every space and line break taken out (a pasted link may be broken over lines).</summary>
+    public static string Normalize(string? text) => new((text ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
 
-    static byte[] FromBase64Url(string text)
+    /// <summary>The kind a link names, or null when it is not a link of this format.</summary>
+    public static string? KindOf(string link)
     {
-        var s = text.Replace('-', '+').Replace('_', '/');
-        return Convert.FromBase64String(s + new string('=', (4 - s.Length % 4) % 4));
+        if (!link.StartsWith(PairingCode.Prefix, StringComparison.Ordinal))
+            return null;
+        var end = link.IndexOf(':', PairingCode.Prefix.Length);
+        return end > PairingCode.Prefix.Length ? link[PairingCode.Prefix.Length..end] : null;
+    }
+
+    /// <summary>The link for <paramref name="kind"/> carrying <paramref name="json"/>.</summary>
+    public static string Write(string kind, byte[] json) =>
+        PairingCode.Prefix + kind + ":" + Convert.ToBase64String(json).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>The JSON a link of <paramref name="kind"/> carries; null when it is another kind or not base64url.</summary>
+    public static byte[]? Body(string link, string kind)
+    {
+        var prefix = PairingCode.Prefix + kind + ":";
+        if (!link.StartsWith(prefix, StringComparison.Ordinal))
+            return null;
+        var s = link[prefix.Length..].Replace('-', '+').Replace('_', '/');
+        try
+        {
+            return Convert.FromBase64String(s + new string('=', (4 - s.Length % 4) % 4));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 }
 
 /// <summary>A computer this phone is paired with (settings; its key is in the encrypted store under <see cref="Id"/>).</summary>
+/// <param name="User">The account it logs in as (SSH); empty where a way in has none.</param>
+/// <param name="HostKey">The server's identity the device checks: SSH's host key; empty where a way in has none yet.</param>
 /// <param name="Kind">Its way in (<see cref="PairingKinds"/>): picks the transport that reaches it.</param>
-public sealed record PairedMachine(string Name, string Host, int Port, string User, string HostKey, string Id, string Kind);
+public sealed record PairedMachine(string Name, string Host, int Port, string User, string HostKey, string Id, string Kind)
+{
+    /// <summary>Where it is reached, as shown: <c>user@host</c>, or <c>host:port</c> without an account.</summary>
+    [JsonIgnore]
+    public string Reach => User.Length > 0 ? $"{User}@{Host}" : $"{Host}:{Port}";
+}
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(PairingCode))]

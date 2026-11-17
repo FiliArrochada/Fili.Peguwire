@@ -59,7 +59,7 @@ public partial class French
     public string Settings_BadgeShape => "Un badge compte jusqu’à trois lettres ou chiffres.";
     public string Settings_ColourAuto => "Automatique";
     public string Settings_ColourN => "Couleur {0}";
-    public string Settings_PairedReach => "associé\u00A0: {0}@{1}";
+    public string Settings_PairedReach => "associé\u00A0: {0}";
     public string Ssh_HostKeyTitle => "Est-ce bien {0}\u00A0?";
     public string Ssh_HostKeyNote => "ssh ne connaît pas encore cet ordinateur. Ne lui faites confiance que si l’empreinte ci-dessous est celle que l’ordinateur affiche lui-même (ssh-keygen -lf sur sa clé d’hôte). Une fois acceptée, ssh la garde dans known_hosts.";
     public string Ssh_Trust => "Faire confiance et se connecter";

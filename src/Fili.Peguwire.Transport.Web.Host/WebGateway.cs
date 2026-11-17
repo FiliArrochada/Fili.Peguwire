@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
+using Fili.Peguwire.Transport.Web;
 using HerdrNet.Transport;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -10,25 +12,31 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Fili.Peguwire.Transport.Web.Host;
 
 /// <summary>
-/// The web gateway: a WebSocket on <c>/connect</c> is joined to a fresh connection to this computer's
-/// core (<c>hc connect</c>, through <paramref name="core"/>), bytes passed both ways until either side
-/// ends. Nothing listens until <see cref="StartAsync"/>; disposing stops it and ends every socket.
-/// Logs only addresses, counts and outcomes, never what passes through.
+/// The web gateway: a WebSocket on <c>/connect</c> whose token <paramref name="authorize"/> accepts is
+/// joined to a fresh connection to this computer's core (<c>hc connect</c>, through <paramref name="core"/>),
+/// bytes passed both ways until either side ends. No token, or one it does not know, is refused before
+/// anything runs. Nothing listens until <see cref="StartAsync"/>; disposing stops it and ends every
+/// socket. Logs only addresses, device ids, counts and outcomes, never a token or what passes through.
 /// </summary>
-public sealed class WebGateway(Func<IHerdrTransport> core, ILogger? logger = null) : IAsyncDisposable
+/// <param name="core">A fresh connection to this computer's core.</param>
+/// <param name="authorize">The device a token belongs to, or null when it belongs to none.</param>
+public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?> authorize, ILogger? logger = null) : IAsyncDisposable
 {
     /// <summary>The path a carrier connects to.</summary>
-    public const string ConnectPath = "/connect";
+    public const string ConnectPath = WebCode.ConnectPath;
 
     readonly ILogger _logger = logger ?? NullLogger.Instance;
+    readonly ConcurrentDictionary<CancellationTokenSource, string> _sockets = new();
     WebApplication? _app;
-    int _open;
 
-    /// <summary>Where it listens once started (the port the system chose when asked for 0).</summary>
+    /// <summary>Where it listens once started (the port the system chose when asked for 0); null when stopped.</summary>
     public Uri? Address { get; private set; }
 
+    /// <summary>The port it listens on; null when stopped.</summary>
+    public int? Port => Address?.Port;
+
     /// <summary>Sockets joined to the core right now.</summary>
-    public int Open => Volatile.Read(ref _open);
+    public int Open => _sockets.Count;
 
     /// <summary>Starts listening on <paramref name="address"/>:<paramref name="port"/> (0: any free port).</summary>
     public async Task StartAsync(IPAddress address, int port, CancellationToken cancellationToken = default)
@@ -41,11 +49,28 @@ public sealed class WebGateway(Func<IHerdrTransport> core, ILogger? logger = nul
         var app = builder.Build();
         app.UseWebSockets();
         app.Map(ConnectPath, JoinAsync);
-        await app.StartAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await app.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await app.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
         _app = app;
         // The address actually bound (a port asked as 0 is chosen by the system at start).
         Address = new Uri(app.Urls.First());
         _logger.LogInformation("Web gateway listening on {Address}", Address);
+    }
+
+    /// <summary>Ends every socket of device <paramref name="id"/> (it was unpaired).</summary>
+    public void End(string id)
+    {
+        foreach (var (stop, device) in _sockets)
+            if (device == id)
+                stop.Cancel();
     }
 
     async Task JoinAsync(HttpContext context)
@@ -57,6 +82,13 @@ public sealed class WebGateway(Func<IHerdrTransport> core, ILogger? logger = nul
         }
 
         var from = context.Connection.RemoteIpAddress;
+        if (context.Request.Query[WebCode.TokenParameter].ToString() is not { Length: > 0 } token || authorize(token) is not { } device)
+        {
+            _logger.LogWarning("Web gateway: a socket from {From} with no known token was refused", from);
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
         Stream coreStream;
         try
         {
@@ -64,28 +96,34 @@ public sealed class WebGateway(Func<IHerdrTransport> core, ILogger? logger = nul
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            _logger.LogWarning("Web gateway: the core could not be reached for {From}: {Kind}", from, e.GetType().Name);
+            _logger.LogWarning("Web gateway: the core could not be reached for {Device}: {Kind}", device, e.GetType().Name);
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             return;
         }
 
         var socket = await context.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-        Interlocked.Increment(ref _open);
-        _logger.LogInformation("Web gateway: {From} joined ({Open} open)", from, Open);
-        await using (coreStream.ConfigureAwait(false))
-        await using (var web = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true))
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+        _sockets[stop] = device;
+        _logger.LogInformation("Web gateway: {Device} joined from {From} ({Open} open)", device, from, Open);
+        try
         {
-            using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
-            var up = PumpAsync(web, coreStream, stop.Token);
-            var down = PumpAsync(coreStream, web, stop.Token);
-            // Either side ending ends the other: the core gone closes the socket, a closed socket ends hc connect.
-            await Task.WhenAny(up, down).ConfigureAwait(false);
-            await stop.CancelAsync().ConfigureAwait(false);
-            await Task.WhenAll(up, down).ConfigureAwait(false);
+            await using (coreStream.ConfigureAwait(false))
+            await using (var web = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true))
+            {
+                var up = PumpAsync(web, coreStream, stop.Token);
+                var down = PumpAsync(coreStream, web, stop.Token);
+                // Either side ending ends the other: the core gone closes the socket, a closed socket ends hc connect.
+                await Task.WhenAny(up, down).ConfigureAwait(false);
+                await stop.CancelAsync().ConfigureAwait(false);
+                await Task.WhenAll(up, down).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            _sockets.TryRemove(stop, out _);
         }
 
-        Interlocked.Decrement(ref _open);
-        _logger.LogInformation("Web gateway: {From} left ({Open} open)", from, Open);
+        _logger.LogInformation("Web gateway: {Device} left ({Open} open)", device, Open);
     }
 
     static async Task PumpAsync(Stream from, Stream to, CancellationToken cancellationToken)
@@ -110,8 +148,11 @@ public sealed class WebGateway(Func<IHerdrTransport> core, ILogger? logger = nul
     {
         if (Interlocked.Exchange(ref _app, null) is { } app)
         {
+            foreach (var stop in _sockets.Keys)
+                stop.Cancel();
             await app.StopAsync().ConfigureAwait(false);
             await app.DisposeAsync().ConfigureAwait(false);
+            Address = null;
             _logger.LogInformation("Web gateway stopped");
         }
     }

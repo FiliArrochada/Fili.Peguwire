@@ -16,6 +16,9 @@ public static class PairingKinds
 {
     /// <summary>Through the computer's SSH server, with a key that may run only <c>hc connect</c>.</summary>
     public const string Ssh = "ssh";
+
+    /// <summary>Through Peguwire's own web gateway on the computer, with a token of the device's own.</summary>
+    public const string Web = "web";
 }
 
 /// <summary>
@@ -70,9 +73,18 @@ public interface IPairingTransport
     /// <summary>The kind it carries (<see cref="PairingKinds"/>).</summary>
     string Kind { get; }
 
+    /// <summary>
+    /// Reads a link of its kind (whitespace already taken out): the computer and the secret to keep, or
+    /// null when it is not a whole, valid code. Never throws on bad input: it comes from outside.
+    /// </summary>
+    JoinCode? Read(string link);
+
     /// <summary>The transport to <paramref name="machine"/>'s core with the secret its code gave.</summary>
     HerdrNet.Transport.IHerdrTransport Carrier(PairedMachine machine, string secret);
 }
+
+/// <summary>What a pairing code gives the joining device: the computer (settings) and its secret (the encrypted store).</summary>
+public sealed record JoinCode(PairedMachine Machine, string Secret);
 
 /// <summary>Picks the transport for a joined computer by its kind.</summary>
 public static class PairingTransports
@@ -86,8 +98,17 @@ public static class PairingTransports
             ? transport.Carrier(machine, secret)
             : new NoCarrier(machine.Name);
 
-    /// <summary>Whether this build can carry <paramref name="kind"/>.</summary>
-    public static bool Carries(IEnumerable<IPairingTransport> transports, string kind) => transports.Any(t => t.Kind == kind);
+    /// <summary>
+    /// Reads a link (scanned, or pasted with stray spaces and line breaks) through the transport of its
+    /// kind; null when it is not a code, or of a kind this build cannot carry.
+    /// </summary>
+    public static JoinCode? Read(IEnumerable<IPairingTransport> transports, string? text)
+    {
+        var link = PairingLink.Normalize(text);
+        return PairingLink.KindOf(link) is { } kind && transports.FirstOrDefault(t => t.Kind == kind) is { } transport
+            ? transport.Read(link)
+            : null;
+    }
 }
 
 /// <summary>
@@ -124,6 +145,9 @@ public sealed record PairingOffer(string Id, string Link, string Warning, bool[,
 
 /// <summary>A device whose credential this machine accepts.</summary>
 public sealed record PairedDevice(string Id, string Name);
+
+/// <summary>A device let in with a token: this machine keeps only the token's SHA-256 (hex), to check it.</summary>
+public sealed record TokenDevice(string Id, string Name, string TokenHash);
 
 /// <summary>
 /// A phone pairing with computers and reaching one's core at a time (Android and iOS heads).

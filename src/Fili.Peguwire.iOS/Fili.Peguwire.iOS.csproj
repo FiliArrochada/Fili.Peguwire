@@ -21,6 +21,8 @@
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- SSH to the paired computer's hc connect. -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+    <!-- Or through a computer's web gateway. -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

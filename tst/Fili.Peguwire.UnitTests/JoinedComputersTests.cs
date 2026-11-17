@@ -123,7 +123,7 @@ public sealed class JoinedComputersTests : IDisposable
         var dialog = new SettingsViewModel(_settings.Current, s => saved = s);
         var row = Assert.Single(dialog.Connections);
         Assert.True(row.IsPaired);
-        Assert.Equal(Fmt(Tr.Settings_PairedReach, "me", "10.0.0.5"), row.Command);
+        Assert.Equal(Fmt(Tr.Settings_PairedReach, "me@10.0.0.5"), row.Command);
 
         row.Name = "homelab";
         dialog.SaveCommand.Execute(null);

@@ -59,7 +59,7 @@ public partial class Spanish
     public string Settings_BadgeShape => "Un distintivo tiene hasta tres letras o dígitos.";
     public string Settings_ColourAuto => "Automático";
     public string Settings_ColourN => "Color {0}";
-    public string Settings_PairedReach => "vinculado: {0}@{1}";
+    public string Settings_PairedReach => "vinculado: {0}";
     public string Ssh_HostKeyTitle => "¿Es realmente {0}?";
     public string Ssh_HostKeyNote => "ssh aún no conoce este ordenador. Confíe en él solo si la huella de abajo es la que muestra el propio ordenador (ssh-keygen -lf sobre su clave de host). Una vez aceptada, ssh la guarda en known_hosts.";
     public string Ssh_Trust => "Confiar y conectar";

@@ -36,7 +36,7 @@ public sealed partial class ConnectionRowViewModel(string name, string command, 
     Pairing.PairedMachine? paired = null) : ObservableObject
 {
     [ObservableProperty] private string _name = name;
-    [ObservableProperty] private string _command = paired is { } p ? Fmt(Tr.Settings_PairedReach, p.User, p.Host) : command;
+    [ObservableProperty] private string _command = paired is { } p ? Fmt(Tr.Settings_PairedReach, p.Reach) : command;
 
     /// <summary>The pairing a joined computer is reached by; null for a typed command.</summary>
     public Pairing.PairedMachine? Paired => paired;

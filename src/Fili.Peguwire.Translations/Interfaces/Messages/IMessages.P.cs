@@ -78,6 +78,12 @@ public partial interface IMessages
     string Pair_NoKey { get; }
     string Pair_Method { get; }
     string Pair_MethodSsh { get; }
+    string Pair_MethodWeb { get; }
+    string Pair_WebExplain { get; }
+    string Pair_WebNote { get; }
+    string Pair_WebWarning { get; }
+    string Pair_WebPortTaken { get; }
+    string Pair_WebCouldNotListen { get; }
     string Pair_KeyNotKept { get; }
     string Pair_KeyRefused { get; }
     string Pair_Address { get; }

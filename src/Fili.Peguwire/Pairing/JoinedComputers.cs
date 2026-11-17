@@ -29,29 +29,29 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
 
     public string? Pair(string link)
     {
-        if (PairingCode.Parse(link) is not { } code || !PairingTransports.Carries(_transports, code.Kind))
+        if (PairingTransports.Read(_transports, link) is not { } code)
             return Tr.Pair_NotACode;
-        var machine = code.ToMachine();
+        var machine = code.Machine;
         var connections = settings.Current.Connections;
         // The same computer and account joined again: the new key replaces the old one, keeping its name and badge.
         var replaced = connections.FirstOrDefault(c => c.Paired is { } p && SamePlace(p, machine));
         try
         {
-            secrets.Save(code.Id, code.Key);
+            secrets.Save(machine.Id, code.Secret);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
                                        or System.Security.Cryptography.CryptographicException)
         {
-            logger.LogWarning("The key for {Id} could not be kept: {Kind}", code.Id, e.GetType().Name);
+            logger.LogWarning("The key for {Id} could not be kept: {Kind}", machine.Id, e.GetType().Name);
             return Fmt(Tr.Pair_KeyNotKept, e.Message);
         }
 
-        if (replaced?.Paired is { } old && old.Id != code.Id)
+        if (replaced?.Paired is { } old && old.Id != machine.Id)
             secrets.Delete(old.Id);
-        var name = replaced?.Name ?? FreeName(code.Name, connections);
+        var name = replaced?.Name ?? FreeName(machine.Name, connections);
         var profile = (replaced ?? new ConnectionProfile(name, "")) with { Paired = machine };
         settings.Update(s => s with { Connections = [.. s.Connections.Where(c => c != replaced), profile] });
-        logger.LogInformation("Joined a computer ({Id})", code.Id);
+        logger.LogInformation("Joined a computer ({Id})", machine.Id);
         Changed?.Invoke();
         return null;
     }

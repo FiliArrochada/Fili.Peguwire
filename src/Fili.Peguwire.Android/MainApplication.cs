@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Android;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Ssh;
+using Fili.Peguwire.Transport.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fili.Peguwire.Android;
@@ -23,6 +24,7 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
         {
             s.AddSingleton<ISecretStore>(new KeystoreSecretStore(secrets));
             s.AddSingleton<IPairingTransport, SshTransport>();
+            s.AddSingleton<IPairingTransport, WebTransport>();
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
         });

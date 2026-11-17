@@ -36,6 +36,9 @@
     <!-- Pairing over SSH: joining computers (client) and letting devices in (offer side, askpass). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh.Host\Fili.Peguwire.Transport.Ssh.Host.csproj" />
+    <!-- Pairing through Peguwire's own web gateway: joining (client) and letting devices in (the gateway). -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Web.Host\Fili.Peguwire.Transport.Web.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>

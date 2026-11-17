@@ -59,7 +59,7 @@ public partial class English
     public string Settings_BadgeShape => "A badge is up to three letters or digits.";
     public string Settings_ColourAuto => "Automatic";
     public string Settings_ColourN => "Colour {0}";
-    public string Settings_PairedReach => "paired: {0}@{1}";
+    public string Settings_PairedReach => "paired: {0}";
     public string Ssh_HostKeyTitle => "Is this {0}?";
     public string Ssh_HostKeyNote => "ssh has not met this computer before. Trust it only if the fingerprint below is the one the computer itself shows (ssh-keygen -lf on its host key). Once trusted, ssh remembers it in known_hosts.";
     public string Ssh_Trust => "Trust and connect";

@@ -51,20 +51,20 @@ public sealed class ComputerPairing : IComputerPairing
 
     public string? Pair(string link)
     {
-        if (PairingCode.Parse(link) is not { } code || !PairingTransports.Carries(_transports, code.Kind))
+        if (PairingTransports.Read(_transports, link) is not { } code)
             return Tr.Pair_NotACode;
-        var machine = code.ToMachine();
+        var machine = code.Machine;
         // The same computer and account paired again: the new key replaces the old one.
         var replaced = Machines.Where(m => m.Id != machine.Id && SamePlace(m, machine)).ToList();
         foreach (var old in replaced)
             _secrets.Delete(old.Id);
-        _secrets.Save(code.Id, code.Key);
+        _secrets.Save(machine.Id, code.Secret);
         _settings.Update(s => s with
         {
             Computers = [.. (s.Computers ?? []).Where(m => m.Id != machine.Id && !replaced.Any(r => r.Id == m.Id)), machine],
             ActiveComputer = machine.Id,
         });
-        _logger.LogInformation("Paired with a computer ({Id})", code.Id);
+        _logger.LogInformation("Paired with a computer ({Id})", machine.Id);
         Connect();
         return null;
     }

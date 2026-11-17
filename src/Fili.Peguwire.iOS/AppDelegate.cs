@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.iOS;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Ssh;
+using Fili.Peguwire.Transport.Web;
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +22,7 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
         {
             s.AddSingleton<ISecretStore, KeychainSecretStore>();
             s.AddSingleton<IPairingTransport, SshTransport>();
+            s.AddSingleton<IPairingTransport, WebTransport>();
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
         });

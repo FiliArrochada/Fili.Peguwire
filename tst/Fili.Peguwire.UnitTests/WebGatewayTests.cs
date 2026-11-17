@@ -1,6 +1,7 @@
 using System.IO.Pipelines;
 using System.Net;
 using System.Text;
+using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Web;
 using Fili.Peguwire.Transport.Web.Host;
 using HerdrNet;
@@ -8,19 +9,23 @@ using HerdrNet.Transport;
 
 namespace Fili.Peguwire.UnitTests;
 
-/// <summary>The web gateway joins a WebSocket to the core, and the carrier reads it as a stream (ADR-0019, step 2).</summary>
+/// <summary>The web gateway joins a WebSocket with a known token to the core, and the carrier reads it as a stream (ADR-0019, step 2).</summary>
 public sealed class WebGatewayTests
 {
+    const string Good = "a-token-the-gateway-knows";
+
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    static Uri ConnectUri(WebGateway gateway) =>
-        new UriBuilder(gateway.Address!) { Scheme = "ws", Path = WebGateway.ConnectPath }.Uri;
+    static WebGateway Gateway(IHerdrTransport core) => new(() => core, t => t == Good ? "dev" : null);
+
+    internal static Uri ConnectUri(WebGateway gateway, string token = Good) =>
+        new UriBuilder(gateway.Address!) { Scheme = "ws", Path = WebGateway.ConnectPath, Query = $"{WebCode.TokenParameter}={token}" }.Uri;
 
     [Fact]
     public async Task Bytes_go_through_the_gateway_both_ways()
     {
         var core = new EchoCore();
-        await using var gateway = new WebGateway(() => core);
+        await using var gateway = Gateway(core);
         await gateway.StartAsync(IPAddress.Loopback, 0, Token);
 
         await using (var stream = await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token))
@@ -43,7 +48,7 @@ public sealed class WebGatewayTests
     public async Task Each_socket_gets_a_core_connection_of_its_own()
     {
         var core = new EchoCore();
-        await using var gateway = new WebGateway(() => core);
+        await using var gateway = Gateway(core);
         await gateway.StartAsync(IPAddress.Loopback, 0, Token);
         var carrier = new WebCarrier(ConnectUri(gateway));
 
@@ -60,33 +65,65 @@ public sealed class WebGatewayTests
         Assert.Equal(2, core.Opened);
     }
 
+    [Theory]
+    [InlineData("not-the-token")]
+    [InlineData("")]
+    public async Task A_socket_without_a_known_token_is_refused_before_the_core_is_reached(string token)
+    {
+        var core = new EchoCore();
+        await using var gateway = Gateway(core);
+        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
+        var carrier = new WebCarrier(ConnectUri(gateway, token), "desk");
+
+        await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
+        // Remembered: the next attempt fails without dialling, until the person asks again.
+        await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
+        Assert.Equal(0, core.Opened);
+    }
+
+    [Fact]
+    public async Task Ending_a_device_closes_its_sockets()
+    {
+        await using var gateway = Gateway(new EchoCore());
+        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
+        await using var stream = await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token);
+        await WaitAsync(() => gateway.Open == 1);
+
+        gateway.End("dev");
+
+        await WaitAsync(() => gateway.Open == 0);
+        var read = await ReadOrEndAsync(stream);
+        Assert.Equal(0, read);
+    }
+
     [Fact]
     public async Task A_core_that_cannot_be_reached_refuses_the_socket_in_words()
     {
-        await using var gateway = new WebGateway(() => new NoCore());
+        await using var gateway = Gateway(new NoCore());
         await gateway.StartAsync(IPAddress.Loopback, 0, Token);
 
-        await Assert.ThrowsAsync<HerdrConnectionException>(async () => await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token));
+        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token));
         Assert.Equal(0, gateway.Open);
     }
 
     [Fact]
     public async Task Nothing_listens_before_start_or_after_stop()
     {
-        var gateway = new WebGateway(() => new EchoCore());
+        var gateway = Gateway(new EchoCore());
         Assert.Null(gateway.Address);
 
         await gateway.StartAsync(IPAddress.Loopback, 0, Token);
         var uri = ConnectUri(gateway);
         await gateway.DisposeAsync();
 
-        await Assert.ThrowsAsync<HerdrConnectionException>(async () => await new WebCarrier(uri).OpenAsync(Token));
+        Assert.Null(gateway.Port);
+        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await new WebCarrier(uri).OpenAsync(Token));
     }
 
     [Fact]
     public async Task A_plain_request_is_not_a_connection()
     {
-        await using var gateway = new WebGateway(() => new EchoCore());
+        await using var gateway = Gateway(new EchoCore());
         await gateway.StartAsync(IPAddress.Loopback, 0, Token);
         using var http = new HttpClient();
 
@@ -96,12 +133,25 @@ public sealed class WebGatewayTests
     }
 
     [Fact]
-    public void The_carrier_describes_where_it_goes_without_the_query()
+    public void The_carrier_describes_where_it_goes_without_the_token()
     {
         Assert.Equal("ws://desk:8443/connect", new WebCarrier(new Uri("ws://desk:8443/connect?token=secret")).Description);
     }
 
-    static async Task WaitAsync(Func<bool> done)
+    /// <summary>Bytes read, or 0 when the stream ended (closed or failed).</summary>
+    static async Task<int> ReadOrEndAsync(Stream stream)
+    {
+        try
+        {
+            return await stream.ReadAsync(new byte[1], Token);
+        }
+        catch (Exception e) when (e is IOException or System.Net.WebSockets.WebSocketException)
+        {
+            return 0;
+        }
+    }
+
+    internal static async Task WaitAsync(Func<bool> done)
     {
         for (var i = 0; i < 100 && !done(); i++)
             await Task.Delay(50, Token);
@@ -109,7 +159,7 @@ public sealed class WebGatewayTests
     }
 
     /// <summary>A core that answers every byte with itself, one connection per open.</summary>
-    sealed class EchoCore : IHerdrTransport
+    internal sealed class EchoCore : IHerdrTransport
     {
         int _opened;
         public int Opened => Volatile.Read(ref _opened);
@@ -118,8 +168,7 @@ public sealed class WebGatewayTests
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _opened);
-            var pipe = new Pipe();
-            return ValueTask.FromResult<Stream>(new Echo(pipe));
+            return ValueTask.FromResult<Stream>(new Echo(new Pipe()));
         }
 
         sealed class Echo(Pipe pipe) : Stream

@@ -69,7 +69,17 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`peguwire-pair:1:ssh:…`). Nothing SSH lives in the base: the client is `Fili.Peguwire.Transport.Ssh`
   (`SshCarrier`, `ServerKey`, `SshTransport`), the offering side and askpass are
   `Fili.Peguwire.Transport.Ssh.Host` (`SshPairingMethod`, `AdminKeysScript`, `SshdConfig`,
-  `SshAskpass`), desktop only.
+  `SshAskpass`), desktop only. Each transport reads its own codes (`IPairingTransport.Read`); a
+  computer is shown by `PairedMachine.Reach`, never `User@Host`.
+- **The web gateway** (`Fili.Peguwire.Transport.Web.Host`: `WebGateway`, `WebPairingMethod`) listens
+  only while the app runs and a device is let in that way (offering the first starts it, unpairing the
+  last stops it; a hosted service starts it again with the app), on one port for all of them. Every
+  socket needs a device's token (`?token=`: a browser's WebSocket cannot set headers), which leaves
+  the computer only in the link; settings keep its SHA-256 (`WebDevices`), compared in constant time.
+  It runs nothing but `hc connect` and logs no token, no query and no bytes. Unpair ends that
+  device's open sockets. Not encrypted yet: TLS is next. **Tests bind 127.0.0.1 only** (the
+  internal constructor's `listen`, `WebGateway.StartAsync(IPAddress.Loopback, …)`): binding every
+  interface makes Windows ask for firewall permission, which a test run must never do.
 - **Pairing over SSH (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
   run `hc connect`.** *Pair* has two sides: *Give access* (`IPairingMethod`s; SSH's needs a computer
   with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,

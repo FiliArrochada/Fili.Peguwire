@@ -44,7 +44,7 @@ public partial class Spanish
     public string Pair_Scan => "Escanee esto con la cámara del otro dispositivo: se abre en Peguwire. O copie el código de abajo en Peguwire allí.";
     public string Pair_Warning => "Se conecta a {0}@{1}. Cualquiera que copie este código puede hacer lo mismo hasta que desvincule el dispositivo: cierre esto cuando esté vinculado.";
     public string Pair_ComputerExplain => "En el ordenador, abra Peguwire, elija Vincular (el + junto a Ordenadores, o la paleta) y luego Dar acceso. Escanee su código QR con la cámara de este dispositivo o pegue aquí el código que muestra.";
-    public string Pair_PairedNow => "En uso: {0} ({1}@{2}). Un código nuevo añade otro ordenador y cambia a él.";
+    public string Pair_PairedNow => "En uso: {0} ({1}). Un código nuevo añade otro ordenador y cambia a él.";
     public string Pair_CodeLabel => "Código de vinculación (empieza por peguwire-pair:)";
     public string Pair_CodeName => "Código de vinculación";
     public string Pair_Forget => "Olvidar";
@@ -76,6 +76,12 @@ public partial class Spanish
     public string Pair_NoKey => "Este ordenador ya no tiene la clave de {0}. Vuelva a vincularlo.";
     public string Pair_Method => "Conectar mediante";
     public string Pair_MethodSsh => "SSH, mediante el servidor SSH de este ordenador";
+    public string Pair_MethodWeb => "Web, mediante la pasarela de Peguwire";
+    public string Pair_WebExplain => "Otro dispositivo con Peguwire, un teléfono o un ordenador, puede mostrar los terminales de esta máquina a través de una pasarela que Peguwire ejecuta aquí mientras está abierto. El dispositivo recibe un token propio, que solo llega a los terminales de esta máquina. Desvincular lo elimina.";
+    public string Pair_WebNote => "Peguwire escucha en el puerto de abajo mientras está abierto y hay un dispositivo vinculado así; Windows puede pedir permitirlo en el cortafuegos. La conexión aún no está cifrada: úsela solo en una red de confianza.";
+    public string Pair_WebWarning => "Se conecta a {0}:{1}. Cualquiera que copie este código puede hacer lo mismo hasta que desvincule el dispositivo: cierre esto cuando esté vinculado.";
+    public string Pair_WebPortTaken => "La pasarela ya escucha en el puerto {0} para otros dispositivos: use ese puerto o desvincúlelos primero.";
+    public string Pair_WebCouldNotListen => "Peguwire no pudo escuchar en el puerto {0}: {1}";
     public string Pair_KeyNotKept => "No se pudo guardar la clave, así que no se vinculó nada: {0}";
     public string Pair_KeyRefused => "{0} ya no acepta la clave de este dispositivo: se desvinculó allí. Vuelva a vincularlo.";
     public string Pair_Address => "Dirección";

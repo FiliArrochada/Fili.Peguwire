@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Principal;
 using Fili.Peguwire.Pairing;
@@ -109,7 +108,7 @@ public sealed class SshPairingMethod : IPairingMethod
         }
     }
 
-    public string DefaultHost => HostAddress();
+    public string DefaultHost => LocalNetwork.Address();
 
     public PairingOffer Offer(string deviceName, string host, int port)
     {
@@ -240,17 +239,6 @@ public sealed class SshPairingMethod : IPairingMethod
         return File.Exists(system) ? system
             : (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
     }
-
-    /// <summary>The IPv4 address of the interface with a gateway (the one a device on this network reaches).</summary>
-    static string HostAddress() =>
-        NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-            .Select(n => n.GetIPProperties())
-            .Where(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(System.Net.IPAddress.Any)))
-            .SelectMany(p => p.UnicastAddresses)
-            .Select(a => a.Address)
-            .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)?.ToString()
-        ?? Environment.MachineName;
 
     static bool Answers(int port)
     {

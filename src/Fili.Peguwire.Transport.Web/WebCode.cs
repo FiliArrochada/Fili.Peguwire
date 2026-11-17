@@ -1,0 +1,60 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Fili.Peguwire.Pairing;
+
+namespace Fili.Peguwire.Transport.Web;
+
+/// <summary>
+/// What a computer gives a device to reach its core through its web gateway: where the gateway
+/// listens and a token made for this one device, which the gateway accepts until the device is
+/// unpaired. Carried as <c>peguwire-pair:1:web:…</c>.
+/// </summary>
+/// <param name="Name">The machine's name, shown on the device.</param>
+/// <param name="Host">An address the device can reach (this network, or a VPN).</param>
+/// <param name="Port">The gateway's port.</param>
+/// <param name="Token">The device's token. Secret: kept only in the device's encrypted store.</param>
+/// <param name="Id">This pairing's id: the computer finds and removes the token by it (unpair).</param>
+public sealed record WebCode(string Name, string Host, int Port, string Token, string Id)
+{
+    /// <summary>The query parameter that carries the token to <c>/connect</c> (a browser's WebSocket cannot set headers).</summary>
+    public const string TokenParameter = "token";
+
+    /// <summary>The gateway's path for a connection.</summary>
+    public const string ConnectPath = "/connect";
+
+    /// <summary>Shortest token accepted: 32 random bytes are 43 base64url characters.</summary>
+    const int MinTokenLength = 43;
+
+    /// <summary>The link a QR code carries.</summary>
+    public string ToLink() => PairingLink.Write(PairingKinds.Web, JsonSerializer.SerializeToUtf8Bytes(this, WebJson.Default.WebCode));
+
+    /// <summary>Reads a web code's link; null when it is not one or misses a part. Never throws on bad input.</summary>
+    public static WebCode? Parse(string? text)
+    {
+        if (PairingLink.Body(PairingLink.Normalize(text), PairingKinds.Web) is not { } body)
+            return null;
+        try
+        {
+            var code = JsonSerializer.Deserialize(body, WebJson.Default.WebCode);
+            return code is { Port: > 0 and < 65536 } && new[] { code.Name, code.Host, code.Id }.All(s => s is { Length: > 0 })
+                   && code.Token is { Length: >= MinTokenLength }
+                ? code
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What the device keeps in its settings: everything but the token, which goes to the encrypted store.</summary>
+    public PairedMachine ToMachine() => new(Name, Host, Port, User: "", HostKey: "", Id, PairingKinds.Web);
+
+    /// <summary>The address a carrier connects to for <paramref name="machine"/>, the token in its query.</summary>
+    public static Uri ConnectUri(PairedMachine machine, string token) =>
+        new UriBuilder("ws", machine.Host, machine.Port, ConnectPath) { Query = $"{TokenParameter}={Uri.EscapeDataString(token)}" }.Uri;
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(WebCode))]
+internal sealed partial class WebJson : JsonSerializerContext;

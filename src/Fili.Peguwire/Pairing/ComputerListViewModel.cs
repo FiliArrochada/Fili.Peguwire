@@ -46,7 +46,7 @@ public sealed partial class ComputerListViewModel : ObservableObject
             return;
         var inUse = _pairing.Machine?.Id;
         foreach (var m in _pairing.Machines)
-            Items.Add(new ComputerItemViewModel(m.Id, m.Name, $"{m.User}@{m.Host}", m.Id == inUse, _connected));
+            Items.Add(new ComputerItemViewModel(m.Id, m.Name, m.Reach, m.Id == inUse, _connected));
     }
 
     [RelayCommand]
