@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The offering side of SSH, desktop only: letting a device in through this machine's SSH server
+       (a key line in authorized_keys, Windows' administrators file through one UAC step), and ssh's
+       questions for typed connections answered through the app (askpass). It starts processes, so a
+       phone never carries it. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Ssh.Host</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Ssh.Host</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- Reads this SSH server's key for a pairing code (Windows keeps its key file admin-only). -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+</Project>

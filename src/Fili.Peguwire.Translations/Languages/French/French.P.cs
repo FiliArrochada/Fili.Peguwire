@@ -74,6 +74,8 @@ public partial class French
     public string Pair_OtherWay => "Joignable autrement, par un serveur de rebond ou WSL\u00A0? Ajoutez-le comme connexion dans les Paramètres.";
     public string Pair_AddConnection => "Ajouter une connexion…";
     public string Pair_NoKey => "Cet ordinateur n’a plus la clé de {0}. Associez-le à nouveau.";
+    public string Pair_Method => "Se connecter par";
+    public string Pair_MethodSsh => "SSH, par le serveur SSH de cet ordinateur";
     public string Pair_KeyNotKept => "La clé n’a pas pu être conservée, rien n’a donc été associé\u00A0: {0}";
     public string Pair_KeyRefused => "{0} n’accepte plus la clé de cet appareil\u00A0: il y a été dissocié. Associez-le à nouveau.";
     public string Pair_Address => "Adresse";

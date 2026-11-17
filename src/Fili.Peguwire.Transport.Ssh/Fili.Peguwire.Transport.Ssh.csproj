@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaching a paired computer over SSH: logs in with this device's own key and runs hc connect
+       there (the computer's key line forces that command). Every head that joins computers by code
+       references it; what only the offering computer runs is in Fili.Peguwire.Transport.Ssh.Host. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Ssh</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Ssh</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SSH.NET" />
+  </ItemGroup>
+
+</Project>

@@ -76,6 +76,8 @@ public partial interface IMessages
     string Pair_OtherWay { get; }
     string Pair_AddConnection { get; }
     string Pair_NoKey { get; }
+    string Pair_Method { get; }
+    string Pair_MethodSsh { get; }
     string Pair_KeyNotKept { get; }
     string Pair_KeyRefused { get; }
     string Pair_Address { get; }

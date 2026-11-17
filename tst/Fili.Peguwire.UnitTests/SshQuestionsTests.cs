@@ -1,5 +1,6 @@
 using Fili.Peguwire.Connection;
 using HerdrNet;
+using Fili.Peguwire.Transport.Ssh.Host;
 
 namespace Fili.Peguwire.UnitTests;
 

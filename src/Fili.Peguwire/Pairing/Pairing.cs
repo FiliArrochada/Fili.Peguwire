@@ -11,39 +11,83 @@ public interface ISecretStore
     void Delete(string id);
 }
 
-/// <summary>
-/// A computer offering phones its core (desktop head): each phone gets a key of its own, which this
-/// machine's SSH server lets run nothing but <c>hc connect</c>; unpairing removes it.
-/// </summary>
-public interface IPhonePairing
+/// <summary>The ways a device can be let in to a core, by the kind a pairing code carries.</summary>
+public static class PairingKinds
 {
-    /// <summary>Why no phone can be paired here (no SSH server, no hc…); null when one can.</summary>
+    /// <summary>Through the computer's SSH server, with a key that may run only <c>hc connect</c>.</summary>
+    public const string Ssh = "ssh";
+}
+
+/// <summary>
+/// One way this computer can let another device in to its core (*Give access*): SSH today; each way
+/// is a project of its own (<c>Fili.Peguwire.Transport.&lt;type&gt;</c>), registered by the head that
+/// can offer it. Every device it lets in gets a credential of its own, listed here and removed by
+/// <see cref="Unpair"/>.
+/// </summary>
+public interface IPairingMethod
+{
+    /// <summary>The kind its codes carry (<see cref="PairingKinds"/>).</summary>
+    string Kind { get; }
+
+    /// <summary>Its name in the dialog's choice of ways.</summary>
+    string Name { get; }
+
+    /// <summary>Why no device can be let in this way here (no SSH server, no hc…); null when one can.</summary>
     string? Unavailable { get; }
 
-    /// <summary>Where the keys go (shown before adding one).</summary>
-    string KeysFile { get; }
+    /// <summary>What letting a device in this way does, shown first.</summary>
+    string Explain { get; }
 
-    /// <summary>What else to know before adding a key (Windows will ask for permission…); null when nothing.</summary>
-    string? Note { get; }
-
-    /// <summary>What a paired phone's key may run.</summary>
-    string ForcedCommand { get; }
+    /// <summary>What else to know before adding one (where its key goes, a permission prompt…), each a line.</summary>
+    IReadOnlyList<string> Notes { get; }
 
     /// <summary>The address the code offers unless the person changes it: this machine on its network.</summary>
     string DefaultHost { get; }
 
-    /// <summary>
-    /// Makes a key for <paramref name="phoneName"/>, lets it in, and returns the link and its QR code. The
-    /// code tells the other device to reach <paramref name="host"/>:<paramref name="port"/>, which may be a
-    /// VPN name or a forwarded address rather than this machine's own.
-    /// </summary>
-    PhoneOffer Offer(string phoneName, string host, int port);
+    /// <summary>The port the code offers unless the person changes it.</summary>
+    int DefaultPort { get; }
 
-    /// <summary>The phones paired with this machine.</summary>
+    /// <summary>
+    /// Lets <paramref name="deviceName"/> in and returns the link and its QR code. The code tells the
+    /// other device to reach <paramref name="host"/>:<paramref name="port"/>, which may be a VPN name or
+    /// a forwarded address rather than this machine's own.
+    /// </summary>
+    PhoneOffer Offer(string deviceName, string host, int port);
+
+    /// <summary>The devices let in this way.</summary>
     IReadOnlyList<PairedPhone> Phones();
 
-    /// <summary>Removes a phone's key: it can no longer connect.</summary>
+    /// <summary>Removes a device's credential: it can no longer connect.</summary>
     void Unpair(string id);
+}
+
+/// <summary>
+/// How a device reaches a computer it joined, for one kind of pairing code (*Get access*): the code's
+/// kind picks it. Each head registers the kinds it can carry.
+/// </summary>
+public interface IPairingTransport
+{
+    /// <summary>The kind it carries (<see cref="PairingKinds"/>).</summary>
+    string Kind { get; }
+
+    /// <summary>The transport to <paramref name="machine"/>'s core with the secret its code gave.</summary>
+    HerdrNet.Transport.IHerdrTransport Carrier(PairedMachine machine, string secret);
+}
+
+/// <summary>Picks the transport for a joined computer by its kind.</summary>
+public static class PairingTransports
+{
+    /// <summary>
+    /// The carrier to <paramref name="machine"/>: its kind's transport with <paramref name="secret"/>, or a
+    /// <see cref="NoCarrier"/> saying why not (no secret, or a kind this build cannot carry).
+    /// </summary>
+    public static HerdrNet.Transport.IHerdrTransport For(IEnumerable<IPairingTransport> transports, PairedMachine machine, string? secret) =>
+        secret is not null && transports.FirstOrDefault(t => t.Kind == machine.Kind) is { } transport
+            ? transport.Carrier(machine, secret)
+            : new NoCarrier(machine.Name);
+
+    /// <summary>Whether this build can carry <paramref name="kind"/>.</summary>
+    public static bool Carries(IEnumerable<IPairingTransport> transports, string kind) => transports.Any(t => t.Kind == kind);
 }
 
 /// <summary>
@@ -54,8 +98,8 @@ public interface IPhonePairing
 public interface IComputerJoining : IComputerPairing;
 
 /// <summary>
-/// The SSH connection to a computer this desktop joined by a pairing code (docs/design/17), with the
-/// key from the secret store; the head that can carry SSH provides it.
+/// The connection to a computer this desktop joined by a pairing code (docs/design/17), with the
+/// secret from the store, carried by the transport of its kind.
 /// </summary>
 public interface IJoinedCarriers
 {
@@ -63,7 +107,7 @@ public interface IJoinedCarriers
     HerdrNet.Transport.IHerdrTransport For(PairedMachine machine);
 }
 
-/// <summary>A joined computer this build cannot reach (no SSH, or no key): every attempt fails, saying so.</summary>
+/// <summary>A joined computer this build cannot reach (no transport for its kind, or no key): every attempt fails, saying so.</summary>
 public sealed class NoCarrier(string name) : HerdrNet.Transport.IHerdrTransport
 {
     public string Description => name;
@@ -72,14 +116,17 @@ public sealed class NoCarrier(string name) : HerdrNet.Transport.IHerdrTransport
         throw new HerdrNet.HerdrConnectionException(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_NoKey, name));
 }
 
-/// <summary>A pairing link and its QR code (true: a dark module).</summary>
-public sealed record PhoneOffer(PairingCode Code, bool[,] Modules);
+/// <summary>
+/// A pairing link and its QR code (true: a dark module). <paramref name="Id"/> is the credential just
+/// added (Cancel unpairs it); <paramref name="Warning"/> says where the code connects and who else could use it.
+/// </summary>
+public sealed record PhoneOffer(string Id, string Link, string Warning, bool[,] Modules);
 
-/// <summary>A phone whose key this machine accepts.</summary>
+/// <summary>A device whose credential this machine accepts.</summary>
 public sealed record PairedPhone(string Id, string Name);
 
 /// <summary>
-/// A phone pairing with computers and reaching one's core at a time over SSH (Android and iOS heads).
+/// A phone pairing with computers and reaching one's core at a time (Android and iOS heads).
 /// It keeps every computer it paired with; the one in use is <see cref="Machine"/>.
 /// </summary>
 public interface IComputerPairing

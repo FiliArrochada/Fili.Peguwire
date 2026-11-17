@@ -1,6 +1,6 @@
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
-using Fili.Peguwire.Ssh;
+using Fili.Peguwire.Transport.Ssh;
 using HerdrNet;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -20,7 +20,7 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     SettingsStore Store() => new(Path.Combine(_dir, "settings.json"));
 
     ComputerPairing Pairing(SettingsStore store) =>
-        new(store, _secrets, Options.Create(_options), _supervisor, NullLogger<ComputerPairing>.Instance);
+        new(store, _secrets, Options.Create(_options), _supervisor, [new SshTransport()], NullLogger<ComputerPairing>.Instance);
 
     // Port 1 on loopback: nothing answers, so the background attempts fail fast and touch nothing.
     static string Link(string id, string name, string user = "me") =>

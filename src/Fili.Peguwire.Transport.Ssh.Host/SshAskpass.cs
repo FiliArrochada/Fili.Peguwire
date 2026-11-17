@@ -2,16 +2,10 @@ using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Fili.Peguwire.Connection;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Fili.Peguwire.Connection;
-
-/// <summary>What a saved connection's command gets in its environment, where a head can run one (the desktop).</summary>
-public interface ICommandEnvironment
-{
-    /// <summary>The variables for <paramref name="connection"/>'s command, or null for none.</summary>
-    IReadOnlyDictionary<string, string?>? For(string connection);
-}
+namespace Fili.Peguwire.Transport.Ssh.Host;
 
 /// <summary>
 /// ssh's questions reach the person through the app (ADR-0016). Each connection's ssh runs with

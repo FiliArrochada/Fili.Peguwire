@@ -8,14 +8,13 @@ using HerdrNet;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Fili.Peguwire.Ssh;
 using QRCoder;
 using static Fili.Peguwire.Localization.Texts;
 
-namespace Fili.Peguwire.Desktop;
+namespace Fili.Peguwire.Transport.Ssh.Host;
 
 /// <summary>
-/// Pairs phones with this machine's SSH server. Each phone gets a fresh ed25519 key (made by
+/// Lets devices in through this machine's SSH server. Each phone gets a fresh ed25519 key (made by
 /// <c>ssh-keygen</c>, then forgotten here: only the phone keeps it). Its public half goes into the
 /// keys file sshd reads for this account, behind <c>restrict</c> and a forced <c>hc connect</c>: no
 /// shell, no forwarding, nothing else. The line's comment, <c>peguwire-phone:&lt;id&gt;:&lt;name&gt;</c>, is
@@ -28,7 +27,7 @@ namespace Fili.Peguwire.Desktop;
 /// <see cref="AdminKeysScript"/>), and those phones are listed from the settings, where each is
 /// recorded when added.
 /// </remarks>
-public sealed class AuthorizedKeysPhonePairing : IPhonePairing
+public sealed class SshPairingMethod : IPairingMethod
 {
     const string Tag = "peguwire-phone:";
     readonly HerdrOptions _options;
@@ -36,7 +35,7 @@ public sealed class AuthorizedKeysPhonePairing : IPhonePairing
     readonly ILogger _logger;
     readonly string _ownFile;
 
-    public AuthorizedKeysPhonePairing(IOptions<HerdrOptions> options, SettingsStore settings, ILogger<AuthorizedKeysPhonePairing> logger)
+    public SshPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILogger<SshPairingMethod> logger)
     {
         _options = options.Value;
         _settings = settings;
@@ -48,12 +47,22 @@ public sealed class AuthorizedKeysPhonePairing : IPhonePairing
     static string AdminFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ssh", "administrators_authorized_keys");
 
-    public string KeysFile => AdministratorKeysElsewhere() ? AdminFile : _ownFile;
+    public string Kind => PairingKinds.Ssh;
 
-    public string? Note => AdministratorKeysElsewhere() ? Tr.Pair_AdminNote : null;
+    public string Name => Tr.Pair_MethodSsh;
+
+    public string Explain => Fmt(Tr.Pair_Explain, ForcedCommand);
+
+    /// <summary>Where the key line goes, and Windows' permission prompt for an administrator.</summary>
+    public IReadOnlyList<string> Notes => AdministratorKeysElsewhere()
+        ? [Fmt(Tr.Pair_AddsLine, AdminFile), Tr.Pair_AdminNote]
+        : [Fmt(Tr.Pair_AddsLine, _ownFile)];
+
+    public int DefaultPort => 22;
 
     string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
 
+    /// <summary>What a paired device's key may run.</summary>
     public string ForcedCommand => $"{Hc ?? "hc"} connect --session {Session}";
 
     string? Hc => HcLocator.Find(_options.HcPath);
@@ -102,16 +111,17 @@ public sealed class AuthorizedKeysPhonePairing : IPhonePairing
 
     public string DefaultHost => HostAddress();
 
-    public PhoneOffer Offer(string phoneName, string host, int port)
+    public PhoneOffer Offer(string deviceName, string host, int port)
     {
-        var name = new string(phoneName.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-').ToArray()) is { Length: > 0 } n ? n : "phone";
+        var name = new string(deviceName.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-').ToArray()) is { Length: > 0 } n ? n : "phone";
         var id = Guid.NewGuid().ToString("N")[..10];
         // Everything that can fail comes first: the key line is written last, so a failure leaves nothing behind.
         var hc = Hc ?? throw new InvalidOperationException("hc was not found.");
         var hostKey = ServerKey.Read("127.0.0.1", 22); // what the running server shows (its key file is admin-only on Windows)
         var (privateKey, publicKey) = MakeKey(id);
         var code = new PairingCode(Environment.MachineName.ToLowerInvariant(), host, port, Environment.UserName, hostKey, privateKey, id);
-        var offer = new PhoneOffer(code, Modules(code.ToLink()));
+        var link = code.ToLink();
+        var offer = new PhoneOffer(id, link, Fmt(Tr.Pair_Warning, code.User, code.Host), Modules(link));
         // Quotes only when the path needs them; sshd runs the command through the account's shell.
         var command = $"{(hc.Contains(' ') ? $"\\\"{hc}\\\"" : hc)} connect --session {Session}";
         var line = $"restrict,command=\"{command}\" {publicKey} {Tag}{id}:{name}";

@@ -1,6 +1,6 @@
 using Renci.SshNet;
 
-namespace Fili.Peguwire.Ssh;
+namespace Fili.Peguwire.Transport.Ssh;
 
 /// <summary>Reads an SSH server's own key without logging in, the way a phone will first see it.</summary>
 public static class ServerKey

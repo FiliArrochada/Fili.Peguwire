@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Fili.Peguwire.Connection;
+namespace Fili.Peguwire.Transport.Ssh.Host;
 
 /// <summary>The process that started this one: for a helper that must not outlive it (ssh's askpass).</summary>
 internal static class ParentProcess

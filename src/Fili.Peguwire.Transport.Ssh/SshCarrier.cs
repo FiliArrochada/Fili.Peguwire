@@ -5,7 +5,7 @@ using HerdrNet.Transport;
 using Renci.SshNet;
 using static Fili.Peguwire.Localization.Texts;
 
-namespace Fili.Peguwire.Ssh;
+namespace Fili.Peguwire.Transport.Ssh;
 
 /// <summary>
 /// The protocol over SSH: logs in to a paired computer with the phone's own key and runs

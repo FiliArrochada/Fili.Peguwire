@@ -3,15 +3,15 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Fili.Peguwire.Pairing;
-using Fili.Peguwire.Ssh;
+using Fili.Peguwire.Transport.Ssh;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Fili.Peguwire.Android;
 
 /// <summary>
 /// The Android composition root: builds the services and hands them to the shared <see cref="App"/>
-/// before Avalonia creates it. A phone reaches a core through the computer it is paired with, over
-/// SSH (<see cref="ComputerPairing"/>); its key is kept by the Android Keystore.
+/// before Avalonia creates it. A phone reaches a core through the computer it is paired with
+/// (<see cref="ComputerPairing"/>), by the transport its code names (SSH); its key is kept by the Android Keystore.
 /// </summary>
 [Application]
 public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership) : AvaloniaAndroidApplication<App>(handle, ownership)
@@ -22,6 +22,7 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
         var services = PeguwireServices.BuildSingleView(unavailable: null, platform: s =>
         {
             s.AddSingleton<ISecretStore>(new KeystoreSecretStore(secrets));
+            s.AddSingleton<IPairingTransport, SshTransport>();
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
         });

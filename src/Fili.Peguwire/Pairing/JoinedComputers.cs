@@ -1,21 +1,23 @@
 using Fili.Peguwire.Connection;
-using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging;
 using static Fili.Peguwire.Localization.Texts;
 
-namespace Fili.Peguwire.Ssh;
+namespace Fili.Peguwire.Pairing;
 
 /// <summary>
 /// A desktop joining computers by pairing code (docs/design/17). Each joined computer is a saved
 /// connection carrying the pairing (<see cref="ConnectionProfile.Paired"/>), shown in the window beside
-/// every other computer (ADR-0015); its key is kept in the platform's secret store, never in the settings.
-/// Unlike a phone there is no computer "in use": the window shows them all.
+/// every other computer (ADR-0015); its key is kept in the platform's secret store, never in the settings,
+/// and it is reached through the transport of its kind. Unlike a phone there is no computer "in use":
+/// the window shows them all.
 /// </summary>
-public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets, ILogger<JoinedComputers> logger)
-    : IComputerJoining, IJoinedCarriers
+public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets, IEnumerable<IPairingTransport> transports,
+    ILogger<JoinedComputers> logger) : IComputerJoining, IJoinedCarriers
 {
+    readonly IReadOnlyList<IPairingTransport> _transports = [.. transports];
+
     /// <summary>Every joined computer, by its connection's name.</summary>
     public IReadOnlyList<PairedMachine> Machines =>
         [.. settings.Current.Connections.Where(c => c.Paired is not null).Select(c => c.Paired! with { Name = c.Name })];
@@ -27,7 +29,7 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
 
     public string? Pair(string link)
     {
-        if (PairingCode.Parse(link) is not { } code)
+        if (PairingCode.Parse(link) is not { } code || !PairingTransports.Carries(_transports, code.Kind))
             return Tr.Pair_NotACode;
         var machine = code.ToMachine();
         var connections = settings.Current.Connections;
@@ -69,11 +71,10 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         Changed?.Invoke();
     }
 
-    public IHerdrTransport For(PairedMachine machine) =>
-        secrets.Load(machine.Id) is { } key ? new SshCarrier(machine, key) : new NoCarrier(machine.Name);
+    public IHerdrTransport For(PairedMachine machine) => PairingTransports.For(_transports, machine, secrets.Load(machine.Id));
 
     static bool SamePlace(PairedMachine a, PairedMachine b) =>
-        string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
+        a.Kind == b.Kind && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
 
     /// <summary>The computer's name, or with a number when a connection already has it (names are keys).</summary>
     static string FreeName(string name, IReadOnlyList<ConnectionProfile> connections)

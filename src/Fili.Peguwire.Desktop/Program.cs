@@ -2,6 +2,8 @@ using Avalonia;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
+using Fili.Peguwire.Transport.Ssh;
+using Fili.Peguwire.Transport.Ssh.Host;
 using HerdrNet;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,16 +93,18 @@ internal static class Program
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
-        // Other devices reach this machine's core over its SSH server, with a key each (Pair).
-        builder.Services.AddSingleton<Pairing.IPhonePairing, AuthorizedKeysPhonePairing>();
+        // The ways other devices reach this machine's core (Pair, Give access): its SSH server, with a key each.
+        builder.Services.AddSingleton<Pairing.IPairingMethod, SshPairingMethod>();
+        // The ways this desktop reaches a computer it joined, by the kind its code names.
+        builder.Services.AddSingleton<Pairing.IPairingTransport, SshTransport>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
         // keys, beside this run's settings (a scratch settings file keeps scratch keys).
         if (DesktopSecretStores.For(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "keys")) is { } secrets)
         {
             builder.Services.AddSingleton(secrets);
-            builder.Services.AddSingleton<Ssh.JoinedComputers>();
-            builder.Services.AddSingleton<Pairing.IJoinedCarriers>(p => p.GetRequiredService<Ssh.JoinedComputers>());
-            builder.Services.AddSingleton<Pairing.IComputerJoining>(p => p.GetRequiredService<Ssh.JoinedComputers>());
+            builder.Services.AddSingleton<Pairing.JoinedComputers>();
+            builder.Services.AddSingleton<Pairing.IJoinedCarriers>(p => p.GetRequiredService<Pairing.JoinedComputers>());
+            builder.Services.AddSingleton<Pairing.IComputerJoining>(p => p.GetRequiredService<Pairing.JoinedComputers>());
         }
 
         using var host = builder.Build();

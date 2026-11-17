@@ -1,4 +1,3 @@
-using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using HerdrNet.Transport;
@@ -6,12 +5,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using static Fili.Peguwire.Localization.Texts;
 
-namespace Fili.Peguwire.Ssh;
+namespace Fili.Peguwire.Pairing;
 
 /// <summary>
 /// A phone's pairings with computers: each link's key goes to the encrypted store (by the pairing's
-/// id), the rest to the settings, and the connection runs over SSH to the computer in use
-/// (<see cref="SshCarrier"/>). The supervisor starts once there is a computer; pairing or switching
+/// id), the rest to the settings, and the connection runs to the computer in use through the transport
+/// of its kind (<see cref="IPairingTransport"/>). The supervisor starts once there is a computer; pairing or switching
 /// leaves the current core and connects to the chosen one (one core at a time, ADR-0011).
 /// </summary>
 public sealed class ComputerPairing : IComputerPairing
@@ -20,13 +19,15 @@ public sealed class ComputerPairing : IComputerPairing
     readonly ISecretStore _secrets;
     readonly HerdrOptions _options;
     readonly ConnectionSupervisor _supervisor;
+    readonly IReadOnlyList<IPairingTransport> _transports;
     readonly ILogger _logger;
     bool _started;
 
     public ComputerPairing(SettingsStore settings, ISecretStore secrets, IOptions<HerdrOptions> options, ConnectionSupervisor supervisor,
-        ILogger<ComputerPairing> logger)
+        IEnumerable<IPairingTransport> transports, ILogger<ComputerPairing> logger)
     {
         (_settings, _secrets, _options, _supervisor, _logger) = (settings, secrets, options.Value, supervisor, logger);
+        _transports = [.. transports];
         // A build before the list kept one computer: it becomes the list's first, in use.
         if (settings.Current is { Paired: { } single, Computers: null or [] })
             settings.Update(s => s with { Computers = [single], ActiveComputer = single.Id, Paired = null });
@@ -36,7 +37,7 @@ public sealed class ComputerPairing : IComputerPairing
 
     public IReadOnlyList<PairedMachine> Machines => _settings.Current.Computers ?? [];
 
-    public PairedMachine? Machine => _options.Carrier is SshCarrier ? Active : null;
+    public PairedMachine? Machine => _options.Carrier is NotPaired ? null : Active;
 
     PairedMachine? Active => Machines.FirstOrDefault(m => m.Id == _settings.Current.ActiveComputer);
 
@@ -53,7 +54,7 @@ public sealed class ComputerPairing : IComputerPairing
 
     public string? Pair(string link)
     {
-        if (PairingCode.Parse(link) is not { } code)
+        if (PairingCode.Parse(link) is not { } code || !PairingTransports.Carries(_transports, code.Kind))
             return Tr.Pair_NotACode;
         var machine = code.ToMachine();
         // The same computer and account paired again: the new key replaces the old one.
@@ -118,11 +119,11 @@ public sealed class ComputerPairing : IComputerPairing
 
     void UseCarrier() =>
         _options.Carrier = Active is { } machine && _secrets.Load(machine.Id) is { } key
-            ? new SshCarrier(machine, key)
+            ? PairingTransports.For(_transports, machine, key)
             : NotPaired.Instance;
 
     static bool SamePlace(PairedMachine a, PairedMachine b) =>
-        string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
+        a.Kind == b.Kind && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
 
     /// <summary>The carrier while there is no computer: nothing answers.</summary>
     sealed class NotPaired : IHerdrTransport

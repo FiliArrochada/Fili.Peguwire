@@ -74,6 +74,8 @@ public partial class Portuguese
     public string Pair_OtherWay => "Chega-se lá de outra forma, como um servidor intermédio ou o WSL? Acrescente-o como ligação nas Definições.";
     public string Pair_AddConnection => "Acrescentar uma ligação…";
     public string Pair_NoKey => "Este computador já não tem a chave de {0}. Emparelhe-o de novo.";
+    public string Pair_Method => "Ligar através de";
+    public string Pair_MethodSsh => "SSH, pelo servidor SSH deste computador";
     public string Pair_KeyNotKept => "Não foi possível guardar a chave, por isso nada foi emparelhado: {0}";
     public string Pair_KeyRefused => "{0} já não aceita a chave deste dispositivo: foi desemparelhado lá. Emparelhe de novo.";
     public string Pair_Address => "Endereço";

@@ -65,3 +65,8 @@ line's `peguwire-phone:` tag are unchanged, so codes and lines written before st
 `… hc connect` connections stay beside paired computers. Checked live (2026-11-11): a Windows
 desktop and a Debian desktop each joined the other and showed its terminals live
 ([design 17](../design/17-pairing-devices.md)). Still not checked: a real phone pairing.
+
+**Amended 2026-11-17 (owner): SSH is one way in of several** ([ADR-0019](0019-pairing-transports.md)).
+Everything above stands for SSH, now in `Fili.Peguwire.Transport.Ssh` (client) and
+`Fili.Peguwire.Transport.Ssh.Host` (offering side); *Pair a device* offers it beside the others as
+they are built. The link above now names its kind: `peguwire-pair:1:ssh:<base64url JSON>`.

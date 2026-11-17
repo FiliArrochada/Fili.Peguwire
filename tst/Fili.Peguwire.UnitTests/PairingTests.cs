@@ -12,7 +12,7 @@ public class PairingTests
     {
         var link = Code().ToLink();
 
-        Assert.StartsWith("peguwire-pair:1:", link);
+        Assert.StartsWith("peguwire-pair:1:ssh:", link);
         Assert.DoesNotContain("=", link); // URL-safe: a QR scanner hands it over whole
         Assert.Equal(Code(), PairingCode.Parse(link));
     }
@@ -30,8 +30,10 @@ public class PairingTests
     [InlineData("")]
     [InlineData("hello")]
     [InlineData("peguwire-pair:2:e30")] // a newer format
-    [InlineData("peguwire-pair:1:not base64!")]
-    [InlineData("peguwire-pair:1:e30")] // {}: every part missing
+    [InlineData("peguwire-pair:1:ssh:not base64!")]
+    [InlineData("peguwire-pair:1:ssh:e30")] // {}: every part missing
+    [InlineData("peguwire-pair:1:e30")]     // no kind
+    [InlineData("peguwire-pair:1:relay:e30")] // a kind this build cannot read
     public void Anything_else_is_no_pairing(string? text) => Assert.Null(PairingCode.Parse(text));
 
     [Fact]
@@ -47,7 +49,29 @@ public class PairingTests
     {
         var machine = Code().ToMachine();
 
-        Assert.Equal(new PairedMachine("desk", "192.168.1.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample", "p-4f2a"), machine);
+        Assert.Equal(new PairedMachine("desk", "192.168.1.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample", "p-4f2a", PairingKinds.Ssh), machine);
         Assert.DoesNotContain("PRIVATE", System.Text.Json.JsonSerializer.Serialize(machine));
+    }
+
+    [Fact]
+    public void A_link_and_a_saved_computer_say_their_kind()
+    {
+        Assert.StartsWith("peguwire-pair:1:ssh:", Code().ToLink());
+        Assert.Equal(PairingKinds.Ssh, PairingCode.Parse(Code().ToLink())!.Kind);
+
+        var dir = Directory.CreateTempSubdirectory("peguwire-kinds-").FullName;
+        try
+        {
+            var file = Path.Combine(dir, "settings.json");
+            var store = new Settings.SettingsStore(file);
+            store.Update(s => s with { Computers = [Code().ToMachine()] });
+
+            Assert.Contains("\"kind\": \"ssh\"", File.ReadAllText(file));
+            Assert.Equal(PairingKinds.Ssh, Assert.Single(new Settings.SettingsStore(file).Current.Computers!).Kind);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 }

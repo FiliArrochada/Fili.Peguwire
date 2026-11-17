@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport.Ssh.Host;
 
 /// <summary>
 /// The PowerShell a computer runs elevated (one UAC prompt) to change Windows'

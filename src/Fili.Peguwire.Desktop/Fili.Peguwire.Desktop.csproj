@@ -33,15 +33,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
-    <!-- Reads this SSH server's key for a pairing code (Windows keeps its key file admin-only). -->
-    <ProjectReference Include="..\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+    <!-- Pairing over SSH: joining computers (client) and letting devices in (offer side, askpass). -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh.Host\Fili.Peguwire.Transport.Ssh.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Velopack" />
-    <PackageReference Include="QRCoder" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />

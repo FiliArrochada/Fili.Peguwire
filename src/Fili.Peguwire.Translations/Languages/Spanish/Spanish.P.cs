@@ -74,6 +74,8 @@ public partial class Spanish
     public string Pair_OtherWay => "¿Se llega por otro camino, como un servidor intermedio o WSL? Añádalo como conexión en Ajustes.";
     public string Pair_AddConnection => "Añadir una conexión…";
     public string Pair_NoKey => "Este ordenador ya no tiene la clave de {0}. Vuelva a vincularlo.";
+    public string Pair_Method => "Conectar mediante";
+    public string Pair_MethodSsh => "SSH, mediante el servidor SSH de este ordenador";
     public string Pair_KeyNotKept => "No se pudo guardar la clave, así que no se vinculó nada: {0}";
     public string Pair_KeyRefused => "{0} ya no acepta la clave de este dispositivo: se desvinculó allí. Vuelva a vincularlo.";
     public string Pair_Address => "Dirección";

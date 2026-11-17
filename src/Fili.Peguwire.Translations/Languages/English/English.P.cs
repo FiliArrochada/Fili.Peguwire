@@ -74,6 +74,8 @@ public partial class English
     public string Pair_OtherWay => "Reached another way, such as a jump host or WSL? Add it as a connection in Settings.";
     public string Pair_AddConnection => "Add a connection…";
     public string Pair_NoKey => "This computer no longer has the key for {0}. Pair with it again.";
+    public string Pair_Method => "Connect through";
+    public string Pair_MethodSsh => "SSH, through this computer's SSH server";
     public string Pair_KeyNotKept => "The key could not be kept, so nothing was paired: {0}";
     public string Pair_KeyRefused => "{0} no longer accepts this device's key: it was unpaired there. Pair again.";
     public string Pair_Address => "Address";

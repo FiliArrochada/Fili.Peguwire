@@ -61,15 +61,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
-        Pairing.IPhonePairing? phones = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
+        IEnumerable<Pairing.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
         Pairing.IComputerJoining? joins = null, SshQuestions? questions = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, phones, computer, access, joins, questions)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions)
     {
     }
 
     MainViewModel(MachineRegistry computers, Machine primary, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
-        Pairing.IPhonePairing? phones, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
+        IEnumerable<Pairing.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
         SshQuestions? questions)
     {
         Computers = computers;
@@ -78,7 +78,7 @@ public sealed partial class MainViewModel : ObservableObject
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
         _current = primary; // until the saved connections are made (below)
         _access = access ?? CoreAccess.Available;
-        Phones = phones;
+        PairingMethods = [.. pairingMethods ?? []];
         Computer = computer;
         Joins = joins;
         // A computer joined or forgotten (docs/design/17): it comes or goes now, as a saved connection would.
@@ -352,8 +352,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised to show the About window (version, licence, third-party notices).</summary>
     public event Action? AboutRequested;
 
-    /// <summary>Lets other devices in to this machine's core (desktop); null where that is not offered.</summary>
-    public Pairing.IPhonePairing? Phones { get; }
+    /// <summary>The ways other devices can be let in to this machine's core (desktop); empty where none is offered.</summary>
+    public IReadOnlyList<Pairing.IPairingMethod> PairingMethods { get; }
 
     /// <summary>Joins this device to computers by a pairing code (Android, iOS); null elsewhere.</summary>
     public Pairing.IComputerPairing? Computer { get; }
@@ -368,7 +368,7 @@ public sealed partial class MainViewModel : ObservableObject
     public Pairing.IComputerPairing? JoinSide => (Pairing.IComputerPairing?)Joins ?? Computer;
 
     /// <summary>Whether this head pairs at all (either side of docs/design/17).</summary>
-    public bool CanPair => Phones is not null || JoinSide is not null;
+    public bool CanPair => PairingMethods.Count > 0 || JoinSide is not null;
 
     /// <summary>A phone's paired computers, for the sidebar.</summary>
     public Pairing.ComputerListViewModel ComputerList { get; }

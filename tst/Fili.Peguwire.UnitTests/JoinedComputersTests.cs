@@ -1,7 +1,7 @@
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
-using Fili.Peguwire.Ssh;
+using Fili.Peguwire.Transport.Ssh;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using static Fili.Peguwire.Localization.Texts;
@@ -19,7 +19,7 @@ public sealed class JoinedComputersTests : IDisposable
     public JoinedComputersTests()
     {
         _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
-        _joins = new JoinedComputers(_settings, _secrets, NullLogger<JoinedComputers>.Instance);
+        _joins = new JoinedComputers(_settings, _secrets, [new SshTransport()], NullLogger<JoinedComputers>.Instance);
     }
 
     static string Link(string id, string name, string host = "10.0.0.5", string user = "me") =>
@@ -149,4 +149,24 @@ public sealed class JoinedComputersTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    [Fact]
+    public void A_code_of_a_kind_this_build_cannot_carry_is_refused_and_leaves_nothing()
+    {
+        var joins = new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance);
+
+        Assert.Equal(Tr.Pair_NotACode, joins.Pair(Link("a1", "box")));
+        Assert.Empty(_settings.Current.Connections);
+        Assert.Null(_secrets.Load("a1"));
+    }
+
+    [Fact]
+    public void A_joined_computer_is_carried_by_the_transport_of_its_kind()
+    {
+        Assert.Null(_joins.Pair(Link("a1", "box")));
+        var machine = Assert.Single(_joins.Machines);
+
+        Assert.IsType<SshCarrier>(_joins.For(machine));
+        Assert.IsType<NoCarrier>(new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance).For(machine));
+    }
 }

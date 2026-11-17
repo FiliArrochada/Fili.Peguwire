@@ -20,7 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- SSH to the paired computer's hc connect. -->
-    <ProjectReference Include="..\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
   </ItemGroup>
 
   <ItemGroup>

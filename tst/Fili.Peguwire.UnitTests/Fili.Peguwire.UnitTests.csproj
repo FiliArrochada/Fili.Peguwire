@@ -18,8 +18,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
-    <!-- A phone's computer pairings (ComputerPairing). -->
-    <ProjectReference Include="..\..\src\Fili.Peguwire.Ssh\Fili.Peguwire.Ssh.csproj" />
+    <!-- Pairing over SSH: the client carrier, and the offering side (key lines, askpass). -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Ssh.Host\Fili.Peguwire.Transport.Ssh.Host.csproj" />
   </ItemGroup>
 
 </Project>

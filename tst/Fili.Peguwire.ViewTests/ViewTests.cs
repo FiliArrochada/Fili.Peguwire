@@ -519,7 +519,7 @@ public sealed class ViewTests : IAsyncDisposable
     public async Task The_pairing_dialog_builds_both_sides_in_every_theme(string theme)
     {
         App.ApplyTheme(theme);
-        var dialog = Pairing.PairingDialogs.PairDevice(new FakeLetIn(), new FakeJoin(), () => { }, addConnection: () => { });
+        var dialog = Pairing.PairingDialogs.PairDevice([new FakeLetIn()], new FakeJoin(), () => { }, addConnection: () => { });
         var window = Show(dialog, 560, 760);
         try
         {
@@ -659,12 +659,51 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task Several_ways_in_are_a_choice_that_opens_on_one_that_works()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var window = Show(Pairing.PairingDialogs.PairDevice([new FakeLetIn("Relay", unavailable: "No relay is set."), new FakeLetIn()], null, () => { }), 560, 760);
+        try
+        {
+            var choice = window.GetVisualDescendants().OfType<ComboBox>().Single();
+            Assert.Equal(1, choice.SelectedIndex);   // the unavailable one is listed, not opened on
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+
+            choice.SelectedIndex = 0;
+            Settle();
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "No relay is set.");
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task One_way_in_is_shown_without_a_choice()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var window = Show(Pairing.PairingDialogs.PairDevice([new FakeLetIn()], null, () => { }), 560, 760);
+        try
+        {
+            Assert.Empty(window.GetVisualDescendants().OfType<ComboBox>());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_pairing_code_cancels_back_to_the_form_taking_its_key_out_again()
     {
         App.ApplyTheme(Themes.Dark);
         var letIn = new OfferingLetIn { Refuses = true };
         var closed = false;
-        var window = Show(Pairing.PairingDialogs.PairDevice(letIn, null, () => closed = true), 560, 760);
+        var window = Show(Pairing.PairingDialogs.PairDevice([letIn], null, () => closed = true), 560, 760);
         try
         {
             Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
@@ -710,16 +749,18 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>Lets a phone in with a code it makes up, and records what is taken out again.</summary>
-    sealed class OfferingLetIn : Pairing.IPhonePairing
+    sealed class OfferingLetIn : Pairing.IPairingMethod
     {
         public List<string> Unpaired { get; } = [];
+        public string Kind => Pairing.PairingKinds.Ssh;
+        public string Name => "SSH";
         public string? Unavailable => null;
-        public string KeysFile => "~/.ssh/authorized_keys";
-        public string? Note => null;
-        public string ForcedCommand => "hc connect --session main";
+        public string Explain => "Lets a device run hc connect --session main.";
+        public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
-        public Pairing.PhoneOffer Offer(string phoneName, string host, int port) =>
-            new(new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1"), new bool[21, 21]);
+        public int DefaultPort => 22;
+        public Pairing.PhoneOffer Offer(string deviceName, string host, int port) =>
+            new("k1", new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1").ToLink(), $"Connects to me@{host}.", new bool[21, 21]);
         public IReadOnlyList<Pairing.PairedPhone> Phones() => [];
         public bool Refuses { get; set; }
 
@@ -731,14 +772,16 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
-    sealed class FakeLetIn : Pairing.IPhonePairing
+    sealed class FakeLetIn(string name = "SSH", string? unavailable = null) : Pairing.IPairingMethod
     {
-        public string? Unavailable => null;
-        public string KeysFile => "~/.ssh/authorized_keys";
-        public string? Note => null;
-        public string ForcedCommand => "hc connect --session main";
+        public string Kind => Pairing.PairingKinds.Ssh;
+        public string Name => name;
+        public string? Unavailable => unavailable;
+        public string Explain => "Lets a device run hc connect --session main.";
+        public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
-        public Pairing.PhoneOffer Offer(string phoneName, string host, int port) => throw new NotSupportedException();
+        public int DefaultPort => 22;
+        public Pairing.PhoneOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
         public IReadOnlyList<Pairing.PairedPhone> Phones() => [new("p1", "Pixel 8")];
         public void Unpair(string id) { }
     }
@@ -746,7 +789,7 @@ public sealed class ViewTests : IAsyncDisposable
     sealed class FakeJoin : Pairing.IComputerJoining
     {
         public Pairing.PairedMachine? Machine => null;
-        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1")];
+        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", Pairing.PairingKinds.Ssh)];
         public string? Pair(string link) => null;
         public void Switch(string id) { }
         public void Forget(string id) { }

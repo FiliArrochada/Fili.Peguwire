@@ -16,19 +16,20 @@ public static class PairingDialogs
 {
     /// <summary>
     /// Both sides where both exist (a tab each; a scanned <paramref name="link"/> opens on joining),
-    /// else the one there is. <paramref name="addConnection"/>, where typed connections exist, is
-    /// offered for a computer reached another way.
+    /// else the one there is. <paramref name="letIn"/> holds the ways this machine can let a device in
+    /// (empty: it cannot); with several, the person chooses one. <paramref name="addConnection"/>, where
+    /// typed connections exist, is offered for a computer reached another way.
     /// </summary>
-    public static Control PairDevice(IPhonePairing? letIn, IComputerPairing? join, Action close, string? link = null, Action? addConnection = null)
+    public static Control PairDevice(IReadOnlyList<IPairingMethod> letIn, IComputerPairing? join, Action close, string? link = null, Action? addConnection = null)
     {
         Control content;
-        if (letIn is not null && join is not null)
+        if (letIn.Count > 0 && join is not null)
         {
             var tabs = new TabControl
             {
                 Items =
                 {
-                    new TabItem { Header = Tr.Pair_LetIn, Content = LetIn(letIn, close) },
+                    new TabItem { Header = Tr.Pair_LetIn, Content = GiveAccess(letIn, close) },
                     new TabItem { Header = Tr.Pair_Join, Content = Join(join, close, link) },
                 },
             };
@@ -36,7 +37,7 @@ public static class PairingDialogs
             content = tabs;
         }
         else
-            content = letIn is not null ? LetIn(letIn, close) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link);
+            content = letIn.Count > 0 ? GiveAccess(letIn, close) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link);
 
         if (addConnection is null)
             return content;
@@ -51,11 +52,39 @@ public static class PairingDialogs
     }
 
     /// <summary>
-    /// Letting a device in: what pairing does (the key line and what it may run), then the QR code
-    /// and the same link as text. Devices let in are listed with Unpair. Nothing changes until the
-    /// person presses the button that says what it adds.
+    /// Letting a device in: the one way there is, or a choice of ways above the chosen one's steps.
+    /// Every way is listed, an unavailable one saying why when chosen (with its devices still listed).
     /// </summary>
-    static Control LetIn(IPhonePairing pairing, Action close)
+    static Control GiveAccess(IReadOnlyList<IPairingMethod> methods, Action close)
+    {
+        if (methods.Count == 1)
+            return LetIn(methods[0], close);
+        var steps = new ContentControl();
+        var choice = new ComboBox
+        {
+            ItemsSource = methods.Select(m => m.Name).ToList(), HorizontalAlignment = HorizontalAlignment.Stretch,
+            // The first that can be used, so the dialog opens on something that works.
+            SelectedIndex = Math.Max(0, methods.ToList().FindIndex(m => m.Unavailable is null)),
+        };
+        Avalonia.Automation.AutomationProperties.SetName(choice, Tr.Pair_Method);
+        steps.Content = LetIn(methods[choice.SelectedIndex], close);
+        choice.SelectionChanged += (_, _) =>
+        {
+            if (choice.SelectedIndex >= 0)
+                steps.Content = LetIn(methods[choice.SelectedIndex], close);
+        };
+        var top = Labelled(Tr.Pair_Method, choice);
+        top.Margin = new Thickness(24, 16, 24, 0);
+        top.MaxWidth = 480;
+        return new StackPanel { Children = { top, steps } };
+    }
+
+    /// <summary>
+    /// Letting a device in one way: what it does (for SSH, the key line and what it may run), then the
+    /// QR code and the same link as text. Devices let in are listed with Unpair. Nothing changes until
+    /// the person presses the button that says what it adds.
+    /// </summary>
+    static Control LetIn(IPairingMethod pairing, Action close)
     {
         var body = Body(480);
 
@@ -125,7 +154,7 @@ public static class PairingDialogs
         void ShowStart(string? deviceName = null, string? address = null, int? portNumber = null)
         {
             body.Children.Clear();
-            body.Children.Add(Text(Fmt(Tr.Pair_Explain, pairing.ForcedCommand)));
+            body.Children.Add(Text(pairing.Explain));
             // No placeholder: the theme floats it above a filled box as a second label.
             var name = new TextBox { Text = deviceName ?? Tr.Pair_DefaultDeviceName };
             FocusSoon(name);
@@ -134,7 +163,7 @@ public static class PairingDialogs
             // Where the other device reaches this machine: filled in, changed for a VPN name or a forwarded port.
             var host = new TextBox { Text = address ?? pairing.DefaultHost };
             Avalonia.Automation.AutomationProperties.SetName(host, Tr.Pair_Address);
-            var port = new TextBox { Text = (portNumber ?? 22).ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 90 };
+            var port = new TextBox { Text = (portNumber ?? pairing.DefaultPort).ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 90 };
             Avalonia.Automation.AutomationProperties.SetName(port, Tr.Pair_Port);
             var where = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,Auto") };
             where.Children.Add(Labelled(Tr.Pair_Address, host));
@@ -147,8 +176,7 @@ public static class PairingDialogs
             whereError.Bind(TextBlock.ForegroundProperty, whereError.GetResourceObservable("FiliErrorTextBrush"));
             whereError.IsVisible = false;
             body.Children.Add(whereError);
-            body.Children.Add(Caption(Fmt(Tr.Pair_AddsLine, pairing.KeysFile)));
-            if (pairing.Note is { } note)
+            foreach (var note in pairing.Notes)
                 body.Children.Add(Caption(note));
             AddPhones(() => ShowStart());
             body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
@@ -164,19 +192,19 @@ public static class PairingDialogs
             }, primary: true)));
         }
 
-        void ShowCode(string phoneName, string address, int portNumber)
+        void ShowCode(string deviceName, string address, int portNumber)
         {
             PhoneOffer offer;
             try
             {
-                offer = pairing.Offer(phoneName, address, portNumber);
+                offer = pairing.Offer(deviceName, address, portNumber);
             }
             catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
             {
                 body.Children.Clear();
                 body.Children.Add(Text(Fmt(Tr.Pair_CouldNot, e.Message)));
                 var shut = Button(Tr.Common_Close, close, primary: true);
-                body.Children.Add(Buttons(Button(Tr.Common_Back, () => ShowStart(phoneName, address, portNumber)), shut));
+                body.Children.Add(Buttons(Button(Tr.Common_Back, () => ShowStart(deviceName, address, portNumber)), shut));
                 FocusSoon(shut);
                 return;
             }
@@ -184,9 +212,9 @@ public static class PairingDialogs
             body.Children.Clear();
             body.Children.Add(Text(Tr.Pair_Scan));
             body.Children.Add(new QrView(offer.Modules) { HorizontalAlignment = HorizontalAlignment.Center });
-            body.Children.Add(Caption(Fmt(Tr.Pair_Warning, offer.Code.User, offer.Code.Host)));
+            body.Children.Add(Caption(offer.Warning));
             // The link as text, with a copy button beside it (for a phone that cannot scan).
-            var link = offer.Code.ToLink();
+            var link = offer.Link;
             var copy = new Button { Classes = { "icon", "small" }, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
             var copyIcon = new PathIcon { Data = Icons.PeguIcons.Get(Material.Icons.MaterialIconKind.ContentCopy) };
             copy.Content = copyIcon;
@@ -227,7 +255,7 @@ public static class PairingDialogs
             {
                 try
                 {
-                    pairing.Unpair(offer.Code.Id);
+                    pairing.Unpair(offer.Id);
                     unpairError = null;
                 }
                 catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -235,7 +263,7 @@ public static class PairingDialogs
                     unpairError = e.Message;
                 }
 
-                ShowStart(phoneName, address, portNumber);
+                ShowStart(deviceName, address, portNumber);
             }), done));
             FocusSoon(done);
         }

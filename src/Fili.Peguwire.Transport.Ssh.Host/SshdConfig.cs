@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport.Ssh.Host;
 
 /// <summary>What Windows' OpenSSH server configuration means for pairing.</summary>
 public static partial class SshdConfig

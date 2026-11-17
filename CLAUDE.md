@@ -24,8 +24,8 @@ files. `Fili.Peguwire.Android`, `.iOS` and `.Browser` are single-view heads
 they pass the reason as `CoreAccess`, the banner says it with no button, and they never start the
 connection. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
 Translations follow the phases in `15`. Anything that
-starts a process, uses Velopack or needs `Avalonia.Desktop` belongs in the desktop head, behind an
-interface in the base.
+starts a process, uses Velopack or needs `Avalonia.Desktop` belongs in the desktop head (or a
+desktop-only `.Host` project, ADR-0019), behind an interface in the base.
 
 **The app is `MainView`** (a `UserControl`); `MainWindow` only hosts it on the desktop (title,
 drawn title bar, activity, closing). **Dialogs open through `MainView.Dialogs` (`IDialogHost`),
@@ -60,8 +60,18 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   workspace switch or the window detaches (CLOSE) and nothing more. Kill and rm go only through
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
   only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
-- **Pairing (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
-  run `hc connect`.** *Pair* has two sides: *Give access* (`IPhonePairing`, a computer
+- **Pairing offers several ways in, each a project** (ADR-0019): `Fili.Peguwire.Transport.<type>`
+  (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. The base
+  stays transport-neutral: `IPairingMethod` is one way to give access (registered by the head that
+  can offer it; the dialog lists them all, with a choice when there are several), `IPairingTransport`
+  carries a joined computer of one kind, `PairedMachine.Kind` (always stored, SSH too) picks it in
+  `ComputerPairing`/`JoinedComputers`. Every code is `peguwire-pair:1:<kind>:<base64url JSON>`
+  (`peguwire-pair:1:ssh:…`). Nothing SSH lives in the base: the client is `Fili.Peguwire.Transport.Ssh`
+  (`SshCarrier`, `ServerKey`, `SshTransport`), the offering side and askpass are
+  `Fili.Peguwire.Transport.Ssh.Host` (`SshPairingMethod`, `AdminKeysScript`, `SshdConfig`,
+  `SshAskpass`), desktop only.
+- **Pairing over SSH (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
+  run `hc connect`.** *Pair* has two sides: *Give access* (`IPairingMethod`s; SSH's needs a computer
   with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,
   `IComputerJoining`/`JoinedComputers` on the desktop). The names keep "phone" and the tag stays
   `peguwire-phone:` so lines and codes already written still work. The key line Peguwire writes is
@@ -72,7 +82,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   the computer only in the pairing link, and on the joining device lives only in `ISecretStore`
   (Keystore, Keychain; on the desktop `DesktopSecretStores`: DPAPI, or `secret-tool` on Linux, and
   no joining where there is none), never in settings or logs. A joined computer is a
-  `ConnectionProfile` with `Paired` and no command, carried by `SshCarrier`; every SSH failure is a
+  `ConnectionProfile` with `Paired` and no command, carried by its kind's transport (`SshCarrier`); every SSH failure is a
   `HerdrConnectionException` in words. The joining device accepts only the server key from the link. A
   link only fills in the dialog: pairing waits for *Pair*.
 - **Every user-facing string is in `Fili.Peguwire.Translations`** (`IMessages`, `Area_Thing` keys,
@@ -364,7 +374,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **An administrator's key on Windows goes to `administrators_authorized_keys`** (sshd's default
   `Match Group administrators`); sshd never reads their `~/.ssh/authorized_keys`.
   `IsInRole(Administrator)` is false unelevated (UAC keeps the group deny-only): check the SID in
-  the token's claims, group or deny-only (`AuthorizedKeysPhonePairing.AdministratorKeysElsewhere`).
+  the token's claims, group or deny-only (`SshPairingMethod.AdministratorKeysElsewhere`).
 - **The AppImage needs FUSE's `fusermount`** (`fuse3`): a minimal Linux install lacks it and the
   AppImage stops with its own FUSE message, not ours.
 - **Ending ssh does not end its askpass helper** (on Windows not at all, on Linux it is orphaned):
