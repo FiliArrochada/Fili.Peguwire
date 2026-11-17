@@ -98,6 +98,13 @@
     <Style Selector="shell|MainView.compact StackPanel#SummaryText">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <Style Selector="shell|MainView.compact Border#SidebarGrip">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <!-- The sidebar's edge says it can be dragged: a line where the pointer is. -->
+    <Style Selector="Border#SidebarGrip:pointerover">
+      <Setter Property="Background" Value="{DynamicResource FiliPrimaryBrush}" />
+    </Style>
   </UserControl.Styles>
 
   <Panel>
@@ -108,6 +115,7 @@
       <!-- The same surface as the bars, set off by a line rather than a shadow: one plane of chrome. -->
       <Border x:Name="SidebarPane" DockPanel.Dock="Left" Width="280" Background="{DynamicResource FiliBackgroundBrush}"
               BorderThickness="0,0,1,0" BorderBrush="{DynamicResource FiliDividerBrush}">
+        <Panel>
         <DockPanel x:Name="Sidebar">
           <!-- The wordmark, level with the tab bar; with the title bar drawn by the app it is a drag area too. -->
           <Border DockPanel.Dock="Top" Height="44" Background="Transparent" Padding="16,0,8,0"
@@ -441,6 +449,10 @@
                   BorderBrush="{DynamicResource FiliPrimaryBrush}" Background="{DynamicResource FiliPrimaryHoverBrush}" />
           </Panel>
         </DockPanel>
+        <!-- Its right edge: drag to make the sidebar wider or narrower (MainView.OnSidebarGripPressed;
+             kept per device). Not on a narrow view, where the sidebar is a drawer. -->
+        <Border x:Name="SidebarGrip" HorizontalAlignment="Right" Width="6" Background="Transparent" Cursor="SizeWestEast" />
+        </Panel>
       </Border>
 
       <!-- The bar over the panes: the window's title bar (it drags the window), the tools that act on the
@@ -768,7 +780,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <!-- Dividers between split panes: drag to resize (stored when let go, so terminals resize once). -->
+        <!-- Dividers between split panes: drag to resize; the panes follow live, the place is stored when let go. -->
         <ItemsControl x:Name="DividerLayer" ItemsSource="{Binding Dividers}" IsVisible="{Binding !OnePane}"
                       AutomationProperties.Name="{loc:Localize Main_PaneDividers}">
           <ItemsControl.ItemsPanel>

@@ -656,7 +656,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         var tree = tab?.Tree ?? SplitNode.Leaf(0);
         var count = tab is null ? 0 : tab.PaneCount;
-        var rects = SplitGeometry.Rects(tree);
+        // A divider being dragged places the panes where it is held, not where the document has it: a
+        // refresh in the middle of the drag (a terminal's status, its new size) would put them back.
+        var rects = SplitGeometry.Rects(_heldRatio is { } held && tab is not null ? tab.WithRatio(held.Path, held.Ratio).Tree : tree);
         var readingOrder = tree.Leaves().ToList();
         var wanted = Enumerable.Range(0, count).Select(i => LayoutPlanner.PaneAt(tab!, i)).ToList();
 
@@ -1434,11 +1436,64 @@ public sealed partial class MainViewModel : ObservableObject
         FocusPane(pane);
     }
 
+    /// <summary>
+    /// A divider is being dragged: the panes take the places it would give them, live, and nothing is
+    /// stored (<see cref="SetRatioAsync"/> stores it when let go). The dividers are left where they are,
+    /// so the one held keeps its pointer capture and its drag vector (measured from the press).
+    /// A terminal sends RESIZE only when its columns or rows change, as when the window is resized.
+    /// </summary>
+    public void PreviewRatio(string path, double ratio)
+    {
+        if (OnePane || VisibleTab is not { } tab)
+            return;
+        _heldRatio = (path, ratio);
+        PlaceSlots(tab);
+    }
+
+    /// <summary>A divider drag ended without a place to store: the panes go back to the document's.</summary>
+    public void CancelRatioPreview()
+    {
+        _heldRatio = null;
+        if (VisibleTab is { } tab)
+            PlaceSlots(tab);
+    }
+
+    /// <summary>Where a dragged divider is held, until it is stored (<see cref="SyncSlots"/> places the panes by it).</summary>
+    (string Path, double Ratio)? _heldRatio;
+
+    void PlaceSlots(WorkspaceTab tab)
+    {
+        var rects = SplitGeometry.Rects(_heldRatio is { } held ? tab.WithRatio(held.Path, held.Ratio).Tree : tab.Tree);
+        foreach (var slot in Slots)
+            if (rects.TryGetValue(slot.Index, out var rect))
+                slot.Rect = rect;
+    }
+
+    /// <summary>The sidebar's width on a wide view, dragged by its edge; kept per device.</summary>
+    public double SidebarWidth => Math.Clamp(_settings.Current.SidebarWidth ?? SidebarWidths.Default, SidebarWidths.Min, SidebarWidths.Max);
+
+    public void SaveSidebarWidth(double width)
+    {
+        var w = Math.Round(Math.Clamp(width, SidebarWidths.Min, SidebarWidths.Max));
+        if (w != SidebarWidth)
+            _settings.Update(s => s with { SidebarWidth = w });
+    }
+
     /// <summary>A divider was dragged: stores where it now is.</summary>
     public async Task SetRatioAsync(string path, double ratio)
     {
-        if ((_workspaceId, _tabId) is ({ } w, { } t))
-            await _store.UpdateAsync(d => d.WithTab(w, t, x => x.WithRatio(path, ratio)));
+        try
+        {
+            if ((_workspaceId, _tabId) is ({ } w, { } t))
+                await _store.UpdateAsync(d => d.WithTab(w, t, x => x.WithRatio(path, ratio)));
+        }
+        finally
+        {
+            // Stored (or refused): from now on the document places the panes again.
+            _heldRatio = null;
+            if (VisibleTab is { } tab)
+                PlaceSlots(tab);
+        }
     }
 
     /// <summary>Detaches every pane. Called when the window closes; programs keep running.</summary>

@@ -33,7 +33,10 @@ public sealed record SplitNode
     public string? Dir { get; init; }
 
     /// <summary>Share of the area <see cref="A"/> takes, 0 to 1.</summary>
-    public double Ratio { get; init; } = 0.5;
+    public double Ratio { get; init; } = DefaultRatio;
+
+    /// <summary>A new split's ratio, and where a double-clicked divider goes back to: the middle.</summary>
+    public const double DefaultRatio = 0.5;
 
     /// <summary>Left or top side.</summary>
     public SplitNode? A { get; init; }

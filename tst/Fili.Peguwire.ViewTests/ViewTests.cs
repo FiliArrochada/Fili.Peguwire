@@ -55,12 +55,13 @@ public sealed class ViewTests : IAsyncDisposable
     readonly NoActions _actions = new();
     readonly WorkspaceStore _store;
     readonly MainViewModel _vm;
+    readonly SettingsStore _settings;
     readonly ProblemSink _problems = new();
 
     public ViewTests()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
         _terminals = new TerminalListViewModel(ui);
         var store = _store = new WorkspaceStore(new MemoryDocuments(), ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
@@ -319,6 +320,133 @@ public sealed class ViewTests : IAsyncDisposable
             PumpUntil(() => false, 300);
             Assert.Equal(offset, viewer.Offset.Y);
             Drag(window, middle, "t1", RawDragEventType.DragLeave);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Panes_follow_a_divider_while_it_is_dragged_and_the_place_is_stored_when_let_go()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            WorkspaceTab Tab() => _store.Document.Workspaces[0].Tabs[0];
+            var stored = Tab().Tree.Ratio;
+            var left = _vm.Slots.Single(s => s.Index == 0);
+            Control Shown(PaneSlotViewModel slot) => view.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(c => c.DataContext == slot);
+            var (rect, width) = (left.Rect, Shown(left).Bounds.Width);
+            var thumb = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().Single(t => t.DataContext is DividerViewModel);
+
+            // Held 200 px to the left: the left pane is narrower on screen now, and nothing is stored yet.
+            thumb.RaiseEvent(new VectorEventArgs { RoutedEvent = Avalonia.Controls.Primitives.Thumb.DragDeltaEvent, Vector = new Vector(-200, 0) });
+            Settle();
+            Assert.True(left.Rect.W < rect.W - 0.1);
+            Assert.InRange(Shown(left).Bounds.Width, width - 210, width - 190);
+            Assert.Equal(stored, Tab().Tree.Ratio);
+
+            // A refresh in the middle of the drag (a terminal reporting, as each resize makes them do) keeps
+            // the panes where the divider is held: put back at the stored place, they jittered.
+            var held = left.Rect;
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1", status: "done", turn: 2),
+                ["t2"] = T("t2", status: "blocked", turn: 1),
+                ["t3"] = T("t3", status: "done", turn: 1),
+                ["t4"] = T("t4", state: TerminalStates.Finished),
+                ["t5"] = T("t5"),
+            });
+            Settle();
+            Assert.Equal(held, left.Rect);
+
+            // Let go there: stored where it was shown.
+            var during = left.Rect;
+            thumb.RaiseEvent(new VectorEventArgs { RoutedEvent = Avalonia.Controls.Primitives.Thumb.DragCompletedEvent, Vector = new Vector(-200, 0) });
+            Assert.True(PumpUntil(() => Tab().Tree.Ratio != stored));
+            Assert.Equal(during.W, left.Rect.W, 6);
+
+            // A double-click puts it back in the middle, and starts no drag that would store anything else.
+            Settle();
+            var grip = view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().Single(t => t.DataContext is DividerViewModel);
+            var at = grip.TranslatePoint(new Point(grip.Bounds.Width / 2, grip.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Assert.True(PumpUntil(() => Tab().Tree.Ratio == SplitNode.DefaultRatio));
+            PumpUntil(() => false, 200);
+            Assert.Equal(SplitNode.DefaultRatio, Tab().Tree.Ratio);
+            Assert.Equal(0.5, left.Rect.W, 6);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_sidebar_is_as_wide_as_its_edge_is_dragged_within_bounds_and_stays_so()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var sidebar = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SidebarPane");
+            var grip = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SidebarGrip");
+            Assert.Equal(SidebarWidths.Default, sidebar.Bounds.Width);
+            var at = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+
+            void DragBy(double dx)
+            {
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseMove(at + new Vector(dx / 2, 0));
+                window.MouseMove(at + new Vector(dx, 0));
+                Settle();
+                window.MouseUp(at + new Vector(dx, 0), MouseButton.Left);
+                Settle();
+                at = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            }
+
+            DragBy(120);
+            Assert.Equal(SidebarWidths.Default + 120, sidebar.Bounds.Width);
+            Assert.Equal(SidebarWidths.Default + 120, _settings.Current.SidebarWidth);
+            DragBy(-1000);
+            Assert.Equal(SidebarWidths.Min, sidebar.Bounds.Width);
+            DragBy(2000);
+            Assert.Equal(SidebarWidths.Max, sidebar.Bounds.Width);      // 1,280 px leaves the panes more than they keep
+
+            // The width kept is the one applied again: here when the window is resized, as at start.
+            Assert.Equal(SidebarWidths.Max, _vm.SidebarWidth);
+            sidebar.Width = SidebarWidths.Default;
+            window.Width = 1200;
+            Settle();
+            Assert.Equal(SidebarWidths.Max, sidebar.Bounds.Width);
+            // A window too narrow for it: the panes keep their share, the width kept stays.
+            window.Width = 800;
+            Settle();
+            Assert.Equal(800 - SidebarWidths.PanesKeep, sidebar.Bounds.Width);
+            Assert.Equal(SidebarWidths.Max, _settings.Current.SidebarWidth);
+
+            // A double-click on the edge puts it back at the default, and that is kept.
+            window.Width = 1280;
+            Settle();
+            at = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.Equal(SidebarWidths.Default, sidebar.Bounds.Width);
+            Assert.Equal(SidebarWidths.Default, _settings.Current.SidebarWidth);
             AssertNoProblems();
         }
         finally

@@ -317,7 +317,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   source, which is stale once the list has scrolled under a still pointer.
 - **A sidebar row opens on release, not on press** (`OnTreePointerPressed` holds the press back so
   it can become a drag); a `Thumb`'s drag vector is measured from the press, so don't move the thumb
-  while dragging (the divider shows a separate preview line).
+  while dragging: a dragged divider moves the panes live (`MainViewModel.PreviewRatio`, slots' rects
+  only) and leaves `Dividers` alone until it is let go and stored. The place held is kept in
+  `_heldRatio` until then, so a refresh mid-drag (every resize makes terminals report) does not
+  put the panes back: that was a jitter. A double-click resets: a divider to the middle
+  (`SplitNode.DefaultRatio`, caught in a tunnel handler before the thumb starts a drag), the
+  sidebar to its default width. The sidebar's edge
+  (`SidebarGrip`) measures against the root for the same reason; its width is `settings.json`
+  `SidebarWidth`, within `SidebarWidths`, and the drawer on a narrow view keeps the default.
 - **Several windows share `settings.json`** (one process per core): `SettingsStore.Update` re-reads
   the file before applying a change; keep it that way, or one window's stale copy overwrites
   another's settings.

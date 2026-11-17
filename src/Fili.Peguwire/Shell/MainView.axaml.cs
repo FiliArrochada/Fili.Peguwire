@@ -60,7 +60,12 @@ public partial class MainView : UserControl
         }
 
         MenuButton.IsVisible = compact;
+        ApplySidebarWidth();
     }
+
+    /// <summary>The saved width on a wide view (within what the window leaves the panes); the drawer's own on a narrow one.</summary>
+    void ApplySidebarWidth() =>
+        SidebarPane.Width = _compact ? SidebarWidths.Default : SidebarWidthFor(ViewModel?.SidebarWidth ?? SidebarWidths.Default);
 
     void CloseDrawer()
     {
@@ -110,7 +115,15 @@ public partial class MainView : UserControl
         PaletteHintButton.Click += (_, _) => OpenPalette();
         PaletteSearchButton.Click += (_, _) => OpenPalette();
         // A narrow view (a phone) has no room for the sidebar beside the panes: it becomes a drawer.
-        SizeChanged += (_, e) => SetCompact(e.NewSize.Width < CompactWidth);
+        SizeChanged += (_, e) =>
+        {
+            SetCompact(e.NewSize.Width < CompactWidth);
+            ApplySidebarWidth();
+        };
+        SidebarGrip.PointerPressed += OnSidebarGripPressed;
+        SidebarGrip.PointerMoved += OnSidebarGripMoved;
+        SidebarGrip.PointerReleased += OnSidebarGripReleased;
+        SidebarGrip.PointerCaptureLost += (_, _) => ViewModel?.SaveSidebarWidth(SidebarPane.Width);
         MenuButton.Click += (_, _) => OpenDrawer();
         DrawerLayer.KeyDown += (_, e) =>
         {
@@ -209,6 +222,8 @@ public partial class MainView : UserControl
         // Leaving one row for the next raises a leave too: the next move starts the scrolling again.
         Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { ClearSidebarDrop(); StopDragScroll(); });
         Tree.AddHandler(DragDrop.DropEvent, OnSidebarDrop);
+        // A double-click puts a divider back in the middle; taken before the thumb sees the press, so it starts no drag.
+        DividerLayer.AddHandler(PointerPressedEvent, OnDividerDoublePressed, RoutingStrategies.Tunnel);
         DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
         DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
         // Groups are the tree's top-level items: they open by default and remember it.
@@ -230,6 +245,7 @@ public partial class MainView : UserControl
             if (ViewModel is not { } vm)
                 return;
             vm.OnePane = _compact;
+            ApplySidebarWidth();
             vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
             {
                 dialog.Closed += _ => close(null);
@@ -735,23 +751,79 @@ public partial class MainView : UserControl
         return d.RatioAt(position);
     }
 
+    // The panes follow the divider while it is dragged (MainViewModel.PreviewRatio); the place is stored
+    // once, when it is let go.
     void OnDividerDragDelta(object? sender, VectorEventArgs e)
     {
-        if ((e.Source as Control)?.DataContext is not DividerViewModel divider || DividerLayer.ItemsPanelRoot is not UnitPanel panel
-            || DividerRatio(divider, e.Vector) is not { } ratio)
+        if ((e.Source as Control)?.DataContext is DividerViewModel divider && ViewModel is { } vm && DividerRatio(divider, e.Vector) is { } ratio)
+            vm.PreviewRatio(divider.Divider.Path, ratio);
+    }
+
+    async void OnDividerDoublePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.ClickCount != 2 || !e.GetCurrentPoint(DividerLayer).Properties.IsLeftButtonPressed
+            || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Thumb>().FirstOrDefault()?.DataContext is not DividerViewModel divider
+            || ViewModel is not { } vm)
             return;
-        // A line where it would land; the panes resize once, when it is let go (each resize is a RESIZE to the core).
-        var line = divider.Divider with { Ratio = ratio };
-        var at = new DividerViewModel(line).Rect;
-        var rect = panel.PixelRect(at, panel.Bounds.Size);
-        ShowPreview(panel, divider.IsVertical ? new Rect(rect.Center.X - 1, rect.Y, 2, rect.Height) : new Rect(rect.X, rect.Center.Y - 1, rect.Width, 2));
+        e.Handled = true;
+        await vm.SetRatioAsync(divider.Divider.Path, SplitNode.DefaultRatio);
     }
 
     async void OnDividerDragCompleted(object? sender, VectorEventArgs e)
     {
-        DropPreview.IsVisible = false;
-        if ((e.Source as Control)?.DataContext is DividerViewModel divider && ViewModel is { } vm && DividerRatio(divider, e.Vector) is { } ratio)
+        if ((e.Source as Control)?.DataContext is not DividerViewModel divider || ViewModel is not { } vm)
+            return;
+        if (Math.Abs(e.Vector.X) < 1 && Math.Abs(e.Vector.Y) < 1)
+            vm.CancelRatioPreview();   // a click, not a drag: nothing moved, nothing to store
+        else if (DividerRatio(divider, e.Vector) is { } ratio)
             await vm.SetRatioAsync(divider.Divider.Path, ratio);
+        else
+            vm.CancelRatioPreview();   // nowhere to measure: back where it was
+    }
+
+    // ---- The sidebar's width: its right edge is a grip (wide views only; the drawer keeps its own) ----
+
+    double _gripFrom, _gripWidth;
+
+    void OnSidebarGripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(SidebarGrip).Properties.IsLeftButtonPressed)
+            return;
+        if (e.ClickCount == 2)
+        {
+            // A double-click puts it back at the default width.
+            SidebarPane.Width = SidebarWidthFor(SidebarWidths.Default);
+            ViewModel?.SaveSidebarWidth(SidebarWidths.Default);
+            e.Handled = true;
+            return;
+        }
+        // Measured against the root, which does not move, so the width never drifts from the pointer.
+        (_gripFrom, _gripWidth) = (e.GetPosition(Root).X, SidebarPane.Bounds.Width);
+        e.Pointer.Capture(SidebarGrip);
+        e.Handled = true;
+    }
+
+    void OnSidebarGripMoved(object? sender, PointerEventArgs e)
+    {
+        if (e.Pointer.Captured != SidebarGrip)
+            return;
+        SidebarPane.Width = SidebarWidthFor(_gripWidth + e.GetPosition(Root).X - _gripFrom);
+    }
+
+    void OnSidebarGripReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.Pointer.Captured != SidebarGrip)
+            return;
+        e.Pointer.Capture(null);
+        ViewModel?.SaveSidebarWidth(SidebarPane.Width);
+    }
+
+    /// <summary>Within <see cref="SidebarWidths"/>, and never so wide the panes have less than they keep.</summary>
+    double SidebarWidthFor(double wanted)
+    {
+        // Before the first layout the view has no width yet: only the fixed bounds apply.
+        var room = Bounds.Width > 0 ? Bounds.Width - SidebarWidths.PanesKeep : SidebarWidths.Max;
+        return Math.Clamp(wanted, SidebarWidths.Min, Math.Max(SidebarWidths.Min, Math.Min(SidebarWidths.Max, room)));
     }
 
     /// <summary>Keyboard focus to the sidebar, on the selected row (else the first); Esc there returns to the pane.</summary>
