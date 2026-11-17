@@ -531,33 +531,48 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_pairing_code_goes_back_to_the_form_taking_its_key_out_again()
+    public async Task The_pairing_code_cancels_back_to_the_form_taking_its_key_out_again()
     {
         App.ApplyTheme(Themes.Dark);
-        var letIn = new OfferingLetIn();
-        var window = Show(Pairing.PairingDialogs.PairDevice(letIn, null, () => { }), 560, 760);
+        var letIn = new OfferingLetIn { Refuses = true };
+        var closed = false;
+        var window = Show(Pairing.PairingDialogs.PairDevice(letIn, null, () => closed = true), 560, 760);
         try
         {
             Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
             Control? Focused() => window.FocusManager?.GetFocusedElement() as Control;
-            var name = window.GetVisualDescendants().OfType<TextBox>().First();
-            name.Text = "Tablet";
+            void Click(string text)
+            {
+                var button = Labelled(text);
+                button.Focus();
+                button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+            }
 
-            var add = Labelled(Localization.Texts.Tr.Pair_AddKey);
-            add.Focus();
-            add.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Settle();
+            window.GetVisualDescendants().OfType<TextBox>().First().Text = "Tablet";
+            Click(Localization.Texts.Tr.Pair_AddKey);
             // The code is shown, and focus is on its step (Add key went with the form), not nowhere.
             Assert.NotNull(FindIn<Pairing.QrView>(window));
             Assert.Same(Labelled(Localization.Texts.Tr.Common_Done), Focused());
 
-            Labelled(Localization.Texts.Tr.Common_Back).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Settle();
-            Assert.Equal(["k1"], letIn.Unpaired);
+            // The key cannot be taken out (Windows' prompt refused): back to the form as typed, saying why.
+            Click(Localization.Texts.Tr.Common_Cancel);
+            Assert.False(closed);
             Assert.Null(FindIn<Pairing.QrView>(window));
             var again = window.GetVisualDescendants().OfType<TextBox>().First();
             Assert.Equal("Tablet", again.Text);
             Assert.Same(again, Focused());
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "refused");
+
+            // Taken out: back to the form likewise, nothing said, the dialog still open.
+            letIn.Refuses = false;
+            Click(Localization.Texts.Tr.Pair_AddKey);
+            Click(Localization.Texts.Tr.Common_Cancel);
+            Assert.Equal(["k1"], letIn.Unpaired);
+            Assert.False(closed);
+            Assert.Null(FindIn<Pairing.QrView>(window));
+            Assert.Equal("Tablet", window.GetVisualDescendants().OfType<TextBox>().First().Text);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "refused");
             AssertNoProblems();
         }
         finally
@@ -578,7 +593,14 @@ public sealed class ViewTests : IAsyncDisposable
         public Pairing.PhoneOffer Offer(string phoneName, string host, int port) =>
             new(new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1"), new bool[21, 21]);
         public IReadOnlyList<Pairing.PairedPhone> Phones() => [];
-        public void Unpair(string id) => Unpaired.Add(id);
+        public bool Refuses { get; set; }
+
+        public void Unpair(string id)
+        {
+            if (Refuses)
+                throw new InvalidOperationException("refused");
+            Unpaired.Add(id);
+        }
     }
 
     sealed class FakeLetIn : Pairing.IPhonePairing

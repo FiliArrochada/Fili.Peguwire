@@ -77,7 +77,12 @@ public static class PairingDialogs
         {
             var phones = pairing.Phones();
             if (phones.Count == 0)
+            {
+                // A code cancelled whose key could not be taken out, with no phone listed.
+                if (unpairError is { } alone)
+                    body.Children.Add(Caption(alone));
                 return;
+            }
             var list = new StackPanel { Spacing = 4 };
             foreach (var phone in phones)
                 list.Children.Add(PhoneRow(phone, () =>
@@ -214,10 +219,11 @@ public static class PairingDialogs
                     },
                 },
             });
-            // Back takes the key just added out again (no phone has it yet, or the one that scanned it
-            // can no longer connect) and goes back to the form; Done keeps it, listed with Unpair.
+            // Cancel (owner: named so, and it goes back) takes the key just added out again (no phone has
+            // it yet, or the one that scanned it can no longer connect) and returns to the form as typed,
+            // saying why when the key could not be taken out. Done keeps it, listed with Unpair.
             var done = Button(Tr.Common_Done, close, primary: true);
-            body.Children.Add(Buttons(Button(Tr.Common_Back, () =>
+            body.Children.Add(Buttons(Button(Tr.Common_Cancel, () =>
             {
                 try
                 {
