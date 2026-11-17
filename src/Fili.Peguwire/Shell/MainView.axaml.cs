@@ -562,13 +562,15 @@ public partial class MainView : UserControl
         try
         {
             // Steps as often as the system's timer allows while the pointer stays at the edge, each as far as
-            // the time since the last one at that speed; a move away or the drop ends it.
+            // the time since the last one at that speed (the steps' own work included, so a busy machine
+            // scrolls as fast as an idle one, in bigger steps); a move away or the drop ends it.
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (_dragScrollStep != 0 && this.IsAttachedToVisualTree())
             {
                 await Task.Delay(16);
-                DragScrollStep(_dragScrollStep * clock.Elapsed.TotalSeconds);
+                var seconds = clock.Elapsed.TotalSeconds;
                 clock.Restart();
+                DragScrollStep(_dragScrollStep * seconds);
             }
         }
         finally
@@ -587,11 +589,14 @@ public partial class MainView : UserControl
             return;
         }
         var y = Math.Clamp(viewer.Offset.Y + by, 0, Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height));
-        if (Math.Abs(y - viewer.Offset.Y) < 0.5)
-            return; // at the end: nothing more to show
-        viewer.Offset = viewer.Offset.WithY(y);
-        viewer.UpdateLayout();
-        // The rows moved under a pointer that did not: what it is over now decides the outline.
+        if (Math.Abs(y - viewer.Offset.Y) >= 0.5)
+        {
+            viewer.Offset = viewer.Offset.WithY(y);
+            viewer.UpdateLayout();
+        }
+        // The rows moved under a pointer that did not: what it is over now decides the outline. Asked on
+        // every tick, at the end of the list too: the hit test reads the drawn scene, which can be a step
+        // behind the layout, so the step that reached the end may have seen the rows before it.
         var row = (viewer.InputHitTest(_dragAt) as Visual)?.GetSelfAndVisualAncestors().OfType<TreeViewItem>().FirstOrDefault();
         if (vm.SidebarDropTarget(pane, row?.DataContext) is { } target)
             LightSidebarDrop(pane, target);

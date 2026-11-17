@@ -506,6 +506,12 @@ The owner ran the demo with Narrator on (Windows) and reported three things.
 
 Heard by the owner afterwards: not yet.
 
+Then the first CI run (GitHub, Windows runner) failed the edge-scroll test, the one seen failing once locally:
+
+| # | Where | Problem | Fix | Evidence |
+|---|---|---|---|---|
+| 142 | Sidebar drag at the edge (row 138) | On a busy machine the list reached the workspace but no outline came: the step that reached the end hit-tested the drawn scene, a step behind the layout, and later ticks stopped looking. And the speed fell under load: each step's own work was left out of the time it moved by | Every tick while the drag rests at the edge asks again what is under the pointer, at the end of the list too; a step moves by all the time since the last one, its work included | The test passed 30 of 30 with six copies running at once (failed 1 in 18 with the first fix alone, on the speed) |
+
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
   caption buttons is measured at this machine's scale only. The rest of the title bar passed by
