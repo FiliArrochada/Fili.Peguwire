@@ -7,7 +7,7 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The elevated step's scripts: values go in as literals, and only the phone's tagged line is removed.</summary>
 public sealed class AdminKeysScriptTests : IDisposable
 {
-    const string Tag = "peguwire-phone:";
+    const string Tag = "peguwire-device:";
     readonly string _dir = Directory.CreateTempSubdirectory("peguwire-adminkeys-").FullName;
 
     string KeysFile => Path.Combine(_dir, "administrators_authorized_keys");

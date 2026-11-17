@@ -52,5 +52,6 @@ which ADR-0014's SSH design avoided and the design scorecard's security row ("no
 assumes: by the owner's decision, with the rules that come with it (nothing listens until switched
 on, no anonymous access, only `hc connect` is ever run, no secrets or terminal bytes in logs).
 ADR-0013's "the browser head cannot reach a core" ends with the gateway. A Windows-only project
-(RDP) must not break the Linux CI leg. Still open: token lifetime for web and relay pairings, and
-whether one machine may offer several ways at once.
+(RDP) must not break the Linux CI leg. A web or relay pairing's token stays valid until the device
+is unpaired, as an SSH key does; a computer may offer several ways at once, each with its own list
+of devices let in (owner, 2026-11-17).

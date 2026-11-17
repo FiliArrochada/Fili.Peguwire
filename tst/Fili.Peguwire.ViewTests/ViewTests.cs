@@ -759,9 +759,9 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
         public int DefaultPort => 22;
-        public Pairing.PhoneOffer Offer(string deviceName, string host, int port) =>
+        public Pairing.PairingOffer Offer(string deviceName, string host, int port) =>
             new("k1", new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1").ToLink(), $"Connects to me@{host}.", new bool[21, 21]);
-        public IReadOnlyList<Pairing.PairedPhone> Phones() => [];
+        public IReadOnlyList<Pairing.PairedDevice> Devices() => [];
         public bool Refuses { get; set; }
 
         public void Unpair(string id)
@@ -781,8 +781,8 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
         public int DefaultPort => 22;
-        public Pairing.PhoneOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
-        public IReadOnlyList<Pairing.PairedPhone> Phones() => [new("p1", "Pixel 8")];
+        public Pairing.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Pairing.PairedDevice> Devices() => [new("p1", "Pixel 8")];
         public void Unpair(string id) { }
     }
 

@@ -69,4 +69,6 @@ desktop and a Debian desktop each joined the other and showed its terminals live
 **Amended 2026-11-17 (owner): SSH is one way in of several** ([ADR-0019](0019-pairing-transports.md)).
 Everything above stands for SSH, now in `Fili.Peguwire.Transport.Ssh` (client) and
 `Fili.Peguwire.Transport.Ssh.Host` (offering side); *Pair a device* offers it beside the others as
-they are built. The link above now names its kind: `peguwire-pair:1:ssh:<base64url JSON>`.
+they are built. The link above now names its kind: `peguwire-pair:1:ssh:<base64url JSON>`, and the
+key line's tag is `peguwire-device:<id>:<name>` (the app is not live, so nothing written with
+`peguwire-phone:` is kept).

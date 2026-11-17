@@ -73,12 +73,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Pairing over SSH (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only
   run `hc connect`.** *Pair* has two sides: *Give access* (`IPairingMethod`s; SSH's needs a computer
   with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,
-  `IComputerJoining`/`JoinedComputers` on the desktop). The names keep "phone" and the tag stays
-  `peguwire-phone:` so lines and codes already written still work. The key line Peguwire writes is
+  `IComputerJoining`/`JoinedComputers` on the desktop). The key line Peguwire writes is
   `restrict,command="<hc> connect --session <s>"`, written last (after every step that can fail),
-  tagged `peguwire-phone:<id>:<name>`; never touch a line without that tag. An administrator on Windows
+  tagged `peguwire-device:<id>:<name>`; never touch a line without that tag. An administrator on Windows
   gets the line in `administrators_authorized_keys` through one elevated step (UAC, the person's
-  to accept; `AdminKeysScript`), recorded in settings `AdminPhones` to be listed. The private key leaves
+  to accept; `AdminKeysScript`), recorded in settings `AdminDevices` to be listed. The private key leaves
   the computer only in the pairing link, and on the joining device lives only in `ISecretStore`
   (Keystore, Keychain; on the desktop `DesktopSecretStores`: DPAPI, or `secret-tool` on Linux, and
   no joining where there is none), never in settings or logs. A joined computer is a

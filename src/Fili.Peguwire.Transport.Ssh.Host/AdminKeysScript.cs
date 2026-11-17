@@ -6,7 +6,7 @@ namespace Fili.Peguwire.Transport.Ssh.Host;
 /// The PowerShell a computer runs elevated (one UAC prompt) to change Windows'
 /// <c>administrators_authorized_keys</c>, the only keys file sshd reads for an administrator account
 /// by default. Values go in as single-quoted literals, so nothing in them is run. Only lines tagged
-/// <c>peguwire-phone:&lt;id&gt;</c> are ever removed; the file keeps its ACL (sshd refuses a file others
+/// <c>peguwire-device:&lt;id&gt;</c> are ever removed; the file keeps its ACL (sshd refuses a file others
 /// may change), and a new file gets Administrators and SYSTEM only.
 /// </summary>
 public static class AdminKeysScript
@@ -29,7 +29,7 @@ public static class AdminKeysScript
             "[IO.File]::AppendAllText($f, $sep + $line + \"`n\", (New-Object Text.UTF8Encoding $false))");
     }
 
-    /// <summary>Removes the line tagged for phone <paramref name="id"/> from <paramref name="file"/>; nothing else.</summary>
+    /// <summary>Removes the line tagged for device <paramref name="id"/> from <paramref name="file"/>; nothing else.</summary>
     public static string Remove(string file, string tag, string id) =>
         Script(
             $"$f = {Quote(file)}",

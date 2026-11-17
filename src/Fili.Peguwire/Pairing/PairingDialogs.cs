@@ -101,24 +101,24 @@ public static class PairingDialogs
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => control.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
         }
 
-        // Phones paired before stay listed, with Unpair, even when no new phone can be paired.
-        void AddPhones(Action again)
+        // Devices let in before stay listed, with Unpair, even when no new one can be.
+        void AddDevices(Action again)
         {
-            var phones = pairing.Phones();
-            if (phones.Count == 0)
+            var devices = pairing.Devices();
+            if (devices.Count == 0)
             {
-                // A code cancelled whose key could not be taken out, with no phone listed.
+                // A code cancelled whose key could not be taken out, with no device listed.
                 if (unpairError is { } alone)
                     body.Children.Add(Caption(alone));
                 return;
             }
             var list = new StackPanel { Spacing = 4 };
-            foreach (var phone in phones)
-                list.Children.Add(PhoneRow(phone, () =>
+            foreach (var device in devices)
+                list.Children.Add(DeviceRow(device, () =>
                 {
                     try
                     {
-                        pairing.Unpair(phone.Id);
+                        pairing.Unpair(device.Id);
                         unpairError = null;
                     }
                     catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
@@ -137,7 +137,7 @@ public static class PairingDialogs
         {
             body.Children.Clear();
             body.Children.Add(Text(why));
-            AddPhones(() => ShowUnavailable(why));
+            AddDevices(() => ShowUnavailable(why));
             var ok = Button(Tr.Common_Ok, close, primary: true);
             body.Children.Add(Buttons(ok));
             FocusSoon(ok);
@@ -178,7 +178,7 @@ public static class PairingDialogs
             body.Children.Add(whereError);
             foreach (var note in pairing.Notes)
                 body.Children.Add(Caption(note));
-            AddPhones(() => ShowStart());
+            AddDevices(() => ShowStart());
             body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
             {
                 var address = (host.Text ?? "").Trim();
@@ -194,7 +194,7 @@ public static class PairingDialogs
 
         void ShowCode(string deviceName, string address, int portNumber)
         {
-            PhoneOffer offer;
+            PairingOffer offer;
             try
             {
                 offer = pairing.Offer(deviceName, address, portNumber);
@@ -213,7 +213,7 @@ public static class PairingDialogs
             body.Children.Add(Text(Tr.Pair_Scan));
             body.Children.Add(new QrView(offer.Modules) { HorizontalAlignment = HorizontalAlignment.Center });
             body.Children.Add(Caption(offer.Warning));
-            // The link as text, with a copy button beside it (for a phone that cannot scan).
+            // The link as text, with a copy button beside it (for a device that cannot scan).
             var link = offer.Link;
             var copy = new Button { Classes = { "icon", "small" }, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
             var copyIcon = new PathIcon { Data = Icons.PeguIcons.Get(Material.Icons.MaterialIconKind.ContentCopy) };
@@ -247,7 +247,7 @@ public static class PairingDialogs
                     },
                 },
             });
-            // Cancel (owner: named so, and it goes back) takes the key just added out again (no phone has
+            // Cancel (owner: named so, and it goes back) takes the key just added out again (no device has
             // it yet, or the one that scanned it can no longer connect) and returns to the form as typed,
             // saying why when the key could not be taken out. Done keeps it, listed with Unpair.
             var done = Button(Tr.Common_Done, close, primary: true);
@@ -341,7 +341,7 @@ public static class PairingDialogs
     }
 
     // Windows' clipboard formats that keep an entry out of clipboard history (Win+V) and cloud sync:
-    // a pairing link carries the phone's private key. Other platforms ignore them.
+    // a pairing link carries the device's private key. Other platforms ignore them.
     static readonly DataFormat<byte[]> NotInHistory = DataFormat.CreateBytesPlatformFormat("CanIncludeInClipboardHistory");
     static readonly DataFormat<byte[]> NotToCloud = DataFormat.CreateBytesPlatformFormat("CanUploadToCloudClipboard");
 
@@ -374,13 +374,13 @@ public static class PairingDialogs
     static Control Labelled(string label, Control field) =>
         new StackPanel { Spacing = 4, Children = { new TextBlock { Text = label, Classes = { "section" } }, field } };
 
-    static Control PhoneRow(PairedPhone phone, Action unpair)
+    static Control DeviceRow(PairedDevice device, Action unpair)
     {
         var row = new DockPanel();
         var button = Button(Tr.Pair_Unpair, unpair);
         DockPanel.SetDock(button, Dock.Right);
         row.Children.Add(button);
-        row.Children.Add(new TextBlock { Text = Fmt(Tr.Pair_Paired, phone.Name), Classes = { "body2" }, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = Fmt(Tr.Pair_Paired, device.Name), Classes = { "body2" }, VerticalAlignment = VerticalAlignment.Center });
         return row;
     }
 

@@ -52,10 +52,10 @@ public interface IPairingMethod
     /// other device to reach <paramref name="host"/>:<paramref name="port"/>, which may be a VPN name or
     /// a forwarded address rather than this machine's own.
     /// </summary>
-    PhoneOffer Offer(string deviceName, string host, int port);
+    PairingOffer Offer(string deviceName, string host, int port);
 
     /// <summary>The devices let in this way.</summary>
-    IReadOnlyList<PairedPhone> Phones();
+    IReadOnlyList<PairedDevice> Devices();
 
     /// <summary>Removes a device's credential: it can no longer connect.</summary>
     void Unpair(string id);
@@ -120,10 +120,10 @@ public sealed class NoCarrier(string name) : HerdrNet.Transport.IHerdrTransport
 /// A pairing link and its QR code (true: a dark module). <paramref name="Id"/> is the credential just
 /// added (Cancel unpairs it); <paramref name="Warning"/> says where the code connects and who else could use it.
 /// </summary>
-public sealed record PhoneOffer(string Id, string Link, string Warning, bool[,] Modules);
+public sealed record PairingOffer(string Id, string Link, string Warning, bool[,] Modules);
 
 /// <summary>A device whose credential this machine accepts.</summary>
-public sealed record PairedPhone(string Id, string Name);
+public sealed record PairedDevice(string Id, string Name);
 
 /// <summary>
 /// A phone pairing with computers and reaching one's core at a time (Android and iOS heads).

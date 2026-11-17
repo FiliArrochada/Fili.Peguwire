@@ -105,10 +105,10 @@ public sealed record AppSettings
     public string? ActiveComputer { get; init; }
 
     /// <summary>
-    /// Phones paired through Windows' <c>administrators_authorized_keys</c> (an administrator account):
+    /// Devices let in through Windows' <c>administrators_authorized_keys</c> (an administrator account):
     /// that file is readable only elevated, so the computer lists them from here. Null: none.
     /// </summary>
-    public List<Pairing.PairedPhone>? AdminPhones { get; init; }
+    public List<Pairing.PairedDevice>? AdminDevices { get; init; }
 
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>
