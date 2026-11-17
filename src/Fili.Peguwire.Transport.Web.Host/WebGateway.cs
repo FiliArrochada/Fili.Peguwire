@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
+using System.Security.Cryptography.X509Certificates;
 using Fili.Peguwire.Transport.Web;
 using HerdrNet.Transport;
 using Microsoft.AspNetCore.Builder;
@@ -38,14 +39,18 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
     /// <summary>Sockets joined to the core right now.</summary>
     public int Open => _sockets.Count;
 
-    /// <summary>Starts listening on <paramref name="address"/>:<paramref name="port"/> (0: any free port).</summary>
-    public async Task StartAsync(IPAddress address, int port, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Starts listening on <paramref name="address"/>:<paramref name="port"/> (0: any free port), TLS only,
+    /// with <paramref name="certificate"/>: there is no plain listener.
+    /// </summary>
+    public async Task StartAsync(IPAddress address, int port, X509Certificate2 certificate, CancellationToken cancellationToken = default)
     {
         if (_app is not null)
             throw new InvalidOperationException("The gateway is already started.");
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k => k.Listen(address, port));
+        builder.WebHost.UseKestrelHttpsConfiguration();
+        builder.WebHost.ConfigureKestrel(k => k.Listen(address, port, listen => listen.UseHttps(certificate)));
         var app = builder.Build();
         app.UseWebSockets();
         app.Map(ConnectPath, JoinAsync);

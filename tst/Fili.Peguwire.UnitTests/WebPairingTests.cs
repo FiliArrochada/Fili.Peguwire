@@ -18,13 +18,20 @@ public sealed class WebPairingTests : IAsyncDisposable
     readonly string _dir = Directory.CreateTempSubdirectory("peguwire-web-").FullName;
     readonly SettingsStore _settings;
     readonly WebGatewayTests.EchoCore _core = new();
+    readonly MemorySecrets _secrets = new();
     readonly WebPairingMethod _web;
 
     public WebPairingTests()
     {
         _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
-        _web = new WebPairingMethod(Options.Create(new HerdrOptions()), _settings, NullLoggerFactory.Instance, () => _core, IPAddress.Loopback);
+        _web = Method(_settings);
     }
+
+    /// <summary>On loopback only: binding every interface would ask Windows for firewall permission.</summary>
+    WebPairingMethod Method(SettingsStore settings, ISecretStore? secrets = null) =>
+        new(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets ?? _secrets, () => _core, IPAddress.Loopback);
+
+    static string Fingerprint => new string('A', 64);
 
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -39,12 +46,13 @@ public sealed class WebPairingTests : IAsyncDisposable
     [Fact]
     public void A_web_code_reads_back_and_a_short_token_is_refused()
     {
-        var code = new WebCode("desk", "192.168.1.20", 8822, new string('t', 43), "w1");
+        var code = new WebCode("desk", "192.168.1.20", 8822, Fingerprint, new string('t', 43), "w1");
 
         Assert.StartsWith("peguwire-pair:1:web:", code.ToLink());
         Assert.Equal(code, WebCode.Parse(code.ToLink()));
         Assert.Null(WebCode.Parse((code with { Token = "short" }).ToLink()));
         Assert.Null(WebCode.Parse((code with { Port = 0 }).ToLink()));
+        Assert.Null(WebCode.Parse((code with { Fingerprint = "AB" }).ToLink()));
         Assert.Null(WebCode.Parse(new PairingCode("desk", "h", 22, "me", "ssh-ed25519 AAAA", "-----BEGIN OPENSSH PRIVATE KEY-----", "s1").ToLink()));
     }
 
@@ -52,7 +60,7 @@ public sealed class WebPairingTests : IAsyncDisposable
     public void Each_kind_of_code_is_read_by_its_own_transport()
     {
         IPairingTransport[] both = [new SshTransport(), new WebTransport()];
-        var web = new WebCode("desk", "10.0.0.5", 8822, new string('t', 43), "w1").ToLink();
+        var web = new WebCode("desk", "10.0.0.5", 8822, Fingerprint, new string('t', 43), "w1").ToLink();
 
         var joined = PairingTransports.Read(both, $" {web[..20]}\n{web[20..]} ");
 
@@ -127,11 +135,40 @@ public sealed class WebPairingTests : IAsyncDisposable
         await _web.StopAsync(Token);
         Assert.Null(_web.ListeningPort);
 
-        await using var again = new WebPairingMethod(Options.Create(new HerdrOptions()), new SettingsStore(Path.Combine(_dir, "settings.json")),
-            NullLoggerFactory.Instance, () => _core, IPAddress.Loopback);
+        await using var again = Method(new SettingsStore(Path.Combine(_dir, "settings.json")));
         await again.StartAsync(Token);
 
         Assert.Equal(port, again.ListeningPort);
+    }
+
+    [Fact]
+    public async Task The_certificate_is_made_once_and_kept_in_the_secret_store_not_the_settings()
+    {
+        var first = new WebTransport().Read(PairingLink.Normalize(_web.Offer("Phone", "127.0.0.1", FreePort()).Link))!;
+        await _web.StopAsync(Token);
+
+        await using var again = Method(new SettingsStore(Path.Combine(_dir, "settings.json")));
+        var second = new WebTransport().Read(PairingLink.Normalize(again.Offer("Tablet", "127.0.0.1", _settings.Current.WebGatewayPort!.Value).Link))!;
+
+        Assert.Equal(first.Machine.HostKey, second.Machine.HostKey);
+        Assert.NotNull(_secrets.Load(GatewayCertificate.SecretId));
+        Assert.DoesNotContain(_secrets.Load(GatewayCertificate.SecretId)!, File.ReadAllText(Path.Combine(_dir, "settings.json")));
+    }
+
+    [Fact]
+    public void Without_a_secret_store_the_web_way_is_not_offered()
+    {
+        var web = new WebPairingMethod(Options.Create(new HerdrOptions()), _settings, NullLoggerFactory.Instance);
+
+        Assert.Equal(Tr.Pair_WebNoStore, web.Unavailable);
+    }
+
+    sealed class MemorySecrets : ISecretStore
+    {
+        readonly Dictionary<string, string> _items = [];
+        public void Save(string id, string secret) => _items[id] = secret;
+        public string? Load(string id) => _items.GetValueOrDefault(id);
+        public void Delete(string id) => _items.Remove(id);
     }
 
     [Fact]

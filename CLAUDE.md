@@ -77,7 +77,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   socket needs a device's token (`?token=`: a browser's WebSocket cannot set headers), which leaves
   the computer only in the link; settings keep its SHA-256 (`WebDevices`), compared in constant time.
   It runs nothing but `hc connect` and logs no token, no query and no bytes. Unpair ends that
-  device's open sockets. Not encrypted yet: TLS is next. **Tests bind 127.0.0.1 only** (the
+  device's open sockets. TLS only, no plain listener: a self-signed certificate made once
+  (`GatewayCertificate`) and kept in the same secret store as the joining keys (no store, no web
+  way: `Pair_WebNoStore`); the code carries its SHA-256 (`PairedMachine.HostKey`), and `WebCarrier`
+  accepts that certificate and no other, refusing a different one as SSH refuses another host key.
+  Store the PKCS#12 bytes as made: a key loaded back is not exportable on Windows. **Tests bind 127.0.0.1 only** (the
   internal constructor's `listen`, `WebGateway.StartAsync(IPAddress.Loopback, …)`): binding every
   interface makes Windows ask for firewall permission, which a test run must never do.
 - **Pairing over SSH (ADR-0014, docs/design/17): any device, one dialog, and a paired device's key may only

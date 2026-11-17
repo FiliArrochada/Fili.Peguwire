@@ -84,6 +84,7 @@ public partial interface IMessages
     string Pair_WebWarning { get; }
     string Pair_WebPortTaken { get; }
     string Pair_WebCouldNotListen { get; }
+    string Pair_WebNoStore { get; }
     string Pair_KeyNotKept { get; }
     string Pair_KeyRefused { get; }
     string Pair_Address { get; }

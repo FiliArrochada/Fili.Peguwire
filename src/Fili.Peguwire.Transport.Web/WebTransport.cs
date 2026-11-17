@@ -10,5 +10,5 @@ public sealed class WebTransport : IPairingTransport
 
     public JoinCode? Read(string link) => WebCode.Parse(link) is { } code ? new JoinCode(code.ToMachine(), code.Token) : null;
 
-    public IHerdrTransport Carrier(PairedMachine machine, string secret) => new WebCarrier(WebCode.ConnectUri(machine, secret), machine.Name);
+    public IHerdrTransport Carrier(PairedMachine machine, string secret) => new WebCarrier(WebCode.ConnectUri(machine, secret), machine.HostKey, machine.Name);
 }

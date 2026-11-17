@@ -78,10 +78,11 @@ public partial class Spanish
     public string Pair_MethodSsh => "SSH, mediante el servidor SSH de este ordenador";
     public string Pair_MethodWeb => "Web, mediante la pasarela de Peguwire";
     public string Pair_WebExplain => "Otro dispositivo con Peguwire, un teléfono o un ordenador, puede mostrar los terminales de esta máquina a través de una pasarela que Peguwire ejecuta aquí mientras está abierto. El dispositivo recibe un token propio, que solo llega a los terminales de esta máquina. Desvincular lo elimina.";
-    public string Pair_WebNote => "Peguwire escucha en el puerto de abajo mientras está abierto y hay un dispositivo vinculado así; Windows puede pedir permitirlo en el cortafuegos. La conexión aún no está cifrada: úsela solo en una red de confianza.";
+    public string Pair_WebNote => "Peguwire escucha en el puerto de abajo mientras está abierto y hay un dispositivo vinculado así; Windows puede pedir permitirlo en el cortafuegos. La conexión se cifra con un certificado que crea este ordenador, y el código indica al dispositivo en cuál confiar.";
     public string Pair_WebWarning => "Se conecta a {0}:{1}. Cualquiera que copie este código puede hacer lo mismo hasta que desvincule el dispositivo: cierre esto cuando esté vinculado.";
     public string Pair_WebPortTaken => "La pasarela ya escucha en el puerto {0} para otros dispositivos: use ese puerto o desvincúlelos primero.";
     public string Pair_WebCouldNotListen => "Peguwire no pudo escuchar en el puerto {0}: {1}";
+    public string Pair_WebNoStore => "Este ordenador no tiene dónde guardar con seguridad el certificado de la pasarela (en Linux, el llavero del escritorio mediante secret-tool).";
     public string Pair_KeyNotKept => "No se pudo guardar la clave, así que no se vinculó nada: {0}";
     public string Pair_KeyRefused => "{0} ya no acepta la clave de este dispositivo: se desvinculó allí. Vuelva a vincularlo.";
     public string Pair_Address => "Dirección";

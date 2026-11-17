@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
@@ -18,7 +19,9 @@ namespace Fili.Peguwire.Transport.Web.Host;
 /// token, which only the pairing link carries; this computer keeps its SHA-256 in the settings to
 /// check it, and the token stays valid until the device is unpaired. The gateway listens only while
 /// the app runs and at least one device is let in this way: offering the first starts it, unpairing
-/// the last stops it.
+/// the last stops it. It speaks TLS only, with a certificate made once and kept in the platform's
+/// secret store (<see cref="GatewayCertificate"/>); the code carries its fingerprint. Where there is no
+/// such store it is not offered.
 /// </summary>
 public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDisposable
 {
@@ -31,19 +34,26 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     readonly ILogger _gatewayLogger;
     readonly Func<IHerdrTransport>? _core;
     readonly IPAddress _listen;
+    readonly ISecretStore? _secrets;
     readonly object _gate = new();
     WebGateway? _gateway;
+    X509Certificate2? _certificate;
 
-    /// <summary>Listens on every interface: other devices reach this machine over its network.</summary>
-    public WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers)
-        : this(options, settings, loggers, core: null, listen: IPAddress.Any) { }
+    /// <summary>
+    /// Listens on every interface: other devices reach this machine over its network. Its certificate is
+    /// kept in <paramref name="secrets"/>; without one (no keyring) the web way is not offered.
+    /// </summary>
+    public WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers, ISecretStore? secrets = null)
+        : this(options, settings, loggers, secrets, core: null, listen: IPAddress.Any) { }
 
     /// <summary>
     /// With <paramref name="core"/> in place of <c>hc connect</c> and listening on <paramref name="listen"/>
     /// (tests: loopback, which needs no firewall permission).
     /// </summary>
-    internal WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers, Func<IHerdrTransport>? core, IPAddress listen)
+    internal WebPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILoggerFactory loggers, ISecretStore? secrets,
+        Func<IHerdrTransport>? core, IPAddress listen)
     {
+        _secrets = secrets;
         _options = options.Value;
         _settings = settings;
         _logger = loggers.CreateLogger<WebPairingMethod>();
@@ -60,7 +70,10 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
 
-    public string? Unavailable => _core is null && Hc is null ? Tr.PairUnavail_NoHc : null;
+    public string? Unavailable =>
+        _secrets is null ? Tr.Pair_WebNoStore
+        : _core is null && Hc is null ? Tr.PairUnavail_NoHc
+        : null;
 
     public string Explain => Tr.Pair_WebExplain;
 
@@ -88,7 +101,8 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
             throw new InvalidOperationException(Fmt(Tr.Pair_WebPortTaken, listening));
         var id = Guid.NewGuid().ToString("N")[..10];
         var token = Base64Url(RandomNumberGenerator.GetBytes(32));
-        var code = new WebCode(Environment.MachineName.ToLowerInvariant(), host, port, token, id);
+        var fingerprint = GatewayCertificate.Fingerprint(Certificate());
+        var code = new WebCode(Environment.MachineName.ToLowerInvariant(), host, port, fingerprint, token, id);
         var link = code.ToLink();
         // Listening comes first: the device is recorded only once the gateway can take it.
         EnsureListening(port);
@@ -138,7 +152,8 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         try
         {
             // Off the caller's thread (the dialog's): Kestrel's start must not wait on the UI.
-            Task.Run(() => gateway.StartAsync(_listen, port)).GetAwaiter().GetResult();
+            var certificate = Certificate();
+            Task.Run(() => gateway.StartAsync(_listen, port, certificate)).GetAwaiter().GetResult();
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or System.Net.Sockets.SocketException or UnauthorizedAccessException)
         {
@@ -148,6 +163,26 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
         lock (_gate)
             _gateway = gateway;
+    }
+
+    /// <summary>The gateway's certificate, read from the secret store (made there the first time).</summary>
+    X509Certificate2 Certificate()
+    {
+        lock (_gate)
+        {
+            if (_certificate is not null)
+                return _certificate;
+            var secrets = _secrets ?? throw new InvalidOperationException(Tr.Pair_WebNoStore);
+            try
+            {
+                return _certificate = GatewayCertificate.LoadOrCreate(secrets);
+            }
+            catch (Exception e) when (e is CryptographicException or IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning("The web gateway's certificate could not be kept: {Kind}", e.GetType().Name);
+                throw new InvalidOperationException(e.Message, e);
+            }
+        }
     }
 
     void StopListening()
@@ -185,6 +220,10 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     public ValueTask DisposeAsync()
     {
         StopListening();
+        X509Certificate2? certificate;
+        lock (_gate)
+            (certificate, _certificate) = (_certificate, null);
+        certificate?.Dispose();
         return ValueTask.CompletedTask;
     }
 

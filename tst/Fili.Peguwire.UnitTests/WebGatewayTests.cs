@@ -1,5 +1,6 @@
 using System.IO.Pipelines;
 using System.Net;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Web;
@@ -14,21 +15,32 @@ public sealed class WebGatewayTests
 {
     const string Good = "a-token-the-gateway-knows";
 
+    /// <summary>One certificate for the class: making one costs a key pair.</summary>
+    static readonly X509Certificate2 Certificate = GatewayCertificate.Create();
+
+    static string Fingerprint => GatewayCertificate.Fingerprint(Certificate);
+
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
     static WebGateway Gateway(IHerdrTransport core) => new(() => core, t => t == Good ? "dev" : null);
 
-    internal static Uri ConnectUri(WebGateway gateway, string token = Good) =>
-        new UriBuilder(gateway.Address!) { Scheme = "ws", Path = WebGateway.ConnectPath, Query = $"{WebCode.TokenParameter}={token}" }.Uri;
+    /// <summary>Starts on loopback only (no firewall prompt), on a free port, with the class's certificate.</summary>
+    static Task StartAsync(WebGateway gateway) => gateway.StartAsync(IPAddress.Loopback, 0, Certificate, Token);
+
+    static Uri ConnectUri(WebGateway gateway, string token = Good) =>
+        new UriBuilder(gateway.Address!) { Scheme = "wss", Path = WebGateway.ConnectPath, Query = $"{WebCode.TokenParameter}={token}" }.Uri;
+
+    static WebCarrier Carrier(WebGateway gateway, string token = Good, string? fingerprint = null) =>
+        new(ConnectUri(gateway, token), fingerprint ?? Fingerprint, "desk");
 
     [Fact]
     public async Task Bytes_go_through_the_gateway_both_ways()
     {
         var core = new EchoCore();
         await using var gateway = Gateway(core);
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
+        await StartAsync(gateway);
 
-        await using (var stream = await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token))
+        await using (var stream = await Carrier(gateway).OpenAsync(Token))
         {
             await stream.WriteAsync(Encoding.UTF8.GetBytes("hello"), Token);
             await stream.FlushAsync(Token);
@@ -49,8 +61,8 @@ public sealed class WebGatewayTests
     {
         var core = new EchoCore();
         await using var gateway = Gateway(core);
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
-        var carrier = new WebCarrier(ConnectUri(gateway));
+        await StartAsync(gateway);
+        var carrier = Carrier(gateway);
 
         await using var one = await carrier.OpenAsync(Token);
         await using var two = await carrier.OpenAsync(Token);
@@ -72,8 +84,8 @@ public sealed class WebGatewayTests
     {
         var core = new EchoCore();
         await using var gateway = Gateway(core);
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
-        var carrier = new WebCarrier(ConnectUri(gateway, token), "desk");
+        await StartAsync(gateway);
+        var carrier = Carrier(gateway, token);
 
         await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
         // Remembered: the next attempt fails without dialling, until the person asks again.
@@ -82,11 +94,27 @@ public sealed class WebGatewayTests
     }
 
     [Fact]
+    public async Task A_gateway_showing_another_certificate_is_refused_before_any_token_is_sent()
+    {
+        var core = new EchoCore();
+        await using var gateway = Gateway(core);
+        await StartAsync(gateway);
+        var other = GatewayCertificate.Fingerprint(GatewayCertificate.Create());
+        var carrier = Carrier(gateway, fingerprint: other);
+
+        var refused = await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
+
+        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_ServerKeyChanged, "desk"), refused.Message);
+        await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token)); // remembered
+        Assert.Equal(0, core.Opened);
+    }
+
+    [Fact]
     public async Task Ending_a_device_closes_its_sockets()
     {
         await using var gateway = Gateway(new EchoCore());
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
-        await using var stream = await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token);
+        await StartAsync(gateway);
+        await using var stream = await Carrier(gateway).OpenAsync(Token);
         await WaitAsync(() => gateway.Open == 1);
 
         gateway.End("dev");
@@ -100,9 +128,9 @@ public sealed class WebGatewayTests
     public async Task A_core_that_cannot_be_reached_refuses_the_socket_in_words()
     {
         await using var gateway = Gateway(new NoCore());
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
+        await StartAsync(gateway);
 
-        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await new WebCarrier(ConnectUri(gateway)).OpenAsync(Token));
+        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await Carrier(gateway).OpenAsync(Token));
         Assert.Equal(0, gateway.Open);
     }
 
@@ -112,20 +140,21 @@ public sealed class WebGatewayTests
         var gateway = Gateway(new EchoCore());
         Assert.Null(gateway.Address);
 
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
-        var uri = ConnectUri(gateway);
+        await StartAsync(gateway);
+        var carrier = Carrier(gateway);
         await gateway.DisposeAsync();
 
         Assert.Null(gateway.Port);
-        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await new WebCarrier(uri).OpenAsync(Token));
+        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await carrier.OpenAsync(Token));
     }
 
     [Fact]
     public async Task A_plain_request_is_not_a_connection()
     {
         await using var gateway = Gateway(new EchoCore());
-        await gateway.StartAsync(IPAddress.Loopback, 0, Token);
-        using var http = new HttpClient();
+        await StartAsync(gateway);
+        using var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, c, _, _) => c?.Thumbprint == Certificate.Thumbprint };
+        using var http = new HttpClient(handler);
 
         var answer = await http.GetAsync(new Uri(gateway.Address!, WebGateway.ConnectPath), Token);
 
@@ -135,7 +164,7 @@ public sealed class WebGatewayTests
     [Fact]
     public void The_carrier_describes_where_it_goes_without_the_token()
     {
-        Assert.Equal("ws://desk:8443/connect", new WebCarrier(new Uri("ws://desk:8443/connect?token=secret")).Description);
+        Assert.Equal("wss://desk:8443/connect", new WebCarrier(new Uri("wss://desk:8443/connect?token=secret"), Fingerprint).Description);
     }
 
     /// <summary>Bytes read, or 0 when the stream ended (closed or failed).</summary>

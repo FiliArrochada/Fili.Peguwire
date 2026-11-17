@@ -78,10 +78,11 @@ public partial class Portuguese
     public string Pair_MethodSsh => "SSH, pelo servidor SSH deste computador";
     public string Pair_MethodWeb => "Web, pelo gateway do próprio Peguwire";
     public string Pair_WebExplain => "Outro dispositivo com o Peguwire, um telemóvel ou um computador, pode mostrar os terminais desta máquina através de um gateway que o Peguwire corre aqui enquanto está aberto. O dispositivo recebe um token próprio, que só chega aos terminais desta máquina. Desemparelhar remove-o.";
-    public string Pair_WebNote => "O Peguwire escuta na porta abaixo enquanto está aberto e há um dispositivo emparelhado assim; o Windows pode pedir para o deixar passar a firewall. A ligação ainda não é cifrada: use-a só numa rede em que confie.";
+    public string Pair_WebNote => "O Peguwire escuta na porta abaixo enquanto está aberto e há um dispositivo emparelhado assim; o Windows pode pedir para o deixar passar a firewall. A ligação é cifrada com um certificado que este computador cria, e o código diz ao dispositivo em qual confiar.";
     public string Pair_WebWarning => "Liga a {0}:{1}. Quem copiar este código pode fazer o mesmo, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
     public string Pair_WebPortTaken => "O gateway já escuta na porta {0} para outros dispositivos: use essa porta, ou desemparelhe-os primeiro.";
     public string Pair_WebCouldNotListen => "O Peguwire não conseguiu escutar na porta {0}: {1}";
+    public string Pair_WebNoStore => "Este computador não tem onde guardar em segurança o certificado do gateway (no Linux, o porta-chaves do ambiente de trabalho através do secret-tool).";
     public string Pair_KeyNotKept => "Não foi possível guardar a chave, por isso nada foi emparelhado: {0}";
     public string Pair_KeyRefused => "{0} já não aceita a chave deste dispositivo: foi desemparelhado lá. Emparelhe de novo.";
     public string Pair_Address => "Endereço";

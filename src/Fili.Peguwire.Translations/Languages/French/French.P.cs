@@ -78,10 +78,11 @@ public partial class French
     public string Pair_MethodSsh => "SSH, par le serveur SSH de cet ordinateur";
     public string Pair_MethodWeb => "Web, par la passerelle de Peguwire";
     public string Pair_WebExplain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par une passerelle que Peguwire fait tourner ici tant qu’il est ouvert. L’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
-    public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; Windows peut demander de l’autoriser dans le pare-feu. La connexion n’est pas encore chiffrée : ne l’utilisez que sur un réseau de confiance.";
+    public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; Windows peut demander de l’autoriser dans le pare-feu. La connexion est chiffrée avec un certificat que cet ordinateur crée, et le code indique à l’appareil lequel accepter.";
     public string Pair_WebWarning => "Se connecte à {0}:{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil : fermez ceci une fois l’association faite.";
     public string Pair_WebPortTaken => "La passerelle écoute déjà sur le port {0} pour d’autres appareils : utilisez ce port, ou dissociez-les d’abord.";
     public string Pair_WebCouldNotListen => "Peguwire n’a pas pu écouter sur le port {0} : {1}";
+    public string Pair_WebNoStore => "Cet ordinateur n’a pas d’endroit sûr où garder le certificat de la passerelle (sous Linux, le trousseau du bureau par secret-tool).";
     public string Pair_KeyNotKept => "La clé n’a pas pu être conservée, rien n’a donc été associé\u00A0: {0}";
     public string Pair_KeyRefused => "{0} n’accepte plus la clé de cet appareil\u00A0: il y a été dissocié. Associez-le à nouveau.";
     public string Pair_Address => "Adresse";
