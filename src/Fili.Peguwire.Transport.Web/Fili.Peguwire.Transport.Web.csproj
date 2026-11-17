@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaching a computer's web gateway: a WebSocket carrying the protocol as a stream. Only
+       ClientWebSocket, so it runs on every head, the browser included; the gateway itself is
+       Fili.Peguwire.Transport.Web.Host. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Web</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Web</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+</Project>
