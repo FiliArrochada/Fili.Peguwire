@@ -1,0 +1,79 @@
+# A pushed tag v<Version> builds Peguwire's Windows installer and Linux AppImage with build/pack.cs
+# and publishes them, with the Velopack update feeds, as that tag's GitHub release. Installed copies
+# look for updates there (the build's update URL is this repository).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The terminal control with the input-source hooks (ADR-0004; offered upstream as
+  # Devolutions/devolutions-terminal#73): branch input-sources, pinned to a commit.
+  TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
+  TERMINAL_COMMIT: 3c20cfe96bbe3cd117241c642c6529a79cd12526
+
+jobs:
+  release:
+    # Windows packs both: vpk makes the AppImage from Windows ([linux] directive).
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: peguwire
+    env:
+      DevolutionsTerminalSrc: ${{ github.workspace }}\devolutions-terminal
+      REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: peguwire
+      # Beside the repository, not inside it: its projects must not pick up Peguwire's build props.
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ env.TERMINAL_REPOSITORY }}
+          ref: ${{ env.TERMINAL_COMMIT }}
+          path: devolutions-terminal
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: peguwire/global.json
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Test
+        run: |
+          dotnet test --project tst/Fili.Peguwire.UnitTests
+          dotnet test --project tst/Fili.Peguwire.ViewTests
+
+      # The previous release's packages, so the new one carries delta updates (none before the first).
+      - name: Download the previous release
+        run: |
+          for channel in win linux; do
+            dotnet vpk download github --repoUrl "$REPOSITORY_URL" --channel "$channel" --outputDir artifacts/releases --token "$GH_TOKEN"
+          done
+
+      - name: Pack Windows
+        run: dotnet run build/pack.cs -- --runtime win-x64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"
+
+      - name: Pack Linux
+        run: dotnet run build/pack.cs -- --runtime linux-x64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"
+
+      # One release for both: Windows makes it as a draft, Linux joins it and publishes it.
+      - name: Publish the release
+        run: |
+          dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel win --outputDir artifacts/releases \
+            --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME"
+          dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel linux --outputDir artifacts/releases \
+            --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME" --merge --publish

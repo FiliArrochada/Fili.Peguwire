@@ -72,19 +72,28 @@ HerdrNet, the protocol library, comes from nuget.org like every other package.
 
 ## Package
 
-```powershell
-pwsh build/pack.ps1 -UpdateUrl <GitHub repository URL or Velopack feed>   # -TerminalSrc <clone> for the patched control
-pwsh build/pack.ps1 -Runtime linux-x64 -UpdateUrl <same>                   # AppImage, made from Windows too
-pwsh build/notices.ps1                                                     # THIRD-PARTY-NOTICES.md only
+The build scripts are C# file apps (.NET 10, `dotnet run <file>`; `-- --help` lists each one's options):
+
+```sh
+dotnet run build/pack.cs -- --update-url <GitHub repository URL or Velopack feed>   # --terminal-src <clone> for the patched control
+dotnet run build/pack.cs -- --runtime linux-x64 --update-url <same>                  # AppImage, made from Windows too
+dotnet run build/notices.cs                                                          # THIRD-PARTY-NOTICES.md only
+dotnet run build/icon.cs                                                             # every head's icon from build/icon/peguwire.svg
 ```
+
+**Releases are made by GitHub** (`.github/workflows/release.yml`): pushing a tag `v<Version>` (the
+`<Version>` in `Directory.Build.props`, or the workflow refuses) runs the tests, clones the patched
+terminal control at a pinned commit, packs Windows and Linux with `build/pack.cs`, and publishes
+both, with the update feeds and delta packages against the previous release, as that tag's GitHub
+release. Installed copies update from those releases.
 
 The AppImage runs through FUSE: the machine needs `fusermount` (package `fuse3`, on every full
 desktop) and `libfuse2` (`libfuse2t64` on Debian 13 and Ubuntu 24.04).
 
-macOS packages (`-Runtime osx-arm64`/`osx-x64`) are made on a Mac: Velopack cannot build, sign
+macOS packages (`--runtime osx-arm64`/`osx-x64`) are made on a Mac: Velopack cannot build, sign
 or notarise an app bundle elsewhere.
 
-`pack.ps1` publishes a self-contained win-x64 build, regenerates `THIRD-PARTY-NOTICES.md` from
+`pack.cs` publishes a self-contained win-x64 build, regenerates `THIRD-PARTY-NOTICES.md` from
 what that build ships, and packs it with Velopack (`vpk`, pinned in `dotnet-tools.json`) into
 `artifacts/releases`: `Peguwire-win-Setup.exe` (per-user install, no admin), a portable zip, full
 and delta packages, and the feed files to upload. The version is `<Version>` in
@@ -101,7 +110,8 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser cannot reach a core and says so (ADR-0013) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant; a drop on the sidebar |
-| `build/` | `pack.ps1` (installer and update packages), `notices.ps1` (third-party notices) |
+| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons) |
+| `.github/workflows/` | `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
 | `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |
 | `docs/adr/` | decisions |
 | `spikes/` | throwaway M0/M1 code; deleted before the first release |

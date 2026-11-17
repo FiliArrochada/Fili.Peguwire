@@ -42,16 +42,16 @@ dotnet test --solution Fili.Peguwire.sln                                     # M
 dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>]
 dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; running needs a Mac) and .Browser
 dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot on localhost (it needs WebGL: no --disable-gpu)
-pwsh build/pack.ps1 [-Runtime win-x64|linux-x64] [-UpdateUrl <feed>] [-TerminalSrc <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
-pwsh build/notices.ps1 [-Head Desktop|Browser|Android|iOS]                   # all four after any dependency change
-pwsh build/icon.ps1                                                          # every head's icon from build/icon/peguwire.svg (needs Edge)
+dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
+dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
+dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
 dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo   # the app on demo core "peguwire-demo", filled first (IDE: the Demo profile)
 HC_SESSION=peguwire-demo hc server stop                                     # start the demo afresh next time (its agents remove themselves)
 ```
 
 Try a packed build from its portable zip unpacked in a scratch folder: it behaves as installed
-(updates included) without touching the machine. Test updates with `-UpdateUrl` set to the
-`artifacts/releases` folder and two versions packed (`-Version`).
+(updates included) without touching the machine. Test updates with `--update-url` set to the
+`artifacts/releases` folder and two versions packed (`--version`).
 
 ## Rules
 
@@ -190,7 +190,16 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   *Restart to update* or quietly after the window closes; Velopack's apply-at-start stays off. An
   update closes the window the normal way first (panes detach). Herdr Core is never updated,
   installed or started by the app or its installer.
-- **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.ps1`, run by `pack.ps1` from the build
+- **Build scripts are C# file apps** (`build/*.cs`, run with `dotnet run <file>`), never PowerShell or
+  shell scripts (owner, 2026-11-17). Each stands alone (no shared file: .NET 10 has no `#:include`), takes
+  `--name value` options and prints its header on `--help`; a package one needs is `#:package` with its
+  version in `Directory.Packages.props`.
+- **Releases are GitHub's** (`.github/workflows/release.yml`): a pushed tag `v<Version>` tests, packs
+  Windows and Linux on a Windows runner with the patched control cloned at a pinned commit
+  (`TERMINAL_COMMIT`: move it when the fork's branch moves), and publishes one release with both
+  channels' feeds (`vpk upload github`, Linux merged in). `pack.cs --tag` refuses a tag that is not
+  `v<Version>`. Never move or reuse a pushed tag: installed copies already follow it.
+- **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.cs`, run by `pack.cs` from the build
   it packs); never edit it by hand. Each head has its own: the desktop's at the root (beside the
   executable), the others in their project folder, embedded with `LICENSE` for About
   (`AboutView.ReadShipped`), as a phone or a page has no files beside an executable.
@@ -267,7 +276,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`VelopackUpdateClient` passes this run's arguments): without them an updated `--session` run
   comes back on the person's default core.
 - **`vpk pack` refuses a version `artifacts/releases` already holds**: raise `<Version>` or delete
-  the folder (`pack.ps1` says so first).
+  the folder (`pack.cs` says so first).
 - **The supervisor reads `HerdrOptions.HcPath` on every attempt**, and `IOptions<HerdrOptions>`
   is the instance it holds: *Choose hc…* sets it there and calls `RetryNow`, no restart.
 - A window started by the updater is not in the foreground: posted test keys go astray until it is
