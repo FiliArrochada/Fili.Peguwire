@@ -121,6 +121,17 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
         dialog.Content = size == DialogSize.Fit
             ? new ScrollViewer { Content = content, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }
             : content;
+        // Escape cancels, as in the overlay and as the window's close button does; it bubbles, so an open
+        // drop-down or a field that takes Escape itself goes first. On the window, so it works with focus
+        // nowhere too (a step that replaced the focused button).
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
+            {
+                e.Handled = true;
+                dialog.Close(null);
+            }
+        };
         // A keyboard starts at the first field, as in the overlay (not at whatever is docked first).
         dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() => DialogFocus.FirstField(dialog), DispatcherPriority.Loaded);
         return dialog.ShowDialog<object?>(owner);

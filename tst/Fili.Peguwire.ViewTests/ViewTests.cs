@@ -435,6 +435,20 @@ public sealed class ViewTests : IAsyncDisposable
                     Assert.Contains(item.StateText, name);
             }
 
+            // The agents' rows likewise, the state right after the name; and read item by item (Narrator's
+            // Caps Lock + arrows) a row is its name alone: its texts said the title and the age, never the state.
+            var agents = window.GetVisualDescendants().OfType<Button>().Where(b => b.DataContext is TerminalItemViewModel && b.Classes.Contains("row")).ToList();
+            Assert.NotEmpty(agents);
+            foreach (var agent in agents)
+            {
+                var item = (TerminalItemViewModel)agent.DataContext!;
+                var peer = ControlAutomationPeer.CreatePeerForElement(agent);
+                Assert.StartsWith($"{item.Title}, {item.StateText}, ", peer.GetName());
+                static IEnumerable<AutomationPeer> Under(AutomationPeer p) => p.GetChildren().SelectMany(c => Under(c).Prepend(c));
+                var heard = Under(peer).Where(c => c.IsControlElement()).Select(c => $"{(c as ControlAutomationPeer)?.Owner.GetType().Name} \"{c.GetName()}\"").ToList();
+                Assert.True(heard.Count == 0, string.Join(", ", heard));
+            }
+
             // Nothing a screen reader lands on is nameless: a button, a picture or a field with no words is
             // read as "button" or "image" and nothing more.
             AutomationControlType[] needWords = [AutomationControlType.Button, AutomationControlType.Image, AutomationControlType.Edit,
@@ -455,6 +469,116 @@ public sealed class ViewTests : IAsyncDisposable
         {
             await DoneAsync(window);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task The_palette_opens_from_its_shortcut_with_focus_nowhere()
+    {
+        // A screen reader can leave focus on the window itself, outside the view: keys go to the window alone.
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var probe = new Button { Content = "probe" };
+        var root = new Panel { Children = { view, probe } };
+        var window = Show(root);
+        try
+        {
+            // Focus nowhere in the view: on a control that then goes away.
+            probe.Focus();
+            root.Children.Remove(probe);
+            Settle();
+            Assert.False(window.FocusManager?.GetFocusedElement() is Visual f && view.IsVisualAncestorOf(f));
+            window.KeyPressQwerty(PhysicalKey.P, RawInputModifiers.Control | RawInputModifiers.Shift);
+            Settle();
+            Assert.True(_vm.Palette.IsOpen);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Escape_closes_a_dialog_window_with_focus_anywhere()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var owner = Show(new Panel());
+        Window? dialog = null;
+        try
+        {
+            var go = new Button { Content = "Go" };
+            var content = new StackPanel { Children = { new TextBlock { Text = "A dialog" }, go } };
+            var shown = new WindowDialogHost(owner).ShowAsync("Dialog", _ => content);
+            Settle();
+            dialog = owner.OwnedWindows.Single();
+            // As a step that replaces the focused button leaves it: focus nowhere.
+            go.Focus();
+            content.Children.Remove(go);
+            Settle();
+            dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.True(shown.IsCompleted);
+            Assert.Null(await shown);
+            AssertNoProblems();
+        }
+        finally
+        {
+            if (dialog is { IsVisible: true })
+                dialog.Close();
+            await DoneAsync(owner);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_pairing_code_goes_back_to_the_form_taking_its_key_out_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var letIn = new OfferingLetIn();
+        var window = Show(Pairing.PairingDialogs.PairDevice(letIn, null, () => { }), 560, 760);
+        try
+        {
+            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
+            Control? Focused() => window.FocusManager?.GetFocusedElement() as Control;
+            var name = window.GetVisualDescendants().OfType<TextBox>().First();
+            name.Text = "Tablet";
+
+            var add = Labelled(Localization.Texts.Tr.Pair_AddKey);
+            add.Focus();
+            add.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            // The code is shown, and focus is on its step (Add key went with the form), not nowhere.
+            Assert.NotNull(FindIn<Pairing.QrView>(window));
+            Assert.Same(Labelled(Localization.Texts.Tr.Common_Done), Focused());
+
+            Labelled(Localization.Texts.Tr.Common_Back).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.Equal(["k1"], letIn.Unpaired);
+            Assert.Null(FindIn<Pairing.QrView>(window));
+            var again = window.GetVisualDescendants().OfType<TextBox>().First();
+            Assert.Equal("Tablet", again.Text);
+            Assert.Same(again, Focused());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>Lets a phone in with a code it makes up, and records what is taken out again.</summary>
+    sealed class OfferingLetIn : Pairing.IPhonePairing
+    {
+        public List<string> Unpaired { get; } = [];
+        public string? Unavailable => null;
+        public string KeysFile => "~/.ssh/authorized_keys";
+        public string? Note => null;
+        public string ForcedCommand => "hc connect --session main";
+        public string DefaultHost => "192.168.1.20";
+        public Pairing.PhoneOffer Offer(string phoneName, string host, int port) =>
+            new(new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1"), new bool[21, 21]);
+        public IReadOnlyList<Pairing.PairedPhone> Phones() => [];
+        public void Unpair(string id) => Unpaired.Add(id);
     }
 
     sealed class FakeLetIn : Pairing.IPhonePairing

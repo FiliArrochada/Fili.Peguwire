@@ -13,6 +13,7 @@ public partial class English
     public string Common_Ok => "OK";
     public string Common_Close => "Close";
     public string Common_Done => "Done";
+    public string Common_Back => "Back";
     public string Conn_NotHc => "That is not hc: pick the hc executable from Herdr Core's install folder.";
     public string Conn_Retry => "Retry";
     public string Conn_StartCore => "Start Herdr Core";

@@ -248,7 +248,10 @@
                                       AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Detail}"
                                       Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).OpenAgentCommand, FallbackValue={x:Null}}"
                                       CommandParameter="{Binding}">
-                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+                                <!-- Raw, the grid and each text (Raw is not inherited, and a style setting it
+                                     does not reach a TextBlock): the button's name says it all, state included;
+                                     read item by item, its texts alone said the title and the age, never the state. -->
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" AutomationProperties.AccessibilityView="Raw">
                                   <!-- The state's icon; its word is the group's header above. -->
                                   <icons:PixelIcon Margin="0,0,8,0" VerticalAlignment="Center"
                                                    Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
@@ -256,14 +259,14 @@
                                   <!-- Which computer, at a glance (docs/design/16): agents from every computer share this list. -->
                                   <ContentControl Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Center"
                                                   Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
-                                  <TextBlock Grid.Column="2" Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                  <TextBlock Grid.Column="2" Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
                                     <!-- OneWay: a Run's Text binds two-way by default, and the format would be written back. -->
                                     <Run Text="{Binding Title, Mode=OneWay}" />
                                     <Run Text="{Binding Detail, Mode=OneWay, StringFormat=' · {0}'}" FontSize="{DynamicResource FiliCaptionFontSize}"
                                          Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   </TextBlock>
                                   <!-- How long it has been in this state: from the core's status_ms, never guessed. -->
-                                  <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                  <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" Margin="8,0,0,0" VerticalAlignment="Center"
                                              Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
                                                    Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />

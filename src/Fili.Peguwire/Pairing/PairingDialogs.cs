@@ -62,6 +62,16 @@ public static class PairingDialogs
         // Why the last Unpair failed (Windows' prompt refused…), shown under the list until the next one.
         string? unpairError = null;
 
+        // Each step replaces the body, and the control that had focus (Add key, Unpair) with it: focus
+        // would be nowhere, so a keyboard or a screen reader could not reach the buttons, nor Escape
+        // the dialog. Put it on the new step's first control (not on the first step: the dialog does).
+        var shown = false;
+        void FocusSoon(Control control)
+        {
+            if (shown)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => control.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+
         // Phones paired before stay listed, with Unpair, even when no new phone can be paired.
         void AddPhones(Action again)
         {
@@ -94,27 +104,32 @@ public static class PairingDialogs
             body.Children.Clear();
             body.Children.Add(Text(why));
             AddPhones(() => ShowUnavailable(why));
-            body.Children.Add(Buttons(Button(Tr.Common_Ok, close, primary: true)));
+            var ok = Button(Tr.Common_Ok, close, primary: true);
+            body.Children.Add(Buttons(ok));
+            FocusSoon(ok);
         }
 
         if (pairing.Unavailable is { } why)
         {
             ShowUnavailable(why);
+            shown = true;
             return body;
         }
 
-        void ShowStart()
+        // Back from the code keeps what was typed.
+        void ShowStart(string? deviceName = null, string? address = null, int? portNumber = null)
         {
             body.Children.Clear();
             body.Children.Add(Text(Fmt(Tr.Pair_Explain, pairing.ForcedCommand)));
             // No placeholder: the theme floats it above a filled box as a second label.
-            var name = new TextBox { Text = Tr.Pair_DefaultDeviceName };
+            var name = new TextBox { Text = deviceName ?? Tr.Pair_DefaultDeviceName };
+            FocusSoon(name);
             Avalonia.Automation.AutomationProperties.SetName(name, Tr.Pair_DeviceName);
             body.Children.Add(Labelled(Tr.Pair_DeviceName, name));
             // Where the other device reaches this machine: filled in, changed for a VPN name or a forwarded port.
-            var host = new TextBox { Text = pairing.DefaultHost };
+            var host = new TextBox { Text = address ?? pairing.DefaultHost };
             Avalonia.Automation.AutomationProperties.SetName(host, Tr.Pair_Address);
-            var port = new TextBox { Text = "22", Width = 90 };
+            var port = new TextBox { Text = (portNumber ?? 22).ToString(System.Globalization.CultureInfo.InvariantCulture), Width = 90 };
             Avalonia.Automation.AutomationProperties.SetName(port, Tr.Pair_Port);
             var where = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,Auto") };
             where.Children.Add(Labelled(Tr.Pair_Address, host));
@@ -130,7 +145,7 @@ public static class PairingDialogs
             body.Children.Add(Caption(Fmt(Tr.Pair_AddsLine, pairing.KeysFile)));
             if (pairing.Note is { } note)
                 body.Children.Add(Caption(note));
-            AddPhones(ShowStart);
+            AddPhones(() => ShowStart());
             body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
             {
                 var address = (host.Text ?? "").Trim();
@@ -155,7 +170,9 @@ public static class PairingDialogs
             {
                 body.Children.Clear();
                 body.Children.Add(Text(Fmt(Tr.Pair_CouldNot, e.Message)));
-                body.Children.Add(Buttons(Button(Tr.Common_Close, close, primary: true)));
+                var shut = Button(Tr.Common_Close, close, primary: true);
+                body.Children.Add(Buttons(Button(Tr.Common_Back, () => ShowStart(phoneName, address, portNumber)), shut));
+                FocusSoon(shut);
                 return;
             }
 
@@ -197,10 +214,28 @@ public static class PairingDialogs
                     },
                 },
             });
-            body.Children.Add(Buttons(Button(Tr.Common_Done, close, primary: true)));
+            // Back takes the key just added out again (no phone has it yet, or the one that scanned it
+            // can no longer connect) and goes back to the form; Done keeps it, listed with Unpair.
+            var done = Button(Tr.Common_Done, close, primary: true);
+            body.Children.Add(Buttons(Button(Tr.Common_Back, () =>
+            {
+                try
+                {
+                    pairing.Unpair(offer.Code.Id);
+                    unpairError = null;
+                }
+                catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    unpairError = e.Message;
+                }
+
+                ShowStart(phoneName, address, portNumber);
+            }), done));
+            FocusSoon(done);
         }
 
         ShowStart();
+        shown = true;
         return body;
     }
 

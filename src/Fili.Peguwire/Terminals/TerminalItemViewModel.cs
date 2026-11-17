@@ -124,9 +124,11 @@ public sealed partial class TerminalItemViewModel : ObservableObject
             StateSince = word is not null && _updated ? _clock.GetUtcNow() : null;
         (_statusWord, _statusMs, _updated) = (word, terminal.StatusMs, true);
         RefreshAge();
+        // The state right after the name: it is what the row is for, and after the address and the
+        // program's message a screen reader's listener had often moved on.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, Detail.Replace(" · ", ", "), StateText, IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
+            Title, StateText, Detail.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }
 

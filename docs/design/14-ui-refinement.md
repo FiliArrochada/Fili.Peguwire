@@ -471,7 +471,7 @@ issue: they stay as the theme draws them, and nothing more is planned for them.
 | 129 | Sidebar | Taking a terminal out of its workspace was only in its menu | Dragged from the sidebar or a pane's title, a terminal in a workspace shows a zone under the tree (*Drop here to remove from workspace*, four languages); dropped on it or on the tree where there is no row, it leaves its workspace and sits beside the workspaces, as the menu's *Remove from workspace* does. A row is a place of its own, so a drop on one does nothing (superseded by row 130) | Unit test (only a terminal in a workspace drops out); a headless drop on the empty area and on a row (breaking the row check fails it) |
 | 130 | Sidebar | Owner: "the drop zone is too small, i moved to out of workspace and now i cannot move back". The zone was one line of caption text, and a drop could only take a terminal out | The zone is a target: at least 120 px, a 24 px icon over the words, centred, a 2 px outline. A drop goes where it lands: on a workspace, or a terminal in one, it joins that workspace (lit while it would); on a terminal in no workspace, the empty area or the zone, it leaves its workspace. Never across computers; a drop where it already is sends nothing | Unit test for every target; a headless drag into a workspace (row lit) and out again |
 | 131 | Sidebar | Owner asked what order a drop gives: none, the list sorts itself (pinned, live, then by number), yet lighting the one row under the pointer suggested the terminal would land there | Kept the automatic order (it never jumps with status; pinning puts terminals first; position on screen is the layout's) and made the drop say so: the whole destination lights, a workspace's row outlined with every terminal under it, or each terminal in no workspace with the zone. After the drop, once the core has the label, its group opens if closed, the row scrolls into view and is outlined for 1.5 s; it is not selected, which would open it in a pane (owner agreed) | Headless test: over a loose row the loose rows light and the workspace does not, over a row in the workspace the workspace lights, the moved row is marked and not opened |
-| 132 | Sidebar | Owner: "drop here to remove from workspace doesnt dissapper, also i see no need for that message. cant we hightlight the whole group?" The zone stayed after a drag, and rows lit one by one did not read as one place | No zone and no message (its string gone from the four languages). One outline over the tree round the whole destination: a workspace's row with all its terminals, or, out of a workspace, from the first terminal in none down to the list's end, the empty area included. Placed again on every move, so it follows a scroll. Supersedes the zone of rows 129–130 and the per-row tint of row 131 | Headless test: the outline spans the workspace exactly, or the loose terminals to the end; it goes on the drop. Not seen yet with a real mouse |
+| 132 | Sidebar | Owner: "drop here to remove from workspace doesnt dissapper, also i see no need for that message. cant we hightlight the whole group?" The zone stayed after a drag, and rows lit one by one did not read as one place | No zone and no message (its string gone from the four languages). One outline over the tree round the whole destination: a workspace's row with all its terminals, or, out of a workspace, from the first terminal in none down to the list's end, the empty area included. Placed again on every move, so it follows a scroll. Supersedes the zone of rows 129–130 and the per-row tint of row 131 | Headless test: the outline spans the workspace exactly, or the loose terminals to the end; it goes on the drop. The owner tried it with a real mouse: ok |
 
 ## Pass 29 (2026-11-16): the Motion note, the pairing dialog seen, what a screen reader hears (owner's request)
 
@@ -489,11 +489,22 @@ were done there. The pairing dialog was not run end to end with the Linux test m
 | 136 | Screen reader: lists | Each state's list of agents, the panes and the pane dividers were nameless lists ("list") | Named: by the state's heading ("Needs action 1"), *Panes*, *Pane dividers* (four languages) | Same test |
 | 137 | Screen reader: QR code | Its name was English in every language ("Pairing QR code") | Translated (`Pair_QrCode`) | Build; every key in four languages |
 
-| 138 | Sidebar | Owner (the outline tested and ok): "if the screen is small the drag does not move the scroll hence i cannot drop in anything out of sight" | A drag held within 40 px of the list's top or bottom edge scrolls it, faster the nearer the edge (up to 900 px a second, by elapsed time, so the system's timer does not set the speed), while the pointer rests there; the outline follows what comes under the pointer, and a drop lands on the row under the pointer now (hit-tested, not the event's source, which is the row there at the last move) | Headless test: a list three times its room, scrolled to the end; a drag held at the top edge scrolls to the workspace in under 2.5 s, the workspace lights, a drop without moving joins it; in the middle nothing scrolls |
+| 138 | Sidebar | Owner (the outline tested and ok): "if the screen is small the drag does not move the scroll hence i cannot drop in anything out of sight" | A drag held within 40 px of the list's top or bottom edge scrolls it, faster the nearer the edge (up to 900 px a second, by elapsed time, so the system's timer does not set the speed), while the pointer rests there; the outline follows what comes under the pointer, and a drop lands on the row under the pointer now (hit-tested, not the event's source, which is the row there at the last move) | Headless test: a list three times its room, scrolled to the end; a drag held at the top edge scrolls to the workspace in under 2.5 s, the workspace lights, a drop without moving joins it; in the middle nothing scrolls. The owner tried it with a real mouse: ok |
 
-Each terminal row is read with its state in words ("t2, shell, needs action, unread"), and the pane
-header says the state as text: the state pictures are never the only cue (tested). Not heard: no
-screen reader was run; the test reads the same tree one would.
+Each terminal row is read with its state in words ("shell, needs action, t2, shell, unread"), and the
+pane header says the state as text: the state pictures are never the only cue (tested).
+
+## Pass 30: the owner with Narrator
+
+The owner ran the demo with Narrator on (Windows) and reported three things.
+
+| # | Area | Seen | Change | Verified |
+|---|---|---|---|---|
+| 139 | Screen reader: agents | Owner: "agents strip doesnt read state". Read item by item (Caps Lock + arrows), a row was its texts, title and age: the state is only its picture | The row's texts are left out (`AccessibilityView` Raw on each: a style setting it did not reach a TextBlock), so the row is its name; every terminal's name says the state right after the title, before the address and the program's message | View test: each agent row's name starts with title and state, and nothing under it is read |
+| 140 | Keyboard | Owner: "ctrl-shift-p doesnt open with narrator". Found after the change: it fails with Narrator off too, and in other programs, while Peguwire's other shortcuts work, so another program on that machine holds Ctrl+Shift+P system-wide and no window receives it. Also seen: the app's shortcuts were taken by the main view, so with focus outside it (on the window itself) they would not arrive | Shortcuts are taken by the window, before anything in it (kept: it covers focus outside the view). For a key held system-wide, Settings › Shortcuts rebinds the palette | View test: focus on nothing in the view, Ctrl+Shift+P opens the palette |
+| 141 | Pairing dialog | Owner: "when i enter qr i cant cancel or go back". *Add key* replaced the form with the code and took focus with it, so nothing had focus; and a dialog window ignored Escape | The code has *Back* (takes the key just added out again, back to the form as typed) beside *Done*; each step puts focus on its first control; Escape closes a dialog window, with focus anywhere (as the overlay did). `Common_Back` in four languages | View tests: the code's step focuses *Done*, *Back* removes the key and refocuses the form with its text kept; Escape closes a dialog whose focused button went away |
+
+Heard by the owner afterwards: not yet.
 
 ## Unresolved
 - **The drawn title bar at another display scale** (say 150%): unverified. The 150 px kept for the
@@ -505,8 +516,9 @@ screen reader was run; the test reads the same tree one would.
   (Campbell, One Half Dark, Solarized Dark) is dark.
 - **Palette keys unverified** in these passes (arrows, Enter, Escape): they need a keyboard. The
   floating label over a filled query box is the theme's text-box look, kept.
-- **Not seen yet:** the *system* theme following the OS and macOS rendering. A screen reader itself
-  was never run; what it is told is tested (Pass 29).
+- **Not seen yet:** the *system* theme following the OS and macOS rendering. Narrator was run once
+  by the owner (Pass 30, three fixes not yet heard again); Orca never; what a reader is told is
+  tested (Pass 29).
 - The reported `msg` did not reach the core from the scratch program used here (its OSC syntax),
   so the detail line's message is covered by a unit test only.
 

@@ -13,6 +13,7 @@ public partial interface IMessages
     string Common_Ok { get; }
     string Common_Close { get; }
     string Common_Done { get; }
+    string Common_Back { get; }
     string Conn_NotHc { get; }
     string Conn_Retry { get; }
     string Conn_StartCore { get; }

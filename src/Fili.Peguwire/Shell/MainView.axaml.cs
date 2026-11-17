@@ -173,8 +173,16 @@ public partial class MainView : UserControl
         DetachedFromVisualTree += (_, _) => ages.Stop();
         // The agents list may take up to half the sidebar (less its header), never pushing the tree out.
         Sidebar.SizeChanged += (_, e) => AgentsScroll.MaxHeight = Math.Max(120, e.NewSize.Height / 2 - 40);
-        // App chords are taken on the way down, before the terminal control sees the key (06 §5).
-        AddHandler(KeyDownEvent, OnChord, RoutingStrategies.Tunnel);
+        // App chords are taken on the way down, before the terminal control sees the key (06 §5). On the
+        // window, not this view: with focus nowhere (a screen reader moved it off, or the control that
+        // had it went away) keys go to the window alone, and Ctrl+Shift+P did nothing.
+        TopLevel? chordsOn = null;
+        AttachedToVisualTree += (_, _) =>
+        {
+            chordsOn = TopLevel.GetTopLevel(this);
+            chordsOn?.AddHandler(KeyDownEvent, OnChord, RoutingStrategies.Tunnel);
+        };
+        DetachedFromVisualTree += (_, _) => chordsOn?.RemoveHandler(KeyDownEvent, OnChord);
         // Where keyboard focus is decides what counts as read (P8).
         AddHandler(GotFocusEvent, (_, e) => ViewModel?.KeyboardFocusIn(SlotOf(e.Source)), RoutingStrategies.Bubble, handledEventsToo: true);
         // Tunnel: the terminal control handles its own pointer events.

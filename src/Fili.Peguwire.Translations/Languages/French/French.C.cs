@@ -13,6 +13,7 @@ public partial class French
     public string Common_Ok => "OK";
     public string Common_Close => "Fermer";
     public string Common_Done => "Terminé";
+    public string Common_Back => "Retour";
     public string Conn_NotHc => "Ce n’est pas hc\u00A0: choisissez l’exécutable hc dans le dossier d’installation de Herdr Core.";
     public string Conn_Retry => "Réessayer";
     public string Conn_StartCore => "Démarrer Herdr Core";

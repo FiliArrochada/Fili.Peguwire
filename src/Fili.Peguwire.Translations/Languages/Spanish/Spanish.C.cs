@@ -13,6 +13,7 @@ public partial class Spanish
     public string Common_Ok => "Aceptar";
     public string Common_Close => "Cerrar";
     public string Common_Done => "Listo";
+    public string Common_Back => "Atrás";
     public string Conn_NotHc => "Eso no es hc: elija el ejecutable hc de la carpeta de instalación de Herdr Core.";
     public string Conn_Retry => "Reintentar";
     public string Conn_StartCore => "Iniciar Herdr Core";
