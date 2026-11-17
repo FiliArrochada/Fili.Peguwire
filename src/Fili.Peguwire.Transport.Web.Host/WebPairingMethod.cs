@@ -65,7 +65,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         _listen = listen;
     }
 
-    public string Kind => PairingKinds.Web;
+    public string Kind => WebCode.Kind;
 
     public string Name => Tr.Pair_MethodWeb;
 

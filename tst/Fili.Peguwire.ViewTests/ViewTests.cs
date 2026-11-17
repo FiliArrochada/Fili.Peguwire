@@ -752,7 +752,7 @@ public sealed class ViewTests : IAsyncDisposable
     sealed class OfferingLetIn : Pairing.IPairingMethod
     {
         public List<string> Unpaired { get; } = [];
-        public string Kind => Pairing.PairingKinds.Ssh;
+        public string Kind => "ssh";
         public string Name => "SSH";
         public string? Unavailable => null;
         public string Explain => "Lets a device run hc connect --session main.";
@@ -760,7 +760,7 @@ public sealed class ViewTests : IAsyncDisposable
         public string DefaultHost => "192.168.1.20";
         public int DefaultPort => 22;
         public Pairing.PairingOffer Offer(string deviceName, string host, int port) =>
-            new("k1", new Pairing.PairingCode("desk", host, port, "me", "ssh-ed25519 AAAA", "KEY", "k1").ToLink(), $"Connects to me@{host}.", new bool[21, 21]);
+            new("k1", Pairing.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
         public IReadOnlyList<Pairing.PairedDevice> Devices() => [];
         public bool Refuses { get; set; }
 
@@ -774,7 +774,7 @@ public sealed class ViewTests : IAsyncDisposable
 
     sealed class FakeLetIn(string name = "SSH", string? unavailable = null) : Pairing.IPairingMethod
     {
-        public string Kind => Pairing.PairingKinds.Ssh;
+        public string Kind => "ssh";
         public string Name => name;
         public string? Unavailable => unavailable;
         public string Explain => "Lets a device run hc connect --session main.";
@@ -789,7 +789,7 @@ public sealed class ViewTests : IAsyncDisposable
     sealed class FakeJoin : Pairing.IComputerJoining
     {
         public Pairing.PairedMachine? Machine => null;
-        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", Pairing.PairingKinds.Ssh)];
+        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
         public string? Pair(string link) => null;
         public void Switch(string id) { }
         public void Forget(string id) { }

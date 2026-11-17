@@ -416,7 +416,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     {
         var ui = new InlineDispatcher();
         var settings = new SettingsStore(Path.Combine(_dir, "joined.json"));
-        var paired = new Pairing.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", Pairing.PairingKinds.Ssh);
+        var paired = new Pairing.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh");
         settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = paired }] });
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
@@ -461,7 +461,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     /// <summary>A phone's computers, switched by the test.</summary>
     sealed class FakeComputers : Pairing.IComputerPairing
     {
-        Pairing.PairedMachine? _machine = new("desk", "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", "desk", Pairing.PairingKinds.Ssh);
+        Pairing.PairedMachine? _machine = new("desk", "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", "desk", "ssh");
         public Pairing.PairedMachine? Machine => _machine;
         public IReadOnlyList<Pairing.PairedMachine> Machines => _machine is { } m ? [m] : [];
         public string? Pair(string link) => null;
@@ -471,7 +471,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
 
         public void SwitchTo(string? id)
         {
-            _machine = id is null ? null : new(id, "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", id, Pairing.PairingKinds.Ssh);
+            _machine = id is null ? null : new(id, "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", id, "ssh");
             Changed?.Invoke();
         }
     }

@@ -24,7 +24,7 @@ public sealed class ComputerPairingTests : IAsyncDisposable
 
     // Port 1 on loopback: nothing answers, so the background attempts fail fast and touch nothing.
     static string Link(string id, string name, string user = "me") =>
-        new PairingCode(name, "127.0.0.1", 1, user, "ssh-ed25519 AAAAhost", Key(id), id).ToLink();
+        new SshCode(name, "127.0.0.1", 1, user, "ssh-ed25519 AAAAhost", Key(id), id).ToLink();
 
     static string Key(string id) => $"-----BEGIN OPENSSH PRIVATE KEY-----\n{id}\n-----END OPENSSH PRIVATE KEY-----";
 

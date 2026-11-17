@@ -23,7 +23,7 @@ public sealed class JoinedComputersTests : IDisposable
     }
 
     static string Link(string id, string name, string host = "10.0.0.5", string user = "me") =>
-        new PairingCode(name, host, 22, user, "ssh-ed25519 AAAAhost", Key(id), id).ToLink();
+        new SshCode(name, host, 22, user, "ssh-ed25519 AAAAhost", Key(id), id).ToLink();
 
     static string Key(string id) => $"-----BEGIN OPENSSH PRIVATE KEY-----\n{id}\n-----END OPENSSH PRIVATE KEY-----";
 

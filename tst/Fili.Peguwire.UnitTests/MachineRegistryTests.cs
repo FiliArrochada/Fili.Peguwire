@@ -98,7 +98,7 @@ public sealed class MachineRegistryTests : IDisposable
     [Fact]
     public void A_computer_joined_by_a_code_is_one_more_computer_though_it_has_no_command()
     {
-        _profiles = [new("joined", "") { Paired = new("joined", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", Pairing.PairingKinds.Ssh) }];
+        _profiles = [new("joined", "") { Paired = new("joined", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh") }];
         using var registry = Registry();
 
         registry.Reconcile();

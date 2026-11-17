@@ -19,6 +19,9 @@ namespace Fili.Peguwire.Transport.Web;
 /// <param name="Id">This pairing's id: the computer finds and removes the token by it (unpair).</param>
 public sealed record WebCode(string Name, string Host, int Port, string Fingerprint, string Token, string Id)
 {
+    /// <summary>The kind web codes and joined computers carry.</summary>
+    public const string Kind = "web";
+
     /// <summary>The query parameter that carries the token to <c>/connect</c> (a browser's WebSocket cannot set headers).</summary>
     public const string TokenParameter = "token";
 
@@ -29,12 +32,12 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
     const int MinTokenLength = 43;
 
     /// <summary>The link a QR code carries.</summary>
-    public string ToLink() => PairingLink.Write(PairingKinds.Web, JsonSerializer.SerializeToUtf8Bytes(this, WebJson.Default.WebCode));
+    public string ToLink() => PairingLink.Write(Kind, JsonSerializer.SerializeToUtf8Bytes(this, WebJson.Default.WebCode));
 
     /// <summary>Reads a web code's link; null when it is not one or misses a part. Never throws on bad input.</summary>
     public static WebCode? Parse(string? text)
     {
-        if (PairingLink.Body(PairingLink.Normalize(text), PairingKinds.Web) is not { } body)
+        if (PairingLink.Body(PairingLink.Normalize(text), Kind) is not { } body)
             return null;
         try
         {
@@ -51,7 +54,7 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
     }
 
     /// <summary>What the device keeps in its settings: everything but the token; the fingerprint is the server's identity.</summary>
-    public PairedMachine ToMachine() => new(Name, Host, Port, User: "", HostKey: Fingerprint, Id, PairingKinds.Web);
+    public PairedMachine ToMachine() => new(Name, Host, Port, User: "", HostKey: Fingerprint, Id, Kind);
 
     /// <summary>The address a carrier connects to for <paramref name="machine"/> (TLS), the token in its query.</summary>
     public static Uri ConnectUri(PairedMachine machine, string token) =>

@@ -11,25 +11,15 @@ public interface ISecretStore
     void Delete(string id);
 }
 
-/// <summary>The ways a device can be let in to a core, by the kind a pairing code carries.</summary>
-public static class PairingKinds
-{
-    /// <summary>Through the computer's SSH server, with a key that may run only <c>hc connect</c>.</summary>
-    public const string Ssh = "ssh";
-
-    /// <summary>Through Peguwire's own web gateway on the computer, with a token of the device's own.</summary>
-    public const string Web = "web";
-}
-
 /// <summary>
-/// One way this computer can let another device in to its core (*Give access*): SSH today; each way
+/// One way this computer can let another device in to its core (*Give access*); each way
 /// is a project of its own (<c>Fili.Peguwire.Transport.&lt;type&gt;</c>), registered by the head that
 /// can offer it. Every device it lets in gets a credential of its own, listed here and removed by
 /// <see cref="Unpair"/>.
 /// </summary>
 public interface IPairingMethod
 {
-    /// <summary>The kind its codes carry (<see cref="PairingKinds"/>).</summary>
+    /// <summary>The kind its codes carry: the transport project's own word (<see cref="IPairingTransport.Kind"/>).</summary>
     string Kind { get; }
 
     /// <summary>Its name in the dialog's choice of ways.</summary>
@@ -70,7 +60,10 @@ public interface IPairingMethod
 /// </summary>
 public interface IPairingTransport
 {
-    /// <summary>The kind it carries (<see cref="PairingKinds"/>).</summary>
+    /// <summary>
+    /// The kind it carries, a word its own project names (<c>ssh</c>, <c>web</c>): written into every code
+    /// and every joined computer, so it never changes once published.
+    /// </summary>
     string Kind { get; }
 
     /// <summary>

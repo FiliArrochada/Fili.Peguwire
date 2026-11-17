@@ -19,5 +19,5 @@ namespace Fili.Peguwire.Android;
     Exported = true,
     LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
-[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = Pairing.PairingCode.Scheme)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = Pairing.PairingLink.Scheme)]
 public sealed class MainActivity : AvaloniaMainActivity;

@@ -33,6 +33,9 @@ give different pair options" (owner).
   why unavailable, offer, devices let in, unpair); `IPairingTransport` carries a joined computer of
   one kind; a `PairedMachine` stores its `Kind`; `ComputerPairing` (phone) and `JoinedComputers`
   (desktop) pick the transport by it. A kind this build cannot carry is refused as "not a code".
+  The kind is a word each transport project names for itself (`SshCode.Kind` = `ssh`,
+  `WebCode.Kind` = `web`), not an enum in the base: the base would then list every transport, and
+  a kind it does not know would fail while settings are read rather than be refused.
 - **Every code and every saved computer says its kind, SSH included.** One format for every way:
   `peguwire-pair:1:<kind>:<base64url JSON>`, the JSON being that kind's own fields
   (`peguwire-pair:1:ssh:…`); a saved computer stores `kind`. The app is not live yet, so nothing

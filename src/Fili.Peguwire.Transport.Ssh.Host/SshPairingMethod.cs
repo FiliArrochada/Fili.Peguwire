@@ -46,7 +46,7 @@ public sealed class SshPairingMethod : IPairingMethod
     static string AdminFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ssh", "administrators_authorized_keys");
 
-    public string Kind => PairingKinds.Ssh;
+    public string Kind => SshCode.Kind;
 
     public string Name => Tr.Pair_MethodSsh;
 
@@ -118,7 +118,7 @@ public sealed class SshPairingMethod : IPairingMethod
         var hc = Hc ?? throw new InvalidOperationException("hc was not found.");
         var hostKey = ServerKey.Read("127.0.0.1", 22); // what the running server shows (its key file is admin-only on Windows)
         var (privateKey, publicKey) = MakeKey(id);
-        var code = new PairingCode(Environment.MachineName.ToLowerInvariant(), host, port, Environment.UserName, hostKey, privateKey, id);
+        var code = new SshCode(Environment.MachineName.ToLowerInvariant(), host, port, Environment.UserName, hostKey, privateKey, id);
         var link = code.ToLink();
         var offer = new PairingOffer(id, link, Fmt(Tr.Pair_Warning, code.User, code.Host), Modules(link));
         // Quotes only when the path needs them; sshd runs the command through the account's shell.

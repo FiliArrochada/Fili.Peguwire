@@ -6,7 +6,7 @@ namespace Fili.Peguwire.Transport.Web;
 /// <summary>Joins and carries a computer by a web pairing code (<see cref="WebCode"/>): <see cref="WebCarrier"/> with its token.</summary>
 public sealed class WebTransport : IPairingTransport
 {
-    public string Kind => PairingKinds.Web;
+    public string Kind => WebCode.Kind;
 
     public JoinCode? Read(string link) => WebCode.Parse(link) is { } code ? new JoinCode(code.ToMachine(), code.Token) : null;
 

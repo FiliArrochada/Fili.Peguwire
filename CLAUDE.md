@@ -69,7 +69,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`peguwire-pair:1:ssh:…`). Nothing SSH lives in the base: the client is `Fili.Peguwire.Transport.Ssh`
   (`SshCarrier`, `ServerKey`, `SshTransport`), the offering side and askpass are
   `Fili.Peguwire.Transport.Ssh.Host` (`SshPairingMethod`, `AdminKeysScript`, `SshdConfig`,
-  `SshAskpass`), desktop only. Each transport reads its own codes (`IPairingTransport.Read`); a
+  `SshAskpass`), desktop only. Each transport reads its own codes (`IPairingTransport.Read`) and
+  names its own kind (`SshCode.Kind`, `WebCode.Kind`): a string, not an enum, because it is written
+  into codes and settings that a build without that transport must read as no code, and the base
+  names no transport (`PairingLink` is only the format). A kind never changes once published. A
   computer is shown by `PairedMachine.Reach`, never `User@Host`.
 - **The web gateway** (`Fili.Peguwire.Transport.Web.Host`: `WebGateway`, `WebPairingMethod`) listens
   only while the app runs and a device is let in that way (offering the first starts it, unpairing the

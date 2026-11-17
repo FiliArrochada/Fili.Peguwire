@@ -53,7 +53,7 @@ public sealed class WebPairingTests : IAsyncDisposable
         Assert.Null(WebCode.Parse((code with { Token = "short" }).ToLink()));
         Assert.Null(WebCode.Parse((code with { Port = 0 }).ToLink()));
         Assert.Null(WebCode.Parse((code with { Fingerprint = "AB" }).ToLink()));
-        Assert.Null(WebCode.Parse(new PairingCode("desk", "h", 22, "me", "ssh-ed25519 AAAA", "-----BEGIN OPENSSH PRIVATE KEY-----", "s1").ToLink()));
+        Assert.Null(WebCode.Parse(new SshCode("desk", "h", 22, "me", "ssh-ed25519 AAAA", "-----BEGIN OPENSSH PRIVATE KEY-----", "s1").ToLink()));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class WebPairingTests : IAsyncDisposable
 
         var joined = PairingTransports.Read(both, $" {web[..20]}\n{web[20..]} ");
 
-        Assert.Equal((PairingKinds.Web, "10.0.0.5:8822", new string('t', 43)), (joined!.Machine.Kind, joined.Machine.Reach, joined.Secret));
+        Assert.Equal((WebCode.Kind, "10.0.0.5:8822", new string('t', 43)), (joined!.Machine.Kind, joined.Machine.Reach, joined.Secret));
         Assert.Null(PairingTransports.Read([new SshTransport()], web)); // a build without the web transport
         Assert.IsType<WebCarrier>(PairingTransports.For(both, joined.Machine, joined.Secret));
     }
