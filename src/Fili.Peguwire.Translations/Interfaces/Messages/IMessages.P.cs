@@ -92,4 +92,20 @@ public partial interface IMessages
     string Pair_Port { get; }
     string Pair_AddressNote { get; }
     string Pair_BadAddress { get; }
+    string Pair_MethodRelay { get; }
+    string Pair_RelayExplain { get; }
+    string Pair_RelayNote { get; }
+    string Pair_RelayWarning { get; }
+    string Pair_RelaySetupExplain { get; }
+    string Pair_RelayAddress { get; }
+    string Pair_RelayKey { get; }
+    string Pair_RelayBadAddress { get; }
+    string Pair_RelayShortKey { get; }
+    string Pair_RelayNoStore { get; }
+    string Pair_RelayNotSetUp { get; }
+    string Pair_RelayKeyRefused { get; }
+    string Pair_SetupKeepKey { get; }
+    string Pair_SetupChange { get; }
+    string Pair_Through { get; }
+    string Pair_Via { get; }
 }

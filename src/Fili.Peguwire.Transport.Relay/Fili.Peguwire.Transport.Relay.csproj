@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaching a computer through a relay (ADR-0019, step 3): a WebSocket to the relay, and TLS to
+       the computer inside it, pinned by the fingerprint in the code. Every app head; not the browser
+       (a page has no TLS of its own to run inside a socket). The computer's side is
+       Fili.Peguwire.Transport.Relay.Host, the relay Fili.Peguwire.Transport.Relay.Server. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Relay</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Relay</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+  </ItemGroup>
+
+</Project>

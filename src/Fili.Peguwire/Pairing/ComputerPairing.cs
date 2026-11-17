@@ -55,7 +55,7 @@ public sealed class ComputerPairing : IComputerPairing
             return Tr.Pair_NotACode;
         var machine = code.Machine;
         // The same computer and account paired again: the new key replaces the old one.
-        var replaced = Machines.Where(m => m.Id != machine.Id && SamePlace(m, machine)).ToList();
+        var replaced = Machines.Where(m => m.Id != machine.Id && m.SamePlace(machine)).ToList();
         foreach (var old in replaced)
             _secrets.Delete(old.Id);
         _secrets.Save(machine.Id, code.Secret);
@@ -119,8 +119,6 @@ public sealed class ComputerPairing : IComputerPairing
             ? PairingTransports.For(_transports, machine, key)
             : NotPaired.Instance;
 
-    static bool SamePlace(PairedMachine a, PairedMachine b) =>
-        a.Kind == b.Kind && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
 
     /// <summary>The carrier while there is no computer: nothing answers.</summary>
     sealed class NotPaired : IHerdrTransport

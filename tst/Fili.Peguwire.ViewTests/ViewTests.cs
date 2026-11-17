@@ -748,6 +748,81 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_way_set_up_first_asks_for_its_setup_then_says_where_it_goes_through()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var relay = new SetUpLetIn();
+        var window = Show(Pairing.PairingDialogs.PairDevice([relay], null, () => { }), 560, 760);
+        try
+        {
+            void Click(string text)
+            {
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text))
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+            }
+
+            // Not set up: its address and key, not this computer's address and port.
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == relay.SetupExplain);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            var boxes = window.GetVisualDescendants().OfType<TextBox>().ToList();
+            Assert.Equal('•', boxes[1].PasswordChar);
+            (boxes[0].Text, boxes[1].Text) = ("bad", "");
+            Click(Localization.Texts.Tr.Common_Save);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Not a relay.");
+
+            (window.GetVisualDescendants().OfType<TextBox>().ToList()[0].Text, window.GetVisualDescendants().OfType<TextBox>().ToList()[1].Text) =
+                ("https://relay.example.org", "a-relay-key-of-length");
+            Click(Localization.Texts.Tr.Common_Save);
+
+            // Set up: where it goes through, a way to change it, and the device's name alone to fill in.
+            Assert.Equal(("https://relay.example.org", "a-relay-key-of-length"), relay.Saved);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Through, "relay.example.org"));
+            Assert.Single(window.GetVisualDescendants().OfType<TextBox>());
+            Click(Localization.Texts.Tr.Pair_SetupChange);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Localization.Texts.Tr.Pair_SetupKeepKey);
+            Click(Localization.Texts.Tr.Common_Back);
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>A way that is set up before it offers, as a relay is.</summary>
+    sealed class SetUpLetIn : Pairing.IPairingMethod, Pairing.IPairingSetup
+    {
+        public (string Address, string Key)? Saved { get; private set; }
+        public string Kind => "relay";
+        public string Name => "Relay";
+        public string? Unavailable => null;
+        public string Explain => "Through a relay you run.";
+        public IReadOnlyList<string> Notes => [];
+        public string DefaultHost => "relay.example.org";
+        public int DefaultPort => 443;
+        public Pairing.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Pairing.PairedDevice> Devices() => [];
+        public void Unpair(string id) { }
+        public bool IsSetUp => Saved is not null;
+        public string SetupExplain => "A relay is a small server you run.";
+        public string AddressLabel => "Relay address";
+        public string Address => Saved?.Address ?? "";
+        public string KeyLabel => "Relay key";
+        public string Through => "relay.example.org";
+        public string? Problem => null;
+
+        public string? SetUp(string address, string key)
+        {
+            if (!address.StartsWith("https://", StringComparison.Ordinal))
+                return "Not a relay.";
+            Saved = (address, key);
+            return null;
+        }
+    }
+
     /// <summary>Lets a phone in with a code it makes up, and records what is taken out again.</summary>
     sealed class OfferingLetIn : Pairing.IPairingMethod
     {

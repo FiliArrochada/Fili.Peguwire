@@ -55,6 +55,40 @@ public interface IPairingMethod
 }
 
 /// <summary>
+/// A way in that is set up on this computer before it offers anything, and is not reached at an
+/// address of this computer's own (a relay: its address and key). The dialog then asks for these
+/// instead of this computer's address and port.
+/// </summary>
+public interface IPairingSetup
+{
+    /// <summary>Whether it is set up: until then the dialog shows the setup.</summary>
+    bool IsSetUp { get; }
+
+    /// <summary>What setting it up means, shown above the fields.</summary>
+    string SetupExplain { get; }
+
+    /// <summary>The address field's label, and its current value (empty before the first setup).</summary>
+    string AddressLabel { get; }
+
+    string Address { get; }
+
+    /// <summary>The key field's label; the key itself is never shown again once saved.</summary>
+    string KeyLabel { get; }
+
+    /// <summary>Where it reaches devices through, as shown while set up (<c>relay.example.org</c>).</summary>
+    string Through { get; }
+
+    /// <summary>What is wrong with it now (the relay refused the key); null when nothing is known to be.</summary>
+    string? Problem { get; }
+
+    /// <summary>
+    /// Saves the setup; null when done, else what is wrong. An empty <paramref name="key"/> keeps the
+    /// one already saved.
+    /// </summary>
+    string? SetUp(string address, string key);
+}
+
+/// <summary>
 /// How a device reaches a computer it joined, for one kind of pairing code (*Get access*): the code's
 /// kind picks it. Each head registers the kinds it can carry.
 /// </summary>

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Fili.Peguwire.Pairing;
@@ -28,9 +27,6 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
     /// <summary>The gateway's path for a connection.</summary>
     public const string ConnectPath = "/connect";
 
-    /// <summary>Shortest token accepted: 32 random bytes are 43 base64url characters.</summary>
-    const int MinTokenLength = 43;
-
     /// <summary>The link a QR code carries.</summary>
     public string ToLink() => PairingLink.Write(Kind, JsonSerializer.SerializeToUtf8Bytes(this, WebJson.Default.WebCode));
 
@@ -43,7 +39,7 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
         {
             var code = JsonSerializer.Deserialize(body, WebJson.Default.WebCode);
             return code is { Port: > 0 and < 65536 } && new[] { code.Name, code.Host, code.Id }.All(s => s is { Length: > 0 })
-                   && code.Token is { Length: >= MinTokenLength } && IsFingerprint(code.Fingerprint)
+                   && code.Token is { Length: >= DeviceTokens.MinLength } && ComputerCertificate.IsFingerprint(code.Fingerprint)
                 ? code
                 : null;
         }
@@ -59,11 +55,6 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
     /// <summary>The address a carrier connects to for <paramref name="machine"/> (TLS), the token in its query.</summary>
     public static Uri ConnectUri(PairedMachine machine, string token) =>
         new UriBuilder("wss", machine.Host, machine.Port, ConnectPath) { Query = $"{TokenParameter}={Uri.EscapeDataString(token)}" }.Uri;
-
-    /// <summary>A certificate's fingerprint as a code carries it: SHA-256 of its DER bytes, upper-case hex.</summary>
-    public static string FingerprintOf(ReadOnlySpan<byte> certificate) => Convert.ToHexString(SHA256.HashData(certificate));
-
-    static bool IsFingerprint(string? text) => text is { Length: 64 } && text.All(char.IsAsciiHexDigitUpper);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]

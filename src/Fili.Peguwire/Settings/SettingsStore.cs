@@ -113,6 +113,18 @@ public sealed record AppSettings
     /// <summary>The port the web gateway listens on while a device is let in that way; null: the default.</summary>
     public int? WebGatewayPort { get; init; }
 
+    /// <summary>
+    /// The relay this computer waits on, as the person typed it (ADR-0019, step 3); null: none set up.
+    /// Its key is in the secret store, never here.
+    /// </summary>
+    public string? RelayAddress { get; init; }
+
+    /// <summary>This computer's room on its relay, made once at random; null until the first relay pairing.</summary>
+    public string? RelayRoom { get; init; }
+
+    /// <summary>Devices let in through the relay, each with the SHA-256 of its token, as <see cref="WebDevices"/>. Null: none.</summary>
+    public List<Pairing.TokenDevice>? RelayDevices { get; init; }
+
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>
         name is null ? null : Connections.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));

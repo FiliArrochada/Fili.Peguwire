@@ -81,12 +81,22 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   the computer only in the link; settings keep its SHA-256 (`WebDevices`), compared in constant time.
   It runs nothing but `hc connect` and logs no token, no query and no bytes. Unpair ends that
   device's open sockets. TLS only, no plain listener: a self-signed certificate made once
-  (`GatewayCertificate`) and kept in the same secret store as the joining keys (no store, no web
+  (`ComputerCertificate`, the relay's too) and kept in the same secret store as the joining keys (no store, no web
   way: `Pair_WebNoStore`); the code carries its SHA-256 (`PairedMachine.HostKey`), and `WebCarrier`
   accepts that certificate and no other, refusing a different one as SSH refuses another host key.
   Store the PKCS#12 bytes as made: a key loaded back is not exportable on Windows. **Tests bind 127.0.0.1 only** (the
   internal constructor's `listen`, `WebGateway.StartAsync(IPAddress.Loopback, …)`): binding every
   interface makes Windows ask for firewall permission, which a test run must never do.
+- **The relay** (ADR-0019, step 3): `Fili.Peguwire.Transport.Relay.Server` stands alone (it references
+  nothing of the app; `RelayProtocol` and the client's `RelayAddress` spell the same paths, and the
+  tests run one against the other). It listens plain on 127.0.0.1 by default (`Relay__Key`, at least
+  16 characters, `Relay__Listen`, `Relay__Port`) behind the person's reverse proxy, and logs no key,
+  room or byte. `/wait` and `/accept` need the key (`Authorization: Bearer`), `/join` does not.
+  `RelayCarrier` (`Fili.Peguwire.Transport.Relay`, every app head, not the browser) runs TLS to the
+  computer inside the joined sockets, pinned like the gateway, then sends its token; `RelayListener`
+  and `RelayPairingMethod` (`.Relay.Host`, desktop) wait on the relay only while a device is let in
+  that way. Shared with the gateway, in the base: `ComputerCertificate`, `DeviceTokens`, `StreamBridge`.
+  The relay's address and key are set in the dialog (`IPairingSetup`), the key in the secret store.
 - **The gateway serves the browser head** (`SitePages`) from `browser/` beside the desktop app, which
   only `build/pack.cs` puts there (most files kept only as `.br`, served as is or decompressed for a
   browser without `br`); a build without it serves no page and the offer names no address. Only files

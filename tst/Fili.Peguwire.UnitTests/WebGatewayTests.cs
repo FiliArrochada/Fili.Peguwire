@@ -16,9 +16,9 @@ public sealed class WebGatewayTests
     const string Good = "a-token-the-gateway-knows";
 
     /// <summary>One certificate for the class: making one costs a key pair.</summary>
-    static readonly X509Certificate2 Certificate = GatewayCertificate.Create();
+    static readonly X509Certificate2 Certificate = ComputerCertificate.Create();
 
-    static string Fingerprint => GatewayCertificate.Fingerprint(Certificate);
+    static string Fingerprint => ComputerCertificate.Fingerprint(Certificate);
 
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -99,7 +99,7 @@ public sealed class WebGatewayTests
         var core = new EchoCore();
         await using var gateway = Gateway(core);
         await StartAsync(gateway);
-        var other = GatewayCertificate.Fingerprint(GatewayCertificate.Create());
+        var other = ComputerCertificate.Fingerprint(ComputerCertificate.Create());
         var carrier = Carrier(gateway, fingerprint: other);
 
         var refused = await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));

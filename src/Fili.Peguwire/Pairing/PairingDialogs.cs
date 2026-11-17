@@ -150,6 +150,44 @@ public static class PairingDialogs
             return body;
         }
 
+        // A way set up before it offers (a relay): its address and key, asked here, kept by the way itself.
+        void ShowSetup(IPairingSetup setup)
+        {
+            body.Children.Clear();
+            body.Children.Add(Text(setup.SetupExplain));
+            var address = new TextBox { Text = setup.Address };
+            FocusSoon(address);
+            Avalonia.Automation.AutomationProperties.SetName(address, setup.AddressLabel);
+            body.Children.Add(Labelled(setup.AddressLabel, address));
+            var key = new TextBox { PasswordChar = '•' };
+            Avalonia.Automation.AutomationProperties.SetName(key, setup.KeyLabel);
+            body.Children.Add(Labelled(setup.KeyLabel, key));
+            if (setup.IsSetUp)
+                body.Children.Add(Caption(Tr.Pair_SetupKeepKey));
+            var setupError = Caption("");
+            setupError.Bind(TextBlock.ForegroundProperty, setupError.GetResourceObservable("FiliErrorTextBrush"));
+            setupError.IsVisible = false;
+            body.Children.Add(setupError);
+            var leave = setup.IsSetUp ? Button(Tr.Common_Back, () => ShowStart()) : Button(Tr.Common_Cancel, close);
+            body.Children.Add(Buttons(leave, Button(Tr.Common_Save, () =>
+            {
+                if (setup.SetUp(address.Text ?? "", key.Text ?? "") is { } wrong)
+                {
+                    (setupError.Text, setupError.IsVisible) = (wrong, true);
+                    return;
+                }
+
+                ShowStart();
+            }, primary: true)));
+        }
+
+        if (pairing is IPairingSetup { IsSetUp: false } notSetUp)
+        {
+            ShowSetup(notSetUp);
+            shown = true;
+            return body;
+        }
+
         // Back from the code keeps what was typed.
         void ShowStart(string? deviceName = null, string? address = null, int? portNumber = null)
         {
@@ -160,6 +198,30 @@ public static class PairingDialogs
             FocusSoon(name);
             Avalonia.Automation.AutomationProperties.SetName(name, Tr.Pair_DeviceName);
             body.Children.Add(Labelled(Tr.Pair_DeviceName, name));
+            if (pairing is IPairingSetup setup)
+            {
+                // Reached through what was set up, not at an address of this machine's.
+                var through = new DockPanel();
+                var change = Button(Tr.Pair_SetupChange, () => ShowSetup(setup));
+                DockPanel.SetDock(change, Dock.Right);
+                through.Children.Add(change);
+                through.Children.Add(Text(Fmt(Tr.Pair_Through, setup.Through)));
+                body.Children.Add(through);
+                if (setup.Problem is { } problem)
+                {
+                    var trouble = Caption(problem);
+                    trouble.Bind(TextBlock.ForegroundProperty, trouble.GetResourceObservable("FiliErrorTextBrush"));
+                    body.Children.Add(trouble);
+                }
+
+                foreach (var note in pairing.Notes)
+                    body.Children.Add(Caption(note));
+                AddDevices(() => ShowStart());
+                body.Children.Add(Buttons(Button(Tr.Common_Cancel, close),
+                    Button(Tr.Pair_AddKey, () => ShowCode(name.Text ?? Tr.Pair_DefaultDeviceName, pairing.DefaultHost, pairing.DefaultPort), primary: true)));
+                return;
+            }
+
             // Where the other device reaches this machine: filled in, changed for a VPN name or a forwarded port.
             var host = new TextBox { Text = address ?? pairing.DefaultHost };
             Avalonia.Automation.AutomationProperties.SetName(host, Tr.Pair_Address);

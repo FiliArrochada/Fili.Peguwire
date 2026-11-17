@@ -29,6 +29,7 @@
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
     <!-- Or through a computer's web gateway. -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
   </ItemGroup>
 
   <ItemGroup>

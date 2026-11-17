@@ -24,6 +24,9 @@
     <!-- The web gateway and its carrier, joined end to end on loopback. -->
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Web.Host\Fili.Peguwire.Transport.Web.Host.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Host\Fili.Peguwire.Transport.Relay.Host.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Server\Fili.Peguwire.Transport.Relay.Server.csproj" />
   </ItemGroup>
 
 </Project>

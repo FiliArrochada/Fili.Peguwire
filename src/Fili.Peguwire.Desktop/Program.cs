@@ -4,6 +4,8 @@ using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport.Ssh;
 using Fili.Peguwire.Transport.Ssh.Host;
+using Fili.Peguwire.Transport.Relay;
+using Fili.Peguwire.Transport.Relay.Host;
 using Fili.Peguwire.Transport.Web;
 using Fili.Peguwire.Transport.Web.Host;
 using HerdrNet;
@@ -101,9 +103,14 @@ internal static class Program
         builder.Services.AddSingleton<WebPairingMethod>();
         builder.Services.AddSingleton<Pairing.IPairingMethod>(p => p.GetRequiredService<WebPairingMethod>());
         builder.Services.AddHostedService(p => p.GetRequiredService<WebPairingMethod>());
+        // Or through a relay the person runs, waited on only while this app runs and a device is let in that way.
+        builder.Services.AddSingleton<RelayPairingMethod>();
+        builder.Services.AddSingleton<Pairing.IPairingMethod>(p => p.GetRequiredService<RelayPairingMethod>());
+        builder.Services.AddHostedService(p => p.GetRequiredService<RelayPairingMethod>());
         // The ways this desktop reaches a computer it joined, by the kind its code names.
         builder.Services.AddSingleton<Pairing.IPairingTransport, SshTransport>();
         builder.Services.AddSingleton<Pairing.IPairingTransport, WebTransport>();
+        builder.Services.AddSingleton<Pairing.IPairingTransport, RelayTransport>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
         // keys, beside this run's settings (a scratch settings file keeps scratch keys).
         if (DesktopSecretStores.For(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "keys")) is { } secrets)

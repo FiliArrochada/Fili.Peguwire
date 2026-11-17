@@ -151,8 +151,8 @@ public sealed class WebPairingTests : IAsyncDisposable
         var second = new WebTransport().Read(PairingLink.Normalize(again.Offer("Tablet", "127.0.0.1", _settings.Current.WebGatewayPort!.Value).Link))!;
 
         Assert.Equal(first.Machine.HostKey, second.Machine.HostKey);
-        Assert.NotNull(_secrets.Load(GatewayCertificate.SecretId));
-        Assert.DoesNotContain(_secrets.Load(GatewayCertificate.SecretId)!, File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.NotNull(_secrets.Load(ComputerCertificate.SecretId));
+        Assert.DoesNotContain(_secrets.Load(ComputerCertificate.SecretId)!, File.ReadAllText(Path.Combine(_dir, "settings.json")));
     }
 
     [Fact]

@@ -8,7 +8,10 @@ over TLS with a self-signed certificate kept in the platform's secret store (own
 as the joining keys) and pinned by the fingerprint in the code; and the browser head served by the
 gateway, pairing with a pasted code and reaching the core through it. Tested end to end on loopback
 and checked live against a scratch core (the page in headless Chrome, listing the core's machine).
-Still to come in step 2: `wss://` typed connections. The other ways are planned, in the order below.
+That ends step 2: typed `wss://` connections are dropped (owner, 2026-11-17). Step 3 is built for
+the apps (the relay server, the client on every app head, the desktop waiting on it and offering
+*Relay*), tested on loopback and checked live (the server as its own process, a real `hc connect`
+through it); its packaging (Docker image, binary, a deploy guide) is next. Step 4 is planned.
 
 **Context.** ADR-0014 pairs devices over SSH only. SSH is a good default (sshd listens,
 authenticates and encrypts; the key line is enforced by sshd; Peguwire listens on nothing; it works
@@ -55,10 +58,29 @@ give different pair options" (owner).
      cannot pin a fingerprint: the person accepts the self-signed certificate's warning once (owner,
      2026-11-17); a certificate browsers trust comes with the relay's public name (step 3). The offer
      names the page's address; the page joins with the same code pasted in *Get access*, and keeps
-     its token in the site's storage, the only store a page has.
+     its token in the site's storage, the only store a page has. **No typed `wss://`
+     connections** (owner, 2026-11-17): an address opens nothing without the token and fingerprint
+     only pairing makes, *Get access* already keeps the computer like a saved connection, and no
+     other server speaks the gateway's protocol.
   3. **Relay**: both ends dial out (wss on 443) to `Fili.Peguwire.Transport.Relay.Server`, which
-     joins them and sees only ciphertext (end-to-end encryption keyed by the pairing). Where it
-     runs, its name and domain: the owner decides at that step.
+     joins them and sees only ciphertext. **A relay is the person's own choice to set up**, not a
+     service FiliArrochada runs (owner, 2026-11-17): they deploy it (a Docker image, or a
+     self-contained binary), put it behind their own reverse proxy, which gives it a certificate
+     for their domain (the relay itself listens plain on its host), and set a **relay key** when
+     deploying; a computer must present the key to wait on the relay, so a stranger who finds it
+     cannot use it. A device needs only its pairing code. In Peguwire, *Give access* â†’ *Relay* asks
+     for the relay's address and key the first time (and *Change* later): the address goes to the
+     settings, the key to the secret store (`IPairingSetup`, the base's seam for a way that is set
+     up before it offers). The computer keeps one
+     outgoing socket waiting; a device's socket is joined to a fresh one the computer opens for it.
+     End to end, the device speaks TLS to the computer *through* the joined sockets, pinning the
+     computer's certificate by the fingerprint in the code (the same pinning as the gateway, and
+     no encryption of our own), then presents its token; the computer answers one byte, yes or no. The computer's
+     certificate is the one the gateway shows (`ComputerCertificate`, one identity for both ways),
+     and its room on the relay is random, made once. A joined computer stores the relay's URL with
+     the room as `PairedMachine.Address`. Apps first: the browser through a relay
+     is a later step (in a page, .NET has no AES-GCM or ChaCha20; it needs the browser's own
+     crypto and the relay serving the page).
   4. **RDP channel**: `Fili.Peguwire.Transport.Rdp` (Windows only), the protocol inside an open
      Remote Desktop session through a dynamic virtual channel. A spike first; the mstsc plugin is
      tried as .NET NativeAOT COM exports, C++ if that fails (owner).

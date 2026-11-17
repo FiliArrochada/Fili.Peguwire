@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Web.Host;
 
 namespace Fili.Peguwire.UnitTests;
@@ -9,7 +10,7 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The gateway serves the browser head's files, and nothing else (ADR-0019, step 2d).</summary>
 public sealed class SitePagesTests : IDisposable
 {
-    static readonly X509Certificate2 Certificate = GatewayCertificate.Create();
+    static readonly X509Certificate2 Certificate = ComputerCertificate.Create();
 
     readonly string _dir = Directory.CreateTempSubdirectory("peguwire-site-").FullName;
     readonly string _root;

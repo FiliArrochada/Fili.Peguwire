@@ -90,4 +90,20 @@ public partial class Portuguese
     public string Pair_Port => "Porta";
     public string Pair_AddressNote => "Onde o outro dispositivo chega a esta máquina: o endereço nesta rede, um nome de VPN, ou um endereço e porta reencaminhados.";
     public string Pair_BadAddress => "Indique um endereço sem espaços e uma porta de 1 a 65535.";
+    public string Pair_MethodRelay => "Relay";
+    public string Pair_RelayExplain => "Outro dispositivo com o Peguwire, um telemóvel ou um computador, pode mostrar os terminais desta máquina através de um relay que corre por sua conta: as duas pontas só se ligam a ele, por isso não é preciso abrir nenhuma porta aqui. O relay só passa bytes cifrados; o dispositivo recebe um token próprio, que só chega aos terminais desta máquina. Desemparelhar remove-o.";
+    public string Pair_RelayNote => "Este computador fica à espera no relay enquanto o Peguwire está aberto e há um dispositivo emparelhado desta forma. A ligação é cifrada do dispositivo até este computador, com um certificado que este computador cria; o código diz ao dispositivo em qual confiar.";
+    public string Pair_RelayWarning => "Liga através de {0}. Quem copiar este código pode fazer o mesmo, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
+    public string Pair_RelaySetupExplain => "Um relay é um pequeno servidor que corre por sua conta numa máquina a que os dois dispositivos chegam (um VPS, ou um servidor em casa atrás do router), com um certificado para o seu domínio dado pelo seu proxy reverso. Indique o endereço dele e a chave do relay que definiu ao instalá-lo.";
+    public string Pair_RelayAddress => "Endereço do relay";
+    public string Pair_RelayKey => "Chave do relay";
+    public string Pair_RelayBadAddress => "Não é um endereço de relay: use o endereço https:// dele, como https://relay.example.org.";
+    public string Pair_RelayShortKey => "A chave do relay tem pelo menos {0} caracteres: a que definiu ao instalar o relay.";
+    public string Pair_RelayNoStore => "Este computador não tem onde guardar a chave do relay e o seu certificado em segurança (no Linux, o porta-chaves do ambiente de trabalho através do secret-tool).";
+    public string Pair_RelayNotSetUp => "Configure primeiro um relay: o endereço e a chave.";
+    public string Pair_RelayKeyRefused => "O relay recusou a chave: verifique-a e altere-a aqui.";
+    public string Pair_SetupKeepKey => "Deixe a chave vazia para manter a que está guardada.";
+    public string Pair_SetupChange => "Alterar";
+    public string Pair_Through => "Através de {0}";
+    public string Pair_Via => "via {0}";
 }

@@ -90,4 +90,20 @@ public partial class English
     public string Pair_Port => "Port";
     public string Pair_AddressNote => "Where the other device reaches this machine: its address on this network, a VPN name, or a forwarded address and port.";
     public string Pair_BadAddress => "Give an address without spaces, and a port from 1 to 65535.";
+    public string Pair_MethodRelay => "Relay";
+    public string Pair_RelayExplain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals through a relay you run: both ends only dial out to it, so no port needs opening here. The relay passes only encrypted bytes; the device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
+    public string Pair_RelayNote => "This computer waits on the relay while Peguwire is open and a device is paired this way. The connection is encrypted from the device to this computer, with a certificate this computer makes; the code tells the device which one to trust.";
+    public string Pair_RelayWarning => "Connects through {0}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
+    public string Pair_RelaySetupExplain => "A relay is a small server you run yourself on a machine both devices can reach (a VPS, or a server at home behind your router), with a certificate for its domain from your reverse proxy. Enter its address and the relay key you set when you deployed it.";
+    public string Pair_RelayAddress => "Relay address";
+    public string Pair_RelayKey => "Relay key";
+    public string Pair_RelayBadAddress => "Not a relay address: use its https:// address, such as https://relay.example.org.";
+    public string Pair_RelayShortKey => "The relay key has at least {0} characters: the one you set when you deployed the relay.";
+    public string Pair_RelayNoStore => "This computer has no place to keep the relay key and its certificate safely (on Linux, the desktop keyring through secret-tool).";
+    public string Pair_RelayNotSetUp => "Set up a relay first: its address and key.";
+    public string Pair_RelayKeyRefused => "The relay refused the key: check it, and change it here.";
+    public string Pair_SetupKeepKey => "Leave the key empty to keep the one saved.";
+    public string Pair_SetupChange => "Change";
+    public string Pair_Through => "Through {0}";
+    public string Pair_Via => "via {0}";
 }

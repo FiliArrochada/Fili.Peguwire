@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
 using HerdrNet;
@@ -20,7 +19,7 @@ namespace Fili.Peguwire.Transport.Web.Host;
 /// check it, and the token stays valid until the device is unpaired. The gateway listens only while
 /// the app runs and at least one device is let in this way: offering the first starts it, unpairing
 /// the last stops it. It speaks TLS only, with a certificate made once and kept in the platform's
-/// secret store (<see cref="GatewayCertificate"/>); the code carries its fingerprint. Where there is no
+/// secret store (<see cref="ComputerCertificate"/>); the code carries its fingerprint. Where there is no
 /// such store it is not offered. When this build carries the browser head (<see cref="SitePages"/>), the
 /// gateway serves it too, and the offer says where a browser opens it.
 /// </summary>
@@ -103,15 +102,15 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         if (ListeningPort is { } listening && listening != port && Devices().Count > 0)
             throw new InvalidOperationException(Fmt(Tr.Pair_WebPortTaken, listening));
         var id = Guid.NewGuid().ToString("N")[..10];
-        var token = Base64Url(RandomNumberGenerator.GetBytes(32));
-        var fingerprint = GatewayCertificate.Fingerprint(Certificate());
+        var token = DeviceTokens.New();
+        var fingerprint = ComputerCertificate.Fingerprint(Certificate());
         var code = new WebCode(Environment.MachineName.ToLowerInvariant(), host, port, fingerprint, token, id);
         var link = code.ToLink();
         // Listening comes first: the device is recorded only once the gateway can take it.
         EnsureListening(port);
         _settings.Update(s => s with
         {
-            WebDevices = [.. s.WebDevices ?? [], new TokenDevice(id, name, Hash(token))],
+            WebDevices = [.. s.WebDevices ?? [], new TokenDevice(id, name, DeviceTokens.Hash(token))],
             WebGatewayPort = port,
         });
         _logger.LogInformation("Let in device {Id} through the web gateway", id);
@@ -137,12 +136,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     }
 
     /// <summary>The device a token belongs to; null when none. Compared by hash in constant time.</summary>
-    string? Authorize(string token)
-    {
-        var hash = Encoding.ASCII.GetBytes(Hash(token));
-        return (_settings.Current.WebDevices ?? [])
-            .FirstOrDefault(d => CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(d.TokenHash), hash))?.Id;
-    }
+    string? Authorize(string token) => DeviceTokens.Find(_settings.Current.WebDevices, token);
 
     void EnsureListening(int port)
     {
@@ -181,7 +175,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
             var secrets = _secrets ?? throw new InvalidOperationException(Tr.Pair_WebNoStore);
             try
             {
-                return _certificate = GatewayCertificate.LoadOrCreate(secrets);
+                return _certificate = ComputerCertificate.LoadOrCreate(secrets);
             }
             catch (Exception e) when (e is CryptographicException or IOException or UnauthorizedAccessException)
             {
@@ -235,10 +229,6 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     /// <summary>Where a browser opens the gateway's page (an IPv6 host in brackets).</summary>
     internal static string PageAddress(string host, int port) => new UriBuilder("https", host, port).Uri.GetLeftPart(UriPartial.Authority) + "/";
-
-    static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
-
-    static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     static bool[,] Modules(string text)
     {

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography.X509Certificates;
+using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Web;
 using HerdrNet.Transport;
 using Microsoft.AspNetCore.Builder;
@@ -119,14 +120,8 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
         {
             await using (coreStream.ConfigureAwait(false))
             await using (var web = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true))
-            {
-                var up = PumpAsync(web, coreStream, stop.Token);
-                var down = PumpAsync(coreStream, web, stop.Token);
                 // Either side ending ends the other: the core gone closes the socket, a closed socket ends hc connect.
-                await Task.WhenAny(up, down).ConfigureAwait(false);
-                await stop.CancelAsync().ConfigureAwait(false);
-                await Task.WhenAll(up, down).ConfigureAwait(false);
-            }
+                await StreamBridge.RunAsync(web, coreStream, stop.Token).ConfigureAwait(false);
         }
         finally
         {
@@ -134,23 +129,6 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
         }
 
         _logger.LogInformation("Web gateway: {Device} left ({Open} open)", device, Open);
-    }
-
-    static async Task PumpAsync(Stream from, Stream to, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[64 * 1024];
-        try
-        {
-            int read;
-            while ((read = await from.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-            {
-                await to.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                await to.FlushAsync(cancellationToken).ConfigureAwait(false);
-            }
-        }
-        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or WebSocketException)
-        {
-        }
     }
 
     /// <summary>Stops listening and ends every open socket.</summary>

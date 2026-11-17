@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The relay a person may deploy on a machine both ends can reach (ADR-0019, step 3): it joins a
+       device's WebSocket to one its computer opens, and passes only ciphertext (the two ends speak
+       TLS to each other through it). It listens plain: the person's own reverse proxy gives it a
+       certificate for their domain. Stands alone: it references nothing of the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Fili.Peguwire.Transport.Relay.Server</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Relay.Server</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+</Project>

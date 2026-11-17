@@ -16,7 +16,7 @@ namespace Fili.Peguwire.Transport.Web;
 /// <see cref="AllowAgain"/>.
 /// </summary>
 /// <param name="address">The gateway's <c>wss://…/connect</c>, the token in its query.</param>
-/// <param name="fingerprint">The gateway certificate's SHA-256 (<see cref="WebCode.FingerprintOf"/>).</param>
+/// <param name="fingerprint">The gateway certificate's SHA-256 (<see cref="ComputerCertificate.Fingerprint"/>).</param>
 /// <param name="name">The computer's name, for messages.</param>
 public sealed class WebCarrier(Uri address, string fingerprint, string? name = null) : IHerdrTransport, IRefusingCarrier
 {
@@ -43,7 +43,7 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
             socket.Options.CollectHttpResponseDetails = true;
             socket.Options.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
             {
-                var same = certificate is not null && string.Equals(WebCode.FingerprintOf(certificate.GetRawCertData()), fingerprint, StringComparison.OrdinalIgnoreCase);
+                var same = ComputerCertificate.Matches(certificate, fingerprint);
                 otherCertificate = !same;
                 return same;
             };

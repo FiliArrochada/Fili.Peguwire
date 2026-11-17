@@ -39,6 +39,9 @@
     <!-- Pairing through Peguwire's own web gateway: joining (client) and letting devices in (the gateway). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web.Host\Fili.Peguwire.Transport.Web.Host.csproj" />
+    <!-- Pairing through a relay the person runs: joining (client) and letting devices in (waiting on it). -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay.Host\Fili.Peguwire.Transport.Relay.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>

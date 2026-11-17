@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Letting devices in through a relay, desktop only (ADR-0019, step 3): this computer waits on its
+       relay while the app runs and a device is let in that way, speaks TLS to each device through it
+       and joins it to a fresh hc connect. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Relay.Host</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Relay.Host</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- The code it hands out and the relay's paths. -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+</Project>

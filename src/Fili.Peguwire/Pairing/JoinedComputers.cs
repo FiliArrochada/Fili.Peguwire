@@ -34,7 +34,7 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         var machine = code.Machine;
         var connections = settings.Current.Connections;
         // The same computer and account joined again: the new key replaces the old one, keeping its name and badge.
-        var replaced = connections.FirstOrDefault(c => c.Paired is { } p && SamePlace(p, machine));
+        var replaced = connections.FirstOrDefault(c => c.Paired is { } p && p.SamePlace(machine));
         try
         {
             secrets.Save(machine.Id, code.Secret);
@@ -73,8 +73,6 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
 
     public IHerdrTransport For(PairedMachine machine) => PairingTransports.For(_transports, machine, secrets.Load(machine.Id));
 
-    static bool SamePlace(PairedMachine a, PairedMachine b) =>
-        a.Kind == b.Kind && string.Equals(a.Host, b.Host, StringComparison.OrdinalIgnoreCase) && a.Port == b.Port && a.User == b.User;
 
     /// <summary>The computer's name, or with a number when a connection already has it (names are keys).</summary>
     static string FreeName(string name, IReadOnlyList<ConnectionProfile> connections)
