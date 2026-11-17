@@ -8,7 +8,7 @@
     <AssemblyName>Fili.Peguwire.Desktop</AssemblyName>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The exe's icon in Explorer and the installer's (build/icon.ps1 writes it). -->
+    <!-- The exe's icon in Explorer and the installer's (build/icon.cs writes it). -->
     <ApplicationIcon>peguwire.ico</ApplicationIcon>
 
     <!-- macOS bundle identity, the same on every head. Permanent once published. -->

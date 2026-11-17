@@ -27,7 +27,7 @@
 			</array>
 		</dict>
 	</array>
-	<!-- The app icon (build/icon.ps1 writes it); actool, on a Mac, makes the sizes. -->
+	<!-- The app icon (build/icon.cs writes it); actool, on a Mac, makes the sizes. -->
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/AppIcon.appiconset</string>
 	<key>LSRequiresIPhoneOS</key>

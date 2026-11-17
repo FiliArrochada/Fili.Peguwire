@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The window icon (build/icon.ps1 writes it). -->
+    <!-- The window icon (build/icon.cs writes it). -->
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 

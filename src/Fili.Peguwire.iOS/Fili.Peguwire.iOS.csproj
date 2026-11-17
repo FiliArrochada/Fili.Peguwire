@@ -24,7 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The launch-screen colour and the app icon (build/icon.ps1). -->
+    <!-- The launch-screen colour and the app icon (build/icon.cs). -->
     <BundleResource Include="Assets.xcassets\**\*" />
   </ItemGroup>
 
@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <!-- About reads these (AboutView.ReadShipped): this head has no files beside an executable. The
-         notices are this head's own, written by build/notices.ps1 -Head iOS. -->
+         notices are this head's own, written by build/notices.cs for the iOS head. -->
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="Peguwire/LICENSE.txt" />
     <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="Peguwire/THIRD-PARTY-NOTICES.md" />
   </ItemGroup>

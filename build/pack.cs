@@ -1,0 +1,138 @@
+#!/usr/bin/env dotnet
+// Builds Peguwire's installer and update packages with Velopack (packId Peguwire) for one OS.
+//
+//   1. Publishes the app self-contained for the runtime, in Release, into artifacts/publish/<runtime>.
+//   2. Writes the third-party notices for that build (build/notices.cs) into its output; for
+//      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy.
+//   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
+//      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
+//      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload.
+//
+// Windows and Linux packages are made from Windows (vpk's [linux] directive). macOS packages are
+// made only on a Mac: vpk cannot pack (or sign and notarise) an app bundle from another OS.
+// The installers never install, start or update Herdr Core (ADR-0003); the app's settings are
+// not touched by install, update or uninstall.
+//
+//   dotnet run build/pack.cs -- --update-url https://github.com/<owner>/<repo>
+//   dotnet run build/pack.cs -- --runtime linux-x64 --update-url https://github.com/<owner>/<repo>
+//
+// Options:
+//   --runtime <rid>          win-x64 (default), linux-x64, osx-arm64 or osx-x64
+//   --version <version>      release version; default: <Version> in Directory.Build.props
+//   --update-url <url>       where installed copies look for updates: a GitHub repository URL (its
+//                            releases) or a plain feed URL or folder. None: this build never checks
+//   --terminal-src <clone>   a patched devolutions-terminal clone (input sources, ADR-0004); default: the
+//                            DevolutionsTerminalSrc environment variable. Without one the published control
+//                            package is used and the script says so
+//   --tag <name>             the release's git tag (the release workflow passes it): refuses unless it is
+//                            v<version>, so a tag never publishes a build that calls itself something else
+#:property PublishAot=false
+
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
+using System.Xml.Linq;
+
+var options = Args.Parse(args, ["runtime", "version", "update-url", "terminal-src", "tag"]);
+var runtime = options.GetValueOrDefault("runtime") ?? "win-x64";
+string[] runtimes = ["win-x64", "linux-x64", "osx-arm64", "osx-x64"];
+if (!runtimes.Contains(runtime)) throw new ArgumentException($"--runtime must be one of {string.Join(", ", runtimes)}");
+var updateUrl = options.GetValueOrDefault("update-url") ?? "";
+var terminalSrc = options.GetValueOrDefault("terminal-src") ?? Environment.GetEnvironmentVariable("DevolutionsTerminalSrc");
+
+var build = Path.GetDirectoryName(Here())!;
+var repo = Path.GetDirectoryName(build)!;
+var os = runtime.Split('-')[0];          // win, linux, osx: also vpk's directive and feed suffix
+var hostOs = OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "win";
+if (os == "osx" && hostOs != "osx")
+    return Fail("macOS packages are made on a Mac: vpk cannot build, sign or notarise an app bundle from another OS.");
+var version = options.GetValueOrDefault("version")
+    ?? XDocument.Load(Path.Combine(repo, "Directory.Build.props")).Descendants("Version").Select(v => v.Value).First(v => v != "");
+if (options.GetValueOrDefault("tag") is { } tag && tag != $"v{version}")
+    return Fail($"tag {tag} does not match version {version}: the tag must be v<Version> from Directory.Build.props.");
+var publish = Path.Combine(repo, "artifacts", "publish", runtime);
+var releases = Path.Combine(repo, "artifacts", "releases");
+var mainExe = os == "win" ? "Fili.Peguwire.Desktop.exe" : "Fili.Peguwire.Desktop";
+
+// The releases folder accumulates versions (deltas are made against the previous one), and vpk refuses
+// a version it already holds.
+var feed = Path.Combine(releases, $"releases.{os}.json");
+if (File.Exists(feed) && JsonNode.Parse(File.ReadAllText(feed))?["Assets"] is JsonArray held
+    && held.Any(a => (string?)a?["Version"] == version))
+    return Fail($"artifacts/releases already holds {os} {version}: raise <Version> in Directory.Build.props, or delete artifacts/releases to start over.");
+
+if (Directory.Exists(publish)) Directory.Delete(publish, recursive: true);
+List<string> publishArgs = ["publish", "src/Fili.Peguwire.Desktop/Fili.Peguwire.Desktop.csproj", "-c", "Release", "-r", runtime, "--self-contained",
+    "-o", publish, $"-p:Version={version}", $"-p:PeguwireUpdateUrl={updateUrl}", "-v", "q", "-nologo"];
+if (!string.IsNullOrEmpty(terminalSrc)) publishArgs.Add($"-p:DevolutionsTerminalSrc={terminalSrc}");
+else Console.Error.WriteLine("WARNING: No patched terminal control (--terminal-src): packing with the published package, input sources off.");
+if (Run.Inherit("dotnet", publishArgs, repo) != 0) return Fail("publish failed");
+
+// Notices from what this build really ships (same control source, plus files found in the output).
+var notices = Path.Combine(publish, "THIRD-PARTY-NOTICES.md");
+List<string> noticesArgs = ["run", Path.Combine(build, "notices.cs"), "--", "--runtime", runtime, "--publish-dir", publish, "--out", notices];
+if (!string.IsNullOrEmpty(terminalSrc)) noticesArgs.AddRange(["--terminal-src", terminalSrc]);
+if (Run.Inherit("dotnet", noticesArgs, repo) != 0) return Fail("notices failed");
+if (runtime == "win-x64") File.Copy(notices, Path.Combine(repo, "THIRD-PARTY-NOTICES.md"), overwrite: true);
+
+if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");
+List<string> vpk = ["vpk"];
+if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from Windows)
+// The installer's and the AppImage's icon (build/icon.cs); a Mac pack would need an .icns.
+var icon = os == "win" ? "src/Fili.Peguwire.Desktop/peguwire.ico" : "src/Fili.Peguwire/Assets/peguwire.png";
+vpk.AddRange(["pack", "--packId", "Peguwire", "--packVersion", version, "--packDir", publish, "--mainExe", mainExe,
+    "--packTitle", "Peguwire", "--packAuthors", "FiliArrochada", "--runtime", runtime, "--outputDir", releases, "--icon", icon]);
+if (Run.Inherit("dotnet", vpk, repo) != 0) return Fail("vpk pack failed");
+Console.WriteLine($"Peguwire {version} ({runtime}) packed into {releases} (update feed: {(updateUrl != "" ? updateUrl : "none")})");
+return 0;
+
+static int Fail(string message)
+{
+    Console.Error.WriteLine(message);
+    return 1;
+}
+
+static string Here([CallerFilePath] string path = "") => path;
+
+// --name value options; --help prints this file's header.
+static class Args
+{
+    public static Dictionary<string, string> Parse(string[] args, string[] names, [CallerFilePath] string file = "")
+    {
+        var result = new Dictionary<string, string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] is "-h" or "--help" or "-?")
+            {
+                foreach (var line in File.ReadLines(file).Skip(1).TakeWhile(l => l.StartsWith("//")))
+                    Console.WriteLine(line.Length > 3 ? line[3..] : "");
+                Environment.Exit(0);
+            }
+            var name = args[i].StartsWith("--") ? args[i][2..] : null;
+            if (name is null || !names.Contains(name)) throw new ArgumentException($"unknown argument {args[i]} (--help lists them)");
+            if (i + 1 >= args.Length) throw new ArgumentException($"--{name} needs a value");
+            result[name] = args[++i];
+        }
+        return result;
+    }
+}
+
+static class Run
+{
+    // Runs a program in a folder with this console; quiet swallows its output unless it fails.
+    public static int Inherit(string program, IEnumerable<string> arguments, string folder, bool quiet = false)
+    {
+        var start = new ProcessStartInfo(program) { WorkingDirectory = folder, RedirectStandardOutput = quiet, RedirectStandardError = quiet };
+        foreach (var a in arguments) start.ArgumentList.Add(a);
+        using var process = Process.Start(start)!;
+        if (quiet)
+        {
+            var error = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            if (process.ExitCode != 0) Console.Error.Write(output + error.Result);
+        }
+        else process.WaitForExit();
+        return process.ExitCode;
+    }
+}

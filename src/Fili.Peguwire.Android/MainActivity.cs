@@ -12,7 +12,7 @@ namespace Fili.Peguwire.Android;
 /// </summary>
 [Activity(
     Label = "Peguwire",
-    // Adaptive on Android 8.0+, a plain image before (build/icon.ps1 writes both).
+    // Adaptive on Android 8.0+, a plain image before (build/icon.cs writes both).
     Icon = "@mipmap/ic_launcher",
     Theme = "@style/MyTheme.NoActionBar",
     MainLauncher = true,
