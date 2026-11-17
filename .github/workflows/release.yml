@@ -1,64 +1,163 @@
-# A pushed tag v<Version> builds Peguwire's Windows installer and Linux AppImage with build/pack.cs
-# and publishes them, with the Velopack update feeds, as that tag's GitHub release. Installed copies
-# look for updates there (the build's update URL is this repository).
-name: Release
+name: release
+
+# Publishes Peguwire when a version tag is pushed:
+#
+#   1. bump <Version> in Directory.Build.props and commit it on master
+#   2. git tag v<that version> && git push origin v<that version>
+#
+# The tag must be on master and match <Version> exactly; the publish job checks both before packing,
+# so a typo fails the release instead of shipping a build whose version nobody chose. It packs the
+# Windows installer and the Linux AppImage with build/pack.cs on one Windows runner (vpk makes the
+# AppImage from Windows) and publishes one GitHub release holding both channels' packages and update
+# feeds, deltas made against the previous release. Installed copies update from those releases,
+# which for a private repository they cannot read: publish from a public one.
+#
+# A pushed tag is permanent once published: installed copies follow it. A failed release is fixed
+# by the next version, never by moving the tag.
+#
+# One-time setup:
+#   - this repository -> Settings -> Actions -> General: Actions allowed, and Workflow permissions
+#     may stay read-only (the publish job asks for contents: write itself)
+#   - this repository -> Settings -> Environments -> release: required reviewers (the maintainer),
+#     and deployment tags `v*`. The publish job waits there for a reviewer's approval, so a pushed
+#     tag alone never publishes. Without the environment GitHub creates it on the first run with no
+#     rules, and the job runs unattended.
+#
+# The terminal control is built from the patched clone (ADR-0004) at TERMINAL_COMMIT, the same as
+# build.yml: move both together. Every action is pinned to a commit, its release in the comment.
 
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
+# Never two releases of the same tag at once.
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # The terminal control with the input-source hooks (ADR-0004; offered upstream as
-  # Devolutions/devolutions-terminal#73): branch input-sources, pinned to a commit.
   TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
   TERMINAL_COMMIT: 3c20cfe96bbe3cd117241c642c6529a79cd12526
 
 jobs:
-  release:
-    # Windows packs both: vpk makes the AppImage from Windows ([linux] directive).
+  # The same gate build.yml applies on Windows. A tag can point at any commit, including one
+  # build.yml never saw go green, so the release checks again.
+  test:
+    name: Test (windows-latest)
     runs-on: windows-latest
     defaults:
       run:
         shell: bash
         working-directory: peguwire
     env:
-      DevolutionsTerminalSrc: ${{ github.workspace }}\devolutions-terminal
-      REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: peguwire
-      # Beside the repository, not inside it: its projects must not pick up Peguwire's build props.
-      - uses: actions/checkout@v5
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.TERMINAL_REPOSITORY }}
           ref: ${{ env.TERMINAL_COMMIT }}
           path: devolutions-terminal
 
-      - uses: actions/setup-dotnet@v5
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: peguwire/global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('peguwire/Directory.Packages.props', 'peguwire/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build
+        run: |
+          for p in tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
+            dotnet build "$p" --configuration Release
+          done
+
+      - name: Test (unit)
+        run: dotnet test --project tst/Fili.Peguwire.UnitTests --configuration Release --no-build
+
+      - name: Test (views)
+        run: dotnet test --project tst/Fili.Peguwire.ViewTests --configuration Release --no-build
+
+  publish:
+    needs: test
+    runs-on: windows-latest
+    # The approval gate: see the header.
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+    permissions:
+      contents: write   # create the GitHub release and upload to it
+    defaults:
+      run:
+        shell: bash
+        working-directory: peguwire
+    env:
+      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
+      REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      # Full history, so the check below can see whether the tagged commit is on master.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: peguwire
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.TERMINAL_REPOSITORY }}
+          ref: ${{ env.TERMINAL_COMMIT }}
+          path: devolutions-terminal
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: peguwire/global.json
+
+      # A tag can be pushed on any commit, including one on a branch nobody reviewed. Only what
+      # master already holds is released.
+      - name: Check the tagged commit is on master
+        run: |
+          git fetch --no-tags origin master
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Tag $GITHUB_REF_NAME points at $GITHUB_SHA, which is not on master."
+            exit 1
+          fi
+
+      # pack.cs --tag checks this too; here it fails before anything is built.
+      - name: Check the tag matches the version
+        run: |
+          version="$(dotnet msbuild src/Fili.Peguwire.Desktop/Fili.Peguwire.Desktop.csproj -getProperty:Version)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$version</Version> in Directory.Build.props."
+            exit 1
+          fi
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('peguwire/Directory.Packages.props', 'peguwire/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore tools
         run: dotnet tool restore
 
-      - name: Test
-        run: |
-          dotnet test --project tst/Fili.Peguwire.UnitTests
-          dotnet test --project tst/Fili.Peguwire.ViewTests
-
-      # The previous release's packages, so the new one carries delta updates (none before the first).
+      # The previous release's packages, so this one carries delta updates (none before the first).
       - name: Download the previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           for channel in win linux; do
             dotnet vpk download github --repoUrl "$REPOSITORY_URL" --channel "$channel" --outputDir artifacts/releases --token "$GH_TOKEN"
@@ -70,8 +169,17 @@ jobs:
       - name: Pack Linux
         run: dotnet run build/pack.cs -- --runtime linux-x64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"
 
-      # One release for both: Windows makes it as a draft, Linux joins it and publishes it.
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: releases
+          path: peguwire/artifacts/releases/
+
+      # One release for both: Windows makes it as a draft, Linux joins it and publishes it. The
+      # token reaches the command through the environment, never interpolated into the script text.
       - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel win --outputDir artifacts/releases \
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME"

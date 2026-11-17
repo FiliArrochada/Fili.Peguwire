@@ -194,11 +194,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   shell scripts (owner, 2026-11-17). Each stands alone (no shared file: .NET 10 has no `#:include`), takes
   `--name value` options and prints its header on `--help`; a package one needs is `#:package` with its
   version in `Directory.Packages.props`.
-- **Releases are GitHub's** (`.github/workflows/release.yml`): a pushed tag `v<Version>` tests, packs
-  Windows and Linux on a Windows runner with the patched control cloned at a pinned commit
-  (`TERMINAL_COMMIT`: move it when the fork's branch moves), and publishes one release with both
-  channels' feeds (`vpk upload github`, Linux merged in). `pack.cs --tag` refuses a tag that is not
-  `v<Version>`. Never move or reuse a pushed tag: installed copies already follow it.
+- **CI is GitHub Actions** (`.github/workflows/`): `build.yml` tests every push to master and every
+  pull request on Windows and Linux; `release.yml`, on a pushed tag `v<Version>`, tests again, checks
+  the tag is on master and matches `<Version>`, waits for approval in environment `release`, packs
+  Windows and Linux on a Windows runner and publishes one release with both channels' feeds (`vpk
+  upload github`, Linux merged in). Both build the patched control cloned at `TERMINAL_COMMIT`
+  (the same in both files: move them together when the fork's branch moves). Every action is pinned
+  to a commit, its release in a comment. The tag is the human's to push; never move or reuse a
+  published one: installed copies follow it.
 - **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.cs`, run by `pack.cs` from the build
   it packs); never edit it by hand. Each head has its own: the desktop's at the root (beside the
   executable), the others in their project folder, embedded with `LICENSE` for About

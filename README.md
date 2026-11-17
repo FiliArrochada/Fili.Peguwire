@@ -81,11 +81,13 @@ dotnet run build/notices.cs                                                     
 dotnet run build/icon.cs                                                             # every head's icon from build/icon/peguwire.svg
 ```
 
-**Releases are made by GitHub** (`.github/workflows/release.yml`): pushing a tag `v<Version>` (the
-`<Version>` in `Directory.Build.props`, or the workflow refuses) runs the tests, clones the patched
-terminal control at a pinned commit, packs Windows and Linux with `build/pack.cs`, and publishes
+**Releases are made by GitHub.** `.github/workflows/build.yml` tests every push and pull request
+on Windows and Linux. Pushing a tag `v<Version>` (on master, matching `<Version>` in
+`Directory.Build.props`, or the release refuses) runs `release.yml`: the tests again, then, once
+approved in the `release` environment, it packs Windows and Linux with `build/pack.cs` and publishes
 both, with the update feeds and delta packages against the previous release, as that tag's GitHub
-release. Installed copies update from those releases.
+release. Installed copies update from those releases. One-time setup is in the header of
+`release.yml`.
 
 The AppImage runs through FUSE: the machine needs `fusermount` (package `fuse3`, on every full
 desktop) and `libfuse2` (`libfuse2t64` on Debian 13 and Ubuntu 24.04).

@@ -1,0 +1,100 @@
+name: build
+
+# Builds and tests Peguwire on every push to master and every pull request, on Windows and Linux
+# (the desktop runs on both). Nothing here packs or publishes: a release is a pushed tag
+# (release.yml), never a side effect of a green build.
+#
+# The terminal control is built from the patched clone (ADR-0004), the one every release ships,
+# cloned beside the repository so its projects never pick up Peguwire's build props. Its commit is
+# TERMINAL_COMMIT here and in release.yml: move both together.
+#
+# Every action is pinned to a commit, its release in the comment: a tag can be moved to other code,
+# a commit cannot. Raise them together, to a release's commit.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# Least privilege: the jobs only read the checkout; upload-artifact uses the Actions runtime token.
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The terminal control with the input-source hooks (offered upstream as
+  # Devolutions/devolutions-terminal#73): branch input-sources, pinned to a commit.
+  TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
+  TERMINAL_COMMIT: 3c20cfe96bbe3cd117241c642c6529a79cd12526
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: peguwire
+    env:
+      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: peguwire
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.TERMINAL_REPOSITORY }}
+          ref: ${{ env.TERMINAL_COMMIT }}
+          path: devolutions-terminal
+
+      # global.json pins the SDK and opts `dotnet test` into Microsoft.Testing.Platform.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: peguwire/global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('peguwire/Directory.Packages.props', 'peguwire/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # The two test projects reference every desktop project; the phone and browser heads need
+      # workloads and are left to a machine that has them.
+      - name: Build
+        run: |
+          for p in tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
+            dotnet build "$p" --configuration Release
+          done
+
+      - name: Test (unit)
+        run: >
+          dotnet test --project tst/Fili.Peguwire.UnitTests --configuration Release --no-build
+          -- --report-xunit-trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
+
+      # The views on Avalonia's headless platform, every theme variant, drawn with Skia.
+      - name: Test (views)
+        run: >
+          dotnet test --project tst/Fili.Peguwire.ViewTests --configuration Release --no-build
+          -- --report-xunit-trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.os }}
+          path: artifacts/test-results/*.trx
+          if-no-files-found: ignore
