@@ -185,3 +185,16 @@ jobs:
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME"
           dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel linux --outputDir artifacts/releases \
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME" --merge --publish
+
+      # vpk also uploads RELEASES, the legacy Squirrel feed: no Peguwire install reads it (they read
+      # releases.<os>.json), so it only clutters the page. The notes say which file to download.
+      - name: Tidy the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          dotnet run build/release-notes.cs -- --out artifacts/release-notes.md
+          gh release edit "$GITHUB_REF_NAME" --notes-file artifacts/release-notes.md
+          if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -qx RELEASES; then
+            gh release delete-asset "$GITHUB_REF_NAME" RELEASES --yes
+          fi

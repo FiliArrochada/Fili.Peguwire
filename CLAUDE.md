@@ -198,7 +198,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   pull request on Windows and Linux; `release.yml`, on a pushed tag `v<Version>`, tests again, checks
   the tag is on master and matches `<Version>`, waits for approval in environment `release`, packs
   Windows and Linux on a Windows runner and publishes one release with both channels' feeds (`vpk
-  upload github`, Linux merged in). Both build the patched control cloned at `TERMINAL_COMMIT`
+  upload github`, Linux merged in), then writes the notes (`build/release-notes.cs`: which file to
+  download) and deletes `RELEASES`, the legacy Squirrel feed vpk uploads too. The `.nupkg` and
+  `releases.<os>.json` files must stay: installed copies update from them. Both build the patched control cloned at `TERMINAL_COMMIT`
   (the same in both files: move them together when the fork's branch moves). Every action is pinned
   to a commit, its release in a comment. The tag is the human's to push; never move or reuse a
   published one: installed copies follow it.

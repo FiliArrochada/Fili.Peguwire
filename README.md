@@ -112,7 +112,7 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser cannot reach a core and says so (ADR-0013) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant; a drop on the sidebar |
-| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons) |
+| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons), `release-notes.cs` (a release's download notes) |
 | `.github/workflows/` | `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
 | `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |
 | `docs/adr/` | decisions |
