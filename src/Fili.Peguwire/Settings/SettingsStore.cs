@@ -90,14 +90,8 @@ public sealed record AppSettings
     public int? LocalAccent { get; init; }
 
     /// <summary>
-    /// A phone's single computer, as builds before the list kept it: read once and moved into
-    /// <see cref="Computers"/> (<c>ComputerPairing</c>), then null.
-    /// </summary>
-    public Pairing.PairedMachine? Paired { get; init; }
-
-    /// <summary>
-    /// A phone's computers (scanned or pasted pairing links), in pairing order: each reached over SSH,
-    /// its key in the phone's encrypted store, never here. Null on a computer, or a phone not paired yet.
+    /// A phone's computers (scanned or pasted pairing links), in pairing order: each reached by the
+    /// transport of its kind, its key in the phone's encrypted store, never here. Null on a computer, or a phone not paired yet.
     /// </summary>
     public List<Pairing.PairedMachine>? Computers { get; init; }
 

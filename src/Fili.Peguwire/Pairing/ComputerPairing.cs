@@ -28,9 +28,6 @@ public sealed class ComputerPairing : IComputerPairing
     {
         (_settings, _secrets, _options, _supervisor, _logger) = (settings, secrets, options.Value, supervisor, logger);
         _transports = [.. transports];
-        // A build before the list kept one computer: it becomes the list's first, in use.
-        if (settings.Current is { Paired: { } single, Computers: null or [] })
-            settings.Update(s => s with { Computers = [single], ActiveComputer = single.Id, Paired = null });
         // Until there is a computer nothing can be reached; a phone has no core of its own to try.
         UseCarrier();
     }

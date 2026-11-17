@@ -84,20 +84,6 @@ public sealed class ComputerPairingTests : IAsyncDisposable
         Assert.Empty(pairing.Machines);
     }
 
-    [Fact]
-    public void A_single_computer_from_an_older_build_becomes_the_list()
-    {
-        var store = Store();
-        var old = new PairingCode("desk", "127.0.0.1", 1, "me", "ssh-ed25519 AAAAhost", Key("a1"), "a1").ToMachine();
-        store.Update(s => s with { Paired = old });
-        _secrets.Save("a1", Key("a1"));
-
-        var pairing = Pairing(store);
-
-        Assert.Equal(("a1", "a1"), (pairing.Machines.Single().Id, pairing.Machine?.Id));
-        Assert.Null(Store().Current.Paired);
-    }
-
     sealed class MemorySecrets : ISecretStore
     {
         readonly Dictionary<string, string> _items = [];
