@@ -17,8 +17,11 @@ namespace Fili.Peguwire.Transport.Rdp;
 /// <param name="token">The device's token.</param>
 /// <param name="name">The computer's name, for messages.</param>
 /// <param name="plugin">Whether mstsc has Peguwire's plug-in (worded into the message when no session is open).</param>
-public sealed class RdpCarrier(string computerId, string token, string name, Func<bool>? plugin = null) : IHerdrTransport, IRefusingCarrier
+public sealed class RdpCarrier(string computerId, string token, string name, Func<bool>? plugin = null) : IHerdrTransport, IRefusingCarrier, IReachableCarrier
 {
+    /// <summary>Whether a Remote Desktop session to the computer offers its channel now (its pipe is there).</summary>
+    public bool Reachable => RdpWire.PipeExists(RdpWire.PipeName(computerId));
+
     /// <summary>The computer's answer to a token.</summary>
     internal const byte Accepted = 1, Refused = 0;
 

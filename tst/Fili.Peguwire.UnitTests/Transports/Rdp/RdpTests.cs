@@ -176,6 +176,23 @@ public sealed class RdpTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_carrier_sees_the_session_open_and_close_without_taking_its_channel()
+    {
+        var carrier = Carrier();
+        Assert.False(carrier.Reachable);
+
+        var listener = await ListenAsync();
+        await WebGatewayTests.WaitAsync(() => carrier.Reachable);
+        // Looking took nothing: the channel is still on offer, and a device still gets it.
+        Assert.True(listener.Offering);
+        await using (await carrier.OpenAsync(Token))
+            Assert.Equal(1, _core.Opened);
+
+        _client.Disconnect();
+        await WebGatewayTests.WaitAsync(() => !carrier.Reachable);
+    }
+
+    [Fact]
     public async Task The_session_offers_again_once_the_client_comes_back()
     {
         _client.Disconnect();

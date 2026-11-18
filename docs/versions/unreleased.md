@@ -37,7 +37,8 @@ with no app installed.
   now show its terminals in Peguwire on your own Windows computer, through the Remote Desktop
   connection itself, with no port to open. Peguwire must be open in the remote session. *Give
   access* there offers *Remote Desktop*; paste its code in *Get access* here, then open Remote
-  Desktop again so it loads Peguwire's plug-in.
+  Desktop again so it loads Peguwire's plug-in. Peguwire connects by itself whenever a Remote
+  Desktop window to that computer opens, with no *Reconnect* to press.
 
 ### Improved
 

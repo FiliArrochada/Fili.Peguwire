@@ -21,6 +21,7 @@ assumed one connection, which is why ADR-0011 chose separate windows.
 - **A remote comes back only on request** (ADR-0011, ADR-0009): its command runs by itself only
   before its first connection, at most three times (`HerdrOptions.FirstAttempts`), then it waits for
   *Reconnect*, as after any loss. A dead host costs three `ssh` attempts, not one every few seconds.
+  Except a computer reached through Remote Desktop, dialled again when its session opens (ADR-0011).
 - **`--profile`, `--local` and `--session` stay one-computer runs**, so tests and scripts never dial
   the person's other computers. Phones keep one computer at a time (ADR-0014).
 - **The sidebar**: by default a node per computer (its state, *Reconnect* while it waits, + for a

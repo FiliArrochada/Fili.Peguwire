@@ -116,6 +116,18 @@ public interface IPairingTransport
     HerdrNet.Transport.IHerdrTransport Carrier(PairedMachine machine, string secret);
 }
 
+/// <summary>
+/// A carrier that can see, without dialling, whether its computer can be reached now (an open
+/// Remote Desktop session with Peguwire in it). A computer reached through one is dialled again by
+/// itself when it becomes reachable while the app waits for the person (ADR-0011's exception):
+/// only on that change, so a computer that is there but fails for another reason still waits.
+/// </summary>
+public interface IReachableCarrier
+{
+    /// <summary>Whether the computer can be reached now. Cheap, and never opens a connection.</summary>
+    bool Reachable { get; }
+}
+
 /// <summary>What a pairing code gives the joining device: the computer (settings) and its secret (the encrypted store).</summary>
 public sealed record JoinCode(PairedMachine Machine, string Secret);
 

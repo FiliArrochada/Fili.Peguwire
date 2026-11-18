@@ -266,7 +266,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `MachineFactory.FirstAttempts` (3) times, then it waits for *Reconnect*; after a loss it waits too.
   `--profile`/`--local`/`--session` are one-computer runs, used by every live test (never the
   person's own computers). A phone keeps one computer at a time and switches in place
-  (`ComputerPairing.Switch`, HerdrNet's `ConnectionSupervisor.Reconnect`); the last view is restored
+  (`ComputerPairing.Switch`, HerdrNet's `ConnectionSupervisor.Reconnect`). **The one exception**
+  (owner, 2026-11-18): a carrier that can see its computer without dialling
+  (`Transport.IReachableCarrier`; `RdpCarrier` lists the pipes, never opens one, which would take the
+  channel) gets a `CarrierWatch` (`MachineFactory`), which dials once more when the computer goes from
+  unreachable to reachable while the supervisor waits for the person; reachable all along and still
+  failing, it waits for *Reconnect* like any other. The last view is restored
   per core id. **A pane may show another computer's terminal** as `@<coreId>:<address>` in the shown
   computer's document (`PaneRef`); resolve pane values through `MainViewModel.Resolve`/`ItemOf`, never
   `Terminals.Find` on the current computer. A computer's badge (Settings: `LocalBadge`/`LocalAccent`,

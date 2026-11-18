@@ -55,6 +55,8 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         else
             AskThrough(options, profile.Name, commands);
         var supervisor = new ConnectionSupervisor(options, loggers);
+        // A computer reached through an open Remote Desktop session is dialled again when one opens.
+        CarrierWatch.For(supervisor, options.Carrier);
         var active = new ActiveConnection(profile);
         return new Machine(Machine.ProfileKey(profile.Name), active, supervisor,
             new ConnectionViewModel(supervisor, Options.Create(options), settings, ui, active, access, questions: questions),

@@ -43,4 +43,25 @@ internal static class RdpWire
 
     /// <summary>The local pipe the plug-in offers a computer's channels on, for this Windows user only.</summary>
     public static string PipeName(string computerId) => "peguwire-rdp-" + computerId;
+
+    /// <summary>
+    /// Whether a pipe of that name is offered now, found by listing the pipes, never by opening one
+    /// (opening would take the channel behind it). Elsewhere .NET's pipes are sockets in the temp folder.
+    /// </summary>
+    public static bool PipeExists(string name)
+    {
+        try
+        {
+            if (!OperatingSystem.IsWindows())
+                return File.Exists(Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name));
+            foreach (var pipe in Directory.EnumerateFiles(@"\\.\pipe\"))
+                if (string.Equals(Path.GetFileName(pipe), name, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            return false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
 }

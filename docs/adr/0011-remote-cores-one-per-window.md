@@ -26,7 +26,15 @@ says so).
   start a core, so it runs by itself only for the first connection; after a loss the supervisor
   waits in `Disconnected` and runs it again once per explicit `RetryNow(startCore: true)` (the
   banner's *Reconnect*, which says it may start Herdr Core there). The same now holds for
-  `Transport = HcConnect`, which had reconnected on its own.
+  `Transport = HcConnect`, which had reconnected on its own. **One exception** (owner,
+  2026-11-18): a computer reached through an open Remote Desktop session (ADR-0019) is dialled once
+  more by itself when that session appears (`CarrierWatch`, over `IReachableCarrier`, which looks
+  at its local pipe and dials nothing), whether before its first connection or after a loss. Only
+  on that change: a computer whose session is there but which fails for another reason, a stopped
+  core among them, still waits for *Reconnect*. Peguwire usually starts before the Remote Desktop
+  window; without this, its first tries were spent and the person had to ask. Checked live with
+  mstsc to a Windows VM: started after Peguwire had given up, and closed then opened again; both
+  times the computer came back with nothing pressed.
 - **Machines** a core added are shown, not managed: a sidebar section from `machine.list` (read on
   connect and every 10 s: no event announces machine changes), with *Reconnect*
   (`machine.connect`) on an unreachable one. Adding, renaming, logging in and removing stay with
