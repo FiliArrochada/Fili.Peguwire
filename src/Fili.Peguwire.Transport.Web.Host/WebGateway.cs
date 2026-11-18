@@ -81,7 +81,19 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
     {
         foreach (var (stop, device) in _sockets)
             if (device == id)
-                stop.Cancel();
+                Cancel(stop);
+    }
+
+    /// <summary>Ends one socket; one that ended by itself just now has disposed its source already.</summary>
+    static void Cancel(CancellationTokenSource stop)
+    {
+        try
+        {
+            stop.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     async Task JoinAsync(HttpContext context)
@@ -137,7 +149,7 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
         if (Interlocked.Exchange(ref _app, null) is { } app)
         {
             foreach (var stop in _sockets.Keys)
-                stop.Cancel();
+                Cancel(stop);
             await app.StopAsync().ConfigureAwait(false);
             await app.DisposeAsync().ConfigureAwait(false);
             Address = null;

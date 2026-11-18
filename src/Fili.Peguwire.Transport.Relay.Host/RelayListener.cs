@@ -58,8 +58,18 @@ public sealed class RelayListener(Uri relay, string room, string key, X509Certif
     public void End(string id)
     {
         foreach (var (stop, device) in _sockets)
-            if (device == id)
+        {
+            if (device != id)
+                continue;
+            try
+            {
                 stop.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // That socket ended by itself just now.
+            }
+        }
     }
 
     async Task LoopAsync(CancellationToken stop)
@@ -250,9 +260,9 @@ public sealed class RelayListener(Uri relay, string room, string key, X509Certif
     /// <summary>Stops waiting and ends every device's socket.</summary>
     public async ValueTask DisposeAsync()
     {
+        // Every device's socket is linked to it: they end too. Cancelling each one here could meet one
+        // that had just ended and disposed its source.
         await _stop.CancelAsync().ConfigureAwait(false);
-        foreach (var stop in _sockets.Keys)
-            stop.Cancel();
         if (_loop is not null)
             await _loop.ConfigureAwait(false);
         _stop.Dispose();
