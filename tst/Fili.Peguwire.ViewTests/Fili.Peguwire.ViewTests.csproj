@@ -22,7 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\Fili.Peguwire.UnitTests\InlineDispatcher.cs" Link="InlineDispatcher.cs" />
+    <Compile Include="..\Fili.Peguwire.UnitTests\Support\InlineDispatcher.cs" Link="InlineDispatcher.cs" />
   </ItemGroup>
 
   <ItemGroup>
