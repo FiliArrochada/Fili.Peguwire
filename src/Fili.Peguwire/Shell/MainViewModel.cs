@@ -635,7 +635,11 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var machine in Computers.All)
         {
             if (machine.Key == Machine.LocalKey)
+            {
                 machine.SetBadge(settings.LocalBadge, settings.LocalAccent);
+                // Its name as the person set it, in its status line.
+                machine.Connection.RefreshText();
+            }
             else if (settings.Connections.FirstOrDefault(c => Machine.ProfileKey(c.Name) == machine.Key) is { } profile)
                 machine.SetBadge(profile.Badge, profile.Accent);
         }
@@ -1130,7 +1134,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = saved.Connections,
-            Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent,
+            Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
         });
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));

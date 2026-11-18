@@ -139,7 +139,7 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
         var room = _settings.Current.RelayRoom ?? RelayAddress.NewRoom();
         var id = Guid.NewGuid().ToString("N")[..10];
         var token = DeviceTokens.New();
-        var code = new RelayCode(Environment.MachineName.ToLowerInvariant(), relay.AbsoluteUri, room, ComputerCertificate.Fingerprint(Certificate()), token, id);
+        var code = new RelayCode(_settings.Current.ComputerName, relay.AbsoluteUri, room, ComputerCertificate.Fingerprint(Certificate()), token, id);
         var link = code.ToLink();
         _settings.Update(s => s with
         {

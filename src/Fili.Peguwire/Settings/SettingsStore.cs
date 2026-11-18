@@ -86,6 +86,16 @@ public sealed record AppSettings
     /// <summary>This computer's badge: up to three letters or digits; null: "PC".</summary>
     public string? LocalBadge { get; init; }
 
+    /// <summary>
+    /// What this computer is called, in place of its core's name (the hostname): in its status line
+    /// and in the pairing codes it gives, so other devices show it too. Null: the hostname.
+    /// </summary>
+    public string? LocalName { get; init; }
+
+    /// <summary>The name this computer goes by: <see cref="LocalName"/>, else its hostname in lowercase.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ComputerName => LocalName?.Trim() is { Length: > 0 } name ? name : Environment.MachineName.ToLowerInvariant();
+
     /// <summary>This computer's badge colour, 0–5; null: its own by default.</summary>
     public int? LocalAccent { get; init; }
 

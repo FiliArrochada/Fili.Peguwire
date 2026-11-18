@@ -56,6 +56,8 @@ public partial class English
     public string Settings_SidebarNote => "With several computers: each computer with its workspaces under it, or every workspace in one list with its computer’s badge.";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Badge colour";
+    public string Settings_ComputerName => "Name for this computer";
+    public string Settings_ComputerNameNote => "Shown instead of its hostname, here and on the devices you pair with it from now on. Blank: the hostname.";
     public string Settings_BadgeShape => "A badge is up to three letters or digits.";
     public string Settings_ColourAuto => "Automatic";
     public string Settings_ColourN => "Colour {0}";

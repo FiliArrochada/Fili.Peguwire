@@ -108,7 +108,16 @@ public sealed partial class ConnectionViewModel : ObservableObject
         _supervisor.RetryNow(startCore: _mayStart);
     }
 
-    /// <summary>Says the current state again (after a language change).</summary>
+    /// <summary>
+    /// The connected core's name as shown: this computer's own goes by the name the person gave it
+    /// (settings <c>LocalName</c>) when there is one; another computer's core by its own.
+    /// </summary>
+    string CoreName(string reported) => ShownCoreName(reported, _settings.Current.LocalName, thisComputer: _profile is null && _pairing is null);
+
+    internal static string ShownCoreName(string reported, string? localName, bool thisComputer) =>
+        thisComputer && localName?.Trim() is { Length: > 0 } name ? name : reported;
+
+    /// <summary>Says the current state again (after a language change, or a new name for this computer).</summary>
     public void RefreshText() => Show(_supervisor.StateDetails);
 
     internal void Show(HerdrConnectionStateChange change)
@@ -156,7 +165,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         (Footer, Banner) = change.State switch
         {
             HerdrConnectionState.Connected when _supervisor.Current is { } core =>
-                ($"{core.Hello.Core.Name} · hc {core.Hello.Version}{(_profile is { } via ? Fmt(Tr.Conn_Via, via.Name) : "")}", ""),
+                ($"{CoreName(core.Hello.Core.Name)} · hc {core.Hello.Version}{(_profile is { } via ? Fmt(Tr.Conn_Via, via.Name) : "")}", ""),
             HerdrConnectionState.Connecting when _profile is not null =>
                 (Fmt(Tr.Conn_ConnectingTo, where), change.Error is null ? "" : Fmt(Tr.Conn_CannotReachVia, where, reason, next)),
             HerdrConnectionState.Disconnected => (Fmt(Tr.Conn_DisconnectedFrom, where),

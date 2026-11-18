@@ -104,7 +104,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         var id = Guid.NewGuid().ToString("N")[..10];
         var token = DeviceTokens.New();
         var fingerprint = ComputerCertificate.Fingerprint(Certificate());
-        var code = new WebCode(Environment.MachineName.ToLowerInvariant(), host, port, fingerprint, token, id);
+        var code = new WebCode(_settings.Current.ComputerName, host, port, fingerprint, token, id);
         var link = code.ToLink();
         // Listening comes first: the device is recorded only once the gateway can take it.
         EnsureListening(port);

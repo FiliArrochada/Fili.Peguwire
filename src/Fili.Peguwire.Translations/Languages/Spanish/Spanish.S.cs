@@ -56,6 +56,8 @@ public partial class Spanish
     public string Settings_SidebarNote => "Con varios ordenadores: cada ordenador con sus áreas de trabajo debajo, o todas las áreas en una sola lista con el distintivo de su ordenador.";
     public string Settings_Badge => "distintivo";
     public string Settings_BadgeColour => "Color del distintivo";
+    public string Settings_ComputerName => "Nombre de este equipo";
+    public string Settings_ComputerNameNote => "Se muestra en lugar de su nombre de host, aquí y en los dispositivos que vincule con él a partir de ahora. En blanco: el nombre de host.";
     public string Settings_BadgeShape => "Un distintivo tiene hasta tres letras o dígitos.";
     public string Settings_ColourAuto => "Automático";
     public string Settings_ColourN => "Color {0}";

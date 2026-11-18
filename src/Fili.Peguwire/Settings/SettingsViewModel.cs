@@ -110,6 +110,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Connections.Add(NewRow(c.Name, c.Command, c.Badge, c.Accent, c.Paired));
         _localBadge = current.LocalBadge ?? "";
         _localAccent = AccentChoice.Of(current.LocalAccent);
+        _localName = current.LocalName ?? "";
         SidebarChoices =
         [
             new SidebarChoice(SidebarLooks.ByComputer, Tr.Settings_SidebarByComputer),
@@ -138,6 +139,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private AccentChoice _localAccent;
     [ObservableProperty] private string _localBadgeError = "";
     [ObservableProperty] private bool _hasLocalBadgeError;
+
+    /// <summary>What this computer is called in place of its hostname (blank: the hostname), here and in the codes it gives.</summary>
+    [ObservableProperty] private string _localName;
 
     /// <summary>Every colour a badge may take, automatic first.</summary>
     public IReadOnlyList<AccentChoice> AccentChoices => AccentChoice.All;
@@ -291,6 +295,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Sidebar = Sidebar.Value == SidebarLooks.ByComputer ? null : Sidebar.Value,
             LocalBadge = Blank(LocalBadge),
             LocalAccent = LocalAccent.Value,
+            LocalName = Blank(LocalName),
         };
     }
 

@@ -83,7 +83,7 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         var computer = _settings.Current.RdpComputer is { } known && RdpWire.IsComputerId(known) ? known : RdpWire.NewComputerId();
         var id = Guid.NewGuid().ToString("N")[..10];
         var token = DeviceTokens.New();
-        var code = new RdpCode(Environment.MachineName.ToLowerInvariant(), Environment.UserName, computer, token, id);
+        var code = new RdpCode(_settings.Current.ComputerName, Environment.UserName, computer, token, id);
         var link = code.ToLink();
         _settings.Update(s => s with
         {

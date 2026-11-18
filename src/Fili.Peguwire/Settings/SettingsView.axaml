@@ -162,6 +162,11 @@
                 </Grid>
                 <TextBlock Classes="caption" Text="{Binding LocalBadgeError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                            IsVisible="{Binding HasLocalBadgeError}" />
+                <!-- Usually blank (the hostname), so a placeholder says what it is. -->
+                <TextBox Text="{Binding LocalName}" MaxLength="40" PlaceholderText="{loc:Localize Settings_ComputerName}"
+                         AutomationProperties.Name="{loc:Localize Settings_ComputerName}" Margin="148,4,0,0" />
+                <TextBlock Classes="caption" Text="{loc:Localize Settings_ComputerNameNote}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource FiliTextSecondaryBrush}" Margin="148,0,0,0" />
               </StackPanel>
               <ItemsControl ItemsSource="{Binding Connections}">
                 <ItemsControl.ItemTemplate>

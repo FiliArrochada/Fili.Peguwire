@@ -70,6 +70,8 @@ public partial interface IMessages
     string Settings_Badge { get; }
     /// <summary>The badge colour picker's name.</summary>
     string Settings_BadgeColour { get; }
+    string Settings_ComputerName { get; }
+    string Settings_ComputerNameNote { get; }
     /// <summary>A badge that is not up to three letters or digits.</summary>
     string Settings_BadgeShape { get; }
     /// <summary>Badge colour: the computer's own by default.</summary>

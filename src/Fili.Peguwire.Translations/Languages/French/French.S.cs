@@ -56,6 +56,8 @@ public partial class French
     public string Settings_SidebarNote => "Avec plusieurs ordinateurs\u00A0: chaque ordinateur avec ses espaces de travail en dessous, ou tous les espaces dans une seule liste avec le badge de leur ordinateur.";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Couleur du badge";
+    public string Settings_ComputerName => "Nom de cet ordinateur";
+    public string Settings_ComputerNameNote => "Affiché à la place de son nom d’hôte, ici et sur les appareils que vous y associez désormais. Vide : le nom d’hôte.";
     public string Settings_BadgeShape => "Un badge compte jusqu’à trois lettres ou chiffres.";
     public string Settings_ColourAuto => "Automatique";
     public string Settings_ColourN => "Couleur {0}";

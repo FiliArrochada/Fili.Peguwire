@@ -507,6 +507,10 @@ public sealed class ViewTests : IAsyncDisposable
             windows.Add(Show(new NewTerminalView { DataContext = newTerminal }, 560, 640));
             windows.Add(Show(new AboutView("1.0.0", () => { }), 720, 640));
             AssertNoProblems();
+            Capture(windows[0], $"settings-{theme}");
+            FindIn<TabControl>(windows[0])!.SelectedIndex = 1;
+            AssertNoProblems();
+            Capture(windows[0], $"settings-connections-{theme}");
         }
         finally
         {
