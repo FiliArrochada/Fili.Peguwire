@@ -11,7 +11,8 @@ and checked live against a scratch core (the page in headless Chrome, listing th
 That ends step 2: typed `wss://` connections are dropped (owner, 2026-11-17). Step 3 is built for
 the apps (the relay server, the client on every app head, the desktop waiting on it and offering
 *Relay*), tested on loopback and checked live (the server as its own process, a real `hc connect`
-through it); its packaging (Docker image, binary, a deploy guide) is next. Step 4 is planned.
+through it), and shipped with each release (docs/relay.md): binaries on the release page and an
+image on ghcr.io for x64 and ARM64 (owner, 2026-11-18). Step 4 is planned.
 
 **Context.** ADR-0014 pairs devices over SSH only. SSH is a good default (sshd listens,
 authenticates and encrypts; the key line is enforced by sshd; Peguwire listens on nothing; it works

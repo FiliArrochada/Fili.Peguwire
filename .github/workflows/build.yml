@@ -98,3 +98,17 @@ jobs:
           name: test-results-${{ matrix.os }}
           path: artifacts/test-results/*.trx
           if-no-files-found: ignore
+
+  # The relay's container image for both architectures, built and kept nowhere: a release pushes
+  # only what this already builds (release.yml). The build stage compiles for each architecture on
+  # the runner's own, so arm64 needs no emulation.
+  relay-image:
+    name: Relay image (linux/amd64, linux/arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        run: |
+          docker buildx create --use --name relay
+          docker buildx build --platform linux/amd64,linux/arm64             -f src/Fili.Peguwire.Transport.Relay.Server/Dockerfile .

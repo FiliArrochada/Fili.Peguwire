@@ -1,0 +1,11 @@
+# The relay's image needs only these from the repository root (the build context).
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!LICENSE
+!src/Fili.Peguwire.Transport.Relay.Server/
+src/Fili.Peguwire.Transport.Relay.Server/bin/
+src/Fili.Peguwire.Transport.Relay.Server/obj/
+src/Fili.Peguwire.Transport.Relay.Server/Properties/
+src/Fili.Peguwire.Transport.Relay.Server/Dockerfile*

@@ -22,6 +22,12 @@ name: release
 #     and deployment tags `v*`. The publish job waits there for a reviewer's approval, so a pushed
 #     tag alone never publishes. Without the environment GitHub creates it on the first run with no
 #     rules, and the job runs unattended.
+#   - after the first release: the organisation's Packages -> peguwire-relay -> Package settings ->
+#     visibility Public (a new package starts private), so anyone can pull the relay's image.
+#
+# The relay (docs/relay.md) ships with each release: its binaries on the release page, and its
+# container image (linux/amd64 and linux/arm64) at ghcr.io/<owner>/peguwire-relay, tagged with the
+# version and latest, pushed only after the approved publish job.
 #
 # The terminal control is built from the patched clone (ADR-0004) at TERMINAL_COMMIT, the same as
 # build.yml: move both together. Every action is pinned to a commit, its release in the comment.
@@ -191,6 +197,15 @@ jobs:
           dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel linux --outputDir artifacts/releases \
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME" --merge --publish
 
+      # The relay a person may deploy, as self-contained binaries beside the app's packages.
+      - name: Attach the relay
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          dotnet run build/relay.cs -- --version "${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" artifacts/relay/peguwire-relay-*
+
       # vpk also uploads RELEASES, the legacy Squirrel feed: no Peguwire install reads it (they read
       # releases.<os>.json), so it only clutters the page. The notes say which file to download.
       - name: Tidy the release
@@ -203,3 +218,26 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -qx RELEASES; then
             gh release delete-asset "$GITHUB_REF_NAME" RELEASES --yes
           fi
+
+  # The relay's container image, after the approved publish: the same Dockerfile build.yml builds on
+  # every push, now tagged and pushed. Only this job may write packages.
+  relay-image:
+    name: Relay image
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # push to ghcr.io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The token reaches docker through stdin, never the command line.
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/peguwire-relay"
+          version="${GITHUB_REF_NAME#v}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use --name relay
+          docker buildx build --platform linux/amd64,linux/arm64             -f src/Fili.Peguwire.Transport.Relay.Server/Dockerfile             --build-arg VERSION="$version"             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"             -t "$image:$version" -t "$image:latest" --push .

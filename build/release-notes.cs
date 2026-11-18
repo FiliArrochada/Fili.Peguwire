@@ -24,6 +24,18 @@ const string notes = """
     | Windows 10 or 11, x64 | **Peguwire-win-Setup.exe** installs it for you alone (no administrator needed) and keeps it up to date. **Peguwire-win-Portable.zip** runs from wherever you unpack it. |
     | Linux, x64 | **Peguwire.AppImage**: make it executable (`chmod +x Peguwire.AppImage`) and run it. It needs FUSE: `fuse3`, and `libfuse2` (`libfuse2t64` on Debian 13 and Ubuntu 24.04). |
 
+    ### The relay
+
+    A relay lets a device reach a computer when neither can reach the other directly: both dial out
+    to a relay you run yourself, which passes only encrypted bytes. You do not need one to use
+    Peguwire. To run one, see docs/relay.md in the repository:
+
+    | Where | What |
+    |---|---|
+    | Docker (x64 or ARM64) | `docker pull ghcr.io/filiarrochada/peguwire-relay` |
+    | Windows, x64 | **peguwire-relay-*-win-x64.zip** |
+    | Linux, x64 or ARM64 | **peguwire-relay-*-linux-x64.tar.gz**, **peguwire-relay-*-linux-arm64.tar.gz** |
+
     Peguwire shows the terminals of Herdr Core, which is installed separately: Peguwire never installs,
     starts or updates it.
 

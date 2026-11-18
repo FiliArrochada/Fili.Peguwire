@@ -44,6 +44,7 @@ dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; run
 dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot (a loopback WebGateway, to reach a core; it needs WebGL: no --disable-gpu)
 dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
+dotnet run build/relay.cs -- [--version <v>]                                  # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI)
 dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
 dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo   # the app on demo core "peguwire-demo", filled first (IDE: the Demo profile)
 HC_SESSION=peguwire-demo hc server stop                                     # start the demo afresh next time (its agents remove themselves)
@@ -101,6 +102,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   and `RelayPairingMethod` (`.Relay.Host`, desktop) wait on the relay only while a device is let in
   that way. Shared with the gateway, in `Fili.Peguwire.Transport`: `ComputerCertificate`, `DeviceTokens`, `StreamBridge` (the QR code stays in each `.Host`: QRCoder brings System.Drawing.Common, which no phone or page should carry).
   The relay's address and key are set in the dialog (`IPairingSetup`), the key in the secret store.
+  Shipped with each release (docs/relay.md): self-contained single-file binaries (`build/relay.cs`:
+  win-x64, linux-x64, linux-arm64; **not trimmed**: trimming removes a type Kestrel loads at start,
+  with no warning) on the release page, and an image (`ghcr.io/filiarrochada/peguwire-relay`,
+  linux/amd64 and linux/arm64, from its Dockerfile, the build stage compiling for the target so arm64
+  needs no emulation) that build.yml builds on every push and release.yml pushes after the approved
+  publish job (owner, 2026-11-18: "push to ghcr, x64 and arm64").
 - **The gateway serves the browser head** (`SitePages`) from `browser/` beside the desktop app, which
   only `build/pack.cs` puts there (most files kept only as `.br`, served as is or decompressed for a
   browser without `br`); a build without it serves no page and the offer names no address. Only files

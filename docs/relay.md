@@ -1,0 +1,115 @@
+# Running a relay
+
+A relay lets a device reach a computer running Peguwire when neither can reach the other directly:
+a phone on mobile data and a desktop at home behind its router, say. Both only dial out to the relay,
+so nothing needs opening at home. You do not need one: SSH and the web gateway work without it on
+the same network or over a VPN. How it works and why is in ADR-0019 (step 3).
+
+**What the relay sees.** Each device speaks TLS to its computer *through* the relay, checking the
+computer's own certificate by the fingerprint in the pairing code, so the relay passes encrypted
+bytes it cannot read. It logs counts and outcomes, never a key, a room or a byte.
+
+**Who may use it.** Only computers holding its **relay key** may wait on it. Devices need only their
+pairing code. Choose a long random key and keep it like a password, for example:
+
+```bash
+openssl rand -base64 32
+```
+
+## What you need
+
+- A machine both ends can reach on the internet: a small VPS, or a server at home with port 443
+  forwarded to it.
+- A domain name pointing at it (`relay.example.org` below).
+- A reverse proxy with a certificate for that name. The relay itself listens plain HTTP on
+  `127.0.0.1:8080` (the container: `0.0.0.0:8080` inside it); the proxy gives it HTTPS and passes
+  WebSockets through. The examples use [Caddy](https://caddyserver.com/), which gets the certificate
+  on its own; any proxy that passes WebSockets works.
+- The relay at the root of its own name. Under a path (`example.org/relay/`), the proxy must strip
+  the path before passing requests on.
+
+## Settings
+
+| Variable | Default | |
+|---|---|---|
+| `Relay__Key` | (none) | The relay key, at least 16 characters. Required: the relay does not start without it. |
+| `Relay__Listen` | `127.0.0.1` (container: `0.0.0.0`) | The address it listens on. |
+| `Relay__Port` | `8080` | The port it listens on. |
+
+They can also be given as `--Relay:Key=…` on the command line, or in an `appsettings.json` beside
+the program (`{"Relay": {"Key": "…"}}`). An environment variable keeps the key out of your shell
+history.
+
+## With Docker
+
+The image is `ghcr.io/filiarrochada/peguwire-relay`, for x64 and ARM64 (a Raspberry Pi 4 or 5, an
+ARM VPS), tagged with each Peguwire version and `latest`. With Docker Compose and Caddy beside it:
+
+```yaml
+# compose.yaml
+services:
+  relay:
+    image: ghcr.io/filiarrochada/peguwire-relay:latest
+    restart: unless-stopped
+    environment:
+      Relay__Key: ${RELAY_KEY}        # from a .env file beside this one: RELAY_KEY=...
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  caddy-data:
+```
+
+```caddyfile
+# Caddyfile
+relay.example.org {
+    reverse_proxy relay:8080
+}
+```
+
+`docker compose up -d` starts both; `docker compose pull && docker compose up -d` updates them.
+
+## Without Docker
+
+Each release has the relay as a single program: `peguwire-relay-<version>-linux-x64.tar.gz`,
+`-linux-arm64.tar.gz` and `-win-x64.zip`. It needs nothing else installed.
+
+On Linux, as a systemd service (unpacked into `/opt/peguwire-relay`), with Caddy installed from its
+own packages and the same Caddyfile, `reverse_proxy 127.0.0.1:8080`:
+
+```ini
+# /etc/systemd/system/peguwire-relay.service
+[Unit]
+Description=Peguwire relay
+After=network-online.target
+
+[Service]
+ExecStart=/opt/peguwire-relay/Fili.Peguwire.Transport.Relay.Server
+EnvironmentFile=/etc/peguwire-relay.env
+DynamicUser=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/peguwire-relay.env` holds one line, `Relay__Key=...`, readable only by root
+(`chmod 600`). Then `systemctl enable --now peguwire-relay`.
+
+On Windows, run `Fili.Peguwire.Transport.Relay.Server.exe` with `Relay__Key` set, as a service
+through your tool of choice, behind your proxy.
+
+## In Peguwire
+
+On the computer whose terminals you want to reach: *Pair a device* → *Give access* → *Relay*. The
+first time, it asks for the relay's address (`https://relay.example.org`) and the relay key; then it
+gives a code for the device, as the other ways do. The computer waits on the relay while Peguwire
+is open and a device is paired this way. If the relay refuses the key, the same pane says so, with
+*Change* to put it right.
+
+On the device: *Pair a device* → *Get access*, and the code. It shows the computer as
+*via relay.example.org*.
