@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "Local relay": {
+      "commandName": "Project",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "Relay__Key": "local-development-key-not-a-secret",
+        "Relay__Listen": "127.0.0.1",
+        "Relay__Port": "8080"
+      }
+    }
+  }
+}

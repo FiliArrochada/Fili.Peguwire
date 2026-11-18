@@ -44,6 +44,7 @@ dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; run
 dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot (a loopback WebGateway, to reach a core; it needs WebGL: no --disable-gpu)
 dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
+dotnet run --project src/Fili.Peguwire.Transport.Relay.Server --launch-profile "Local relay"   # a relay on 127.0.0.1:8080 with a development key (IDE: the Local relay profile)
 dotnet run build/relay.cs -- [--version <v>]                                  # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI)
 dotnet run build/release-notes.cs -- --version unreleased                    # check docs/versions/unreleased.md (--tag v<v> --out/--package-out: render)
 dotnet run build/bump.cs -- --version <v>                                     # the next version: its notes page, its row, <Version>, a fresh unreleased.md

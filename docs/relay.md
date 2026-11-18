@@ -103,6 +103,18 @@ WantedBy=multi-user.target
 On Windows, run `Fili.Peguwire.Transport.Relay.Server.exe` with `Relay__Key` set, as a service
 through your tool of choice, behind your proxy.
 
+## Trying it on one machine
+
+From a clone of the repository, the *Local relay* launch profile runs one on `127.0.0.1:8080` with a
+development key, `local-development-key-not-a-secret`:
+
+```bash
+dotnet run --project src/Fili.Peguwire.Transport.Relay.Server --launch-profile "Local relay"
+```
+
+In Peguwire, set the relay to `http://127.0.0.1:8080` and that key. Plain `http` is accepted only for
+this computer's own address. The key is in the repository, so never use it for a relay others can reach.
+
 ## In Peguwire
 
 On the computer whose terminals you want to reach: *Pair a device* → *Give access* → *Relay*. The
