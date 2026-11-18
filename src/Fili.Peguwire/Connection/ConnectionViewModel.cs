@@ -21,11 +21,13 @@ public sealed partial class ConnectionViewModel : ObservableObject
     readonly SshQuestions? _questions;
 
     /// <param name="options">The supervisor's own options: it reads <see cref="HerdrOptions.HcPath"/> on every attempt.</param>
+    /// <param name="browser">Whether this is the browser head (null: ask the platform), which pastes a code rather than scanning one.</param>
     public ConnectionViewModel(ConnectionSupervisor supervisor, IOptions<HerdrOptions> options, SettingsStore settings, IUiDispatcher ui,
         ActiveConnection? active = null, CoreAccess? access = null, Pairing.IComputerPairing? pairing = null,
-        SshQuestions? questions = null)
+        SshQuestions? questions = null, bool? browser = null)
     {
         _supervisor = supervisor;
+        _browser = browser ?? OperatingSystem.IsBrowser();
         _questions = questions;
         _unavailable = access?.Unavailable;
         _pairing = pairing;
@@ -77,6 +79,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
     bool _mayStart;
     readonly string? _unavailable;
     readonly Pairing.IComputerPairing? _pairing;
+    readonly bool _browser;
 
     /// <summary>The banner's button asks to pair (a phone with no computer yet): the view opens the dialog.</summary>
     public event Action? PairRequested;
@@ -119,9 +122,11 @@ public sealed partial class ConnectionViewModel : ObservableObject
 
         if (_pairing is { Machine: null })
         {
-            // A phone reaches a core only through a computer it is paired with.
-            (Footer, Banner, HasBanner, HasAction, IsConnected, ActionText) = (Tr.Conn_NotPaired, Tr.Conn_NotPairedNote, true, true, false, Tr.Conn_Pair);
-            ActionIcon = Material.Icons.MaterialIconKind.QrcodeScan;
+            // A phone or a page reaches a core only through a computer it is paired with: a phone scans
+            // the code with its camera, a page has the code pasted.
+            (Footer, Banner, HasBanner, HasAction, IsConnected, ActionText) =
+                (Tr.Conn_NotPaired, _browser ? Tr.Conn_NotPairedNoteBrowser : Tr.Conn_NotPairedNote, true, true, false, Tr.Conn_Pair);
+            ActionIcon = _browser ? Material.Icons.MaterialIconKind.ContentPaste : Material.Icons.MaterialIconKind.QrcodeScan;
             return;
         }
 

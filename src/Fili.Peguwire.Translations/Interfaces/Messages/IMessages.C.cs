@@ -21,6 +21,7 @@ public partial interface IMessages
     string Conn_NotConnected { get; }
     string Conn_NotPaired { get; }
     string Conn_NotPairedNote { get; }
+    string Conn_NotPairedNoteBrowser { get; }
     string Conn_NextTry { get; }
     string Conn_Via { get; }
     string Conn_Because { get; }

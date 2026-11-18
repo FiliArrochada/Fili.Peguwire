@@ -71,6 +71,30 @@ public sealed class RefusedPairingTests : IDisposable
         Assert.Equal("box, me@box, not connected", down.AccessibleName);
     }
 
+    [Theory]
+    [InlineData(false, "This phone is not paired", "scan its code with this phone's camera", Material.Icons.MaterialIconKind.QrcodeScan)]
+    [InlineData(true, "This browser is not paired", "paste it here in Get access", Material.Icons.MaterialIconKind.ContentPaste)]
+    public void A_device_with_no_computer_says_how_it_takes_a_code(bool browser, string starts, string ends, Material.Icons.MaterialIconKind icon)
+    {
+        var vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options),
+            new SettingsStore(Path.Combine(_dir, "settings.json")), new InlineDispatcher(), pairing: new NoComputer(), browser: browser);
+
+        Assert.StartsWith(starts, vm.Banner);
+        Assert.EndsWith(ends + ".", vm.Banner);
+        Assert.Equal("Not paired", vm.Footer);
+        Assert.Equal(icon, vm.ActionIcon);
+    }
+
+    sealed class NoComputer : IComputerPairing
+    {
+        public PairedMachine? Machine => null;
+        public IReadOnlyList<PairedMachine> Machines => [];
+        public string? Pair(string link) => null;
+        public void Switch(string id) { }
+        public void Forget(string id) { }
+        public event Action? Changed { add { } remove { } }
+    }
+
     sealed class RefusingCarrier : IHerdrTransport, IRefusingCarrier
     {
         public bool Allowed { get; private set; }

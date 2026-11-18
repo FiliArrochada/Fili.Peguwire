@@ -21,6 +21,7 @@ public partial class French
     public string Conn_NotConnected => "Non connecté";
     public string Conn_NotPaired => "Non associé";
     public string Conn_NotPairedNote => "Ce téléphone n’est pas encore associé à un ordinateur. Sur l’ordinateur, choisissez Associer dans Peguwire (le + à côté d’Ordinateurs, ou la palette de commandes), puis Donner accès, et scannez son code avec l’appareil photo de ce téléphone.";
+    public string Conn_NotPairedNoteBrowser => "Ce navigateur n’est pas encore associé à un ordinateur. Sur l’ordinateur, choisissez Associer dans Peguwire (le + à côté d’Ordinateurs, ou la palette de commandes), puis Donner accès, copiez le code affiché et collez-le ici dans Accéder.";
     public string Conn_NextTry => ", nouvel essai dans {0} s";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => "\u00A0: {0}";
