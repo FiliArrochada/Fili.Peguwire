@@ -103,6 +103,13 @@ public partial class Portuguese
     public string Pair_RelayNoStore => "Este computador não tem onde guardar a chave do relay e o seu certificado em segurança (no Linux, o porta-chaves do ambiente de trabalho através do secret-tool).";
     public string Pair_RelayNotSetUp => "Configure primeiro um relay: o endereço e a chave.";
     public string Pair_RelayKeyRefused => "O relay recusou a chave: verifique-a e altere-a aqui.";
+    public string Pair_MethodRdp => "Ambiente de Trabalho Remoto";
+    public string Pair_RdpExplain => "Um computador Windows com o Peguwire que se liga a este por Ambiente de Trabalho Remoto pode mostrar os terminais desta máquina através dessa ligação: sem porta a abrir e sem servidor a correr aqui. O dispositivo recebe um token próprio, que só chega aos terminais desta máquina. Desemparelhar remove-o.";
+    public string Pair_RdpNote => "Funciona enquanto uma janela de Ambiente de Trabalho Remoto (mstsc) nesse computador estiver aberta para esta sessão e o Peguwire estiver aberto aqui. O Peguwire de lá instala o seu plug-in de Ambiente de Trabalho Remoto ao juntar-se: depois disso, abra de novo o Ambiente de Trabalho Remoto.";
+    public string Pair_RdpWarning => "Cole este código em Aceder no computador que se liga por Ambiente de Trabalho Remoto. Quem o copiar pode fazer o mesmo através de uma sessão de Ambiente de Trabalho Remoto nesta conta, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
+    public string Pair_RdpWindowsOnly => "O emparelhamento por Ambiente de Trabalho Remoto precisa de Windows nos dois computadores.";
+    public string Pair_RdpNotOpen => "{0} não está ao alcance: abra uma janela de Ambiente de Trabalho Remoto para lá, com o Peguwire aberto.";
+    public string Pair_RdpNoPlugin => "Esta cópia do Peguwire não tem o plug-in de Ambiente de Trabalho Remoto (uma compilação de desenvolvimento): instale uma versão publicada para chegar a computadores por Ambiente de Trabalho Remoto.";
     public string Pair_SetupKeepKey => "Deixe a chave vazia para manter a que está guardada.";
     public string Pair_SetupChange => "Alterar";
     public string Pair_Through => "Através de {0}";

@@ -4,7 +4,8 @@
 //   1. Publishes the app self-contained for the runtime, in Release, into artifacts/publish/<runtime>.
 //   2. Writes the third-party notices for that build (build/notices.cs) into its output; for
 //      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy. Publishes the
-//      browser head into its browser/ folder, which the web gateway serves (ADR-0019).
+//      browser head into its browser/ folder, which the web gateway serves (ADR-0019); on Windows,
+//      mstsc's Remote Desktop plug-in (NativeAOT, needs Visual Studio's C++ build tools) into rdp/.
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
 //      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
 //      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload. The
@@ -101,6 +102,22 @@ var site = Path.Combine(publish, "browser");
 Site.Copy(Path.Combine(browserPublish, "wwwroot"), site);
 File.Copy(Path.Combine(repo, "src", "Fili.Peguwire.Browser", "THIRD-PARTY-NOTICES.md"), Path.Combine(site, "THIRD-PARTY-NOTICES.md"));
 
+// Windows: mstsc's plug-in for reaching computers by Remote Desktop (ADR-0019),
+// a native DLL in rdp/ beside the app (RdpPlugin copies it out and registers it).
+// NativeAOT links with the C++ build tools, which it finds through vswhere.
+if (os == "win")
+{
+    var rdpPublish = Path.Combine(repo, "artifacts", "publish", "rdp");
+    if (Directory.Exists(rdpPublish)) Directory.Delete(rdpPublish, recursive: true);
+    var installer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft Visual Studio", "Installer");
+    if (Run.Inherit("dotnet", ["publish", "src/Fili.Peguwire.Transport.Rdp.Plugin/Fili.Peguwire.Transport.Rdp.Plugin.csproj", "-c", "Release", "-r", "win-x64",
+            "-o", rdpPublish, $"-p:Version={version}", "-v", "q", "-nologo"], repo,
+            environment: new() { ["PATH"] = installer + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH") }) != 0)
+        return Fail("Remote Desktop plug-in publish failed (it needs Visual Studio's C++ build tools)");
+    Directory.CreateDirectory(Path.Combine(publish, "rdp"));
+    File.Copy(Path.Combine(rdpPublish, "PeguwireRdp.dll"), Path.Combine(publish, "rdp", "PeguwireRdp.dll"));
+}
+
 if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");
 List<string> vpk = ["vpk"];
 if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from Windows)
@@ -165,10 +182,11 @@ static class Site
 static class Run
 {
     // Runs a program in a folder with this console; quiet swallows its output unless it fails.
-    public static int Inherit(string program, IEnumerable<string> arguments, string folder, bool quiet = false)
+    public static int Inherit(string program, IEnumerable<string> arguments, string folder, bool quiet = false, Dictionary<string, string>? environment = null)
     {
         var start = new ProcessStartInfo(program) { WorkingDirectory = folder, RedirectStandardOutput = quiet, RedirectStandardError = quiet };
         foreach (var a in arguments) start.ArgumentList.Add(a);
+        foreach (var (name, value) in environment ?? []) start.Environment[name] = value;
         using var process = Process.Start(start)!;
         if (quiet)
         {

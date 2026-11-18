@@ -5,9 +5,10 @@ version's. A sentence or two of summary, then each change as one item with a bol
 Added, Improved or Fixed (empty groups are left out). Before you update: what a person must know or
 do first. The rules are in README.md. -->
 
-Two more ways to pair a device besides SSH: over the network through Peguwire's own encrypted
-gateway, or through a relay you run yourself. Both also serve Peguwire as a web page, so a browser
-can reach your terminals with no app installed.
+More ways to pair a device besides SSH: over the network through Peguwire's own encrypted
+gateway, through a relay you run yourself, or, between Windows computers, through Remote Desktop.
+The gateway and the relay also serve Peguwire as a web page, so a browser can reach your terminals
+with no app installed.
 
 ## What changed
 
@@ -31,6 +32,12 @@ can reach your terminals with no app installed.
   address, which the offer names: open it and paste the relay code. The page encrypts its
   connection to the computer itself, pinned to the computer's certificate as the apps are, and
   the browser trusts the page through your relay's own certificate, with no warning to accept.
+
+- **Pair through Remote Desktop, on Windows.** A computer you reach only by Remote Desktop can
+  now show its terminals in Peguwire on your own Windows computer, through the Remote Desktop
+  connection itself, with no port to open. Peguwire must be open in the remote session. *Give
+  access* there offers *Remote Desktop*; paste its code in *Get access* here, then open Remote
+  Desktop again so it loads Peguwire's plug-in.
 
 ### Improved
 

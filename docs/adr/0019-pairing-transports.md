@@ -12,7 +12,8 @@ That ends step 2: typed `wss://` connections are dropped (owner, 2026-11-17). St
 the apps (the relay server, the client on every app head, the desktop waiting on it and offering
 *Relay*), tested on loopback and checked live (the server as its own process, a real `hc connect`
 through it), and shipped with each release (docs/relay.md): binaries on the release page and an
-image on ghcr.io for x64 and ARM64 (owner, 2026-11-18). Step 4 is planned.
+image on ghcr.io for x64 and ARM64 (owner, 2026-11-18). Step 4 (Remote Desktop) is built for the
+Windows desktop, tested on loopback and checked live through mstsc to a Windows VM.
 
 **Context.** ADR-0014 pairs devices over SSH only. SSH is a good default (sshd listens,
 authenticates and encrypts; the key line is enforced by sshd; Peguwire listens on nothing; it works
@@ -99,9 +100,28 @@ give different pair options" (owner).
      the protocol inside (Herdr Core's) are what must stay compatible. The same files could be
      published elsewhere (a static site): every code names its relay, and a browser applies no
      cross-origin rule to a WebSocket; whoever serves the page holds its token.
-  4. **RDP channel**: `Fili.Peguwire.Transport.Rdp` (Windows only), the protocol inside an open
-     Remote Desktop session through a dynamic virtual channel. A spike first; the mstsc plugin is
-     tried as .NET NativeAOT COM exports, C++ if that fails (owner).
+  4. **RDP channel**: the protocol inside an open Remote Desktop session through a dynamic virtual
+     channel (`Peguwire::Core`), Windows on both ends. A spike first, which proved the mstsc plug-in
+     works as a .NET NativeAOT DLL (the owner's preference over C++): mstsc loads it from the
+     user's add-in key (`HKCU\…\Terminal Server Client\Default\AddIns\Peguwire`, `Name` = the DLL's
+     path; no administrator, no COM registration) and calls its `VirtualChannelGetInstance`. Three
+     projects: `Fili.Peguwire.Transport.Rdp.Plugin` (the DLL, `PeguwireRdp.dll`, which `pack.cs`
+     publishes into `rdp/` beside the desktop app), `Fili.Peguwire.Transport.Rdp` (the device:
+     `RdpCarrier`, `RdpCode`, and `RdpPlugin`, which copies the DLL out of the app's folder by its
+     hash, so an update can replace the app's files while mstsc holds the copy, and points the key at
+     it whenever a joined computer of this kind is carried) and `.Rdp.Host` (the computer:
+     `RdpListener`, `RdpPairingMethod`). Like the gateway, **the computer offers its channel only
+     while Peguwire runs in the session** and a device is let in this way (no helper started at
+     logon). It keeps one channel open; its first message names the computer (a random id made
+     once, carried by the code), and the plug-in offers it on a local pipe for that computer, for
+     this Windows user only (`peguwire-rdp-<id>`). A device takes it by connecting, sends its token,
+     and gets one byte back, as through the relay; the moment a channel is taken the next one opens,
+     so several connections run at once. No TLS of our own: Remote Desktop encrypts the session, and
+     only this Windows user can open the pipe. The code names no address, so the dialog asks for
+     none (`IPairingMethod.AsksAddress`). A Remote Desktop window opened before joining loads the
+     plug-in only when opened again. Checked live from mstsc to a Windows Server 2025 VM
+     with the product's code (2026-11-18): about 0.9 ms a round trip, two connections at once with
+     8 MiB each way identical, ten in a row, a wrong token refused, and a closed and reopened mstsc.
 
 **Consequences.** The gateway and the relay mean Peguwire itself has a network-facing endpoint,
 which ADR-0014's SSH design avoided and the design scorecard's security row ("no TCP listener")
@@ -112,7 +132,8 @@ a token (it holds no secret), and everything past it still needs one. A browser'
 gateway is weaker than an app's (it trusts what the person accepted, not the pinned fingerprint),
 and the page's token is readable by anything run on that site in that browser. The release build
 publishes the browser head too, so it needs the WebAssembly tools, and the desktop install grows by
-about 24 MB. A Windows-only project
-(RDP) must not break the Linux CI leg. A web or relay pairing's token stays valid until the device
+about 24 MB. The Windows pack also needs Visual Studio's C++ build tools, to link the mstsc plug-in.
+The Remote Desktop projects compile on every OS (their Windows calls are guarded), so the Linux CI
+leg runs their tests too; only the plug-in's publish is Windows'. A web or relay pairing's token stays valid until the device
 is unpaired, as an SSH key does; a computer may offer several ways at once, each with its own list
 of devices let in (owner, 2026-11-17).

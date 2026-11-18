@@ -103,6 +103,13 @@ public partial class Spanish
     public string Pair_RelayNoStore => "Este ordenador no tiene dónde guardar la clave del relé y su certificado de forma segura (en Linux, el llavero del escritorio mediante secret-tool).";
     public string Pair_RelayNotSetUp => "Configure primero un relé: su dirección y su clave.";
     public string Pair_RelayKeyRefused => "El relé rechazó la clave: compruébela y cámbiela aquí.";
+    public string Pair_MethodRdp => "Escritorio remoto";
+    public string Pair_RdpExplain => "Un equipo Windows con Peguwire que se conecta a este por Escritorio remoto puede mostrar los terminales de esta máquina a través de esa conexión: sin puertos que abrir ni servidores que ejecutar aquí. El dispositivo recibe un token propio, que solo llega a los terminales de esta máquina. Desvincular lo elimina.";
+    public string Pair_RdpNote => "Funciona mientras una ventana de Escritorio remoto (mstsc) en ese equipo esté abierta a esta sesión y Peguwire esté abierto aquí. Peguwire, allí, instala su complemento de Escritorio remoto al unirse: después, vuelva a abrir Escritorio remoto.";
+    public string Pair_RdpWarning => "Pegue este código en Acceder en el equipo que se conecta por Escritorio remoto. Cualquiera que lo copie puede hacer lo mismo mediante una sesión de Escritorio remoto en esta cuenta, hasta que desvincule el dispositivo: cierre esto una vez vinculado.";
+    public string Pair_RdpWindowsOnly => "La vinculación por Escritorio remoto necesita Windows en los dos equipos.";
+    public string Pair_RdpNotOpen => "{0} no está al alcance: abra una ventana de Escritorio remoto hacia él, con Peguwire abierto allí.";
+    public string Pair_RdpNoPlugin => "Esta copia de Peguwire no tiene el complemento de Escritorio remoto (una compilación de desarrollo): instale una versión publicada para llegar a equipos por Escritorio remoto.";
     public string Pair_SetupKeepKey => "Deje la clave vacía para mantener la guardada.";
     public string Pair_SetupChange => "Cambiar";
     public string Pair_Through => "A través de {0}";

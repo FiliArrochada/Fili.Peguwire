@@ -125,6 +125,15 @@ public sealed record AppSettings
     /// <summary>Devices let in through the relay, each with the SHA-256 of its token, as <see cref="WebDevices"/>. Null: none.</summary>
     public List<Transport.TokenDevice>? RelayDevices { get; init; }
 
+    /// <summary>
+    /// This computer's id on its Remote Desktop channels (ADR-0019, step 4), made once at random; null
+    /// until the first Remote Desktop pairing. A device finds this computer's channels by it.
+    /// </summary>
+    public string? RdpComputer { get; init; }
+
+    /// <summary>Devices let in through Remote Desktop, each with the SHA-256 of its token, as <see cref="WebDevices"/>. Null: none.</summary>
+    public List<Transport.TokenDevice>? RdpDevices { get; init; }
+
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>
         name is null ? null : Connections.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));

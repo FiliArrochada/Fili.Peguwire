@@ -214,7 +214,11 @@ public static class PairingDialogs
                     trouble.Bind(TextBlock.ForegroundProperty, trouble.GetResourceObservable("FiliErrorTextBrush"));
                     body.Children.Add(trouble);
                 }
+            }
 
+            if (pairing is IPairingSetup || !pairing.AsksAddress)
+            {
+                // No address of this machine's to ask for: the code says how the device finds it.
                 foreach (var note in pairing.Notes)
                     body.Children.Add(Caption(note));
                 AddDevices(() => ShowStart());

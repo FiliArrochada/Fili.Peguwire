@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Peguwire's plug-in for mstsc (ADR-0019, step 4): a native DLL (NativeAOT) that mstsc loads from
+       this Windows user's add-in key (Fili.Peguwire.Transport.Rdp's RdpPlugin sets it). It listens for
+       the session's dynamic virtual channel and offers each channel on a local pipe
+       (RdpPipeBridge, compiled in from Fili.Peguwire.Transport.Rdp with RdpWire: no reference, so the
+       DLL carries nothing else). build/pack.cs publishes it for win-x64 into the desktop app's rdp/;
+       publishing needs the C++ build tools (vswhere on the PATH). -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Rdp.Plugin</RootNamespace>
+    <AssemblyName>PeguwireRdp</AssemblyName>
+    <OutputType>Library</OutputType>
+    <PublishAot>true</PublishAot>
+    <!-- Native code is always trimmed (the repo turns trimming off for Avalonia's sake). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Fili.Peguwire.Transport.Rdp\RdpWire.cs" Link="Shared\RdpWire.cs" />
+    <Compile Include="..\Fili.Peguwire.Transport.Rdp\RdpPipeBridge.cs" Link="Shared\RdpPipeBridge.cs" />
+  </ItemGroup>
+
+</Project>

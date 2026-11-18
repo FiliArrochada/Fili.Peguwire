@@ -121,6 +121,24 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   archive and leaves it in `artifacts/relay/browser`, which the image takes as build context
   `site` (build.yml passes an empty folder). The offer names the page's address
   (`RelayAddress.Page`). Whoever serves the page holds its token: the person's own relay.
+- **Remote Desktop** (ADR-0019, step 4; Windows on both ends, registered only there): the computer
+  (`Fili.Peguwire.Transport.Rdp.Host`: `RdpPairingMethod`, `RdpListener`, `RdpChannels`) keeps one
+  dynamic virtual channel (`Peguwire::Core`) open to its session's mstsc only while the app runs
+  there and a device is let in that way (`RdpDevices`, token hashes as the gateway's), its first
+  message naming the computer (`RdpComputer`, random, made once). mstsc's plug-in
+  (`Fili.Peguwire.Transport.Rdp.Plugin`, a NativeAOT DLL, `PeguwireRdp.dll`; `RdpWire` and
+  `RdpPipeBridge` are compiled into it from `Fili.Peguwire.Transport.Rdp`, so keep them free of
+  anything but the base library) offers each channel on pipe `peguwire-rdp-<id>`, current user only;
+  `RdpCarrier` connects, sends its token and reads one byte, as through the relay. As soon as a
+  channel is taken the next opens. `RdpPlugin` copies the DLL from `rdp/` beside the app (only
+  `pack.cs` puts it there, linking with the C++ build tools through vswhere) to a folder named by its
+  hash under local app data, and points `HKCU\…\Terminal Server Client\Default\AddIns\Peguwire` at
+  the copy, whenever an RDP computer's carrier is made: an update must never find its DLL locked by
+  an open mstsc. A development build has no plug-in and says so. The plug-in logs only when
+  `PEGUWIRE_RDP_LOG` names a file (events and counts). Live: a Windows VM as the Remote Desktop
+  target (the workspace's notes on the test VMs), the product's listener in its session with an echo
+  core, `RdpCarrier` here, mstsc started with `Start-Process` (from a hidden shell its window stays
+  hidden); remove the add-in key, the saved credential and the copies afterwards.
 - **The gateway serves the browser head** (`SitePages`, `Fili.Peguwire.Site`) from `browser/` beside
   the desktop app, which only `build/pack.cs` puts there (most files kept only as `.br`, `index.html`
   too, served as is or decompressed for a browser without `br`); a build without it serves no page

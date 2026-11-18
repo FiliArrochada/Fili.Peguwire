@@ -103,6 +103,13 @@ public partial class French
     public string Pair_RelayNoStore => "Cet ordinateur n’a pas d’endroit où garder la clé du relais et son certificat en sécurité (sous Linux, le trousseau du bureau via secret-tool).";
     public string Pair_RelayNotSetUp => "Configurez d’abord un relais\u00A0: son adresse et sa clé.";
     public string Pair_RelayKeyRefused => "Le relais a refusé la clé\u00A0: vérifiez-la, et changez-la ici.";
+    public string Pair_MethodRdp => "Bureau à distance";
+    public string Pair_RdpExplain => "Un ordinateur Windows avec Peguwire qui se connecte à celui-ci par le Bureau à distance peut afficher les terminaux de cette machine à travers cette connexion\u00A0: aucun port à ouvrir ni serveur à faire tourner ici. L’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
+    public string Pair_RdpNote => "Cela fonctionne tant qu’une fenêtre Bureau à distance (mstsc) sur cet ordinateur est ouverte sur cette session et que Peguwire est ouvert ici. Peguwire, là-bas, installe son module Bureau à distance en se joignant\u00A0: rouvrez ensuite le Bureau à distance.";
+    public string Pair_RdpWarning => "Collez ce code dans Accéder sur l’ordinateur qui se connecte par le Bureau à distance. Quiconque le copie peut faire de même par une session Bureau à distance sur ce compte, jusqu’à ce que vous dissociiez l’appareil\u00A0: fermez ceci une fois l’appareil associé.";
+    public string Pair_RdpWindowsOnly => "L’association par le Bureau à distance demande Windows sur les deux ordinateurs.";
+    public string Pair_RdpNotOpen => "{0} est injoignable\u00A0: ouvrez une fenêtre Bureau à distance vers cet ordinateur, avec Peguwire ouvert là-bas.";
+    public string Pair_RdpNoPlugin => "Cette copie de Peguwire n’a pas de module Bureau à distance (une version de développement)\u00A0: installez une version publiée pour joindre des ordinateurs par le Bureau à distance.";
     public string Pair_SetupKeepKey => "Laissez la clé vide pour garder celle enregistrée.";
     public string Pair_SetupChange => "Changer";
     public string Pair_Through => "Par {0}";

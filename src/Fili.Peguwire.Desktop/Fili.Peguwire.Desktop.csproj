@@ -42,6 +42,10 @@
     <!-- Pairing through a relay the person runs: joining (client) and letting devices in (waiting on it). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Relay.Host\Fili.Peguwire.Transport.Relay.Host.csproj" />
+    <!-- Pairing through an open Remote Desktop session, Windows only (registered there): joining
+         (client; mstsc's plug-in is build/pack.cs's, in rdp/) and letting devices in (the session's channel). -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Rdp\Fili.Peguwire.Transport.Rdp.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Rdp.Host\Fili.Peguwire.Transport.Rdp.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -103,6 +103,13 @@ public partial class English
     public string Pair_RelayNoStore => "This computer has no place to keep the relay key and its certificate safely (on Linux, the desktop keyring through secret-tool).";
     public string Pair_RelayNotSetUp => "Set up a relay first: its address and key.";
     public string Pair_RelayKeyRefused => "The relay refused the key: check it, and change it here.";
+    public string Pair_MethodRdp => "Remote Desktop";
+    public string Pair_RdpExplain => "A Windows computer with Peguwire that connects to this one by Remote Desktop can show this machine's terminals through that connection: no port to open and no server to run here. The device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
+    public string Pair_RdpNote => "It works while a Remote Desktop window (mstsc) on that computer is open to this session and Peguwire is open here. Peguwire there sets up its Remote Desktop plug-in when it joins: open Remote Desktop again after that.";
+    public string Pair_RdpWarning => "Paste this code in Get access on the computer that connects by Remote Desktop. Anyone who copies it can do the same through a Remote Desktop session to this account, until you unpair the device: close this once it is paired.";
+    public string Pair_RdpWindowsOnly => "Remote Desktop pairing needs Windows on both computers.";
+    public string Pair_RdpNotOpen => "{0} is not reachable: open a Remote Desktop window to it, with Peguwire open there.";
+    public string Pair_RdpNoPlugin => "This copy of Peguwire has no Remote Desktop plug-in (a development build): install a release to reach computers by Remote Desktop.";
     public string Pair_SetupKeepKey => "Leave the key empty to keep the one saved.";
     public string Pair_SetupChange => "Change";
     public string Pair_Through => "Through {0}";

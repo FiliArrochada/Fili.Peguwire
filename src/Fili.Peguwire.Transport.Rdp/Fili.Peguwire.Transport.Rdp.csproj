@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaching a computer through an open Remote Desktop session (ADR-0019, step 4), Windows desktop
+       only: a local pipe to Peguwire's plug-in in mstsc (Fili.Peguwire.Transport.Rdp.Plugin), which
+       carries it over a dynamic virtual channel to the session, where Fili.Peguwire.Transport.Rdp.Host
+       joins it to hc connect. RdpWire and RdpPipeBridge are compiled into the plug-in too. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Rdp</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Rdp</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.Transport.Rdp.Host" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Transport\Fili.Peguwire.Transport.csproj" />
+  </ItemGroup>
+
+</Project>

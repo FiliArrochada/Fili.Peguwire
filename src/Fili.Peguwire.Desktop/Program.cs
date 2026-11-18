@@ -6,6 +6,8 @@ using Fili.Peguwire.Transport.Ssh;
 using Fili.Peguwire.Transport.Ssh.Host;
 using Fili.Peguwire.Transport.Relay;
 using Fili.Peguwire.Transport.Relay.Host;
+using Fili.Peguwire.Transport.Rdp;
+using Fili.Peguwire.Transport.Rdp.Host;
 using Fili.Peguwire.Transport.Web;
 using Fili.Peguwire.Transport.Web.Host;
 using HerdrNet;
@@ -107,10 +109,20 @@ internal static class Program
         builder.Services.AddSingleton<RelayPairingMethod>();
         builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<RelayPairingMethod>());
         builder.Services.AddHostedService(p => p.GetRequiredService<RelayPairingMethod>());
+        // Or, on Windows, through a Remote Desktop session to this computer, offered only while this app runs in it.
+        if (OperatingSystem.IsWindows())
+        {
+            builder.Services.AddSingleton<RdpPairingMethod>();
+            builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<RdpPairingMethod>());
+            builder.Services.AddHostedService(p => p.GetRequiredService<RdpPairingMethod>());
+        }
+
         // The ways this desktop reaches a computer it joined, by the kind its code names.
         builder.Services.AddSingleton<Transport.IPairingTransport, SshTransport>();
         builder.Services.AddSingleton<Transport.IPairingTransport, WebTransport>();
         builder.Services.AddSingleton<Transport.IPairingTransport, RelayTransport>();
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<Transport.IPairingTransport, RdpTransport>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
         // keys, beside this run's settings (a scratch settings file keeps scratch keys).
         if (DesktopSecretStores.For(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "keys")) is { } secrets)

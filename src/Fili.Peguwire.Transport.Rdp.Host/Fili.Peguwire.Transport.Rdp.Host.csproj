@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Letting a device in through Remote Desktop, Windows desktop only (ADR-0019, step 4): while the
+       app runs in a Remote Desktop session and a device is let in that way, it keeps a dynamic virtual
+       channel open to the client's mstsc, whose Peguwire plug-in hands it to the device, and joins each
+       channel taken to a fresh hc connect. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Rdp.Host</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Rdp.Host</AssemblyName>
+    <!-- wtsapi32's calls (LibraryImport). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- The code it hands out and the channel's hello. -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Rdp\Fili.Peguwire.Transport.Rdp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The offer's QR code: desktop only, so the phones and the browser never carry it. -->
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+
+</Project>

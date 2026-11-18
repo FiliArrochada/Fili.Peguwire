@@ -28,6 +28,8 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Host\Fili.Peguwire.Transport.Relay.Host.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Server\Fili.Peguwire.Transport.Relay.Server.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Browser\Fili.Peguwire.Transport.Relay.Browser.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Rdp\Fili.Peguwire.Transport.Rdp.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Rdp.Host\Fili.Peguwire.Transport.Rdp.Host.csproj" />
   </ItemGroup>
 
 </Project>

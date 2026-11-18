@@ -34,6 +34,12 @@ public interface IPairingMethod
     /// <summary>What else to know before adding one (where its key goes, a permission prompt…), each a line.</summary>
     IReadOnlyList<string> Notes { get; }
 
+    /// <summary>
+    /// Whether the code names an address the person may change (<see cref="DefaultHost"/>, <see cref="DefaultPort"/>);
+    /// false where the device finds this computer another way (an open Remote Desktop session).
+    /// </summary>
+    bool AsksAddress => true;
+
     /// <summary>The address the code offers unless the person changes it: this machine on its network.</summary>
     string DefaultHost { get; }
 
