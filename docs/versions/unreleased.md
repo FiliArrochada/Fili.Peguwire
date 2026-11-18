@@ -6,7 +6,8 @@ Added, Improved or Fixed (empty groups are left out). Before you update: what a 
 do first. The rules are in README.md. -->
 
 Two more ways to pair a device besides SSH: over the network through Peguwire's own encrypted
-gateway, which also serves Peguwire in a browser, or through a relay you run yourself.
+gateway, or through a relay you run yourself. Both also serve Peguwire as a web page, so a browser
+can reach your terminals with no app installed.
 
 ## What changed
 
@@ -26,6 +27,10 @@ gateway, which also serves Peguwire in a browser, or through a relay you run you
   The first time, Peguwire asks for the relay's address and key. The relay ships with each release
   as a Docker image for x64 and ARM64 and as programs for Windows and Linux. See
   [Running a relay](../relay.md).
+- **Peguwire in a browser through a relay.** The relay serves Peguwire's web page at its own
+  address, which the offer names: open it and paste the relay code. The page encrypts its
+  connection to the computer itself, pinned to the computer's certificate as the apps are, and
+  the browser trusts the page through your relay's own certificate, with no warning to accept.
 
 ### Improved
 

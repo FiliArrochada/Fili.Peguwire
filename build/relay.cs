@@ -2,13 +2,17 @@
 // Builds Peguwire's relay (ADR-0019, docs/relay.md) as self-contained binaries for the release, one
 // archive per system in artifacts/relay: peguwire-relay-<version>-win-x64.zip and
 // peguwire-relay-<version>-linux-x64.tar.gz / -linux-arm64.tar.gz, each holding the single-file
-// executable and the licence. The container image is built from the relay's Dockerfile instead.
+// executable, the licence and browser/, Peguwire's page, which the relay serves so a browser can join
+// through it. The page is also left in artifacts/relay/browser for the container image, which is built
+// from the relay's Dockerfile with it as build context "site".
 //
 //   dotnet run build/relay.cs
-//   dotnet run build/relay.cs -- --version 0.2.0
+//   dotnet run build/relay.cs -- --version 0.2.0 --site artifacts/publish/win-x64/browser
 //
 // Options:
 //   --version <version>   default: <Version> in Directory.Build.props
+//   --site <dir|none>     the browser page as build/pack.cs left it (the release passes it); default:
+//                         publish the browser head here (it needs the wasm-tools workload); none: no page
 #:property PublishAot=false
 
 using System.Diagnostics;
@@ -17,7 +21,7 @@ using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 
-var options = Args.Parse(args, ["version"]);
+var options = Args.Parse(args, ["version", "site"]);
 var build = Path.GetDirectoryName(Here())!;
 var repo = Path.GetDirectoryName(build)!;
 var version = options.GetValueOrDefault("version")
@@ -27,6 +31,30 @@ if (Directory.Exists(output)) Directory.Delete(output, recursive: true);
 Directory.CreateDirectory(output);
 const string project = "src/Fili.Peguwire.Transport.Relay.Server/Fili.Peguwire.Transport.Relay.Server.csproj";
 const string program = "Fili.Peguwire.Transport.Relay.Server";
+
+// The page: pack.cs's, or published here as pack.cs does it (Brotli-only files, its own notices).
+var site = Path.Combine(output, "browser");
+if (options.GetValueOrDefault("site") is { } given)
+{
+    if (given != "none")
+    {
+        // pack.cs keeps index.html only compressed, as most of the page.
+        if (!File.Exists(Path.Combine(given, "index.html")) && !File.Exists(Path.Combine(given, "index.html.br")))
+            return Fail($"--site {given} holds no index.html");
+        Site.CopyAll(Path.GetFullPath(given), site);
+    }
+}
+else
+{
+    var browserPublish = Path.Combine(output, "publish", "browser");
+    if (Run("dotnet", ["publish", "src/Fili.Peguwire.Browser/Fili.Peguwire.Browser.csproj", "-c", "Release", "-o", browserPublish,
+            $"-p:Version={version}", "-v", "q", "-nologo"], repo) != 0)
+        return Fail("browser publish failed");
+    Site.Copy(Path.Combine(browserPublish, "wwwroot"), site);
+    File.Copy(Path.Combine(repo, "src", "Fili.Peguwire.Browser", "THIRD-PARTY-NOTICES.md"), Path.Combine(site, "THIRD-PARTY-NOTICES.md"));
+}
+var pages = Directory.Exists(site) ? Directory.GetFiles(site, "*", SearchOption.AllDirectories) : [];
+if (pages.Length == 0) Console.Error.WriteLine("WARNING: No browser page: this relay serves none.");
 
 foreach (var runtime in new[] { "win-x64", "linux-x64", "linux-arm64" })
 {
@@ -42,6 +70,8 @@ foreach (var runtime in new[] { "win-x64", "linux-x64", "linux-arm64" })
         using var zip = ZipFile.Open(Path.Combine(output, name + ".zip"), ZipArchiveMode.Create);
         zip.CreateEntryFromFile(Path.Combine(publish, exe), exe, CompressionLevel.Optimal);
         zip.CreateEntryFromFile(licence, "LICENSE.txt", CompressionLevel.Optimal);
+        foreach (var page in pages)
+            zip.CreateEntryFromFile(page, Entry(page), CompressionLevel.Optimal);
     }
     else
     {
@@ -51,14 +81,19 @@ foreach (var runtime in new[] { "win-x64", "linux-x64", "linux-arm64" })
         await using var tar = new TarWriter(gzip, TarEntryFormat.Pax);
         await AddAsync(tar, Path.Combine(publish, exe), exe, (UnixFileMode)Convert.ToInt32("755", 8));
         await AddAsync(tar, licence, "LICENSE.txt", (UnixFileMode)Convert.ToInt32("644", 8));
+        foreach (var page in pages)
+            await AddAsync(tar, page, Entry(page), (UnixFileMode)Convert.ToInt32("644", 8));
     }
 
     Console.WriteLine($"{name}: done");
 }
 
 Directory.Delete(Path.Combine(output, "publish"), recursive: true);
-Console.WriteLine($"Relay {version} in {output}");
+Console.WriteLine($"Relay {version} in {output}{(pages.Length > 0 ? ", with its browser page" : "")}");
 return 0;
+
+// A page file's name in an archive: browser/<path>, forward slashes.
+string Entry(string page) => "browser/" + Path.GetRelativePath(site, page).Replace('\\', '/');
 
 static async Task AddAsync(TarWriter tar, string path, string name, UnixFileMode mode)
 {
@@ -83,6 +118,36 @@ static int Fail(string message)
 }
 
 static string Here([CallerFilePath] string path = "") => path;
+
+static class Site
+{
+    // The page's files, each once: Brotli-compressed where the publish made a .br (the relay serves it as
+    // is, or decompressed for a browser without br), as is otherwise; no .gz copies or source maps.
+    public static void Copy(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            if (file.EndsWith(".gz", StringComparison.Ordinal) || file.EndsWith(".map", StringComparison.Ordinal)
+                || !file.EndsWith(".br", StringComparison.Ordinal) && File.Exists(file + ".br"))
+                continue;
+            CopyOne(from, to, file);
+        }
+    }
+
+    // A page already made that way (build/pack.cs's), as it is.
+    public static void CopyAll(string from, string to)
+    {
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+            CopyOne(from, to, file);
+    }
+
+    static void CopyOne(string from, string to, string file)
+    {
+        var target = Path.Combine(to, Path.GetRelativePath(from, file));
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(file, target);
+    }
+}
 
 // --name value options; --help prints this file's header.
 static class Args

@@ -75,7 +75,7 @@ give different pair options" (owner).
      self-contained binary), put it behind their own reverse proxy, which gives it a certificate
      for their domain (the relay itself listens plain on its host), and set a **relay key** when
      deploying; a computer must present the key to wait on the relay, so a stranger who finds it
-     cannot use it. A device needs only its pairing code. In Peguwire, *Give access* â†’ *Relay* asks
+     cannot use it. A device needs only its pairing code. In Peguwire, *Give access* → *Relay* asks
      for the relay's address and key the first time (and *Change* later): the address goes to the
      settings, the key to the secret store (`IPairingSetup`, the base's seam for a way that is set
      up before it offers). The computer keeps one
@@ -85,9 +85,20 @@ give different pair options" (owner).
      no encryption of our own), then presents its token; the computer answers one byte, yes or no. The computer's
      certificate is the one the gateway shows (`ComputerCertificate`, one identity for both ways),
      and its room on the relay is random, made once. A joined computer stores the relay's URL with
-     the room as `PairedMachine.Address`. Apps first: the browser through a relay
-     is a later step (in a page, .NET has no AES-GCM or ChaCha20; it needs the browser's own
-     crypto and the relay serving the page).
+     the room as `PairedMachine.Address`. **The browser through a relay** (owner, 2026-11-18): in a
+     page .NET has no `SslStream`, AES-GCM or ChaCha20, so the page runs TLS in managed code,
+     BouncyCastle's client in its non-blocking mode (`Fili.Peguwire.Transport.Relay.Browser`,
+     `ManagedRelayTls`, behind the carrier's `IRelayTls` seam), pinned the same way; the computer's
+     side is unchanged (its `SslStream` sees an ordinary TLS 1.3 client). Only the browser head
+     carries it: the apps keep the platform's TLS. Tried first in a spike: in the page's
+     interpreter the handshake takes about 110 ms. **The relay serves the page** (owner's choice of
+     three): `browser/` beside it, in every release's binaries and image (the page `pack.cs` built),
+     through `Fili.Peguwire.Site`, which the gateway shares. The person trusts their own relay with
+     the page anyway, its proxy's certificate means no browser warning, and the offer names the
+     page's address. The page's version follows the relay's, not the computer's: the code format and
+     the protocol inside (Herdr Core's) are what must stay compatible. The same files could be
+     published elsewhere (a static site): every code names its relay, and a browser applies no
+     cross-origin rule to a WebSocket; whoever serves the page holds its token.
   4. **RDP channel**: `Fili.Peguwire.Transport.Rdp` (Windows only), the protocol inside an open
      Remote Desktop session through a dynamic virtual channel. A spike first; the mstsc plugin is
      tried as .NET NativeAOT COM exports, C++ if that fails (owner).

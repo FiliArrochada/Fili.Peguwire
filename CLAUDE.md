@@ -21,8 +21,8 @@ milestone in `07` §2.
 (arguments, host), `VelopackUpdateClient`, `ProcessWindowLauncher`, the manifest and the licence
 files. `Fili.Peguwire.Android`, `.iOS` and `.Browser` are single-view heads
 (`PeguwireServices.BuildSingleView` + `ConfigurePeguwire`, ADR-0013): each reaches a core only by
-joining a computer (`ComputerPairing`, *Get access*): the phones over SSH or the web gateway, the
-browser over the gateway alone (ADR-0019), which also serves it. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
+joining a computer (`ComputerPairing`, *Get access*): the phones over SSH, the web gateway or a relay,
+the browser over the gateway or a relay (ADR-0019), whichever served it. The solution builds every head, so it needs the android, ios and wasm-tools workloads.
 Translations follow the phases in `15`. Anything that
 starts a process, uses Velopack or needs `Avalonia.Desktop` belongs in the desktop head (or a
 desktop-only `.Host` project, ADR-0019), behind an interface in the base.
@@ -100,8 +100,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   tests run one against the other). It listens plain on 127.0.0.1 by default (`Relay__Key`, at least
   16 characters, `Relay__Listen`, `Relay__Port`) behind the person's reverse proxy, and logs no key,
   room or byte. `/wait` and `/accept` need the key (`Authorization: Bearer`), `/join` does not.
-  `RelayCarrier` (`Fili.Peguwire.Transport.Relay`, every app head, not the browser) runs TLS to the
-  computer inside the joined sockets, pinned like the gateway, then sends its token; `RelayListener`
+  `RelayCarrier` (`Fili.Peguwire.Transport.Relay`, every head) runs TLS to the computer inside the
+  joined sockets through its `IRelayTls` seam, pinned like the gateway, then sends its token: the
+  apps with `SslRelayTls` (the platform's), the browser with `ManagedRelayTls`
+  (`.Relay.Browser`: BouncyCastle in managed code and non-blocking mode, as a page has no
+  `SslStream`, AES-GCM or ChaCha20; only the browser head references it). A page cannot block: its
+  stream is closed with `DisposeAsync`, never `Dispose`, and BouncyCastle's protocol object is called
+  only under a lock, its records sent in order through an async gate; `RelayListener`
   and `RelayPairingMethod` (`.Relay.Host`, desktop) wait on the relay only while a device is let in
   that way. Shared with the gateway, in `Fili.Peguwire.Transport`: `ComputerCertificate`, `DeviceTokens`, `StreamBridge` (the QR code stays in each `.Host`: QRCoder brings System.Drawing.Common, which no phone or page should carry).
   The relay's address and key are set in the dialog (`IPairingSetup`), the key in the secret store.
@@ -110,10 +115,16 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   with no warning) on the release page, and an image (`ghcr.io/filiarrochada/peguwire-relay`,
   linux/amd64 and linux/arm64, from its Dockerfile, the build stage compiling for the target so arm64
   needs no emulation) that build.yml builds on every push and release.yml pushes after the approved
-  publish job (owner, 2026-11-18: "push to ghcr, x64 and arm64").
-- **The gateway serves the browser head** (`SitePages`) from `browser/` beside the desktop app, which
-  only `build/pack.cs` puts there (most files kept only as `.br`, served as is or decompressed for a
-  browser without `br`); a build without it serves no page and the offer names no address. Only files
+  publish job (owner, 2026-11-18: "push to ghcr, x64 and arm64"). **The relay serves the browser
+  head** (owner, 2026-11-18) from `browser/` beside it, as the gateway does (`SitePages`, in
+  `Fili.Peguwire.Site`, which both reference): `relay.cs --site` puts pack.cs's page in every
+  archive and leaves it in `artifacts/relay/browser`, which the image takes as build context
+  `site` (build.yml passes an empty folder). The offer names the page's address
+  (`RelayAddress.Page`). Whoever serves the page holds its token: the person's own relay.
+- **The gateway serves the browser head** (`SitePages`, `Fili.Peguwire.Site`) from `browser/` beside
+  the desktop app, which only `build/pack.cs` puts there (most files kept only as `.br`, `index.html`
+  too, served as is or decompressed for a browser without `br`); a build without it serves no page
+  and the offer names no address. Only files
   inside that folder with a known type are served, `/connect` stays the socket's. A browser cannot pin
   the fingerprint: the person accepts the certificate warning once (owner, 2026-11-17; a real
   certificate comes with the relay's domain). The page keeps its token in the site's storage

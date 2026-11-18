@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Browser;
 using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport;
+using Fili.Peguwire.Transport.Relay;
+using Fili.Peguwire.Transport.Relay.Browser;
 using Fili.Peguwire.Transport.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,8 +13,9 @@ namespace Fili.Peguwire.Browser;
 /// <remarks>
 /// Nothing here may block: the page's one thread cannot wait, and a GetAwaiter().GetResult() at
 /// start throws before the first frame (a blank page and one line in the console).
-/// A page reaches a core only through a computer's web gateway (ADR-0019): the gateway serves this
-/// page, and a pairing code pasted in <i>Get access</i> gives it the token, as on a phone.
+/// A page reaches a core only through a computer's web gateway or a relay (ADR-0019), whichever served
+/// it; a pairing code pasted in <i>Get access</i> gives it the token, as on a phone. Through a relay,
+/// TLS to the computer runs in managed code (<see cref="ManagedRelayTls"/>): a page has no SslStream.
 /// </remarks>
 static class Program
 {
@@ -28,6 +31,7 @@ static class Program
             {
                 s.AddSingleton<ISecretStore, SiteSecretStore>();
                 s.AddSingleton<IPairingTransport, WebTransport>();
+                s.AddSingleton<IPairingTransport>(new RelayTransport(new ManagedRelayTls()));
                 s.AddSingleton<ComputerPairing>();
                 s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
             });

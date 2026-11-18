@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Fili.Peguwire.Site;
 using Fili.Peguwire.Transport;
 using Fili.Peguwire.Transport.Web.Host;
 
@@ -52,6 +53,14 @@ public sealed class SitePagesTests : IDisposable
     {
         Assert.NotNull(SitePages.Beside(_dir));
         Assert.Null(SitePages.Beside(_root));
+
+        // As packed: index.html too is kept only compressed.
+        using (var file = File.Create(Path.Combine(_root, "index.html.br")))
+        using (var brotli = new BrotliStream(file, CompressionLevel.Fastest))
+            brotli.Write("<html>page</html>"u8);
+        File.Delete(Path.Combine(_root, "index.html"));
+        Assert.NotNull(SitePages.Beside(_dir));
+        Assert.Equal((Path.Combine(_root, "index.html.br"), "text/html", true), Site.Find(""));
     }
 
     [Fact]

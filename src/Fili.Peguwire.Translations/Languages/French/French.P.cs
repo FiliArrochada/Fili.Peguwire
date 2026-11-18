@@ -91,9 +91,10 @@ public partial class French
     public string Pair_AddressNote => "Là où l’autre appareil joint cette machine\u00A0: son adresse sur ce réseau, un nom de VPN, ou une adresse et un port redirigés.";
     public string Pair_BadAddress => "Indiquez une adresse sans espaces et un port de 1 à 65535.";
     public string Pair_MethodRelay => "Relais";
-    public string Pair_RelayExplain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par un relais que vous faites tourner\u00A0: les deux bouts ne font que s’y connecter, donc aucun port n’est à ouvrir ici. Le relais ne transmet que des octets chiffrés\u00A0; l’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
+    public string Pair_RelayExplain => "Un autre appareil avec Peguwire, un téléphone, un ordinateur ou un navigateur web, peut afficher les terminaux de cette machine par un relais que vous faites tourner\u00A0: les deux bouts ne font que s’y connecter, donc aucun port n’est à ouvrir ici. Le relais ne transmet que des octets chiffrés\u00A0; l’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
     public string Pair_RelayNote => "Cet ordinateur attend sur le relais tant que Peguwire est ouvert et qu’un appareil est associé de cette façon. La connexion est chiffrée de l’appareil jusqu’à cet ordinateur, avec un certificat que cet ordinateur crée\u00A0; le code dit à l’appareil lequel croire.";
     public string Pair_RelayWarning => "Se connecte par {0}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil\u00A0: fermez ceci une fois l’association faite.";
+    public string Pair_RelayBrowser => "Dans un navigateur, ouvrez {0} et collez ce code dans Accéder.";
     public string Pair_RelaySetupExplain => "Un relais est un petit serveur que vous faites tourner vous-même sur une machine que les deux appareils atteignent (un VPS, ou un serveur chez vous derrière votre routeur), avec un certificat pour son domaine fourni par votre proxy inverse. Saisissez son adresse et la clé du relais choisie en l’installant.";
     public string Pair_RelayAddress => "Adresse du relais";
     public string Pair_RelayKey => "Clé du relais";

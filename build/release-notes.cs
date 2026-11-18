@@ -158,7 +158,7 @@ partial class Program
 
         ### The relay
 
-        A relay lets a device reach a computer when neither can reach the other directly: both dial out to a relay you run yourself, which passes only encrypted bytes. You do not need one to use Peguwire. To run one, see docs/relay.md in the repository:
+        A relay lets a device reach a computer when neither can reach the other directly: both dial out to a relay you run yourself, which passes only encrypted bytes. It also serves Peguwire's web page, so a browser can join through it. You do not need one to use Peguwire. To run one, see docs/relay.md in the repository:
 
         | Where | What |
         |---|---|

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
+using Fili.Peguwire.Site;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Fili.Peguwire.Transport.Relay.Server;
@@ -14,9 +15,12 @@ namespace Fili.Peguwire.Transport.Relay.Server;
 /// that socket and the device's until either ends. It never reads them: the two ends speak TLS to each
 /// other through it. Without the key nobody can wait or accept, so a stranger who finds the relay can
 /// only ask for a room nobody waits on. Logs counts and outcomes, never a key, a room or a byte.
+/// With <paramref name="site"/> it also serves the browser head on every other path, so a page joins
+/// through the relay it came from, under the certificate the person's proxy gives that address.
 /// </summary>
 /// <param name="key">The relay key, set by whoever deployed it.</param>
-public sealed class RelayServer(string key, ILogger? logger = null) : IAsyncDisposable
+/// <param name="site">The browser head's files; null serves no page.</param>
+public sealed class RelayServer(string key, ILogger? logger = null, SitePages? site = null) : IAsyncDisposable
 {
     /// <summary>How long a device waits for its computer to answer before the relay gives up.</summary>
     internal static TimeSpan AcceptTimeout { get; set; } = TimeSpan.FromSeconds(15);
@@ -49,6 +53,8 @@ public sealed class RelayServer(string key, ILogger? logger = null) : IAsyncDisp
         app.Map(RelayProtocol.Wait, WaitAsync);
         app.Map(RelayProtocol.Join, JoinAsync);
         app.Map(RelayProtocol.Accept, AcceptAsync);
+        if (site is not null)
+            app.MapGet("/{**path}", (HttpContext context, string? path) => site.ServeAsync(context, path));
         try
         {
             await app.StartAsync(cancellationToken).ConfigureAwait(false);

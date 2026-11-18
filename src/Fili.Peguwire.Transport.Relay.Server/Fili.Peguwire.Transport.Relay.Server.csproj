@@ -15,4 +15,9 @@
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The browser head's files, served beside the relay so a page can join through it. -->
+    <ProjectReference Include="..\Fili.Peguwire.Site\Fili.Peguwire.Site.csproj" />
+  </ItemGroup>
+
 </Project>

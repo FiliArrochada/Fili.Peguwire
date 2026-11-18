@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Reaching a computer through a relay (ADR-0019, step 3): a WebSocket to the relay, and TLS to
-       the computer inside it, pinned by the fingerprint in the code. Every app head; not the browser
-       (a page has no TLS of its own to run inside a socket). The computer's side is
+       the computer inside it, pinned by the fingerprint in the code. Every head: the apps with the
+       platform's TLS, the browser with Fili.Peguwire.Transport.Relay.Browser's (a page has no TLS of
+       its own to run inside a socket). The computer's side is
        Fili.Peguwire.Transport.Relay.Host, the relay Fili.Peguwire.Transport.Relay.Server. -->
   <PropertyGroup>
     <RootNamespace>Fili.Peguwire.Transport.Relay</RootNamespace>

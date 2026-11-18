@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography.X509Certificates;
+using Fili.Peguwire.Site;
 using Fili.Peguwire.Transport.Web;
 using HerdrNet.Transport;
 using Microsoft.AspNetCore.Builder;

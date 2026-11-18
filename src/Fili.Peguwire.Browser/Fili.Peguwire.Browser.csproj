@@ -6,7 +6,7 @@
 <Project Sdk="Microsoft.NET.Sdk.WebAssembly">
 
   <!-- The browser head: the shared view in a page. A page has no socket, pipe or process, so it reaches
-       a core only through a computer's web gateway (ADR-0019), which also serves it. -->
+       a core only through a computer's web gateway or a relay (ADR-0019), either of which serves it. -->
   <PropertyGroup>
     <TargetFramework>net10.0-browser</TargetFramework>
     <OutputType>Exe</OutputType>
@@ -21,8 +21,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
-    <!-- Joining a computer through its web gateway: the only way a page can. -->
+    <!-- Joining a computer through its web gateway, or through a relay with TLS in managed code. -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay.Browser\Fili.Peguwire.Transport.Relay.Browser.csproj" />
   </ItemGroup>
 
   <ItemGroup>

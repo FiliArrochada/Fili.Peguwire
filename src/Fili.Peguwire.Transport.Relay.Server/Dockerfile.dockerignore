@@ -4,7 +4,10 @@
 !Directory.Build.props
 !Directory.Packages.props
 !LICENSE
+!src/Fili.Peguwire.Site/
 !src/Fili.Peguwire.Transport.Relay.Server/
+src/Fili.Peguwire.Site/bin/
+src/Fili.Peguwire.Site/obj/
 src/Fili.Peguwire.Transport.Relay.Server/bin/
 src/Fili.Peguwire.Transport.Relay.Server/obj/
 src/Fili.Peguwire.Transport.Relay.Server/Properties/

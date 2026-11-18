@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The browser head's files, served by the web gateway (desktop) and by the relay a person deploys
+       (ADR-0019). ASP.NET Core only: it references nothing of the app, so the relay still stands alone. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Site</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Site</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

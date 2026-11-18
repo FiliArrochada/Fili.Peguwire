@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Fili.Peguwire.Site;
 using Fili.Peguwire.Transport;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport.Relay;
+using Fili.Peguwire.Transport.Relay.Browser;
 using Fili.Peguwire.Transport.Relay.Host;
 using Fili.Peguwire.Transport.Relay.Server;
 using Fili.Peguwire.Transport.Ssh;
@@ -53,8 +55,9 @@ public sealed class RelayTests : IAsyncDisposable
         return listener;
     }
 
-    static RelayCarrier Carrier(Uri relay, string token = Good, string? fingerprint = null) =>
-        new(RelayAddress.Join(relay, Room), fingerprint ?? Fingerprint, token, "desk");
+    // managed: the browser's TLS (BouncyCastle) in place of the platform's.
+    static RelayCarrier Carrier(Uri relay, string token = Good, string? fingerprint = null, bool managed = false) =>
+        new(RelayAddress.Join(relay, Room), fingerprint ?? Fingerprint, token, "desk", managed ? new ManagedRelayTls() : null);
 
     public async ValueTask DisposeAsync()
     {
@@ -92,13 +95,15 @@ public sealed class RelayTests : IAsyncDisposable
         Assert.IsType<RelayCarrier>(PairingTransports.For(all, machine, "secret"));
     }
 
-    [Fact]
-    public async Task Bytes_go_through_the_relay_both_ways_inside_tls()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Bytes_go_through_the_relay_both_ways_inside_tls(bool managed)
     {
         var relay = await StartAsync();
         var listener = await ListenAsync(relay);
 
-        await using (var stream = await Carrier(relay).OpenAsync(Token))
+        await using (var stream = await Carrier(relay, managed: managed).OpenAsync(Token))
         {
             await stream.WriteAsync("hello"u8.ToArray(), Token);
             await stream.FlushAsync(Token);
@@ -112,12 +117,14 @@ public sealed class RelayTests : IAsyncDisposable
         await WebGatewayTests.WaitAsync(() => listener.Open == 0);
     }
 
-    [Fact]
-    public async Task An_unknown_token_is_refused_before_the_core_is_reached_and_remembered()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_unknown_token_is_refused_before_the_core_is_reached_and_remembered(bool managed)
     {
         var relay = await StartAsync();
         await ListenAsync(relay);
-        var carrier = Carrier(relay, token: "not-the-token");
+        var carrier = Carrier(relay, token: "not-the-token", managed: managed);
 
         var refused = await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
 
@@ -126,12 +133,14 @@ public sealed class RelayTests : IAsyncDisposable
         Assert.Equal(0, _core.Opened);
     }
 
-    [Fact]
-    public async Task A_computer_showing_another_certificate_is_refused_before_the_token_is_sent()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_computer_showing_another_certificate_is_refused_before_the_token_is_sent(bool managed)
     {
         var relay = await StartAsync();
         await ListenAsync(relay);
-        var carrier = Carrier(relay, fingerprint: ComputerCertificate.Fingerprint(ComputerCertificate.Create()));
+        var carrier = Carrier(relay, fingerprint: ComputerCertificate.Fingerprint(ComputerCertificate.Create()), managed: managed);
 
         var refused = await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
 
@@ -160,12 +169,14 @@ public sealed class RelayTests : IAsyncDisposable
         await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await Carrier(relay).OpenAsync(Token));
     }
 
-    [Fact]
-    public async Task Ending_a_device_closes_its_connection()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ending_a_device_closes_its_connection(bool managed)
     {
         var relay = await StartAsync();
         var listener = await ListenAsync(relay);
-        await using var stream = await Carrier(relay).OpenAsync(Token);
+        await using var stream = await Carrier(relay, managed: managed).OpenAsync(Token);
         await WebGatewayTests.WaitAsync(() => listener.Open == 1);
 
         listener.End("dev");
@@ -206,7 +217,7 @@ public sealed class RelayTests : IAsyncDisposable
 
             var offer = method.Offer("Phone", method.DefaultHost, method.DefaultPort);
             var joined = new RelayTransport().Read(PairingLink.Normalize(offer.Link))!;
-            Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority), offer.Warning);
+            Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority) + " " + Fmt(Tr.Pair_RelayBrowser, $"http://{relay.Authority}/"), offer.Warning);
             var file = File.ReadAllText(Path.Combine(dir, "settings.json"));
             Assert.DoesNotContain(joined.Secret, file);
             Assert.DoesNotContain(Key, file);
@@ -236,6 +247,65 @@ public sealed class RelayTests : IAsyncDisposable
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task The_browser_tls_carries_large_writes_while_reading_at_once()
+    {
+        var relay = await StartAsync();
+        await ListenAsync(relay);
+        await using var stream = await Carrier(relay, managed: true).OpenAsync(Token);
+        var sent = new byte[256 * 1024];
+        Random.Shared.NextBytes(sent);
+        var back = new byte[sent.Length];
+
+        // The echo comes back while the rest is still being written: reads and writes cross in the TLS.
+        var reading = stream.ReadExactlyAsync(back, Token).AsTask();
+        for (var at = 0; at < sent.Length; at += 10_000)
+            await stream.WriteAsync(sent.AsMemory(at, Math.Min(10_000, sent.Length - at)), Token);
+        await reading;
+
+        Assert.Equal(sent, back);
+    }
+
+    [Theory]
+    [InlineData("wss://relay.example.org/", "https://relay.example.org/")]
+    [InlineData("wss://relay.example.org:8443/peguwire/", "https://relay.example.org:8443/peguwire/")]
+    [InlineData("ws://127.0.0.1:8080/", "http://127.0.0.1:8080/")]
+    public void The_page_is_where_the_relay_is_over_https(string relay, string page) =>
+        Assert.Equal(page, RelayAddress.Page(new Uri(relay)).AbsoluteUri);
+
+    [Fact]
+    public async Task The_relay_serves_the_browser_page_beside_it_and_its_own_paths_stay_sockets()
+    {
+        var dir = Directory.CreateTempSubdirectory("peguwire-relay-site-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "index.html"), "<!DOCTYPE html><title>Peguwire</title>");
+            await using var server = new RelayServer(Key, site: new SitePages(dir));
+            await server.StartAsync(IPAddress.Loopback, 0, Token);
+            var relay = RelayAddress.Parse(server.Address!.AbsoluteUri)!;
+            using var http = new HttpClient();
+
+            var page = await http.GetAsync(RelayAddress.Page(relay), Token);
+            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+            Assert.Contains("<title>Peguwire</title>", await page.Content.ReadAsStringAsync(Token));
+            Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(new Uri(RelayAddress.Page(relay), "missing.js"), Token)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync(RelayAddress.Join(relay, Room).AbsoluteUri.Replace("ws://", "http://"), Token)).StatusCode);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_relay_without_the_page_serves_none()
+    {
+        var relay = await StartAsync();
+        using var http = new HttpClient();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(RelayAddress.Page(relay), Token)).StatusCode);
     }
 
     [Fact]

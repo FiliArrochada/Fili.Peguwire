@@ -96,6 +96,7 @@ public partial interface IMessages
     string Pair_RelayExplain { get; }
     string Pair_RelayNote { get; }
     string Pair_RelayWarning { get; }
+    string Pair_RelayBrowser { get; }
     string Pair_RelaySetupExplain { get; }
     string Pair_RelayAddress { get; }
     string Pair_RelayKey { get; }

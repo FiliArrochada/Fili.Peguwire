@@ -3,18 +3,19 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Net.Http.Headers;
 
-namespace Fili.Peguwire.Transport.Web.Host;
+namespace Fili.Peguwire.Site;
 
 /// <summary>
-/// The browser head's files, served by the gateway from one folder (shipped beside the desktop app as
-/// <c>browser</c>, build/pack.cs). A file may be kept only Brotli-compressed (<c>name.br</c>), which
-/// most of the bundle is to keep the install small: a browser accepting <c>br</c> gets it as is, any
-/// other gets it decompressed. Only files inside the folder with a known type are served; anything else
-/// is 404. The page holds no secret: a device needs its pairing code before it reaches anything.
+/// The browser head's files, served from one folder by the web gateway and by the relay (shipped beside
+/// each as <c>browser</c>: build/pack.cs, build/relay.cs). A file may be kept only Brotli-compressed
+/// (<c>name.br</c>), which most of the bundle is to keep the install small: a browser accepting
+/// <c>br</c> gets it as is, any other gets it decompressed. Only files inside the folder with a known
+/// type are served; anything else is 404. The page holds no secret: a device needs its pairing code
+/// before it reaches anything.
 /// </summary>
 public sealed class SitePages
 {
-    /// <summary>The folder beside the desktop app that holds the browser head.</summary>
+    /// <summary>The folder beside the program (the desktop app, the relay) that holds the browser head.</summary>
     public const string Folder = "browser";
 
     const string Compressed = ".br";
@@ -30,11 +31,12 @@ public sealed class SitePages
         _types.Mappings[".dat"] = "application/octet-stream";
     }
 
-    /// <summary>The browser head beside this app, or null when this build does not carry it.</summary>
+    /// <summary>The browser head beside this program, or null when this build does not carry it.</summary>
     public static SitePages? Beside(string directory)
     {
-        var root = Path.Combine(directory, Folder);
-        return File.Exists(Path.Combine(root, "index.html")) ? new SitePages(root) : null;
+        // A packed page keeps index.html only compressed, as most of its files.
+        var index = Path.Combine(directory, Folder, "index.html");
+        return File.Exists(index) || File.Exists(index + Compressed) ? new SitePages(Path.Combine(directory, Folder)) : null;
     }
 
     /// <summary>

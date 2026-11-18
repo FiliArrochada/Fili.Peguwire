@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Security;
 using System.Net.WebSockets;
 using System.Security.Authentication;
 using System.Text;
@@ -20,8 +19,11 @@ namespace Fili.Peguwire.Transport.Relay;
 /// <param name="fingerprint">The computer certificate's SHA-256.</param>
 /// <param name="token">The device's token.</param>
 /// <param name="name">The computer's name, for messages.</param>
-public sealed class RelayCarrier(Uri join, string fingerprint, string token, string? name = null) : IHerdrTransport, IRefusingCarrier
+/// <param name="tls">TLS to the computer: the platform's (<see cref="SslRelayTls"/>) unless a head brings its own.</param>
+public sealed class RelayCarrier(Uri join, string fingerprint, string token, string? name = null, IRelayTls? tls = null) : IHerdrTransport, IRefusingCarrier
 {
+    readonly IRelayTls _tls = tls ?? new SslRelayTls();
+
     /// <summary>The computer's answer to a token.</summary>
     internal const byte Accepted = 1, Refused = 0;
 
@@ -45,7 +47,9 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
         using var handshake = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         handshake.CancelAfter(HandshakeTimeout);
         var socket = new ClientWebSocket();
-        socket.Options.CollectHttpResponseDetails = true;
+        // A page's socket reports no status (the browser keeps it): an empty room reads as unavailable there.
+        if (!OperatingSystem.IsBrowser())
+            socket.Options.CollectHttpResponseDetails = true;
         try
         {
             await socket.ConnectAsync(join, handshake.Token).ConfigureAwait(false);
@@ -63,15 +67,11 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
             throw;
         }
 
-        var otherCertificate = false;
-        var tls = new SslStream(WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true), leaveInnerStreamOpen: false);
+        var joined = WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true);
+        Stream tls = joined;
         try
         {
-            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
-            {
-                TargetHost = "peguwire",
-                RemoteCertificateValidationCallback = (_, certificate, _, _) => !(otherCertificate = !ComputerCertificate.Matches(certificate, fingerprint)),
-            }, handshake.Token).ConfigureAwait(false);
+            tls = await _tls.ConnectAsync(joined, fingerprint, handshake.Token).ConfigureAwait(false);
             await tls.WriteAsync(Encoding.UTF8.GetBytes(token + "\n"), handshake.Token).ConfigureAwait(false);
             await tls.FlushAsync(handshake.Token).ConfigureAwait(false);
             var answer = new byte[1];
@@ -87,26 +87,34 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
         }
         catch (PairingRefusedException)
         {
-            await tls.DisposeAsync().ConfigureAwait(false);
+            await CloseAsync(tls, joined).ConfigureAwait(false);
             throw;
+        }
+        catch (OtherCertificateException e)
+        {
+            await CloseAsync(tls, joined).ConfigureAwait(false);
+            _refused = () => Fmt(Tr.Pair_ServerKeyChanged, Name);
+            throw new PairingRefusedException(_refused(), e);
         }
         catch (Exception e) when (e is AuthenticationException or IOException or WebSocketException or OperationCanceledException
                                       && !cancellationToken.IsCancellationRequested)
         {
-            await tls.DisposeAsync().ConfigureAwait(false);
-            if (otherCertificate)
-            {
-                _refused = () => Fmt(Tr.Pair_ServerKeyChanged, Name);
-                throw new PairingRefusedException(_refused(), e);
-            }
-
+            await CloseAsync(tls, joined).ConfigureAwait(false);
             // The relay or the computer went away mid-way: not there for now.
             throw new HerdrCoreUnavailableException(Description, e);
         }
         catch
         {
-            await tls.DisposeAsync().ConfigureAwait(false);
+            await CloseAsync(tls, joined).ConfigureAwait(false);
             throw;
         }
+    }
+
+    // Asynchronously: a page cannot block on a socket's close.
+    static async ValueTask CloseAsync(Stream tls, Stream joined)
+    {
+        await tls.DisposeAsync().ConfigureAwait(false);
+        if (!ReferenceEquals(tls, joined))
+            await joined.DisposeAsync().ConfigureAwait(false);
     }
 }

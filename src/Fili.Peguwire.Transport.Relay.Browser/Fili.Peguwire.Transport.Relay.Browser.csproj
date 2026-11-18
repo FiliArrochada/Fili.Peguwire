@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- TLS to a computer through a relay for a page (ADR-0019): a browser has no SslStream, and .NET in a
+       page has no AES-GCM or ChaCha20, so it is BouncyCastle's TLS in managed code, pinned like the
+       apps'. Only the browser head references it: the apps keep the platform's TLS. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport.Relay.Browser</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport.Relay.Browser</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+
+</Project>

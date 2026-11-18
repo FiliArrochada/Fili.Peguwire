@@ -151,7 +151,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Without the browser page (a release adds the one it packs): an empty "site" context.
       - name: Build
         run: |
+          mkdir -p "$RUNNER_TEMP/no-site"
           docker buildx create --use --name relay
-          docker buildx build --platform linux/amd64,linux/arm64             -f src/Fili.Peguwire.Transport.Relay.Server/Dockerfile .
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -f src/Fili.Peguwire.Transport.Relay.Server/Dockerfile \
+            --build-context site="$RUNNER_TEMP/no-site" .

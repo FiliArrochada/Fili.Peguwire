@@ -36,6 +36,10 @@ public static class RelayAddress
         return new UriBuilder(uri) { Scheme = scheme, Port = uri.IsDefaultPort ? -1 : uri.Port, Path = path }.Uri;
     }
 
+    /// <summary>Where a browser opens Peguwire's page on <paramref name="relay"/>: the same place over https (http only to this machine).</summary>
+    public static Uri Page(Uri relay) =>
+        new UriBuilder(relay) { Scheme = relay.Scheme == "ws" ? "http" : "https", Port = relay.IsDefaultPort ? -1 : relay.Port }.Uri;
+
     /// <summary>Where a device asks for <paramref name="room"/>.</summary>
     public static Uri Join(Uri relay, string room) => Below(relay, JoinPath, $"{RoomParameter}={room}");
 

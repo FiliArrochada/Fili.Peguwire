@@ -7,7 +7,8 @@ the same network or over a VPN. How it works and why is in ADR-0019 (step 3).
 
 **What the relay sees.** Each device speaks TLS to its computer *through* the relay, checking the
 computer's own certificate by the fingerprint in the pairing code, so the relay passes encrypted
-bytes it cannot read. It logs counts and outcomes, never a key, a room or a byte.
+bytes it cannot read. It logs counts and outcomes, never a key, a room or a byte. It also serves
+Peguwire's web page, so a browser can join through it (*In a browser*, below).
 
 **Who may use it.** Only computers holding its **relay key** may wait on it. Devices need only their
 pairing code. Choose a long random key and keep it like a password, for example:
@@ -76,7 +77,8 @@ relay.example.org {
 ## Without Docker
 
 Each release has the relay as a single program: `peguwire-relay-<version>-linux-x64.tar.gz`,
-`-linux-arm64.tar.gz` and `-win-x64.zip`. It needs nothing else installed.
+`-linux-arm64.tar.gz` and `-win-x64.zip`. It needs nothing else installed. Keep the `browser`
+folder beside the program: it is Peguwire's page, which the relay serves (see *In a browser*).
 
 On Linux, as a systemd service (unpacked into `/opt/peguwire-relay`), with Caddy installed from its
 own packages and the same Caddyfile, `reverse_proxy 127.0.0.1:8080`:
@@ -114,6 +116,7 @@ dotnet run --project src/Fili.Peguwire.Transport.Relay.Server --launch-profile "
 
 In Peguwire, set the relay to `http://127.0.0.1:8080` and that key. Plain `http` is accepted only for
 this computer's own address. The key is in the repository, so never use it for a relay others can reach.
+This relay serves no browser page (the page is in the release's builds, from `build/relay.cs`).
 
 ## In Peguwire
 
@@ -125,3 +128,17 @@ is open and a device is paired this way. If the relay refuses the key, the same 
 
 On the device: *Pair a device* → *Get access*, and the code. It shows the computer as
 *via relay.example.org*.
+
+## In a browser
+
+The relay also serves Peguwire as a web page, at its own address (`https://relay.example.org/`),
+so any browser can reach the computer's terminals with no app installed. The offer names that
+address. Open it, choose *Pair* → *Get access*, and paste the relay code. The browser trusts the
+page through your proxy's certificate, so there is no warning to accept.
+
+Inside the page, the connection to the computer is encrypted the same way the apps encrypt it,
+pinned to the computer's own certificate, so the relay still passes only bytes it cannot read.
+But the relay serves the page itself, and a page can do anything with the code pasted into it:
+whoever runs the relay must be someone you trust with your terminals. That is why it is your own.
+The page keeps its token in that browser's storage for the relay's address; unpair the device on
+the computer to take it back.

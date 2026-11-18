@@ -91,9 +91,10 @@ public partial class English
     public string Pair_AddressNote => "Where the other device reaches this machine: its address on this network, a VPN name, or a forwarded address and port.";
     public string Pair_BadAddress => "Give an address without spaces, and a port from 1 to 65535.";
     public string Pair_MethodRelay => "Relay";
-    public string Pair_RelayExplain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals through a relay you run: both ends only dial out to it, so no port needs opening here. The relay passes only encrypted bytes; the device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
+    public string Pair_RelayExplain => "Another device with Peguwire, a phone, a computer or a web browser, can show this machine's terminals through a relay you run: both ends only dial out to it, so no port needs opening here. The relay passes only encrypted bytes; the device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
     public string Pair_RelayNote => "This computer waits on the relay while Peguwire is open and a device is paired this way. The connection is encrypted from the device to this computer, with a certificate this computer makes; the code tells the device which one to trust.";
     public string Pair_RelayWarning => "Connects through {0}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
+    public string Pair_RelayBrowser => "In a browser, open {0} and paste this code in Get access.";
     public string Pair_RelaySetupExplain => "A relay is a small server you run yourself on a machine both devices can reach (a VPS, or a server at home behind your router), with a certificate for its domain from your reverse proxy. Enter its address and the relay key you set when you deployed it.";
     public string Pair_RelayAddress => "Relay address";
     public string Pair_RelayKey => "Relay key";
