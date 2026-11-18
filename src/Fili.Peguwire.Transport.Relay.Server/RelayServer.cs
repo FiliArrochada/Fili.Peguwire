@@ -247,7 +247,17 @@ public sealed class RelayServer(string key, ILogger? logger = null) : IAsyncDisp
         if (Interlocked.Exchange(ref _app, null) is { } app)
         {
             foreach (var waiter in _rooms.Values)
-                waiter.Socket.Abort();
+            {
+                // A waiter whose request has just ended may not have left the rooms yet: its socket's
+                // context is gone, and aborting it throws.
+                try
+                {
+                    waiter.Socket.Abort();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
             foreach (var pending in _pending.Values)
                 pending.Done.TrySetResult();
             await app.StopAsync().ConfigureAwait(false);
