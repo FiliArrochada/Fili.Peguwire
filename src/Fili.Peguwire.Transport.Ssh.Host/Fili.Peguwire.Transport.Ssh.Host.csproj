@@ -19,7 +19,9 @@
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
   </ItemGroup>
 
+
   <ItemGroup>
+    <!-- The offer's QR code: desktop only, so the phones and the browser never carry it. -->
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 

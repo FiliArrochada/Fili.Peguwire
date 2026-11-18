@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using static Fili.Peguwire.Localization.Texts;
+using Fili.Peguwire.Transport;
 
 namespace Fili.Peguwire.Pairing;
 

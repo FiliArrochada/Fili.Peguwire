@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport.Ssh.Host;
 
 namespace Fili.Peguwire.UnitTests;

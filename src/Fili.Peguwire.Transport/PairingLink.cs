@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>
 /// The link every pairing code travels as: <c>peguwire-pair:1:&lt;kind&gt;:&lt;base64url JSON&gt;</c>,

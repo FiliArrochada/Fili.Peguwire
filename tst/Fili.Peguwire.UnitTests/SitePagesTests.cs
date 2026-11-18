@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Transport.Web.Host;
 
 namespace Fili.Peguwire.UnitTests;

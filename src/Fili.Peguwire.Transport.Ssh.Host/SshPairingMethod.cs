@@ -1,14 +1,13 @@
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Security.Principal;
-using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using QRCoder;
 using static Fili.Peguwire.Localization.Texts;
+using QRCoder;
 
 namespace Fili.Peguwire.Transport.Ssh.Host;
 
@@ -265,4 +264,3 @@ public sealed class SshPairingMethod : IPairingMethod
         return modules;
     }
 }
-

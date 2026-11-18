@@ -51,7 +51,7 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         // A joined computer goes over SSH. Never left without a carrier: with neither, the supervisor
         // would reach this machine's own core under that computer's name.
         if (profile.Paired is { } paired)
-            options.Carrier = carriers?.For(paired) ?? new Pairing.NoCarrier(paired.Name);
+            options.Carrier = carriers?.For(paired) ?? new Transport.NoCarrier(paired.Name);
         else
             AskThrough(options, profile.Name, commands);
         var supervisor = new ConnectionSupervisor(options, loggers);

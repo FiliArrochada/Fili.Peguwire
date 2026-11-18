@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport.Ssh;
 using Fili.Peguwire.Transport.Web;

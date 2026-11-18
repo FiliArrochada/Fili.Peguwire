@@ -101,7 +101,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         // computer that turned this device away is dialled again.
         if (_profile is { } profile)
             _questions?.Reset(profile.Name);
-        (_options.Carrier as Pairing.IRefusingCarrier)?.AllowAgain();
+        (_options.Carrier as Transport.IRefusingCarrier)?.AllowAgain();
         _supervisor.RetryNow(startCore: _mayStart);
     }
 
@@ -143,7 +143,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
             _ => Material.Icons.MaterialIconKind.Refresh,
         };
         // Turned away by the paired computer: trying again changes nothing until the person acts, so no countdown.
-        var refused = change.Error is Pairing.PairingRefusedException;
+        var refused = change.Error is Transport.PairingRefusedException;
         var next = !refused && change.NextAttemptIn is { } wait ? Fmt(Tr.Conn_NextTry, wait.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName))) : "";
         // The reason is a sentence of its own; whatever follows it in the banner brings its own stop.
         var reason = change.Error?.Message.TrimEnd().TrimEnd('.') ?? "";

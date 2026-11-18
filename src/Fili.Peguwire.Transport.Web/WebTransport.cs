@@ -1,4 +1,3 @@
-using Fili.Peguwire.Pairing;
 using HerdrNet.Transport;
 
 namespace Fili.Peguwire.Transport.Web;

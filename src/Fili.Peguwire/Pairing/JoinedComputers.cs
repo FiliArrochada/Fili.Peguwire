@@ -3,6 +3,7 @@ using Fili.Peguwire.Settings;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging;
 using static Fili.Peguwire.Localization.Texts;
+using Fili.Peguwire.Transport;
 
 namespace Fili.Peguwire.Pairing;
 

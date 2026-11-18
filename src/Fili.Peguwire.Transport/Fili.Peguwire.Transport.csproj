@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What every way in shares (ADR-0019): the pairing contracts (IPairingMethod, IPairingTransport,
+       IPairingSetup, ISecretStore), the code format and the joined computer (PairingLink,
+       PairedMachine), and the pieces two ways use (ComputerCertificate, DeviceTokens, StreamBridge).
+       No UI: a transport's client project references this, never the app. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Transport</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Transport</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Translations\Fili.Peguwire.Translations.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- IHerdrTransport, and the connection errors a carrier raises. -->
+    <PackageReference Include="HerdrNet" />
+  </ItemGroup>
+
+</Project>

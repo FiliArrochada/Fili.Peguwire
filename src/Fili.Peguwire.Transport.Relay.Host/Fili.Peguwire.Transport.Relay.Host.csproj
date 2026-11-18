@@ -18,7 +18,9 @@
     <ProjectReference Include="..\Fili.Peguwire.Transport.Relay\Fili.Peguwire.Transport.Relay.csproj" />
   </ItemGroup>
 
+
   <ItemGroup>
+    <!-- The offer's QR code: desktop only, so the phones and the browser never carry it. -->
     <PackageReference Include="QRCoder" />
   </ItemGroup>
 

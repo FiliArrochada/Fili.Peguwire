@@ -1,15 +1,14 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using QRCoder;
 using static Fili.Peguwire.Localization.Texts;
+using QRCoder;
 
 namespace Fili.Peguwire.Transport.Web.Host;
 

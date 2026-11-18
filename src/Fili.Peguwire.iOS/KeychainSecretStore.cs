@@ -1,4 +1,4 @@
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Foundation;
 using Security;
 

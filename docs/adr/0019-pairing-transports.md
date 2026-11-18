@@ -32,7 +32,13 @@ give different pair options" (owner).
   app's words stay *Pair a device*). A side only one end runs is `.Host` (on the offering computer)
   or `.Server` (deployed on its own). Heads reference only what they can run: a phone never carries
   process-starting code.
-- **The base stays transport-neutral**: `IPairingMethod` is one way to give access (kind, name,
+- **What every way shares is a project of its own, `Fili.Peguwire.Transport`, with no UI**
+  (owner, 2026-11-17): the contracts, the code format and the pieces two ways use
+  (`ComputerCertificate`, `DeviceTokens`, `StreamBridge`; not the QR code, which only a desktop draws). A transport's client project
+  references it and never the app, so it carries no Avalonia; a `.Host` project still references
+  the app, whose settings keep its devices. The strings code builds (`Tr`, `Fmt`) live with the
+  translations, which still reference nothing. The app keeps joining (`ComputerPairing`,
+  `JoinedComputers`) and the dialog. `IPairingMethod` is one way to give access (kind, name,
   why unavailable, offer, devices let in, unpair); `IPairingTransport` carries a joined computer of
   one kind; a `PairedMachine` stores its `Kind`; `ComputerPairing` (phone) and `JoinedComputers`
   (desktop) pick the transport by it. A kind this build cannot carry is refused as "not a code".

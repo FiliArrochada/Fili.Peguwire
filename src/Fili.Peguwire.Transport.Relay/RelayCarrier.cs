@@ -3,7 +3,6 @@ using System.Net.Security;
 using System.Net.WebSockets;
 using System.Security.Authentication;
 using System.Text;
-using Fili.Peguwire.Pairing;
 using HerdrNet;
 using HerdrNet.Transport;
 using static Fili.Peguwire.Localization.Texts;

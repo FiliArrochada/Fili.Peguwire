@@ -98,19 +98,19 @@ internal static class Program
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
         // The ways other devices reach this machine's core (Pair, Give access): its SSH server, with a key each.
-        builder.Services.AddSingleton<Pairing.IPairingMethod, SshPairingMethod>();
+        builder.Services.AddSingleton<Transport.IPairingMethod, SshPairingMethod>();
         // Or through Peguwire's own web gateway, which listens only while this app runs and a device is let in that way.
         builder.Services.AddSingleton<WebPairingMethod>();
-        builder.Services.AddSingleton<Pairing.IPairingMethod>(p => p.GetRequiredService<WebPairingMethod>());
+        builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<WebPairingMethod>());
         builder.Services.AddHostedService(p => p.GetRequiredService<WebPairingMethod>());
         // Or through a relay the person runs, waited on only while this app runs and a device is let in that way.
         builder.Services.AddSingleton<RelayPairingMethod>();
-        builder.Services.AddSingleton<Pairing.IPairingMethod>(p => p.GetRequiredService<RelayPairingMethod>());
+        builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<RelayPairingMethod>());
         builder.Services.AddHostedService(p => p.GetRequiredService<RelayPairingMethod>());
         // The ways this desktop reaches a computer it joined, by the kind its code names.
-        builder.Services.AddSingleton<Pairing.IPairingTransport, SshTransport>();
-        builder.Services.AddSingleton<Pairing.IPairingTransport, WebTransport>();
-        builder.Services.AddSingleton<Pairing.IPairingTransport, RelayTransport>();
+        builder.Services.AddSingleton<Transport.IPairingTransport, SshTransport>();
+        builder.Services.AddSingleton<Transport.IPairingTransport, WebTransport>();
+        builder.Services.AddSingleton<Transport.IPairingTransport, RelayTransport>();
         // This desktop joins other computers by their codes (docs/design/17) where the OS can keep the
         // keys, beside this run's settings (a scratch settings file keeps scratch keys).
         if (DesktopSecretStores.For(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "keys")) is { } secrets)

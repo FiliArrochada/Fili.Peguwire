@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>
 /// The tokens a computer gives the devices it lets in by a way of its own (the web gateway, a relay):

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Fili.Peguwire.Pairing;
 
 namespace Fili.Peguwire.Transport.Relay;
 

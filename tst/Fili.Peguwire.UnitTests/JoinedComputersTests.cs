@@ -1,5 +1,6 @@
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport.Ssh;
 using Microsoft.Extensions.Logging.Abstractions;

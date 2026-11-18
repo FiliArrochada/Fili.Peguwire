@@ -13,9 +13,9 @@ public sealed record ConnectionProfile(string Name, string Command)
 {
     /// <summary>
     /// A computer joined by a pairing code: reached over SSH with the key the code carried, which is
-    /// kept in the platform's secret store under <see cref="Pairing.PairedMachine.Id"/>, never here.
+    /// kept in the platform's secret store under <see cref="Transport.PairedMachine.Id"/>, never here.
     /// </summary>
-    public Pairing.PairedMachine? Paired { get; init; }
+    public Transport.PairedMachine? Paired { get; init; }
 
     /// <summary>Its computer's badge: up to three letters or digits; null: the name's initials.</summary>
     public string? Badge { get; init; }

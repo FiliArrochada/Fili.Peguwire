@@ -19,7 +19,7 @@ Asked by the owner (2026-11-09): split the app into a shared base with one proje
 
 ```
 src/Fili.Peguwire               shared UI and logic (library, net10.0): views, view models, connection, settings
-src/Fili.Peguwire.Translations  every user-facing string, per language (references nothing)
+src/Fili.Peguwire.Translations  every user-facing string, per language, and the language in use (references nothing)
 src/Fili.Peguwire.Desktop       Windows, Linux, macOS: Program (host, arguments), Velopack updates, starting other windows
 src/Fili.Peguwire.Android       net10.0-android head
 src/Fili.Peguwire.iOS           net10.0-ios head (compiles on Windows; running needs a Mac)

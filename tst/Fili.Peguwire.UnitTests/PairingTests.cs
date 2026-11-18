@@ -1,4 +1,4 @@
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Transport.Ssh;
 
 namespace Fili.Peguwire.UnitTests;

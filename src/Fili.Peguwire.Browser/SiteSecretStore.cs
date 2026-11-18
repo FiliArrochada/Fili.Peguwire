@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices.JavaScript;
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 
 namespace Fili.Peguwire.Browser;
 

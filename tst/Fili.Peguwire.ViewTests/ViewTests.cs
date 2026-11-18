@@ -793,7 +793,7 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>A way that is set up before it offers, as a relay is.</summary>
-    sealed class SetUpLetIn : Pairing.IPairingMethod, Pairing.IPairingSetup
+    sealed class SetUpLetIn : Transport.IPairingMethod, Transport.IPairingSetup
     {
         public (string Address, string Key)? Saved { get; private set; }
         public string Kind => "relay";
@@ -803,8 +803,8 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => [];
         public string DefaultHost => "relay.example.org";
         public int DefaultPort => 443;
-        public Pairing.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
-        public IReadOnlyList<Pairing.PairedDevice> Devices() => [];
+        public Transport.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Transport.PairedDevice> Devices() => [];
         public void Unpair(string id) { }
         public bool IsSetUp => Saved is not null;
         public string SetupExplain => "A relay is a small server you run.";
@@ -824,7 +824,7 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>Lets a phone in with a code it makes up, and records what is taken out again.</summary>
-    sealed class OfferingLetIn : Pairing.IPairingMethod
+    sealed class OfferingLetIn : Transport.IPairingMethod
     {
         public List<string> Unpaired { get; } = [];
         public string Kind => "ssh";
@@ -834,9 +834,9 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
         public int DefaultPort => 22;
-        public Pairing.PairingOffer Offer(string deviceName, string host, int port) =>
-            new("k1", Pairing.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
-        public IReadOnlyList<Pairing.PairedDevice> Devices() => [];
+        public Transport.PairingOffer Offer(string deviceName, string host, int port) =>
+            new("k1", Transport.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
+        public IReadOnlyList<Transport.PairedDevice> Devices() => [];
         public bool Refuses { get; set; }
 
         public void Unpair(string id)
@@ -847,7 +847,7 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
-    sealed class FakeLetIn(string name = "SSH", string? unavailable = null) : Pairing.IPairingMethod
+    sealed class FakeLetIn(string name = "SSH", string? unavailable = null) : Transport.IPairingMethod
     {
         public string Kind => "ssh";
         public string Name => name;
@@ -856,15 +856,15 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.168.1.20";
         public int DefaultPort => 22;
-        public Pairing.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
-        public IReadOnlyList<Pairing.PairedDevice> Devices() => [new("p1", "Pixel 8")];
+        public Transport.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Transport.PairedDevice> Devices() => [new("p1", "Pixel 8")];
         public void Unpair(string id) { }
     }
 
     sealed class FakeJoin : Pairing.IComputerJoining
     {
-        public Pairing.PairedMachine? Machine => null;
-        public IReadOnlyList<Pairing.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
+        public Transport.PairedMachine? Machine => null;
+        public IReadOnlyList<Transport.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
         public string? Pair(string link) => null;
         public void Switch(string id) { }
         public void Forget(string id) { }

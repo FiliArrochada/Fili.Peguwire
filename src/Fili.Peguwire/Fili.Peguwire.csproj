@@ -38,6 +38,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire.Translations\Fili.Peguwire.Translations.csproj" />
+    <!-- The pairing contracts and the code format every way in shares. -->
+    <ProjectReference Include="..\Fili.Peguwire.Transport\Fili.Peguwire.Transport.csproj" />
   </ItemGroup>
 
   <!--

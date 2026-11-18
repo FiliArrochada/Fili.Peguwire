@@ -1,6 +1,6 @@
 using HerdrNet;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>
 /// The paired computer turned this device away: it no longer takes its key (unpaired there), or it

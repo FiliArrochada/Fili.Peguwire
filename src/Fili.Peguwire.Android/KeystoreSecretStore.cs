@@ -1,5 +1,5 @@
 using System.Text;
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Java.Security;
 using Javax.Crypto;
 using Javax.Crypto.Spec;

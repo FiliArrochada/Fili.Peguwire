@@ -108,6 +108,7 @@ certificate is set up (`vpk pack --signParams`).
 | Path | What |
 |---|---|
 | `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Settings/`, `Updates/`, `Common/`; `PeguwireServices` registers what every head shares |
+| `src/Fili.Peguwire.Transport` | what every way to pair shares (ADR-0019), no UI: the contracts, the code format, the computer's certificate, device tokens; `.Ssh`, `.Web`, `.Relay` each reach a computer one way (their `.Host` lets devices in, `Relay.Server` is the relay a person deploys) |
 | `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, other cores in new windows |
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser is served by a computer's web gateway and reaches its core through it (ADR-0019) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |

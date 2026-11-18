@@ -93,7 +93,7 @@ public sealed record AppSettings
     /// A phone's computers (scanned or pasted pairing links), in pairing order: each reached by the
     /// transport of its kind, its key in the phone's encrypted store, never here. Null on a computer, or a phone not paired yet.
     /// </summary>
-    public List<Pairing.PairedMachine>? Computers { get; init; }
+    public List<Transport.PairedMachine>? Computers { get; init; }
 
     /// <summary>The id of the computer in use (one of <see cref="Computers"/>).</summary>
     public string? ActiveComputer { get; init; }
@@ -102,13 +102,13 @@ public sealed record AppSettings
     /// Devices let in through Windows' <c>administrators_authorized_keys</c> (an administrator account):
     /// that file is readable only elevated, so the computer lists them from here. Null: none.
     /// </summary>
-    public List<Pairing.PairedDevice>? AdminDevices { get; init; }
+    public List<Transport.PairedDevice>? AdminDevices { get; init; }
 
     /// <summary>
     /// Devices let in through this computer's web gateway: each with the SHA-256 of its token, never
     /// the token, which leaves this computer only in the pairing link. Null: none.
     /// </summary>
-    public List<Pairing.TokenDevice>? WebDevices { get; init; }
+    public List<Transport.TokenDevice>? WebDevices { get; init; }
 
     /// <summary>The port the web gateway listens on while a device is let in that way; null: the default.</summary>
     public int? WebGatewayPort { get; init; }
@@ -123,7 +123,7 @@ public sealed record AppSettings
     public string? RelayRoom { get; init; }
 
     /// <summary>Devices let in through the relay, each with the SHA-256 of its token, as <see cref="WebDevices"/>. Null: none.</summary>
-    public List<Pairing.TokenDevice>? RelayDevices { get; init; }
+    public List<Transport.TokenDevice>? RelayDevices { get; init; }
 
     /// <summary>The profile called <paramref name="name"/> (case-insensitive), if any.</summary>
     public Connection.ConnectionProfile? FindConnection(string? name) =>

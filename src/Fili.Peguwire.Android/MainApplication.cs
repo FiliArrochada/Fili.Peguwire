@@ -3,6 +3,7 @@ using Android.Runtime;
 using Avalonia;
 using Avalonia.Android;
 using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Transport.Ssh;
 using Fili.Peguwire.Transport.Relay;
 using Fili.Peguwire.Transport.Web;

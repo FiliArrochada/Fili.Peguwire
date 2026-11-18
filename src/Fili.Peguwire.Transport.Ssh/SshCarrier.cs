@@ -1,5 +1,4 @@
 using System.Text;
-using Fili.Peguwire.Pairing;
 using HerdrNet;
 using HerdrNet.Transport;
 using Renci.SshNet;

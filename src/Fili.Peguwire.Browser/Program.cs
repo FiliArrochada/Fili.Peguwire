@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Browser;
 using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 using Fili.Peguwire.Transport.Web;
 using Microsoft.Extensions.DependencyInjection;
 

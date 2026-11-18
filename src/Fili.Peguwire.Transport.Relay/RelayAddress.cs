@@ -50,7 +50,7 @@ public static class RelayAddress
         room is { Length: >= 16 and <= 64 } && room.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     /// <summary>A fresh room id.</summary>
-    public static string NewRoom() => Pairing.DeviceTokens.New()[..22];
+    public static string NewRoom() => Transport.DeviceTokens.New()[..22];
 
     static Uri Below(Uri relay, string path, string query) => new UriBuilder(relay) { Path = relay.AbsolutePath + path, Query = query }.Uri;
 }

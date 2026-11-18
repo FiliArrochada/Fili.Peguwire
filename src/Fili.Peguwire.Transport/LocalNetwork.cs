@@ -1,7 +1,7 @@
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>This machine on its network, as a way to give access offers it.</summary>
 public static class LocalNetwork

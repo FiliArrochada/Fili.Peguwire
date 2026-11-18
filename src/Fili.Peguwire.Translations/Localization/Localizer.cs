@@ -1,5 +1,5 @@
+using System.ComponentModel;
 using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
 using Fili.Peguwire.Translations;
 
 namespace Fili.Peguwire.Localization;
@@ -11,7 +11,7 @@ namespace Fili.Peguwire.Localization;
 /// object, not statics. View models take a <see cref="Localizer"/> by injection rather than reading
 /// <see cref="Instance"/>, so a test can switch its own without changing another test's.
 /// </remarks>
-public sealed class Localizer : ObservableObject
+public sealed class Localizer : INotifyPropertyChanged
 {
     ITranslations _current = LanguageCache.Default;
 
@@ -22,8 +22,16 @@ public sealed class Localizer : ObservableObject
     public ITranslations Current
     {
         get => _current;
-        private set => SetProperty(ref _current, value);
+        private set
+        {
+            if (ReferenceEquals(_current, value))
+                return;
+            _current = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
+        }
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>Every language compiled in, English first.</summary>
     public IReadOnlyList<ITranslations> Available => LanguageCache.Instances;

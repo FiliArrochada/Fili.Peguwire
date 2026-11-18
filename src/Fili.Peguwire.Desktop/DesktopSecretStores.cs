@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
-using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Transport;
 
 namespace Fili.Peguwire.Desktop;
 

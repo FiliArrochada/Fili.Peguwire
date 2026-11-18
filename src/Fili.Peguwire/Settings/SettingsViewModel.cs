@@ -33,13 +33,13 @@ public sealed partial class ChordRowViewModel(ChordAction action, string text, b
 /// read-only, and Remove forgets it and its key when saved.
 /// </summary>
 public sealed partial class ConnectionRowViewModel(string name, string command, string? badge, int? accent, Action<ConnectionRowViewModel> remove,
-    Pairing.PairedMachine? paired = null) : ObservableObject
+    Transport.PairedMachine? paired = null) : ObservableObject
 {
     [ObservableProperty] private string _name = name;
     [ObservableProperty] private string _command = paired is { } p ? Fmt(Tr.Settings_PairedReach, p.Reach) : command;
 
     /// <summary>The pairing a joined computer is reached by; null for a typed command.</summary>
-    public Pairing.PairedMachine? Paired => paired;
+    public Transport.PairedMachine? Paired => paired;
 
     /// <summary>Joined by a code: the command box only says where it is.</summary>
     public bool IsPaired => paired is not null;
@@ -127,7 +127,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Saved connections, in order.</summary>
     public ObservableCollection<ConnectionRowViewModel> Connections { get; } = [];
 
-    ConnectionRowViewModel NewRow(string name, string command, string? badge = null, int? accent = null, Pairing.PairedMachine? paired = null) =>
+    ConnectionRowViewModel NewRow(string name, string command, string? badge = null, int? accent = null, Transport.PairedMachine? paired = null) =>
         new(name, command, badge, accent, row => Connections.Remove(row), paired);
 
     [RelayCommand]

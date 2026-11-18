@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.WebSockets;
-using Fili.Peguwire.Pairing;
 using HerdrNet;
 using HerdrNet.Transport;
 using static Fili.Peguwire.Localization.Texts;

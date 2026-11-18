@@ -86,7 +86,7 @@ public partial class App : Application
                 activatable.Activated += (_, e) =>
                 {
                     if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } open
-                        && open.Uri.OriginalString.StartsWith(Pairing.PairingLink.Scheme + ":", StringComparison.Ordinal))
+                        && open.Uri.OriginalString.StartsWith(Transport.PairingLink.Scheme + ":", StringComparison.Ordinal))
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => main.RequestPair(open.Uri.OriginalString));
                 };
             _services.GetService<Common.UiLagMonitor>()?.Start();

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>
 /// This computer's own TLS certificate, the identity a device checks when it reaches the computer

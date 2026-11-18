@@ -61,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
-        IEnumerable<Pairing.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
+        IEnumerable<Transport.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
         Pairing.IComputerJoining? joins = null, SshQuestions? questions = null)
         : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions)
     {
@@ -69,7 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     MainViewModel(MachineRegistry computers, Machine primary, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
-        IEnumerable<Pairing.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
+        IEnumerable<Transport.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
         SshQuestions? questions)
     {
         Computers = computers;
@@ -353,7 +353,7 @@ public sealed partial class MainViewModel : ObservableObject
     public event Action? AboutRequested;
 
     /// <summary>The ways other devices can be let in to this machine's core (desktop); empty where none is offered.</summary>
-    public IReadOnlyList<Pairing.IPairingMethod> PairingMethods { get; }
+    public IReadOnlyList<Transport.IPairingMethod> PairingMethods { get; }
 
     /// <summary>Joins this device to computers by a pairing code (Android, iOS); null elsewhere.</summary>
     public Pairing.IComputerPairing? Computer { get; }

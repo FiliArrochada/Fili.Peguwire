@@ -1,6 +1,6 @@
 using System.Net.WebSockets;
 
-namespace Fili.Peguwire.Pairing;
+namespace Fili.Peguwire.Transport;
 
 /// <summary>Passes bytes both ways between two streams until either ends, which ends the other.</summary>
 public static class StreamBridge

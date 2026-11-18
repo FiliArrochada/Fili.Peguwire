@@ -61,12 +61,16 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
   only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
 - **Pairing offers several ways in, each a project** (ADR-0019): `Fili.Peguwire.Transport.<type>`
-  (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. The base
-  stays transport-neutral: `IPairingMethod` is one way to give access (registered by the head that
+  (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. What they
+  share is `Fili.Peguwire.Transport` (namespace `Fili.Peguwire.Transport`, no UI): the contracts, the
+  code format (`PairingLink`, `PairedMachine`) and the shared pieces; a client project references only
+  it (never the app), a `.Host` project the app too (its settings keep the devices). `Tr`/`Fmt`
+  (`Localizer`, `Texts`, namespace `Fili.Peguwire.Localization`) live in `Fili.Peguwire.Translations`,
+  which references nothing. The app's `Pairing/` keeps joining and the dialog. It stays transport-neutral: `IPairingMethod` is one way to give access (registered by the head that
   can offer it; the dialog lists them all, with a choice when there are several), `IPairingTransport`
   carries a joined computer of one kind, `PairedMachine.Kind` (always stored, SSH too) picks it in
   `ComputerPairing`/`JoinedComputers`. Every code is `peguwire-pair:1:<kind>:<base64url JSON>`
-  (`peguwire-pair:1:ssh:…`). Nothing SSH lives in the base: the client is `Fili.Peguwire.Transport.Ssh`
+  (`peguwire-pair:1:ssh:…`). Nothing SSH lives in the app or `Fili.Peguwire.Transport`: the client is `Fili.Peguwire.Transport.Ssh`
   (`SshCarrier`, `ServerKey`, `SshTransport`), the offering side and askpass are
   `Fili.Peguwire.Transport.Ssh.Host` (`SshPairingMethod`, `AdminKeysScript`, `SshdConfig`,
   `SshAskpass`), desktop only. Each transport reads its own codes (`IPairingTransport.Read`) and
@@ -95,7 +99,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `RelayCarrier` (`Fili.Peguwire.Transport.Relay`, every app head, not the browser) runs TLS to the
   computer inside the joined sockets, pinned like the gateway, then sends its token; `RelayListener`
   and `RelayPairingMethod` (`.Relay.Host`, desktop) wait on the relay only while a device is let in
-  that way. Shared with the gateway, in the base: `ComputerCertificate`, `DeviceTokens`, `StreamBridge`.
+  that way. Shared with the gateway, in `Fili.Peguwire.Transport`: `ComputerCertificate`, `DeviceTokens`, `StreamBridge` (the QR code stays in each `.Host`: QRCoder brings System.Drawing.Common, which no phone or page should carry).
   The relay's address and key are set in the dialog (`IPairingSetup`), the key in the secret store.
 - **The gateway serves the browser head** (`SitePages`) from `browser/` beside the desktop app, which
   only `build/pack.cs` puts there (most files kept only as `.br`, served as is or decompressed for a
