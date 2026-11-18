@@ -121,7 +121,10 @@ give different pair options" (owner).
      none (`IPairingMethod.AsksAddress`). A Remote Desktop window opened before joining loads the
      plug-in only when opened again. Checked live from mstsc to a Windows Server 2025 VM
      with the product's code (2026-11-18): about 0.9 ms a round trip, two connections at once with
-     8 MiB each way identical, ten in a row, a wrong token refused, and a closed and reopened mstsc.
+     8 MiB each way identical, ten in a row, a wrong token refused, and a closed and reopened mstsc. Then with the packed apps
+(the first full `pack.cs` run with the plug-in): Peguwire in the VM's session on a scratch core,
+Peguwire on the client with the pairing seeded, which registered the plug-in by itself; after
+*Reconnect* the VM's computer listed its terminal and a pane showed its screen.
 
 **Consequences.** The gateway and the relay mean Peguwire itself has a network-facing endpoint,
 which ADR-0014's SSH design avoided and the design scorecard's security row ("no TCP listener")
