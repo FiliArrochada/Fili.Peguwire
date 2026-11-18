@@ -99,6 +99,49 @@ jobs:
           path: artifacts/test-results/*.trx
           if-no-files-found: ignore
 
+  # A change to what ships (src/) says what it changes in docs/versions/unreleased.md, or that it
+  # needs no note: a line no-release-note in a commit message, or the no-release-note label on the pull
+  # request (or on the pull request a pushed commit came from). The label is read when the job runs, so
+  # re-running it after labelling is enough. The rules are in docs/versions/README.md.
+  release-note:
+    name: Release note
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # the no-release-note label
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          PULL: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No earlier commit to compare with: nothing to check."
+            exit 0
+          fi
+          git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt"
+          git log --format=%B "$BASE..HEAD" > "$RUNNER_TEMP/messages.txt"
+          if [ -n "$PULL" ]; then
+            labels="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PULL/labels" --jq '.[].name')"
+          else
+            labels="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[].labels[].name')"
+          fi
+          exempt=false
+          if printf '%s\n' "$labels" | grep -qx no-release-note; then exempt=true; fi
+          dotnet run build/release-notes.cs -- --changed "$RUNNER_TEMP/changed.txt" \
+            --messages "$RUNNER_TEMP/messages.txt" --exempt "$exempt"
+
   # The relay's container image for both architectures, built and kept nowhere: a release pushes
   # only what this already builds (release.yml). The build stage compiles for each architecture on
   # the runner's own, so arm64 needs no emulation.

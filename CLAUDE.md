@@ -45,6 +45,8 @@ dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/w
 dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
 dotnet run build/relay.cs -- [--version <v>]                                  # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI)
+dotnet run build/release-notes.cs -- --version unreleased                    # check docs/versions/unreleased.md (--tag v<v> --out/--package-out: render)
+dotnet run build/bump.cs -- --version <v>                                     # the next version: its notes page, its row, <Version>, a fresh unreleased.md
 dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
 dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo   # the app on demo core "peguwire-demo", filled first (IDE: the Demo profile)
 HC_SESSION=peguwire-demo hc server stop                                     # start the demo afresh next time (its agents remove themselves)
@@ -260,12 +262,25 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   pull request on Windows and Linux; `release.yml`, on a pushed tag `v<Version>`, tests again, checks
   the tag is on master and matches `<Version>`, waits for approval in environment `release`, packs
   Windows and Linux on a Windows runner and publishes one release with both channels' feeds (`vpk
-  upload github`, Linux merged in), then writes the notes (`build/release-notes.cs`: which file to
-  download) and deletes `RELEASES`, the legacy Squirrel feed vpk uploads too. The `.nupkg` and
+  upload github`, Linux merged in), then writes the notes (`build/release-notes.cs`: the tagged
+  commit's version page, then which file to download; the test job checks the page before approval)
+  and deletes `RELEASES`, the legacy Squirrel feed vpk uploads too. The `.nupkg` and
   `releases.<os>.json` files must stay: installed copies update from them. Both build the patched control cloned at `TERMINAL_COMMIT`
   (the same in both files: move them together when the fork's branch moves). Every action is pinned
   to a commit, its release in a comment. The tag is the human's to push; never move or reuse a
   published one: installed copies follow it.
+- **Release notes live in `docs/versions/`, one page per version, and nowhere else** (owner,
+  2026-11-18; the rules are its `README.md`). A change to `src/` adds its line to `unreleased.md` in
+  the same commit, under `### Added`, `### Improved` or `### Fixed` (a bold headline, then what it
+  means for the person), and anything a person must do first under `## Before you update` (Herdr
+  Core needed, codes or devices that stop working, the relay). A change nobody using Peguwire would
+  notice carries a line `no-release-note` in its commit message instead; build.yml's *Release note*
+  job checks one or the other. Markdown only, no HTML: the notes are shown as Markdown, and Velopack's
+  `NotesHTML` copy is not sanitised, so the app must only ever show `NotesMarkdown`. Only
+  `build/release-notes.cs` reads a page; it renders the GitHub release's notes and, through
+  `pack.cs`, the update's (`vpk --releaseNotes`, into the feed) the same way. `build/bump.cs` makes a
+  version (all checks first, every file put back if a write fails); never write a version page or
+  the index row by hand, and never commit or tag for the person. Write only what the history shows.
 - **`THIRD-PARTY-NOTICES.md` is generated** (`build/notices.cs`, run by `pack.cs` from the build
   it packs); never edit it by hand. Each head has its own: the desktop's at the root (beside the
   executable), the others in their project folder, embedded with `LICENSE` for About

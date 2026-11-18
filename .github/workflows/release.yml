@@ -2,11 +2,14 @@ name: release
 
 # Publishes Peguwire when a version tag is pushed:
 #
-#   1. bump <Version> in Directory.Build.props and commit it on master
+#   1. dotnet run build/bump.cs -- --version <version>: docs/versions/unreleased.md becomes the
+#      version's page and <Version> in Directory.Build.props moves to it; commit that on master
 #   2. git tag v<that version> && git push origin v<that version>
 #
-# The tag must be on master and match <Version> exactly; the publish job checks both before packing,
-# so a typo fails the release instead of shipping a build whose version nobody chose. It packs the
+# The tag must be on master and match <Version> exactly, and the tagged commit must hold the version's
+# notes (docs/versions/<version>.md, listing what changed); the jobs check all three before packing,
+# so a typo fails the release instead of shipping a build whose version nobody chose. Those notes are
+# the release's and, packed into the update, the ones installed copies read. It packs the
 # Windows installer and the Linux AppImage with build/pack.cs on one Windows runner (vpk makes the
 # AppImage from Windows) and publishes one GitHub release holding both channels' packages and update
 # feeds, deltas made against the previous release. Installed copies update from those releases,
@@ -77,6 +80,11 @@ jobs:
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: peguwire/global.json
+
+      # Before anyone is asked to approve: the tagged commit's docs/versions/<version>.md exists, names
+      # the version the tag and <Version> name, and lists what changed (docs/versions/README.md).
+      - name: Check the release notes
+        run: dotnet run build/release-notes.cs -- --tag "$GITHUB_REF_NAME"
 
       - name: Cache NuGet packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -206,14 +214,20 @@ jobs:
           dotnet run build/relay.cs -- --version "${GITHUB_REF_NAME#v}"
           gh release upload "$GITHUB_REF_NAME" artifacts/relay/peguwire-relay-*
 
-      # vpk also uploads RELEASES, the legacy Squirrel feed: no Peguwire install reads it (they read
-      # releases.<os>.json), so it only clutters the page. The notes say which file to download.
+      # The notes are the tagged commit's docs/versions/<version>.md (the checkout is the tag's commit,
+      # never master's tip), rendered as pack.cs rendered them into the update, with which file to
+      # download added. vpk also uploads RELEASES, the legacy Squirrel feed: no Peguwire install reads
+      # it (they read releases.<os>.json), so it only clutters the page.
       - name: Tidy the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          dotnet run build/release-notes.cs -- --out artifacts/release-notes.md
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::The checkout is not the tagged commit $GITHUB_SHA."
+            exit 1
+          fi
+          dotnet run build/release-notes.cs -- --tag "$GITHUB_REF_NAME" --out artifacts/release-notes.md
           gh release edit "$GITHUB_REF_NAME" --notes-file artifacts/release-notes.md
           if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -qx RELEASES; then
             gh release delete-asset "$GITHUB_REF_NAME" RELEASES --yes

@@ -7,7 +7,9 @@
 //      browser head into its browser/ folder, which the web gateway serves (ADR-0019).
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
 //      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
-//      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload.
+//      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload. The
+//      version's notes (docs/versions/<version>.md, through build/release-notes.cs) go into the feed,
+//      as Markdown, for installed copies to read; required with --tag.
 //
 // Windows and Linux packages are made from Windows (vpk's [linux] directive). macOS packages are
 // made only on a Mac: vpk cannot pack (or sign and notarise) an app bundle from another OS.
@@ -55,6 +57,19 @@ var publish = Path.Combine(repo, "artifacts", "publish", runtime);
 var releases = Path.Combine(repo, "artifacts", "releases");
 var mainExe = os == "win" ? "Fili.Peguwire.Desktop.exe" : "Fili.Peguwire.Desktop";
 
+// The version's notes from its page (build/release-notes.cs, the same text as the GitHub release's),
+// packed for installed copies to read. A tagged release must have them; a local pack of a version with
+// no page goes without.
+string? notes = null;
+if (options.ContainsKey("tag") || File.Exists(Path.Combine(repo, "docs", "versions", version + ".md")))
+{
+    notes = Path.Combine(repo, "artifacts", "release-notes", $"{version}.package.md");
+    List<string> notesArgs = ["run", Path.Combine(build, "release-notes.cs"), "--", "--version", version, "--package-out", notes];
+    if (options.GetValueOrDefault("tag") is { } t) notesArgs.AddRange(["--tag", t]);
+    if (Run.Inherit("dotnet", notesArgs, repo) != 0) return Fail("release notes failed: see docs/versions/README.md");
+}
+else Console.Error.WriteLine($"WARNING: No docs/versions/{version}.md: packing without release notes.");
+
 // The releases folder accumulates versions (deltas are made against the previous one), and vpk refuses
 // a version it already holds.
 var feed = Path.Combine(releases, $"releases.{os}.json");
@@ -93,6 +108,7 @@ if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from W
 var icon = os == "win" ? "src/Fili.Peguwire.Desktop/peguwire.ico" : "src/Fili.Peguwire/Assets/peguwire.png";
 vpk.AddRange(["pack", "--packId", "Peguwire", "--packVersion", version, "--packDir", publish, "--mainExe", mainExe,
     "--packTitle", "Peguwire", "--packAuthors", "FiliArrochada", "--runtime", runtime, "--outputDir", releases, "--icon", icon]);
+if (notes is not null) vpk.AddRange(["--releaseNotes", notes]);
 if (Run.Inherit("dotnet", vpk, repo) != 0) return Fail("vpk pack failed");
 Console.WriteLine($"Peguwire {version} ({runtime}) packed into {releases} (update feed: {(updateUrl != "" ? updateUrl : "none")})");
 return 0;

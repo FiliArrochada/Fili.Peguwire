@@ -82,12 +82,16 @@ dotnet run build/icon.cs                                                        
 ```
 
 **Releases are made by GitHub.** `.github/workflows/build.yml` tests every push and pull request
-on Windows and Linux. Pushing a tag `v<Version>` (on master, matching `<Version>` in
-`Directory.Build.props`, or the release refuses) runs `release.yml`: the tests again, then, once
-approved in the `release` environment, it packs Windows and Linux with `build/pack.cs` and publishes
-both, with the update feeds and delta packages against the previous release, as that tag's GitHub
-release. Installed copies update from those releases. One-time setup is in the header of
-`release.yml`.
+on Windows and Linux. **What changed is written in [docs/versions/](docs/versions/README.md)** as
+each change lands: a change to `src/` adds its line to `unreleased.md` (build.yml checks it), or
+says `no-release-note`. `dotnet run build/bump.cs -- --version <version>` makes that page the
+version's and moves `<Version>` in `Directory.Build.props`. Pushing a tag `v<Version>` (on master,
+matching `<Version>`, with its page, or the release refuses) runs `release.yml`: the tests again,
+then, once approved in the `release` environment, it packs Windows and Linux with `build/pack.cs`
+and publishes both, with the update feeds and delta packages against the previous release, as that
+tag's GitHub release. The version's page is that release's notes and, packed into the update, the
+notes installed copies read. Installed copies update from those releases. One-time setup is in the
+header of `release.yml`.
 
 The AppImage runs through FUSE: the machine needs `fusermount` (package `fuse3`, on every full
 desktop) and `libfuse2` (`libfuse2t64` on Debian 13 and Ubuntu 24.04).
@@ -113,10 +117,11 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser is served by a computer's web gateway and reaches its core through it (ADR-0019) |
 | `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant; a drop on the sidebar |
-| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons), `release-notes.cs` (a release's download notes) |
+| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version) |
 | `.github/workflows/` | `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
 | `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |
 | `docs/adr/` | decisions |
+| `docs/versions/` | what changed in each version: the release notes |
 | `spikes/` | throwaway M0/M1 code; deleted before the first release |
 
 ## Licence
