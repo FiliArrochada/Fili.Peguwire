@@ -49,6 +49,14 @@ with no app installed.
 - **A joined computer shows how it is reached:** the account and host for SSH, the host and port
   for the gateway, or *via* the relay.
 
+### Fixed
+
+- **Settings that cannot be saved no longer lose earlier changes.** When Peguwire could not write
+  its settings file, each change undid the ones before it, so a relay set up a moment earlier was
+  gone by the time its first device was let in, and the device found no computer waiting. Changes
+  now add up until Peguwire closes, and Peguwire says that its settings could not be saved.
+
+
 ## Before you update
 
 - **Pair your devices again.** Pairing codes made by 0.1.x name no way in and are no longer read.

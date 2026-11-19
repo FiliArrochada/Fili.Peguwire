@@ -9,6 +9,7 @@ public partial class English
     public string Settings_FontSize => "Font size";
     public string Settings_ResetShortcut => "Reset {0} to its default";
     public string Settings_FontNote => "Shown panes reattach with the new font, at their new size in cells. Programs keep running.";
+    public string Settings_NotSaved => "Peguwire could not save its settings ({0}): what you change now lasts only until it closes.";
     public string Settings_Hc => "hc executable";
     public string Settings_HcHint => "found on PATH";
     public string Settings_Connections => "Connections";

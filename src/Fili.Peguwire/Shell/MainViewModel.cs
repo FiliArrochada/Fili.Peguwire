@@ -325,12 +325,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Once the window is up (the UI thread is running): what went wrong before it, such as a settings
-    /// file that could not be read. Long enough to read a path.
+    /// file that could not be read. Long enough to read a path. From then on, settings that stop being
+    /// saved say so too (a change may come from any thread).
     /// </summary>
     public void ShowStartupProblems()
     {
         if (_settings.Problem is { } problem)
             ShowError(problem);
+        _settings.ProblemChanged += () => _ui.Post(() =>
+        {
+            if (_settings.Problem is { } now)
+                ShowError(now);
+        });
     }
 
     public ConnectionViewModel Connection { get; }

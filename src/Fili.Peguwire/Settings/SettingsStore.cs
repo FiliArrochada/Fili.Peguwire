@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Settings;
 
@@ -264,25 +265,46 @@ public sealed class SettingsStore
     /// <summary>
     /// Applies <paramref name="change"/> to the settings as saved now and writes them back: each window
     /// is its own process (one per core), so another may have written since this one read them. A
-    /// failed write keeps the change in memory.
+    /// failed write keeps the change in memory, and until a write succeeds again every change builds on
+    /// memory, not on the file: the file no longer holds what this window changed, and reading it back
+    /// would drop those changes one by one (a relay set up, then lost when its first device was let in).
+    /// The first failure sets <see cref="Problem"/>; the next good write clears it.
     /// </summary>
     public void Update(Func<AppSettings, AppSettings> change)
     {
+        string? problem;
         lock (_gate)
         {
-            _current = change(TryLoad() ?? _current ?? new AppSettings());
+            _current = change((_unsaved ? _current : null) ?? TryLoad() ?? _current ?? new AppSettings());
+            problem = Problem;
             try
             {
                 _medium.Write(JsonSerializer.Serialize(_current, SettingsJsonContext.Default.AppSettings));
+                if (_unsaved)
+                {
+                    _unsaved = false;
+                    Problem = null;
+                }
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                if (!_unsaved)
+                    Problem = Fmt(Tr.Settings_NotSaved, e.Message);
+                _unsaved = true;
             }
-            catch (UnauthorizedAccessException)
-            {
-            }
+
+            if (Problem == problem)
+                return;
         }
+
+        ProblemChanged?.Invoke();
     }
+
+    /// <summary>The last write failed: <see cref="_current"/> holds changes the medium does not.</summary>
+    bool _unsaved;
+
+    /// <summary><see cref="Problem"/> changed after a write (on the thread that changed the settings).</summary>
+    public event Action? ProblemChanged;
 
     AppSettings Load() => TryLoad() ?? new AppSettings();
 
@@ -311,8 +333,9 @@ public sealed class SettingsStore
     }
 
     /// <summary>
-    /// Set when the saved text could not be read as settings: what happened and where its copy is.
-    /// The app runs on defaults meanwhile; null when all is well.
+    /// Set when the saved text could not be read as settings (what happened and where its copy is; the
+    /// app runs on defaults meanwhile), or when changes could not be saved (they last until the app
+    /// closes). Null when all is well.
     /// </summary>
     public string? Problem { get; private set; }
 }

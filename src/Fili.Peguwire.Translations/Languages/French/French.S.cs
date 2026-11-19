@@ -9,6 +9,7 @@ public partial class French
     public string Settings_FontSize => "Taille de police";
     public string Settings_ResetShortcut => "Rétablir le raccourci par défaut de {0}";
     public string Settings_FontNote => "Les volets affichés se rattachent avec la nouvelle police, à leur nouvelle taille en cellules. Les programmes continuent.";
+    public string Settings_NotSaved => "Peguwire n’a pas pu enregistrer ses réglages ({0}) : ce que vous changez maintenant ne dure que jusqu’à sa fermeture.";
     public string Settings_Hc => "Exécutable hc";
     public string Settings_HcHint => "trouvé dans le PATH";
     public string Settings_Connections => "Connexions";

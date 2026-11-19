@@ -9,6 +9,7 @@ public partial class Portuguese
     public string Settings_FontSize => "Tamanho da letra";
     public string Settings_ResetShortcut => "Repor o atalho de origem de {0}";
     public string Settings_FontNote => "Os painéis à vista voltam a ligar-se com o novo tipo de letra, no novo tamanho em células. Os programas continuam a correr.";
+    public string Settings_NotSaved => "O Peguwire não conseguiu guardar as definições ({0}): o que mudar agora só dura até fechar.";
     public string Settings_Hc => "Executável hc";
     public string Settings_HcHint => "encontrado no PATH";
     public string Settings_Connections => "Ligações";

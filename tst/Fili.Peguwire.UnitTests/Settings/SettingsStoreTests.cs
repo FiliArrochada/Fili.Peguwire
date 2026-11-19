@@ -87,6 +87,32 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void While_writes_are_refused_each_change_keeps_the_ones_before_it_and_they_are_saved_once_writing_works()
+    {
+        // Seen live: a settings file the app could not replace. The relay's address went into memory only, the
+        // next change (the device let in) was made on the file read again, and the address was gone.
+        var site = new MemoryMedium();
+        var store = new SettingsStore(site);
+        var told = 0;
+        store.ProblemChanged += () => told++;
+        site.Refuse = true;
+
+        store.Update(s => s with { RelayAddress = "https://relay.example.org" });
+        store.Update(s => s with { RelayRoom = "room-0123456789abcdef" });
+
+        Assert.Equal(("https://relay.example.org", "room-0123456789abcdef"), (store.Current.RelayAddress, store.Current.RelayRoom));
+        Assert.NotNull(store.Problem);
+        Assert.Equal(1, told);
+
+        site.Refuse = false;
+        store.Update(s => s with { Theme = Themes.Light });
+
+        var saved = new SettingsStore(site).Current;
+        Assert.Equal(("https://relay.example.org", "room-0123456789abcdef", Themes.Light), (saved.RelayAddress, saved.RelayRoom, saved.Theme));
+        Assert.Null(store.Problem);
+    }
+
+    [Fact]
     public void Unreadable_settings_in_another_medium_are_kept_through_it()
     {
         var site = new MemoryMedium { Text = "{ not json" };

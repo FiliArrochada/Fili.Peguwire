@@ -9,6 +9,7 @@ public partial interface IMessages
     string Settings_FontSize { get; }
     string Settings_ResetShortcut { get; }
     string Settings_FontNote { get; }
+    string Settings_NotSaved { get; }
     string Settings_Hc { get; }
     string Settings_HcHint { get; }
     string Settings_Connections { get; }
