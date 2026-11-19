@@ -89,7 +89,7 @@ public partial class French
     public string Pair_Address => "Adresse";
     public string Pair_Port => "Port";
     public string Pair_AddressNote => "Là où l’autre appareil joint cette machine\u00A0: son adresse sur ce réseau, un nom de VPN, ou une adresse et un port redirigés.";
-    public string Pair_BadAddress => "Indiquez une adresse sans espaces et un port de 1 à 65535.";
+    public string Pair_BadAddress => "Indiquez un nom d’hôte ou une adresse IP, et un port de 1 à 65535.";
     public string Pair_MethodRelay => "Relais";
     public string Pair_RelayExplain => "Un autre appareil avec Peguwire, un téléphone, un ordinateur ou un navigateur web, peut afficher les terminaux de cette machine par un relais que vous faites tourner\u00A0: les deux bouts ne font que s’y connecter, donc aucun port n’est à ouvrir ici. Le relais ne transmet que des octets chiffrés\u00A0; l’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
     public string Pair_RelayNote => "Cet ordinateur attend sur le relais tant que Peguwire est ouvert et qu’un appareil est associé de cette façon. La connexion est chiffrée de l’appareil jusqu’à cet ordinateur, avec un certificat que cet ordinateur crée\u00A0; le code dit à l’appareil lequel croire.";

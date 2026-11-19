@@ -98,6 +98,10 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     public PairingOffer Offer(string deviceName, string host, int port)
     {
         var name = deviceName.Trim() is { Length: > 0 } n ? n : "device";
+        // Before anything is recorded: the page's address is built from the host below, and a host that is no host
+        // name or IP address used to throw there (UriFormatException), after the device was let in, and end the app.
+        if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
+            throw new InvalidOperationException(Tr.Pair_BadAddress);
         // One gateway, one port: devices already let in hold codes for the port it listens on.
         if (ListeningPort is { } listening && listening != port && Devices().Count > 0)
             throw new InvalidOperationException(Fmt(Tr.Pair_WebPortTaken, listening));

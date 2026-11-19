@@ -249,7 +249,7 @@ public static class PairingDialogs
             body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
             {
                 var address = (host.Text ?? "").Trim();
-                if (address.Length == 0 || address.Any(char.IsWhiteSpace) || !int.TryParse(port.Text, out var number) || number is < 1 or > 65535)
+                if (Uri.CheckHostName(address) == UriHostNameType.Unknown || !int.TryParse(port.Text, out var number) || number is < 1 or > 65535)
                 {
                     (whereError.Text, whereError.IsVisible) = (Tr.Pair_BadAddress, true);
                     return;

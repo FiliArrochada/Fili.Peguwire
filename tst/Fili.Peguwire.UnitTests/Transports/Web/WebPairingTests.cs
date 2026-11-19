@@ -116,6 +116,22 @@ public sealed class WebPairingTests : IAsyncDisposable
         Assert.Equal([kept.Id], _web.Devices().Select(d => d.Id));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("not a host")]
+    [InlineData("dev@10.0.2.15")]
+    [InlineData("host/path")]
+    [InlineData("10.0.2.15:22")]
+    public void An_address_that_is_no_host_is_refused_before_anything_is_recorded(string host)
+    {
+        // It used to throw a UriFormatException building the page's address after the device was let in, ending the app.
+        var e = Assert.Throws<InvalidOperationException>(() => _web.Offer("Phone", host, FreePort()));
+
+        Assert.Equal(Tr.Pair_BadAddress, e.Message);
+        Assert.Empty(_web.Devices());
+        Assert.Null(_web.ListeningPort);
+    }
+
     [Fact]
     public void Another_port_is_refused_while_devices_hold_codes_for_this_one()
     {

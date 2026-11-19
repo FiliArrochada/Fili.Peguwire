@@ -89,7 +89,7 @@ public partial class Portuguese
     public string Pair_Address => "Endereço";
     public string Pair_Port => "Porta";
     public string Pair_AddressNote => "Onde o outro dispositivo chega a esta máquina: o endereço nesta rede, um nome de VPN, ou um endereço e porta reencaminhados.";
-    public string Pair_BadAddress => "Indique um endereço sem espaços e uma porta de 1 a 65535.";
+    public string Pair_BadAddress => "Indique um nome de anfitrião ou um endereço IP, e uma porta de 1 a 65535.";
     public string Pair_MethodRelay => "Relay";
     public string Pair_RelayExplain => "Outro dispositivo com o Peguwire, um telemóvel, um computador ou um navegador, pode mostrar os terminais desta máquina através de um relay que corre por sua conta: as duas pontas só se ligam a ele, por isso não é preciso abrir nenhuma porta aqui. O relay só passa bytes cifrados; o dispositivo recebe um token próprio, que só chega aos terminais desta máquina. Desemparelhar remove-o.";
     public string Pair_RelayNote => "Este computador fica à espera no relay enquanto o Peguwire está aberto e há um dispositivo emparelhado desta forma. A ligação é cifrada do dispositivo até este computador, com um certificado que este computador cria; o código diz ao dispositivo em qual confiar.";

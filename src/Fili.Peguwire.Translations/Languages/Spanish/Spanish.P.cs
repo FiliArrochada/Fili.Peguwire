@@ -89,7 +89,7 @@ public partial class Spanish
     public string Pair_Address => "Dirección";
     public string Pair_Port => "Puerto";
     public string Pair_AddressNote => "Por dónde llega el otro dispositivo a esta máquina: su dirección en esta red, un nombre de VPN, o una dirección y un puerto reenviados.";
-    public string Pair_BadAddress => "Indique una dirección sin espacios y un puerto de 1 a 65535.";
+    public string Pair_BadAddress => "Indique un nombre de equipo o una dirección IP, y un puerto de 1 a 65535.";
     public string Pair_MethodRelay => "Relé";
     public string Pair_RelayExplain => "Otro dispositivo con Peguwire, un teléfono, un ordenador o un navegador web, puede mostrar los terminales de esta máquina a través de un relé que usted ejecuta: los dos extremos solo se conectan a él, así que no hay que abrir ningún puerto aquí. El relé solo pasa bytes cifrados; el dispositivo recibe un token propio, que solo llega a los terminales de esta máquina. Desvincular lo elimina.";
     public string Pair_RelayNote => "Este ordenador espera en el relé mientras Peguwire está abierto y hay un dispositivo vinculado de esta forma. La conexión va cifrada del dispositivo a este ordenador, con un certificado que crea este ordenador; el código le dice al dispositivo en cuál confiar.";

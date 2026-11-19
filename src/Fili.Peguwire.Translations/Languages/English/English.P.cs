@@ -89,7 +89,7 @@ public partial class English
     public string Pair_Address => "Address";
     public string Pair_Port => "Port";
     public string Pair_AddressNote => "Where the other device reaches this machine: its address on this network, a VPN name, or a forwarded address and port.";
-    public string Pair_BadAddress => "Give an address without spaces, and a port from 1 to 65535.";
+    public string Pair_BadAddress => "Give a host name or IP address, and a port from 1 to 65535.";
     public string Pair_MethodRelay => "Relay";
     public string Pair_RelayExplain => "Another device with Peguwire, a phone, a computer or a web browser, can show this machine's terminals through a relay you run: both ends only dial out to it, so no port needs opening here. The relay passes only encrypted bytes; the device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
     public string Pair_RelayNote => "This computer waits on the relay while Peguwire is open and a device is paired this way. The connection is encrypted from the device to this computer, with a certificate this computer makes; the code tells the device which one to trust.";
