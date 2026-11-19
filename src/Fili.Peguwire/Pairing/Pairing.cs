@@ -48,4 +48,10 @@ public interface IComputerPairing
 
     /// <summary>Paired, switched or forgotten (on the UI thread).</summary>
     event Action? Changed;
+
+    /// <summary>
+    /// The computer in use said it unpaired this device, which then forgot it (on the UI thread, after
+    /// <see cref="Changed"/>). Only a carrier that can hear that raises it (<see cref="IUnpairingCarrier"/>).
+    /// </summary>
+    event Action<PairedMachine>? Removed { add { } remove { } }
 }

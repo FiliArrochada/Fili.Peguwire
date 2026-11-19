@@ -28,8 +28,10 @@ public static class StreamBridge
                 await to.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
         }
+        // InvalidOperationException: a write to a socket that was closed (the gateway closes a socket to say its
+        // device was unpaired while the other pump may still write).
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or WebSocketException
-                                      or System.Security.Authentication.AuthenticationException)
+                                      or InvalidOperationException or System.Security.Authentication.AuthenticationException)
         {
         }
     }

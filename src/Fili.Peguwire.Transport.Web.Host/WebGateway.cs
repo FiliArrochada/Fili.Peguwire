@@ -31,7 +31,13 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
     public const string ConnectPath = WebCode.ConnectPath;
 
     readonly ILogger _logger = logger ?? NullLogger.Instance;
-    readonly ConcurrentDictionary<CancellationTokenSource, string> _sockets = new();
+    readonly ConcurrentDictionary<CancellationTokenSource, Joined> _sockets = new();
+
+    /// <summary>An open socket: its device, and the socket, to close it saying why.</summary>
+    sealed record Joined(string Device, WebSocket Socket);
+
+    /// <summary>How long unpairing waits for a device's sockets to take the close before ending them anyway.</summary>
+    static readonly TimeSpan CloseWait = TimeSpan.FromSeconds(2);
     WebApplication? _app;
 
     /// <summary>Where it listens once started (the port the system chose when asked for 0); null when stopped.</summary>
@@ -76,12 +82,50 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
         _logger.LogInformation("Web gateway listening on {Address}", Address);
     }
 
-    /// <summary>Ends every socket of device <paramref name="id"/> (it was unpaired).</summary>
+    /// <summary>
+    /// Ends every socket of device <paramref name="id"/> (it was unpaired), closing each with
+    /// <see cref="WebCode.UnpairedCloseStatus"/> first so the device forgets this computer instead of offering a
+    /// Reconnect that cannot work. Waits briefly for that (it runs on the dialog's thread, and the gateway may stop
+    /// right after, which would end the sockets without saying why); whatever has not closed by then is ended.
+    /// </summary>
     public void End(string id)
     {
-        foreach (var (stop, device) in _sockets)
-            if (device == id)
-                Cancel(stop);
+        var ending = _sockets.Where(s => s.Value.Device == id).ToList();
+        if (ending.Count == 0)
+            return;
+        try
+        {
+            Task.Run(async () =>
+            {
+                await Task.WhenAll(ending.Select(s => SayUnpairedAsync(s.Value.Socket))).ConfigureAwait(false);
+                // The device answers the close and its bridge ends by itself; give it the moment that takes.
+                var until = DateTime.UtcNow + CloseWait;
+                while (ending.Any(s => _sockets.ContainsKey(s.Key)) && DateTime.UtcNow < until)
+                    await Task.Delay(50).ConfigureAwait(false);
+            }).Wait(CloseWait * 2);
+        }
+        catch (AggregateException)
+        {
+        }
+
+        foreach (var (stop, _) in ending)
+            Cancel(stop);
+    }
+
+    static async Task SayUnpairedAsync(WebSocket socket)
+    {
+        using var timeout = new CancellationTokenSource(CloseWait);
+        try
+        {
+            // The socket's sends are serialised, so this waits behind a write the bridge has in flight; nothing is
+            // written after it.
+            await socket.CloseOutputAsync((WebSocketCloseStatus)WebCode.UnpairedCloseStatus, WebCode.UnpairedCloseReason, timeout.Token)
+                .ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            // Already closing or gone: ending it is all that is left.
+        }
     }
 
     /// <summary>Ends one socket; one that ended by itself just now has disposed its source already.</summary>
@@ -126,7 +170,7 @@ public sealed class WebGateway(Func<IHerdrTransport> core, Func<string, string?>
 
         var socket = await context.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
-        _sockets[stop] = device;
+        _sockets[stop] = new Joined(device, socket);
         _logger.LogInformation("Web gateway: {Device} joined from {From} ({Open} open)", device, from, Open);
         try
         {

@@ -86,6 +86,7 @@ public partial class Spanish
     public string Pair_WebNoStore => "Este ordenador no tiene dónde guardar con seguridad el certificado de la pasarela (en Linux, el llavero del escritorio mediante secret-tool).";
     public string Pair_KeyNotKept => "No se pudo guardar la clave, así que no se vinculó nada: {0}";
     public string Pair_KeyRefused => "{0} ya no acepta la clave de este dispositivo: se desvinculó allí. Vuelva a vincularlo.";
+    public string Pair_Removed => "{0} desvinculó este dispositivo, así que Peguwire lo olvidó. Para volver a llegar a él, vincúlelo de nuevo desde {0}.";
     public string Pair_Address => "Dirección";
     public string Pair_Port => "Puerto";
     public string Pair_AddressNote => "Por dónde llega el otro dispositivo a esta máquina: su dirección en esta red, un nombre de VPN, o una dirección y un puerto reenviados.";

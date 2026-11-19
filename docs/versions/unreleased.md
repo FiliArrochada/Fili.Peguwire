@@ -18,7 +18,8 @@ with no app installed.
   a code holding a token of its own, and the computer listens only while Peguwire runs and a device
   is let in this way. The connection is encrypted with the computer's own certificate, which the
   code names, so a device accepts that certificate and no other. Unpairing a device ends its open
-  connections.
+  connections, and a device connected at that moment forgets the computer and says so, rather
+  than offering a Reconnect that cannot work.
 - **Peguwire in a browser.** The gateway serves Peguwire as a web page at the address the offer
   shows. Paste a web code to join the computer, as on a phone. The browser warns once about the
   computer's own certificate, which you accept. The page speaks the browser's language unless you

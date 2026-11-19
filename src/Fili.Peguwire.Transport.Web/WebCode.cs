@@ -26,6 +26,15 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
     /// <summary>The gateway's path for a connection.</summary>
     public const string ConnectPath = "/connect";
 
+    /// <summary>
+    /// The close status the gateway ends a socket with when its device was unpaired (4000–4999 are the
+    /// application's own): the device forgets the computer. Fixed once published, like <see cref="Kind"/>.
+    /// </summary>
+    public const int UnpairedCloseStatus = 4001;
+
+    /// <summary>The close description sent with <see cref="UnpairedCloseStatus"/>.</summary>
+    public const string UnpairedCloseReason = "unpaired";
+
     /// <summary>The link a QR code carries.</summary>
     public string ToLink() => PairingLink.Write(Kind, JsonSerializer.SerializeToUtf8Bytes(this, WebJson.Default.WebCode));
 

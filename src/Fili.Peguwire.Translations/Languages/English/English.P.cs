@@ -86,6 +86,7 @@ public partial class English
     public string Pair_WebNoStore => "This computer has no place to keep the gateway's certificate safely (on Linux, the desktop keyring through secret-tool).";
     public string Pair_KeyNotKept => "The key could not be kept, so nothing was paired: {0}";
     public string Pair_KeyRefused => "{0} no longer accepts this device's key: it was unpaired there. Pair again.";
+    public string Pair_Removed => "{0} unpaired this device, so Peguwire forgot it. To reach it again, pair from {0} again.";
     public string Pair_Address => "Address";
     public string Pair_Port => "Port";
     public string Pair_AddressNote => "Where the other device reaches this machine: its address on this network, a VPN name, or a forwarded address and port.";

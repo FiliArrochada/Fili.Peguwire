@@ -86,6 +86,7 @@ public partial class Portuguese
     public string Pair_WebNoStore => "Este computador não tem onde guardar em segurança o certificado do gateway (no Linux, o porta-chaves do ambiente de trabalho através do secret-tool).";
     public string Pair_KeyNotKept => "Não foi possível guardar a chave, por isso nada foi emparelhado: {0}";
     public string Pair_KeyRefused => "{0} já não aceita a chave deste dispositivo: foi desemparelhado lá. Emparelhe de novo.";
+    public string Pair_Removed => "{0} desemparelhou este dispositivo, por isso o Peguwire esqueceu-o. Para lá voltar a chegar, emparelhe de novo a partir de {0}.";
     public string Pair_Address => "Endereço";
     public string Pair_Port => "Porta";
     public string Pair_AddressNote => "Onde o outro dispositivo chega a esta máquina: o endereço nesta rede, um nome de VPN, ou um endereço e porta reencaminhados.";

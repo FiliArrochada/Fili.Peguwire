@@ -88,7 +88,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   socket needs a device's token (`?token=`: a browser's WebSocket cannot set headers), which leaves
   the computer only in the link; settings keep its SHA-256 (`WebDevices`), compared in constant time.
   It runs nothing but `hc connect` and logs no token, no query and no bytes. Unpair ends that
-  device's open sockets. TLS only, no plain listener: a self-signed certificate made once
+  device's open sockets, closing each with status 4001 (`WebCode.UnpairedCloseStatus`, frozen once
+  published) first: the carrier hears it (`IUnpairingCarrier`) and `ComputerPairing` forgets the
+  computer, as the token is dead. Never forget on any other close: a computer asleep looks the same. TLS only, no plain listener: a self-signed certificate made once
   (`ComputerCertificate`, the relay's too) and kept in the same secret store as the joining keys (no store, no web
   way: `Pair_WebNoStore`); the code carries its SHA-256 (`PairedMachine.HostKey`), and `WebCarrier`
   accepts that certificate and no other, refusing a different one as SSH refuses another host key.

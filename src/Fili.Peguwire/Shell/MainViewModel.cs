@@ -123,6 +123,8 @@ public sealed partial class MainViewModel : ObservableObject
         // a loss keeps the last view (greyed), but this core is not coming back here.
         if (computer is not null)
         {
+            // The computer unpaired this device and it was forgotten: say so once, the screen is "not paired" again.
+            computer.Removed += machine => ShowNotice(Fmt(Tr.Pair_Removed, machine.Name));
             var inUse = computer.Machine?.Id;
             computer.Changed += () =>
             {

@@ -100,6 +100,53 @@ public sealed class WebPairingTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Unpairing_tells_the_open_connection_so_the_device_can_forget_the_computer()
+    {
+        var offer = _web.Offer("Tablet", "127.0.0.1", FreePort());
+        var joined = new WebTransport().Read(PairingLink.Normalize(offer.Link))!;
+        var carrier = new WebTransport().Carrier(joined.Machine, joined.Secret);
+        var unpaired = new TaskCompletionSource();
+        ((IUnpairingCarrier)carrier).Unpaired += () => unpaired.TrySetResult();
+        await using var stream = await carrier.OpenAsync(Token);
+        var reading = stream.ReadAsync(new byte[16], Token).AsTask();
+
+        _web.Unpair(offer.Id);
+
+        // The gateway closed it saying why (its last device gone, it stops listening right after).
+        Assert.Equal(0, await reading.WaitAsync(TimeSpan.FromSeconds(10), Token));
+        await unpaired.Task.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        Assert.Null(_web.ListeningPort);
+        // And it is a refusal from now on, without dialling.
+        await Assert.ThrowsAsync<PairingRefusedException>(async () => await carrier.OpenAsync(Token));
+    }
+
+    [Fact]
+    public async Task A_connection_that_merely_ends_does_not_say_unpaired()
+    {
+        var offer = _web.Offer("Tablet", "127.0.0.1", FreePort());
+        var joined = new WebTransport().Read(PairingLink.Normalize(offer.Link))!;
+        var carrier = new WebTransport().Carrier(joined.Machine, joined.Secret);
+        var said = false;
+        ((IUnpairingCarrier)carrier).Unpaired += () => said = true;
+        await using var stream = await carrier.OpenAsync(Token);
+        var reading = stream.ReadAsync(new byte[16], Token).AsTask();
+
+        // The computer going away (the app closing): the device must keep the computer.
+        await _web.StopAsync(Token);
+
+        try
+        {
+            await reading.WaitAsync(TimeSpan.FromSeconds(10), Token);
+        }
+        catch (Exception e) when (e is IOException or System.Net.WebSockets.WebSocketException)
+        {
+        }
+
+        Assert.False(said);
+        Assert.Equal([offer.Id], _web.Devices().Select(d => d.Id));
+    }
+
+    [Fact]
     public async Task An_unpaired_token_is_refused_while_other_devices_stay_in()
     {
         var port = FreePort();

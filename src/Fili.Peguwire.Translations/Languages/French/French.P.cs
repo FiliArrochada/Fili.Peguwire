@@ -86,6 +86,7 @@ public partial class French
     public string Pair_WebNoStore => "Cet ordinateur n’a pas d’endroit sûr où garder le certificat de la passerelle (sous Linux, le trousseau du bureau par secret-tool).";
     public string Pair_KeyNotKept => "La clé n’a pas pu être conservée, rien n’a donc été associé\u00A0: {0}";
     public string Pair_KeyRefused => "{0} n’accepte plus la clé de cet appareil\u00A0: il y a été dissocié. Associez-le à nouveau.";
+    public string Pair_Removed => "{0} a dissocié cet appareil, donc Peguwire l’a oublié. Pour l’atteindre de nouveau, associez-le à nouveau depuis {0}.";
     public string Pair_Address => "Adresse";
     public string Pair_Port => "Port";
     public string Pair_AddressNote => "Là où l’autre appareil joint cette machine\u00A0: son adresse sur ce réseau, un nom de VPN, ou une adresse et un port redirigés.";

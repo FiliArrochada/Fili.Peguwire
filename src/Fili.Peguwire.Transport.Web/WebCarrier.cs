@@ -12,15 +12,19 @@ namespace Fili.Peguwire.Transport.Web;
 /// socket. Only the certificate whose fingerprint the pairing carried is accepted (no certificate
 /// authority, no name check): a gateway showing another one is refused, as SSH refuses another host
 /// key. A refusal, of the certificate or of the token, is remembered: no attempt dials again until
-/// <see cref="AllowAgain"/>.
+/// <see cref="AllowAgain"/>. A socket the gateway closes because this device was unpaired raises
+/// <see cref="Unpaired"/> (and counts as a refusal).
 /// </summary>
 /// <param name="address">The gateway's <c>wss://…/connect</c>, the token in its query.</param>
 /// <param name="fingerprint">The gateway certificate's SHA-256 (<see cref="ComputerCertificate.Fingerprint"/>).</param>
 /// <param name="name">The computer's name, for messages.</param>
-public sealed class WebCarrier(Uri address, string fingerprint, string? name = null) : IHerdrTransport, IRefusingCarrier
+public sealed class WebCarrier(Uri address, string fingerprint, string? name = null) : IHerdrTransport, IRefusingCarrier, IUnpairingCarrier
 {
     // Worded at each attempt: the first can come before the app has its language.
     volatile Func<string>? _refused;
+
+    /// <summary>The gateway closed a socket with <see cref="WebCode.UnpairedCloseStatus"/>: this device was unpaired there.</summary>
+    public event Action? Unpaired;
 
     /// <summary>Where it connects, never with the token.</summary>
     public string Description => address.GetLeftPart(UriPartial.Path);
@@ -77,6 +81,14 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
             throw;
         }
 
-        return WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true);
+        // When the socket ends, how the gateway closed it says whether this device was unpaired (a browser can
+        // read a close status too, unlike the refused handshake's HTTP status).
+        return new EndWatchingStream(WebSocketStream.Create(socket, WebSocketMessageType.Binary, ownsWebSocket: true), () =>
+        {
+            if ((int?)socket.CloseStatus != WebCode.UnpairedCloseStatus)
+                return;
+            _refused = () => Fmt(Tr.Pair_KeyRefused, Name);
+            Unpaired?.Invoke();
+        });
     }
 }

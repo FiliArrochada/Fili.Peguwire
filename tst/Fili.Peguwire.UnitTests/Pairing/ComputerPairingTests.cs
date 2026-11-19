@@ -85,6 +85,53 @@ public sealed class ComputerPairingTests : IAsyncDisposable
         Assert.Empty(pairing.Machines);
     }
 
+    [Fact]
+    public void A_computer_that_says_it_unpaired_this_device_is_forgotten()
+    {
+        var hearing = new HearingTransport();
+        var pairing = new ComputerPairing(Store(), _secrets, Options.Create(_options), _supervisor, [hearing],
+            NullLogger<ComputerPairing>.Instance, onUi: a => a());
+        pairing.Pair(Link("a1", "desk"));
+        pairing.Pair(Link("b2", "laptop", user: "other"));
+        PairedMachine? removed = null;
+        pairing.Removed += m => removed = m;
+
+        // A carrier no longer in use (the computer before the switch) is not listened to.
+        hearing.Carriers.First(c => c.Id == "a1").SayUnpaired();
+        Assert.Equal((2, null), (pairing.Machines.Count, removed));
+
+        hearing.Carriers.Last(c => c.Id == "b2").SayUnpaired();
+
+        Assert.Equal(("a1", "b2"), (pairing.Machine?.Id, removed?.Id));
+        Assert.Equal(["a1"], pairing.Machines.Select(m => m.Id));
+        Assert.Null(_secrets.Load("b2"));
+    }
+
+    /// <summary>SSH codes, with carriers the test can make say "unpaired".</summary>
+    sealed class HearingTransport : IPairingTransport
+    {
+        readonly SshTransport _ssh = new();
+        public List<Hearing> Carriers { get; } = [];
+        public string Kind => _ssh.Kind;
+        public JoinCode? Read(string link) => _ssh.Read(link);
+
+        public HerdrNet.Transport.IHerdrTransport Carrier(PairedMachine machine, string secret)
+        {
+            var carrier = new Hearing(machine.Id);
+            Carriers.Add(carrier);
+            return carrier;
+        }
+    }
+
+    sealed class Hearing(string id) : HerdrNet.Transport.IHerdrTransport, IUnpairingCarrier
+    {
+        public string Id => id;
+        public event Action? Unpaired;
+        public void SayUnpaired() => Unpaired?.Invoke();
+        public string Description => "test";
+        public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new HerdrCoreUnavailableException(Description);
+    }
+
     sealed class MemorySecrets : ISecretStore
     {
         readonly Dictionary<string, string> _items = [];

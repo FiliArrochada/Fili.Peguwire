@@ -22,12 +22,16 @@ public sealed class ComputerPairing : IComputerPairing
     readonly ConnectionSupervisor _supervisor;
     readonly IReadOnlyList<IPairingTransport> _transports;
     readonly ILogger _logger;
+    readonly Action<Action> _onUi;
+    IUnpairingCarrier? _heard;
     bool _started;
 
+    /// <param name="onUi">Runs an action on the UI thread (the app's dispatcher; tests run it at once).</param>
     public ComputerPairing(SettingsStore settings, ISecretStore secrets, IOptions<HerdrOptions> options, ConnectionSupervisor supervisor,
-        IEnumerable<IPairingTransport> transports, ILogger<ComputerPairing> logger)
+        IEnumerable<IPairingTransport> transports, ILogger<ComputerPairing> logger, Action<Action>? onUi = null)
     {
         (_settings, _secrets, _options, _supervisor, _logger) = (settings, secrets, options.Value, supervisor, logger);
+        _onUi = onUi ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
         _transports = [.. transports];
         // Until there is a computer nothing can be reached; a phone has no core of its own to try.
         UseCarrier();
@@ -40,6 +44,8 @@ public sealed class ComputerPairing : IComputerPairing
     PairedMachine? Active => Machines.FirstOrDefault(m => m.Id == _settings.Current.ActiveComputer);
 
     public event Action? Changed;
+
+    public event Action<PairedMachine>? Removed;
 
     /// <summary>Starts the connection when a computer is paired (the head calls this once the app is up).</summary>
     public void StartIfPaired()
@@ -115,10 +121,36 @@ public sealed class ComputerPairing : IComputerPairing
             StartIfPaired();
     }
 
-    void UseCarrier() =>
+    void UseCarrier()
+    {
+        if (_heard is not null)
+            _heard.Unpaired -= OnUnpaired;
         _options.Carrier = Active is { } machine && _secrets.Load(machine.Id) is { } key
             ? PairingTransports.For(_transports, machine, key)
             : NotPaired.Instance;
+        _heard = _options.Carrier as IUnpairingCarrier;
+        if (_heard is not null)
+            _heard.Unpaired += OnUnpaired;
+    }
+
+    /// <summary>
+    /// The computer in use closed the connection saying it unpaired this device: its key will never be taken
+    /// again, so the computer is forgotten (back to not paired, or to another computer) rather than left
+    /// offering a Reconnect that cannot work.
+    /// </summary>
+    void OnUnpaired()
+    {
+        var (carrier, machine) = (_options.Carrier, Active);
+        _onUi(() =>
+        {
+            // Still the computer whose carrier said so: a switch or a new pairing in between wins.
+            if (machine is null || !ReferenceEquals(_options.Carrier, carrier) || Active?.Id != machine.Id)
+                return;
+            _logger.LogInformation("Computer {Id} unpaired this device: forgetting it", machine.Id);
+            Forget(machine.Id);
+            Removed?.Invoke(machine);
+        });
+    }
 
 
     /// <summary>The carrier while there is no computer: nothing answers.</summary>

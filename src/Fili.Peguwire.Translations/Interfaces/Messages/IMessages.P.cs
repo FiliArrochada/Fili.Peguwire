@@ -88,6 +88,7 @@ public partial interface IMessages
     string Pair_WebNoStore { get; }
     string Pair_KeyNotKept { get; }
     string Pair_KeyRefused { get; }
+    string Pair_Removed { get; }
     string Pair_Address { get; }
     string Pair_Port { get; }
     string Pair_AddressNote { get; }
