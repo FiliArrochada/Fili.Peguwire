@@ -21,7 +21,8 @@ with no app installed.
   connections.
 - **Peguwire in a browser.** The gateway serves Peguwire as a web page at the address the offer
   shows. Paste a web code to join the computer, as on a phone. The browser warns once about the
-  computer's own certificate, which you accept.
+  computer's own certificate, which you accept. The page speaks the browser's language unless you
+  choose another in its Settings.
 - **Pair through a relay you run.** When neither end can reach the other directly, both can dial
   out to a relay: the computer waits on it, and the device joins through it with a relay code. The
   relay passes only encrypted bytes it cannot read, and only computers holding its key may use it.

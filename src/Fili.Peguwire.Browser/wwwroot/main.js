@@ -10,4 +10,6 @@ const loading = document.getElementById('loading');
 if (loading) loading.classList.add('done');
 
 const config = runtime.getConfig();
-await runtime.runMain(config.mainAssemblyName, [globalThis.location.href]);
+// The browser's language goes in too: the runtime does not make it the page's culture,
+// so "Same as the system" would otherwise always be English.
+await runtime.runMain(config.mainAssemblyName, [globalThis.location.href, globalThis.navigator.language ?? '']);

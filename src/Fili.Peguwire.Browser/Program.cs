@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Browser;
 using Fili.Peguwire.Pairing;
@@ -23,6 +24,7 @@ static class Program
     {
         try
         {
+            FollowBrowserLanguage(args);
             // Settings live in the site's storage: the page's file system is gone on reload.
             await SiteStorageMedium.LoadAsync().ConfigureAwait(true);
             var settings = new Settings.SettingsStore(new SiteStorageMedium());
@@ -48,6 +50,27 @@ static class Program
             Console.WriteLine("Peguwire failed to start.");
             Console.WriteLine(e.ToString());
             throw;
+        }
+    }
+
+    /// <summary>
+    /// The browser's language (<c>navigator.language</c>, which <c>main.js</c> passes after the page's address) as
+    /// the page's culture, so <i>Same as the system</i> follows the browser: the runtime leaves it invariant, and
+    /// the language then fell back to English in every browser. An unknown tag leaves it as it was.
+    /// </summary>
+    static void FollowBrowserLanguage(string[] args)
+    {
+        if (args.Length < 2 || string.IsNullOrWhiteSpace(args[1]))
+            return;
+        try
+        {
+            var culture = CultureInfo.GetCultureInfo(args[1].Trim());
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = culture;
+            CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = culture;
+        }
+        catch (CultureNotFoundException)
+        {
+            //No action: the runtime leaves the culture invariant, and the language then fell back to English in every browser.
         }
     }
 }
