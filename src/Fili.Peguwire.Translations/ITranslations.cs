@@ -18,4 +18,10 @@ public interface ITranslations : IMessages
 
     /// <summary>The culture whose number and case rules apply, e.g. <c>pt-PT</c>.</summary>
     string CultureName { get; }
+
+    /// <summary>
+    /// The country whose flag stands for it in the language menus (ISO 3166-1 alpha-2, lower case: <c>gb</c>,
+    /// <c>pt</c>); its picture is <c>Assets/Flags/&lt;country&gt;.png</c> in the app. Never shown without the name.
+    /// </summary>
+    string FlagCountry { get; }
 }

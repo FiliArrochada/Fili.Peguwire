@@ -103,6 +103,8 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        // Made again as it opens too, so the names follow a language changed in Settings.
+        LanguageMenu.Opening += (_, _) => FillLanguageMenu();
         Dialogs = _overlay = new OverlayDialogHost(DialogLayer);
         SetTouch(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
         AddHandler(PointerPressedEvent, (_, e) => SetTouch(e.Pointer.Type == PointerType.Touch), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -252,6 +254,14 @@ public partial class MainView : UserControl
                 return;
             vm.OnePane = _compact;
             ApplySidebarWidth();
+            // The language menu has its items before it is ever opened (an empty MenuFlyout does not open, so filling
+            // it only as it opens left the button doing nothing), and again whenever the language changes.
+            FillLanguageMenu();
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.Language))
+                    FillLanguageMenu();
+            };
             vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
             {
                 dialog.Closed += _ => close(null);
@@ -309,6 +319,38 @@ public partial class MainView : UserControl
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>The language button's menu (a flyout gets no field of its own from x:Name).</summary>
+    MenuFlyout LanguageMenu => (MenuFlyout)LanguageButton.Flyout!;
+
+    /// <summary>
+    /// The bar's language menu, made as it opens: radio items like the theme menu's, each language's flag as its
+    /// icon (the system's choice its glyph), named in itself, the chosen one checked.
+    /// </summary>
+    void FillLanguageMenu()
+    {
+        if (ViewModel is not { } vm)
+            return;
+        LanguageMenu.Items.Clear();
+        foreach (var entry in vm.LanguageMenu)
+        {
+            Control icon = entry.FlagCountry is { } country
+                ? new Image { Source = FlagConverter.Flag(country), Width = 20, Height = 14, Stretch = Stretch.Uniform }
+                : new PathIcon { Data = PeguIcons.Get(MaterialIconKind.MonitorCellphone) };
+            // The item says the language; its picture is not read on its own.
+            AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);
+            LanguageMenu.Items.Add(new MenuItem
+            {
+                Header = entry.Name,
+                Icon = icon,
+                ToggleType = MenuItemToggleType.Radio,
+                GroupName = "Language",
+                IsChecked = entry.IsCurrent,
+                Command = vm.SetLanguageCommand,
+                CommandParameter = entry.Code ?? "",
+            });
+        }
+    }
 
     /// <summary>
     /// One of ssh's questions (ADR-0016): a computer's new key, answered yes or not at all, or something

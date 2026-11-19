@@ -9,4 +9,6 @@ public partial class Portuguese : ITranslations
     public string DisplayName => "Português";
 
     public string CultureName => "pt-PT";
+
+    public string FlagCountry => "pt";
 }

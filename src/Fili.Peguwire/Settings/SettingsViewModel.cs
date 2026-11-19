@@ -82,7 +82,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         LanguageChoices =
         [
             new LanguageChoice(null, Localization.Localizer.Instance.Current.Settings_LanguageSystem),
-            .. Localization.Localizer.Instance.Available.Select(l => new LanguageChoice(l.Iso6392, l.DisplayName)),
+            .. Localization.Localizer.Instance.Available.Select(l => new LanguageChoice(l.Iso6392, l.DisplayName, l.FlagCountry)),
         ];
         _language = LanguageChoices.FirstOrDefault(c => c.Code == current.Language) ?? LanguageChoices[0];
         _fontFace = current.FontFace ?? "";
@@ -317,8 +317,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     private void Cancel() => Closed?.Invoke();
 }
 
-/// <summary>A language in the picker: its ISO 639-2 code (null: the system's), and its name in itself.</summary>
-public sealed record LanguageChoice(string? Code, string Name);
+/// <summary>
+/// A language in the picker: its ISO 639-2 code (null: the system's), its name in itself, and its flag's country
+/// (null for the system's, shown with a glyph instead).
+/// </summary>
+public sealed record LanguageChoice(string? Code, string Name, string? FlagCountry = null)
+{
+    public bool HasFlag => FlagCountry is not null;
+}
 
 /// <summary>A rendering choice in the picker: null automatic, false the graphics card, true the processor.</summary>
 public sealed record RenderingChoice(bool? Value, string Name);

@@ -336,6 +336,27 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void The_language_menu_saves_a_choice_at_once_and_marks_it()
+    {
+        AppSettings? applied = null;
+        _vm.SettingsApplied += s => applied = s;
+
+        _vm.SetLanguageCommand.Execute("por");
+
+        Assert.Equal(("por", "por"), (_vm.Language, applied?.Language));
+        Assert.Equal("por", new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Language);
+        Assert.Equal(["por"], _vm.LanguageMenu.Where(e => e.IsCurrent).Select(e => e.Code));
+        // Every language offered has its flag; following the system has none (a glyph instead).
+        Assert.All(_vm.LanguageMenu.Skip(1), e => Assert.False(string.IsNullOrEmpty(e.FlagCountry)));
+        Assert.Null(_vm.LanguageMenu[0].FlagCountry);
+
+        _vm.SetLanguageCommand.Execute("");
+
+        Assert.Null(_vm.Language);
+        Assert.True(_vm.LanguageMenu[0].IsCurrent);
+    }
+
+    [Fact]
     public void The_theme_menu_ignores_a_word_it_does_not_offer_and_the_one_in_use()
     {
         _vm.SetThemeCommand.Execute(Themes.Light);

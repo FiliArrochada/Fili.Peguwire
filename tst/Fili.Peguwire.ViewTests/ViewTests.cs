@@ -185,6 +185,53 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public void Every_language_has_its_flag_bundled()
+    {
+        // The language menus show each language's flag; a missing picture would show nothing beside its name.
+        Assert.All(Localization.Localizer.Instance.Available, l =>
+            Assert.True(Icons.FlagConverter.Flag(l.FlagCountry) is not null, $"{l.DisplayName}: no {Icons.FlagConverter.Uri(l.FlagCountry)}"));
+    }
+
+    [AvaloniaFact]
+    public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var button = view.FindControl<Button>("LanguageButton")!;
+            var menu = (MenuFlyout)button.Flyout!;
+
+            // A click on the button opens its menu: the system's choice, then every language.
+            var at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.True(menu.IsOpen);
+            var items = menu.Items.Cast<MenuItem>().ToList();
+            Assert.Equal(Localization.Localizer.Instance.Available.Count + 1, items.Count);
+            Assert.Equal(Localization.Texts.Tr.Settings_LanguageSystem, items[0].Header);
+            Assert.True(items[0].IsChecked);
+
+            // Choosing one switches the app at once, and the menu marks it.
+            var portuguese = items.Single(i => (string?)i.CommandParameter == "por");
+            portuguese.Command!.Execute(portuguese.CommandParameter);
+            Settle();
+            Assert.Equal(("por", "por"), (_vm.Language, Localization.Localizer.Instance.Current.Iso6392));
+            Assert.True(menu.Items.Cast<MenuItem>().Single(i => (string?)i.CommandParameter == "por").IsChecked);
+            AssertNoProblems();
+        }
+        finally
+        {
+            _vm.SetLanguageCommand.Execute("");
+            Localization.Localizer.Instance.SetLanguage("eng");
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_main_view_builds_narrow_one_pane_at_a_time()
     {
         App.ApplyTheme(Themes.Dark);

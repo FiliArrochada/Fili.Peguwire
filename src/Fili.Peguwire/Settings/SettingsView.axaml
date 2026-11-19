@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:s="using:Fili.Peguwire.Settings"
              xmlns:shell="using:Fili.Peguwire.Shell"
              x:Class="Fili.Peguwire.Settings.SettingsView"
@@ -50,8 +51,16 @@
               <ComboBox PlaceholderText="{loc:Localize Settings_Language}" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Language}">
                 <ComboBox.ItemTemplate>
+                  <!-- Each language's flag beside its name; the system's choice its glyph. -->
                   <DataTemplate x:DataType="s:LanguageChoice">
-                    <TextBlock Text="{Binding Name}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                      <Panel Width="20" VerticalAlignment="Center">
+                        <Image Source="{Binding FlagCountry, Converter={x:Static icons:FlagConverter.Instance}}" Width="20" Height="14"
+                               Stretch="Uniform" IsVisible="{Binding HasFlag}" AutomationProperties.AccessibilityView="Raw" />
+                        <PathIcon Classes="small" Data="{icons:PeguIcon MonitorCellphone}" IsVisible="{Binding !HasFlag}" />
+                      </Panel>
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    </StackPanel>
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>

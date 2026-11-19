@@ -483,6 +483,18 @@
                   ToolTip.Tip="{loc:Localize Main_Settings}" AutomationProperties.Name="{loc:Localize Main_Settings}">
             <PathIcon Data="{icons:PeguIcon CogOutline}" />
           </Button>
+          <!-- The language, a click away, beside the theme: the flag of the language in use (its name in the tooltip),
+               the same choices as Settings in the menu, each with its flag, the chosen one checked. The menu's
+               items are made as it opens (MainView.axaml.cs), so their names and mark are always current. -->
+          <Button x:Name="LanguageButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
+                  ToolTip.Tip="{Binding LanguageTip}" AutomationProperties.Name="{Binding LanguageTip}">
+            <!-- Raw: the button says the language; the flag is not read on its own. -->
+            <Image Source="{Binding LanguageFlag, Converter={x:Static icons:FlagConverter.Instance}}" Width="20" Height="14" Stretch="Uniform"
+                   AutomationProperties.AccessibilityView="Raw" />
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedRight" />
+            </Button.Flyout>
+          </Button>
           <!-- The theme, a click away: the same four choices as Settings, each with its glyph, the one in use checked. -->
           <Button x:Name="ThemeButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
                   ToolTip.Tip="{loc:Localize Main_Theme}" AutomationProperties.Name="{loc:Localize Main_Theme}">

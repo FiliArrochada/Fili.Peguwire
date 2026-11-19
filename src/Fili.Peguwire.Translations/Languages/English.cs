@@ -9,4 +9,6 @@ public partial class English : ITranslations
     public string DisplayName => "English";
 
     public string CultureName => "en";
+
+    public string FlagCountry => "gb";
 }

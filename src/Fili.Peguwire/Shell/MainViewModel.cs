@@ -1135,6 +1135,43 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsApplied?.Invoke(_settings.Current);
     }
 
+    /// <summary>The language chosen in settings (ISO 639-2), or null to follow the system: the bar's language menu marks it.</summary>
+    public string? Language => _settings.Current.Language is { Length: > 0 } code ? code : null;
+
+    /// <summary>The flag of the language in use (the system's, when that is followed): the bar's language button shows it.</summary>
+    public string LanguageFlag => Localization.Localizer.Instance.Current.FlagCountry;
+
+    /// <summary>"Language: Português": the language button's tooltip and accessible name (a flag never stands alone).</summary>
+    public string LanguageTip => $"{Tr.Settings_Language}: {Localization.Localizer.Instance.Current.DisplayName}";
+
+    /// <summary>The bar's language menu: following the system, then every language compiled in, the chosen one marked.</summary>
+    public IReadOnlyList<LanguageMenuEntry> LanguageMenu =>
+    [
+        new(null, Tr.Settings_LanguageSystem, null, Language is null),
+        .. Localization.Localizer.Instance.Available.Select(l => new LanguageMenuEntry(l.Iso6392, l.DisplayName, l.FlagCountry,
+            string.Equals(Language, l.Iso6392, StringComparison.OrdinalIgnoreCase))),
+    ];
+
+    /// <summary>The bar's language menu: saved and in use at once, as Settings would. Empty: follow the system.</summary>
+    [RelayCommand]
+    private void SetLanguage(string? code)
+    {
+        var chosen = code is { Length: > 0 } ? code : null;
+        if (chosen == Language)
+            return;
+        _settings.Update(s => s with { Language = chosen });
+        SettingsApplied?.Invoke(_settings.Current);
+        OnLanguageShown();
+    }
+
+    /// <summary>The language button's flag and words follow the language in use.</summary>
+    void OnLanguageShown()
+    {
+        OnPropertyChanged(nameof(Language));
+        OnPropertyChanged(nameof(LanguageFlag));
+        OnPropertyChanged(nameof(LanguageTip));
+    }
+
     [RelayCommand]
     private void OpenSettings() => SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved =>
     {
@@ -1152,6 +1189,7 @@ public sealed partial class MainViewModel : ObservableObject
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
+        OnLanguageShown();
     }, onComputer: _access.OnComputer));
 
     /// <summary>
