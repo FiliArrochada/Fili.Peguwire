@@ -1249,7 +1249,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Every connected computer may run it (it shows here either way); the focused terminal's first.
         var choices = Computers.All.Where(m => m.Connection.IsConnected)
             .Select(m => new ComputerChoice(m.Key, m.Name, m.Active.IsRemote)).ToList();
-        var dialog = new NewTerminalViewModel([.. _store.Document.Workspaces.Select(w => new WorkspaceChoice(w.Id, w.Name))], _workspaceId,
+        var dialog = new NewTerminalViewModel([.. _store.Document.Workspaces.Select(w => new WorkspaceChoice(w.Id, w.Name))],
             request => StartTerminalAsync(request, Computers.Find(request.Computer ?? "") ?? on), remote: on.Active.IsRemote,
             computers: choices, computer: on.Key);
         dialog.ComputerChanged += async choice =>

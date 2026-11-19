@@ -617,7 +617,7 @@ public sealed class ViewTests : IAsyncDisposable
     {
         App.ApplyTheme(theme);
         var settings = new SettingsViewModel(new AppSettings { Connections = [new("vm", "ssh vm hc connect")] }, _ => { }, mac: false);
-        var newTerminal = new NewTerminalViewModel([], null, _ => Task.FromResult<string?>(null),
+        var newTerminal = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("vm", "vm", false)], computer: "local");
 
         var windows = new List<Window>();

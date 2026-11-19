@@ -58,7 +58,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// The connected computers it may start on, when there is more than one (docs/design/16); the
     /// dialog then asks, starting at <paramref name="computer"/>.
     /// </param>
-    public NewTerminalViewModel(IReadOnlyList<WorkspaceChoice> workspaces, string? currentWorkspace, Func<NewTerminalRequest, Task<string?>> start,
+    public NewTerminalViewModel(IReadOnlyList<WorkspaceChoice> workspaces, Func<NewTerminalRequest, Task<string?>> start,
         bool remote = false, IReadOnlyList<ComputerChoice>? computers = null, string? computer = null)
     {
         _start = start;
@@ -67,7 +67,9 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         _isLocal = _computer is { } c ? !c.Remote : !remote;
         _folder = _isLocal ? Home : "";
         Workspaces = [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_None)];
-        _workspace = Workspaces.FirstOrDefault(w => w.Id == currentWorkspace) ?? Workspaces[0];
+        // No workspace unless one is chosen (owner, 2026-11-19): such a terminal is listed beside the workspaces
+        // and opens in no split until it is opened or dropped into one.
+        _workspace = Workspaces[^1];
     }
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

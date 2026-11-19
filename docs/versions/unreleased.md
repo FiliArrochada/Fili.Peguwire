@@ -51,6 +51,8 @@ with no app installed.
   in use; its menu, like Settings, lists each language with its flag.
 - **A computer's or a workspace's icon opens and closes it.** The sidebar has no expand arrows any
   more, and its rows line up with the agents' below.
+- **A new terminal starts in no workspace** unless you choose one in the New terminal dialog. It is
+  listed beside the workspaces; open it or drop it into one to place it.
 - **Hide the sidebar on a wide window.** A button beside the search hides it, and the menu button
   that appears in the bar shows it again; Peguwire remembers which.
 - **Shorter messages.** Notes and messages no longer repeat the app's name, and several say the

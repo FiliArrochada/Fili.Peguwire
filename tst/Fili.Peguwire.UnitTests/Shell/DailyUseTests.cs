@@ -89,12 +89,12 @@ public class SeenTrackerTests
 public class NewTerminalViewModelTests
 {
     static NewTerminalViewModel Dialog(Func<NewTerminalRequest, Task<string?>>? start = null) =>
-        new([new("w-a", "api")], "w-a", start ?? (_ => Task.FromResult<string?>(null)));
+        new([new("w-a", "api")], start ?? (_ => Task.FromResult<string?>(null)));
 
     [Fact]
     public void With_one_computer_the_dialog_does_not_ask_which()
     {
-        var dialog = new NewTerminalViewModel([], null, _ => Task.FromResult<string?>(null), computers: [new("local", "This computer", false)], computer: "local");
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null), computers: [new("local", "This computer", false)], computer: "local");
 
         Assert.False(dialog.ChoosesComputer);
         Assert.Null(dialog.Build()!.Computer);
@@ -103,7 +103,7 @@ public class NewTerminalViewModelTests
     [Fact]
     public void Choosing_another_computer_drops_this_ones_folder_and_its_templates()
     {
-        var dialog = new NewTerminalViewModel([], null, _ => Task.FromResult<string?>(null),
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("profile:box", "box", true)], computer: "local");
         dialog.SetTemplates([new TemplateInfo { Name = "claude" }]);
         var asked = new List<string>();
@@ -123,14 +123,22 @@ public class NewTerminalViewModelTests
     }
 
     [Fact]
-    public void A_shell_in_the_current_workspace_by_default()
+    public void A_shell_in_no_workspace_by_default_and_in_one_when_chosen()
     {
-        var request = Dialog().Build()!;
+        // No workspace unless one is chosen (owner, 2026-11-19), even with workspaces there.
+        var dialog = Dialog();
+        var request = dialog.Build()!;
 
         Assert.Null(request.Options.Argv);
         Assert.Null(request.Options.Line);
-        Assert.Equal("w-a", request.Options.Labels![WorkspaceDocument.WorkspaceLabel]);
-        Assert.Equal("w-a", request.Workspace);
+        Assert.Null(request.Options.Labels);
+        Assert.Null(request.Workspace);
+
+        dialog.Workspace = dialog.Workspaces.Single(w => w.Id == "w-a");
+        var chosen = dialog.Build()!;
+
+        Assert.Equal("w-a", chosen.Options.Labels![WorkspaceDocument.WorkspaceLabel]);
+        Assert.Equal("w-a", chosen.Workspace);
     }
 
     [Fact]
