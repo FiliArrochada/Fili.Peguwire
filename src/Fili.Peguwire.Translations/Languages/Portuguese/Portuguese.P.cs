@@ -78,7 +78,7 @@ public partial class Portuguese
     public string Pair_MethodSsh => "SSH, pelo servidor SSH deste computador";
     public string Pair_MethodWeb => "Web, pelo gateway do próprio Peguwire";
     public string Pair_WebExplain => "Outro dispositivo com o Peguwire, um telemóvel ou um computador, pode mostrar os terminais desta máquina através de um gateway que o Peguwire corre aqui enquanto está aberto. O dispositivo recebe um token próprio, que só chega aos terminais desta máquina. Desemparelhar remove-o.";
-    public string Pair_WebNote => "O Peguwire escuta na porta abaixo enquanto está aberto e há um dispositivo emparelhado assim; o Windows pode pedir para o deixar passar a firewall. A ligação é cifrada com um certificado que este computador cria, e o código diz ao dispositivo em qual confiar.";
+    public string Pair_WebNote => "O Peguwire escuta na porta abaixo enquanto está aberto e há um dispositivo emparelhado assim; a firewall do sistema pode pedir para o deixar passar. A ligação é cifrada com um certificado que este computador cria, e o código diz ao dispositivo em qual confiar.";
     public string Pair_WebBrowser => "Num navegador, abra {0}: aceite uma vez o aviso do certificado (o certificado é deste computador), depois cole este código em Aceder.";
     public string Pair_WebWarning => "Liga a {0}:{1}. Quem copiar este código pode fazer o mesmo, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
     public string Pair_WebPortTaken => "O gateway já escuta na porta {0} para outros dispositivos: use essa porta, ou desemparelhe-os primeiro.";

@@ -78,7 +78,7 @@ public partial class French
     public string Pair_MethodSsh => "SSH, par le serveur SSH de cet ordinateur";
     public string Pair_MethodWeb => "Web, par la passerelle de Peguwire";
     public string Pair_WebExplain => "Un autre appareil avec Peguwire, un téléphone ou un ordinateur, peut afficher les terminaux de cette machine par une passerelle que Peguwire fait tourner ici tant qu’il est ouvert. L’appareil reçoit son propre jeton, qui n’atteint que les terminaux de cette machine. Dissocier le supprime.";
-    public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; Windows peut demander de l’autoriser dans le pare-feu. La connexion est chiffrée avec un certificat que cet ordinateur crée, et le code indique à l’appareil lequel accepter.";
+    public string Pair_WebNote => "Peguwire écoute sur le port ci-dessous tant qu’il est ouvert et qu’un appareil est associé ainsi ; le pare-feu du système peut demander de l’autoriser. La connexion est chiffrée avec un certificat que cet ordinateur crée, et le code indique à l’appareil lequel accepter.";
     public string Pair_WebBrowser => "Dans un navigateur, ouvrez {0}\u00A0: acceptez une fois l’avertissement du certificat (c’est celui de cet ordinateur), puis collez ce code dans Accéder.";
     public string Pair_WebWarning => "Se connecte à {0}:{1}. Quiconque copie ce code peut faire de même, jusqu’à ce que vous dissociiez l’appareil : fermez ceci une fois l’association faite.";
     public string Pair_WebPortTaken => "La passerelle écoute déjà sur le port {0} pour d’autres appareils : utilisez ce port, ou dissociez-les d’abord.";

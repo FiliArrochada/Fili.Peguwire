@@ -78,7 +78,7 @@ public partial class English
     public string Pair_MethodSsh => "SSH, through this computer's SSH server";
     public string Pair_MethodWeb => "Web, through Peguwire's own gateway";
     public string Pair_WebExplain => "Another device with Peguwire, a phone or a computer, can show this machine's terminals through a gateway Peguwire runs here while it is open. The device gets a token of its own, which reaches only this machine's terminals. Unpair removes it.";
-    public string Pair_WebNote => "Peguwire listens on the port below while it is open and a device is paired this way; Windows may ask to let it through the firewall. The connection is encrypted with a certificate this computer makes, and the code tells the device which one to trust.";
+    public string Pair_WebNote => "Peguwire listens on the port below while it is open and a device is paired this way; the system's firewall may ask to let it through. The connection is encrypted with a certificate this computer makes, and the code tells the device which one to trust.";
     public string Pair_WebBrowser => "In a browser, open {0}: accept the certificate warning once (the certificate is this computer's own), then paste this code in Get access.";
     public string Pair_WebWarning => "Connects to {0}:{1}. Anyone who copies this code can do the same, until you unpair the device: close this once it is paired.";
     public string Pair_WebPortTaken => "The gateway already listens on port {0} for other devices: use that port, or unpair them first.";
