@@ -59,8 +59,30 @@ public partial class MainView : UserControl
             Root.Children.Insert(0, SidebarPane);
         }
 
-        MenuButton.IsVisible = compact;
+        ApplySidebarShown();
         ApplySidebarWidth();
+    }
+
+    bool _sidebarHidden;
+
+    /// <summary>
+    /// Hides or shows the sidebar on a wide view, and remembers it. Hidden, the bar's menu button shows it again;
+    /// a narrow view is not affected (its drawer opens from that button and closes by itself).
+    /// </summary>
+    void SetSidebarHidden(bool hidden)
+    {
+        _sidebarHidden = hidden;
+        ViewModel?.SaveSidebarHidden(hidden);
+        ApplySidebarShown();
+        if (!hidden)
+            Avalonia.Threading.Dispatcher.UIThread.Post(FocusSidebar, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The sidebar in its column unless hidden on a wide view; the menu button wherever it is not shown.</summary>
+    void ApplySidebarShown()
+    {
+        SidebarPane.IsVisible = _compact || !_sidebarHidden;
+        MenuButton.IsVisible = _compact || _sidebarHidden;
     }
 
     /// <summary>The saved width on a wide view (within what the window leaves the panes); the drawer's own on a narrow one.</summary>
@@ -127,7 +149,15 @@ public partial class MainView : UserControl
         SidebarGrip.PointerMoved += OnSidebarGripMoved;
         SidebarGrip.PointerReleased += OnSidebarGripReleased;
         SidebarGrip.PointerCaptureLost += (_, _) => ViewModel?.SaveSidebarWidth(SidebarPane.Width);
-        MenuButton.Click += (_, _) => OpenDrawer();
+        // A narrow view's drawer, or a wide view's sidebar hidden by its own button.
+        MenuButton.Click += (_, _) =>
+        {
+            if (_compact)
+                OpenDrawer();
+            else
+                SetSidebarHidden(false);
+        };
+        HideSidebarButton.Click += (_, _) => SetSidebarHidden(true);
         DrawerLayer.KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || !DrawerLayer.IsVisible)
@@ -254,6 +284,8 @@ public partial class MainView : UserControl
             if (ViewModel is not { } vm)
                 return;
             vm.OnePane = _compact;
+            _sidebarHidden = vm.SidebarHidden;
+            ApplySidebarShown();
             ApplySidebarWidth();
             // The language menu has its items before it is ever opened (an empty MenuFlyout does not open, so filling
             // it only as it opens left the button doing nothing), and again whenever the language changes.

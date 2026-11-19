@@ -51,6 +51,8 @@ with no app installed.
   in use; its menu, like Settings, lists each language with its flag.
 - **A computer's or a workspace's icon opens and closes it.** The sidebar has no expand arrows any
   more, and its rows line up with the agents' below.
+- **Hide the sidebar on a wide window.** A button beside the search hides it, and the menu button
+  that appears in the bar shows it again; Peguwire remembers which.
 - **Shorter messages.** Notes and messages no longer repeat the app's name, and several say the
   same in fewer words.
 - **The Pair dialog lists every way in,** with a choice when there is more than one.

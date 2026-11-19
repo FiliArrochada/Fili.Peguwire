@@ -230,6 +230,42 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_wide_view_hides_its_sidebar_and_the_menu_button_shows_it_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var pane = view.FindControl<Border>("SidebarPane")!;
+            var hide = view.FindControl<Button>("HideSidebarButton")!;
+            var menu = view.FindControl<Button>("MenuButton")!;
+            Assert.True(pane.IsVisible && hide.IsEffectivelyVisible && !menu.IsVisible);
+
+            void Click(Control c)
+            {
+                var at = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Settle();
+            }
+
+            Click(hide);
+            Assert.True(!pane.IsVisible && menu.IsVisible && _vm.SidebarHidden);
+
+            Click(menu);
+            Assert.True(pane.IsVisible && !menu.IsVisible && !_vm.SidebarHidden);
+            AssertNoProblems();
+        }
+        finally
+        {
+            _vm.SaveSidebarHidden(false);
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
     {
         App.ApplyTheme(Themes.Dark);

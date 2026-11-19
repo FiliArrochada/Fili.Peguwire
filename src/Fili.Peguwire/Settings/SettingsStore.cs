@@ -59,6 +59,9 @@ public sealed record AppSettings
     /// <summary>The sidebar's width in pixels on a wide view, set by dragging its edge; null: the default (<c>SidebarWidths</c>).</summary>
     public double? SidebarWidth { get; init; }
 
+    /// <summary>The sidebar hidden on a wide view (its button beside the search; the bar's menu button shows it again).</summary>
+    public bool? SidebarHidden { get; init; }
+
     /// <summary>Shortcut overrides, action id → gesture (<c>ChordMap</c>); an empty value turns one off.</summary>
     public Dictionary<string, string> Chords { get; init; } = [];
 

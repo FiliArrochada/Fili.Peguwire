@@ -1579,6 +1579,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The sidebar's width on a wide view, dragged by its edge; kept per device.</summary>
     public double SidebarWidth => Math.Clamp(_settings.Current.SidebarWidth ?? SidebarWidths.Default, SidebarWidths.Min, SidebarWidths.Max);
 
+    /// <summary>The sidebar hidden on a wide view; kept per device, as its width is.</summary>
+    public bool SidebarHidden => _settings.Current.SidebarHidden == true;
+
+    public void SaveSidebarHidden(bool hidden)
+    {
+        if (hidden != SidebarHidden)
+            _settings.Update(s => s with { SidebarHidden = hidden ? true : null });
+    }
+
     public void SaveSidebarWidth(double width)
     {
         var w = Math.Round(Math.Clamp(width, SidebarWidths.Min, SidebarWidths.Max));

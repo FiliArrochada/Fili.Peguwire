@@ -18,6 +18,8 @@ public partial interface IMessages
     string Main_Expand { get; }
     /// <summary>A sidebar row's icon, as a button: hides what is under it.</summary>
     string Main_Collapse { get; }
+    /// <summary>The sidebar's own button on a wide view: hides it (the bar's menu button shows it again).</summary>
+    string Main_HideSidebar { get; }
     string Main_DialogFailed { get; }
     string Main_Computers { get; }
     string Main_InUse { get; }

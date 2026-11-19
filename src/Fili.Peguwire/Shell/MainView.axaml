@@ -101,6 +101,9 @@
     <Style Selector="shell|MainView.compact Border#SidebarGrip">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <Style Selector="shell|MainView.compact Button#HideSidebarButton">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <!-- The sidebar's edge says it can be dragged: a line where the pointer is. -->
     <Style Selector="Border#SidebarGrip:pointerover">
       <Setter Property="Background" Value="{DynamicResource FiliPrimaryBrush}" />
@@ -126,6 +129,13 @@
                       chrome:WindowDecorationProperties.ElementRole="User"
                       ToolTip.Tip="{loc:Localize Main_PaletteTip}" AutomationProperties.Name="{loc:Localize Main_CommandPalette}">
                 <PathIcon Data="{icons:PeguIcon Magnify}" />
+              </Button>
+              <!-- Hides the sidebar on a wide view (the bar's menu button shows it again); a narrow view's drawer
+                   closes by itself. -->
+              <Button x:Name="HideSidebarButton" DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" Margin="0,0,4,0"
+                      chrome:WindowDecorationProperties.ElementRole="User"
+                      ToolTip.Tip="{loc:Localize Main_HideSidebar}" AutomationProperties.Name="{loc:Localize Main_HideSidebar}">
+                <PathIcon Data="{icons:PeguIcon DockLeft}" />
               </Button>
               <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource PeguWordmarkFontSize}" AutomationProperties.Name="Peguwire">
                 <Run Text="pegu" FontWeight="Light" /><Run Text="wire" FontWeight="Bold" />
