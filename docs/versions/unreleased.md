@@ -47,6 +47,8 @@ with no app installed.
 - **Give this computer a name of your own.** Settings › Connections takes a name for this computer,
   shown in place of its hostname in Peguwire and on the devices you pair with it from then on.
 
+- **Shorter messages.** Notes and messages no longer repeat the app's name, and several say the
+  same in fewer words.
 - **The Pair dialog lists every way in,** with a choice when there is more than one.
 - **A joined computer shows how it is reached:** the account and host for SSH, the host and port
   for the gateway, or *via* the relay.

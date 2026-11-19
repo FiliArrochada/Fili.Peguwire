@@ -79,7 +79,7 @@ public sealed class UpdatesViewModelTests : IDisposable
         await vm.CheckAsync(manual: false);
 
         Assert.True(vm.IsReady);
-        Assert.Equal("Peguwire 0.2.0 is ready.", vm.Message);
+        Assert.Equal("Version 0.2.0 is ready.", vm.Message);
         Assert.Equal((1, 0, 0), (_client.Downloads, _client.Applies, restarts)); // nothing restarts on its own
 
         vm.RestartCommand.Execute(null);
@@ -118,7 +118,7 @@ public sealed class UpdatesViewModelTests : IDisposable
 
         _client.Fails = null;
         await vm.CheckAsync(manual: true);
-        Assert.Equal("Peguwire 0.1.0 is the latest.", vm.Message);
+        Assert.Equal("Version 0.1.0 is the latest.", vm.Message);
     }
 }
 

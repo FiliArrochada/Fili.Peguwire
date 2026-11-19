@@ -9,17 +9,17 @@ public partial class Portuguese
     public string Settings_FontSize => "Tamanho da letra";
     public string Settings_ResetShortcut => "Repor o atalho de origem de {0}";
     public string Settings_FontNote => "Os painéis à vista voltam a ligar-se com o novo tipo de letra, no novo tamanho em células. Os programas continuam a correr.";
-    public string Settings_NotSaved => "O Peguwire não conseguiu guardar as definições ({0}): o que mudar agora só dura até fechar.";
+    public string Settings_NotSaved => "Não foi possível guardar as definições ({0}): as alterações só duram até fechar a aplicação.";
     public string Settings_Hc => "Executável hc";
     public string Settings_HcHint => "encontrado no PATH";
     public string Settings_Connections => "Ligações";
-    public string Settings_ConnectionsNote => "Um core noutra máquina, alcançado por um comando que fala o protocolo do hc: ssh box hc connect --session work. Se o ssh pedir uma palavra-passe ou para confiar num computador que não conhece, o Peguwire pergunta-lhe; com uma chave SSH ou um agente não pergunta nada. Cada um aparece na barra lateral ao lado deste computador, ligado ao arrancar; o seu distintivo (até três letras) e a sua cor marcam os seus terminais. Ligar pode iniciar o Herdr Core lá; se a ligação cair, o Peguwire espera que volte a ligar.";
+    public string Settings_ConnectionsNote => "Um core noutra máquina, alcançado por um comando que fala o protocolo do hc: ssh box hc connect --session work. Se o ssh pedir uma palavra-passe ou para confiar num computador novo, a pergunta aparece aqui; com uma chave SSH ou um agente não se pergunta nada. Cada um aparece na barra lateral, ligado ao arrancar; o seu distintivo (até três letras) e a sua cor marcam os seus terminais. Ligar pode iniciar o Herdr Core lá; se a ligação cair, espera que volte a ligar.";
     public string Settings_ConnectionName => "nome";
     public string Settings_ConnectionCommand => "comando";
     public string Settings_AddConnection => "Adicionar ligação";
     public string Settings_Updates => "Atualizações";
-    public string Settings_CheckUpdates => "Procurar um Peguwire novo depois de abrir";
-    public string Settings_UpdatesNote => "Atualiza só o Peguwire. O Herdr Core atualiza-se sozinho (hc update).";
+    public string Settings_CheckUpdates => "Procurar atualizações ao abrir";
+    public string Settings_UpdatesNote => "Atualiza só esta aplicação. O Herdr Core atualiza-se sozinho (hc update).";
     public string Settings_Rendering => "Renderização";
     public string Settings_Motion => "Animações";
     public string Settings_MotionSystem => "Como o sistema";
@@ -32,7 +32,7 @@ public partial class Portuguese
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Placa gráfica";
     public string Settings_RenderingCpu => "Processador";
-    public string Settings_RenderingNote => "O processador usa cerca de 100 MB menos de memória, mas mais tempo de processador enquanto os terminais escrevem. Automático usa a placa gráfica, a não ser que o computador não tenha. Aplica-se da próxima vez que o Peguwire arrancar.";
+    public string Settings_RenderingNote => "O processador usa cerca de 100 MB menos de memória, mas mais tempo de processador enquanto os terminais escrevem. Automático usa a placa gráfica, a não ser que não haja nenhuma. Aplica-se na próxima abertura.";
     public string Settings_RenderingNoGpu => "Este computador não tem placa gráfica, por isso Automático desenha no processador.";
     public string Settings_Shortcuts => "Atalhos";
     public string Settings_General => "Geral";
@@ -67,7 +67,7 @@ public partial class Portuguese
     public string Ssh_HostKeyNote => "O ssh ainda não conhece este computador. Confie nele só se a impressão digital abaixo for a que o próprio computador mostra (ssh-keygen -lf na sua chave de anfitrião). Depois de confiar, o ssh guarda-a em known_hosts.";
     public string Ssh_Trust => "Confiar e ligar";
     public string Ssh_AskTitle => "A ligar a {0}";
-    public string Ssh_AskNote => "O ssh pede isto. O Peguwire entrega a sua resposta ao ssh e não guarda nenhuma cópia.";
+    public string Ssh_AskNote => "O ssh pede isto. A sua resposta vai para o ssh; não fica nenhuma cópia.";
     public string Ssh_Answer => "Resposta";
     public string Ssh_Connect => "Ligar";
 }

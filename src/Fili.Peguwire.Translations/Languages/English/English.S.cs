@@ -9,17 +9,17 @@ public partial class English
     public string Settings_FontSize => "Font size";
     public string Settings_ResetShortcut => "Reset {0} to its default";
     public string Settings_FontNote => "Shown panes reattach with the new font, at their new size in cells. Programs keep running.";
-    public string Settings_NotSaved => "Peguwire could not save its settings ({0}): what you change now lasts only until it closes.";
+    public string Settings_NotSaved => "Could not save the settings ({0}): changes last only until the app closes.";
     public string Settings_Hc => "hc executable";
     public string Settings_HcHint => "found on PATH";
     public string Settings_Connections => "Connections";
-    public string Settings_ConnectionsNote => "A core on another machine, reached through a command that speaks hc’s protocol: ssh box hc connect --session work. If ssh asks for a password or to trust a computer it has not met, Peguwire asks you; with an SSH key or agent it asks nothing. Each shows in the sidebar beside this computer, connected at start; its badge (up to three letters) and colour mark its terminals. Connecting may start Herdr Core there; after the line drops, Peguwire waits for you to reconnect.";
+    public string Settings_ConnectionsNote => "A core on another machine, reached through a command that speaks hc’s protocol: ssh box hc connect --session work. If ssh asks for a password or to trust a new computer, you are asked here; with an SSH key or agent, nothing is asked. Each shows in the sidebar, connected at start; its badge (up to three letters) and colour mark its terminals. Connecting may start Herdr Core there; after the line drops, it waits for you to reconnect.";
     public string Settings_ConnectionName => "name";
     public string Settings_ConnectionCommand => "command";
     public string Settings_AddConnection => "Add connection";
     public string Settings_Updates => "Updates";
-    public string Settings_CheckUpdates => "Check for a new Peguwire after it starts";
-    public string Settings_UpdatesNote => "Updates Peguwire only. Herdr Core updates itself (hc update).";
+    public string Settings_CheckUpdates => "Check for updates at start";
+    public string Settings_UpdatesNote => "Updates this app only. Herdr Core updates itself (hc update).";
     public string Settings_Rendering => "Rendering";
     public string Settings_Motion => "Motion";
     public string Settings_MotionSystem => "As the system says";
@@ -32,7 +32,7 @@ public partial class English
     public string Settings_RenderingAuto => "Automatic";
     public string Settings_RenderingGpu => "Graphics card";
     public string Settings_RenderingCpu => "Processor";
-    public string Settings_RenderingNote => "The processor uses about 100 MB less memory, but more processor time while terminals print. Automatic uses the graphics card unless the computer has none. Applies the next time Peguwire starts.";
+    public string Settings_RenderingNote => "The processor uses about 100 MB less memory, but more processor time while terminals print. Automatic uses the graphics card unless there is none. Applies at the next start.";
     public string Settings_RenderingNoGpu => "This computer has no graphics card, so Automatic draws on the processor.";
     public string Settings_Shortcuts => "Shortcuts";
     public string Settings_General => "General";
@@ -67,7 +67,7 @@ public partial class English
     public string Ssh_HostKeyNote => "ssh has not met this computer before. Trust it only if the fingerprint below is the one the computer itself shows (ssh-keygen -lf on its host key). Once trusted, ssh remembers it in known_hosts.";
     public string Ssh_Trust => "Trust and connect";
     public string Ssh_AskTitle => "Connecting to {0}";
-    public string Ssh_AskNote => "ssh asks for this. Peguwire hands your answer to ssh and keeps no copy.";
+    public string Ssh_AskNote => "ssh asks for this. Your answer goes to ssh; no copy is kept.";
     public string Ssh_Answer => "Answer";
     public string Ssh_Connect => "Connect";
 }

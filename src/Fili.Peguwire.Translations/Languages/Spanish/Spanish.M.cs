@@ -36,7 +36,7 @@ public partial class Spanish
     public string Main_PaletteTip => "Todos los comandos y terminales";
     public string Main_PaletteSearch => "Escriba un comando o un terminal";
     public string Main_WaitingTitle => "Esperando a Herdr Core";
-    public string Main_WaitingNote => "Los terminales aparecen aquí cuando Peguwire esté conectado. La nota de abajo indica qué falta.";
+    public string Main_WaitingNote => "Los terminales aparecen aquí cuando haya conexión. La nota de abajo indica qué falta.";
     public string Main_NoTerminalTitle => "Ningún terminal visible";
     public string Main_NoTerminalNote => "Elija un terminal en la barra lateral o inicie uno nuevo. Los programas siguen en marcha aunque nada los muestre.";
     public string Main_PaneDragTip => "Arrastre a otro panel: en el centro los intercambia, en un borde lo mueve allí";
@@ -61,7 +61,7 @@ public partial class Spanish
     public string Menu_Pin => "Fijar";
     public string Menu_Unpin => "Desfijar";
     public string Menu_RenameTerminal => "Cambiar nombre del terminal";
-    public string Menu_RenameTerminalHint => "Solo se muestra en Peguwire. En blanco: el nombre del core.";
+    public string Menu_RenameTerminalHint => "Solo se muestra aquí. En blanco: el nombre del core.";
     public string Menu_StopKeeping => "Dejar de conservar tras pérdida";
     public string Menu_Keep => "Conservar tras pérdida";
     public string Menu_MoveTo => "Mover al espacio de trabajo";
