@@ -56,7 +56,9 @@ with no app installed.
   its settings file, each change undid the ones before it, so a relay set up a moment earlier was
   gone by the time its first device was let in, and the device found no computer waiting. Changes
   now add up until Peguwire closes, and Peguwire says that its settings could not be saved.
-
+- **Changing the language changes every word at once.** The agents' group headings, such as
+  *Working* and *Done*, and the note over a pane waiting for its connection kept the language
+  Peguwire started in until it was opened again.
 
 ## Before you update
 

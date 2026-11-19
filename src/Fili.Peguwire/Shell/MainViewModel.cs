@@ -1096,6 +1096,11 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var item in AllItems)
             item.Update(item.Terminal);
+        // Words set once rather than bound to the language: the agents' group titles, the panes' notes.
+        foreach (var group in Agents.Groups)
+            group.RefreshLanguage();
+        foreach (var slot in Slots)
+            slot.Pane?.RefreshLanguage();
         Connection.RefreshText();
         ComputerList.Refresh();
         OnChordsChanged(Chords);

@@ -107,6 +107,9 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
         OverlayAtFoot = state == TerminalSessionState.Ended;
     }
 
+    /// <summary>Says the pane's note again in the language now in use (it is set once per state change).</summary>
+    public void RefreshLanguage() => Show(_session.State);
+
     /// <summary>Detaches. The program keeps running.</summary>
     public ValueTask DisposeAsync() => _session.DisposeAsync();
 }

@@ -27,6 +27,13 @@ public sealed partial class AgentGroupViewModel(TerminalDisplayState state) : Ob
     [ObservableProperty] private string _header = "";
     [ObservableProperty] private int _count;
     [ObservableProperty] private bool _hasItems;
+
+    /// <summary>The title and header again in the language now in use (<see cref="Title"/> is read once by its binding).</summary>
+    public void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Title));
+        Header = $"{Title} {Count}";
+    }
 }
 
 /// <summary>
