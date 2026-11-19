@@ -193,6 +193,43 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_rows_icon_opens_and_closes_it_and_the_tree_shows_no_expand_arrow()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var tree = view.FindControl<TreeView>("Tree")!;
+            Assert.DoesNotContain(tree.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>(), t => t.Name == "PART_ExpandCollapseChevron" && t.IsEffectivelyVisible);
+
+            var row = tree.GetVisualDescendants().OfType<TreeViewItem>().First(r => r.DataContext is WorkspaceGroupViewModel);
+            var group = (WorkspaceGroupViewModel)row.DataContext!;
+            var icon = row.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rowToggle"));
+            var at = icon.TranslatePoint(new Point(icon.Bounds.Width / 2, icon.Bounds.Height / 2), window)!.Value;
+            Assert.True(group.IsExpanded);
+            Assert.Equal(Localization.Texts.Tr.Main_Collapse, ToolTip.GetTip(icon));
+
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.False(group.IsExpanded);
+            Assert.Equal(Localization.Texts.Tr.Main_Expand, ToolTip.GetTip(icon));
+
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.True(group.IsExpanded);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
     {
         App.ApplyTheme(Themes.Dark);

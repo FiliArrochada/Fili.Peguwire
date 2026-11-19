@@ -14,6 +14,8 @@ public partial class English
     public string Main_Settings => "Settings";
     public string Main_Theme => "Theme";
     public string Main_ShowSidebar => "Show the sidebar";
+    public string Main_Expand => "Expand";
+    public string Main_Collapse => "Collapse";
     public string Main_DialogFailed => "That could not open: {0}";
     public string Main_Computers => "Computers";
     public string Main_InUse => "in use";

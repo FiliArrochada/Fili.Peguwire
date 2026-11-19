@@ -44,6 +44,10 @@ public static class ShellConverters
     /// <summary>The current workspace's group header is bold.</summary>
     public static readonly IValueConverter CurrentWeight = new FuncValueConverter<bool, FontWeight>(current => current ? FontWeight.Bold : FontWeight.Normal);
 
+    /// <summary>A sidebar row's icon button says what a press does: Collapse when it is open, Expand when shut.</summary>
+    public static readonly IValueConverter ExpandWord = new FuncValueConverter<bool, string>(open =>
+        open ? Localization.Texts.Tr.Main_Collapse : Localization.Texts.Tr.Main_Expand);
+
     /// <summary>Panes in a split get a border; a single pane is only the terminal.</summary>
     public static readonly IValueConverter SplitBorder = new FuncValueConverter<bool, Thickness>(split => split ? new Thickness(1) : default);
 

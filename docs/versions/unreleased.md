@@ -49,6 +49,8 @@ with no app installed.
 
 - **Change the language from the bar.** A button beside the theme shows the flag of the language
   in use; its menu, like Settings, lists each language with its flag.
+- **A computer's or a workspace's icon opens and closes it.** The sidebar has no expand arrows any
+  more, and its rows line up with the agents' below.
 - **Shorter messages.** Notes and messages no longer repeat the app's name, and several say the
   same in fewer words.
 - **The Pair dialog lists every way in,** with a choice when there is more than one.

@@ -114,6 +114,7 @@ public partial class MainView : UserControl
         AddHandler(TextInputEvent, OnHeldText, RoutingStrategies.Tunnel);
         // A row's ⋮ opens the menu a right click would.
         Tree.AddHandler(Button.ClickEvent, OnRowMenuClick);
+        Tree.AddHandler(Button.ClickEvent, OnRowToggleClick);
         PaletteHintButton.Click += (_, _) => OpenPalette();
         PaletteSearchButton.Click += (_, _) => OpenPalette();
         // A narrow view (a phone) has no room for the sidebar beside the panes: it becomes a drawer.
@@ -1043,6 +1044,19 @@ public partial class MainView : UserControl
             return;
         OpenMenu(menu, e.Source as Control);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// A computer's or a workspace's icon: opens or closes its own row (the tree shows no expand arrow). The row's
+    /// IsExpanded is bound to its view model's, so the choice is kept as the arrow's was.
+    /// </summary>
+    void OnRowToggleClick(object? sender, RoutedEventArgs e)
+    {
+        if (e.Source is not Button { Classes: var c } button || !c.Contains("rowToggle")
+            || button.FindAncestorOfType<TreeViewItem>() is not { } row)
+            return;
+        e.Handled = true;
+        row.IsExpanded = !row.IsExpanded;
     }
 
     /// <summary>A row's ⋮: the same menu as a right click, under the button.</summary>

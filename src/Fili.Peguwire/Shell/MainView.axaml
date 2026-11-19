@@ -332,16 +332,24 @@
                    the group's header, or the terminal with its state, unread and pinned in words. -->
               <Style Selector="TreeViewItem">
                 <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding AccessibleName}" />
+                <!-- 16 in from the edge, as the agents' rows and every section heading are (the theme's is 8). -->
+                <Setter Property="Padding" Value="16,4,8,4" />
               </Style>
               <!-- Touch rows: the tree carries the view's touch class itself (MainView.SetTouch); a rule
                    from the view's own styles (MainView.touch TreeViewItem) never matched the rows. -->
               <Style Selector="TreeView.touch TreeViewItem">
                 <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
               </Style>
-              <!-- The theme's expand arrow is a nameless button to a screen reader, read as just "button": the
-                   row itself already expands and collapses (and says so), so the arrow is left out of what is read. -->
+              <!-- No expand arrow: a computer's or a workspace's own icon opens and closes it (rowToggle below,
+                   MainView.OnRowToggleClick), so the rows start at the sidebar's edge. The keys still do it too. -->
               <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
-                <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+                <Setter Property="IsVisible" Value="False" />
+              </Style>
+              <!-- The icon as a button: no padding of its own, so the row's icon sits where it did. -->
+              <Style Selector="Button.rowToggle">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
               </Style>
               <!-- A terminal just dropped, for a moment where it landed (MainView.RevealMovedAsync). -->
               <Style Selector="TreeViewItem.justMoved /template/ :is(Border)#SelectionBorder">
@@ -368,12 +376,17 @@
                           ToolTip.Tip="{Binding Machine.Connection.ActionText}" AutomationProperties.Name="{Binding Machine.Connection.ActionText}">
                     <PathIcon Data="{Binding Machine.Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
                   </Button>
-                  <Panel DockPanel.Dock="Left" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Monitor}" IsVisible="{Binding Row.IsLocal}" />
-                    <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Laptop}" IsVisible="{Binding !Row.IsLocal}" />
-                    <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                             Fill="{Binding Row.IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
-                  </Panel>
+                  <!-- The computer's icon opens and closes it (the tree has no expand arrow). -->
+                  <Button DockPanel.Dock="Left" Classes="icon small rowToggle" Margin="0,0,10,0" VerticalAlignment="Center"
+                          ToolTip.Tip="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}"
+                          AutomationProperties.Name="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}">
+                    <Panel Width="20" Height="20">
+                      <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Monitor}" IsVisible="{Binding Row.IsLocal}" />
+                      <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Laptop}" IsVisible="{Binding !Row.IsLocal}" />
+                      <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                               Fill="{Binding Row.IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
+                    </Panel>
+                  </Button>
                   <StackPanel Spacing="0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                       <TextBlock Classes="group" Text="{Binding Row.Name}" VerticalAlignment="Center"
@@ -393,13 +406,18 @@
                   <PathIcon Data="{icons:PeguIcon DotsVertical}" />
                 </Button>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <!-- A lettered tile in a colour of its own, so a workspace is found by eye. -->
-                  <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}" VerticalAlignment="Center"
-                          Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
-                    <TextBlock Classes="badge" Text="{Binding Initial}"
-                               Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
+                  <!-- A lettered tile in a colour of its own, so a workspace is found by eye; it opens and closes the
+                       workspace (the tree has no expand arrow). -->
+                  <Button Classes="icon small rowToggle" VerticalAlignment="Center"
+                          ToolTip.Tip="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}"
+                          AutomationProperties.Name="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}">
+                    <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}"
+                            Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
+                      <TextBlock Classes="badge" Text="{Binding Initial}"
+                                 Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </Button>
                   <!-- The shown workspace in bold: with no tab bar, the sidebar is where it is said. -->
                   <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center"
                              FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
