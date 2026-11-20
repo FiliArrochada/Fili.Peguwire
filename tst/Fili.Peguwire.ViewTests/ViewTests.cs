@@ -86,15 +86,17 @@ public sealed class ViewTests : IAsyncDisposable
     /// <summary>A workspace split in two, a loose terminal beside it, a terminal in every state.</summary>
     async Task FillAsync()
     {
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        // t1 and t2 in the workspace, opened into its split; the rest in none (opened, one would show on its own).
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
         _terminals.Sync(new Dictionary<string, Terminal>
         {
-            ["t1"] = T("t1", status: "working"),
-            ["t2"] = T("t2", status: "blocked", turn: 1),
+            ["t1"] = T("t1", status: "working") with { Labels = member },
+            ["t2"] = T("t2", status: "blocked", turn: 1) with { Labels = member },
             ["t3"] = T("t3", status: "done", turn: 1),
             ["t4"] = T("t4", state: TerminalStates.Finished),
             ["t5"] = T("t5"),
         });
-        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
         _vm.SelectedNode = _terminals.Find("t1");
         await _vm.SplitFocusedAsync(SplitSide.Right);
         _vm.SelectedNode = _terminals.Find("t2");
@@ -844,7 +846,7 @@ public sealed class ViewTests : IAsyncDisposable
             // The workspace on screen says so: the sidebar marks it only in bold.
             var group = window.GetVisualDescendants().OfType<TreeViewItem>().Single(r => r.DataContext is WorkspaceGroupViewModel);
             var header = ((WorkspaceGroupViewModel)group.DataContext!).Header;
-            Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Workspaces_Shown, header), ControlAutomationPeer.CreatePeerForElement(group).GetName());
+            Assert.StartsWith(Localization.Texts.Fmt(Localization.Texts.Tr.Workspaces_Shown, header), ControlAutomationPeer.CreatePeerForElement(group).GetName());
             var nameless = spoken.Where(s => needWords.Contains(s.Peer.GetAutomationControlType()) && s.Peer.IsControlElement()
                                              && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
                 .Select(s => s.Line.Trim()).ToList();

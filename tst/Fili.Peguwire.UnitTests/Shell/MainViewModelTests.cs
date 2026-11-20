@@ -118,22 +118,77 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.True(_vm.HasTab);
     }
 
-    [Fact]
-    public async Task Opening_a_terminal_from_the_sidebar_puts_it_in_a_pane_of_the_document()
+    /// <summary>A new workspace, shown, holding <paramref name="addresses"/> (labelled into it); the list is only them.</summary>
+    async Task<string> InWorkspace(params string[] addresses)
     {
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var id = _store.Document.Workspaces[^1].Id;
+        _terminals.Sync(addresses.ToDictionary(a => a, a => T(a) with
+        {
+            Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id },
+        }));
+        return id;
+    }
+
+    [Fact]
+    public async Task Opening_a_terminal_from_the_sidebar_puts_it_in_a_pane_of_its_workspace()
+    {
+        await InWorkspace("t1");
 
         _vm.SelectedNode = Row("t1");
 
-
         Assert.Equal("t1", Assert.Single(_vm.Slots).Address);
         Assert.Contains(_store.Document.Workspaces.SelectMany(w => w.Tabs), t => t.Panes.Contains("t1"));
+        Assert.False(_vm.IsLoose);
+    }
+
+    [Fact]
+    public async Task A_terminal_in_no_workspace_opens_on_its_own_and_leaves_the_workspace_as_it_is()
+    {
+        // A workspace showing t1 in a pane with tabs; t2 in no workspace (owner, 2026-11-20).
+        var a = await InWorkspace("t1", "t3");
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = Row("t1").Terminal, ["t3"] = Row("t3").Terminal, ["t2"] = T("t2"),
+        });
+        _vm.SelectedNode = Row("t1");
+        await _vm.OpenAsTabCommand.ExecuteAsync(Row("t3"));
+        var document = _store.Document;
+
+        _vm.SelectedNode = Row("t2");
+
+        Assert.True(_vm.IsLoose);
+        Assert.Equal("t2", Assert.Single(_vm.Slots).Address);
+        Assert.Same(document, _store.Document);          // nothing joined, nothing replaced
+        Assert.Empty(_actions.Labelled);
+        _vm.OpenPalette();
+        Assert.DoesNotContain(_vm.Palette.Items, i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Main_SplitRight);
+        _vm.Palette.Close();
+
+        // Closing its pane goes back to the workspace, tabs and all; the program runs on.
+        await _vm.CloseFocusedPaneAsync();
+        Assert.False(_vm.IsLoose);
+        Assert.Equal(["t1", "t3"], Assert.Single(_vm.Slots).Tabs.Select(t => t.Ref));
+        Assert.Same(document, _store.Document);
+        Assert.Empty(_actions.Ended);
+
+        // Started in no workspace: shown on its own at once, before the list has it.
+        _actions.Starts = "t9";
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(new TerminalRunOptions(), null)));
+        Assert.True(_vm.IsLoose);
+        Assert.Equal("t9", Assert.Single(_vm.Slots).Ref);
+        Assert.Same(document, _store.Document);
+
+        // Opening the workspace ends it.
+        _vm.SelectedNode = _vm.Tree.Groups.Single(g => g.WorkspaceId == a);
+        Assert.False(_vm.IsLoose);
+        Assert.Same(document, _store.Document);
     }
 
     [Fact]
     public async Task A_split_adds_a_pane_and_closing_one_never_ends_its_program()
     {
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        await InWorkspace("t1", "t2");
         _vm.SelectedNode = Row("t1");
 
 
@@ -150,7 +205,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     [Fact]
     public async Task One_pane_at_a_time_shows_the_focused_pane_whole_and_leaves_the_split_alone()
     {
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        await InWorkspace("t1", "t2");
         _vm.SelectedNode = Row("t1");
         await _vm.SplitFocusedAsync(SplitSide.Right);
         var document = _store.Document;
@@ -241,20 +296,16 @@ public sealed class MainViewModelTests : IAsyncDisposable
         (string, string)[] Sent() => [.. _actions.Labelled.Select(l => (l.Address, l.Labels[WorkspaceDocument.WorkspaceLabel]))];
         string?[] Panes() => _store.Document.Workspaces[0].Tabs[0].Panes.ToArray();
 
-        // A terminal in no workspace opened into the workspace's split joins it.
-        _vm.SelectedNode = Row("t2");
-        Assert.Contains("t2", Panes());
-        Assert.Equal([("t2", a)], Sent());
-
-        // Dropped on one of its panes: the same.
-        await _vm.SplitFocusedAsync(SplitSide.Right);
-        var empty = _vm.Slots.Single(s => s.IsEmpty).Index;
-        await _vm.DropAsync("t3", empty, null, null);
-        Assert.Equal([("t2", a), ("t3", a)], Sent());
-
         // A member opened sends nothing.
         _vm.SelectedNode = Row("t1");
-        Assert.Equal(2, _actions.Labelled.Count);
+        Assert.Empty(_actions.Labelled);
+
+        // A terminal in no workspace dropped on one of its panes joins it (opened, it shows on its own).
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        var empty = _vm.Slots.Single(s => s.IsEmpty).Index;
+        await _vm.DropAsync("t2", empty, null, null);
+        Assert.Contains("t2", Panes());
+        Assert.Equal([("t2", a)], Sent());
 
         // Out of the workspace: its pane empties there, and the program runs on.
         Assert.Contains("t1", Panes());
@@ -273,7 +324,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     [Fact]
     public async Task Only_the_focused_panes_terminal_is_marked_and_the_mark_follows_focus()
     {
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        await InWorkspace("t1", "t2");
         _vm.SelectedNode = Row("t1");
         await _vm.SplitFocusedAsync(SplitSide.Right);
         _vm.SelectedNode = Row("t2"); // into the new, focused pane
@@ -289,7 +340,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     [Fact]
     public async Task One_pane_at_a_time_the_palette_moves_between_panes_and_offers_no_split()
     {
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        await InWorkspace("t1", "t2");
         _vm.SelectedNode = Row("t1");
         await _vm.SplitFocusedAsync(SplitSide.Right);
         var tr = Fili.Peguwire.Localization.Texts.Tr;

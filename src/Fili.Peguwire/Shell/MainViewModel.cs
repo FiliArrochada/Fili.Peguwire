@@ -192,6 +192,7 @@ public sealed partial class MainViewModel : ObservableObject
         Slots.Clear();
         Dividers.Clear();
         (_slotsTabId, _slotsScheme, _workspaceId, _tabId, _focusedPane, _restoredCore) = (null, null, null, null, 0, null);
+        (_loose, _beforeLoose) = (null, null);
         _seen.Focused(null);
         _current = machine;
         NewTerminalCommand.NotifyCanExecuteChanged();
@@ -482,14 +483,85 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Shows a workspace and tab (null: the first) with a pane focused.</summary>
     void Show(string? workspace, string? tab, int pane)
     {
+        (_loose, _beforeLoose) = (null, null);
         (_workspaceId, _tabId, _focusedPane) = (workspace, tab, pane);
         Refresh();
         FocusPane(pane);
     }
 
+    // ---- A terminal in no workspace, shown on its own ------------------------------------------
+
+    /// <summary>The terminal in no workspace shown on its own (a pane value of the shown computer), or null.</summary>
+    string? _loose;
+
+    /// <summary>The workspace shown before, which comes back when the lone terminal leaves the screen.</summary>
+    string? _beforeLoose;
+
+    /// <summary>The id of the one-pane layout a lone terminal is shown in: never stored, never a workspace's.</summary>
+    const string LooseTabId = "peguwire-loose";
+
+    /// <summary>A terminal in no workspace is on screen alone, outside every workspace (no layout to change).</summary>
+    [ObservableProperty] private bool _isLoose;
+
+    /// <summary>
+    /// Opening a terminal in no workspace, and in no pane, shows it on its own (owner, 2026-11-20): it does
+    /// not join the workspace on screen, whose layout is left as it is. Nothing is stored; opening a
+    /// workspace, or the terminal joining one, ends it.
+    /// </summary>
+    void ShowLoose(TerminalItemViewModel item) => ShowLoose(OwnerOf(item), item.Address);
+
+    /// <summary>Shows <paramref name="address"/> on its own; <paramref name="started"/> when the list may not have it yet.</summary>
+    void ShowLoose(Machine owner, string address, bool started = false)
+    {
+        SetCurrent(owner);
+        if (_loose is null)
+            _beforeLoose = _workspaceId;
+        _loose = address;
+        _loosePending = started ? address : null;
+        (_workspaceId, _tabId, _focusedPane) = (null, null, 0);
+        Refresh();
+        FocusPane(0);
+    }
+
+    /// <summary>In no workspace on its own computer and in none of its layout's panes.</summary>
+    static bool IsLooseOnItsOwn(TerminalItemViewModel item, Machine owner) =>
+        WorkspaceTreeViewModel.MembershipOf(item, owner.Store.Document) is null && !owner.Store.Document.Locate(item.Address).Any();
+
+    /// <summary>The lone terminal still shown, or null once it has gone or joined a workspace (the one before comes back).</summary>
+    string? LooseShown()
+    {
+        if (_loose is null)
+            return null;
+        if (_current.Terminals.Find(_loose) is { } item)
+        {
+            _loosePending = null;
+            if (IsLooseOnItsOwn(item, _current))
+                return _loose;
+        }
+        else if (_loosePending == _loose)
+        {
+            return _loose; // started again a moment ago: the list has not got it yet
+        }
+
+        (_loose, _loosePending, _workspaceId) = (null, null, _workspaceId ?? _beforeLoose);
+        _beforeLoose = null;
+        return null;
+    }
+
+    /// <summary>A lone terminal's replacement, started again and not yet in the list.</summary>
+    string? _loosePending;
+
     /// <summary>Opens a terminal from the sidebar (<see cref="LayoutPlanner.Place"/>), storing the layout change first.</summary>
     async Task OpenAsync(TerminalItemViewModel item)
     {
+        // This computer's terminal in no workspace and no pane: on its own, and the workspace stays as it is.
+        // (Another computer's opens beside this one's terminals, docs/design/16 phase D.)
+        if (OwnerOf(item) == _current && IsLooseOnItsOwn(item, _current))
+        {
+            ShowLoose(item);
+            return;
+        }
+
         // A terminal on another computer (docs/design/16, phase D): already in a pane here, it is shown
         // there; in a workspace or pane of its own computer, that computer's workspace shows; otherwise
         // it opens here, beside this computer's terminals.
@@ -558,16 +630,19 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var document = _store.Document;
             RestoreOnce();
-            var workspace = document.Find(_workspaceId) ?? document.Workspaces.FirstOrDefault();
+            var loose = LooseShown();
+            IsLoose = loose is not null;
+            var workspace = loose is not null ? null : document.Find(_workspaceId) ?? document.Workspaces.FirstOrDefault();
             // A workspace is one layout: its first stored tab (extra ones from older builds are ignored).
-            var tab = workspace?.Tabs.FirstOrDefault();
-            if (_store.IsLoaded)
+            // A lone terminal has a one-pane layout of its own, made here and never stored.
+            var tab = loose is not null ? WorkspaceTab.Create(LooseTabId).WithPane(0, loose) : workspace?.Tabs.FirstOrDefault();
+            if (_store.IsLoaded && loose is null)
                 (_workspaceId, _tabId) = (workspace?.Id, tab?.Id);
 
             SyncTree(workspace?.Id);
             HasWorkspace = workspace is not null;
             HasTab = tab is not null;
-            WorkspaceName = workspace?.Name ?? "";
+            WorkspaceName = loose is not null ? Tr.Workspaces_None : workspace?.Name ?? "";
             SyncSlots(tab);
 
             var all = AllItems.ToList();
@@ -674,7 +749,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     void SaveView()
     {
-        if (_supervisor.Current?.Hello.Core.Id is not { Length: > 0 } core || _restoredCore != core)
+        // A lone terminal is a glance, not a place: the next start shows the workspace from before.
+        if (_supervisor.Current?.Hello.Core.Id is not { Length: > 0 } core || _restoredCore != core || _loose is not null)
             return;
         var view = new LastView(_workspaceId, _tabId);
         if (_settings.Current.LastViewByCore.GetValueOrDefault(core) != view)
@@ -1339,10 +1415,14 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
 
-        // Started in no workspace: it stays out of every workspace's split (they hold only their own) and
-        // is listed beside the workspaces. Another computer's terminal has no label here and shows as before.
+        // Started in no workspace: it stays out of every workspace's split (they hold only their own), is
+        // listed beside the workspaces and shows on its own. Another computer's terminal has no label here
+        // and shows as before.
         if (on == _current && request.Workspace is null)
+        {
+            ShowLoose(on, started, started: true);
             return null;
+        }
 
         var address = on == _current ? started : PaneRef.Of(started, on.KnownCoreId, _current.KnownCoreId);
         var document = _store.Document;
@@ -1408,6 +1488,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             commands.Add(new(Tr.Main_NextPane, null, () => { CyclePane(1); return Task.CompletedTask; }));
             commands.Add(new(Tr.Main_PreviousPane, null, () => { CyclePane(-1); return Task.CompletedTask; }));
+        }
+        else if (IsLoose)
+        {
+            // A lone terminal has no layout to edit: closing its pane goes back to the workspace.
+            commands.Add(new(Tr.Main_ClosePaneTip, Chords.Gesture(ChordMap.ClosePane), CloseFocusedPaneAsync));
         }
         else
         {
@@ -1506,6 +1591,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     async Task RemovePaneAsync(int index)
     {
+        // Closing a lone terminal's pane goes back to the workspace from before (it keeps running).
+        if (_loose is not null)
+        {
+            var before = _beforeLoose;
+            Show(before, null, 0);
+            return;
+        }
+
         if ((_workspaceId, _tabId) is not ({ } w, { } t))
             return;
         // Focus stays on the same pane (one index lower when a pane before it went); losing it, the one before.

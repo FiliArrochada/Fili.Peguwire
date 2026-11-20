@@ -580,6 +580,7 @@
               <MultiBinding Converter="{x:Static BoolConverters.And}">
                 <Binding Path="HasTab" />
                 <Binding Path="!OnePane" />
+                <Binding Path="!IsLoose" />
               </MultiBinding>
             </Button.IsVisible>
             <PathIcon Data="{icons:PeguIcon ViewQuiltOutline}" />

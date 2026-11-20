@@ -112,10 +112,21 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
     void KnowCores() => (_here.KnownCoreId, _box.KnownCoreId) = ("core-a", "core-b");
 
+    /// <summary>This computer's t1 in a workspace of its own: opened, it goes into that workspace's split.</summary>
+    void HereInWorkspace()
+    {
+        _here.Store.UpdateAsync(d => d.AddWorkspace("w-a", "A", "t-a")).Wait();
+        _here.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "blocked") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-a" } },
+        });
+    }
+
     [Fact]
     public void Another_computers_unassigned_terminal_opens_here_beside_this_ones()
     {
         KnowCores();
+        HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
         _vm.SelectedNode = _box.Terminals.Find("t2");
 
@@ -133,6 +144,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public async Task A_terminal_dropped_from_another_computer_splits_the_tab()
     {
         KnowCores();
+        HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
 
         await _vm.DropAsync(_vm.PaneRefOf(_box.Terminals.Find("t1")!)!, 0, SplitSide.Right, null);
@@ -146,6 +158,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public async Task Removing_a_terminal_empties_its_panes_in_every_computers_layout()
     {
         KnowCores();
+        HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
         await _vm.DropAsync("@core-b:t1", 0, SplitSide.Right, null);
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b").WithTab("w-b", "t-b", t => t.WithPane(0, "t1"))).Wait();
@@ -161,6 +174,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public async Task A_pane_of_a_computer_this_window_lacks_keeps_its_place_and_says_so()
     {
         KnowCores();
+        HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
 
         await _vm.DropAsync("@core-z:t9", 0, SplitSide.Right, null);
@@ -175,6 +189,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public async Task A_terminal_started_on_another_computer_opens_here_without_this_layouts_label()
     {
         KnowCores();
+        HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
         var workspace = _here.Store.Document.Workspaces[0].Id;
         var options = new TerminalRunOptions { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace } };
