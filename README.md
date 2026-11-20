@@ -1,11 +1,30 @@
-# Peguwire
+<div align="center">
+
+<h1>
+  <img src="src/Fili.Peguwire/Assets/peguwire.png" alt="" width="96"><br>
+  Peguwire
+</h1>
+
+[![License: All rights reserved](https://img.shields.io/badge/License-All_rights_reserved-5b4fe0.svg?style=for-the-badge)](LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512bd4.svg?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![UI: Avalonia 12](https://img.shields.io/badge/UI-Avalonia_12-8b44ac.svg?style=for-the-badge)](https://avaloniaui.net/)
+[![Herdr Core 0.1.21](https://img.shields.io/badge/Herdr_Core-0.1.21-2e7d32.svg?style=for-the-badge)](https://github.com/herdrdev/herdr-core)
+[![Platforms: Windows, Linux, Android, browser](https://img.shields.io/badge/Platforms-Windows_%7C_Linux_%7C_Android_%7C_browser-0078d4.svg?style=for-the-badge)](#layout)
+[![Testing: xUnit](https://img.shields.io/badge/Testing-xUnit-ad1457.svg?style=for-the-badge)](https://xunit.net/)
+[![Status: pre-alpha](https://img.shields.io/badge/Status-pre--alpha-bf4b00.svg?style=for-the-badge)](#run)
+
+[Run](#run) · [Build and test](#build-and-test) · [Package](#package) · [Layout](#layout) · [Licence](#licence)
+
+</div>
+
+<p align="center">
+  <em>Not affiliated with the herdr project; "Herdr" names the software Peguwire talks to.</em>
+</p>
 
 A desktop viewer for [Herdr Core](https://github.com/herdrdev/herdr-core) (`hc`), the runtime that
 keeps terminals and coding agents alive after their windows close. Peguwire lists every terminal
 the core runs, with the status its program reported, and shows any of them live: type into it,
 close the app, open it again, and the same programs are still there, mid-task.
-
-Not affiliated with the herdr project; "Herdr" names the software Peguwire talks to.
 
 **Status:** pre-alpha. Vertical slice 1 works against hc 0.1.18 on Windows and on Linux (Debian 13,
 X11): connect, list, select, show, type, close, reopen and reattach (`docs/design/07-mvp-scope.md`).
