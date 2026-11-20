@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -110,6 +111,61 @@ public partial class MainView : UserControl
 
     /// <summary>The platform's on-screen keyboard, set by a touch head; null on the desktop.</summary>
     public Common.ISoftKeyboard? Keyboard { get; init; }
+
+    IInputPane? _inputPane;
+    IInsetsManager? _insets;
+    double _keyboard;
+
+    // An app drawn edge to edge (Android 15 on) is neither kept clear of the system bars nor shrunk for
+    // the keyboard: the view pads itself by the bars (the clock above, the navigation below) and lifts
+    // its content by what the keyboard covers, so the top bar, the focused terminal and the key row show.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        var top = TopLevel.GetTopLevel(this);
+        _inputPane = top?.InputPane;
+        if (_inputPane is not null)
+            _inputPane.StateChanged += OnInputPaneChanged;
+        _insets = top?.InsetsManager;
+        if (_insets is not null)
+            _insets.SafeAreaChanged += OnSafeAreaChanged;
+        ApplyInsets();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_inputPane is not null)
+            _inputPane.StateChanged -= OnInputPaneChanged;
+        if (_insets is not null)
+            _insets.SafeAreaChanged -= OnSafeAreaChanged;
+        _inputPane = null;
+        _insets = null;
+        _keyboard = 0;
+        Padding = default;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    void OnInputPaneChanged(object? sender, InputPaneStateEventArgs e)
+    {
+        _keyboard = KeyboardOverlap(e.EndRect);
+        ApplyInsets();
+    }
+
+    void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => ApplyInsets();
+
+    void ApplyInsets()
+    {
+        var safe = _insets?.SafeAreaPadding ?? default;
+        Padding = new Thickness(safe.Left, safe.Top, safe.Right, Math.Max(safe.Bottom, _keyboard));
+    }
+
+    /// <summary>How far the keyboard (<paramref name="keyboard"/>, in the window's coordinates) reaches over this view's bottom.</summary>
+    double KeyboardOverlap(Rect keyboard)
+    {
+        if (keyboard.Height <= 0 || TopLevel.GetTopLevel(this) is not { } top || this.TranslatePoint(new Point(0, Bounds.Height), top) is not { } bottom)
+            return 0;
+        return Math.Max(0, bottom.Y - keyboard.Top);
+    }
 
     void OnPaneTapped(object? sender, TappedEventArgs e)
     {

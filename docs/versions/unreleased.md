@@ -15,5 +15,7 @@ do first. The rules are in README.md. -->
 
 - **Tapping the terminal brings the keyboard back on a phone.** Once the on-screen keyboard was
   closed, it could not be opened again without leaving the terminal and coming back.
+- **The on-screen keyboard no longer covers the terminal.** On a phone, the terminal and the key row
+  now move up above the keyboard while it is open.
 
 ## Before you update
