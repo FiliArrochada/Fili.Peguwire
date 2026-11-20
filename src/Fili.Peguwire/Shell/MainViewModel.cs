@@ -1239,7 +1239,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         bool ByName(string name, IReadOnlyList<string> argv)
         {
-            var plain = Plain(Path.GetFileNameWithoutExtension(name.Length > 0 ? name : argv.FirstOrDefault() ?? ""));
+            var plain = Plain(ProgramName(name.Length > 0 ? name : argv.FirstOrDefault() ?? ""));
             return plain.Length >= 3 && (plain.Contains(named) || named.Contains(plain));
         }
 
@@ -1253,12 +1253,23 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// A program's name from its path, without folder or extension, whichever computer the path is from:
+    /// <c>\</c> and <c>/</c> both end a folder (Path splits only on this computer's, so on Linux a Windows
+    /// core's <c>C:\x\pwsh.exe</c> was all one name).
+    /// </summary>
+    internal static string ProgramName(string path)
+    {
+        var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
+        return name.LastIndexOf('.') is > 0 and var dot ? name[..dot] : name;
+    }
+
+    /// <summary>
     /// <paramref name="argv"/> as a line to type into <paramref name="shell"/> (the terminal's own program):
     /// PowerShell, cmd or a POSIX shell, each quoting its own way; a word with nothing special stays bare.
     /// </summary>
     internal static string CommandLine(IReadOnlyList<string> argv, string? shell)
     {
-        var kind = Path.GetFileNameWithoutExtension(shell ?? "").ToLowerInvariant();
+        var kind = ProgramName(shell ?? "").ToLowerInvariant();
         if (kind is "pwsh" or "powershell")
         {
             static bool Bare(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./\\:=+".Contains(c));

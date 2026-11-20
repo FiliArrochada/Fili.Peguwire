@@ -437,6 +437,9 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.Equal(@"& 'C:\Program Files\x\claude.exe' 'it''s'", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "it's"], @"C:\x\pwsh.exe"));
         Assert.Equal("\"C:\\Program Files\\x\\claude.exe\" -p", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "-p"], "cmd.exe"));
         Assert.Equal(@"claude 'it'\''s here'", MainViewModel.CommandLine(["claude", "it's here"], "/bin/bash"));
+        // A path from either kind of computer, read on either.
+        Assert.Equal(["pwsh", "bash", "claude", ".bashrc"],
+            new[] { @"C:\x\pwsh.exe", "/usr/bin/bash", "claude", ".bashrc" }.Select(MainViewModel.ProgramName));
     }
 
     [Fact]
