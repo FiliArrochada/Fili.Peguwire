@@ -424,9 +424,12 @@ public sealed class ViewTests : IAsyncDisposable
             var edge = viewer.TranslatePoint(new Point(viewer.Bounds.Width / 2, 4), window)!.Value;
             Drag(window, edge, "t40", RawDragEventType.DragEnter);
             Drag(window, edge, "t40", RawDragEventType.DragOver);
-            var started = Environment.TickCount64;
-            Assert.True(PumpUntil(() => viewer.Offset.Y == 0));
-            Assert.InRange(Environment.TickCount64 - started, 0, 2500);   // ~1,000 px at the edge: about a second, not a long wait
+            var (started, from) = (Environment.TickCount64, viewer.Offset.Y);
+            // ~1,000 px at the edge: about a second here. A shared CI runner once took over 3 s (its timer's
+            // steps late), so the wait is generous; "not a long wait" is only that it ends well before it.
+            Assert.True(PumpUntil(() => viewer.Offset.Y == 0, 10_000),
+                $"still at {viewer.Offset.Y:0} of {from:0} px after {Environment.TickCount64 - started} ms");
+            Assert.InRange(Environment.TickCount64 - started, 0, 8000);
             var outline = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DropHighlight");
             Assert.True(PumpUntil(() => outline.IsVisible));          // the workspace now under the pointer lights
 
