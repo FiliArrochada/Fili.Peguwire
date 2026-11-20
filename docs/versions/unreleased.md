@@ -58,6 +58,8 @@ with no app installed.
 - **Shorter messages.** Notes and messages no longer repeat the app's name, and several say the
   same in fewer words.
 - **The Pair dialog lists every way in,** with a choice when there is more than one.
+- **Each workspace and computer says how many terminals it holds.** A count beside its name,
+  open or closed, so a closed one hides nothing unnoticed. An empty one shows no count.
 - **A joined computer shows how it is reached:** the account and host for SSH, the host and port
   for the gateway, or *via* the relay.
 

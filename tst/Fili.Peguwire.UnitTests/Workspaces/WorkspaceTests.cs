@@ -378,6 +378,22 @@ public class WorkspaceTreeViewModelTests
     }
 
     [Fact]
+    public void A_workspace_shows_how_many_terminals_it_holds_open_or_closed()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1").AddWorkspace("w-b", "infra", "t-2");
+        var tree = new WorkspaceTreeViewModel();
+        tree.Sync(doc, [Row("t1", "w-a"), Row("t2", "w-a"), Row("t3")], null);
+        var (api, infra) = (tree.Groups[0], tree.Groups[1]);
+
+        Assert.Equal((2, 0, 3), (api.TerminalCount, infra.TerminalCount, tree.TerminalCount));
+        Assert.True(api.ShowsCount);
+        api.IsExpanded = false;
+        Assert.True(api.ShowsCount);
+        Assert.False(infra.ShowsCount); // empty: no pill
+        Assert.EndsWith(", " + api.CountWords, api.AccessibleName);
+    }
+
+    [Fact]
     public void Groups_are_kept_across_syncs_and_dropped_with_their_workspace()
     {
         var doc = WorkspaceDocument.Empty.AddWorkspace("w-a", "api", "t-1");

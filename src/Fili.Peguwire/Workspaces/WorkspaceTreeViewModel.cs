@@ -47,8 +47,20 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
     /// What a screen reader says for the group: its name, and "shown" for the one on screen, which the
     /// sidebar marks only in bold.
     /// </summary>
-    public string AccessibleName => IsCurrent ? Fmt(Tr.Workspaces_Shown, Header) : Header;
+    public string AccessibleName => (IsCurrent ? Fmt(Tr.Workspaces_Shown, Header) : Header) + (ShowsCount ? ", " + CountWords : "");
+
     [ObservableProperty] private bool _isExpanded = true;
+
+    /// <summary>How many terminals it holds.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsCount), nameof(CountWords), nameof(AccessibleName))]
+    private int _terminalCount;
+
+    /// <summary>It says how many terminals it holds, open or closed (owner, 2026-11-19); an empty one shows no count.</summary>
+    public bool ShowsCount => TerminalCount > 0;
+
+    /// <summary>The count in words, for the tooltip and a screen reader.</summary>
+    public string CountWords => Count(TerminalCount, Tr.Summary_TerminalsOne, Tr.Summary_TerminalsMany);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccessibleName))]
@@ -65,8 +77,11 @@ public sealed partial class WorkspaceGroupViewModel : ObservableObject
 /// workspace the document no longer has, leaves it loose. Rows are the list's own view models,
 /// regrouped on each sync.
 /// </summary>
-public sealed class WorkspaceTreeViewModel
+public sealed partial class WorkspaceTreeViewModel : ObservableObject
 {
+    /// <summary>Every terminal of its computer, in a workspace or not.</summary>
+    [ObservableProperty] private int _terminalCount;
+
     readonly Dictionary<string, WorkspaceGroupViewModel> _groups = [];
     readonly Connection.Machine? _owner;
 
@@ -117,6 +132,7 @@ public sealed class WorkspaceTreeViewModel
         foreach (var group in wanted)
         {
             group.Terminals.SyncTo(members[group]);
+            group.TerminalCount = members[group].Count;
             group.Header = group.Name;
             group.IsCurrent = group.WorkspaceId == current;
         }
@@ -125,6 +141,7 @@ public sealed class WorkspaceTreeViewModel
         Groups.SyncTo(wanted);
         Loose.SyncTo(loose);
         Nodes.SyncTo([.. wanted, .. loose]);
+        TerminalCount = terminals.Count;
     }
 
     /// <summary>The first of <paramref name="loose"/> starts below a line when workspaces come before it; no other row does.</summary>

@@ -61,7 +61,29 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
             if (e.PropertyName == nameof(ComputerRowViewModel.Detail))
                 OnPropertyChanged(nameof(AccessibleName));
         };
+        machine.Tree.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Workspaces.WorkspaceTreeViewModel.TerminalCount))
+                OnCountChanged();
+        };
     }
+
+    void OnCountChanged()
+    {
+        OnPropertyChanged(nameof(TerminalCount));
+        OnPropertyChanged(nameof(ShowsCount));
+        OnPropertyChanged(nameof(CountWords));
+        OnPropertyChanged(nameof(AccessibleName));
+    }
+
+    /// <summary>How many terminals the computer has, in a workspace or not.</summary>
+    public int TerminalCount => Machine.Tree.TerminalCount;
+
+    /// <summary>It says how many terminals it has, open or closed (owner, 2026-11-19); none shows no count.</summary>
+    public bool ShowsCount => TerminalCount > 0;
+
+    /// <summary>The count in words, for the tooltip and a screen reader.</summary>
+    public string CountWords => Count(TerminalCount, Tr.Summary_TerminalsOne, Tr.Summary_TerminalsMany);
 
     public Machine Machine { get; }
 
@@ -77,7 +99,7 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
     [ObservableProperty] private bool _isCurrent;
 
     /// <summary>What a screen reader says for the node: its name and state.</summary>
-    public string AccessibleName => $"{Row.Name}, {Row.Detail}";
+    public string AccessibleName => $"{Row.Name}, {Row.Detail}" + (ShowsCount ? ", " + CountWords : "");
 }
 
 /// <summary>One computer: its name, what its connection is doing, and Reconnect when it waits.</summary>

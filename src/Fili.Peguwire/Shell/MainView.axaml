@@ -402,6 +402,10 @@
                       <TextBlock Classes="group" Text="{Binding Row.Name}" VerticalAlignment="Center"
                                  FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
                       <ContentControl Content="{Binding Machine.Badge}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center" />
+                      <!-- How many terminals it has, open or closed; none when it has none. -->
+                      <Border Classes="count" IsVisible="{Binding ShowsCount}" ToolTip.Tip="{Binding CountWords}">
+                        <TextBlock Text="{Binding TerminalCount}" AutomationProperties.Name="{Binding CountWords}" />
+                      </Border>
                     </StackPanel>
                     <TextBlock Classes="caption" Text="{Binding Row.Detail}" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource FiliTextSecondaryBrush}" />
@@ -431,6 +435,10 @@
                   <!-- The shown workspace in bold: with no tab bar, the sidebar is where it is said. -->
                   <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center"
                              FontWeight="{Binding IsCurrent, Converter={x:Static shell:ShellConverters.CurrentWeight}}" />
+                  <!-- How many terminals it holds, open or closed; none when it is empty. -->
+                  <Border Classes="count" IsVisible="{Binding ShowsCount}" ToolTip.Tip="{Binding CountWords}">
+                    <TextBlock Text="{Binding TerminalCount}" AutomationProperties.Name="{Binding CountWords}" />
+                  </Border>
                   <!-- In one list, which computer the workspace is on. -->
                   <ContentControl Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center"
                                   IsVisible="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).IsOneList, FallbackValue=False}" />
