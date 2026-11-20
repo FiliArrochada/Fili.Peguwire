@@ -455,6 +455,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Deployment"): Debug builds leave the assemblies out of the APK for `-t:Install` to push. To hand
   an APK over, build with `-p:EmbedAssembliesIntoApk=true` (or install with `dotnet build
   src/Fili.Peguwire.Android -t:Install`).
+- **A second Release `dotnet publish` of the Android head on top of the first can ship an APK that
+  dies at launch** (`UnsatisfiedLinkError … AvaloniaAndroidApplication_1.n_onCreate`): delete its
+  `obj/Release` and `bin/Release` before publishing an APK to hand over. A phone that hides logcat
+  (Honor) still keeps the trace: `adb shell dumpsys dropbox --print data_app_crash`. BlueStacks runs
+  an `android-arm64` APK through its ARM translation, which segfaults before .NET starts: give it an
+  `android-x64` build.
 - **`adb shell input tap` is not a finger on an old Android** (BlueStacks' 7.1): Avalonia gets a
   hover with no button, so nothing clicks (a tooltip may show). Write touchscreen events instead
   (`getevent -p` for the device and its 0–32767 axes; `sendevent` position, `SYN_MT_REPORT`,
