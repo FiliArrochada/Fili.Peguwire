@@ -70,6 +70,9 @@ with no app installed.
 - **Changing the language changes every word at once.** The agents' group headings, such as
   *Working* and *Done*, and the note over a pane waiting for its connection kept the language
   Peguwire started in until it was opened again.
+- **A pairing code names the computer's address on your network.** On a computer that also had a
+  virtual network, such as ZeroTier, the code could name that network's address instead, which a
+  phone on the same Wi-Fi could not reach. You could still type the right address in the dialog.
 
 ## Before you update
 
