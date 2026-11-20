@@ -124,13 +124,41 @@ public sealed class WorkspaceStore
     {
         if (change.Kind == MirrorChangeKind.Reset)
         {
-            _ = RefreshAsync(); // a missed: documents may have changed too
+            // The first snapshot, or a missed: documents may have changed too, and terminals may have gone
+            // while nobody watched.
+            var terminals = _mirror?.Terminals;
+            _ = RefreshThenForgetGoneAsync(terminals);
+            return;
+        }
+
+        if (change is { Kind: MirrorChangeKind.Removed, Address: { } removed })
+        {
+            _ = ForgetGoneAsync(a => a != removed);
             return;
         }
 
         if (change is { Kind: MirrorChangeKind.DocumentChanged, Event: { } e }
             && e.AsDoc() is { Name: WorkspaceDocument.Name } doc && doc.Version > Version)
             _ = RefreshAsync();
+    }
+
+    async Task RefreshThenForgetGoneAsync(IReadOnlyDictionary<string, Terminal>? terminals)
+    {
+        await RefreshAsync().ConfigureAwait(false);
+        if (terminals is not null)
+            await ForgetGoneAsync(terminals.ContainsKey).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Empties the panes of this core's terminals that are gone (<see cref="WorkspaceDocument.ForgetGone"/>),
+    /// whoever removed them: the core reuses a removed terminal's address. Writes only when one is named.
+    /// </summary>
+    internal async Task ForgetGoneAsync(Func<string, bool> exists)
+    {
+        if (!IsLoaded || ReferenceEquals(Document.ForgetGone(exists), Document))
+            return;
+        if (!await UpdateAsync(d => d.ForgetGone(exists)).ConfigureAwait(false))
+            _logger.LogDebug("Panes of removed terminals not emptied");
     }
 
     /// <summary>Reads the document again. Failures (not connected, a bad value) keep what is shown.</summary>

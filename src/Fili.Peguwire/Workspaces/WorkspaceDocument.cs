@@ -70,6 +70,24 @@ public sealed record WorkspaceDocument
         Names = Names.Where(n => n.Key != address).ToDictionary(),
     };
 
+    /// <summary>
+    /// Forgets every terminal of this document's own core that <paramref name="exists"/> says is gone: its
+    /// panes empty and its name drops, as <see cref="ForgetTerminal"/>. Another computer's terminals
+    /// (<c>@core:address</c>) are left alone. The same instance when nothing is gone, so no write follows.
+    /// The core gives a removed terminal's address to the next one it starts: a pane left naming it would
+    /// show that new terminal, and opening it there would make it join the workspace.
+    /// </summary>
+    public WorkspaceDocument ForgetGone(Func<string, bool> exists)
+    {
+        var gone = Workspaces.SelectMany(w => w.Tabs).SelectMany(t => t.Panes)
+            .Concat(Names.Keys)
+            .OfType<string>()
+            .Where(p => PaneRef.Parse(p).Core is null && !exists(p))
+            .Distinct()
+            .ToList();
+        return gone.Aggregate(this, (d, address) => d.ForgetTerminal(address));
+    }
+
     /// <summary>Names <paramref name="address"/> in Peguwire; null or blank drops the name (the core's shows again).</summary>
     public WorkspaceDocument WithName(string address, string? name)
     {

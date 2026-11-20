@@ -282,6 +282,21 @@ public class WorkspaceStoreTests
     }
 
     [Fact]
+    public async Task Panes_of_a_removed_terminal_are_emptied_and_nothing_is_written_when_none_shows_it()
+    {
+        var docs = new Docs();
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t").WithTab("w", "t", x => x.WithPane(0, "t5")));
+        var sets = docs.Sets;
+
+        await store.ForgetGoneAsync(a => a != "t9");
+        Assert.Equal(sets, docs.Sets);
+
+        await store.ForgetGoneAsync(a => a != "t5");
+        Assert.Equal([null], WorkspaceDocument.Parse(docs.Value).Find("w")!.FindTab("t")!.Panes);
+    }
+
+    [Fact]
     public async Task A_conflict_reads_again_and_reapplies_keeping_the_other_write()
     {
         var docs = new Docs();

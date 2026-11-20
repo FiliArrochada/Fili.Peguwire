@@ -273,4 +273,26 @@ public class ForgetTerminalTests
         Assert.Equal([null, "t4"], after.Find("w")!.FindTab("t")!.Panes);
         Assert.Equal(["t4"], after.Names.Keys);
     }
+
+    [Fact]
+    public void A_terminal_the_core_dropped_leaves_its_panes_so_a_new_one_given_its_address_does_not_inherit_them()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w", "W", "t")
+            .WithTab("w", "t", t => t.WithPreset(LayoutPresets.Columns).WithPane(0, "t5").WithPane(1, "@other:t5"))
+            with { Names = new Dictionary<string, string> { ["t5"] = "old shell", ["t9"] = "gone too" } };
+
+        var after = doc.ForgetGone(_ => false);
+
+        // Another computer's t5 is not this core's to judge.
+        Assert.Equal([null, "@other:t5"], after.Find("w")!.FindTab("t")!.Panes);
+        Assert.Empty(after.Names);
+    }
+
+    [Fact]
+    public void Nothing_gone_is_the_same_document_so_nothing_is_written()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w", "W", "t").WithTab("w", "t", t => t.WithPane(0, "t5"));
+
+        Assert.Same(doc, doc.ForgetGone(a => a == "t5"));
+    }
 }

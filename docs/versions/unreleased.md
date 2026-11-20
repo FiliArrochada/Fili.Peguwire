@@ -70,6 +70,10 @@ with no app installed.
 - **Changing the language changes every word at once.** The agents' group headings, such as
   *Working* and *Done*, and the note over a pane waiting for its connection kept the language
   Peguwire started in until it was opened again.
+- **A new terminal no longer lands in an old one's workspace.** Herdr Core gives a removed
+  terminal's address to the next one it starts, and a pane still showing the old terminal took the
+  new one in, putting it in that workspace. Panes now let go of a terminal as soon as Herdr Core
+  removes it, and when Peguwire connects, of any removed while it was closed.
 - **A pairing code names the computer's address on your network.** On a computer that also had a
   virtual network, such as ZeroTier, the code could name that network's address instead, which a
   phone on the same Wi-Fi could not reach. You could still type the right address in the dialog.
