@@ -68,6 +68,13 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     [Fact]
     public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
     {
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        _box.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "blocked"),
+            ["t2"] = T("t2") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-b" } },
+        });
+
         _vm.SelectedNode = _box.Terminals.Find("t2");
 
         Assert.Equal("t2", Assert.Single(_vm.Slots).Address);
@@ -101,10 +108,12 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     [Fact]
     public void A_terminal_of_a_computer_never_reached_opens_on_its_own_computer()
     {
-        // Without its core id nothing here can name it: its own computer's workspace shows.
+        // Without its core id nothing here can name it: its own computer shows it, on its own.
         _vm.SelectedNode = _box.Terminals.Find("t2");
 
-        Assert.Single(_box.Store.Document.Workspaces);
+        Assert.True(_vm.IsLoose);
+        Assert.Same(_box, Assert.Single(_vm.Slots).Item!.Owner);
+        Assert.Empty(_box.Store.Document.Workspaces);
         Assert.Empty(_here.Store.Document.Workspaces);
     }
 
@@ -123,17 +132,21 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Another_computers_unassigned_terminal_opens_here_beside_this_ones()
+    public void Another_computers_terminal_in_no_workspace_opens_on_its_own_here()
     {
         KnowCores();
         HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
+        var layout = _here.Store.Document;
+
         _vm.SelectedNode = _box.Terminals.Find("t2");
 
-        var tab = Assert.Single(Assert.Single(_here.Store.Document.Workspaces).Tabs);
-        Assert.Contains("@core-b:t2", tab.Panes);
-        Assert.Empty(_box.Store.Document.Workspaces);                 // nothing written on its own core
-        var slot = _vm.Slots.Single(s => s.Ref == "@core-b:t2");
+        // Like this computer's (owner, 2026-11-20): shown alone, nothing joins or is written anywhere.
+        Assert.True(_vm.IsLoose);
+        Assert.Same(layout, _here.Store.Document);
+        Assert.Empty(_box.Store.Document.Workspaces);
+        var slot = Assert.Single(_vm.Slots);
+        Assert.Equal("@core-b:t2", slot.Ref);
         Assert.Same(_box.Terminals.Find("t2"), slot.Item);
         Assert.Same(_box, slot.Away);
         Assert.NotNull(slot.Pane);                                    // attached through its computer, waiting for it

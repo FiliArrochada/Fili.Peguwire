@@ -243,11 +243,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   unknown fields (`Extra`) on every record. Membership is label `peguwire.workspace`, never the
   document. **A workspace's split holds only its own terminals** (owner, 2026-11-17): a terminal in no
   workspace dropped into one's panes joins it (`JoinIfLooseAsync`); leaving a workspace
-  empties its pane there (`MoveToWorkspaceAsync`). **This computer's terminal in no workspace opens on
+  empties its pane there (`MoveToWorkspaceAsync`). **A terminal in no workspace opens on
   its own** (owner, 2026-11-20: `ShowLoose`): a one-pane view outside every workspace, never stored,
   with no layout to edit (`IsLoose`); the workspace on screen is left as it is and comes back when that
   pane is closed, a workspace is opened or the terminal joins one. One started in *No workspace* shows
-  that way at once. Another computer's still opens beside this one's (phase D).
+  that way at once. Another computer's does the same (owner, 2026-11-20), as its pane value here
+  (`@core:address`); one whose core was never reached switches to its own computer to show it.
   Another computer's terminal in a pane is exempt (its label could not name this core's workspace).
   **Opening a terminal never swaps out one on screen in a split** (owner, 2026-11-17): every pane
   full, `LayoutPlanner.Place` splits the focused pane along its longer side (`PaneAreaAspect`, set

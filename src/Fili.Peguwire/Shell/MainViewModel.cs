@@ -517,11 +517,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Shows <paramref name="address"/> on its own; <paramref name="started"/> when the list may not have it yet.</summary>
     void ShowLoose(Machine owner, string address, bool started = false)
     {
-        SetCurrent(owner);
+        // Another computer's shows here, beside this one's workspace, as its pane value here; one whose core
+        // was never reached has none, so its own computer shows it.
+        var pane = LoosePane(owner, address);
+        if (pane is null)
+        {
+            SetCurrent(owner);
+            pane = address;
+        }
+
         if (_loose is null)
             _beforeLoose = _workspaceId;
-        _loose = address;
-        _loosePending = started ? address : null;
+        _loose = pane;
+        _loosePending = started ? pane : null;
         (_workspaceId, _tabId, _focusedPane) = (null, null, 0);
         Refresh();
         FocusPane(0);
@@ -531,15 +539,20 @@ public sealed partial class MainViewModel : ObservableObject
     static bool IsLooseOnItsOwn(TerminalItemViewModel item, Machine owner) =>
         WorkspaceTreeViewModel.MembershipOf(item, owner.Store.Document) is null && !owner.Store.Document.Locate(item.Address).Any();
 
+    /// <summary><paramref name="address"/> on <paramref name="owner"/> as a pane value of the shown computer, or null (a core never reached).</summary>
+    string? LoosePane(Machine owner, string address) =>
+        owner == _current ? address : owner.KnownCoreId is { } core ? PaneRef.Of(address, core, _current.KnownCoreId) : null;
+
     /// <summary>The lone terminal still shown, or null once it has gone or joined a workspace (the one before comes back).</summary>
     string? LooseShown()
     {
         if (_loose is null)
             return null;
-        if (_current.Terminals.Find(_loose) is { } item)
+        if (Resolve(_loose) is ({ } machine, var address) && machine.Terminals.Find(address) is { } item)
         {
             _loosePending = null;
-            if (IsLooseOnItsOwn(item, _current))
+            // Another computer's is loose while it is in no workspace there and in no pane here either.
+            if (IsLooseOnItsOwn(item, machine) && (machine == _current || !_store.Document.Locate(_loose).Any()))
                 return _loose;
         }
         else if (_loosePending == _loose)
@@ -558,9 +571,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Opens a terminal from the sidebar (<see cref="LayoutPlanner.Place"/>), storing the layout change first.</summary>
     async Task OpenAsync(TerminalItemViewModel item)
     {
-        // This computer's terminal in no workspace and no pane: on its own, and the workspace stays as it is.
-        // (Another computer's opens beside this one's terminals, docs/design/16 phase D.)
-        if (OwnerOf(item) == _current && IsLooseOnItsOwn(item, _current))
+        // A terminal in no workspace and no pane, on any computer: on its own, and the workspace stays as it
+        // is (owner, 2026-11-20). Another computer's in a pane here already shows there.
+        if (IsLooseOnItsOwn(item, OwnerOf(item))
+            && (OwnerOf(item) == _current || PaneRefOf(item) is not { } shownHere || !_store.Document.Locate(shownHere).Any()))
         {
             ShowLoose(item);
             return;
@@ -1305,8 +1319,8 @@ public sealed partial class MainViewModel : ObservableObject
             return error ?? Tr.Notice_NotStarted;
 
         // Shown on its own: the new one takes its place there too, before the list has heard of it.
-        if (owner == _current && _loose == item.Address)
-            _loose = _loosePending = started;
+        if (_loose is not null && _loose == LoosePane(owner, item.Address))
+            _loose = _loosePending = LoosePane(owner, started) ?? started;
         await owner.Store.UpdateAsync(d => d.Replacing(item.Address, started));
         // Panes of other computers' layouts that showed it, as another core's terminal (phase D).
         if (owner.KnownCoreId is { } core)
@@ -1675,10 +1689,9 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
 
-        // Started in no workspace: it stays out of every workspace's split (they hold only their own), is
-        // listed beside the workspaces and shows on its own. Another computer's terminal has no label here
-        // and shows as before.
-        if (on == _current && request.Workspace is null)
+        // Started in no workspace, on any computer: it stays out of every workspace's split (they hold only
+        // their own), is listed beside the workspaces and shows on its own.
+        if (request.Workspace is null)
         {
             ShowLoose(on, started, started: true);
             return null;
