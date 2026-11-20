@@ -30,6 +30,7 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             s.AddSingleton<IPairingTransport, RelayTransport>();
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
+            s.AddSingleton<Common.ISoftKeyboard, AndroidSoftKeyboard>();
         });
         // Before the first view: the carrier is set, and a paired phone starts connecting.
         services.GetRequiredService<ComputerPairing>().StartIfPaired();

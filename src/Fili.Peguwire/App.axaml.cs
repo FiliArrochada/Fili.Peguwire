@@ -80,7 +80,7 @@ public partial class App : Application
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
-            single.MainView = new MainView { DataContext = main };
+            single.MainView = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
             // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
                 activatable.Activated += (_, e) =>

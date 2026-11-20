@@ -20,4 +20,21 @@ namespace Fili.Peguwire.Android;
     LaunchMode = LaunchMode.SingleTask,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
 [IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = Transport.PairingLink.Scheme)]
-public sealed class MainActivity : AvaloniaMainActivity;
+public sealed class MainActivity : AvaloniaMainActivity
+{
+    /// <summary>The activity on screen, for what needs one (<see cref="AndroidSoftKeyboard"/>); null when none is.</summary>
+    internal static MainActivity? Current { get; private set; }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        Current = this;
+    }
+
+    protected override void OnDestroy()
+    {
+        if (Current == this)
+            Current = null;
+        base.OnDestroy();
+    }
+}

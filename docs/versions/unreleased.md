@@ -13,4 +13,7 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Tapping the terminal brings the keyboard back on a phone.** Once the on-screen keyboard was
+  closed, it could not be opened again without leaving the terminal and coming back.
+
 ## Before you update

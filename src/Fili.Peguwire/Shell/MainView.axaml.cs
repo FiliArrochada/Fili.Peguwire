@@ -108,6 +108,18 @@ public partial class MainView : UserControl
 
     bool _touch;
 
+    /// <summary>The platform's on-screen keyboard, set by a touch head; null on the desktop.</summary>
+    public Common.ISoftKeyboard? Keyboard { get; init; }
+
+    void OnPaneTapped(object? sender, TappedEventArgs e)
+    {
+        if (!_touch || Keyboard is null || e.Source is not Visual source
+            || TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not Devolutions.Terminal.TermControl focused
+            || !(source == focused || focused.IsVisualAncestorOf(source)))
+            return;
+        Keyboard.Show();
+    }
+
     /// <summary>
     /// Touch density (docs/design/18 D1): bigger targets, the key row, row menus and details always shown.
     /// Set from the head (a phone is touch) and then from whatever pressed last, apart from the width.
@@ -130,6 +142,9 @@ public partial class MainView : UserControl
         Dialogs = _overlay = new OverlayDialogHost(DialogLayer);
         SetTouch(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
         AddHandler(PointerPressedEvent, (_, e) => SetTouch(e.Pointer.Type == PointerType.Touch), RoutingStrategies.Tunnel, handledEventsToo: true);
+        // A tap on the terminal that already has focus brings back a keyboard the person hid: Avalonia
+        // shows it only when focus arrives, which it does not again.
+        PaneGrid.AddHandler(TappedEvent, OnPaneTapped, RoutingStrategies.Bubble, handledEventsToo: true);
         // The key row: each key goes to the focused terminal with any held Ctrl or Alt.
         KeyRowKeys.AddHandler(Button.ClickEvent, OnKeyRowClick);
         // A letter typed on the touch keyboard while Ctrl or Alt is held there is that chord (Ctrl+C).
