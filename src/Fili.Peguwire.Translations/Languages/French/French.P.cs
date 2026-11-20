@@ -6,6 +6,9 @@ public partial class French
     public string Pane_Away => "{0} n’est pas connecté";
     public string Pane_UnknownComputer => "{0} est sur un ordinateur que cette fenêtre n’atteint pas";
     public string Pane_TerminalName => "Terminal {0}, {1}";
+    public string Pane_Tabs => "Terminaux de ce volet";
+    public string Pane_TabName => "{0}, onglet {1} sur {2}";
+    public string Pane_CloseTab => "Fermer l’onglet (le programme continue)";
     public string Pane_Position => ", volet {0} sur {1}";
     public string Pane_Attaching => "Rattachement de {0}…";
     public string Pane_Reconnecting => "En attente de la connexion… (le dernier écran reste jusque-là)";

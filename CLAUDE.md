@@ -248,10 +248,19 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   **Opening a terminal never swaps out one on screen in a split** (owner, 2026-11-17): every pane
   full, `LayoutPlanner.Place` splits the focused pane along its longer side (`PaneAreaAspect`, set
   by the view); only a lone pane is replaced, and at `MaxPanes` the focused one, with a notice. Which workspace a window shows is local (`settings.json`, per core id).
-- **A workspace is one layout, and there are no tabs** (ADR-0018, owner 2026-11-16: everything in
+- **A workspace is one layout, with no workspace tabs** (ADR-0018, owner 2026-11-16: everything in
   the main window must have a purpose, and the sidebar already switches workspaces). The document
-  still stores a workspace's layout as its first entry in `tabs`; later entries (from builds with a
-  tab strip) are read, kept and never shown, and `Locate` looks only at the first.
+  still stores a workspace's layout as its first entry in `tabs` (`WorkspaceTab`, a name left from
+  then); later entries (from builds with a tab strip) are read, kept and never shown, and `Locate`
+  looks only at the first.
+- **A pane may hold several terminals as tabs** (ADR-0020, owner 2026-11-20): its *stack*, in code
+  (`StackAt`, `AddToPane`, `ShowInPane`, `CloseInPane`), so it is never confused with `WorkspaceTab`.
+  `panes[i]` stays the terminal on screen, so a build without tabs reads the layout as before;
+  `stacks` (parallel, null where a pane has one terminal, absent when none has tabs) holds the rest,
+  and a stack without its `panes[i]` is stale (an older build moved panes) and read as that terminal
+  alone. Only the shown tab is attached. A hidden tab shows its state and unread mark, so a terminal
+  needing the person is never out of sight (the reason 0018 removed tabs). `Locate` finds hidden tabs
+  too; anything that takes a terminal out of panes takes it out of stacks (`Without`).
 - **Only the shown workspace is attached**: `MainViewModel` holds pane slots for its layout alone.
 - **A workspace's layout is a split tree** (ADR-0012): `panes[i]` is pane `i`'s terminal, `split` (preset
   `split`) places the panes; presets are trees too. Edits are pure (`SplitPane`, `RemovePane`,

@@ -49,5 +49,7 @@ public partial interface IMessages
     string Chord_FocusUp { get; }
     string Chord_FocusDown { get; }
     string Chord_ClosePane { get; }
+    string Chord_NextTab { get; }
+    string Chord_PreviousTab { get; }
     string Chord_FocusSidebar { get; }
 }

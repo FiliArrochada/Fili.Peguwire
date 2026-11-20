@@ -7,8 +7,7 @@ namespace Fili.Peguwire.Workspaces;
 /// <param name="Tab">The workspace's layout (its first stored tab).</param>
 /// <param name="Pane">The pane to focus.</param>
 /// <param name="Change">The edit to store; null when nothing changes.</param>
-/// <param name="Replaced">A full split at its limit: the focused pane's terminal was replaced (it runs on, unshown).</param>
-public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change, bool Replaced = false);
+public sealed record Placement(string Workspace, string Tab, int Pane, Func<WorkspaceDocument, WorkspaceDocument>? Change);
 
 /// <summary>Pure layout decisions, kept apart from the view models so they are tested on their own.</summary>
 public static class LayoutPlanner
@@ -19,8 +18,9 @@ public static class LayoutPlanner
     /// current one, or a new one): the focused pane if empty, else the first empty pane. Every pane full:
     /// a lone pane shows it instead; a split gets a new pane, the focused one split along its longer
     /// side (<paramref name="areaAspect"/>: the pane area's width over its height), so nothing arranged
-    /// is swapped out (owner, 2026-11-17); at <see cref="LayoutPresets.MaxPanes"/> the focused pane's
-    /// terminal is replaced, and the placement says so. A workspace is one layout, its first stored tab.
+    /// is swapped out (owner, 2026-11-17); at <see cref="LayoutPresets.MaxPanes"/> it becomes a tab of the
+    /// focused pane (ADR-0020). In a hidden tab already, that tab shows. A workspace is one layout, its
+    /// first stored tab.
     /// </summary>
     public static Placement Place(WorkspaceDocument document, string address, string? membership,
         string? currentWorkspace, int focusedPane, Func<string, string>? newId = null, double areaAspect = 16.0 / 9)
@@ -28,15 +28,15 @@ public static class LayoutPlanner
         newId ??= WorkspaceDocument.NewId;
         var current = document.Find(currentWorkspace);
         var visible = current?.Tabs.FirstOrDefault();
-        if (visible is not null && IndexOf(visible, address) is var shown and >= 0)
-            return new(current!.Id, visible.Id, shown, null);
+        if (visible is not null && visible.PaneHolding(address) is var shown and >= 0)
+            return Reveal(current!.Id, visible, shown, address);
 
         var elsewhere = document.Locate(address)
             .OrderBy(l => l.Workspace.Id == membership ? 0 : l.Workspace.Id == currentWorkspace ? 1 : 2)
             .Select(l => (Found: true, l.Workspace, l.Tab, l.Pane))
             .FirstOrDefault();
         if (elsewhere.Found)
-            return new(elsewhere.Workspace.Id, elsewhere.Tab.Id, elsewhere.Pane, null);
+            return Reveal(elsewhere.Workspace.Id, elsewhere.Tab, elsewhere.Pane, address);
 
         var target = document.Find(membership) ?? current ?? document.Workspaces.FirstOrDefault();
         if (target is null)
@@ -69,9 +69,30 @@ public static class LayoutPlanner
         var rect = SplitGeometry.Rects(tab.Tree).GetValueOrDefault(focused, new UnitRect(0, 0, 1, 1));
         var side = rect.W * areaAspect >= rect.H ? SplitSide.Right : SplitSide.Bottom;
         if (tab.SplitPane(focused, side, address) is { } split)
-            return new(workspaceId, tabId, split.Pane, d => d.WithTab(workspaceId, tabId, x => x.SplitPane(focused, side, address)?.Tab ?? x.WithPane(focused, address)));
-        return new(workspaceId, tabId, focused, d => d.WithTab(workspaceId, tabId, x => x.WithPane(focused, address)), Replaced: true);
+            return new(workspaceId, tabId, split.Pane, d => d.WithTab(workspaceId, tabId, x => x.SplitPane(focused, side, address)?.Tab ?? x.AddToPane(focused, address)));
+        return new(workspaceId, tabId, focused, d => d.WithTab(workspaceId, tabId, x => x.AddToPane(focused, address)));
     }
+
+    /// <summary>
+    /// Opens <paramref name="address"/> as a tab of the focused pane (a row's <i>Open as tab</i>): of the
+    /// current workspace's layout, or as <see cref="Place"/> would where there is none. Shown or in a tab of
+    /// another pane already: it moves here.
+    /// </summary>
+    public static Placement PlaceAsTab(WorkspaceDocument document, string address, string? membership,
+        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null)
+    {
+        if (document.Find(currentWorkspace) is not { } current || current.Tabs.FirstOrDefault() is not { } tab)
+            return Place(document, address, membership, currentWorkspace, focusedPane, newId);
+        var pane = Math.Clamp(focusedPane, 0, PaneCount(tab) - 1);
+        var (w, t) = (current.Id, tab.Id);
+        return new(w, t, pane, d => d.WithTab(w, t, x => x.AddToPane(pane, address)));
+    }
+
+    /// <summary>Focus the pane holding <paramref name="address"/>, showing its tab when it is hidden.</summary>
+    static Placement Reveal(string workspace, WorkspaceTab tab, int pane, string address) =>
+        PaneAt(tab, pane) == address
+            ? new(workspace, tab.Id, pane, null)
+            : new(workspace, tab.Id, pane, d => d.WithTab(workspace, tab.Id, x => x.ShowInPane(pane, address)));
 
     /// <summary>Panes the tab shows: its layout's count (a list written short is padded with empty panes).</summary>
     public static int PaneCount(WorkspaceTab tab) => tab.PaneCount;
@@ -88,13 +109,5 @@ public static class LayoutPlanner
             if (document.Workspaces.All(w => w.Name != name))
                 return name;
         }
-    }
-
-    static int IndexOf(WorkspaceTab tab, string address)
-    {
-        for (var i = 0; i < Math.Min(tab.Panes.Count, PaneCount(tab)); i++)
-            if (tab.Panes[i] == address)
-                return i;
-        return -1;
     }
 }

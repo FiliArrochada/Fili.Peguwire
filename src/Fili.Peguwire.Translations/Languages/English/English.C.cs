@@ -49,5 +49,7 @@ public partial class English
     public string Chord_FocusUp => "Focus pane up";
     public string Chord_FocusDown => "Focus pane down";
     public string Chord_ClosePane => "Close pane (detach)";
+    public string Chord_NextTab => "Next tab in the pane";
+    public string Chord_PreviousTab => "Previous tab in the pane";
     public string Chord_FocusSidebar => "Go to the sidebar";
 }

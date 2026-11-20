@@ -49,5 +49,7 @@ public partial class Portuguese
     public string Chord_FocusUp => "Painel acima";
     public string Chord_FocusDown => "Painel abaixo";
     public string Chord_ClosePane => "Fechar painel (desligar)";
+    public string Chord_NextTab => "Separador seguinte do painel";
+    public string Chord_PreviousTab => "Separador anterior do painel";
     public string Chord_FocusSidebar => "Ir para a barra lateral";
 }

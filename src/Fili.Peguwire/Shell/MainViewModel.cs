@@ -511,7 +511,21 @@ public sealed partial class MainViewModel : ObservableObject
         if (placement.Change is { } change && !await _store.UpdateAsync(change))
             return;
         Show(placement.Workspace, placement.Tab, placement.Pane);
-        SayIfReplaced(placement);
+        await JoinIfLooseAsync(item, placement.Workspace);
+    }
+
+    /// <summary>A row's <i>Open as tab</i> (ADR-0020): the terminal joins the focused pane's tabs and shows.</summary>
+    [RelayCommand]
+    private async Task OpenAsTabAsync(TerminalItemViewModel item)
+    {
+        if (PaneRefOf(item) is not { } pane)
+            return;
+        var document = _store.Document;
+        var membership = OwnerOf(item) == _current ? WorkspaceTreeViewModel.MembershipOf(item, document) : null;
+        var placement = LayoutPlanner.PlaceAsTab(document, pane, membership, _workspaceId, _focusedPane);
+        if (placement.Change is { } change && !await _store.UpdateAsync(change))
+            return;
+        Show(placement.Workspace, placement.Tab, placement.Pane);
         await JoinIfLooseAsync(item, placement.Workspace);
     }
 
@@ -520,13 +534,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// the focused pane along its longer side on screen (<see cref="LayoutPlanner.Place"/>).
     /// </summary>
     public double PaneAreaAspect { get; set; } = 16.0 / 9;
-
-    /// <summary>A full split at its limit replaced the focused pane's terminal: say so, as it ran on out of sight.</summary>
-    void SayIfReplaced(Placement placement)
-    {
-        if (placement.Replaced)
-            ShowNotice(Fmt(Tr.Notice_PaneReplaced, LayoutPresets.MaxPanes));
-    }
 
     /// <summary>
     /// A workspace's split holds only its own terminals (owner, 2026-11-17): a terminal in no workspace
@@ -674,6 +681,30 @@ public sealed partial class MainViewModel : ObservableObject
             _settings.Update(s => s with { LastViewByCore = new(s.LastViewByCore) { [core] = view } });
     }
 
+    /// <summary>A pane's tabs from its stack (ADR-0020): rebuilt when the stack changes, refreshed every time.</summary>
+    void SyncTabs(PaneSlotViewModel slot, IReadOnlyList<string> stack, string? shown)
+    {
+        if (!slot.Tabs.Select(t => t.Ref).SequenceEqual(stack))
+        {
+            slot.Tabs.Clear();
+            foreach (var reference in stack)
+                slot.Tabs.Add(new PaneTabViewModel(slot, reference));
+        }
+
+        for (var n = 0; n < slot.Tabs.Count; n++)
+        {
+            var tab = slot.Tabs[n];
+            var (machine, address) = Resolve(tab.Ref);
+            tab.Item = machine is null || address is null ? null : machine.Terminals.Find(address);
+            tab.Title = tab.Item?.Title ?? address ?? tab.Ref;
+            tab.Address = tab.Item is null ? "" : address ?? "";
+            tab.IsShown = tab.Ref == shown;
+            tab.AccessibleName = Fmt(Tr.Pane_TabName, tab.Item?.AccessibleName ?? tab.Title, n + 1, slot.Tabs.Count);
+        }
+
+        slot.HasTabs = slot.Tabs.Count > 1;
+    }
+
     void SyncSlots(WorkspaceTab? tab)
     {
         if (tab?.Id != _slotsTabId)
@@ -719,7 +750,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (assigned[i] is not null)
                 continue;
-            var reuse = free.FirstOrDefault(s => s.Index == i && s.IsEmpty) ?? free.FirstOrDefault(s => s.IsEmpty) ?? free.FirstOrDefault();
+            // A pane that switched tabs keeps its slot (its index), so the view stays where it is.
+            var reuse = free.FirstOrDefault(s => s.Index == i && s.IsEmpty) ?? free.FirstOrDefault(s => s.Index == i && s.Tabs.Count > 1)
+                ?? free.FirstOrDefault(s => s.IsEmpty) ?? free.FirstOrDefault();
             if (reuse is not null)
                 free.Remove(reuse);
             assigned[i] = reuse ?? new PaneSlotViewModel(i);
@@ -765,6 +798,7 @@ public sealed partial class MainViewModel : ObservableObject
                 + (machine is not null && machine != _current ? $", {machine.Name}" : "")
                 + (count > 1 ? Fmt(Tr.Pane_Position, readingOrder.IndexOf(i) + 1, count) : "");
             slot.Pane?.SetAccessibleName(slot.AccessibleName);
+            SyncTabs(slot, tab!.StackAt(i), pane);
         }
 
         NotifyPaneSwitcher();
@@ -897,7 +931,7 @@ public sealed partial class MainViewModel : ObservableObject
         var store = StoreOf(item);
         IEnumerable<(Workspace Workspace, WorkspaceTab Tab, int Pane)> Left(WorkspaceDocument d) => d.Locate(item.Address).Where(l => l.Workspace.Id != workspaceId);
         if (Left(store.Document).Any())
-            await store.UpdateAsync(d => Left(d).Aggregate(d, (doc, l) => doc.WithTab(l.Workspace.Id, l.Tab.Id, x => x.WithPane(l.Pane, null))));
+            await store.UpdateAsync(d => Left(d).Aggregate(d, (doc, l) => doc.WithTab(l.Workspace.Id, l.Tab.Id, x => x.Without(item.Address))));
     }
 
     /// <summary>
@@ -1293,10 +1327,7 @@ public sealed partial class MainViewModel : ObservableObject
         var document = _store.Document;
         var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
         if (placement.Change is null || await _store.UpdateAsync(placement.Change))
-        {
             Show(placement.Workspace, placement.Tab, placement.Pane);
-            SayIfReplaced(placement);
-        }
         return null; // it runs; a layout write that failed only means it shows in the sidebar
     }
 
@@ -1456,23 +1487,76 @@ public sealed partial class MainViewModel : ObservableObject
             Show(w, t, focus);
     }
 
+    // ---- Tabs in a pane (ADR-0020) ----------------------------------------------------------
+
+    /// <summary>A tab clicked: it shows in its pane, which takes focus.</summary>
+    [RelayCommand]
+    private Task ShowTabAsync(PaneTabViewModel tab) => ShowTabInAsync(tab.Slot.Index, tab.Ref);
+
+    /// <summary>A tab's ×: it leaves the pane and detaches; the program runs on (ADR-0009).</summary>
+    [RelayCommand]
+    private async Task CloseTabAsync(PaneTabViewModel tab)
+    {
+        if ((_workspaceId, _tabId) is not ({ } w, { } t))
+            return;
+        var (index, reference) = (tab.Slot.Index, tab.Ref);
+        if (await _store.UpdateAsync(d => d.WithTab(w, t, x => x.CloseInPane(index, reference))))
+            Show(w, t, index);
+    }
+
+    /// <summary>How many tabs the focused pane has (one or none: no tabs).</summary>
+    public int FocusedTabCount => FocusedSlot?.Tabs.Count ?? 0;
+
+    PaneSlotViewModel? FocusedSlot => Slots.FirstOrDefault(s => s.Index == _focusedPane);
+
+    /// <summary>The next (<paramref name="by"/> 1) or previous (-1) tab of the focused pane, wrapping round.</summary>
+    public Task ShowNextTabAsync(int by)
+    {
+        if (FocusedSlot is not { Tabs.Count: > 1 } slot)
+            return Task.CompletedTask;
+        var at = Math.Max(0, slot.Tabs.ToList().FindIndex(t => t.IsShown));
+        var next = slot.Tabs[((at + by) % slot.Tabs.Count + slot.Tabs.Count) % slot.Tabs.Count];
+        return ShowTabInAsync(slot.Index, next.Ref);
+    }
+
+    /// <summary>The focused pane's tab <paramref name="number"/> (from 1); nothing past its last.</summary>
+    public Task ShowTabNumberAsync(int number) =>
+        FocusedSlot is { } slot && number >= 1 && number <= slot.Tabs.Count ? ShowTabInAsync(slot.Index, slot.Tabs[number - 1].Ref) : Task.CompletedTask;
+
+    async Task ShowTabInAsync(int pane, string reference)
+    {
+        if ((_workspaceId, _tabId) is not ({ } w, { } t))
+            return;
+        if (VisibleTab is { } tab && LayoutPlanner.PaneAt(tab, pane) == reference)
+        {
+            Show(w, t, pane);   // shown already: only focus
+            return;
+        }
+
+        if (await _store.UpdateAsync(d => d.WithTab(w, t, x => x.ShowInPane(pane, reference))))
+            Show(w, t, pane);
+    }
+
     /// <summary>The toolbar's split buttons: <c>right</c> or <c>down</c>.</summary>
     [RelayCommand]
     private Task SplitAsync(string side) => SplitFocusedAsync(side == "down" ? SplitSide.Bottom : SplitSide.Right);
 
-    /// <summary>Splits the focused pane: a new, empty pane on <paramref name="side"/>, focused (pick a terminal for it).</summary>
+    /// <summary>
+    /// Splits the focused pane: a new pane on <paramref name="side"/>, focused. A pane with tabs gives it
+    /// its shown terminal (ADR-0020); otherwise it is empty (pick a terminal for it).
+    /// </summary>
     public async Task SplitFocusedAsync(SplitSide side)
     {
         if ((_workspaceId, _tabId) is not ({ } w, { } t) || VisibleTab is not { } tab)
             return;
-        if (tab.SplitPane(_focusedPane, side, null) is not { } split)
+        if (tab.SplitOutShown(_focusedPane, side) is not { } split)
         {
             ShowNotice(Fmt(Tr.Notice_MaxPanes, LayoutPresets.MaxPanes));
             return;
         }
 
         var focus = _focusedPane;
-        if (await _store.UpdateAsync(d => d.WithTab(w, t, x => x.SplitPane(focus, side, null)?.Tab ?? x)))
+        if (await _store.UpdateAsync(d => d.WithTab(w, t, x => x.SplitOutShown(focus, side)?.Tab ?? x)))
             Show(w, t, split.Pane);
     }
 
@@ -1485,11 +1569,23 @@ public sealed partial class MainViewModel : ObservableObject
     /// <paramref name="address"/> is the pane value (<see cref="PaneRef"/>, from <see cref="PaneRefOf"/> or
     /// the dragged pane), so another computer's terminal drops in too.
     /// </summary>
-    public async Task DropAsync(string address, int target, SplitSide? side, int? fromPane)
+    public async Task DropAsync(string address, int target, SplitSide? side, int? fromPane, bool asTab = false)
     {
         if ((_workspaceId, _tabId) is not ({ } w, { } t) || VisibleTab is not { } tab)
             return;
         fromPane ??= Enumerable.Range(0, tab.PaneCount).Cast<int?>().FirstOrDefault(i => LayoutPlanner.PaneAt(tab, i!.Value) == address);
+        if (asTab)
+        {
+            if (tab.StackAt(target).Contains(address) && LayoutPlanner.PaneAt(tab, target) == address)
+                return;
+            if (await _store.UpdateAsync(d => d.WithTab(w, t, x => x.AddToPane(target, address))))
+            {
+                Show(w, t, target);
+                await JoinIfLooseAsync(ItemOf(address), w);
+            }
+            return;
+        }
+
         if (fromPane == target && side is null)
             return;
         if (side is { } s && fromPane is null && tab.PaneCount >= LayoutPresets.MaxPanes)
@@ -1510,6 +1606,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The drop as a pure edit of the tab, and the pane to focus after it.</summary>
     internal static (WorkspaceTab Tab, int Focus) Drop(WorkspaceTab tab, string address, int target, SplitSide? side, int? from)
     {
+        // In a hidden tab of some pane: it leaves that pane's tabs first, so it is never in two panes.
+        if (from is null && tab.PaneHolding(address) is var held and >= 0 && LayoutPlanner.PaneAt(tab, held) != address)
+            tab = tab.CloseInPane(held, address);
         if (side is null)
         {
             var displaced = LayoutPlanner.PaneAt(tab, target);

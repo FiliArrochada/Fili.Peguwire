@@ -6,6 +6,9 @@ public partial class English
     public string Pane_Away => "{0} is not connected";
     public string Pane_UnknownComputer => "{0} is on a computer this window does not reach";
     public string Pane_TerminalName => "Terminal {0}, {1}";
+    public string Pane_Tabs => "Terminals in this pane";
+    public string Pane_TabName => "{0}, tab {1} of {2}";
+    public string Pane_CloseTab => "Close tab (the program keeps running)";
     public string Pane_Position => ", pane {0} of {1}";
     public string Pane_Attaching => "Attaching {0}…";
     public string Pane_Reconnecting => "Waiting for the connection… (the last screen stays until then)";

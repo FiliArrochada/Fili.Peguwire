@@ -8,6 +8,9 @@ public partial interface IMessages
     /// <summary>A pane shows a terminal on a computer this window does not have: {0} address.</summary>
     string Pane_UnknownComputer { get; }
     string Pane_TerminalName { get; }
+    string Pane_Tabs { get; }
+    string Pane_TabName { get; }
+    string Pane_CloseTab { get; }
     string Pane_Position { get; }
     string Pane_Attaching { get; }
     string Pane_Reconnecting { get; }

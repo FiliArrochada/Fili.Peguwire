@@ -663,6 +663,60 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_pane_with_tabs_shows_a_strip_that_switches_and_closes_them()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            WorkspaceTab Tab() => _store.Document.Workspaces[0].Tabs[0];
+            var slot = _vm.Slots.Single(s => s.Index == 0);
+            Assert.False(slot.HasTabs);
+
+            // t3 dropped on pane 0's header: a tab of it, shown; t1 stays as the other tab.
+            await _vm.DropAsync("t3", 0, null, null, asTab: true);
+            Settle();
+            Assert.Equal(["t1", "t3"], Tab().StackAt(0));
+            Assert.Equal("t3", Tab().Panes[0]);
+            Assert.True(slot.HasTabs);
+            Capture(window, "main-tabs-dark");
+
+            void Click(Button button)
+            {
+                var at = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+            }
+
+            Button TabButton(string reference, bool close) => view.GetVisualDescendants().OfType<Button>()
+                .Where(b => b.DataContext is PaneTabViewModel t && t.Ref == reference && b.IsEffectivelyVisible)
+                .Single(b => b.Classes.Contains("icon") == close);
+
+            // Every tab is named for a screen reader, its place in the strip with it.
+            var t1 = TabButton("t1", close: false);
+            Assert.Contains("1", ControlAutomationPeer.CreatePeerForElement(t1).GetName());
+
+            Click(t1);
+            Assert.True(PumpUntil(() => Tab().Panes[0] == "t1"));
+            Assert.Equal(["t1", "t3"], Tab().StackAt(0));
+
+            // Its ×: out of the pane, which is left with t1 alone and a plain header again.
+            Click(TabButton("t3", close: true));
+            Assert.True(PumpUntil(() => Tab().StackAt(0).Count == 1));
+            Settle();
+            Assert.Equal("t1", Tab().Panes[0]);
+            Assert.False(slot.HasTabs);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
     {
         App.ApplyTheme(Themes.Dark);

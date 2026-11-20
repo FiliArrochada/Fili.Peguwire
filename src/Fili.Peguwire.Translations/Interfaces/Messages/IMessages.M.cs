@@ -71,6 +71,7 @@ public partial interface IMessages
     string Menu_StopKeeping { get; }
     string Menu_Keep { get; }
     string Menu_MoveTo { get; }
+    string Menu_OpenAsTab { get; }
     string Menu_RemoveFromWorkspace { get; }
     string Menu_CopyAddress { get; }
     string Menu_End { get; }

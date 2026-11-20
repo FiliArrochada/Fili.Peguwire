@@ -159,7 +159,6 @@ public class LayoutPlannerTests
         WorkspaceTab Placed(Placement placement) => placement.Change!(full).Find("w-a")!.FindTab("t-a1")!;
         var tall = LayoutPlanner.Place(full, "t5", null, "w-a", 0);   // half of a 16:9 area is 8:9, taller than wide
         var tab = Placed(tall);
-        Assert.False(tall.Replaced);
         Assert.Equal(3, tab.PaneCount);
         Assert.Equal("t5", tab.Panes[tall.Pane]);
         Assert.Equal(["t5", "t7", "t9"], tab.Panes.Where(x => x is not null).Order());   // every one still shown
@@ -172,19 +171,20 @@ public class LayoutPlannerTests
     }
 
     [Fact]
-    public void A_split_at_its_limit_replaces_the_focused_pane_and_says_so()
+    public void A_split_at_its_limit_stacks_on_the_focused_pane()
     {
         var doc = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", x => x.WithPane(0, "a0"));
         for (var i = 1; i < LayoutPresets.MaxPanes; i++)
             doc = doc.WithTab("w", "t", x => x.SplitPane(0, SplitSide.Right, $"a{i}")!.Value.Tab);
+        var before = doc.Find("w")!.FindTab("t")!.Panes[3];
 
         var p = LayoutPlanner.Place(doc, "new", null, "w", 3);
 
-        Assert.True(p.Replaced);
         Assert.Equal(3, p.Pane);
         var tab = p.Change!(doc).Find("w")!.FindTab("t")!;
         Assert.Equal(LayoutPresets.MaxPanes, tab.PaneCount);
         Assert.Equal("new", tab.Panes[3]);
+        Assert.Equal([before!, "new"], tab.StackAt(3));   // the one it covers stays, as a tab
     }
 
     [Fact]

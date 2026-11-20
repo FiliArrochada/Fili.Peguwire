@@ -26,6 +26,8 @@ public sealed record ChordAction(string Id, string Default, string? MacDefault =
         ChordMap.SplitRight => Tr.Main_SplitRight,
         ChordMap.SplitDown => Tr.Main_SplitDown,
         ChordMap.ClosePane => Tr.Chord_ClosePane,
+        ChordMap.NextPaneTab => Tr.Chord_NextTab,
+        ChordMap.PreviousPaneTab => Tr.Chord_PreviousTab,
         ChordMap.FocusSidebar => Tr.Chord_FocusSidebar,
         _ => Id,
     };
@@ -54,13 +56,17 @@ public sealed class ChordMap
     public const string SplitRight = "splitRight";
     public const string SplitDown = "splitDown";
     public const string ClosePane = "closePane";
+    public const string NextPaneTab = "nextPaneTab";
+    public const string PreviousPaneTab = "previousPaneTab";
     public const string FocusSidebar = "focusSidebar";
 
     /// <summary>
     /// Every action, in settings order. Splits follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm
     /// (Cmd+D, Cmd+Shift+D). Closing a pane only detaches its terminal. An override saved for an action
-    /// that is gone (the tab ones, <c>nextTab</c> and <c>previousTab</c>) is ignored, so Ctrl+Tab reaches the
-    /// program again.
+    /// that is gone (the workspace tabs', <c>nextTab</c> and <c>previousTab</c>, ADR-0018) is ignored, so
+    /// Ctrl+Tab reaches the program again; a pane's tabs (ADR-0020) have ids of their own, so such an
+    /// override never comes back. Alt+1–9 (a pane's n-th tab) is not here: it is taken only while the
+    /// focused pane has that many tabs, and reaches the program otherwise (<c>MainView.OnChord</c>).
     /// </summary>
     public static IReadOnlyList<ChordAction> Actions { get; } =
     [
@@ -77,6 +83,9 @@ public sealed class ChordMap
         new(SplitRight, "Alt+Shift+OemPlus", "Cmd+D"),
         new(SplitDown, "Alt+Shift+OemMinus", "Cmd+Shift+D"),
         new(ClosePane, "Ctrl+Shift+W", "Cmd+Shift+W"),
+        // A pane's tabs (ADR-0020, owner): as in browsers and editors; macOS's own is Cmd+Shift+] and [.
+        new(NextPaneTab, "Ctrl+PageDown", "Cmd+Shift+OemCloseBrackets"),
+        new(PreviousPaneTab, "Ctrl+PageUp", "Cmd+Shift+OemOpenBrackets"),
         // Out of the terminal by keyboard (Esc in the sidebar goes back).
         new(FocusSidebar, "Ctrl+Shift+E", "Cmd+Shift+E"),
     ];

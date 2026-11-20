@@ -23,6 +23,5 @@ public partial interface IMessages
     string Notice_NothingNeedsYou { get; }
     string Notice_NoNewWindow { get; }
     string Notice_MaxPanes { get; }
-    string Notice_PaneReplaced { get; }
     string NewTerminal_NameError { get; }
 }

@@ -9,6 +9,13 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Terminals as tabs in a pane.** Drop a terminal from the sidebar onto a pane's title bar, or choose
+  *Open as tab* in its menu, and it joins that pane as a tab. Each tab shows its terminal's state and
+  unread mark even while hidden, so one that needs you is never out of sight. Ctrl+PageDown and
+  Ctrl+PageUp switch tabs, and Alt+1 to Alt+9 jump to one. Closing a tab leaves its program running.
+  When every pane is in use, a terminal you open becomes a tab instead of replacing one, and *Split*
+  on a pane with tabs moves the shown one into the new pane.
+
 ### Improved
 
 ### Fixed

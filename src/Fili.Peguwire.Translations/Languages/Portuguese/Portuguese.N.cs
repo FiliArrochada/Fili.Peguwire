@@ -22,6 +22,5 @@ public partial class Portuguese
     public string Notice_NothingNeedsYou => "Nada requer ação.";
     public string Notice_NoNewWindow => "Não foi possível abrir uma janela nova: {0}";
     public string Notice_MaxPanes => "Uma área de trabalho mostra no máximo {0} painéis.";
-    public string Notice_PaneReplaced => "Todos os painéis ocupados (no máximo {0}): ficou no lugar do painel em foco.";
     public string NewTerminal_NameError => "1 a 32 de a-z 0-9 - _ .";
 }

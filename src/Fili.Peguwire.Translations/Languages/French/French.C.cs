@@ -49,5 +49,7 @@ public partial class French
     public string Chord_FocusUp => "Volet du haut";
     public string Chord_FocusDown => "Volet du bas";
     public string Chord_ClosePane => "Fermer le volet (détacher)";
+    public string Chord_NextTab => "Onglet suivant du volet";
+    public string Chord_PreviousTab => "Onglet précédent du volet";
     public string Chord_FocusSidebar => "Aller à la barre latérale";
 }

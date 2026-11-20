@@ -49,5 +49,7 @@ public partial class Spanish
     public string Chord_FocusUp => "Panel de arriba";
     public string Chord_FocusDown => "Panel de abajo";
     public string Chord_ClosePane => "Cerrar panel (desconectar)";
+    public string Chord_NextTab => "Pestaña siguiente del panel";
+    public string Chord_PreviousTab => "Pestaña anterior del panel";
     public string Chord_FocusSidebar => "Ir a la barra lateral";
 }

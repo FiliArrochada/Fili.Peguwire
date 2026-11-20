@@ -22,6 +22,5 @@ public partial class English
     public string Notice_NothingNeedsYou => "Nothing needs action.";
     public string Notice_NoNewWindow => "Could not open a new window: {0}";
     public string Notice_MaxPanes => "A workspace shows at most {0} panes.";
-    public string Notice_PaneReplaced => "Every pane in use (at most {0}): it took the focused pane's place.";
     public string NewTerminal_NameError => "1-32 of a-z 0-9 - _ .";
 }

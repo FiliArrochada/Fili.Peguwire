@@ -40,17 +40,17 @@ public sealed record WorkspaceDocument
     public Workspace? Find(string? id) => id is null ? null : Workspaces.FirstOrDefault(w => w.Id == id);
 
     /// <summary>
-    /// Every place <paramref name="address"/> is shown: workspace, its layout and pane index. A workspace
-    /// is one layout, its first stored tab; tabs after it (written by builds that had a tab strip) show
-    /// nothing and are kept only so the document reads back as it was.
+    /// Every place <paramref name="address"/> is in a layout: workspace, its layout and pane index, on
+    /// screen there or in one of its hidden tabs (ADR-0020). A workspace is one layout, its first stored
+    /// tab; tabs after it (written by builds that had a tab strip) show nothing and are kept only so the
+    /// document reads back as it was.
     /// </summary>
     public IEnumerable<(Workspace Workspace, WorkspaceTab Tab, int Pane)> Locate(string address)
     {
         foreach (var w in Workspaces)
             foreach (var t in w.Tabs.Take(1))
-                for (var i = 0; i < Math.Min(t.Panes.Count, t.PaneCount); i++)
-                    if (t.Panes[i] == address)
-                        yield return (w, t, i);
+                if (t.PaneHolding(address) is var i and >= 0)
+                    yield return (w, t, i);
     }
 
     /// <summary>Adds a workspace with one empty single-pane tab.</summary>
@@ -60,13 +60,10 @@ public sealed record WorkspaceDocument
     /// <summary>Removes a workspace and its tabs. Its terminals keep their label and show as unassigned.</summary>
     public WorkspaceDocument RemoveWorkspace(string id) => this with { Workspaces = [.. Workspaces.Where(w => w.Id != id)] };
 
-    /// <summary>Empties every pane showing <paramref name="address"/> and drops its display name (its record was removed).</summary>
+    /// <summary>Takes <paramref name="address"/> out of every pane and tab and drops its display name (its record was removed).</summary>
     public WorkspaceDocument ForgetTerminal(string address) => this with
     {
-        Workspaces = [.. Workspaces.Select(w => w with
-        {
-            Tabs = [.. w.Tabs.Select(t => t.Panes.Contains(address) ? t with { Panes = [.. t.Panes.Select(p => p == address ? null : p)] } : t)],
-        })],
+        Workspaces = [.. Workspaces.Select(w => w with { Tabs = [.. w.Tabs.Select(t => t.Without(address))] })],
         Names = Names.Where(n => n.Key != address).ToDictionary(),
     };
 
@@ -79,7 +76,7 @@ public sealed record WorkspaceDocument
     /// </summary>
     public WorkspaceDocument ForgetGone(Func<string, bool> exists)
     {
-        var gone = Workspaces.SelectMany(w => w.Tabs).SelectMany(t => t.Panes)
+        var gone = Workspaces.SelectMany(w => w.Tabs).SelectMany(t => t.Panes.Concat(t.Stacks?.SelectMany(s => s ?? []) ?? []))
             .Concat(Names.Keys)
             .OfType<string>()
             .Where(p => PaneRef.Parse(p).Core is null && !exists(p))
@@ -189,14 +186,143 @@ public sealed record WorkspaceTab
     /// <summary>The free layout when <see cref="Preset"/> is <c>split</c>; ignored otherwise.</summary>
     public SplitNode? Split { get; init; }
 
-    /// <summary>Terminal address per pane (pane <c>i</c> of the layout); null for an empty pane.</summary>
+    /// <summary>Terminal address shown in each pane (pane <c>i</c> of the layout); null for an empty pane.</summary>
     public IReadOnlyList<string?> Panes { get; init; } = [null];
+
+    /// <summary>
+    /// Each pane's terminals in tab order (ADR-0020), parallel to <see cref="Panes"/>, which names the one
+    /// on screen. Null for a pane with one terminal, and the whole list null while no pane has tabs, so a
+    /// layout without tabs is stored as before. Read through <see cref="StackAt"/>: an entry that no
+    /// longer holds its pane's terminal (an older build moved panes and kept this as it was) is stale.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<string>?>? Stacks { get; init; }
 
     /// <summary>Fields this build does not know.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
 
     internal static WorkspaceTab Create(string id) => new() { Id = id };
+
+    /// <summary>Pane <paramref name="index"/>'s terminals in tab order, the shown one among them; empty for an empty pane.</summary>
+    public IReadOnlyList<string> StackAt(int index)
+    {
+        if (index < 0 || index >= Panes.Count || Panes[index] is not { } shown)
+            return [];
+        return Stacks is { } stacks && index < stacks.Count && stacks[index] is { } stack && stack.Contains(shown)
+            ? [.. stack.OfType<string>().Distinct()]
+            : [shown];
+    }
+
+    /// <summary>The pane holding <paramref name="address"/>, on screen first, else in a hidden tab; -1 when none does.</summary>
+    public int PaneHolding(string address)
+    {
+        var count = Math.Min(Panes.Count, PaneCount);
+        for (var i = 0; i < count; i++)
+            if (Panes[i] == address)
+                return i;
+        for (var i = 0; i < count; i++)
+            if (StackAt(i).Contains(address))
+                return i;
+        return -1;
+    }
+
+    /// <summary>
+    /// Adds <paramref name="address"/> to pane <paramref name="index"/> as a tab after the shown one, and
+    /// shows it. Already there: shown. In another pane of this layout: moved here.
+    /// </summary>
+    public WorkspaceTab AddToPane(int index, string address)
+    {
+        var tab = this;
+        for (int other; (other = tab.OtherPaneHolding(address, index)) >= 0;)
+            tab = tab.CloseInPane(other, address);
+        var stack = tab.StackAt(index).ToList();
+        if (!stack.Contains(address))
+            stack.Insert(stack.IndexOf(tab.PaneAt(index) ?? "") + 1, address);
+        return tab.WithStack(index, address, stack);
+    }
+
+    /// <summary>Shows the tab <paramref name="address"/> of pane <paramref name="index"/>; unchanged when it holds no such tab.</summary>
+    public WorkspaceTab ShowInPane(int index, string address)
+    {
+        var stack = StackAt(index);
+        return stack.Contains(address) && PaneAt(index) != address ? WithStack(index, address, stack) : this;
+    }
+
+    /// <summary>
+    /// Takes the tab <paramref name="address"/> out of pane <paramref name="index"/> (it detaches and runs
+    /// on). The shown one leaving, the tab after it shows, or the one before; the last leaves the pane empty.
+    /// </summary>
+    public WorkspaceTab CloseInPane(int index, string address)
+    {
+        var stack = StackAt(index).ToList();
+        var at = stack.IndexOf(address);
+        if (at < 0)
+            return this;
+        stack.RemoveAt(at);
+        var shown = PaneAt(index) != address ? PaneAt(index) : stack.Count == 0 ? null : stack[Math.Min(at, stack.Count - 1)];
+        return WithStack(index, shown, stack);
+    }
+
+    /// <summary>Takes <paramref name="address"/> out of every pane holding it, shown or in a tab; the same instance when none does.</summary>
+    public WorkspaceTab Without(string address)
+    {
+        var tab = this;
+        for (var i = 0; i < Panes.Count; i++)
+            tab = tab.CloseInPane(i, address);
+        return tab;
+    }
+
+    /// <summary>
+    /// Split for the toolbar and shortcut (ADR-0020): a pane with tabs gives its shown one to the new
+    /// pane, a pane with one terminal gets an empty pane beside it. Null at <see cref="LayoutPresets.MaxPanes"/>.
+    /// </summary>
+    public (WorkspaceTab Tab, int Pane)? SplitOutShown(int index, SplitSide side)
+    {
+        if (StackAt(index) is not { Count: > 1 } || PaneAt(index) is not { } shown)
+            return SplitPane(index, side, null);
+        return PaneCount >= LayoutPresets.MaxPanes ? null : CloseInPane(index, shown).SplitPane(index, side, shown);
+    }
+
+    string? PaneAt(int index) => index >= 0 && index < Panes.Count ? Panes[index] : null;
+
+    int OtherPaneHolding(string address, int except)
+    {
+        for (var i = 0; i < Panes.Count; i++)
+            if (i != except && StackAt(i).Contains(address))
+                return i;
+        return -1;
+    }
+
+    /// <summary>Every pane's stack, padded to <paramref name="count"/> panes, as lists to edit.</summary>
+    List<List<string>> StackLists(int count) => [.. Enumerable.Range(0, count).Select(i => StackAt(i).ToList())];
+
+    /// <summary>Pane <paramref name="index"/> shows <paramref name="shown"/> from <paramref name="stack"/>; out of range is ignored.</summary>
+    WorkspaceTab WithStack(int index, string? shown, IReadOnlyList<string> stack)
+    {
+        var count = Math.Max(Panes.Count, PaneCount);
+        if (index < 0 || index >= count)
+            return this;
+        var panes = Padded(count);
+        var stacks = StackLists(count);
+        panes[index] = shown;
+        stacks[index] = [.. stack];
+        return WithPanes(panes, stacks);
+    }
+
+    List<string?> Padded(int count)
+    {
+        var panes = Panes.Take(count).ToList();
+        while (panes.Count < count)
+            panes.Add(null); // written short by hand or by another version
+        return panes;
+    }
+
+    /// <summary>The panes and their stacks; stacks of one are stored as null, and none at all leaves the field out.</summary>
+    WorkspaceTab WithPanes(IReadOnlyList<string?> panes, IReadOnlyList<List<string>> stacks) => this with
+    {
+        Panes = panes,
+        Stacks = stacks.Any(s => s.Count > 1) ? [.. stacks.Select(s => s.Count > 1 ? (IReadOnlyList<string>)s : null)] : null,
+    };
 
     /// <summary>The layout as a tree: the free one, or the preset's; anything unreadable is one pane.</summary>
     [JsonIgnore]
@@ -215,12 +341,21 @@ public sealed record WorkspaceTab
     public WorkspaceTab WithPreset(string preset)
     {
         var count = LayoutPresets.PaneCount(preset);
-        var panes = Panes.Take(PaneCount).ToList();
-        if (panes.Count > count)
-            panes = [.. panes.Where(p => p is not null), .. panes.Where(p => p is null)];
-        while (panes.Count < count)
-            panes.Add(null);
-        return this with { Preset = preset, Split = null, Panes = panes.Take(count).ToList() };
+        var stacks = StackLists(PaneCount);
+        var order = Enumerable.Range(0, PaneCount).ToList();
+        if (order.Count > count)
+            order = [.. order.Where(i => stacks[i].Count > 0), .. order.Where(i => stacks[i].Count == 0)];
+        var panes = Padded(PaneCount);
+        var kept = order.Take(count).ToList();
+        var newPanes = kept.Select(i => panes[i]).ToList();
+        var newStacks = kept.Select(i => stacks[i]).ToList();
+        while (newPanes.Count < count)
+        {
+            newPanes.Add(null);
+            newStacks.Add([]);
+        }
+
+        return (this with { Preset = preset, Split = null }).WithPanes(newPanes, newStacks);
     }
 
     /// <summary>
@@ -237,33 +372,34 @@ public sealed record WorkspaceTab
         var dir = side is SplitSide.Left or SplitSide.Right ? SplitDirections.Row : SplitDirections.Column;
         var (old, added) = (SplitNode.Leaf(index), SplitNode.Leaf(count));
         var node = side is SplitSide.Left or SplitSide.Top ? SplitNode.Of(dir, added, old) : SplitNode.Of(dir, old, added);
-        var panes = Panes.Take(count).ToList();
-        while (panes.Count < count)
-            panes.Add(null);
+        var panes = Padded(count);
+        var stacks = StackLists(count);
         panes.Add(address);
-        return (this with { Preset = LayoutPresets.Split, Split = tree.Replace(path, node), Panes = panes }, count);
+        stacks.Add(address is null ? [] : [address]);
+        return ((this with { Preset = LayoutPresets.Split, Split = tree.Replace(path, node) }).WithPanes(panes, stacks), count);
     }
 
     /// <summary>
     /// Removes pane <paramref name="index"/> from the layout: its neighbour takes its area and later
-    /// panes move down one index. The last pane is only emptied. Its terminal detaches; nothing ends.
+    /// panes move down one index. The last pane is only emptied. Its terminals, every tab, detach;
+    /// nothing ends.
     /// </summary>
     public WorkspaceTab RemovePane(int index)
     {
         var tree = Tree;
         var count = PaneCount;
         if (count <= 1)
-            return WithPane(index, null);
+            return WithStack(index, null, []);
         if (tree.PathOf(index) is not { Length: > 0 } path)
             return this;
         var parent = path[..^1];
         var sibling = tree.At(parent + (path[^1] == 'a' ? 'b' : 'a'))!;
         var collapsed = tree.Replace(parent, sibling).Renumber(i => i > index ? i - 1 : i);
-        var panes = Panes.Take(count).ToList();
-        while (panes.Count < count)
-            panes.Add(null);
+        var panes = Padded(count);
+        var stacks = StackLists(count);
         panes.RemoveAt(index);
-        return this with { Preset = LayoutPresets.Split, Split = collapsed, Panes = panes };
+        stacks.RemoveAt(index);
+        return (this with { Preset = LayoutPresets.Split, Split = collapsed }).WithPanes(panes, stacks);
     }
 
     /// <summary>Moves the divider of the split at <paramref name="path"/>; kept clear of both edges.</summary>
@@ -296,17 +432,26 @@ public sealed record WorkspaceTab
         return this;
     }
 
-    /// <summary>Shows <paramref name="address"/> (null: nothing) in pane <paramref name="index"/>; out of range is ignored.</summary>
+    /// <summary>
+    /// Shows <paramref name="address"/> in pane <paramref name="index"/> in place of its shown terminal
+    /// (one of its tabs already: that tab shows); null takes the shown one out, as its ×. The pane's
+    /// other tabs stay. Out of range is ignored.
+    /// </summary>
     public WorkspaceTab WithPane(int index, string? address)
     {
-        var count = Math.Max(Panes.Count, PaneCount);
-        if (index < 0 || index >= count)
-            return this;
-        var panes = Panes.ToList();
-        while (panes.Count < count)
-            panes.Add(null); // written short by hand or by another version
-        panes[index] = address;
-        return this with { Panes = panes };
+        if (address is null)
+            return PaneAt(index) is { } shown ? CloseInPane(index, shown) : this;
+        var stack = StackAt(index).ToList();
+        if (!stack.Contains(address))
+        {
+            var at = stack.IndexOf(PaneAt(index) ?? "");
+            if (at >= 0)
+                stack[at] = address;
+            else
+                stack.Add(address);
+        }
+
+        return WithStack(index, address, stack);
     }
 }
 

@@ -6,6 +6,9 @@ public partial class Spanish
     public string Pane_Away => "{0} no está conectado";
     public string Pane_UnknownComputer => "{0} está en un ordenador al que esta ventana no llega";
     public string Pane_TerminalName => "Terminal {0}, {1}";
+    public string Pane_Tabs => "Terminales de este panel";
+    public string Pane_TabName => "{0}, pestaña {1} de {2}";
+    public string Pane_CloseTab => "Cerrar pestaña (el programa sigue en marcha)";
     public string Pane_Position => ", panel {0} de {1}";
     public string Pane_Attaching => "Conectando {0}…";
     public string Pane_Reconnecting => "Esperando la conexión… (la última pantalla se queda hasta entonces)";

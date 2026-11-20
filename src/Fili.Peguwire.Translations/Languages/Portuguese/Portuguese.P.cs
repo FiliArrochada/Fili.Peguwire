@@ -6,6 +6,9 @@ public partial class Portuguese
     public string Pane_Away => "{0} não está ligado";
     public string Pane_UnknownComputer => "{0} está num computador que esta janela não alcança";
     public string Pane_TerminalName => "Terminal {0}, {1}";
+    public string Pane_Tabs => "Terminais deste painel";
+    public string Pane_TabName => "{0}, separador {1} de {2}";
+    public string Pane_CloseTab => "Fechar separador (o programa continua a correr)";
     public string Pane_Position => ", painel {0} de {1}";
     public string Pane_Attaching => "A ligar {0}…";
     public string Pane_Reconnecting => "À espera da ligação… (o último ecrã fica até lá)";

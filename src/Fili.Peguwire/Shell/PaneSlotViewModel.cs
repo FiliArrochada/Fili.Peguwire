@@ -32,9 +32,10 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
 
     /// <summary>
     /// The title bar (name, address, state, close): on every pane, a lone one included, so what is shown
-    /// is always said where it is. One pane at a time (a phone) the switcher bar says it instead.
+    /// is always said where it is. One pane at a time (a phone) the switcher bar says it instead, unless
+    /// the pane has tabs: their strip is how to reach them.
     /// </summary>
-    public bool ShowsHeader => !OnePane;
+    public bool ShowsHeader => !OnePane || HasTabs;
 
     /// <summary>Where the pane is drawn: its place in the split, or the whole area one pane at a time.</summary>
     public UnitRect ShownRect => OnePane ? new UnitRect(0, 0, 1, 1) : Rect;
@@ -100,6 +101,45 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
 
     /// <summary>No terminal in this pane.</summary>
     public bool IsEmpty => Ref is null;
+
+    /// <summary>The pane's terminals in tab order (ADR-0020), the shown one among them; one or none without tabs.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<PaneTabViewModel> Tabs { get; } = [];
+
+    /// <summary>Two or more terminals: the header is a tab strip.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsHeader), nameof(ShowsTitle))]
+    private bool _hasTabs;
+
+    /// <summary>The single terminal's title, icon and state word: a header without tabs.</summary>
+    public bool ShowsTitle => !HasTabs;
+}
+
+/// <summary>
+/// One tab of a pane: a terminal in its stack, shown or hidden. A hidden one still shows its state art and
+/// unread mark from its sidebar row, so a terminal that needs the person is never out of sight (ADR-0020).
+/// </summary>
+public sealed partial class PaneTabViewModel(PaneSlotViewModel slot, string reference) : ObservableObject
+{
+    /// <summary>The pane it is in.</summary>
+    public PaneSlotViewModel Slot { get; } = slot;
+
+    /// <summary>The pane value (<see cref="PaneRef"/>).</summary>
+    public string Ref { get; } = reference;
+
+    /// <summary>Its sidebar row, when the list has it.</summary>
+    [ObservableProperty] private TerminalItemViewModel? _item;
+
+    /// <summary>The name on the tab.</summary>
+    [ObservableProperty] private string _title = "";
+
+    /// <summary>Its address beside the name, dimmed, as the sidebar shows it: names are often all "shell".</summary>
+    [ObservableProperty] private string _address = "";
+
+    /// <summary>Name, place in the strip, state and unread, for screen readers and the tooltip.</summary>
+    [ObservableProperty] private string _accessibleName = "";
+
+    /// <summary>The tab on screen.</summary>
+    [ObservableProperty] private bool _isShown;
 }
 
 /// <summary>A draggable divider between two sides of a split.</summary>

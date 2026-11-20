@@ -22,6 +22,5 @@ public partial class French
     public string Notice_NothingNeedsYou => "Rien ne requiert d’action.";
     public string Notice_NoNewWindow => "Impossible d’ouvrir une nouvelle fenêtre\u00A0: {0}";
     public string Notice_MaxPanes => "Un espace de travail affiche au plus {0} volets.";
-    public string Notice_PaneReplaced => "Tous les volets sont occupés (au plus {0}) : il a pris la place du volet actif.";
     public string NewTerminal_NameError => "1 à 32 parmi a-z 0-9 - _ .";
 }

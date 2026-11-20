@@ -832,17 +832,26 @@ public partial class MainView : UserControl
         _pending = null;
     }
 
-    /// <summary>The pane under the pointer, its pixel rectangle, and where in it the drop would land.</summary>
-    (PaneSlotViewModel Slot, Rect Rect, SplitSide? Side)? DropTarget(DragEventArgs e)
+    /// <summary>The card's margin and its header's height: the band at a pane's top where a drop makes a tab.</summary>
+    const double HeaderBand = 4 + 30 + 1;
+
+    /// <summary>
+    /// The pane under the pointer, its pixel rectangle, and where in it the drop would land: on its header,
+    /// a tab of it (ADR-0020); else an edge (a new pane) or the middle (it takes the pane).
+    /// </summary>
+    (PaneSlotViewModel Slot, Rect Rect, SplitSide? Side, bool AsTab)? DropTarget(DragEventArgs e)
     {
         if (ViewModel is not { } vm || PaneGrid.ItemsPanelRoot is not UnitPanel panel)
             return null;
         var p = e.GetPosition(panel);
-        foreach (var slot in vm.Slots)
+        foreach (var slot in vm.Slots.Where(s => s.IsShown))
         {
-            var rect = panel.PixelRect(slot.Rect, panel.Bounds.Size);
-            if (rect.Width > 0 && rect.Height > 0 && rect.Contains(p))
-                return (slot, rect, SplitGeometry.DropSide((p.X - rect.X) / rect.Width, (p.Y - rect.Y) / rect.Height));
+            var rect = panel.PixelRect(slot.ShownRect, panel.Bounds.Size);
+            if (rect.Width <= 0 || rect.Height <= 0 || !rect.Contains(p))
+                continue;
+            if (slot.ShowsHeader && !slot.IsEmpty && p.Y - rect.Y < HeaderBand)
+                return (slot, rect, null, true);
+            return (slot, rect, SplitGeometry.DropSide((p.X - rect.X) / rect.Width, (p.Y - rect.Y) / rect.Height), false);
         }
 
         return null;
@@ -864,7 +873,7 @@ public partial class MainView : UserControl
 
         e.DragEffects = DragDropEffects.Move;
         var r = target.Rect;
-        var preview = target.Side switch
+        var preview = target.AsTab ? r.WithHeight(HeaderBand) : target.Side switch
         {
             SplitSide.Left => r.WithWidth(r.Width / 2),
             SplitSide.Right => new Rect(r.X + r.Width / 2, r.Y, r.Width / 2, r.Height),
@@ -881,7 +890,7 @@ public partial class MainView : UserControl
         if (ViewModel is not { } vm || Dragged(e) is not { } dragged || DropTarget(e) is not { } target)
             return;
         e.DragEffects = DragDropEffects.Move;
-        await vm.DropAsync(dragged.Address, target.Slot.Index, target.Side, dragged.From);
+        await vm.DropAsync(dragged.Address, target.Slot.Index, target.Side, dragged.From, target.AsTab);
     }
 
     void ShowPreview(Visual from, Rect rect)
@@ -1023,14 +1032,23 @@ public partial class MainView : UserControl
             ChordMap.SplitRight => () => _ = vm.SplitFocusedAsync(SplitSide.Right),
             ChordMap.SplitDown => () => _ = vm.SplitFocusedAsync(SplitSide.Bottom),
             ChordMap.ClosePane => () => _ = vm.CloseFocusedPaneAsync(),
+            ChordMap.NextPaneTab => () => _ = vm.ShowNextTabAsync(1),
+            ChordMap.PreviousPaneTab => () => _ = vm.ShowNextTabAsync(-1),
             ChordMap.FocusSidebar => FocusSidebar,
-            _ => null,
+            _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
         };
         if (chord is null)
             return;
         e.Handled = true; // never reaches the program
         chord();
     }
+
+    /// <summary>
+    /// Alt+1–9 (owner, ADR-0020): the focused pane's n-th tab. Taken only while that pane has n tabs, so a
+    /// program that reads Alt+digit (readline, irssi) still gets it everywhere else.
+    /// </summary>
+    static int? TabNumber(KeyEventArgs e) =>
+        e.KeyModifiers == KeyModifiers.Alt && e.Key is >= Key.D1 and <= Key.D9 ? e.Key - Key.D0 : null;
 
     /// <summary>A paste the program could run line by line, or a large one, is confirmed first; Cancel is the default.</summary>
     Task<bool> ConfirmPasteAsync(string address, int lines, int characters) =>
@@ -1216,6 +1234,8 @@ public partial class MainView : UserControl
         {
             case TerminalItemViewModel terminal:
             {
+                // ADR-0020: beside the shown terminal of the focused pane, as a tab.
+                items.Add(Item(Tr.Menu_OpenAsTab, () => vm.OpenAsTabCommand.ExecuteAsync(terminal), enabled: !vm.IsLayoutReadOnly, icon: MaterialIconKind.TabPlus));
                 items.Add(Item(Tr.Palette_MarkRead, () => vm.MarkReadAsync(terminal), enabled: terminal.IsUnread, icon: MaterialIconKind.CheckAll));
                 items.Add(Item(terminal.IsPinned ? Tr.Menu_Unpin : Tr.Menu_Pin, () => vm.TogglePinAsync(terminal),
                     icon: terminal.IsPinned ? MaterialIconKind.PinOffOutline : MaterialIconKind.PinOutline));
