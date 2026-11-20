@@ -145,6 +145,21 @@ public class PaneTabsTests
     }
 
     [Fact]
+    public void Opening_into_a_lone_pane_with_tabs_adds_a_tab_and_replaces_none()
+    {
+        var doc = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", _ => One("a").AddToPane(0, "b"));
+
+        var p = LayoutPlanner.Place(doc, "c", null, "w", 0);
+        var tab = p.Change!(doc).Find("w")!.Tabs[0];
+
+        Assert.Equal(["a", "b", "c"], tab.StackAt(0));
+        Assert.Equal("c", tab.Panes[0]);
+        // Without tabs a lone pane still shows the new one instead (owner, 2026-11-17).
+        var lone = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", _ => One("a"));
+        Assert.Equal(["c"], LayoutPlanner.Place(lone, "c", null, "w", 0).Change!(lone).Find("w")!.Tabs[0].StackAt(0));
+    }
+
+    [Fact]
     public void Open_as_tab_stacks_on_the_focused_pane()
     {
         var doc = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", _ => Two("a", "b"));

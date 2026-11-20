@@ -16,7 +16,7 @@ public static class LayoutPlanner
     /// Opening <paramref name="address"/> from the sidebar. Already shown here: focus it. Shown in another
     /// workspace: go there, its own workspace first. Otherwise put it in a pane of its workspace (or the
     /// current one, or a new one): the focused pane if empty, else the first empty pane. Every pane full:
-    /// a lone pane shows it instead; a split gets a new pane, the focused one split along its longer
+    /// a lone pane shows it instead (or takes it as one more tab, when it holds tabs); a split gets a new pane, the focused one split along its longer
     /// side (<paramref name="areaAspect"/>: the pane area's width over its height), so nothing arranged
     /// is swapped out (owner, 2026-11-17); at <see cref="LayoutPresets.MaxPanes"/> it becomes a tab of the
     /// focused pane (ADR-0020). In a hidden tab already, that tab shows. A workspace is one layout, its
@@ -60,6 +60,9 @@ public static class LayoutPlanner
         // "First" as read on screen: indices follow the order panes were made in, not where they are.
         var pane = PaneAt(tab, focused) is null ? focused : tab.Tree.Leaves().FirstOrDefault(i => PaneAt(tab, i) is null, -1);
         var (workspaceId, tabId) = (target.Id, tab.Id);
+        // A lone pane holding tabs takes one more: replacing would drop the shown tab from it.
+        if (pane < 0 && count == 1 && tab.StackAt(focused).Count > 1)
+            return new(workspaceId, tabId, focused, d => d.WithTab(workspaceId, tabId, x => x.AddToPane(focused, address)));
         if (pane >= 0 || count == 1)
         {
             var into = pane >= 0 ? pane : focused;   // an empty pane, else the lone one
