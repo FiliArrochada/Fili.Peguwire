@@ -41,6 +41,10 @@ public static class ShellConverters
     public static readonly IValueConverter FootOrTop = new FuncValueConverter<bool, VerticalAlignment>(foot =>
         foot ? VerticalAlignment.Bottom : VerticalAlignment.Top);
 
+    /// <summary>An ended terminal's name in a sidebar row is struck through (the name's run only, not its address).</summary>
+    public static readonly IValueConverter Struck = new FuncValueConverter<bool, TextDecorationCollection?>(ended =>
+        ended ? TextDecorations.Strikethrough : null);
+
     /// <summary>The current workspace's group header is bold.</summary>
     public static readonly IValueConverter CurrentWeight = new FuncValueConverter<bool, FontWeight>(current => current ? FontWeight.Bold : FontWeight.Normal);
 

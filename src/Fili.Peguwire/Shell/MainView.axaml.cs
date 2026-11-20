@@ -336,12 +336,8 @@ public partial class MainView : UserControl
         DividerLayer.AddHandler(PointerPressedEvent, OnDividerDoublePressed, RoutingStrategies.Tunnel);
         DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
         DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
-        // Groups are the tree's top-level items: they open by default and remember it.
-        Tree.ContainerPrepared += (_, e) =>
-        {
-            if (e.Container is TreeViewItem item && item.DataContext is WorkspaceGroupViewModel or Connection.ComputerNodeViewModel)
-                item.Bind(TreeViewItem.IsExpandedProperty, new Binding(nameof(WorkspaceGroupViewModel.IsExpanded)) { Mode = BindingMode.TwoWay });
-        };
+        // Computers and workspaces open by default and remember it, and their icons read it from the view model.
+        Tree.ContainerPrepared += BindExpanded;
         PaletteBox.KeyDown += OnPaletteKey;
         // One click or tap on an entry runs it, as Enter does (the press has already selected it); a tap
         // on the list's scroll bar or padding does nothing.
@@ -1165,6 +1161,24 @@ public partial class MainView : UserControl
             return;
         OpenMenu(menu, e.Source as Control);
         e.Handled = true;
+    }
+
+    /// <summary>
+    /// Ties a computer's or a workspace's row open state to its view model, two ways, at every level: with
+    /// several computers a workspace is a computer's child, prepared by that row and not by the tree, so a
+    /// handler on the tree alone left it unbound (its icon never showed it closed, nor was that kept).
+    /// </summary>
+    void BindExpanded(object? sender, ContainerPreparedEventArgs e)
+    {
+        if (e.Container is not TreeViewItem item)
+            return;
+        if (item.DataContext is WorkspaceGroupViewModel or Connection.ComputerNodeViewModel)
+            item.Bind(TreeViewItem.IsExpandedProperty, new Binding(nameof(WorkspaceGroupViewModel.IsExpanded)) { Mode = BindingMode.TwoWay });
+        else
+            item.ClearValue(TreeViewItem.IsExpandedProperty); // a container reused for a terminal row keeps no binding to a property it lacks
+        // Its own children (a computer's workspaces): once per container, however often it is prepared.
+        item.ContainerPrepared -= BindExpanded;
+        item.ContainerPrepared += BindExpanded;
     }
 
     /// <summary>

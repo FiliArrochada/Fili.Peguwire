@@ -722,6 +722,66 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task With_several_computers_a_workspace_icon_still_says_open_or_closed()
+    {
+        // Two computers: each is a row of its own and its workspaces are its children, prepared by that row,
+        // not by the tree (the demo has one computer, where workspaces are the top level).
+        App.ApplyTheme(Themes.Dark);
+        var ui = new InlineDispatcher();
+        await using var hereSupervisor = new ConnectionSupervisor(new HerdrOptions());
+        await using var boxSupervisor = new ConnectionSupervisor(new HerdrOptions());
+        Machine Make(string key, ConnectionProfile? profile, ConnectionSupervisor supervisor)
+        {
+            var active = new ActiveConnection(profile);
+            return new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
+                new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+                new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        }
+
+        var here = Make(Machine.LocalKey, null, hereSupervisor);
+        var box = Make(Machine.ProfileKey("scratch-b"), new ConnectionProfile("scratch-b", "ssh box hc connect"), boxSupervisor);
+        var vm = new MainViewModel(new MachineRegistry(here, box), _settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
+        await vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var view = new MainView { DataContext = vm };
+        var window = Show(view);
+        try
+        {
+            var workspace = here.Tree.Groups.Single();
+            var row = view.GetVisualDescendants().OfType<TreeViewItem>().Single(i => i.DataContext == workspace);
+            Assert.IsType<TreeViewItem>(row.GetVisualParent()?.FindAncestorOfType<TreeViewItem>()); // under its computer
+            bool Shows(string tile) => view.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains(tile) && b.DataContext == workspace).IsEffectivelyVisible;
+            var toggle = row.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rowToggle"));
+            void Click()
+            {
+                var at = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Settle();
+            }
+
+            Assert.True(Shows("tileOpen"));
+            Click();
+            Assert.False(row.IsExpanded);
+            Assert.False(workspace.IsExpanded); // kept: the view model heard it
+            Assert.True(Shows("tileClosed"));
+            Assert.False(Shows("tileOpen"));
+            Capture(window, "computers-closed-dark");
+            Click();
+            Assert.True(workspace.IsExpanded);
+            Assert.True(Shows("tileOpen"));
+            AssertNoProblems();
+        }
+        finally
+        {
+            window.Close();
+            await vm.CloseAsync();
+            await DoneAsync();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
     {
         App.ApplyTheme(Themes.Dark);
@@ -733,6 +793,21 @@ public sealed class ViewTests : IAsyncDisposable
             var spoken = Spoken(window).ToList();
             Report("spoken-main", spoken.Select(s => s.Line));
             Capture(window, "main-dark");
+
+            // A workspace's tile says open or closed with no expand arrow: filled open, an outline closed.
+            var workspace = _vm.Tree.Groups[0];
+            bool Shows(string tile) => view.GetVisualDescendants().OfType<Border>()
+                .Single(b => b.Classes.Contains(tile) && b.DataContext == workspace).IsEffectivelyVisible;
+            Assert.True(workspace.IsExpanded);
+            Assert.True(Shows("tileOpen"));
+            Assert.False(Shows("tileClosed"));
+            workspace.IsExpanded = false;
+            Settle();
+            Assert.False(Shows("tileOpen"));
+            Assert.True(Shows("tileClosed"));
+            Capture(window, "main-closed-dark");
+            workspace.IsExpanded = true;
+            Settle();
 
             // Every terminal row: its name carries the state in words, as the picture alone says nothing.
             var rows = window.GetVisualDescendants().OfType<TreeViewItem>().Where(r => r.DataContext is TerminalItemViewModel).ToList();

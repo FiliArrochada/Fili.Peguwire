@@ -390,9 +390,12 @@
                   <Button DockPanel.Dock="Left" Classes="icon small rowToggle" Margin="0,0,10,0" VerticalAlignment="Center"
                           ToolTip.Tip="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}"
                           AutomationProperties.Name="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}">
-                    <Panel Width="20" Height="20">
-                      <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Monitor}" IsVisible="{Binding Row.IsLocal}" />
-                      <PathIcon Width="18" Height="18" Data="{icons:PeguIcon Laptop}" IsVisible="{Binding !Row.IsLocal}" />
+                    <!-- Open, the icon sits on a tile; closed, it stands bare (as a workspace's tile goes hollow). -->
+                    <Panel Width="22" Height="22">
+                      <Border CornerRadius="{DynamicResource FiliCornerRadius}" Background="{DynamicResource FiliActionDefaultHoverBrush}"
+                              IsVisible="{Binding IsExpanded}" />
+                      <PathIcon Width="16" Height="16" Data="{icons:PeguIcon Monitor}" IsVisible="{Binding Row.IsLocal}" />
+                      <PathIcon Width="16" Height="16" Data="{icons:PeguIcon Laptop}" IsVisible="{Binding !Row.IsLocal}" />
                       <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                Fill="{Binding Row.IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
                     </Panel>
@@ -425,12 +428,20 @@
                   <Button Classes="icon small rowToggle" VerticalAlignment="Center"
                           ToolTip.Tip="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}"
                           AutomationProperties.Name="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}">
-                    <Border Width="18" Height="18" CornerRadius="{DynamicResource FiliCornerRadius}"
-                            Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
-                      <TextBlock Classes="badge" Text="{Binding Initial}"
-                                 Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
-                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <!-- Open, the tile is filled; closed, only its outline: open or closed shows on the icon that
+                         opens it, with no arrow. The tooltip and accessible name say it in words. -->
+                    <Panel Width="18" Height="18">
+                      <Border Classes="tileOpen" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding IsExpanded}"
+                              Background="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
+                        <TextBlock Classes="badge" Text="{Binding Initial}"
+                                   Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <Border Classes="tileClosed" CornerRadius="{DynamicResource FiliCornerRadius}" IsVisible="{Binding !IsExpanded}" BorderThickness="1.5"
+                              BorderBrush="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentBrush}}">
+                        <TextBlock Classes="badge" Text="{Binding Initial}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                    </Panel>
                   </Button>
                   <!-- The shown workspace in bold: with no tab bar, the sidebar is where it is said. -->
                   <TextBlock Classes="group" Text="{Binding Header}" VerticalAlignment="Center"
@@ -454,7 +465,7 @@
                 <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto" Classes="rowHost" Classes.ended="{Binding IsEnded}"
                       Background="Transparent" ToolTip.Tip="{Binding Detail}">
                   <TextBlock Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                    <Run Text="{Binding Title, Mode=OneWay}" />
+                    <Run Text="{Binding Title, Mode=OneWay}" TextDecorations="{Binding IsEnded, Converter={x:Static shell:ShellConverters.Struck}}" />
                     <Run Text="{Binding Address, Mode=OneWay, StringFormat='  {0}'}" FontSize="{DynamicResource FiliCaptionFontSize}"
                          FontFamily="{DynamicResource PeguMonoFontFamily}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                   </TextBlock>
@@ -783,7 +794,7 @@
                         <!-- Which computer the pane's terminal is on (docs/design/16). -->
                         <ContentControl DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center"
                                         Content="{Binding Item.Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
-                        <TextBlock Classes="caption" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="caption" Classes.struck="{Binding Item.IsEnded, FallbackValue=False}" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
                       <!-- Several terminals (ADR-0020): a tab each, its state art and unread mark shown even
                            while hidden, so one that needs the person is never out of sight. × detaches. -->
@@ -821,7 +832,7 @@
                                                       IsVisible="{Binding Item.HasState, FallbackValue=False}" />
                                       <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{DynamicResource FiliPrimaryBrush}"
                                                IsVisible="{Binding Item.IsUnread, FallbackValue=False}" />
-                                      <TextBlock Classes="caption tabName" Text="{Binding Title}" MaxWidth="160" VerticalAlignment="Center"
+                                      <TextBlock Classes="caption tabName" Classes.struck="{Binding Item.IsEnded, FallbackValue=False}" Text="{Binding Title}" MaxWidth="160" VerticalAlignment="Center"
                                                  TextTrimming="CharacterEllipsis" />
                                       <TextBlock Classes="caption" Text="{Binding Address}" VerticalAlignment="Center"
                                                  Foreground="{DynamicResource FiliTextSecondaryBrush}" />

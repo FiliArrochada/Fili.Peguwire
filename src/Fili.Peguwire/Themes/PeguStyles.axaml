@@ -58,5 +58,10 @@
   <Style Selector=":is(Control).stale PathIcon, :is(Control).stale Ellipse, :is(Control).ended PathIcon, :is(Control).ended Ellipse">
     <Setter Property="Opacity" Value="0.6" />
   </Style>
+  <!-- An ended terminal's name is struck through wherever it is named (sidebar, pane title, tab), beside
+       the dimming and its state word: never the only cue. -->
+  <Style Selector="TextBlock.struck">
+    <Setter Property="TextDecorations" Value="Strikethrough" />
+  </Style>
 
 </Styles>
