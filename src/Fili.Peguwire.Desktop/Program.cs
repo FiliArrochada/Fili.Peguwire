@@ -30,6 +30,29 @@ internal static class Program
     // --demo (debug builds only) is --session peguwire-demo, filled first with terminals in every state,
     // with the repo's own demo settings (DemoRun; the Demo launch profile).
     [STAThread]
+    /// <summary>
+    /// Installed, the app starts with its own folder as the working folder (Velopack starts it in
+    /// <c>current</c>), and everything it starts inherits that: the core <c>hc connect</c> starts, which
+    /// runs on for days, and its terminals. Windows will not rename a folder a running process works in,
+    /// and installing or updating renames it, so a core started from there blocked every update. The
+    /// person's home instead. Started from anywhere else (a terminal, <c>dotnet run</c>), the folder stays,
+    /// so relative paths on the command line still mean what they meant.
+    /// </summary>
+    static void LeaveInstallFolder()
+    {
+        static string Full(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        var app = Full(AppContext.BaseDirectory);
+        // Velopack's root holds current/ (and the stub that starts it); either is the install.
+        var install = string.Equals(Path.GetFileName(app), "current", StringComparison.OrdinalIgnoreCase) ? Path.GetDirectoryName(app)! : app;
+        var here = Full(Environment.CurrentDirectory);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!here.Equals(install, comparison) && !here.StartsWith(install + Path.DirectorySeparatorChar, comparison))
+            return;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (home.Length > 0 && Directory.Exists(home))
+            Environment.CurrentDirectory = home;
+    }
+
     public static int Main(string[] args)
     {
         // Started by ssh as its askpass (ADR-0016): hand ssh's question to the running app, print the
@@ -43,10 +66,13 @@ internal static class Program
         // Restart to update, or quietly when the window closes (UpdatesViewModel).
         VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
+        LeaveInstallFolder();
+
         // --local and --demo are bare switches: the configuration reads switches as key/value pairs.
         var local = args.Contains("--local");
         var demo = DemoRun.Asked(args);
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo")], DisableDefaults = false });
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo")], DisableDefaults = false,
+            ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
         var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
             ? file
             : demo ? DemoRun.SettingsFile()
