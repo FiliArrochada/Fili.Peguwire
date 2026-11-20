@@ -127,7 +127,7 @@
               <!-- Find anything: the command palette, which also lists every terminal. Clickable, so not a drag area. -->
               <Button x:Name="PaletteSearchButton" DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center"
                       chrome:WindowDecorationProperties.ElementRole="User"
-                      ToolTip.Tip="{loc:Localize Main_PaletteTip}" AutomationProperties.Name="{loc:Localize Main_CommandPalette}">
+                      ToolTip.Tip="{Binding PaletteTip}" AutomationProperties.Name="{loc:Localize Main_CommandPalette}">
                 <PathIcon Data="{icons:PeguIcon Magnify}" />
               </Button>
               <!-- Hides the sidebar on a wide view (the bar's menu button shows it again); a narrow view's drawer
@@ -574,10 +574,11 @@
             <PathIcon Data="{icons:PeguIcon ViewQuiltOutline}" />
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
-                <MenuItem Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right">
+                <!-- InputGesture only shows the key in the menu's shortcut column; the view's chords take it. -->
+                <MenuItem Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right" InputGesture="{Binding SplitRightKey}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitVertical}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down">
+                <MenuItem Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down" InputGesture="{Binding SplitDownKey}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitHorizontal}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
@@ -599,7 +600,7 @@
           <!-- The workspace's name, only where the sidebar that says it is a closed drawer (style above). -->
           <TextBlock x:Name="WorkspaceTitle" DockPanel.Dock="Left" Classes="subtitle2" Text="{Binding WorkspaceName}" VerticalAlignment="Center" Margin="6,0,14,0" />
           <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewTerminalCommand}" Margin="4,0,0,0"
-                  ToolTip.Tip="{loc:Localize Main_NewTerminalTip}" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
+                  ToolTip.Tip="{Binding NewTerminalTip}" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
             <PathIcon Data="{icons:PeguIcon ConsoleLine}" />
           </Button>
         </DockPanel>
@@ -763,7 +764,8 @@
                   <DockPanel DockPanel.Dock="Top" IsVisible="{Binding ShowsHeader}" Height="30" Margin="10,0,6,0" Classes="paneTitle" Background="Transparent"
                              Cursor="SizeAll" ToolTip.Tip="{loc:Localize Main_PaneDragTip}">
                     <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" VerticalAlignment="Center"
-                            ToolTip.Tip="{loc:Localize Main_ClosePaneTip}" AutomationProperties.Name="{loc:Localize Main_ClosePane}"
+                            ToolTip.Tip="{Binding $parent[ItemsControl].((shell:MainViewModel)DataContext).ClosePaneTip, FallbackValue={x:Null}}"
+                            AutomationProperties.Name="{loc:Localize Main_ClosePane}"
                             Command="{Binding $parent[ItemsControl].((shell:MainViewModel)DataContext).ClosePaneCommand, FallbackValue={x:Null}}"
                             CommandParameter="{Binding}">
                       <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />

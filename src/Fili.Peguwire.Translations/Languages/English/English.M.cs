@@ -34,7 +34,6 @@ public partial class English
     public string Main_TwoStacked => "Two stacked";
     public string Main_TwoByTwo => "Two by two";
     public string Main_NewTerminal => "New terminal";
-    public string Main_NewTerminalTip => "New terminal (shortcut in Settings)";
     public string Main_CommandPalette => "Command palette";
     public string Main_PaletteTip => "Every command and terminal";
     public string Main_PaletteSearch => "Type a command or a terminal";

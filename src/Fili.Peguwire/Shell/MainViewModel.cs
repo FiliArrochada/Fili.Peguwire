@@ -1147,7 +1147,28 @@ public sealed partial class MainViewModel : ObservableObject
     {
         PaletteGesture = value.Gesture(ChordMap.Palette) ?? "";
         PaletteHint = PaletteGesture.Length > 0 ? Fmt(Tr.Main_PaletteHint, PaletteGesture) : "";
+        // Tooltips say their shortcut as it is set now: changed in Settings, the new keys; turned off, none.
+        string WithKey(string text, string id) => value.Gesture(id) is { } keys ? $"{text} ({keys})" : text;
+        NewTerminalTip = WithKey(Tr.Main_NewTerminal, ChordMap.NewTerminal);
+        PaletteTip = WithKey(Tr.Main_PaletteTip, ChordMap.Palette);
+        ClosePaneTip = WithKey(Tr.Main_ClosePaneTip, ChordMap.ClosePane);
+        SplitRightKey = value.KeyOf(ChordMap.SplitRight);
+        SplitDownKey = value.KeyOf(ChordMap.SplitDown);
     }
+
+    /// <summary>The new-terminal button's tooltip, with its shortcut.</summary>
+    [ObservableProperty] private string _newTerminalTip = "";
+
+    /// <summary>The palette buttons' tooltip, with its shortcut.</summary>
+    [ObservableProperty] private string _paletteTip = "";
+
+    /// <summary>A pane's close button's tooltip, with its shortcut.</summary>
+    [ObservableProperty] private string _closePaneTip = "";
+
+    /// <summary>The layout menu's split items' shortcuts, shown in the menu's own column.</summary>
+    [ObservableProperty] private Avalonia.Input.KeyGesture? _splitRightKey;
+
+    [ObservableProperty] private Avalonia.Input.KeyGesture? _splitDownKey;
 
     /// <summary>Raised to show the settings window; the view opens it.</summary>
     public event Action<SettingsViewModel>? SettingsRequested;
@@ -1375,6 +1396,12 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
         };
+        // A pane with tabs (ADR-0020): its next and previous, with their keys.
+        if (FocusedTabCount > 1)
+        {
+            commands.Add(new(Tr.Chord_NextTab, Chords.Gesture(ChordMap.NextPaneTab), () => ShowNextTabAsync(1)));
+            commands.Add(new(Tr.Chord_PreviousTab, Chords.Gesture(ChordMap.PreviousPaneTab), () => ShowNextTabAsync(-1)));
+        }
         // One pane at a time (a phone): moving between panes, and nothing that edits the shared layout,
         // which a desktop shows as splits (docs/design/18, UX-007).
         if (OnePane)

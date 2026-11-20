@@ -694,6 +694,11 @@ public sealed class ViewTests : IAsyncDisposable
                 .Where(b => b.DataContext is PaneTabViewModel t && t.Ref == reference && b.IsEffectivelyVisible)
                 .Single(b => b.Classes.Contains("icon") == close);
 
+            // The pane's close button says its shortcut, as set now.
+            var close = view.GetVisualDescendants().OfType<Button>().First(b => b.DataContext == slot && b.Classes.Contains("icon") && b.IsEffectivelyVisible);
+            Assert.EndsWith($"({_vm.Chords.Gesture(ChordMap.ClosePane)})", ToolTip.GetTip(close) as string);
+            Assert.EndsWith($"({_vm.Chords.Gesture(ChordMap.NewTerminal)})", _vm.NewTerminalTip);
+
             // Every tab is named for a screen reader, its place in the strip with it.
             var t1 = TabButton("t1", close: false);
             Assert.Contains("1", ControlAutomationPeer.CreatePeerForElement(t1).GetName());

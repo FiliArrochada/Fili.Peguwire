@@ -129,6 +129,9 @@ public sealed class ChordMap
     /// <summary>The action bound to this key, if any.</summary>
     public string? Find(Key key, KeyModifiers modifiers) => _byKeys.GetValueOrDefault((key, modifiers));
 
+    /// <summary>The key bound to an action, for a menu item's shortcut column; null when it has none.</summary>
+    public KeyGesture? KeyOf(string id) => _byId.GetValueOrDefault(id);
+
     /// <summary>The gesture shown for an action ("Ctrl+Shift+P", "Cmd+Shift+P"); null when it has none.</summary>
     public string? Gesture(string id) => _byId.TryGetValue(id, out var g) ? Format(g, _mac) : null;
 

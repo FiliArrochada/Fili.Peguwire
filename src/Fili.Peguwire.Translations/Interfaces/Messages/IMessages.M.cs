@@ -37,7 +37,6 @@ public partial interface IMessages
     string Main_TwoStacked { get; }
     string Main_TwoByTwo { get; }
     string Main_NewTerminal { get; }
-    string Main_NewTerminalTip { get; }
     string Main_CommandPalette { get; }
     string Main_PaletteTip { get; }
     string Main_PaletteSearch { get; }

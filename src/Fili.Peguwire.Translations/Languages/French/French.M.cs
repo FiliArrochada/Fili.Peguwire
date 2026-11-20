@@ -34,7 +34,6 @@ public partial class French
     public string Main_TwoStacked => "Deux empilés";
     public string Main_TwoByTwo => "Deux par deux";
     public string Main_NewTerminal => "Nouveau terminal";
-    public string Main_NewTerminalTip => "Nouveau terminal (raccourci dans les Paramètres)";
     public string Main_CommandPalette => "Palette de commandes";
     public string Main_PaletteTip => "Toutes les commandes et tous les terminaux";
     public string Main_PaletteSearch => "Tapez une commande ou un terminal";

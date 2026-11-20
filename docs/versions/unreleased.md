@@ -18,6 +18,10 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Tooltips show their shortcut.** New terminal, the command palette and closing a pane say their
+  keys in the tooltip, and the layout menu shows Split right's and Split down's beside them, as set
+  in Settings. The command palette lists the next and previous tab of a pane that has tabs.
+
 ### Fixed
 
 - **Tapping the terminal brings the keyboard back on a phone.** Once the on-screen keyboard was

@@ -34,7 +34,6 @@ public partial class Portuguese
     public string Main_TwoStacked => "Dois empilhados";
     public string Main_TwoByTwo => "Dois por dois";
     public string Main_NewTerminal => "Novo terminal";
-    public string Main_NewTerminalTip => "Novo terminal (atalho nas Definições)";
     public string Main_CommandPalette => "Paleta de comandos";
     public string Main_PaletteTip => "Todos os comandos e terminais";
     public string Main_PaletteSearch => "Escreva um comando ou um terminal";

@@ -34,7 +34,6 @@ public partial class Spanish
     public string Main_TwoStacked => "Dos apilados";
     public string Main_TwoByTwo => "Dos por dos";
     public string Main_NewTerminal => "Nuevo terminal";
-    public string Main_NewTerminalTip => "Nuevo terminal (atajo en Ajustes)";
     public string Main_CommandPalette => "Paleta de comandos";
     public string Main_PaletteTip => "Todos los comandos y terminales";
     public string Main_PaletteSearch => "Escriba un comando o un terminal";
