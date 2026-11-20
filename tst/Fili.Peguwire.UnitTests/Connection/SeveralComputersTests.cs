@@ -279,6 +279,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
             return Task.FromResult<(string?, string?)>(("t9", null));
         }
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 
     sealed class NoMachines : IMachineSource

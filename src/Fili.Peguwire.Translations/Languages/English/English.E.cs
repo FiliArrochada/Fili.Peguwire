@@ -11,4 +11,5 @@ public partial class English
     public string End_Where => " in {0}";
     public string End_Body => "This stops {0}{1}. Other viewers lose it too. Closing the pane instead keeps it running.";
     public string End_Action => "End it";
+    public string End_ActionAndRemove => "End and remove";
 }

@@ -122,6 +122,9 @@ internal static class Program
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
+        // What an agent runs under a terminal's shell, for Start again: Windows' cores report only the shell.
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<ILocalProcesses, WindowsLocalProcesses>();
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());

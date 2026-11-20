@@ -1270,6 +1270,8 @@ public partial class MainView : UserControl
                     items.Add(Item(Tr.Menu_RemoveFromWorkspace, () => vm.MoveToWorkspaceAsync(terminal, null), icon: MaterialIconKind.FolderRemoveOutline));
                 items.Add(Item(Tr.Menu_CopyAddress, () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask, icon: MaterialIconKind.ContentCopy));
                 items.Add(new Separator());
+                // Ended (a reboot, say): a new terminal with its command and folder takes its place.
+                items.Add(Item(Tr.Menu_StartAgain, () => vm.StartAgainAsync(terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.Restart));
                 items.Add(Item(Tr.Menu_End, () => ConfirmEndAsync(vm, terminal), enabled: !terminal.IsEnded, icon: MaterialIconKind.StopCircleOutline));
                 items.Add(Item(Tr.Menu_RemoveFromList, () => ConfirmRemoveAsync(vm, terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.DeleteOutline));
                 break;
@@ -1287,6 +1289,7 @@ public partial class MainView : UserControl
                     .Select(s => Item(s, () => vm.SetSchemeAsync(id, s), icon: s == scheme ? MaterialIconKind.Check : null))
                     .ToList();
                 items.Add(colours);
+                items.Add(Item(Tr.Menu_StartAllAgain, () => vm.StartAllAgainAsync(group), enabled: group.Terminals.Any(t => t.IsEnded), icon: MaterialIconKind.Restart));
                 items.Add(Item(Tr.Menu_RemoveWorkspace, () => vm.RemoveWorkspaceAsync(id), icon: MaterialIconKind.DeleteOutline));
                 break;
             default:
@@ -1300,8 +1303,21 @@ public partial class MainView : UserControl
     {
         var program = terminal.Terminal.Foreground?.Name is { Length: > 0 } fg ? fg : terminal.Detail;
         var where = terminal.Terminal.Cwd is { Length: > 0 } cwd ? Fmt(Tr.End_Where, cwd) : "";
-        if (await Confirm(Fmt(Tr.End_Title, terminal.Address, terminal.Title), Fmt(Tr.End_Body, program, where), Tr.End_Action))
-            await vm.EndConfirmedAsync(terminal);
+        var title = Fmt(Tr.End_Title, terminal.Address, terminal.Title);
+        // Cancel is the default; End, or End and remove (its record goes too, once the core has it finished).
+        var answer = await Dialogs.ShowAsync(title, close =>
+        {
+            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
+            var andRemove = new Button { Content = Tr.End_ActionAndRemove, Classes = { "outlined", "error" } };
+            var end = new Button { Content = Tr.End_Action, Classes = { "filled", "error" } };
+            cancel.Click += (_, _) => close(null);
+            andRemove.Click += (_, _) => close(true);
+            end.Click += (_, _) => close(false);
+            FocusWhenShown(cancel);
+            return Message(title, Fmt(Tr.End_Body, program, where), cancel, andRemove, end);
+        });
+        if (answer is bool remove)
+            await vm.EndConfirmedAsync(terminal, remove);
     }
 
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)

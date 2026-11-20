@@ -33,6 +33,12 @@ public interface ITerminalActions
 
     /// <summary>The core's templates; empty when it cannot say.</summary>
     Task<IReadOnlyList<TemplateInfo>> TemplatesAsync();
+
+    /// <summary>
+    /// Types <paramref name="line"/> and presses Enter (<c>terminal.send</c>, once nobody has typed for a
+    /// moment): a terminal started again runs the command its agent ran, in its shell.
+    /// </summary>
+    Task<string?> SendAsync(string address, string line);
 }
 
 /// <summary>Label helpers shared by the views.</summary>
@@ -80,6 +86,9 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
             return (null, Describe(e));
         }
     }
+
+    public Task<string?> SendAsync(string address, string line) =>
+        Call(HerdrMethods.TerminalSend, address, c => c.Terminals.SendAsync(address, line)); // never the text: Call logs the method and address only
 
     public async Task<IReadOnlyList<TemplateInfo>> TemplatesAsync()
     {

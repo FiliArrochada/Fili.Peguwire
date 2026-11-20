@@ -65,6 +65,8 @@ public partial class English
     public string Menu_RenameTerminal => "Rename terminal";
     public string Menu_RenameTerminalHint => "Shown here only. Blank: the core's name.";
     public string Menu_StopKeeping => "Stop keeping after loss";
+    public string Menu_StartAgain => "Start again";
+    public string Menu_StartAllAgain => "Start ended terminals again";
     public string Menu_Keep => "Keep after loss";
     public string Menu_MoveTo => "Move to workspace";
     public string Menu_OpenAsTab => "Open as tab";

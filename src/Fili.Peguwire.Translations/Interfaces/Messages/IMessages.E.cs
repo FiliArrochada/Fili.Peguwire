@@ -11,4 +11,5 @@ public partial interface IMessages
     string End_Where { get; }
     string End_Body { get; }
     string End_Action { get; }
+    string End_ActionAndRemove { get; }
 }

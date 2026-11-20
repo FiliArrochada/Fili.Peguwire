@@ -68,6 +68,8 @@ public partial interface IMessages
     string Menu_RenameTerminal { get; }
     string Menu_RenameTerminalHint { get; }
     string Menu_StopKeeping { get; }
+    string Menu_StartAgain { get; }
+    string Menu_StartAllAgain { get; }
     string Menu_Keep { get; }
     string Menu_MoveTo { get; }
     string Menu_OpenAsTab { get; }

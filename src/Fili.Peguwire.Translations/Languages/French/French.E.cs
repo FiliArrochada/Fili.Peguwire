@@ -11,4 +11,5 @@ public partial class French
     public string End_Where => " dans {0}";
     public string End_Body => "Ceci arrête {0}{1}. Les autres affichages le perdent aussi. Fermer le volet le laisse tourner.";
     public string End_Action => "L’arrêter";
+    public string End_ActionAndRemove => "L’arrêter et le retirer";
 }

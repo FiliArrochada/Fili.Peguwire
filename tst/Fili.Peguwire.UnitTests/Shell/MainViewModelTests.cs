@@ -322,6 +322,209 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_ended_terminal_starts_again_in_its_place_and_the_old_one_stays_listed()
+    {
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var a = _store.Document.Workspaces[0].Id;
+        var labels = new Dictionary<string, string>
+        {
+            [WorkspaceDocument.WorkspaceLabel] = a, [TerminalDisplayRules.PinnedLabel] = "1", [TerminalDisplayRules.SeenLabel] = "4",
+        };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", state: TerminalStates.Finished) with
+            {
+                Name = "build", Argv = ["pwsh", "-NoLogo"], Cwd = @"D:\work", Labels = labels, Keep = true, Reason = "host_shutdown",
+            },
+        });
+        _vm.SelectedNode = Row("t1");
+        await _vm.RenameTerminalAsync(Row("t1"), "Nightly build");
+        Assert.Equal("t1", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
+
+        _actions.Starts = "t9";
+        await _vm.StartAgainAsync(Row("t1"));
+
+        // Its command, folder, name, labels but the read mark, and keep.
+        var run = Assert.Single(_actions.Runs);
+        Assert.Equal(["pwsh", "-NoLogo"], run.Argv);
+        Assert.Equal(@"D:\work", run.Cwd);
+        Assert.Equal("build", run.Name);
+        Assert.Equal(a, run.Labels![WorkspaceDocument.WorkspaceLabel]);
+        Assert.Equal("1", run.Labels[TerminalDisplayRules.PinnedLabel]);
+        Assert.False(run.Labels.ContainsKey(TerminalDisplayRules.SeenLabel));
+        Assert.True(run.Keep);
+        Assert.Null(run.On);
+
+        // In its pane, with its name; the old one is removed by nobody but the person.
+        Assert.Equal("t9", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
+        Assert.Equal("Nightly build", _store.Document.Names["t9"]);
+        Assert.Empty(_actions.Ended);
+        Assert.NotNull(Row("t1"));
+
+        // A live one is not started again.
+        _actions.Runs.Clear();
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), });
+        await _vm.StartAgainAsync(Row("t1"));
+        Assert.Empty(_actions.Runs);
+    }
+
+    static Terminal Agent(string address, string state, ForegroundProcess? foreground, string app = "claude") =>
+        T(address) with { Pid = 100, Argv = [@"C:\Program Files\PowerShell\7\pwsh.exe", "-NoExit"], Cwd = @"C:\Users\me",
+            Status = new TerminalStatus { State = state, App = app }, Reported = true, Foreground = foreground };
+
+    static ForegroundProcess Claude => new() { Pid = 200, Name = "claude.exe", Argv = [@"C:\Users\me\.local\bin\claude.exe", "--continue"], Cwd = @"D:\work" };
+
+    [Fact]
+    public void An_agent_is_recognised_by_its_name_or_its_script_and_nothing_else_is()
+    {
+        Assert.Equal(Claude.Argv, MainViewModel.AgentProgram(Agent("t1", "working", Claude))!.Argv);
+        Assert.Equal(@"D:\work", MainViewModel.AgentProgram(Agent("t1", "working", Claude))!.Cwd);
+        // Run by an interpreter, its script names the app; an app that says more of its name still matches.
+        var node = new ForegroundProcess { Pid = 201, Name = "node.exe", Argv = ["node", @"C:\npm\node_modules\@anthropic-ai\claude-code\cli.js"] };
+        Assert.NotNull(MainViewModel.AgentProgram(Agent("t1", "working", node)));
+        Assert.NotNull(MainViewModel.AgentProgram(Agent("t1", "working", Claude, app: "claude-code")));
+        // Something the agent runs for itself, the shell itself, an ended terminal, a report without an app: nothing.
+        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", new ForegroundProcess { Pid = 202, Name = "npm.cmd", Argv = ["npm", "test"] })));
+        // On Windows the core names the shell whatever runs in it: the reporting app is the command, in the
+        // shell's folder of the moment; a name that is no command gives nothing.
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe", "-NoExit"], Cwd = @"D:\repo" };
+        var windows = MainViewModel.AgentProgram(Agent("t1", "working", shell))!;
+        Assert.Equal(["claude"], windows.Argv);
+        Assert.Equal(@"D:\repo", windows.Cwd);
+        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", shell, app: "Claude Code")));
+        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", Claude) with { State = TerminalStates.Finished }));
+        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", Claude) with { Status = new TerminalStatus { State = "working" } }));
+    }
+
+    sealed class Running(params LocalProcess[] under) : ILocalProcesses
+    {
+        public (int Pid, string Name)? Asked;
+
+        public IReadOnlyList<LocalProcess> Under(int pid, string name)
+        {
+            Asked = (pid, name);
+            return under;
+        }
+    }
+
+    [Fact]
+    public void On_this_computer_the_agent_under_the_shell_says_what_runs_and_where()
+    {
+        // cd D:\repo\app; claude --continue: the shell's folder is still D:\repo, Claude's is the app's.
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe", "-NoExit"], Cwd = @"D:\repo" };
+        var claude = new LocalProcess("claude.exe", [@"C:\Users\me\.local\bin\claude.exe", "--continue"], @"D:\repo\app");
+        var running = new Running(new LocalProcess("git.exe", ["git", "status"], @"D:\repo\app"), claude);
+
+        var found = MainViewModel.AgentProgram(Agent("t1", "working", shell), running)!;
+
+        Assert.Equal(claude.Argv, found.Argv);
+        Assert.Equal(@"D:\repo\app", found.Cwd);
+        Assert.Equal((100, "pwsh.exe"), running.Asked);
+        // Through a shim, the script names it (cmd /c claude.cmd, then node …\claude-code\cli.js): the nearest.
+        var shim = new LocalProcess("cmd.exe", ["cmd.exe", "/d", "/c", @"C:\npm\claude.cmd"], @"D:\repo\app");
+        var node = new LocalProcess("node.exe", ["node", @"C:\npm\node_modules\@anthropic-ai\claude-code\cli.js"], @"D:\repo\app");
+        Assert.Equal(shim.Argv, MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(shim, node))!.Argv);
+        // Nothing of it under the shell: the app's name, in the shell's folder.
+        var fallback = MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(new LocalProcess("git.exe", ["git"], @"D:\x")))!;
+        Assert.Equal(["claude"], fallback.Argv);
+        Assert.Equal(@"D:\repo", fallback.Cwd);
+    }
+
+    [Fact]
+    public void A_command_is_typed_as_each_shell_reads_it()
+    {
+        Assert.Equal("claude --continue", MainViewModel.CommandLine(["claude", "--continue"], "pwsh.exe"));
+        Assert.Equal(@"& 'C:\Program Files\x\claude.exe' 'it''s'", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "it's"], @"C:\x\pwsh.exe"));
+        Assert.Equal("\"C:\\Program Files\\x\\claude.exe\" -p", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "-p"], "cmd.exe"));
+        Assert.Equal(@"claude 'it'\''s here'", MainViewModel.CommandLine(["claude", "it's here"], "/bin/bash"));
+    }
+
+    [Fact]
+    public async Task What_an_agent_ran_is_remembered_and_started_again_in_its_shell()
+    {
+        // Claude reports while it runs: what runs is noted in the layout.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", Claude) });
+        await Task.Yield();
+        var noted = Assert.Single(_store.Document.Programs!);
+        Assert.Equal(("t1", @"D:\work"), (noted.Key, noted.Value.Cwd));
+        Assert.Equal(Claude.Argv, noted.Value.Argv);
+
+        // It quits; the shell runs something else under the last report it left: not taken for the agent.
+        var cat = new ForegroundProcess { Pid = 300, Name = "cat", Argv = ["cat", "claude.md"] };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", cat) });
+        await Task.Yield();
+        Assert.Equal(Claude.Argv, _store.Document.Programs!["t1"].Argv);
+
+        // A reboot ends it. Started again: its shell, where Claude ran, with Claude typed into it.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", null) with { State = TerminalStates.Finished } });
+        _actions.Starts = "t9";
+        await _vm.StartAgainAsync(Row("t1"));
+
+        var run = Assert.Single(_actions.Runs);
+        Assert.Equal([@"C:\Program Files\PowerShell\7\pwsh.exe", "-NoExit"], run.Argv);
+        Assert.Equal(@"D:\work", run.Cwd);
+        Assert.Equal([("t9", @"C:\Users\me\.local\bin\claude.exe --continue")], _actions.Sent);
+        Assert.Equal(Claude.Argv, _store.Document.Programs!["t9"].Argv); // known to the new one, for next time
+        Assert.False(_vm.HasNotice);
+    }
+
+    [Fact]
+    public async Task End_and_remove_waits_for_the_core_to_finish_it_then_removes_it()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+        var ending = _vm.EndConfirmedAsync(Row("t1"), remove: true);
+        Assert.Equal(["t1"], _actions.Ended);   // ended; not removed while still live
+        Assert.False(ending.IsCompleted);
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished) });
+        await ending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["t1", "t1"], _actions.Ended); // then removed (the fake records both)
+
+        // One that does not finish in time is ended, kept, and the person told.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t2"] = T("t2") });
+        _vm.EndWait = TimeSpan.FromMilliseconds(50);
+        await _vm.EndConfirmedAsync(Row("t2"), remove: true);
+        Assert.Equal(["t1", "t1", "t2"], _actions.Ended);
+        Assert.True(_vm.NoticeIsError);
+    }
+
+    [Fact]
+    public void Starting_again_leaves_off_a_name_now_taken_and_runs_on_its_machine()
+    {
+        var ended = T("box/t3", state: TerminalStates.Finished) with { Name = "agent", Argv = [] };
+
+        var options = MainViewModel.AgainOptions(ended, nameTaken: true);
+
+        Assert.Null(options.Name);
+        Assert.Null(options.Argv); // none recorded: the machine's shell
+        Assert.Equal("box", options.On);
+        Assert.Null(options.Keep);
+    }
+
+    [Fact]
+    public async Task A_workspace_starts_all_its_ended_terminals_again()
+    {
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var a = _store.Document.Workspaces[0].Id;
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = a };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", state: TerminalStates.Finished) with { Labels = member },
+            ["t2"] = T("t2") with { Labels = member },
+            ["t3"] = T("t3", state: TerminalStates.Finished) with { Labels = member },
+            ["t4"] = T("t4", state: TerminalStates.Finished),
+        });
+        _actions.StartsNext.Enqueue("t8");
+        _actions.StartsNext.Enqueue("t9");
+
+        await _vm.StartAllAgainAsync(_vm.Tree.Groups.Single(g => g.WorkspaceId == a));
+
+        // The two ended members, not the live one nor one outside the workspace.
+        Assert.Equal(2, _actions.Runs.Count);
+        Assert.All(_actions.Runs, r => Assert.Equal(a, r.Labels![WorkspaceDocument.WorkspaceLabel]));
+    }
+
+    [Fact]
     public async Task Only_the_focused_panes_terminal_is_marked_and_the_mark_follows_focus()
     {
         await InWorkspace("t1", "t2");
@@ -601,9 +804,28 @@ public sealed class MainViewModelTests : IAsyncDisposable
         /// <summary>The address <see cref="RunAsync"/> starts; null: it refuses.</summary>
         public string? Starts { get; set; }
 
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) =>
-            Task.FromResult<(string?, string?)>(Starts is { } address ? (address, null) : (null, "not here"));
+        /// <summary>What <see cref="RunAsync"/> was asked to start, in order.</summary>
+        public List<TerminalRunOptions> Runs { get; } = [];
+
+        /// <summary>Addresses for the next starts, before <see cref="Starts"/>.</summary>
+        public Queue<string> StartsNext { get; } = [];
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options)
+        {
+            Runs.Add(options);
+            return Task.FromResult<(string?, string?)>(StartsNext.TryDequeue(out var next) ? (next, null)
+                : Starts is { } address ? (address, null) : (null, "not here"));
+        }
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+
+        /// <summary>What was typed into which terminal.</summary>
+        public List<(string Address, string Line)> Sent { get; } = [];
+
+        public Task<string?> SendAsync(string address, string line)
+        {
+            Sent.Add((address, line));
+            return Task.FromResult<string?>(null);
+        }
     }
 
     sealed class NoMachines : IMachineSource

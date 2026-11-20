@@ -10,6 +10,7 @@ using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Updates;
 using Fili.Peguwire.Workspaces;
 using HerdrNet;
+using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -53,6 +54,7 @@ public sealed partial class MainViewModel : ObservableObject
     bool _closing;
 
     readonly IWindowLauncher _windows;
+    readonly ILocalProcesses? _processes;
     readonly CoreAccess _access;
 
     /// <summary>
@@ -62,17 +64,18 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
-        Pairing.IComputerJoining? joins = null, SshQuestions? questions = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions)
+        Pairing.IComputerJoining? joins = null, SshQuestions? questions = null, ILocalProcesses? processes = null)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes)
     {
     }
 
     MainViewModel(MachineRegistry computers, Machine primary, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
-        SshQuestions? questions)
+        SshQuestions? questions, ILocalProcesses? processes)
     {
         Computers = computers;
+        _processes = processes;
         Questions = questions;
         var (connection, terminals, store, active, machines) =
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
@@ -147,6 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         machine.Terminals.Synced += Refresh;
         machine.Terminals.Synced += _seen.TerminalsChanged;
+        machine.Terminals.Synced += () => RememberPrograms(machine);
         machine.Store.Changed += Refresh;
         machine.KnownCoreId ??= _settings.Current.CoreIds.GetValueOrDefault(machine.Key);
         RememberCore(machine);   // this computer's core may be connected already
@@ -1057,8 +1061,56 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Pins or unpins (<c>herdr.pinned</c>, shared with other Herdr clients).</summary>
     public Task TogglePinAsync(TerminalItemViewModel item) => Report(ActionsOf(item).LabelAsync(item.Address, TerminalLabels.Pinned(!item.IsPinned)));
 
-    /// <summary>Ends the program. Only from the confirmation dialog (P13, ADR-0009).</summary>
-    public Task EndConfirmedAsync(TerminalItemViewModel item) => Report(ActionsOf(item).EndAsync(item.Address));
+    /// <summary>
+    /// Ends the program; with <paramref name="remove"/>, its record too, once the core has it finished (the
+    /// core removes only a finished terminal). Only from the confirmation dialog (P13, ADR-0009), whose
+    /// one answer covers both.
+    /// </summary>
+    public async Task EndConfirmedAsync(TerminalItemViewModel item, bool remove = false)
+    {
+        if (await ActionsOf(item).EndAsync(item.Address) is { } error)
+        {
+            ShowError(error);
+            return;
+        }
+
+        if (!remove)
+            return;
+        if (!await EndedAsync(item, EndWait))
+        {
+            ShowError(Fmt(Tr.Notice_EndedNotRemoved, item.Title));
+            return;
+        }
+
+        await RemoveConfirmedAsync(item);
+    }
+
+    /// <summary>How long <i>End and remove</i> waits for the core to report the program finished.</summary>
+    internal TimeSpan EndWait { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>True once <paramref name="item"/> shows ended (the mirror's finished event), false after <paramref name="within"/>.</summary>
+    static async Task<bool> EndedAsync(TerminalItemViewModel item, TimeSpan within)
+    {
+        if (item.IsEnded)
+            return true;
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (item.IsEnded)
+                ended.TrySetResult();
+        }
+
+        item.PropertyChanged += Changed;
+        try
+        {
+            await Task.WhenAny(ended.Task, Task.Delay(within));
+            return item.IsEnded;
+        }
+        finally
+        {
+            item.PropertyChanged -= Changed;
+        }
+    }
 
     /// <summary>Removes a finished terminal's record and empties the panes that showed it. Only from the confirmation dialog.</summary>
     public async Task RemoveConfirmedAsync(TerminalItemViewModel item)
@@ -1080,6 +1132,203 @@ public sealed partial class MainViewModel : ObservableObject
             if (pane != item.Address && other.Store.Document.Locate(pane).Any())
                 await other.Store.UpdateAsync(d => d.ForgetTerminal(pane));
         }
+    }
+
+    /// <summary>
+    /// Starts a finished terminal again (after a reboot, say): Herdr Core cannot revive one, so a new terminal
+    /// runs its command in its folder, with its name, labels (its workspace among them) and keep, and takes
+    /// its place in every layout that showed it. When an agent reported in it, the command it ran is typed
+    /// into the new shell (<see cref="RememberPrograms"/>). The old one stays listed, ended, with its last screen, until
+    /// the person removes it (ADR-0009: only they remove a record).
+    /// </summary>
+    public async Task StartAgainAsync(TerminalItemViewModel item)
+    {
+        if (await StartAgainCoreAsync(item) is { } error)
+            ShowError(error);
+    }
+
+    /// <summary>Starts every ended terminal of a workspace again, as <see cref="StartAgainAsync"/>; the first failure is shown.</summary>
+    public async Task StartAllAgainAsync(WorkspaceGroupViewModel group)
+    {
+        string? first = null;
+        foreach (var item in group.Terminals.Where(t => t.IsEnded).ToList())
+            first ??= await StartAgainCoreAsync(item);
+        if (first is not null)
+            ShowError(first);
+    }
+
+    [RelayCommand]
+    private Task StartAgain(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : StartAgainAsync(item);
+
+    // ---- What agents ran, for Start again ------------------------------------------------------
+
+    /// <summary>Each terminal's last report seen, so only a fresh one records what runs.</summary>
+    readonly Dictionary<(Machine, string), TerminalStatus?> _lastReport = [];
+
+    /// <summary>Writes under way, so a burst of reports writes once.</summary>
+    readonly HashSet<(Machine, string)> _programWrites = [];
+
+    /// <summary>
+    /// Notes what each reporting agent runs, in its computer's layout (<see cref="WorkspaceDocument.Programs"/>),
+    /// for <i>Start again</i>: at a fresh report (OSC 7501), the foreground command when it is the app that
+    /// reported. Only at a fresh report: an agent that quit leaves its last one behind, and the shell's next
+    /// command must not be taken for it. Written only when it changed.
+    /// </summary>
+    void RememberPrograms(Machine machine)
+    {
+        foreach (var item in machine.Terminals.Items)
+        {
+            var key = (machine, item.Address);
+            var report = item.Terminal.Status;
+            var fresh = report is not null && (!_lastReport.TryGetValue(key, out var last) || last != report);
+            _lastReport[key] = report;
+            // Only this computer's own core runs its terminals here: a process number elsewhere means nothing.
+            var local = machine.Key == Machine.LocalKey && _access.OnComputer && !item.Address.Contains('/') ? _processes : null;
+            if (!fresh || machine.Store.IsReadOnly || AgentProgram(item.Terminal, local) is not { } program)
+                continue;
+            var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
+            if (known is not null && known.Argv.SequenceEqual(program.Argv) && known.Cwd == program.Cwd)
+                continue;
+            if (_programWrites.Add(key))
+                _ = WriteProgramAsync(machine, item.Address, program);
+        }
+    }
+
+    async Task WriteProgramAsync(Machine machine, string address, TerminalProgram program)
+    {
+        try
+        {
+            await machine.Store.UpdateAsync(d => d.WithProgram(address, program));
+        }
+        finally
+        {
+            _programWrites.Remove((machine, address));
+        }
+    }
+
+    /// <summary>
+    /// The foreground command of a live terminal when it is the agent that reported: its name, or for a
+    /// script run by an interpreter (<c>node …/claude-code/cli.js</c>) its arguments, name the reporting
+    /// app (letters and digits compared, so <c>claude.exe</c> is <c>claude</c> and <c>claude-code</c> holds it).
+    /// When the core names only the shell (Windows), the agent under it on this computer
+    /// (<paramref name="local"/>), else the app's name. Null for anything else.
+    /// </summary>
+    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local = null)
+    {
+        if (!terminal.IsLive || terminal.Status?.App is not { } app || Plain(app) is not { Length: >= 3 } named
+            || terminal.Foreground is not { Argv.Count: > 0 } foreground)
+            return null;
+        if (foreground.Pid != terminal.Pid)
+            return Match(foreground.Name, foreground.Argv, foreground.Cwd);
+
+        // On Windows the core reports the shell as the foreground whatever runs in it (no process groups;
+        // seen with Herdr Core 0.1.21), and the shell's folder as of its last prompt. On this computer the
+        // programs under the shell say what runs and where (cd path; claude): the agent by name first,
+        // then by a script it runs.
+        var under = terminal.Pid is { } shellPid ? local?.Under(shellPid, foreground.Name) ?? [] : [];
+        if (under.FirstOrDefault(p => ByName(p.Name, p.Argv)) is { } byName)
+            return Program(byName.Argv, byName.Cwd);
+        if (under.FirstOrDefault(p => ByScript(p.Argv)) is { } byScript)
+            return Program(byScript.Argv, byScript.Cwd);
+        // Elsewhere, the reporting app's own name is the command, in the shell's folder at its last
+        // prompt. Only a name that is a command.
+        return app.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.') ? Program([app], foreground.Cwd) : null;
+
+        TerminalProgram? Match(string name, IReadOnlyList<string> argv, string cwd) =>
+            ByName(name, argv) || ByScript(argv) ? Program(argv, cwd) : null;
+
+        bool ByName(string name, IReadOnlyList<string> argv)
+        {
+            var plain = Plain(Path.GetFileNameWithoutExtension(name.Length > 0 ? name : argv.FirstOrDefault() ?? ""));
+            return plain.Length >= 3 && (plain.Contains(named) || named.Contains(plain));
+        }
+
+        // A script run by an interpreter (node …/claude-code/cli.js) names the app in its arguments.
+        bool ByScript(IReadOnlyList<string> argv) => argv.Skip(1).Any(a => Plain(a).Contains(named));
+
+        static TerminalProgram? Program(IReadOnlyList<string> argv, string? cwd) =>
+            argv.Count > 0 ? new TerminalProgram { Argv = argv, Cwd = cwd is { Length: > 0 } ? cwd : null } : null;
+
+        static string Plain(string s) => new([.. s.ToLowerInvariant().Where(char.IsLetterOrDigit)]);
+    }
+
+    /// <summary>
+    /// <paramref name="argv"/> as a line to type into <paramref name="shell"/> (the terminal's own program):
+    /// PowerShell, cmd or a POSIX shell, each quoting its own way; a word with nothing special stays bare.
+    /// </summary>
+    internal static string CommandLine(IReadOnlyList<string> argv, string? shell)
+    {
+        var kind = Path.GetFileNameWithoutExtension(shell ?? "").ToLowerInvariant();
+        if (kind is "pwsh" or "powershell")
+        {
+            static bool Bare(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./\\:=+".Contains(c));
+            var line = string.Join(' ', argv.Select(a => Bare(a) ? a : "'" + a.Replace("'", "''") + "'"));
+            return Bare(argv[0]) ? line : "& " + line; // a quoted program is a string to PowerShell until called with &
+        }
+
+        if (kind is "cmd")
+        {
+            static bool Bare(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./\\:=+".Contains(c));
+            return string.Join(' ', argv.Select(a => Bare(a) ? a : "\"" + a + "\""));
+        }
+
+        static bool Plain(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./:=+@%,".Contains(c));
+        return string.Join(' ', argv.Select(a => Plain(a) ? a : "'" + a.Replace("'", "'\\''") + "'"));
+    }
+
+    async Task<string?> StartAgainCoreAsync(TerminalItemViewModel item)
+    {
+        if (!item.IsEnded)
+            return null;
+        var owner = OwnerOf(item);
+        // A name is unique among live terminals: one already taken (started by hand meanwhile) is left off.
+        var nameTaken = item.Terminal.Name is { Length: > 0 } name
+            && owner.Terminals.Items.Any(t => t.Terminal.IsLive && t.Terminal.Name == name);
+        // What its agent ran, if one reported (the core knows only the shell it was typed into).
+        var program = owner.Store.Document.Programs?.GetValueOrDefault(item.Address);
+        var options = AgainOptions(item.Terminal, nameTaken);
+        if (program?.Cwd is { } where)
+            options = options with { Cwd = where };
+        var (started, error) = await owner.Actions.RunAsync(options);
+        if (started is null)
+            return error ?? Tr.Notice_NotStarted;
+
+        // Shown on its own: the new one takes its place there too, before the list has heard of it.
+        if (owner == _current && _loose == item.Address)
+            _loose = _loosePending = started;
+        await owner.Store.UpdateAsync(d => d.Replacing(item.Address, started));
+        // Panes of other computers' layouts that showed it, as another core's terminal (phase D).
+        if (owner.KnownCoreId is { } core)
+            foreach (var other in Computers.All.Where(m => m != owner))
+            {
+                var (from, to) = (PaneRef.Of(item.Address, core, other.KnownCoreId), PaneRef.Of(started, core, other.KnownCoreId));
+                if (from != item.Address && other.Store.Document.Locate(from).Any())
+                    await other.Store.UpdateAsync(d => d.Replacing(from, to));
+            }
+
+        // Typed into its shell, as the person did: quitting the agent leaves the shell, as before.
+        return program is { Argv.Count: > 0 }
+            ? await owner.Actions.SendAsync(started, CommandLine(program.Argv, item.Terminal.Argv.FirstOrDefault()))
+            : null;
+    }
+
+    /// <summary>
+    /// What starts <paramref name="ended"/> again: its command (none: the machine's shell), folder, name,
+    /// labels but the read mark, keep, and machine (<c>machine/t7</c> ran on <c>machine</c>).
+    /// </summary>
+    internal static TerminalRunOptions AgainOptions(Terminal ended, bool nameTaken = false)
+    {
+        var labels = ended.Labels.Where(l => l.Key != TerminalDisplayRules.SeenLabel).ToDictionary();
+        var slash = ended.Address.IndexOf('/');
+        return new TerminalRunOptions
+        {
+            Argv = ended.Argv.Count > 0 ? ended.Argv : null,
+            Name = !nameTaken && ended.Name is { Length: > 0 } name ? name : null,
+            Cwd = ended.Cwd is { Length: > 0 } cwd ? cwd : null,
+            Labels = labels.Count > 0 ? labels : null,
+            Keep = ended.Keep ? true : null,
+            On = slash > 0 ? ended.Address[..slash] : null,
+        };
     }
 
     /// <summary>Keeps (or stops keeping) a live terminal after its program is lost (<c>terminal.keep</c>).</summary>

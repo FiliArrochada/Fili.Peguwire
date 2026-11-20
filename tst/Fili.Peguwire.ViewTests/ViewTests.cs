@@ -1209,6 +1209,7 @@ public sealed class ViewTests : IAsyncDisposable
         public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
         public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "not here"));
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 
     sealed class NoMachines : IMachineSource

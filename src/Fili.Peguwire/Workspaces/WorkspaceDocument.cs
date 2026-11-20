@@ -32,6 +32,23 @@ public sealed record WorkspaceDocument
     /// <summary>Display names set in Peguwire, by terminal address (the core cannot rename, schema 0.1.18).</summary>
     public IReadOnlyDictionary<string, string> Names { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>
+    /// What an agent ran in each terminal, by address: the command in the foreground when it last
+    /// reported (OSC 7501), so <i>Start again</i> runs it again once the terminal has ended. The core
+    /// records only the program it started, usually the shell the agent was typed into. Null while none
+    /// is known, so a layout without one is stored as before.
+    /// </summary>
+    public IReadOnlyDictionary<string, TerminalProgram>? Programs { get; init; }
+
+    /// <summary>Records what runs in <paramref name="address"/>; null forgets it.</summary>
+    public WorkspaceDocument WithProgram(string address, TerminalProgram? program)
+    {
+        var programs = (Programs ?? new Dictionary<string, TerminalProgram>()).Where(p => p.Key != address).ToDictionary();
+        if (program is not null)
+            programs[address] = program;
+        return this with { Programs = programs.Count > 0 ? programs : null };
+    }
+
     /// <summary>Fields this build does not know, kept as they were.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
@@ -61,11 +78,11 @@ public sealed record WorkspaceDocument
     public WorkspaceDocument RemoveWorkspace(string id) => this with { Workspaces = [.. Workspaces.Where(w => w.Id != id)] };
 
     /// <summary>Takes <paramref name="address"/> out of every pane and tab and drops its display name (its record was removed).</summary>
-    public WorkspaceDocument ForgetTerminal(string address) => this with
+    public WorkspaceDocument ForgetTerminal(string address) => (this with
     {
         Workspaces = [.. Workspaces.Select(w => w with { Tabs = [.. w.Tabs.Select(t => t.Without(address))] })],
         Names = Names.Where(n => n.Key != address).ToDictionary(),
-    };
+    }).WithProgram(address, null);
 
     /// <summary>
     /// Forgets every terminal of this document's own core that <paramref name="exists"/> says is gone: its
@@ -78,11 +95,36 @@ public sealed record WorkspaceDocument
     {
         var gone = Workspaces.SelectMany(w => w.Tabs).SelectMany(t => t.Panes.Concat(t.Stacks?.SelectMany(s => s ?? []) ?? []))
             .Concat(Names.Keys)
+            .Concat(Programs?.Keys ?? [])
             .OfType<string>()
             .Where(p => PaneRef.Parse(p).Core is null && !exists(p))
             .Distinct()
             .ToList();
         return gone.Aggregate(this, (d, address) => d.ForgetTerminal(address));
+    }
+
+    /// <summary>
+    /// Puts <paramref name="replacement"/> wherever <paramref name="address"/> is, on screen or in a tab, and
+    /// gives it the same display name: a finished terminal started again takes its place. The old one keeps
+    /// its name too, as it stays listed, ended, until the person removes it.
+    /// </summary>
+    public WorkspaceDocument Replacing(string address, string replacement)
+    {
+        var names = Names;
+        if (Names.TryGetValue(address, out var name))
+        {
+            var copy = Names.ToDictionary();
+            copy[replacement] = name;
+            names = copy;
+        }
+
+        var moved = this with
+        {
+            Workspaces = [.. Workspaces.Select(w => w with { Tabs = [.. w.Tabs.Select(t => t.Replacing(address, replacement))] })],
+            Names = names,
+        };
+        // What ran in it runs in the new one: started again later, it is still known.
+        return Programs?.GetValueOrDefault(address) is { } program ? moved.WithProgram(replacement, program) : moved;
     }
 
     /// <summary>Names <paramref name="address"/> in Peguwire; null or blank drops the name (the core's shows again).</summary>
@@ -130,10 +172,26 @@ public sealed record WorkspaceDocument
             })],
         })],
         Names = Names ?? new Dictionary<string, string>(),
+        Programs = Programs?.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value with { Argv = p.Value.Argv ?? [] })
+            is { Count: > 0 } programs ? programs : null,
     };
 
     /// <summary>The value to store.</summary>
     public JsonElement ToJson() => JsonSerializer.SerializeToElement(this, WorkspaceJsonContext.Default.WorkspaceDocument);
+}
+
+/// <summary>A command an agent ran in a terminal (<see cref="WorkspaceDocument.Programs"/>): its program and arguments, and where.</summary>
+public sealed record TerminalProgram
+{
+    /// <summary>Program and arguments, as the OS had them.</summary>
+    public IReadOnlyList<string> Argv { get; init; } = [];
+
+    /// <summary>Its working folder; null when not known.</summary>
+    public string? Cwd { get; init; }
+
+    /// <summary>Fields this build does not know.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
 }
 
 /// <summary>A named group of terminals with its own tabs.</summary>
@@ -261,6 +319,19 @@ public sealed record WorkspaceTab
         stack.RemoveAt(at);
         var shown = PaneAt(index) != address ? PaneAt(index) : stack.Count == 0 ? null : stack[Math.Min(at, stack.Count - 1)];
         return WithStack(index, shown, stack);
+    }
+
+    /// <summary>Puts <paramref name="replacement"/> in <paramref name="address"/>'s place in every pane, shown or in a tab; the same instance when none holds it.</summary>
+    public WorkspaceTab Replacing(string address, string replacement)
+    {
+        if (!Panes.Contains(address) && Stacks?.Any(s => s?.Contains(address) == true) != true)
+            return this;
+        string? Swap(string? a) => a == address ? replacement : a;
+        return this with
+        {
+            Panes = [.. Panes.Select(Swap)],
+            Stacks = Stacks is null ? null : [.. Stacks.Select(s => s is null ? null : (IReadOnlyList<string>)[.. s.Select(a => Swap(a)!)])],
+        };
     }
 
     /// <summary>Takes <paramref name="address"/> out of every pane holding it, shown or in a tab; the same instance when none does.</summary>

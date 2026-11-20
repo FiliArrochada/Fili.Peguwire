@@ -19,6 +19,7 @@ public partial class French
     public string Notice_Recent => "Messages récents";
     public string Notice_Dismiss => "Fermer";
     public string Notice_NotStarted => "Herdr Core n’a pas lancé le terminal.";
+    public string Notice_EndedNotRemoved => "{0} a été arrêté mais n’est pas encore fini, il reste donc dans la liste. Retirez-le une fois fini.";
     public string Notice_NothingNeedsYou => "Rien ne requiert d’action.";
     public string Notice_NoNewWindow => "Impossible d’ouvrir une nouvelle fenêtre\u00A0: {0}";
     public string Notice_MaxPanes => "Un espace de travail affiche au plus {0} volets.";

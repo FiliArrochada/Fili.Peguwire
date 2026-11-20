@@ -74,6 +74,7 @@ public static class PeguwireServices
         // Each pane reads the font when it opens: a saved change shows when the panes reattach.
         services.AddSingleton<Func<ITerminalView>>(() => new DevolutionsTerminalView(settings.Current.FontFace, settings.Current.FontSize));
         services.AddSingleton<IWindowLauncher, NoWindowLauncher>();
+        services.AddSingleton<ILocalProcesses, NoLocalProcesses>();
         // Built when first asked for: by then the app speaks the person's language.
         services.AddSingleton<Updates.IUpdateClient>(_ => new Updates.NoUpdateClient(Tr.Updates_Store));
         services.AddSingleton<Updates.UpdatesViewModel>();

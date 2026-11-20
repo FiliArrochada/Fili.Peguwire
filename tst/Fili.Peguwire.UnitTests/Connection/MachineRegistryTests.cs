@@ -203,5 +203,6 @@ public sealed class MachineRegistryTests : IDisposable
         public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
         public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, null));
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 }

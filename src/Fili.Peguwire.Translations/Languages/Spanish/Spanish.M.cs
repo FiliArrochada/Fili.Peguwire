@@ -65,6 +65,8 @@ public partial class Spanish
     public string Menu_RenameTerminal => "Cambiar nombre del terminal";
     public string Menu_RenameTerminalHint => "Solo se muestra aquí. En blanco: el nombre del core.";
     public string Menu_StopKeeping => "Dejar de conservar tras pérdida";
+    public string Menu_StartAgain => "Iniciar de nuevo";
+    public string Menu_StartAllAgain => "Iniciar de nuevo los terminales terminados";
     public string Menu_Keep => "Conservar tras pérdida";
     public string Menu_MoveTo => "Mover al espacio de trabajo";
     public string Menu_OpenAsTab => "Abrir como pestaña";

@@ -19,6 +19,7 @@ public partial class English
     public string Notice_Recent => "Recent messages";
     public string Notice_Dismiss => "Dismiss";
     public string Notice_NotStarted => "Herdr Core did not start the terminal.";
+    public string Notice_EndedNotRemoved => "{0} was ended but has not finished yet, so it is still listed. Remove it once it has.";
     public string Notice_NothingNeedsYou => "Nothing needs action.";
     public string Notice_NoNewWindow => "Could not open a new window: {0}";
     public string Notice_MaxPanes => "A workspace shows at most {0} panes.";

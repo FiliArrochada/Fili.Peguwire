@@ -391,6 +391,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **Don't move keyboard focus from a pointer-press handler around buttons**: an Avalonia `Button`
   that loses focus while pressed never clicks (the pane × did nothing until the tunnel handler
   stopped focusing the terminal).
+- **On Windows Herdr Core's `foreground` is always the shell** (no process groups; 0.1.21), and its
+  `cwd` is the folder at the last prompt, so `cd x; claude` reports the folder before the `cd`. What an
+  agent ran (*Start again*) comes from the processes under the shell on this computer
+  (`ILocalProcesses`, `WindowsLocalProcesses` in the desktop head, read-only); another computer's
+  terminal falls back to the reporting app's name in the shell's folder.
 - **`terminal.run` with no `cwd` starts in the folder of whatever connected** (through `hc connect`,
   the app's own folder): the new-terminal dialog always sends one.
 - **Automating text boxes**: a posted `WM_KEYDOWN` gets translated into a second `WM_CHAR`, so text

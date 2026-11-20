@@ -11,4 +11,5 @@ public partial class Portuguese
     public string End_Where => " em {0}";
     public string End_Body => "Isto para {0}{1}. Os outros visualizadores também o perdem. Fechar o painel, em vez disso, mantém-no a correr.";
     public string End_Action => "Terminar";
+    public string End_ActionAndRemove => "Terminar e remover";
 }

@@ -11,4 +11,5 @@ public partial class Spanish
     public string End_Where => " en {0}";
     public string End_Body => "Esto detiene {0}{1}. Los demás visores también lo pierden. Cerrar el panel, en cambio, lo mantiene en marcha.";
     public string End_Action => "Finalizar";
+    public string End_ActionAndRemove => "Finalizar y quitar";
 }

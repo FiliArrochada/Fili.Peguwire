@@ -23,6 +23,41 @@ public class PaneTabsTests
     }
 
     [Fact]
+    public void A_terminal_started_again_takes_the_old_ones_place_shown_or_hidden()
+    {
+        // "a" shown in pane 0 with "b" hidden behind it; "c" in pane 1.
+        var tab = Two("a", "c").AddToPane(0, "b").ShowInPane(0, "a");
+        var document = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", _ => tab).WithName("b", "logs");
+
+        var hidden = document.Replacing("b", "b2");
+        var shown = document.Replacing("a", "a2");
+
+        Assert.Equal(["a", "b2"], hidden.Workspaces[0].Tabs[0].StackAt(0));
+        Assert.Equal("a", hidden.Workspaces[0].Tabs[0].Panes[0]);
+        Assert.Equal("logs", hidden.Names["b2"]);
+        Assert.Equal("logs", hidden.Names["b"]); // still listed, ended, until the person removes it
+        Assert.Equal(["a2", "b"], shown.Workspaces[0].Tabs[0].StackAt(0));
+        Assert.Equal("a2", shown.Workspaces[0].Tabs[0].Panes[0]);
+        Assert.Same(tab, tab.Replacing("nope", "x"));
+    }
+
+    [Fact]
+    public void What_an_agent_ran_is_stored_only_once_known_and_goes_with_its_terminal()
+    {
+        var plain = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t");
+        Assert.DoesNotContain("programs", plain.ToJson().GetRawText()); // older layouts stay as they were
+
+        var claude = new TerminalProgram { Argv = ["claude"], Cwd = @"D:\work" };
+        var noted = WorkspaceDocument.Parse(plain.WithProgram("t1", claude).ToJson());
+        Assert.Equal(["claude"], noted.Programs!["t1"].Argv);
+        Assert.Equal(@"D:\work", noted.Programs["t1"].Cwd);
+
+        Assert.Null(noted.ForgetTerminal("t1").Programs);
+        Assert.Null(noted.ForgetGone(_ => false).Programs);
+        Assert.Same(noted, noted.ForgetGone(_ => true));
+    }
+
+    [Fact]
     public void A_tab_is_added_after_the_shown_one_and_shows()
     {
         var tab = One("a").AddToPane(0, "b").ShowInPane(0, "a").AddToPane(0, "c");
