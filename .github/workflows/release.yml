@@ -51,7 +51,7 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
-  TERMINAL_COMMIT: 3c20cfe96bbe3cd117241c642c6529a79cd12526
+  TERMINAL_COMMIT: 4aec0a5bfe447a239daa2acd20ededbd6d467b7a
 
 jobs:
   # The same gate build.yml applies on Windows. A tag can point at any commit, including one

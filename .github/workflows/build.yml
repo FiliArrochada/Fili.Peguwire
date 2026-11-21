@@ -32,7 +32,7 @@ env:
   # The terminal control with the input-source hooks (offered upstream as
   # Devolutions/devolutions-terminal#73): branch input-sources, pinned to a commit.
   TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
-  TERMINAL_COMMIT: 3c20cfe96bbe3cd117241c642c6529a79cd12526
+  TERMINAL_COMMIT: 4aec0a5bfe447a239daa2acd20ededbd6d467b7a
 
 jobs:
   test:
