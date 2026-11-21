@@ -52,12 +52,39 @@ public sealed class TerminalSession : IAsyncDisposable
         _logger = logger;
         view.Typed += bytes => _input.Writer.TryWrite((bytes.ToArray(), false));
         view.Replied += bytes => _input.Writer.TryWrite((bytes.ToArray(), true));
-        view.FocusChanged += focused => Fire(_stream?.FocusAsync(focused));
+        view.FocusChanged += focused =>
+        {
+            Fire(_stream?.FocusAsync(focused));
+            if (focused)
+                Fire(ReclaimSizeAsync(CancellationToken.None));
+        };
         view.Resized += (cols, rows) =>
         {
             (_cols, _rows) = (cols, rows);
+            Volatile.Write(ref _coreGrid, Grid(cols, rows));
             Fire(_stream?.ResizeAsync(cols, rows));
         };
+    }
+
+    /// <summary>
+    /// The grid the core last said the terminal has (cols &lt;&lt; 16 | rows; -1: as this pane sized it).
+    /// Another viewer (a phone, a window on another screen) resizes the terminal for everyone: the program
+    /// then draws for that size, which overflows or leaves part of this pane empty. The pane takes its
+    /// size back when the person types or comes into it, never on its own, so two viewers never resize
+    /// each other back and forth.
+    /// </summary>
+    int _coreGrid = -1;
+
+    static int Grid(ushort cols, ushort rows) => cols << 16 | rows;
+
+    async ValueTask ReclaimSizeAsync(CancellationToken stop)
+    {
+        var grid = Volatile.Read(ref _coreGrid);
+        if (grid == -1 || grid == Grid(_cols, _rows) || _stream is not { } stream || _cols == 0 || _rows == 0)
+            return;
+        _logger.LogDebug("Taking {Terminal} back to {Cols}x{Rows} from {CoreCols}x{CoreRows}, another viewer's", Address, _cols, _rows, grid >> 16, grid & 0xFFFF);
+        Volatile.Write(ref _coreGrid, Grid(_cols, _rows));
+        await stream.ResizeAsync(_cols, _rows, stop).ConfigureAwait(false);
     }
 
     /// <summary>The terminal shown.</summary>
@@ -206,6 +233,9 @@ public sealed class TerminalSession : IAsyncDisposable
                         started = true;
                     }
 
+                    // Attached at this pane's size; from now on the core says when another viewer changes it.
+                    Volatile.Write(ref _coreGrid, -1);
+                    stream.Resized += (cols, rows) => Volatile.Write(ref _coreGrid, Grid(cols, rows));
                     _stream = stream;
                     Set(TerminalSessionState.Live);
                     try
@@ -295,6 +325,9 @@ public sealed class TerminalSession : IAsyncDisposable
                 }
                 try
                 {
+                    // The person typing here: the terminal is this pane's size again before the keys arrive.
+                    if (!automatic)
+                        await ReclaimSizeAsync(stop).ConfigureAwait(false);
                     if (automatic)
                         await stream.WriteAutomaticInputAsync(bytes, stop).ConfigureAwait(false);
                     else
