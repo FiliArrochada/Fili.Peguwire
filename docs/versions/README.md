@@ -16,7 +16,8 @@ Each version's page is the only copy of its notes. The GitHub release's notes an
 into the update, which installed copies read, are both made from it by `build/release-notes.cs`.
 
 - **Write as each change lands.** A change to what ships (anything under `src/`) adds its line to
-  [unreleased.md](unreleased.md) in the same commit. CI checks it. A change nobody using Peguwire
+  [unreleased.md](unreleased.md) in the same commit; between `build/bump.cs` and pushing the tag, a
+  late change for that version goes on its page (`<version>.md`) instead. CI checks it. A change nobody using Peguwire
   would notice (a refactoring, tests, the build) says so instead, with a line `no-release-note` in a
   commit message or the `no-release-note` label on its pull request.
 - **The shape.** The page opens with `# Unreleased` (`# <version>` once released), then a summary in

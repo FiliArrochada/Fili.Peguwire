@@ -23,7 +23,8 @@
 //                        comments and empty sections dropped (build/bump.cs)
 //   --page-out <file>    where --promote writes
 //   --changed <file>     CI: the paths a change touched, one a line. A change to src/ needs a line in
-//                        docs/versions/unreleased.md, unless a commit message has a line no-release-note
+//                        docs/versions/unreleased.md (or in the page of a version whose tag does not
+//                        exist yet, after build/bump.cs), unless a commit message has a line no-release-note
 //   --messages <file>    CI: the change's commit messages
 //   --exempt <true>      CI: the change is marked no-release-note another way (a pull request's label)
 //   --repository <url>   default: https://github.com/FiliArrochada/Fili.Peguwire
@@ -93,6 +94,11 @@ int CheckChange(string changedFile)
     var shipped = changed.Where(Ships).ToList();
     if (changed.Contains("docs/versions/unreleased.md"))
         Page.Read(Path.Combine(versions, "unreleased.md"), "Unreleased", allowEmpty: true).Render(link => Link(link, "master"));
+    // Between build/bump.cs and the tag, the version being made has its own page, and a late change's
+    // line goes there: that page counts as the note, until its tag exists.
+    var pending = changed.Select(PendingVersion).OfType<string>().ToList();
+    foreach (var version in pending)
+        Page.Read(Path.Combine(versions, version + ".md"), version, allowEmpty: false).Render(link => Link(link, "master"));
     if (shipped.Count == 0)
     {
         Console.WriteLine("Nothing that ships changed: no release note needed.");
@@ -103,6 +109,11 @@ int CheckChange(string changedFile)
         Console.WriteLine("The change has its release note in docs/versions/unreleased.md.");
         return 0;
     }
+    if (pending.Count > 0)
+    {
+        Console.WriteLine($"The change has its release note in docs/versions/{pending[0]}.md, a version not released yet.");
+        return 0;
+    }
     var messages = options.GetValueOrDefault("messages") is { } m ? File.ReadAllLines(m) : [];
     if (options.GetValueOrDefault("exempt") == "true" || messages.Any(l => l.Trim() == "no-release-note"))
     {
@@ -111,8 +122,38 @@ int CheckChange(string changedFile)
     }
     throw new NotesException(
         $"This change touches what ships ({string.Join(", ", shipped.Take(5))}{(shipped.Count > 5 ? ", ..." : "")}) "
-        + "but not docs/versions/unreleased.md. Add a line there, or, for a change nobody using Peguwire would notice, "
+        + "but not docs/versions/unreleased.md, nor the page of a version not tagged yet. Add a line there, or, for a change nobody using Peguwire would notice, "
         + "a line no-release-note in a commit message (or the label on a pull request).");
+}
+
+// docs/versions/<version>.md whose tag v<version> does not exist yet: its version is being made.
+string? PendingVersion(string path)
+{
+    var m = Regex.Match(path, @"^docs/versions/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\.md$");
+    if (!m.Success || !File.Exists(Path.Combine(versions, m.Groups[1].Value + ".md")))
+        return null;
+    return TagExists("v" + m.Groups[1].Value) ? null : m.Groups[1].Value;
+}
+
+// Asks git; when git cannot answer, the tag is taken as existing, so nothing is let through by mistake.
+bool TagExists(string tag)
+{
+    try
+    {
+        using var git = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", ["-C", root, "rev-parse", "-q", "--verify", $"refs/tags/{tag}"])
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        })!;
+        git.StandardOutput.ReadToEnd();
+        git.StandardError.ReadToEnd();
+        git.WaitForExit();
+        return git.ExitCode != 1;   // 0: it exists; 1: it does not; anything else: git could not tell
+    }
+    catch (System.ComponentModel.Win32Exception)
+    {
+        return true;
+    }
 }
 
 // What a person runs: the app and the relay. A launch profile is the developer's.
