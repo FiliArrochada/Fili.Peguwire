@@ -27,13 +27,13 @@ public sealed class DevolutionsTerminalView : ITerminalView
     int _sinceYield;
 
     /// <param name="fontFace">Font family; null: the control's default.</param>
-    /// <param name="fontSize">Size in points; null: the control's default.</param>
+    /// <param name="fontSize">Size in points; null: <see cref="Common.PlatformDefaults.TerminalFontSize"/>.</param>
     public DevolutionsTerminalView(string? fontFace = null, double? fontSize = null)
     {
         // The control's own default (Cascadia Mono) exists only on Windows.
         _profile.FontFace = fontFace is { Length: > 0 } ? fontFace : Common.PlatformDefaults.TerminalFont;
-        if (fontSize is > 0)
-            _profile.FontSize = fontSize.Value;
+        // Nor its 12 points (Windows Terminal's), a fifth bigger than the console beside it.
+        _profile.FontSize = fontSize is > 0 ? fontSize.Value : Common.PlatformDefaults.TerminalFontSize;
         _settingsFontSize = _profile.FontSize;
         _connection = new HerdrPaneConnection(this);
         _control.ConnectionFactory = _ => _connection;

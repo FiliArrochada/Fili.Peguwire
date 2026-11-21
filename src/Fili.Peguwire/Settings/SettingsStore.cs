@@ -37,7 +37,7 @@ public sealed record AppSettings
     /// <summary>Terminal font family; null: the OS's default (<c>PlatformDefaults.TerminalFont</c>).</summary>
     public string? FontFace { get; init; }
 
-    /// <summary>Terminal font size in points; null: the control's default (12).</summary>
+    /// <summary>Terminal font size in points; null: the platform's (<c>PlatformDefaults.TerminalFontSize</c>).</summary>
     public double? FontSize { get; init; }
 
     /// <summary>Check for a new Peguwire shortly after start; null is yes.</summary>

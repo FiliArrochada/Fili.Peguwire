@@ -96,8 +96,8 @@
               <Grid ColumnDefinitions="*,12,140">
                 <AutoCompleteBox x:Name="FontBox" Text="{Binding FontFace}" FilterMode="ContainsOrdinal" MinimumPrefixLength="0"
                                  AutomationProperties.Name="{loc:Localize Settings_TerminalFont}" />
-                <NumericUpDown Grid.Column="2" Value="{Binding FontSize}" Minimum="6" Maximum="48" Increment="1"
-                               FormatString="0.#" PlaceholderText="12" AutomationProperties.Name="{loc:Localize Settings_FontSize}" />
+                <NumericUpDown x:Name="FontSizeBox" Grid.Column="2" Value="{Binding FontSize}" Minimum="6" Maximum="48" Increment="1"
+                               FormatString="0.#" AutomationProperties.Name="{loc:Localize Settings_FontSize}" />
               </Grid>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_FontNote}" />

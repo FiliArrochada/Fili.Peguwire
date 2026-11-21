@@ -14,6 +14,7 @@ public partial class SettingsView : UserControl
         InitializeComponent();
         FontBox.ItemsSource = FontManager.Current.SystemFonts.Select(f => f.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
         FontBox.PlaceholderText = Common.PlatformDefaults.TerminalFont;
+        FontSizeBox.PlaceholderText = Common.PlatformDefaults.TerminalFontSize.ToString(System.Globalization.CultureInfo.CurrentCulture);
         BrowseHc.Click += async (_, _) =>
         {
             if (DataContext is not SettingsViewModel vm)

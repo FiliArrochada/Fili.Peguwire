@@ -14,6 +14,13 @@ public static class PlatformDefaults
         OperatingSystem.IsWindows() ? "Cascadia Mono" : OperatingSystem.IsMacOS() ? "Menlo" : "monospace";
 
     /// <summary>
+    /// The terminal font size in points when none is chosen (owner, 2026-11-21). 10 on a computer: 16-pixel
+    /// lines at 100%, as the Windows console's own default, where the control's 12 (Windows Terminal's)
+    /// read a fifth bigger than cmd beside it. 9 on a phone, whose narrow screen needs the columns.
+    /// </summary>
+    public static double TerminalFontSize { get; } = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? 9 : 10;
+
+    /// <summary>
     /// The window draws into its title bar (the tab bar is the title bar; the OS keeps its caption
     /// buttons). Windows only: macOS puts its traffic lights where the sidebar starts (unchecked, no
     /// Mac), and on X11 Avalonia 12 does not extend at all (tried 2026-11-09 under Xfce: the window
