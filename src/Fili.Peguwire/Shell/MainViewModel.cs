@@ -810,14 +810,8 @@ public sealed partial class MainViewModel : ObservableObject
             _slotsTabId = tab?.Id;
         }
 
-        // The workspace's colours are set when a pane attaches: a new scheme reattaches what is shown.
-        var scheme = _store.Document.Find(_workspaceId)?.Scheme;
-        if (scheme != _slotsScheme)
-        {
-            foreach (var slot in Slots)
-                Detach(slot);
-            _slotsScheme = scheme;
-        }
+        // The workspace's colours, under each terminal's own: a pane whose look changes attaches again (below).
+        _slotsScheme = _store.Document.Find(_workspaceId)?.Scheme;
 
         var tree = tab?.Tree ?? SplitNode.Leaf(0);
         var count = tab is null ? 0 : tab.PaneCount;
@@ -870,12 +864,16 @@ public sealed partial class MainViewModel : ObservableObject
             // The pane's terminal and its computer: another computer's attaches through that computer's
             // connection and waits for it while it is away; one this window lacks stays unattached.
             var (machine, address) = pane is null ? (null, null) : Resolve(pane);
-            if (slot.Ref != pane || slot.Computer != machine)
+            // Its own colours over its workspace's, its own font size over Settings': set when it attaches,
+            // so a change attaches it again (the program runs on).
+            var own = machine is null || address is null ? null : machine.Store.Document.Looks?.GetValueOrDefault(address);
+            var look = (own?.Scheme ?? _slotsScheme, own?.FontSize);
+            if (slot.Ref != pane || slot.Computer != machine || slot.Look != look)
             {
                 Detach(slot);
-                (slot.Ref, slot.Computer) = (pane, machine);
+                (slot.Ref, slot.Computer, slot.Look) = (pane, machine, look);
                 if (machine is not null && address is not null)
-                    slot.Pane = Attach(machine, address, wantsFocus: i == _focusedPane);
+                    slot.Pane = Attach(machine, address, look, wantsFocus: i == _focusedPane);
             }
 
             slot.Item = machine is null || address is null ? null : machine.Terminals.Find(address);
@@ -905,10 +903,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    TerminalPaneViewModel Attach(Machine machine, string address, bool wantsFocus)
+    TerminalPaneViewModel Attach(Machine machine, string address, (string? Scheme, double? FontSize) look, bool wantsFocus)
     {
         var view = _views();
-        view.ColorScheme = _slotsScheme;
+        view.ColorScheme = look.Scheme;
+        view.FontSize = look.FontSize;
         view.ConfirmPaste = (lines, characters) => ConfirmPaste?.Invoke(address, lines, characters) ?? Task.FromResult(false);
         var supervisor = machine.Supervisor;
         var session = new TerminalSession(address, view, ct => supervisor.WaitForConnectionAsync(ct), _loggers.CreateLogger<TerminalSession>());
@@ -1004,6 +1003,23 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>A workspace's terminal colours, by name (the default when it sets none).</summary>
     public string SchemeOf(string id) => _store.Document.Find(id)?.Scheme ?? TerminalSchemes.Default;
+
+    /// <summary>The font sizes a terminal's menu offers.</summary>
+    public static IReadOnlyList<double> FontSizes { get; } = [9, 10, 11, 12, 13, 14, 16, 18, 20];
+
+    /// <summary>A terminal's own look (null: as its workspace and Settings), from its own computer's layout.</summary>
+    public TerminalLook? LookOf(TerminalItemViewModel item) => StoreOf(item).Document.Looks?.GetValueOrDefault(item.Address);
+
+    /// <summary>
+    /// Sets a terminal's own colours (null: its workspace's), in its own computer's layout, so other
+    /// viewers follow; where it is shown it attaches again to take them. Its program is not touched.
+    /// </summary>
+    public Task SetTerminalSchemeAsync(TerminalItemViewModel item, string? scheme) =>
+        StoreOf(item).UpdateAsync(d => d.WithLook(item.Address, l => l with { Scheme = scheme }));
+
+    /// <summary>Sets a terminal's own font size (null: the one in Settings), as <see cref="SetTerminalSchemeAsync"/>.</summary>
+    public Task SetTerminalFontSizeAsync(TerminalItemViewModel item, double? size) =>
+        StoreOf(item).UpdateAsync(d => d.WithLook(item.Address, l => l with { FontSize = size }));
 
     /// <summary>Removes a workspace from the layout: its panes detach, its terminals show as unassigned. Nothing ends.</summary>
     public Task RemoveWorkspaceAsync(string id) => _store.UpdateAsync(d => d.RemoveWorkspace(id));

@@ -75,6 +75,9 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     /// <summary>The computer whose connection the shown terminal is attached through.</summary>
     internal Connection.Machine? Computer { get; set; }
 
+    /// <summary>The colours and font size its terminal was attached with: another means attaching again.</summary>
+    internal (string? Scheme, double? FontSize) Look { get; set; }
+
     /// <summary>A pane holding a terminal of a computer this window does not have; empty otherwise.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasNote))]

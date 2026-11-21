@@ -79,6 +79,8 @@ public partial interface IMessages
     string Menu_RemoveFromList { get; }
     string Menu_RenameWorkspace { get; }
     string Menu_TerminalColours { get; }
+    string Menu_AsItsWorkspace { get; }
+    string Menu_AsInSettings { get; }
     string Menu_RemoveWorkspace { get; }
     string Main_PreviousPane { get; }
     string Main_NextPane { get; }

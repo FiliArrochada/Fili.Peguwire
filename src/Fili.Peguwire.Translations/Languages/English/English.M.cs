@@ -76,6 +76,8 @@ public partial class English
     public string Menu_RemoveFromList => "Remove from list…";
     public string Menu_RenameWorkspace => "Rename workspace";
     public string Menu_TerminalColours => "Terminal colours";
+    public string Menu_AsItsWorkspace => "As its workspace";
+    public string Menu_AsInSettings => "As in Settings";
     public string Menu_RemoveWorkspace => "Remove workspace";
     public string Main_PreviousPane => "Previous pane";
     public string Main_NextPane => "Next pane";

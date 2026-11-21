@@ -1258,6 +1258,20 @@ public partial class MainView : UserControl
                     if (await Prompt(Tr.Menu_RenameTerminal, terminal.Title, Tr.Menu_RenameTerminalHint) is { } name)
                         await vm.RenameTerminalAsync(terminal, name);
                 }, enabled: !vm.IsLayoutReadOnly, icon: MaterialIconKind.PencilOutline));
+                // Its own colours and font size, over its workspace's and Settings'; the one in use is checked.
+                var look = vm.LookOf(terminal);
+                var editable = !terminal.Owner?.Store.IsReadOnly ?? !vm.IsLayoutReadOnly;
+                var ownColours = new MenuItem { Header = Tr.Menu_TerminalColours, Icon = Icon(MaterialIconKind.PaletteOutline), IsEnabled = editable };
+                ownColours.ItemsSource = new[] { Item(Tr.Menu_AsItsWorkspace, () => vm.SetTerminalSchemeAsync(terminal, null), icon: look?.Scheme is null ? MaterialIconKind.Check : null) }
+                    .Concat(TerminalPane.TerminalSchemes.All.Select(s => Item(s, () => vm.SetTerminalSchemeAsync(terminal, s), icon: s == look?.Scheme ? MaterialIconKind.Check : null)))
+                    .ToList();
+                items.Add(ownColours);
+                var ownSize = new MenuItem { Header = Tr.Settings_FontSize, Icon = Icon(MaterialIconKind.FormatSize), IsEnabled = editable };
+                ownSize.ItemsSource = new[] { Item(Tr.Menu_AsInSettings, () => vm.SetTerminalFontSizeAsync(terminal, null), icon: look?.FontSize is null ? MaterialIconKind.Check : null) }
+                    .Concat(MainViewModel.FontSizes.Select(s => Item(s.ToString(System.Globalization.CultureInfo.CurrentCulture), () => vm.SetTerminalFontSizeAsync(terminal, s),
+                        icon: s == look?.FontSize ? MaterialIconKind.Check : null)))
+                    .ToList();
+                items.Add(ownSize);
                 items.Add(Item(terminal.IsKept ? Tr.Menu_StopKeeping : Tr.Menu_Keep, () => vm.ToggleKeepAsync(terminal), enabled: !terminal.IsEnded,
                     icon: terminal.IsKept ? MaterialIconKind.ShieldOffOutline : MaterialIconKind.ShieldOutline));
                 var current = terminal.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel);

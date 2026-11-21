@@ -21,6 +21,12 @@ public interface ITerminalView
     /// </summary>
     string? ColorScheme { get; set; }
 
+    /// <summary>
+    /// This terminal's font size in points, over the one in Settings; null: that one. Set before
+    /// <see cref="StartAsync"/>; a change shows when the pane attaches again.
+    /// </summary>
+    double? FontSize { get; set; }
+
     /// <summary>Starts the emulator at that size; after this it takes <see cref="FeedAsync"/>.</summary>
     Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken);
 

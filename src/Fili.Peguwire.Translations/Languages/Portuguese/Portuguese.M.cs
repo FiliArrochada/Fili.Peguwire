@@ -76,6 +76,8 @@ public partial class Portuguese
     public string Menu_RemoveFromList => "Remover da lista…";
     public string Menu_RenameWorkspace => "Mudar o nome da área de trabalho";
     public string Menu_TerminalColours => "Cores do terminal";
+    public string Menu_AsItsWorkspace => "Como a sua área de trabalho";
+    public string Menu_AsInSettings => "Como nas Definições";
     public string Menu_RemoveWorkspace => "Remover área de trabalho";
     public string Main_PreviousPane => "Painel anterior";
     public string Main_NextPane => "Painel seguinte";

@@ -42,12 +42,43 @@ public sealed class MainViewModelTests : IAsyncDisposable
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
         var joined = new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, _store, joined, _actions);
-        _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+        _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => { var v = new SilentView(); _made.Add(v); return v; }, NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), processes: _running);
     }
 
     /// <summary>What runs under each shell on "this computer": nothing unless a test says.</summary>
     readonly Running _running = new();
+
+    /// <summary>Every terminal view made, oldest first: the last one made for a terminal is the one on screen.</summary>
+    readonly List<SilentView> _made = [];
+
+    [Fact]
+    public async Task A_terminal_can_have_its_own_colours_and_font_size_and_only_its_pane_attaches_again()
+    {
+        var w = await InWorkspace("t1", "t2");
+        _vm.SelectedNode = Row("t1");
+        await _vm.SplitFocusedAsync(SplitSide.Right);
+        _vm.SelectedNode = Row("t2");
+        await _vm.SetSchemeAsync(w, TerminalSchemes.OneHalfDark);
+        var before = _made.Count;
+        Assert.All(_made.TakeLast(2), v => Assert.Equal(TerminalSchemes.OneHalfDark, v.ColorScheme));
+
+        await _vm.SetTerminalSchemeAsync(Row("t1"), TerminalSchemes.SolarizedDark);
+        await _vm.SetTerminalFontSizeAsync(Row("t1"), 11);
+
+        // t1 attached again with its own; t2 untouched, still in its workspace's colours and Settings' size.
+        Assert.Equal(before + 2, _made.Count);
+        Assert.Equal((TerminalSchemes.SolarizedDark, 11.0), (_made[^1].ColorScheme, _made[^1].FontSize));
+        Assert.Equal(new TerminalLook { Scheme = TerminalSchemes.SolarizedDark, FontSize = 11 }, _vm.LookOf(Row("t1"))! with { Extra = null });
+        Assert.Null(_vm.LookOf(Row("t2")));
+        Assert.Empty(_actions.Ended);
+
+        // Back to the workspace's and Settings': nothing is stored for it any more.
+        await _vm.SetTerminalSchemeAsync(Row("t1"), null);
+        await _vm.SetTerminalFontSizeAsync(Row("t1"), null);
+        Assert.Null(_store.Document.Looks);
+        Assert.Equal((TerminalSchemes.OneHalfDark, (double?)null), (_made[^1].ColorScheme, _made[^1].FontSize));
+    }
 
     TerminalItemViewModel Row(string address) => _terminals.Find(address)!;
 
@@ -936,6 +967,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }
+        public double? FontSize { get; set; }
         public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
         public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
         public void Focus() { }

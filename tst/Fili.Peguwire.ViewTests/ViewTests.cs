@@ -1228,6 +1228,7 @@ public sealed class ViewTests : IAsyncDisposable
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }
+        public double? FontSize { get; set; }
         public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
         public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
         public void Focus() { }

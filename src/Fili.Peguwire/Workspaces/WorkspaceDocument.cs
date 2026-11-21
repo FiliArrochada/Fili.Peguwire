@@ -49,6 +49,23 @@ public sealed record WorkspaceDocument
         return this with { Programs = programs.Count > 0 ? programs : null };
     }
 
+    /// <summary>
+    /// How each terminal looks, by address, where it differs from the rest: its own colours (over its
+    /// workspace's) and font size (over the one in Settings). Null while none is set, so a layout without
+    /// one is stored as before.
+    /// </summary>
+    public IReadOnlyDictionary<string, TerminalLook>? Looks { get; init; }
+
+    /// <summary>Sets how <paramref name="address"/> looks; a look that sets nothing is dropped.</summary>
+    public WorkspaceDocument WithLook(string address, Func<TerminalLook, TerminalLook> change)
+    {
+        var looks = (Looks ?? new Dictionary<string, TerminalLook>()).Where(l => l.Key != address).ToDictionary();
+        var look = change(Looks?.GetValueOrDefault(address) ?? new TerminalLook());
+        if (!look.IsEmpty)
+            looks[address] = look;
+        return this with { Looks = looks.Count > 0 ? looks : null };
+    }
+
     /// <summary>Fields this build does not know, kept as they were.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
@@ -82,7 +99,7 @@ public sealed record WorkspaceDocument
     {
         Workspaces = [.. Workspaces.Select(w => w with { Tabs = [.. w.Tabs.Select(t => t.Without(address))] })],
         Names = Names.Where(n => n.Key != address).ToDictionary(),
-    }).WithProgram(address, null);
+    }).WithProgram(address, null).WithLook(address, _ => new TerminalLook());
 
     /// <summary>
     /// Forgets every terminal of this document's own core that <paramref name="exists"/> says is gone: its
@@ -96,6 +113,7 @@ public sealed record WorkspaceDocument
         var gone = Workspaces.SelectMany(w => w.Tabs).SelectMany(t => t.Panes.Concat(t.Stacks?.SelectMany(s => s ?? []) ?? []))
             .Concat(Names.Keys)
             .Concat(Programs?.Keys ?? [])
+            .Concat(Looks?.Keys ?? [])
             .OfType<string>()
             .Where(p => PaneRef.Parse(p).Core is null && !exists(p))
             .Distinct()
@@ -123,7 +141,9 @@ public sealed record WorkspaceDocument
             Workspaces = [.. Workspaces.Select(w => w with { Tabs = [.. w.Tabs.Select(t => t.Replacing(address, replacement))] })],
             Names = names,
         };
-        // What ran in it runs in the new one: started again later, it is still known.
+        // What ran in it runs in the new one: started again later, it is still known. It looks as it did.
+        if (Looks?.GetValueOrDefault(address) is { } look)
+            moved = moved.WithLook(replacement, _ => look);
         return Programs?.GetValueOrDefault(address) is { } program ? moved.WithProgram(replacement, program) : moved;
     }
 
@@ -174,6 +194,7 @@ public sealed record WorkspaceDocument
         Names = Names ?? new Dictionary<string, string>(),
         Programs = Programs?.Where(p => p.Value is not null).ToDictionary(p => p.Key, p => p.Value with { Argv = p.Value.Argv ?? [] })
             is { Count: > 0 } programs ? programs : null,
+        Looks = Looks?.Where(l => l.Value is not null).ToDictionary() is { Count: > 0 } looks ? looks : null,
     };
 
     /// <summary>The value to store.</summary>
@@ -192,6 +213,24 @@ public sealed record TerminalProgram
     /// <summary>Fields this build does not know.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
+}
+
+/// <summary>How one terminal looks where it differs (<see cref="WorkspaceDocument.Looks"/>); null: as the rest.</summary>
+public sealed record TerminalLook
+{
+    /// <summary>Its colour scheme (<c>TerminalSchemes</c>); null: its workspace's.</summary>
+    public string? Scheme { get; init; }
+
+    /// <summary>Its font size in points; null: the one in Settings.</summary>
+    public double? FontSize { get; init; }
+
+    /// <summary>Fields this build does not know.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; } // settable: System.Text.Json cannot fill extension data through init
+
+    /// <summary>Sets nothing (and keeps nothing a newer build set): no need to store it.</summary>
+    [JsonIgnore]
+    public bool IsEmpty => Scheme is null && FontSize is null && Extra is not { Count: > 0 };
 }
 
 /// <summary>A named group of terminals with its own tabs.</summary>

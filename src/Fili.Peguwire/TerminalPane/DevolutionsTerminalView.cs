@@ -34,6 +34,7 @@ public sealed class DevolutionsTerminalView : ITerminalView
         _profile.FontFace = fontFace is { Length: > 0 } ? fontFace : Common.PlatformDefaults.TerminalFont;
         if (fontSize is > 0)
             _profile.FontSize = fontSize.Value;
+        _settingsFontSize = _profile.FontSize;
         _connection = new HerdrPaneConnection(this);
         _control.ConnectionFactory = _ => _connection;
         // Right-click paste and PasteAsync both ask here before a multi-line or large paste.
@@ -48,6 +49,21 @@ public sealed class DevolutionsTerminalView : ITerminalView
     {
         get => _profile.ColorScheme;
         set => _profile.ColorScheme = value is { Length: > 0 } ? value : TerminalSchemes.Default;
+    }
+
+    /// <summary>The size Settings gave (or the control's own): what a terminal without its own goes back to.</summary>
+    readonly double _settingsFontSize;
+    double? _fontSize;
+
+    /// <inheritdoc />
+    public double? FontSize
+    {
+        get => _fontSize;
+        set
+        {
+            _fontSize = value is > 0 ? value : null;
+            _profile.FontSize = _fontSize ?? _settingsFontSize;
+        }
     }
 
     /// <inheritdoc />
