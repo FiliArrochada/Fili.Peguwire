@@ -1179,6 +1179,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each terminal's last report seen, so only a fresh one records what runs.</summary>
     readonly Dictionary<(Machine, string), TerminalStatus?> _lastReport = [];
 
+    /// <summary>The conversation each terminal's Claude was last seen in, by when that Claude started.</summary>
+    readonly Dictionary<(Machine, string), (DateTimeOffset Started, string Id)> _claudeSeen = [];
+
     /// <summary>Writes under way, so a burst of reports writes once.</summary>
     readonly HashSet<(Machine, string)> _programWrites = [];
 
@@ -1197,10 +1200,20 @@ public sealed partial class MainViewModel : ObservableObject
             var fresh = report is not null && (!_lastReport.TryGetValue(key, out var last) || last != report);
             _lastReport[key] = report;
             // Only this computer's own core runs its terminals here: a process number elsewhere means nothing.
-            var local = machine.Key == Machine.LocalKey && _access.OnComputer && !item.Address.Contains('/') ? _processes : null;
-            if (!fresh || machine.Store.IsReadOnly || AgentProgram(item.Terminal, local) is not { } program)
+            var onDevice = machine.Key == Machine.LocalKey && _access.OnComputer && !item.Address.Contains('/');
+            if (!fresh || machine.Store.IsReadOnly || AgentProgram(item.Terminal, onDevice ? _processes : null, out var agentStarted) is not { } program)
                 continue;
             var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
+            var seen = ClaudeSessions.ResumedIn(program.Argv);
+            if (seen is not null && agentStarted is { } started)
+                _claudeSeen[key] = (started, seen);
+            // A Claude whose conversation was not seen this time keeps the one seen before, but only the
+            // same Claude: one started since (a new conversation) must not inherit the last one's. Read
+            // here, that is the same process; from a core's report alone, the same program.
+            if (seen is null && known is not null && ClaudeSessions.ResumedIn(known.Argv) is { } before
+                && ProgramName(known.Argv[0]) == ProgramName(program.Argv[0])
+                && (agentStarted is null || _claudeSeen.GetValueOrDefault(key) == (agentStarted.Value, before)))
+                program = program with { Argv = ClaudeSessions.Resuming(program.Argv, before) };
             if (known is not null && known.Argv.SequenceEqual(program.Argv) && known.Cwd == program.Cwd)
                 continue;
             if (_programWrites.Add(key))
@@ -1227,29 +1240,33 @@ public sealed partial class MainViewModel : ObservableObject
     /// When the core names only the shell (Windows), the agent under it on this computer
     /// (<paramref name="local"/>), else the app's name. Null for anything else.
     /// </summary>
-    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local = null)
+    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local = null) => AgentProgram(terminal, local, out _);
+
+    /// <inheritdoc cref="AgentProgram(Terminal, ILocalProcesses?)"/>
+    /// <param name="agentStarted">When the agent found on this computer started (which Claude this is); null when not read here.</param>
+    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local, out DateTimeOffset? agentStarted)
     {
+        agentStarted = null;
         if (!terminal.IsLive || terminal.Status?.App is not { } app || Plain(app) is not { Length: >= 3 } named
             || terminal.Foreground is not { Argv.Count: > 0 } foreground)
             return null;
         if (foreground.Pid != terminal.Pid)
-            return Match(foreground.Name, foreground.Argv, foreground.Cwd);
+            return ByName(foreground.Name, foreground.Argv) || ByScript(foreground.Argv) ? Program(foreground.Argv, foreground.Cwd) : null;
 
         // On Windows the core reports the shell as the foreground whatever runs in it (no process groups;
         // seen with Herdr Core 0.1.21), and the shell's folder as of its last prompt. On this computer the
         // programs under the shell say what runs and where (cd path; claude): the agent by name first,
-        // then by a script it runs.
+        // then by a script it runs. A Claude is recorded resuming the conversation it is in, which
+        // claude --resume picked from its list does not say (ClaudeSessions).
         var under = terminal.Pid is { } shellPid ? local?.Under(shellPid, foreground.Name) ?? [] : [];
-        if (under.FirstOrDefault(p => ByName(p.Name, p.Argv)) is { } byName)
-            return Program(byName.Argv, byName.Cwd);
-        if (under.FirstOrDefault(p => ByScript(p.Argv)) is { } byScript)
-            return Program(byScript.Argv, byScript.Cwd);
+        if ((under.FirstOrDefault(p => ByName(p.Name, p.Argv)) ?? under.FirstOrDefault(p => ByScript(p.Argv))) is { } agent)
+        {
+            agentStarted = agent.Started;
+            return Program(named.Contains("claude") && ClaudeSessions.Of(under, agent) is { } id ? ClaudeSessions.Resuming(agent.Argv, id) : agent.Argv, agent.Cwd);
+        }
         // Elsewhere, the reporting app's own name is the command, in the shell's folder at its last
         // prompt. Only a name that is a command.
         return app.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.') ? Program([app], foreground.Cwd) : null;
-
-        TerminalProgram? Match(string name, IReadOnlyList<string> argv, string cwd) =>
-            ByName(name, argv) || ByScript(argv) ? Program(argv, cwd) : null;
 
         bool ByName(string name, IReadOnlyList<string> argv)
         {

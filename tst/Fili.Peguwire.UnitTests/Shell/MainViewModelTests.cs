@@ -43,8 +43,11 @@ public sealed class MainViewModelTests : IAsyncDisposable
         var joined = new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, _store, joined, _actions);
         _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
-            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher());
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), processes: _running);
     }
+
+    /// <summary>What runs under each shell on "this computer": nothing unless a test says.</summary>
+    readonly Running _running = new();
 
     TerminalItemViewModel Row(string address) => _terminals.Find(address)!;
 
@@ -400,10 +403,13 @@ public sealed class MainViewModelTests : IAsyncDisposable
     {
         public (int Pid, string Name)? Asked;
 
+        /// <summary>What <see cref="Under"/> answers from now on.</summary>
+        public LocalProcess[] Now { get; set; } = under;
+
         public IReadOnlyList<LocalProcess> Under(int pid, string name)
         {
             Asked = (pid, name);
-            return under;
+            return Now;
         }
     }
 
@@ -428,6 +434,92 @@ public sealed class MainViewModelTests : IAsyncDisposable
         var fallback = MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(new LocalProcess("git.exe", ["git"], @"D:\x")))!;
         Assert.Equal(["claude"], fallback.Argv);
         Assert.Equal(@"D:\repo", fallback.Cwd);
+    }
+
+    [Fact]
+    public void A_claude_is_recorded_resuming_the_conversation_it_is_in()
+    {
+        // claude --resume, a conversation picked from its list: the id is only in the environment of what it starts.
+        const string first = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885", now = "0e7a4c1e-58f1-4d2b-9c33-6a1f0d2b7e10";
+        static Dictionary<string, string> In(string id) => new() { ["CLAUDE_CODE_SESSION_ID"] = id };
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe"], Cwd = @"D:\repo" };
+        var at = DateTimeOffset.Parse("2026-11-20T10:00:00Z");
+        // Claude's own environment is what it inherited: here another conversation's, from the Claude that started the core.
+        var claude = new LocalProcess("claude.exe", [@"C:\bin\claude.exe", "--resume", "--model", "opus"], @"D:\repo", at, In(first), Pid: 200, Parent: 100);
+        var child = new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddMinutes(1), In(first), Pid: 201, Parent: 200);
+        // A shell it started later, after /resume moved it to another conversation: the newest says.
+        var later = new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddMinutes(5), In(now), Pid: 202, Parent: 200);
+        var grandchild = new LocalProcess("git.exe", ["git"], @"D:\repo", at.AddMinutes(6), In(now), Pid: 203, Parent: 202);
+
+        var found = MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude, child, later, grandchild), out var started)!;
+
+        Assert.Equal([@"C:\bin\claude.exe", "--model", "opus", "--resume", now], found.Argv);
+        Assert.Equal(at, started);
+        Assert.Equal([@"C:\bin\claude.exe", "--resume", first], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = [@"C:\bin\claude.exe", "-c"] }, child))!.Argv);
+        // A new Claude that has started nothing yet: its inherited id says nothing, the command is as typed.
+        Assert.Equal(["claude.exe"], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }))!.Argv);
+        // Something beside Claude (not started by it) does not speak for it either.
+        var beside = new LocalProcess("node.exe", ["node", "x.js"], @"D:\repo", at.AddMinutes(9), In(now), Pid: 300, Parent: 100);
+        Assert.Equal(["claude.exe"], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }, beside))!.Argv);
+        // Without an id the command is as it was.
+        Assert.Equal(claude.Argv, MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude, child with { Environment = null }))!.Argv);
+    }
+
+    [Theory]
+    [InlineData("claude|--resume|old-words", "claude|--resume|ID")]
+    [InlineData("claude|-r|--verbose", "claude|--verbose|--resume|ID")]
+    [InlineData("claude|--session-id|x|--continue|-p", "claude|-p|--resume|ID")]
+    [InlineData("claude|--resume=x", "claude|--resume|ID")]
+    public void Resuming_replaces_whatever_chose_the_conversation(string argv, string expected) =>
+        Assert.Equal(expected.Split('|'), ClaudeSessions.Resuming(argv.Split('|'), "ID"));
+
+    [Fact]
+    public async Task A_claude_whose_conversation_is_not_seen_keeps_the_one_seen_before()
+    {
+        const string id = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885";
+        var claude = Claude with { Argv = [@"C:\Users\me\.local\bin\claude.exe", "--resume", id] };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", claude) });
+        await Task.Yield();
+        Assert.Equal(claude.Argv, _store.Document.Programs!["t1"].Argv);
+
+        // Its next report names none (no process carried it this time): the id stays.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "done", Claude with { Argv = [@"C:\Users\me\.local\bin\claude.exe", "--resume"] }) });
+        await Task.Yield();
+        Assert.Equal(claude.Argv, _store.Document.Programs!["t1"].Argv);
+    }
+
+    [Fact]
+    public async Task A_new_claude_in_the_same_terminal_does_not_take_the_last_ones_conversation()
+    {
+        const string old = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885", mine = "0e7a4c1e-58f1-4d2b-9c33-6a1f0d2b7e10";
+        static Dictionary<string, string> In(string id) => new() { ["CLAUDE_CODE_SESSION_ID"] = id };
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe"], Cwd = @"D:\repo" };
+        var at = DateTimeOffset.Parse("2026-11-21T10:00:00Z");
+        // A Claude whose conversation its shell shows: recorded resuming it.
+        var first = new LocalProcess("claude.exe", ["claude.exe"], @"D:\repo", at, In(old), Pid: 200, Parent: 100);
+        _running.Now = [first, new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddMinutes(1), In(old), Pid: 201, Parent: 200)];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", shell) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", old], _store.Document.Programs!["t1"].Argv);
+
+        // The same Claude with nothing under it for now: it keeps it.
+        _running.Now = [first];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "done", shell) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", old], _store.Document.Programs!["t1"].Argv);
+
+        // It quit; a new one, carrying the old id it inherited, started nothing yet: a new conversation, as typed.
+        var second = first with { Started = at.AddHours(1), Pid = 300 };
+        _running.Now = [second];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", shell) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe"], _store.Document.Programs!["t1"].Argv);
+
+        // Once it runs something, its own.
+        _running.Now = [second, new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddHours(2), In(mine), Pid: 301, Parent: 300)];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "done", shell) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", mine], _store.Document.Programs!["t1"].Argv);
     }
 
     [Fact]

@@ -10,7 +10,8 @@ namespace Fili.Peguwire.Desktop;
 /// each was started with, read from its process parameters. Herdr Core reports only the shell on
 /// Windows, and the shell's folder only as of its last prompt, so <c>cd path; claude</c> would otherwise
 /// be remembered in the folder before the <c>cd</c>. Read-only: a process is opened for querying and
-/// reading its memory, never changed. Nothing it reads is logged.
+/// reading its memory, never changed; of its environment only <see cref="LocalProcess.Variables"/> is
+/// kept. Nothing it reads is logged.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsLocalProcesses : ILocalProcesses
@@ -47,7 +48,7 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
                             continue;
                         next.Add(child.Pid);
                         if (Read(child.Pid) is { } read)
-                            found.Add(new LocalProcess(child.Exe, read.Argv, read.Cwd));
+                            found.Add(new LocalProcess(child.Exe, read.Argv, read.Cwd, DateTimeOffset.FromFileTime(start), read.Environment, child.Pid, child.Parent));
                     }
 
                 level = next;
@@ -98,8 +99,11 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
         }
     }
 
-    /// <summary>The command line and folder from the process's parameters (64-bit layout), or null.</summary>
-    static (IReadOnlyList<string> Argv, string Cwd)? Read(int pid)
+    /// <summary>
+    /// The command line, folder and the few variables of <see cref="LocalProcess.Variables"/> from the
+    /// process's parameters (64-bit layout), or null. The environment is null when it cannot be read.
+    /// </summary>
+    static (IReadOnlyList<string> Argv, string Cwd, IReadOnlyDictionary<string, string>? Environment)? Read(int pid)
     {
         var handle = OpenProcess(QueryLimited | VmRead, false, (uint)pid);
         if (handle == 0)
@@ -118,12 +122,32 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
                 return null;
             if (cwd.Length > 3)
                 cwd = cwd.TrimEnd('\\');
-            return (Split(line), cwd);
+            return (Split(line), cwd, Variables(handle, parameters));
         }
         finally
         {
             CloseHandle(handle);
         }
+    }
+
+    /// <summary>
+    /// Of the environment block (its address at 0x80, its size in bytes at 0x3F0), only the variables
+    /// named in <see cref="LocalProcess.Variables"/>; null when it cannot be read.
+    /// </summary>
+    static Dictionary<string, string>? Variables(nint process, nint parameters)
+    {
+        if (Pointer(process, parameters + 0x80) is not { } block || block == 0
+            || Pointer(process, parameters + 0x3F0) is not { } size || size <= 0 || size > 1 << 20)
+            return null;
+        var bytes = new byte[(int)size];
+        if (!ReadProcessMemory(process, block, bytes, size, out var read) || read != size)
+            return null;
+        var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in System.Text.Encoding.Unicode.GetString(bytes).Split('\0'))
+            // From the second character: Windows keeps per-drive folders as "=C:=C:\x".
+            if (entry.Length > 1 && entry.IndexOf('=', 1) is > 0 and var eq && LocalProcess.Variables.Contains(entry[..eq]))
+                found[entry[..eq]] = entry[(eq + 1)..];
+        return found;
     }
 
     static nint? Pointer(nint process, nint address)

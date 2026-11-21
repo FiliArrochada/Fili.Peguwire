@@ -396,7 +396,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `cwd` is the folder at the last prompt, so `cd x; claude` reports the folder before the `cd`. What an
   agent ran (*Start again*) comes from the processes under the shell on this computer
   (`ILocalProcesses`, `WindowsLocalProcesses` in the desktop head, read-only); another computer's
-  terminal falls back to the reporting app's name in the shell's folder.
+  terminal falls back to the reporting app's name in the shell's folder. A Claude is recorded as
+  `--resume <id>` (`ClaudeSessions`): `claude --resume` picked from its list leaves no id in the
+  command line, but Claude gives `CLAUDE_CODE_SESSION_ID` to the programs it starts, the newest of
+  which says the conversation. Never Claude's own environment: that is inherited, and a core started
+  from inside a Claude hands that Claude's id to every terminal (2026-11-21: a new conversation was
+  recorded as the old one). A plain `claude` keeps a recorded id only while it is the same process
+  (its start time). That variable is the only one the reader keeps.
 - **`terminal.run` with no `cwd` starts in the folder of whatever connected** (through `hc connect`,
   the app's own folder): the new-terminal dialog always sends one.
 - **Automating text boxes**: a posted `WM_KEYDOWN` gets translated into a second `WM_CHAR`, so text
