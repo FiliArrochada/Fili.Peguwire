@@ -993,29 +993,32 @@
           </Border>
         </StackPanel>
         <!-- Only when something is wrong: what happened, and the one thing to do about it. Over the
-             panes, never above them: taking layout space would resize the terminals (ADR-0008). -->
-        <Border Classes="alert warning" VerticalAlignment="Bottom" Margin="16" IsVisible="{Binding Connection.HasBanner}">
-          <DockPanel>
-            <!-- The alert's own icon slot: size, gap and colour are the theme's. -->
-            <PathIcon DockPanel.Dock="Left" Data="{icons:PeguIcon AlertOutline}" VerticalAlignment="Center" />
-            <!-- The one thing to do, in words beside its glyph (docs/design/18, UX-001): a play icon does not say
-                 "Start Herdr Core" on its own, and a phone has no tooltip. -->
-            <Button x:Name="BannerAction" DockPanel.Dock="Right" Classes="text" VerticalAlignment="Center" Command="{Binding Connection.RetryCommand}"
-                    IsVisible="{Binding Connection.HasAction}" AutomationProperties.Name="{Binding Connection.ActionText}">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <PathIcon Width="18" Height="18" VerticalAlignment="Center"
-                                 Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
-                <TextBlock Text="{Binding Connection.ActionText}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-            <!-- No hc: where to get it, or where it is. Peguwire never installs it (ADR-0003). -->
-            <Button x:Name="ChooseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_ChooseHc}" Margin="0,0,8,0"
-                    IsVisible="{Binding Connection.IsNotInstalled}" />
-            <Button x:Name="InstallHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_InstallInstructions}" Margin="0,0,8,0"
-                    IsVisible="{Binding Connection.IsNotInstalled}" />
-            <TextBlock Classes="body2" Text="{Binding Connection.Banner}" TextWrapping="Wrap" VerticalAlignment="Center"
-                       AutomationProperties.LiveSetting="Assertive" />
-          </DockPanel>
+             panes, never above them: taking layout space would resize the terminals (ADR-0008). On a paper:
+             the alert's own ground is a faint tint, made for a page, and the terminal's text showed through it. -->
+        <Border Classes="paper elevation4" VerticalAlignment="Bottom" Margin="16" IsVisible="{Binding Connection.HasBanner}">
+          <Border Classes="alert warning">
+            <DockPanel>
+              <!-- The alert's own icon slot: size, gap and colour are the theme's. -->
+              <PathIcon DockPanel.Dock="Left" Data="{icons:PeguIcon AlertOutline}" VerticalAlignment="Center" />
+              <!-- The one thing to do, in words beside its glyph (docs/design/18, UX-001): a play icon does not say
+                   "Start Herdr Core" on its own, and a phone has no tooltip. -->
+              <Button x:Name="BannerAction" DockPanel.Dock="Right" Classes="text" VerticalAlignment="Center" Command="{Binding Connection.RetryCommand}"
+                      IsVisible="{Binding Connection.HasAction}" AutomationProperties.Name="{Binding Connection.ActionText}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="18" Height="18" VerticalAlignment="Center"
+                                   Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                  <TextBlock Text="{Binding Connection.ActionText}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <!-- No hc: where to get it, or where it is. Peguwire never installs it (ADR-0003). -->
+              <Button x:Name="ChooseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_ChooseHc}" Margin="0,0,8,0"
+                      IsVisible="{Binding Connection.IsNotInstalled}" />
+              <Button x:Name="InstallHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_InstallInstructions}" Margin="0,0,8,0"
+                      IsVisible="{Binding Connection.IsNotInstalled}" />
+              <TextBlock Classes="body2" Text="{Binding Connection.Banner}" TextWrapping="Wrap" VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Assertive" />
+            </DockPanel>
+          </Border>
         </Border>
       </Panel>
 
