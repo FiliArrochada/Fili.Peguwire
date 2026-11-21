@@ -11,6 +11,9 @@ public partial class French
     public string NewTerminal_CommandHint => "exécutée par le shell de la machine";
     public string NewTerminal_Folder => "Dossier";
     public string NewTerminal_FolderNote => "Un dossier sur cette machine. Vide, Herdr Core en choisit un là-bas.";
+    public string NewTerminal_AsAdministrator => "Exécuter en tant qu'administrateur";
+    public string NewTerminal_AsAdministratorNote => "Tape sudo dans le nouveau shell. Sous Windows, activez sudo dans Paramètres › Système › Espace développeurs, en mode Inline ; Windows le demande alors sur l'écran de cet ordinateur.";
+    public string NewTerminal_AsAdministratorUnknown => "Le terminal a démarré, mais pas en tant qu'administrateur : son shell n'a pas pu être reconnu à temps.";
     public string NewTerminal_Name => "Nom";
     public string NewTerminal_NameHint => "facultatif\u00A0: a-z 0-9 - _ .";
     public string NewTerminal_Workspace => "Espace de travail";

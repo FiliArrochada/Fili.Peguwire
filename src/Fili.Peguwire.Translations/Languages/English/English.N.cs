@@ -11,6 +11,9 @@ public partial class English
     public string NewTerminal_CommandHint => "run by the machine’s shell";
     public string NewTerminal_Folder => "Folder";
     public string NewTerminal_FolderNote => "A folder on that machine. Left empty, Herdr Core chooses one there.";
+    public string NewTerminal_AsAdministrator => "Run as administrator";
+    public string NewTerminal_AsAdministratorNote => "Types sudo into the new shell. On Windows, turn sudo on in Settings › System › For developers, set to Inline; Windows then asks on that computer's own screen.";
+    public string NewTerminal_AsAdministratorUnknown => "The terminal started, but not as administrator: its shell could not be told in time.";
     public string NewTerminal_Name => "Name";
     public string NewTerminal_NameHint => "optional: a-z 0-9 - _ .";
     public string NewTerminal_Workspace => "Workspace";

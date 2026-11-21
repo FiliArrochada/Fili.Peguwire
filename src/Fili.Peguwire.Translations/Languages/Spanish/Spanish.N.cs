@@ -11,6 +11,9 @@ public partial class Spanish
     public string NewTerminal_CommandHint => "ejecutado por la shell de la máquina";
     public string NewTerminal_Folder => "Carpeta";
     public string NewTerminal_FolderNote => "Una carpeta de esa máquina. Si se deja vacía, Herdr Core elige una allí.";
+    public string NewTerminal_AsAdministrator => "Ejecutar como administrador";
+    public string NewTerminal_AsAdministratorNote => "Escribe sudo en el nuevo shell. En Windows, activa sudo en Configuración › Sistema › Para programadores, en modo Inline; Windows lo pide entonces en la pantalla de ese equipo.";
+    public string NewTerminal_AsAdministratorUnknown => "El terminal se inició, pero no como administrador: no se pudo saber a tiempo cuál es su shell.";
     public string NewTerminal_Name => "Nombre";
     public string NewTerminal_NameHint => "opcional: a-z 0-9 - _ .";
     public string NewTerminal_Workspace => "Espacio de trabajo";

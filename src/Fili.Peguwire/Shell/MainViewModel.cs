@@ -1721,6 +1721,8 @@ public sealed partial class MainViewModel : ObservableObject
         var (started, error) = await on.Actions.RunAsync(options);
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
+        if (request.AsAdministrator)
+            _ = BecomeAdministratorAsync(on, started);
 
         // Started in no workspace, on any computer: it stays out of every workspace's split (they hold only
         // their own), is listed beside the workspaces and shows on its own.
@@ -1737,6 +1739,64 @@ public sealed partial class MainViewModel : ObservableObject
             Show(placement.Workspace, placement.Tab, placement.Pane);
         return null; // it runs; a layout write that failed only means it shows in the sidebar
     }
+
+    /// <summary>
+    /// Types into a shell just started the <c>sudo</c> that makes it an administrator's (<see cref="AdministratorLine"/>),
+    /// once its computer's list says which shell it is. Nothing is typed when that never comes: a guess could
+    /// be a command the shell does not know.
+    /// </summary>
+    async Task BecomeAdministratorAsync(Machine on, string address)
+    {
+        if (await ShellOfAsync(on, address, TimeSpan.FromSeconds(5)) is not { } shell)
+        {
+            ShowNotice(Tr.NewTerminal_AsAdministratorUnknown);
+            return;
+        }
+
+        if (await on.Actions.SendAsync(address, AdministratorLine(shell)) is { } failed)
+            ShowNotice(failed);
+    }
+
+    /// <summary>The program a terminal runs, once its computer's list has it; null if it does not within <paramref name="wait"/>.</summary>
+    static async Task<string?> ShellOfAsync(Machine on, string address, TimeSpan wait)
+    {
+        string? Found() => on.Terminals.Items.FirstOrDefault(t => t.Address == address)?.Terminal.Argv.FirstOrDefault();
+        if (Found() is { } now)
+            return now;
+        var found = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Check()
+        {
+            if (Found() is { } shell)
+                found.TrySetResult(shell);
+        }
+        on.Terminals.Synced += Check;
+        try
+        {
+            Check(); // a sync between the first look and the subscription
+            return await found.Task.WaitAsync(wait);
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+        finally
+        {
+            on.Terminals.Synced -= Check;
+        }
+    }
+
+    /// <summary>
+    /// What makes <paramref name="shell"/> an administrator's: on Windows the same shell under Windows' own
+    /// <c>sudo</c> (its Inline mode keeps it in this terminal), elsewhere <c>sudo -s</c>, a root shell of the
+    /// person's own kind. Leaving it (<c>exit</c>) comes back to the shell it was typed into.
+    /// </summary>
+    internal static string AdministratorLine(string shell) =>
+        LooksWindows(shell) ? "sudo " + ProgramName(shell).ToLowerInvariant() : "sudo -s";
+
+    /// <summary>A Windows program: a drive, a backslash or an .exe, or a shell only Windows starts by default (pwsh too: sudo pwsh works anywhere).</summary>
+    static bool LooksWindows(string path) =>
+        path.Contains('\\') || path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (path.Length > 1 && path[1] == ':')
+        || ProgramName(path).ToLowerInvariant() is "pwsh" or "powershell" or "cmd";
 
     // ---- Navigation and the palette (06 §5) -------------------------------------------------
 

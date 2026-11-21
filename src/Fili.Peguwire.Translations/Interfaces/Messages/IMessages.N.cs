@@ -12,6 +12,9 @@ public partial interface IMessages
     string NewTerminal_CommandHint { get; }
     string NewTerminal_Folder { get; }
     string NewTerminal_FolderNote { get; }
+    string NewTerminal_AsAdministrator { get; }
+    string NewTerminal_AsAdministratorNote { get; }
+    string NewTerminal_AsAdministratorUnknown { get; }
     string NewTerminal_Name { get; }
     string NewTerminal_NameHint { get; }
     string NewTerminal_Workspace { get; }

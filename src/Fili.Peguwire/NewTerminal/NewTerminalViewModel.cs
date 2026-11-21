@@ -36,7 +36,8 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
 /// <param name="Options">For <c>terminal.run</c>.</param>
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
 /// <param name="Computer">The computer it starts on (a <c>Machine</c> key); null: the one the dialog opened for.</param>
-public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null);
+/// <param name="AsAdministrator">The shell becomes an administrator's, through <c>sudo</c> typed into it.</param>
+public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null, bool AsAdministrator = false);
 
 /// <summary>
 /// The new-terminal dialog (P5, `06` §4.2): program (shell, template or command), folder, name,
@@ -112,7 +113,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<TemplateInfo> _templates = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsTemplate), nameof(IsCommand))]
+    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsTemplate), nameof(IsCommand), nameof(CanBeAdministrator))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private NewTerminalProgram _program;
 
@@ -137,6 +138,12 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     private string _name = "";
 
     [ObservableProperty] private WorkspaceChoice _workspace;
+
+    /// <summary>Start the shell as an administrator (<c>sudo</c>, typed into it once it runs).</summary>
+    [ObservableProperty] private bool _asAdministrator;
+
+    /// <summary>Only the shell can: a template or a command is the core's to start as it says.</summary>
+    public bool CanBeAdministrator => IsShell;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _isStarting;
 
@@ -183,7 +190,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Cwd = Folder.Trim() is { Length: > 0 } f ? f : null,
             Labels = Workspace.Id is { } id ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id } : null,
         };
-        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key);
+        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && IsShell);
     }
 
     bool CanStart() => !IsStarting && Build() is not null;

@@ -566,6 +566,38 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_shell_started_as_administrator_has_sudo_typed_into_it_once_it_is_known()
+    {
+        // Started as administrator: nothing is typed before the list says which shell it is.
+        _actions.Starts = "t9";
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(new TerminalRunOptions(), null, AsAdministrator: true)));
+        Assert.Empty(_actions.Sent);
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t9"] = T("t9") with { Argv = [@"C:\Program Files\PowerShell\7\pwsh.exe", "-NoExit"] } });
+        for (var i = 0; i < 20 && _actions.Sent.Count == 0; i++)
+            await Task.Delay(10);
+        Assert.Equal([("t9", "sudo pwsh")], _actions.Sent);
+    }
+
+    [Fact]
+    public void Each_shell_becomes_an_administrators_its_own_way()
+    {
+        Assert.Equal("sudo pwsh", MainViewModel.AdministratorLine(@"C:\Program Files\PowerShell\7\pwsh.exe"));
+        Assert.Equal("sudo powershell", MainViewModel.AdministratorLine(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"));
+        Assert.Equal("sudo cmd", MainViewModel.AdministratorLine("cmd.exe"));
+        Assert.Equal("sudo -s", MainViewModel.AdministratorLine("/bin/bash"));
+        Assert.Equal("sudo -s", MainViewModel.AdministratorLine("zsh"));
+
+        // Only the shell: a template or a command starts as the core says.
+        var dialog = new NewTerminal.NewTerminalViewModel([], _ => Task.FromResult<string?>(null)) { AsAdministrator = true };
+        Assert.True(dialog.Build()!.AsAdministrator);
+        dialog.IsCommand = true;
+        dialog.CommandLine = "top";
+        Assert.False(dialog.CanBeAdministrator);
+        Assert.False(dialog.Build()!.AsAdministrator);
+    }
+
+    [Fact]
     public async Task What_an_agent_ran_is_remembered_and_started_again_in_its_shell()
     {
         // Claude reports while it runs: what runs is noted in the layout.

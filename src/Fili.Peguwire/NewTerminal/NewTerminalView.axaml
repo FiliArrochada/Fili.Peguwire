@@ -51,6 +51,14 @@
       </StackPanel>
     </StackPanel>
 
+    <!-- An administrator's shell: sudo typed into it, so Windows asks on that computer's screen. -->
+    <StackPanel Classes="section">
+      <CheckBox Content="{loc:Localize NewTerminal_AsAdministrator}" IsChecked="{Binding AsAdministrator}" IsEnabled="{Binding CanBeAdministrator}" />
+      <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                 IsVisible="{Binding AsAdministrator}"
+                 Text="{loc:Localize NewTerminal_AsAdministratorNote}" />
+    </StackPanel>
+
     <StackPanel Classes="section">
       <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Folder}" />
       <DockPanel>
