@@ -118,10 +118,9 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
             WebGatewayPort = port,
         });
         _logger.LogInformation("Let in device {Id} through the web gateway", id);
-        var warning = Fmt(Tr.Pair_WebWarning, host, port);
-        if (_site is not null)
-            warning += " " + Fmt(Tr.Pair_WebBrowser, PageAddress(host, port));
-        return new PairingOffer(id, link, warning, Modules(link));
+        // A browser is one more way for the other device, where the gateway serves the page.
+        IReadOnlyList<string>? steps = _site is null ? null : [.. PairingOffer.ScanSteps, Fmt(Tr.Pair_WebBrowser, PageAddress(host, port))];
+        return new PairingOffer(id, link, Fmt(Tr.Pair_WebWarning, host, port), Modules(link), steps);
     }
 
     public IReadOnlyList<PairedDevice> Devices() =>

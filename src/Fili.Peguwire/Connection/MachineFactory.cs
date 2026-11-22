@@ -55,6 +55,9 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         else
             AskThrough(options, profile.Name, commands);
         var supervisor = new ConnectionSupervisor(options, loggers);
+        // A joined computer's Give access dialog waits to see this device arrive.
+        if (profile.Paired is { } joined)
+            Pairing.DeviceArrival.Announce(supervisor, () => joined.Id, loggers.CreateLogger(typeof(Pairing.DeviceArrival)));
         // A computer reached through an open Remote Desktop session is dialled again when one opens.
         CarrierWatch.For(supervisor, options.Carrier);
         var active = new ActiveConnection(profile);

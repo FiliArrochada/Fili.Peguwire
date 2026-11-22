@@ -46,6 +46,18 @@ public sealed class RefusedPairingTests : IDisposable
     }
 
     [Fact]
+    public void A_computer_not_reached_says_why_what_to_check_and_when_it_tries_again()
+    {
+        var silent = Transport.Unreachable.Explain(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
+            "box", "10.147.17.63", 22, Localization.Texts.Tr.Pair_RefusedSsh)!;
+
+        _vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connecting, silent, 1, TimeSpan.FromSeconds(5)));
+
+        Assert.Equal("box did not answer at 10.147.17.63. Is this device on a network that reaches the computer? "
+            + "Is the computer on and awake? Next try in 5 s.", _vm.Banner);
+    }
+
+    [Fact]
     public void Try_again_lets_a_refusing_carrier_dial_again()
     {
         var carrier = new RefusingCarrier();

@@ -77,7 +77,9 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
                 _refused = () => Fmt(Tr.Pair_KeyRefused, machine.Name);
                 throw new PairingRefusedException(_refused(), e);
             }
-            throw new HerdrCoreUnavailableException(Description, e);
+            // Not answering, refusing, or an unknown name: said with what to check.
+            throw (Exception?)Unreachable.Explain(e, machine.Name, machine.Host, machine.Port, Tr.Pair_RefusedSsh)
+                ?? new HerdrCoreUnavailableException(Description, e);
         }
 
         try

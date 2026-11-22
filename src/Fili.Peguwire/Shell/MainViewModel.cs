@@ -377,6 +377,14 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>What ssh asks while connecting a saved connection (ADR-0016): the view shows each one.</summary>
     public SshQuestions? Questions { get; }
 
+    /// <summary>
+    /// Where Give access watches a device arrive: this machine's own core, the one the ways in let devices
+    /// into. Null where nothing is let in (a phone, a page).
+    /// </summary>
+    public Pairing.IDeviceArrivals? DeviceArrivals => PairingMethods.Count > 0 ? _arrivals ??= new Pairing.CoreDeviceArrivals(Computers.Primary.Supervisor) : null;
+
+    Pairing.IDeviceArrivals? _arrivals;
+
     /// <summary>The joining side of Pair: a desktop's, else a phone's.</summary>
     public Pairing.IComputerPairing? JoinSide => (Pairing.IComputerPairing?)Joins ?? Computer;
 

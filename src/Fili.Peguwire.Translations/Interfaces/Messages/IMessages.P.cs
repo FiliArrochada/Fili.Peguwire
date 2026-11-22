@@ -46,9 +46,7 @@ public partial interface IMessages
     string Pair_AddsLine { get; }
     string Pair_AddKey { get; }
     string Pair_CouldNot { get; }
-    string Pair_Scan { get; }
     string Pair_Warning { get; }
-    string Pair_ComputerExplain { get; }
     string Pair_PairedNow { get; }
     string Pair_CodeLabel { get; }
     string Pair_CodeName { get; }
@@ -120,4 +118,32 @@ public partial interface IMessages
     string Pair_SetupChange { get; }
     string Pair_Through { get; }
     string Pair_Via { get; }
+    string Pair_WaitingForDevice { get; }
+    string Pair_Arrived { get; }
+    string Pair_ArrivedNote { get; }
+    string Pair_GiveIntro { get; }
+    string Pair_OnOtherDevice { get; }
+    string Pair_StepOpen { get; }
+    string Pair_StepScan { get; }
+    string Pair_StepRdpPaste { get; }
+    string Pair_StepRdpReopen { get; }
+    string Pair_More { get; }
+    string Pair_OnlyYourOwn { get; }
+    string Pair_OnComputer { get; }
+    string Pair_JoinStepOpen { get; }
+    string Pair_JoinStepScan { get; }
+    string Pair_JoinOnlyYourOwn { get; }
+    string Pair_Where { get; }
+    string Pair_WhereHere { get; }
+    string Pair_WhereAway { get; }
+    string Pair_WhereHereNote { get; }
+    string Pair_WhereVpnNote { get; }
+    string Pair_WhereNoVpn { get; }
+    string Pair_NoAnswer { get; }
+    string Pair_NoAnswerHint { get; }
+    string Pair_Refused { get; }
+    string Pair_RefusedSsh { get; }
+    string Pair_RefusedWeb { get; }
+    string Pair_NoSuchName { get; }
+    string Pair_NoSuchNameHint { get; }
 }

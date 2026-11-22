@@ -15,13 +15,17 @@ namespace Fili.Peguwire.Pairing;
 /// </summary>
 public static class PairingDialogs
 {
+    /// <summary>The VPNs this machine is on, offered for a device away from home; tests replace it.</summary>
+    public static Func<IReadOnlyList<LocalNetwork.VirtualNetwork>> Networks { get; set; } = LocalNetwork.VirtualNetworks;
+
     /// <summary>
     /// Both sides where both exist (a tab each; a scanned <paramref name="link"/> opens on joining),
     /// else the one there is. <paramref name="letIn"/> holds the ways this machine can let a device in
     /// (empty: it cannot); with several, the person chooses one. <paramref name="addConnection"/>, where
     /// typed connections exist, is offered for a computer reached another way.
     /// </summary>
-    public static Control PairDevice(IReadOnlyList<IPairingMethod> letIn, IComputerPairing? join, Action close, string? link = null, Action? addConnection = null)
+    public static Control PairDevice(IReadOnlyList<IPairingMethod> letIn, IComputerPairing? join, Action close, string? link = null, Action? addConnection = null,
+        IDeviceArrivals? arrivals = null)
     {
         Control content;
         if (letIn.Count > 0 && join is not null)
@@ -30,7 +34,7 @@ public static class PairingDialogs
             {
                 Items =
                 {
-                    new TabItem { Header = Tr.Pair_LetIn, Content = GiveAccess(letIn, close) },
+                    new TabItem { Header = Tr.Pair_LetIn, Content = GiveAccess(letIn, close, arrivals) },
                     new TabItem { Header = Tr.Pair_Join, Content = Join(join, close, link) },
                 },
             };
@@ -38,7 +42,7 @@ public static class PairingDialogs
             content = tabs;
         }
         else
-            content = letIn.Count > 0 ? GiveAccess(letIn, close) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link);
+            content = letIn.Count > 0 ? GiveAccess(letIn, close, arrivals) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link);
 
         if (addConnection is null)
             return content;
@@ -56,10 +60,10 @@ public static class PairingDialogs
     /// Letting a device in: the one way there is, or a choice of ways above the chosen one's steps.
     /// Every way is listed, an unavailable one saying why when chosen (with its devices still listed).
     /// </summary>
-    static Control GiveAccess(IReadOnlyList<IPairingMethod> methods, Action close)
+    static Control GiveAccess(IReadOnlyList<IPairingMethod> methods, Action close, IDeviceArrivals? arrivals)
     {
         if (methods.Count == 1)
-            return LetIn(methods[0], close);
+            return LetIn(methods[0], close, arrivals);
         var steps = new ContentControl();
         var choice = new ComboBox
         {
@@ -68,11 +72,11 @@ public static class PairingDialogs
             SelectedIndex = Math.Max(0, methods.ToList().FindIndex(m => m.Unavailable is null)),
         };
         Avalonia.Automation.AutomationProperties.SetName(choice, Tr.Pair_Method);
-        steps.Content = LetIn(methods[choice.SelectedIndex], close);
+        steps.Content = LetIn(methods[choice.SelectedIndex], close, arrivals);
         choice.SelectionChanged += (_, _) =>
         {
             if (choice.SelectedIndex >= 0)
-                steps.Content = LetIn(methods[choice.SelectedIndex], close);
+                steps.Content = LetIn(methods[choice.SelectedIndex], close, arrivals);
         };
         var top = Labelled(Tr.Pair_Method, choice);
         top.Margin = new Thickness(24, 16, 24, 0);
@@ -85,9 +89,22 @@ public static class PairingDialogs
     /// QR code and the same link as text. Devices let in are listed with Unpair. Nothing changes until
     /// the person presses the button that says what it adds.
     /// </summary>
-    static Control LetIn(IPairingMethod pairing, Action close)
+    static Control LetIn(IPairingMethod pairing, Action close, IDeviceArrivals? arrivals)
     {
         var body = Body(480);
+
+        // The wait for the device shown with a code: stopped when the step changes or the dialog goes.
+        CancellationTokenSource? waiting = null;
+        void StopWaiting()
+        {
+            waiting?.Cancel();
+            waiting?.Dispose();
+            waiting = null;
+        }
+        // A tab switched away detaches the body: the wait stops, and starts again when it comes back.
+        Action? resume = null;
+        body.DetachedFromVisualTree += (_, _) => StopWaiting();
+        body.AttachedToVisualTree += (_, _) => resume?.Invoke();
 
         // Why the last Unpair failed (Windows' prompt refused…), shown under the list until the next one.
         string? unpairError = null;
@@ -192,8 +209,11 @@ public static class PairingDialogs
         // Back from the code keeps what was typed.
         void ShowStart(string? deviceName = null, string? address = null, int? portNumber = null)
         {
+            StopWaiting();
+            resume = null;
             body.Children.Clear();
-            body.Children.Add(Text(pairing.Explain));
+            // One line of what this is for; what the way does, and its notes, wait behind More about this.
+            body.Children.Add(Text(Tr.Pair_GiveIntro));
             // No placeholder: the theme floats it above a filled box as a second label.
             var name = new TextBox { Text = deviceName ?? Tr.Pair_DefaultDeviceName };
             FocusSoon(name);
@@ -219,8 +239,7 @@ public static class PairingDialogs
             if (pairing is IPairingSetup || !pairing.AsksAddress)
             {
                 // No address of this machine's to ask for: the code says how the device finds it.
-                foreach (var note in pairing.Notes)
-                    body.Children.Add(Caption(note));
+                body.Children.Add(More([pairing.Explain, .. pairing.Notes]));
                 AddDevices(() => ShowStart());
                 body.Children.Add(Buttons(Button(Tr.Common_Cancel, close),
                     Button(Tr.Pair_AddKey, () => ShowCode(name.Text ?? Tr.Pair_DefaultDeviceName, pairing.DefaultHost, pairing.DefaultPort), primary: true)));
@@ -237,14 +256,32 @@ public static class PairingDialogs
             var portField = Labelled(Tr.Pair_Port, port);
             Grid.SetColumn(portField, 2);
             where.Children.Add(portField);
+
+            // Where the other device is picks the address: this network's, or a VPN's when away from home.
+            var vpn = Networks().FirstOrDefault();
+            var here = new RadioButton { Content = Tr.Pair_WhereHere, GroupName = "where" };
+            var away = new RadioButton { Content = Tr.Pair_WhereAway, GroupName = "where" };
+            var whereNote = Caption("");
+            void Placed(bool home, bool fill)
+            {
+                if (fill)
+                    host.Text = home ? pairing.DefaultHost : vpn?.Address ?? host.Text;
+                whereNote.Text = home ? Tr.Pair_WhereHereNote : vpn is { } v ? Fmt(Tr.Pair_WhereVpnNote, v.Name) : Tr.Pair_WhereNoVpn;
+            }
+            // Back from the code: the address it had says which was chosen.
+            var wasAway = address is not null && vpn is not null && address == vpn.Address;
+            (wasAway ? away : here).IsChecked = true;
+            Placed(!wasAway, fill: false);
+            here.IsCheckedChanged += (_, _) => { if (here.IsChecked == true) Placed(true, fill: true); };
+            away.IsCheckedChanged += (_, _) => { if (away.IsChecked == true) Placed(false, fill: true); };
+            body.Children.Add(Labelled(Tr.Pair_Where, new StackPanel { Spacing = 2, Children = { here, away } }));
+            body.Children.Add(whereNote);
             body.Children.Add(where);
-            body.Children.Add(Caption(Tr.Pair_AddressNote));
             var whereError = Caption("");
             whereError.Bind(TextBlock.ForegroundProperty, whereError.GetResourceObservable("FiliErrorTextBrush"));
             whereError.IsVisible = false;
             body.Children.Add(whereError);
-            foreach (var note in pairing.Notes)
-                body.Children.Add(Caption(note));
+            body.Children.Add(More([pairing.Explain, Tr.Pair_AddressNote, .. pairing.Notes]));
             AddDevices(() => ShowStart());
             body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
             {
@@ -257,6 +294,48 @@ public static class PairingDialogs
 
                 ShowCode(name.Text ?? Tr.Pair_DefaultDeviceName, address, number);
             }, primary: true)));
+        }
+
+        // Waits for the device of the code shown; once it has connected, says so in place of the code.
+        void Wait(string id, string deviceName)
+        {
+            StopWaiting();
+            var cts = waiting = new CancellationTokenSource();
+            _ = WaitThenSayAsync();
+
+            async Task WaitThenSayAsync()
+            {
+                try
+                {
+                    await arrivals!.WaitAsync(id, cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (!cts.IsCancellationRequested)
+                        ShowArrived(deviceName);
+                });
+            }
+        }
+
+        // The device connected: the code is put away (it has done its job), the device is listed.
+        void ShowArrived(string deviceName)
+        {
+            resume = null;
+            StopWaiting();
+            body.Children.Clear();
+            var said = new TextBlock { Text = Fmt(Tr.Pair_Arrived, deviceName), Classes = { "subtitle1" }, TextWrapping = TextWrapping.Wrap };
+            Avalonia.Automation.AutomationProperties.SetLiveSetting(said, Avalonia.Automation.AutomationLiveSetting.Polite);
+            body.Children.Add(said);
+            body.Children.Add(Text(Tr.Pair_ArrivedNote));
+            AddDevices(() => ShowArrived(deviceName));
+            var done = Button(Tr.Common_Done, close, primary: true);
+            body.Children.Add(Buttons(done));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
         }
 
         void ShowCode(string deviceName, string address, int portNumber)
@@ -277,9 +356,9 @@ public static class PairingDialogs
             }
 
             body.Children.Clear();
-            body.Children.Add(Text(Tr.Pair_Scan));
+            // What to do over there, as steps; then the code itself.
+            body.Children.Add(Labelled(Tr.Pair_OnOtherDevice, Steps(offer.Steps)));
             body.Children.Add(new QrView(offer.Modules) { HorizontalAlignment = HorizontalAlignment.Center });
-            body.Children.Add(Caption(offer.Warning));
             // The link as text, with a copy button beside it (for a device that cannot scan).
             var link = offer.Link;
             var copy = new Button { Classes = { "icon", "small" }, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
@@ -314,6 +393,23 @@ public static class PairingDialogs
                     },
                 },
             });
+            // The device's arrival, watched in this computer's core: the code turns into a confirmation.
+            if (arrivals is not null)
+            {
+                var waitingText = Text(Fmt(Tr.Pair_WaitingForDevice, deviceName));
+                Avalonia.Automation.AutomationProperties.SetLiveSetting(waitingText, Avalonia.Automation.AutomationLiveSetting.Polite);
+                waitingText.VerticalAlignment = VerticalAlignment.Center;
+                body.Children.Add(new StackPanel
+                {
+                    Orientation = Orientation.Horizontal, Spacing = 12,
+                    Children = { new ProgressBar { IsIndeterminate = true, Width = 48, VerticalAlignment = VerticalAlignment.Center }, waitingText },
+                });
+                resume = () => Wait(offer.Id, deviceName);
+                resume();
+            }
+            // The one thing to know about the code, in plain sight; where it connects and the rest behind More.
+            body.Children.Add(Caption(Tr.Pair_OnlyYourOwn));
+            body.Children.Add(More([offer.Warning]));
             // Cancel (owner: named so, and it goes back) takes the key just added out again (no device has
             // it yet, or the one that scanned it can no longer connect) and returns to the form as typed,
             // saying why when the key could not be taken out. Done keeps it, listed with Unpair.
@@ -349,7 +445,8 @@ public static class PairingDialogs
     static Control Join(IComputerPairing pairing, Action close, string? link = null)
     {
         var body = Body(480);
-        body.Children.Add(Text(Tr.Pair_ComputerExplain));
+        body.Children.Add(Labelled(Tr.Pair_OnComputer, Steps(
+            [Fmt(Tr.Pair_JoinStepOpen, Tr.Pair_DeviceTitle, Tr.Main_Computers, Tr.Pair_LetIn), Tr.Pair_JoinStepScan])));
         // Which computer is in use, and the paired list, are filled again after Forget.
         var now = Caption("");
         body.Children.Add(now);
@@ -394,6 +491,7 @@ public static class PairingDialogs
         var error = new TextBlock { Classes = { "body2" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
         error.Bind(TextBlock.ForegroundProperty, error.GetResourceObservable("FiliErrorTextBrush"));
         body.Children.Add(Labelled(Tr.Pair_CodeLabel, box));
+        body.Children.Add(Caption(Tr.Pair_JoinOnlyYourOwn));
         body.Children.Add(error);
         var buttons = new List<Button> { Button(Tr.Common_Cancel, close) };
         buttons.Add(Button(Tr.Pair_Pair, () =>
@@ -435,6 +533,33 @@ public static class PairingDialogs
         var caption = new TextBlock { Text = text, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap };
         caption.Bind(TextBlock.ForegroundProperty, caption.GetResourceObservable("FiliTextSecondaryBrush"));
         return caption;
+    }
+
+    /// <summary>Numbered steps, each wrapping under its own text (the number hangs to the left).</summary>
+    static Control Steps(IReadOnlyList<string> steps)
+    {
+        var list = new StackPanel { Spacing = 6 };
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var row = new DockPanel();
+            var number = new TextBlock { Text = (i + 1).ToString(System.Globalization.CultureInfo.CurrentCulture) + ".", Classes = { "body2" }, Width = 20 };
+            DockPanel.SetDock(number, Dock.Left);
+            row.Children.Add(number);
+            row.Children.Add(Text(steps[i]));
+            list.Children.Add(row);
+        }
+        return list;
+    }
+
+    /// <summary>What most people need not read, folded away under More about this.</summary>
+    static Control More(IReadOnlyList<string> lines)
+    {
+        var content = new StackPanel { Spacing = 8 };
+        foreach (var line in lines.Where(l => !string.IsNullOrWhiteSpace(l)))
+            content.Children.Add(Caption(line));
+        var more = new Expander { Header = Tr.Pair_More, Content = content, HorizontalAlignment = HorizontalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(more, Tr.Pair_More);
+        return more;
     }
 
     /// <summary>A field under its heading, in the same quiet <c>section</c> style as the sidebar and Settings.</summary>

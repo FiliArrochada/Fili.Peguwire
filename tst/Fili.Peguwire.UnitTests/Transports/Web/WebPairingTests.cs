@@ -96,7 +96,7 @@ public sealed class WebPairingTests : IAsyncDisposable
         // The last device gone: nothing listens any more.
         Assert.Empty(_web.Devices());
         Assert.Null(_web.ListeningPort);
-        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await new WebTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token));
+        await Assert.ThrowsAsync<UnreachableException>(async () => await new WebTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token));
     }
 
     [Fact]
@@ -230,8 +230,9 @@ public sealed class WebPairingTests : IAsyncDisposable
 
         var offer = withPage.Offer("Laptop", "127.0.0.1", port);
 
-        Assert.EndsWith(Fmt(Tr.Pair_WebBrowser, $"https://127.0.0.1:{port}/"), offer.Warning);
-        Assert.DoesNotContain("https://", _web.Offer("Phone", "127.0.0.1", FreePort()).Warning);
+        // The browser is the other device's last step; without the page, there is no such step.
+        Assert.Equal([.. PairingOffer.ScanSteps, Fmt(Tr.Pair_WebBrowser, $"https://127.0.0.1:{port}/")], offer.Steps);
+        Assert.Equal(PairingOffer.ScanSteps, _web.Offer("Phone", "127.0.0.1", FreePort()).Steps);
         Assert.Equal("https://[fe80::1]:8822/", WebPairingMethod.PageAddress("fe80::1", 8822));
     }
 

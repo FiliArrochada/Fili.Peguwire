@@ -217,7 +217,8 @@ public sealed class RelayTests : IAsyncDisposable
 
             var offer = method.Offer("Phone", method.DefaultHost, method.DefaultPort);
             var joined = new RelayTransport().Read(PairingLink.Normalize(offer.Link))!;
-            Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority) + " " + Fmt(Tr.Pair_RelayBrowser, $"http://{relay.Authority}/"), offer.Warning);
+            Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority), offer.Warning);
+            Assert.Equal([.. PairingOffer.ScanSteps, Fmt(Tr.Pair_RelayBrowser, $"http://{relay.Authority}/")], offer.Steps);
             var file = File.ReadAllText(Path.Combine(dir, "settings.json"));
             Assert.DoesNotContain(joined.Secret, file);
             Assert.DoesNotContain(Key, file);

@@ -384,7 +384,8 @@ public partial class MainView : UserControl
             vm.PairRequested += link => _ = Dialogs.ShowAsync(Tr.Pair_DeviceTitle,
                 close => Pairing.PairingDialogs.PairDevice(vm.PairingMethods, vm.JoinSide, () => close(null), link,
                     // Where a typed connection exists (the desktop), the dialog points to it: Settings opens once this closes.
-                    vm.PairingMethods.Count > 0 ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null));
+                    vm.PairingMethods.Count > 0 ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null,
+                    vm.DeviceArrivals));
             vm.Connection.PairRequested += () => vm.RequestPair();
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);

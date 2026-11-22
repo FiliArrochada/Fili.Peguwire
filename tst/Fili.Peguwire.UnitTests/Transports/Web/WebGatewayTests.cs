@@ -145,7 +145,10 @@ public sealed class WebGatewayTests
         await gateway.DisposeAsync();
 
         Assert.Null(gateway.Port);
-        await Assert.ThrowsAsync<HerdrCoreUnavailableException>(async () => await carrier.OpenAsync(Token));
+        // Said with what to check: Peguwire open on the computer.
+        var refused = await Assert.ThrowsAsync<UnreachableException>(async () => await carrier.OpenAsync(Token));
+        Assert.Equal(Unreachable.Cause.Refused, Unreachable.CauseOf(refused.InnerException!));
+        Assert.Equal(Localization.Texts.Tr.Pair_RefusedWeb, refused.Hint);
     }
 
     [Fact]

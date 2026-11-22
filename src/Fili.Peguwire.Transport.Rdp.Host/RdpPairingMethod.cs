@@ -92,7 +92,8 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         });
         Listen();
         _logger.LogInformation("Let in device {Id} through Remote Desktop", id);
-        return new PairingOffer(id, link, Tr.Pair_RdpWarning, Modules(link));
+        // No camera: the other computer pastes the code, then its Remote Desktop loads the plug-in.
+        return new PairingOffer(id, link, Tr.Pair_RdpWarning, Modules(link), [Fmt(Tr.Pair_StepRdpPaste, Tr.Pair_DeviceTitle, Tr.Pair_Join), Tr.Pair_StepRdpReopen]);
     }
 
     public IReadOnlyList<PairedDevice> Devices() =>

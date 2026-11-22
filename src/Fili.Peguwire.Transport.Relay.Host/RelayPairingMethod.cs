@@ -149,8 +149,8 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
         Listen(restart: false);
         _logger.LogInformation("Let in device {Id} through the relay", id);
         // Every release's relay serves the browser page too (docs/relay.md).
-        var warning = Fmt(Tr.Pair_RelayWarning, relay.Authority) + " " + Fmt(Tr.Pair_RelayBrowser, RelayAddress.Page(relay).AbsoluteUri);
-        return new PairingOffer(id, link, warning, Modules(link));
+        return new PairingOffer(id, link, Fmt(Tr.Pair_RelayWarning, relay.Authority), Modules(link),
+            [.. PairingOffer.ScanSteps, Fmt(Tr.Pair_RelayBrowser, RelayAddress.Page(relay).AbsoluteUri)]);
     }
 
     public IReadOnlyList<PairedDevice> Devices() =>

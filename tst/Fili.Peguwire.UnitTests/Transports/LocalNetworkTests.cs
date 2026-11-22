@@ -10,6 +10,25 @@ public class LocalNetworkTests
         new(IPAddress.Parse(address), prefix, gateways.Select(IPAddress.Parse).ToList());
 
     [Fact]
+    public void Away_from_home_offers_the_vpns_known_by_name_and_nothing_else()
+    {
+        var found = LocalNetwork.Named([
+            ("Wi-Fi Intel(R) Wi-Fi 6 AX201", IPAddress.Parse("192.168.1.98")),
+            ("ZeroTier One [a84ac5c10a9afa5b] ZeroTier Virtual Port", IPAddress.Parse("10.147.17.63")),
+            ("vEthernet (WSL) Hyper-V Virtual Ethernet Adapter", IPAddress.Parse("172.20.0.1")),
+            ("tailscale0", IPAddress.Parse("100.101.102.103")),
+            ("utun4", IPAddress.Parse("100.90.1.2")),          // Tailscale on macOS: known by its range
+            ("Ethernet", IPAddress.Parse("100.128.0.1")),      // just outside 100.64.0.0/10
+        ]);
+
+        Assert.Equal([
+            new LocalNetwork.VirtualNetwork("ZeroTier", "10.147.17.63"),
+            new LocalNetwork.VirtualNetwork("Tailscale", "100.101.102.103"),
+            new LocalNetwork.VirtualNetwork("Tailscale", "100.90.1.2"),
+        ], found);
+    }
+
+    [Fact]
     public void A_virtual_network_listed_first_loses_to_the_router_s_subnet()
     {
         // ZeroTier on Windows: listed before Wi-Fi, with a gateway outside its own /24.

@@ -169,7 +169,15 @@ public sealed class NoCarrier(string name) : HerdrNet.Transport.IHerdrTransport
 /// A pairing link and its QR code (true: a dark module). <paramref name="Id"/> is the credential just
 /// added (Cancel unpairs it); <paramref name="Warning"/> says where the code connects and who else could use it.
 /// </summary>
-public sealed record PairingOffer(string Id, string Link, string Warning, bool[,] Modules);
+public sealed record PairingOffer(string Id, string Link, string Warning, bool[,] Modules, IReadOnlyList<string>? DeviceSteps = null)
+{
+    /// <summary>What to do on the other device, in order: the way's own steps, else open Peguwire and scan or paste.</summary>
+    public IReadOnlyList<string> Steps => DeviceSteps ?? ScanSteps;
+
+    /// <summary>The steps of a code a phone scans or another device pastes.</summary>
+    public static IReadOnlyList<string> ScanSteps =>
+        [Localization.Texts.Tr.Pair_StepOpen, Localization.Texts.Fmt(Localization.Texts.Tr.Pair_StepScan, Localization.Texts.Tr.Pair_DeviceTitle, Localization.Texts.Tr.Pair_Join)];
+}
 
 /// <summary>A device whose credential this machine accepts.</summary>
 public sealed record PairedDevice(string Id, string Name);

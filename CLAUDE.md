@@ -81,7 +81,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   names its own kind (`SshCode.Kind`, `WebCode.Kind`): a string, not an enum, because it is written
   into codes and settings that a build without that transport must read as no code, and the base
   names no transport (`PairingLink` is only the format). A kind never changes once published. A
-  computer is shown by `PairedMachine.Reach`, never `User@Host`.
+  computer is shown by `PairedMachine.Reach`, never `User@Host`. **A device says it arrived, whatever
+  the way in** (`DeviceArrival`): once connected it writes core document `peguwire.dev.<pairing id>`
+  (its first arrival, Unix ms) if the core has none, and *Give access* polls for it
+  (`CoreDeviceArrivals`, this machine's own core) to turn the code into "paired". The name is frozen
+  once published; a device from an older build writes nothing, and *Done* still closes. **A computer
+  dialled directly and not reached throws `UnreachableException`** (`Unreachable.Explain`: no answer,
+  refused, unknown name, each with what to check), never `HerdrCoreUnavailableException`: the
+  supervisor reads that one, after a first connection, as *Herdr Core stopped* and offers to start it.
 - **The web gateway** (`Fili.Peguwire.Transport.Web.Host`: `WebGateway`, `WebPairingMethod`) listens
   only while the app runs and a device is let in that way (offering the first starts it, unpairing the
   last stops it; a hosted service starts it again with the app), on one port for all of them. Every

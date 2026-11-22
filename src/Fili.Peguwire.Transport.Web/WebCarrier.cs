@@ -72,8 +72,10 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
                 throw new PairingRefusedException(_refused(), e);
             }
 
-            // Nothing listens, or it cannot reach its core: the computer is not there for now.
-            throw new HerdrCoreUnavailableException(Description, e);
+            // Not answering, refusing, or an unknown name: said with what to check. Anything else (the
+            // gateway cannot reach its core): the computer is not there for now.
+            throw (Exception?)Unreachable.Explain(e, Name, address.Host, address.Port, Tr.Pair_RefusedWeb)
+                ?? new HerdrCoreUnavailableException(Description, e);
         }
         catch
         {

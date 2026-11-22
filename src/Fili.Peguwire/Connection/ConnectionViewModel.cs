@@ -190,6 +190,14 @@ public sealed partial class ConnectionViewModel : ObservableObject
             if (change.State == HerdrConnectionState.Reconnecting)
                 Banner = Fmt(Tr.Conn_CannotReach, reason, ".");
         }
+        // A computer not reached says why and what to check, in its own sentences, the countdown after them.
+        if (change.Error is Transport.UnreachableException unreachable
+            && change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting or HerdrConnectionState.Disconnected)
+        {
+            Banner = $"{unreachable.Message} {unreachable.Hint}";
+            if (change.NextAttemptIn is { } after)
+                Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
+        }
         HasBanner = Banner.Length > 0;
         // Said at hello; kept while the line is down (the last word heard), replaced on the next hello.
         if (change.State == HerdrConnectionState.Connected && _supervisor.Current is { } connected)

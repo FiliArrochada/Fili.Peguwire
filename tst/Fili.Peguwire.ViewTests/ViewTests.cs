@@ -1012,6 +1012,109 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_pairing_code_turns_into_a_confirmation_when_the_device_arrives()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var arrivals = new FakeArrivals();
+        var window = Show(Pairing.PairingDialogs.PairDevice([new OfferingLetIn()], null, () => { }, arrivals: arrivals), 560, 760);
+        try
+        {
+            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
+            bool Says(string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text);
+
+            window.GetVisualDescendants().OfType<TextBox>().First().Text = "Tablet";
+            var add = Labelled(Localization.Texts.Tr.Pair_AddKey);
+            add.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            // The code, and the wait for that pairing's device.
+            Assert.NotNull(FindIn<Pairing.QrView>(window));
+            Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_WaitingForDevice, "Tablet")));
+            Assert.Equal("k1", arrivals.WaitingFor);
+            // The other device's steps, numbered, and the one line to know about the code.
+            Assert.True(Says(Localization.Texts.Tr.Pair_StepOpen));
+            Assert.True(Says(Localization.Texts.Tr.Pair_OnlyYourOwn));
+            Capture(window, "pair-code-dark");
+
+            // It connects: the code goes, the confirmation and Done stay.
+            arrivals.Arrive();
+            await Task.Delay(50);
+            Settle();
+            Assert.Null(FindIn<Pairing.QrView>(window));
+            Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
+            Assert.Empty(window.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, Localization.Texts.Tr.Common_Cancel)));
+            Assert.NotNull(Labelled(Localization.Texts.Tr.Common_Done));
+            Capture(window, "pair-arrived-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Away_from_home_fills_in_the_vpn_address_and_on_this_network_the_local_one()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var before = Pairing.PairingDialogs.Networks;
+        Pairing.PairingDialogs.Networks = () => [new Transport.LocalNetwork.VirtualNetwork("ZeroTier", "10.147.17.63")];
+        var window = Show(Pairing.PairingDialogs.PairDevice([new OfferingLetIn()], null, () => { }), 560, 760);
+        try
+        {
+            RadioButton Choice(string text) => window.GetVisualDescendants().OfType<RadioButton>().Single(r => Equals(r.Content, text));
+            TextBox Address() => window.GetVisualDescendants().OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == Localization.Texts.Tr.Pair_Address);
+            bool Says(string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text);
+
+            // On this network by default, with this network's address.
+            Assert.True(Choice(Localization.Texts.Tr.Pair_WhereHere).IsChecked);
+            Assert.Equal("192.168.1.20", Address().Text);
+
+            Choice(Localization.Texts.Tr.Pair_WhereAway).IsChecked = true;
+            Settle();
+            Assert.Equal("10.147.17.63", Address().Text);
+            Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_WhereVpnNote, "ZeroTier")));
+            Capture(window, "pair-away-dark");
+
+            Choice(Localization.Texts.Tr.Pair_WhereHere).IsChecked = true;
+            Settle();
+            Assert.Equal("192.168.1.20", Address().Text);
+
+            // No VPN: away keeps the address and says what is needed.
+            Pairing.PairingDialogs.Networks = () => [];
+            var bare = Show(Pairing.PairingDialogs.PairDevice([new OfferingLetIn()], null, () => { }), 560, 760);
+            try
+            {
+                bare.GetVisualDescendants().OfType<RadioButton>().Single(r => Equals(r.Content, Localization.Texts.Tr.Pair_WhereAway)).IsChecked = true;
+                Settle();
+                Assert.Contains(bare.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Localization.Texts.Tr.Pair_WhereNoVpn);
+            }
+            finally
+            {
+                await DoneAsync(bare);
+            }
+            AssertNoProblems();
+        }
+        finally
+        {
+            Pairing.PairingDialogs.Networks = before;
+            await DoneAsync(window);
+        }
+    }
+
+    sealed class FakeArrivals : Pairing.IDeviceArrivals
+    {
+        readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string? WaitingFor { get; private set; }
+        public void Arrive() => _arrived.TrySetResult();
+
+        public Task WaitAsync(string pairingId, CancellationToken cancellationToken)
+        {
+            WaitingFor = pairingId;
+            return _arrived.Task.WaitAsync(cancellationToken);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_way_set_up_first_asks_for_its_setup_then_says_where_it_goes_through()
     {
         App.ApplyTheme(Themes.Dark);

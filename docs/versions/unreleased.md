@@ -11,6 +11,27 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **The computer says when a device is paired.** While *Give access* shows its code, it says it is
+  waiting for the device, and says it is paired as soon as the device connects, so you no
+  longer have to check on the phone whether it worked. A device needs this version too to be seen;
+  with an older one, the code stays until you press *Done*, as before.
+- **Pairing says what to do, step by step.** *Give access* lists, numbered, what to do on the other
+  device (open Peguwire, point the camera at the code, or paste it in *Get access*; in a browser, the
+  address to open), and *Get access* what to do on the computer. The longer explanations are folded
+  under *More about this*, and both sides say to use only a code from your own computer.
+- **Pair a device that is away from home.** *Give access* asks where the other device is. *Away from
+  home* fills in this computer's address on its VPN, such as ZeroTier or Tailscale, and says the other
+  device needs the same VPN; without one, it says what is needed. *On this network* is the address on
+  your Wi-Fi, as before.
+- **A computer that cannot be reached says why, and what to check.** A phone or another computer
+  paired over SSH or the web gateway tells apart a computer that does not answer (on a network that
+  reaches it? awake?), one where nothing takes the connection (is its SSH server running, or Peguwire open?) and an
+  address it cannot find (pair again with the IP address), instead of saying that no core listens.
+
 ### Fixed
+
+- **A paired computer out of reach no longer says Herdr Core stopped.** A phone that lost its
+  computer (out of the house, Wi-Fi off) said the core had stopped and offered to start it; it now
+  says the computer did not answer.
 
 ## Before you update

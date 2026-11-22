@@ -23,6 +23,7 @@ public partial interface IMessages
     string Conn_NotPairedNote { get; }
     string Conn_NotPairedNoteBrowser { get; }
     string Conn_NextTry { get; }
+    string Conn_NextTryAlone { get; }
     string Conn_Via { get; }
     string Conn_Because { get; }
     string Conn_ConnectingTo { get; }

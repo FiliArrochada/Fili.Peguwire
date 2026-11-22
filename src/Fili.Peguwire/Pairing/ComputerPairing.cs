@@ -35,6 +35,8 @@ public sealed class ComputerPairing : IComputerPairing
         _transports = [.. transports];
         // Until there is a computer nothing can be reached; a phone has no core of its own to try.
         UseCarrier();
+        // The computer's Give access dialog waits to see this device arrive.
+        DeviceArrival.Announce(supervisor, () => Machine?.Id, logger);
     }
 
     public IReadOnlyList<PairedMachine> Machines => _settings.Current.Computers ?? [];

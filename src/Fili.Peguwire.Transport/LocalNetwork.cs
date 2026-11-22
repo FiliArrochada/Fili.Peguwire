@@ -47,6 +47,33 @@ public static class LocalNetwork
             ?? withGateway.FirstOrDefault().Address;
     }
 
+    /// <summary>A virtual network this machine is on, by its product's name, and its address there.</summary>
+    public sealed record VirtualNetwork(string Name, string Address);
+
+    /// <summary>
+    /// The VPNs this machine is on that a device away from home can use (ZeroTier, Tailscale…), each with
+    /// its IPv4 address: what *Away from home* offers. Only networks known by name: a hypervisor's or WSL's
+    /// virtual adapter reaches nothing outside this machine.
+    /// </summary>
+    public static IReadOnlyList<VirtualNetwork> VirtualNetworks() => Named(NetworkInterface.GetAllNetworkInterfaces()
+        .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+        .SelectMany(n => n.GetIPProperties().UnicastAddresses
+            .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork)
+            .Select(a => (n.Name + " " + n.Description, a.Address))));
+
+    static readonly string[] VpnNames = ["ZeroTier", "Tailscale", "WireGuard", "NetBird", "Nebula", "Hamachi"];
+
+    /// <summary>Each address on an interface named after a known VPN, or in Tailscale's 100.64.0.0/10, once.</summary>
+    internal static IReadOnlyList<VirtualNetwork> Named(IEnumerable<(string Interface, IPAddress Address)> addresses) =>
+        [.. addresses
+            .Select(a => (Name: VpnNames.FirstOrDefault(v => a.Interface.Contains(v, StringComparison.OrdinalIgnoreCase))
+                ?? (InTailscaleRange(a.Address) ? "Tailscale" : null), a.Address))
+            .Where(a => a.Name is not null)
+            .Select(a => new VirtualNetwork(a.Name!, a.Address.ToString()))
+            .Distinct()];
+
+    static bool InTailscaleRange(IPAddress address) => (ToUInt(address) & 0xFFC00000) == 0x64400000;   // 100.64.0.0/10
+
     private static bool SameSubnet(IPAddress a, IPAddress b, int prefixLength)
     {
         if (prefixLength is <= 0 or > 32) return false;
