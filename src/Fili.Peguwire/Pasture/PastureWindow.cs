@@ -17,11 +17,11 @@ public sealed class PastureWindow : Window
     readonly PastureViewModel _pasture;
 
     /// <summary>
-    /// <paramref name="open"/> opens a sheep's terminal in the main window and brings that forward. It
-    /// opens at <paramref name="place"/> when that is still on a screen, and <paramref name="savePlace"/>
-    /// hears where it was when it closes.
+    /// <paramref name="host"/> opens a sheep's terminal in the main window and brings that forward, and
+    /// moves a sheep dragged to another paddock. It opens at <paramref name="place"/> when that is still
+    /// on a screen, and <paramref name="savePlace"/> hears where it was when it closes.
     /// </summary>
-    public PastureWindow(PastureViewModel pasture, Action<TerminalItemViewModel> open,
+    public PastureWindow(PastureViewModel pasture, IPastureHost host,
         WindowPlace? place = null, bool onTop = false, Action<WindowPlace>? savePlace = null)
     {
         _pasture = pasture;
@@ -39,7 +39,7 @@ public sealed class PastureWindow : Window
         {
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
-        Content = new PastureView(pasture, open);
+        Content = new PastureView(pasture, host);
         UpdateTitle();
         pasture.PropertyChanged += OnPastureChanged;
         // A screen unplugged since: back to the middle of one there is, never off every screen.

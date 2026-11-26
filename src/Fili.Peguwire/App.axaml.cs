@@ -80,7 +80,9 @@ public partial class App : Application
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
-            single.MainView = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
+            var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
+            single.MainView = view;
+            view.HostPastureInside(main);
             // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
                 activatable.Activated += (_, e) =>
@@ -94,9 +96,15 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Lets the state icons move, or not, as the settings and the system say.</summary>
-    public static void ApplyMotion(AppSettings settings) =>
+    /// <summary>
+    /// Lets the state icons move, or not, as the settings and the system say, and takes the Pasture's
+    /// looks (bells, seasons); at start and whenever the settings are saved.
+    /// </summary>
+    public static void ApplyMotion(AppSettings settings)
+    {
         Icons.PixelMotion.Enabled = settings.MotionAllowed(Common.PlatformDefaults.SystemAllowsMotion);
+        Pasture.PastureLooks.Apply(settings);
+    }
 
     /// <summary>Sets the app theme from a <see cref="Themes"/> word (null: dark). The terminals keep their own colours.</summary>
     public static void ApplyTheme(string? theme)

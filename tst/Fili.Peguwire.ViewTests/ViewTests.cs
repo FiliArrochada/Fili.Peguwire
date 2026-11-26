@@ -786,6 +786,111 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task Bells_and_seasons_dress_the_pasture_and_take_nothing_away(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            var plain = Spoken(window).Select(s => s.Line).ToList();
+            Pasture.PastureLooks.Apply(new AppSettings { PastureBells = true, PastureSeasons = Pasture.PastureLooks.North });
+            Settle();
+            Capture(window, $"pasture-looks-{theme}");
+
+            // The grass takes the season's wash; what a screen reader hears is unchanged: looks add no information.
+            Assert.All(window.GetVisualDescendants().OfType<Pasture.PaddockView>(),
+                p => Assert.NotEqual(Avalonia.Media.Colors.Transparent, ((Avalonia.Media.ISolidColorBrush)p.Background!).Color));
+            Assert.Equal(plain, Spoken(window).Select(s => s.Line));
+            AssertNoProblems();
+        }
+        finally
+        {
+            Pasture.PastureLooks.Apply(new AppSettings());
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task On_a_phone_the_pasture_fills_the_view_and_a_tapped_sheep_opens_its_terminal_and_closes_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        view.HostPastureInside(_vm);
+        var window = Show(view, 400, 800);
+        try
+        {
+            Assert.True(_vm.CanOpenPasture); // the palette offers it, here too
+            _vm.RequestPasture();
+            Settle();
+            var pasture = window.GetVisualDescendants().OfType<Pasture.PastureView>().Single();
+            Assert.True(pasture.Bounds.Width >= 360, $"{pasture.Bounds.Width} wide"); // the phone's width, near enough
+            Capture(window, "pasture-phone-dark");
+
+            window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3")
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+
+            Assert.Empty(window.GetVisualDescendants().OfType<Pasture.PastureView>());
+            Assert.Contains(_vm.Slots, s => s.Address == "t3");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_sheep_dragged_to_another_paddock_moves_to_that_workspace_by_the_sidebars_rules()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var (a, b) = (_store.Document.Workspaces[0].Id, _store.Document.Workspaces[1].Id);
+        Dictionary<string, string> In(string id) => new() { [WorkspaceDocument.WorkspaceLabel] = id };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "working") with { Labels = In(a) },
+            ["t2"] = T("t2", status: "blocked") with { Labels = In(b) },
+            ["t3"] = T("t3", status: "done", turn: 1),
+        });
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 640);
+        try
+        {
+            Pasture.PaddockView PaddockOf(string? id) => window.GetVisualDescendants().OfType<Pasture.PaddockView>()
+                .Single(p => ((Pasture.PaddockViewModel)p.DataContext!).WorkspaceId == id);
+            Point Middle(Control c) => c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), window)!.Value;
+            static bool Outlined(Pasture.PaddockView p) => p.BorderBrush is Avalonia.Media.ISolidColorBrush { Color.A: > 0 };
+
+            // Over another workspace's paddock: the whole paddock is outlined. Over its own: nothing.
+            Drag(window, Middle(PaddockOf(b)), "t1", RawDragEventType.DragEnter);
+            Drag(window, Middle(PaddockOf(b)), "t1", RawDragEventType.DragOver);
+            Assert.True(Outlined(PaddockOf(b)));
+            Drag(window, Middle(PaddockOf(a)), "t1", RawDragEventType.DragEnter);
+            Drag(window, Middle(PaddockOf(a)), "t1", RawDragEventType.DragOver);
+            Assert.False(Outlined(PaddockOf(a)));
+            Capture(window, "pasture-drag-dark");
+
+            Drop(window, Middle(PaddockOf(b)), "t1");   // into another workspace
+            Drop(window, Middle(PaddockOf(a)), "t3");   // off the hillside, into one
+            Drop(window, Middle(PaddockOf(null)), "t2"); // onto the hillside: out of its workspace
+            Drop(window, Middle(PaddockOf(a)), "t1");   // where the core still has it: nothing sent
+            Assert.All(window.GetVisualDescendants().OfType<Pasture.PaddockView>(), p => Assert.False(Outlined(p)));
+
+            Assert.Equal([("t1", b), ("t3", a), ("t2", "")], _actions.Labelled.Select(l => (l.Address, l.Labels[WorkspaceDocument.WorkspaceLabel])));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_full_paddock_collapses_to_state_pictures_and_every_agent_stays_a_named_button()
     {
@@ -796,7 +901,7 @@ public sealed class ViewTests : IAsyncDisposable
         var terminals = Enumerable.Range(1, Pasture.PastureLayout.MostDrawn + 4)
             .ToDictionary(i => $"t{i}", i => T($"t{i}", status: (i % 3) switch { 0 => "blocked", 1 => "working", _ => "idle" }) with { Labels = member });
         _terminals.Sync(terminals);
-        var window = Show(new Pasture.PastureView(_vm.Pasture, item => _vm.OpenAgentCommand.Execute(item)), 720, 480);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
         try
         {
             Capture(window, "pasture-full-dark");
@@ -820,7 +925,7 @@ public sealed class ViewTests : IAsyncDisposable
     {
         App.ApplyTheme(theme);
         await FillAsync();
-        var view = new Pasture.PastureView(_vm.Pasture, item => _vm.OpenAgentCommand.Execute(item));
+        var view = new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm));
         var window = Show(view, 720, 480);
         try
         {

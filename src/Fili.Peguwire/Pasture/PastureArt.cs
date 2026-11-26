@@ -121,6 +121,27 @@ public static class PastureArt
             "g.......",
         ]]);
 
+    // A bell (Settings › Pasture): a dark hook, the bell in the workspace's colour, a dark rim, so it
+    // shows on any fleece. It hangs at the neck, which each pose holds somewhere else.
+    static PixelSprite BellAt(int row, int col)
+    {
+        static string Line(int col, string cells) => (new string('.', col) + cells).PadRight(Grid, '.');
+        return new(Grid, [Frame((row, [Line(col, "#"), Line(col, "mm"), Line(col, "##")]))]);
+    }
+
+    // Hung below the chin, clear of the fleece and the dark face, so it reads as a bell and not a spot;
+    // the grazing sheep's hangs below its lowered neck, beside the front leg.
+    static readonly Dictionary<PixelSprite, PixelSprite> Bells = new()
+    {
+        [Standing] = BellAt(10, 14),
+        [Grazing] = BellAt(13, 11),
+        [Calling] = BellAt(6, 14),
+        [LyingDown] = BellAt(12, 14),
+    };
+
+    /// <summary>The bell for a pose, hung at its neck; null where there is no sheep (<see cref="Gone"/>).</summary>
+    public static PixelSprite? Bell(PixelSprite pose) => Bells.GetValueOrDefault(pose);
+
     /// <summary>The sheep for a terminal's state.</summary>
     public static PixelSprite Sheep(TerminalDisplayState state) => state switch
     {

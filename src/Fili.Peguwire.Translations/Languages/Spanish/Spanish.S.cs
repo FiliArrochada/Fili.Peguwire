@@ -58,6 +58,11 @@ public partial class Spanish
     public string Settings_PastureAtStart => "Abrir el pasto al iniciar Peguwire";
     public string Settings_PastureOnTop => "Mantener el pasto por encima de las demás ventanas";
     public string Settings_PastureNote => "El pasto muestra cada agente como una oveja, en una ventana propia junto a su trabajo. Se abre desde la paleta de comandos.";
+    public string Settings_PastureBells => "Cencerros en las ovejas";
+    public string Settings_PastureSeasons => "Estaciones en el campo";
+    public string Settings_SeasonsOff => "Sin estaciones";
+    public string Settings_SeasonsNorth => "Estaciones del hemisferio norte";
+    public string Settings_SeasonsSouth => "Estaciones del hemisferio sur";
     public string Settings_Badge => "distintivo";
     public string Settings_BadgeColour => "Color del distintivo";
     public string Settings_ComputerName => "Nombre de este equipo";

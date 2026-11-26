@@ -122,6 +122,15 @@
               <TextBlock Classes="section" Text="{loc:Localize Pasture_Title}" />
               <CheckBox Content="{loc:Localize Settings_PastureAtStart}" IsChecked="{Binding PastureAtStart}" />
               <CheckBox Content="{loc:Localize Settings_PastureOnTop}" IsChecked="{Binding PastureOnTop}" />
+              <CheckBox Content="{loc:Localize Settings_PastureBells}" IsChecked="{Binding PastureBells}" />
+              <ComboBox PlaceholderText="{loc:Localize Settings_PastureSeasons}" ItemsSource="{Binding SeasonChoices}" SelectedItem="{Binding PastureSeasons}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_PastureSeasons}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:SeasonChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_PastureNote}" />
             </StackPanel>

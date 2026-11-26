@@ -70,6 +70,11 @@ public partial interface IMessages
     string Settings_PastureAtStart { get; }
     string Settings_PastureOnTop { get; }
     string Settings_PastureNote { get; }
+    string Settings_PastureBells { get; }
+    string Settings_PastureSeasons { get; }
+    string Settings_SeasonsOff { get; }
+    string Settings_SeasonsNorth { get; }
+    string Settings_SeasonsSouth { get; }
     /// <summary>The badge box's label (a computer's short name).</summary>
     string Settings_Badge { get; }
     /// <summary>The badge colour picker's name.</summary>

@@ -366,8 +366,9 @@ public sealed partial class MainViewModel : ObservableObject
     public event Action? AboutRequested;
 
     /// <summary>
-    /// Opens the Pasture's window (docs/design/20). Only a desktop window handles it, so a phone or a
-    /// page, with one view and no second window, offers no palette entry.
+    /// Opens the Pasture (docs/design/20): a window of its own on the desktop (<c>MainWindow</c>), over
+    /// the one view on a phone or a page (<c>MainView.HostPastureInside</c>). Where nothing handles it,
+    /// no palette entry or shortcut offers it.
     /// </summary>
     public event Action? PastureRequested;
 
@@ -1116,6 +1117,26 @@ public sealed partial class MainViewModel : ObservableObject
             ? MoveToWorkspaceAsync(item, target.Length == 0 ? null : target)
             : Task.CompletedTask;
 
+    /// <summary>
+    /// Where a terminal (a pane value) dragged onto a paddock of the Pasture would go, by the sidebar's
+    /// rules (<see cref="SidebarDropTarget"/>): the paddock's workspace, or "" (none) for the hillside;
+    /// null when it would change nothing or the paddock is another computer's.
+    /// </summary>
+    public string? PaddockDropTarget(string pane, Pasture.PaddockViewModel paddock)
+    {
+        if (ItemOf(pane) is not { } item || paddock.Owner is { } owner && owner != OwnerOf(item))
+            return null;
+        if (paddock.WorkspaceId is not { } id)
+            return SidebarDropTarget(pane, null);
+        return OwnerOf(item).Tree.Find(id) is { } group ? SidebarDropTarget(pane, group) : null;
+    }
+
+    /// <summary>A terminal dropped on a paddock: into its workspace, or out of any for the hillside.</summary>
+    public Task DropOnPaddockAsync(string pane, Pasture.PaddockViewModel paddock) =>
+        PaddockDropTarget(pane, paddock) is { } target && ItemOf(pane) is { } item
+            ? MoveToWorkspaceAsync(item, target.Length == 0 ? null : target)
+            : Task.CompletedTask;
+
     async Task Report(Task<string?> action)
     {
         if (await action is { } error)
@@ -1663,7 +1684,7 @@ public sealed partial class MainViewModel : ObservableObject
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
-            PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop,
+            PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
         });
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));

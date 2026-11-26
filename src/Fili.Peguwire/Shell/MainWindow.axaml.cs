@@ -52,11 +52,8 @@ public partial class MainWindow : Window
             return;
         if (_pasture is null)
         {
-            _pasture = new Pasture.PastureWindow(vm.Pasture, item =>
-            {
-                vm.OpenAgentCommand.Execute(item);
-                Activate();
-            }, vm.PasturePlace, vm.PastureOnTop, vm.SavePasturePlace);
+            _pasture = new Pasture.PastureWindow(vm.Pasture, new Pasture.MainPastureHost(vm, Activate),
+                vm.PasturePlace, vm.PastureOnTop, vm.SavePasturePlace);
             _pasture.Closed += (_, _) => _pasture = null;
             _pasture.Show();
         }

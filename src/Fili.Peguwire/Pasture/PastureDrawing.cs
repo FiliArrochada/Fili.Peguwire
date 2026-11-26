@@ -40,9 +40,18 @@ internal static class PastureDrawing
         {
             SpriteInk.Mark when accent is { } a => IdentityPalette.Fill(a),
             SpriteInk.Outline => Resource(control, light ? "FiliTextPrimaryBrush" : "FiliTextSecondaryBrush"),
-            SpriteInk.Ground => Resource(control, "FiliDividerBrush"),
+            SpriteInk.Ground => Ground(control),
             _ => Resource(control, light ? "FiliBackgroundBrush" : "FiliTextPrimaryBrush"),
         };
+    }
+
+    /// <summary>Fences and trodden ground: the theme's quiet divider, tinted by the season when the field follows them.</summary>
+    static IBrush? Ground(Control control)
+    {
+        var plain = Resource(control, "FiliDividerBrush");
+        return PastureLooks.Now is { } season && plain is ISolidColorBrush solid
+            ? new SolidColorBrush(PastureLooks.Ground(solid.Color, season), solid.Opacity)
+            : plain;
     }
 
     static bool IsLight(ThemeVariant? variant) =>
@@ -138,7 +147,11 @@ public sealed class SheepView : Control, IPixelStepper
                 using (context.PushTransform(Matrix.CreateTranslation(6, 0)))
                     context.DrawGeometry(brush, null, bubble.FrameAt(step));
             using (context.PushTransform(Matrix.CreateTranslation(4, 14)))
+            {
                 PastureDrawing.Draw(context, this, _sheep.Pose, step, _sheep.Accent);
+                if (PastureLooks.Bells && PastureArt.Bell(_sheep.Pose) is { } bell)
+                    PastureDrawing.Draw(context, this, bell, 0, _sheep.Accent);
+            }
         }
     }
 
@@ -159,6 +172,7 @@ public sealed class SheepView : Control, IPixelStepper
         if (_top is not null)
             _top.ScalingChanged += OnScalingChanged;
         _sheep.PropertyChanged += OnSheepChanged;
+        PastureLooks.Changed += InvalidateVisual;
         InvalidateMeasure();
         UpdateMotion();
     }
@@ -170,6 +184,7 @@ public sealed class SheepView : Control, IPixelStepper
             _top.ScalingChanged -= OnScalingChanged;
         _top = null;
         _sheep.PropertyChanged -= OnSheepChanged;
+        PastureLooks.Changed -= InvalidateVisual;
         UpdateMotion();
     }
 
@@ -245,6 +260,7 @@ public sealed class FenceView : Control
         _top = TopLevel.GetTopLevel(this);
         if (_top is not null)
             _top.ScalingChanged += OnScalingChanged;
+        PastureLooks.Changed += InvalidateVisual;
         InvalidateMeasure();
     }
 
@@ -254,6 +270,7 @@ public sealed class FenceView : Control
         if (_top is not null)
             _top.ScalingChanged -= OnScalingChanged;
         _top = null;
+        PastureLooks.Changed -= InvalidateVisual;
     }
 
     void OnScalingChanged(object? sender, EventArgs e) => InvalidateMeasure();

@@ -91,6 +91,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         _checkForUpdates = current.CheckForUpdates != false;
         _pastureAtStart = current.PastureAtStart == true;
         _pastureOnTop = current.PastureOnTop == true;
+        _pastureBells = current.PastureBells == true;
+        SeasonChoices =
+        [
+            new SeasonChoice(null, Tr.Settings_SeasonsOff),
+            new SeasonChoice(Pasture.PastureLooks.North, Tr.Settings_SeasonsNorth),
+            new SeasonChoice(Pasture.PastureLooks.South, Tr.Settings_SeasonsSouth),
+        ];
+        _pastureSeasons = SeasonChoices.FirstOrDefault(c => c.Value == current.PastureSeasons) ?? SeasonChoices[0];
         RenderingChoices =
         [
             new RenderingChoice(null, Tr.Settings_RenderingAuto),
@@ -174,6 +182,13 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _pastureAtStart;
     /// <summary>The Pasture's window stays above other windows.</summary>
     [ObservableProperty] private bool _pastureOnTop;
+    /// <summary>The Pasture's sheep wear bells.</summary>
+    [ObservableProperty] private bool _pastureBells;
+    /// <summary>Whose seasons the Pasture's field follows, if any.</summary>
+    [ObservableProperty] private SeasonChoice _pastureSeasons;
+
+    /// <summary>No seasons, or the north's or the south's.</summary>
+    public IReadOnlyList<SeasonChoice> SeasonChoices { get; }
     /// <summary>Automatic, the graphics card or the processor; applies at the next start.</summary>
     [ObservableProperty] private RenderingChoice _rendering;
 
@@ -295,6 +310,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             CheckForUpdates = CheckForUpdates ? null : false,
             PastureAtStart = PastureAtStart ? true : null,
             PastureOnTop = PastureOnTop ? true : null,
+            PastureBells = PastureBells ? true : null,
+            PastureSeasons = PastureSeasons.Value,
             SoftwareRendering = Rendering.Value,
             // A choice made again (Automatic included) checks the computer again at the next start.
             NoGpuFound = Rendering.Value == _original.SoftwareRendering ? _original.NoGpuFound : null,
@@ -339,6 +356,9 @@ public sealed record RenderingChoice(bool? Value, string Name);
 
 /// <summary>A motion choice in the picker: null as the system says, true on, false off.</summary>
 public sealed record MotionChoice(bool? Value, string Name);
+
+/// <summary>The Pasture's seasons in the picker: null none, else the hemisphere's word (<c>PastureLooks</c>).</summary>
+public sealed record SeasonChoice(string? Value, string Name);
 
 /// <summary>A sidebar look in the picker (<see cref="SidebarLooks"/>) and its name.</summary>
 public sealed record SidebarChoice(string Value, string Name);

@@ -526,6 +526,15 @@ public partial class MainView : UserControl
 
     IDialogHost _dialogs = null!;
 
+    /// <summary>
+    /// Where there is no second window (a phone, a page): the Pasture opens over this view, filling it
+    /// on a phone (docs/design/20). A sheep tapped opens its terminal and closes it, as there is nowhere
+    /// to keep it beside; Back closes it too. The desktop keeps it in a window instead (<c>MainWindow</c>).
+    /// </summary>
+    public void HostPastureInside(MainViewModel vm) =>
+        vm.PastureRequested += () => _ = Dialogs.ShowAsync(Tr.Pasture_Title,
+            close => new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm, () => close(null))), DialogSize.Large);
+
     static PaneSlotViewModel? SlotOf(object? source) =>
         (source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<PaneSlotViewModel>().FirstOrDefault();
 
@@ -539,7 +548,8 @@ public partial class MainView : UserControl
 
     // ---- Drag and drop (M9) ---------------------------------------------------------------------
 
-    static readonly DataFormat<string> TerminalFormat = DataFormat.CreateStringApplicationFormat("peguwire-terminal");
+    /// <summary>What a dragged terminal carries: its pane value, a line break, then the pane it left (empty when none). The Pasture's sheep carry it too.</summary>
+    internal static readonly DataFormat<string> TerminalFormat = DataFormat.CreateStringApplicationFormat("peguwire-terminal");
     const double DragThreshold = 6;
 
     /// <summary>A left press that may become a drag: what it would carry, and where it started.</summary>

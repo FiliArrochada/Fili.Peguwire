@@ -14,9 +14,12 @@ do first. The rules are in README.md. -->
   workspace, and the hillside for agents in no workspace. A sheep grazes while its agent works, lies
   down when it is done, and raises its head and calls when it needs you, with the agent's state shown
   above it as everywhere else; each paddock's sign and the window's title say how many need you. Click
-  a sheep to open its terminal in the main window. Settings › Pasture opens it when Peguwire starts
-  and keeps it above other windows, and it opens where you left it. A paddock with many agents shows
-  their state pictures instead of sheep. Desktop only for now.
+  a sheep to open its terminal in the main window, or drag it with the mouse to another paddock to
+  move it to that workspace. Settings › Pasture opens it when Peguwire starts and keeps it above
+  other windows, and it opens where you left it; there too, the sheep can wear bells and the field
+  can follow the seasons of your hemisphere. A paddock with many agents shows their state pictures
+  instead of sheep. On a phone or in a browser it opens from the command palette and fills the
+  screen.
 
 ### Improved
 

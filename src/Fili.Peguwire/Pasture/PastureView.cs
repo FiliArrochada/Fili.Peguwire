@@ -4,6 +4,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Fili.Peguwire.Terminals;
@@ -79,16 +81,25 @@ public sealed class PaddockPanel : Panel
 /// <summary>
 /// A sheep as a button: a click or Enter opens its terminal in the main window, as its sidebar row
 /// does. It says what the row says, then its paddock; it never ends, removes or marks anything read.
+/// Dragged with a mouse it carries its terminal as a sidebar row does, to another paddock, or to the
+/// main window's sidebar or panes. A touch press never drags (a finger scrolls the field).
 /// </summary>
 public sealed class SheepButton : Button
 {
+    const double DragThreshold = 6;
+
     readonly SheepViewModel _sheep;
+    readonly IPastureHost _host;
+    PointerPressedEventArgs? _press;
+    Point _start;
+    bool _dragged;
 
     protected override Type StyleKeyOverride => typeof(Button);
 
-    public SheepButton(SheepViewModel sheep, Action<TerminalItemViewModel> open)
+    public SheepButton(SheepViewModel sheep, IPastureHost host)
     {
         _sheep = sheep;
+        _host = host;
         Content = new SheepView(sheep);
         Padding = default;
         BorderThickness = default;
@@ -96,8 +107,44 @@ public sealed class SheepButton : Button
         MinWidth = MinHeight = 24; // a target, however small the art (WCAG 2.5.8)
         HorizontalContentAlignment = HorizontalAlignment.Center;
         VerticalContentAlignment = VerticalAlignment.Bottom;
-        Click += (_, _) => open(_sheep.Item);
+        // A press that became a drag never also opens the terminal when it lets go.
+        Click += (_, _) =>
+        {
+            if (!_dragged)
+                host.Open(_sheep.Item);
+            _dragged = false;
+        };
+        AddHandler(PointerPressedEvent, OnPress, RoutingStrategies.Tunnel);
+        AddHandler(PointerMovedEvent, OnMove, RoutingStrategies.Tunnel);
         Say();
+    }
+
+    void OnPress(object? sender, PointerPressedEventArgs e)
+    {
+        _dragged = false;
+        _press = e.Pointer.Type != PointerType.Touch && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ? e : null;
+        _start = e.GetPosition(this);
+    }
+
+    async void OnMove(object? sender, PointerEventArgs e)
+    {
+        if (_press is not { } press)
+            return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _press = null;
+            return;
+        }
+        var moved = e.GetPosition(this) - _start;
+        if (Math.Abs(moved.X) < DragThreshold && Math.Abs(moved.Y) < DragThreshold)
+            return;
+        _press = null;
+        if (_host.PaneRefOf(_sheep.Item) is not { } pane)
+            return; // a computer never reached: nothing to carry, it only opens
+        _dragged = true;
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(Shell.MainView.TerminalFormat, $"{pane}\n"));
+        await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
     }
 
     void Say()
@@ -124,37 +171,86 @@ public sealed class SheepButton : Button
 
 /// <summary>
 /// A paddock: its sign, its fence, and its sheep on their spots; the hillside has no fence and no
-/// gate. The fewer the sheep, the larger they are drawn (3, 2 or 1 screen pixels per art pixel).
+/// gate. The fewer the sheep, the larger they are drawn (3, 2 or 1 screen pixels per art pixel). A
+/// terminal dragged over it that would move here outlines the whole paddock, as the sidebar outlines
+/// a workspace: where it lands sets the workspace, never the spot.
 /// </summary>
-public sealed class PaddockView : StackPanel
+public sealed class PaddockView : Border
 {
     readonly PaddockViewModel _paddock;
+    readonly IPastureHost _host;
+    readonly StackPanel _body = new();
     readonly TextBlock _sign = new() { Classes = { "body2" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _empty = new() { Text = Tr.Pasture_Empty, Classes = { "body2" }, Margin = new Thickness(8, 4) };
     readonly ItemsControl _sheep;
 
-    public PaddockView(PaddockViewModel paddock, Action<TerminalItemViewModel> open)
+    public PaddockView(PaddockViewModel paddock, IPastureHost host)
     {
         _paddock = paddock;
+        _host = host;
         _empty.Bind(TextBlock.ForegroundProperty, _empty.GetResourceObservable("FiliTextSecondaryBrush"));
         _sheep = new ItemsControl
         {
             ItemsSource = paddock.Sheep,
             ItemsPanel = new FuncTemplate<Panel?>(() => new PaddockPanel()),
-            ItemTemplate = new FuncDataTemplate<SheepViewModel>((s, _) => new SheepButton(s, open)),
+            ItemTemplate = new FuncDataTemplate<SheepViewModel>((s, _) => new SheepButton(s, host)),
         };
         // The sign: the workspace's name, then its computer's badge while several computers are shown.
         var sign = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 4), Children = { _sign } };
         if (paddock.Owner is { } computer)
             sign.Children.Add(new BadgeTag(computer.Badge));
-        Children.Add(sign);
+        _body.Children.Add(sign);
         if (!paddock.IsHillside)
-            Children.Add(new FenceView(paddock.Accent, gate: true));
-        Children.Add(_sheep);
-        Children.Add(_empty);
+            _body.Children.Add(new FenceView(paddock.Accent, gate: true));
+        _body.Children.Add(_sheep);
+        _body.Children.Add(_empty);
         if (!paddock.IsHillside)
-            Children.Add(new FenceView(null, gate: false));
+            _body.Children.Add(new FenceView(null, gate: false));
+        Child = _body;
+
+        // Room for the outline from the start, so showing it never shifts the field.
+        Padding = new Thickness(4);
+        BorderThickness = new Thickness(2);
+        Grass(); // never null: a drop lands anywhere in it, not only on a sheep
+        BorderBrush = Brushes.Transparent;
+        this.Bind(CornerRadiusProperty, this.GetResourceObservable("FiliCornerRadius"));
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragEnterEvent, OnDragOver);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, (_, _) => Outline(false));
+        AddHandler(DragDrop.DropEvent, OnDrop);
         Update();
+    }
+
+    /// <summary>The pane value a drag carries, if it is a terminal.</summary>
+    static string? Dragged(DragEventArgs e) =>
+        e.DataTransfer.TryGetValue(Shell.MainView.TerminalFormat) is { } text ? text.Split('\n')[0] : null;
+
+    void OnDragOver(object? sender, DragEventArgs e)
+    {
+        var moves = Dragged(e) is { } pane && _host.DropTarget(pane, _paddock) is not null;
+        e.DragEffects = moves ? DragDropEffects.Move : DragDropEffects.None;
+        Outline(moves);
+        e.Handled = true;
+    }
+
+    async void OnDrop(object? sender, DragEventArgs e)
+    {
+        Outline(false);
+        e.Handled = true;
+        if (Dragged(e) is { } pane)
+            await _host.DropAsync(pane, _paddock);
+    }
+
+    /// <summary>The grass: a faint wash of the season when the field follows them (Settings › Pasture), else none.</summary>
+    void Grass() => Background = PastureLooks.Now is { } season ? new SolidColorBrush(PastureLooks.Wash(season)) : Brushes.Transparent;
+
+    void Outline(bool on)
+    {
+        if (on)
+            this.Bind(BorderBrushProperty, this.GetResourceObservable("FiliPrimaryBrush"));
+        else
+            BorderBrush = Brushes.Transparent;
     }
 
     void Update()
@@ -183,6 +279,8 @@ public sealed class PaddockView : StackPanel
         _paddock.PropertyChanged += OnPaddockChanged;
         _paddock.Sheep.CollectionChanged += OnSheepChanged;
         SizeChanged += OnResized;
+        PastureLooks.Changed += Grass;
+        Grass();
         Update();
     }
 
@@ -192,6 +290,7 @@ public sealed class PaddockView : StackPanel
         _paddock.PropertyChanged -= OnPaddockChanged;
         _paddock.Sheep.CollectionChanged -= OnSheepChanged;
         SizeChanged -= OnResized;
+        PastureLooks.Changed -= Grass;
     }
 }
 
@@ -254,8 +353,8 @@ public sealed class PastureView : UserControl
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24),
     };
 
-    /// <summary><paramref name="open"/> opens a sheep's terminal in the main window.</summary>
-    public PastureView(PastureViewModel pasture, Action<TerminalItemViewModel> open)
+    /// <summary><paramref name="host"/> opens a sheep's terminal in the main window, and moves one dragged to another paddock.</summary>
+    public PastureView(PastureViewModel pasture, IPastureHost host)
     {
         _pasture = pasture;
         this.Bind(BackgroundProperty, this.GetResourceObservable("FiliBackgroundBrush"));
@@ -273,7 +372,7 @@ public sealed class PastureView : UserControl
                         Margin = new Thickness(16),
                         ItemsSource = pasture.Paddocks,
                         ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Spacing = 16 }),
-                        ItemTemplate = new FuncDataTemplate<PaddockViewModel>((p, _) => new PaddockView(p, open)),
+                        ItemTemplate = new FuncDataTemplate<PaddockViewModel>((p, _) => new PaddockView(p, host)),
                     },
                 },
                 _none,

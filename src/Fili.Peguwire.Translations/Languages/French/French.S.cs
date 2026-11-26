@@ -58,6 +58,11 @@ public partial class French
     public string Settings_PastureAtStart => "Ouvrir le pâturage au démarrage de Peguwire";
     public string Settings_PastureOnTop => "Garder le pâturage au-dessus des autres fenêtres";
     public string Settings_PastureNote => "Le pâturage montre chaque agent comme un mouton, dans une fenêtre à part à côté de votre travail. Il s’ouvre depuis la palette de commandes.";
+    public string Settings_PastureBells => "Des cloches aux moutons";
+    public string Settings_PastureSeasons => "Les saisons dans le pré";
+    public string Settings_SeasonsOff => "Pas de saisons";
+    public string Settings_SeasonsNorth => "Saisons de l’hémisphère nord";
+    public string Settings_SeasonsSouth => "Saisons de l’hémisphère sud";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Couleur du badge";
     public string Settings_ComputerName => "Nom de cet ordinateur";

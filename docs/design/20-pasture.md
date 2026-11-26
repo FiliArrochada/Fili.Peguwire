@@ -5,7 +5,15 @@ Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
 live on the demo session: the window (palette, Ctrl+Shift+H), Settings › Pasture (open at start,
 keep on top), its place kept (`PasturePlace`, moved back onto a screen if that one is gone), the
 computer's badge on a paddock's sign while several computers are shown, and a paddock of more than
-40 sheep, or too narrow for four, collapsing to its state pictures (`PastureLayout`).
+40 sheep, or too narrow for four, collapsing to its state pictures (`PastureLayout`). v2 (owner,
+2026-11-26): a sheep dragged with a mouse to another paddock moves its terminal there by the
+sidebar's rules (`IPastureHost`, outlined like the sidebar; it carries the sidebar's drag format, so
+it also drops on the main window's sidebar and panes); on a phone or a page the Pasture opens over
+the one view (`MainView.HostPastureInside`), a tapped sheep opening its terminal and closing it; and
+two looks in Settings › Pasture, chosen by the owner from four offered: bells (hung below the chin,
+in the workspace's colour, never moving) and seasons (`PastureLooks`: meteorological, by the
+hemisphere the person picks, tinting the fence and washing the grass faintly). Tinted wool and
+per-sheep looks were offered and not chosen.
 
 Herdr herds; the person is the shepherd and the agents are the flock. The Pasture is a pixel-game
 window where each agent is a sheep in a field, posed by what its program reported. It is a second
@@ -41,9 +49,9 @@ the main window; hover shows name, state word, the reported `msg` and how long i
 palette entry *Open the Pasture* and a chord; setting *Open the Pasture at start*; an optional
 always-on-top; accessible names; four languages.
 
-**Deferred:**
-- *Drag a sheep to another paddock* (move workspace), with the sidebar's drop rules, in v2. A view
-  meant for glancing must not make accidental moves easy.
+**Deferred (since built in v2, see Status):**
+- *Drag a sheep to another paddock* (move workspace), with the sidebar's drop rules. A view meant
+  for glancing must not make accidental moves easy: mouse only, past a threshold, never a touch.
 - *A day's tally*: only as "seen by this window since HH:MM", counts of reported turns and of times
   blocked. Never totals, averages, trends or "answer time" (the app cannot see when you answered;
   another client may have).

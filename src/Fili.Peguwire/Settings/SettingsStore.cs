@@ -71,6 +71,12 @@ public sealed record AppSettings
     /// <summary>Where the Pasture's window was last, to open it there again; null: centred.</summary>
     public WindowPlace? PasturePlace { get; init; }
 
+    /// <summary>The Pasture's sheep wear bells; null is no.</summary>
+    public bool? PastureBells { get; init; }
+
+    /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
+    public string? PastureSeasons { get; init; }
+
     /// <summary>Shortcut overrides, action id → gesture (<c>ChordMap</c>); an empty value turns one off.</summary>
     public Dictionary<string, string> Chords { get; init; } = [];
 
