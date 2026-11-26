@@ -27,8 +27,32 @@ public partial class MainWindow : Window
         {
             // The updater waits for this process; closing is the usual close (panes detach, nothing ends).
             if (ViewModel is { } vm)
+            {
                 vm.Updates.RestartRequested += Close;
+                vm.PastureRequested += ShowPasture;
+            }
         };
+        Closed += (_, _) => _pasture?.Close();
+    }
+
+    Pasture.PastureWindow? _pasture;
+
+    /// <summary>The Pasture's window: one, brought forward if open; a sheep opens its terminal here.</summary>
+    void ShowPasture()
+    {
+        if (ViewModel is not { } vm)
+            return;
+        if (_pasture is null)
+        {
+            _pasture = new Pasture.PastureWindow(vm.Pasture, item =>
+            {
+                vm.OpenAgentCommand.Execute(item);
+                Activate();
+            });
+            _pasture.Closed += (_, _) => _pasture = null;
+            _pasture.Show();
+        }
+        _pasture.Activate();
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;

@@ -786,6 +786,46 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_pasture_shows_each_agent_as_a_named_sheep_that_opens_its_terminal(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var view = new Pasture.PastureView(_vm.Pasture, item => _vm.OpenAgentCommand.Execute(item));
+        var window = Show(view, 720, 480);
+        try
+        {
+            Capture(window, $"pasture-{theme}");
+            var spoken = Spoken(window).ToList();
+            Report($"spoken-pasture-{theme}", spoken.Select(s => s.Line));
+
+            // The agents (t1, t2 in the workspace; t3 on the hillside) are sheep; a plain shell is not.
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>().ToList();
+            Assert.Equal(["t1", "t2", "t3"], sheep.Select(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address).Order());
+            foreach (var button in sheep)
+            {
+                var s = (Pasture.SheepViewModel)button.DataContext!;
+                Assert.Equal(s.AccessibleName, ControlAutomationPeer.CreatePeerForElement(button).GetName());
+                Assert.Contains(s.Item.StateText, s.AccessibleName);
+            }
+            var nameless = spoken.Where(s => s.Peer.GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.Image or AutomationControlType.List
+                                             && s.Peer.IsControlElement() && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
+                .Select(s => s.Line.Trim()).ToList();
+            Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
+
+            // A click opens its terminal in the main view, as its sidebar row would.
+            sheep.Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.Contains(_vm.Slots, s => s.Address == "t3");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
     {

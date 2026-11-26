@@ -17,7 +17,7 @@ namespace Fili.Peguwire.Icons;
 /// not a blurred 12. Like any icon it never stands alone: the control around it carries the words
 /// (<c>ToolTip.Tip</c>, <c>AutomationProperties.Name</c>).
 /// </remarks>
-public sealed class PixelIcon : Control
+public sealed class PixelIcon : Control, IPixelStepper
 {
     public static readonly StyledProperty<PixelArt?> ArtProperty =
         AvaloniaProperty.Register<PixelIcon, PixelArt?>(nameof(Art));
@@ -129,7 +129,7 @@ public sealed class PixelIcon : Control
     }
 
     /// <summary>The next step of the shared clock: redraw if this one shows (a collapsed row does not).</summary>
-    internal void Step()
+    void IPixelStepper.Step()
     {
         if (IsEffectivelyVisible)
             InvalidateVisual();

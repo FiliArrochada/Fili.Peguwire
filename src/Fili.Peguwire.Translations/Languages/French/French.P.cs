@@ -17,8 +17,12 @@ public partial class French
     public string Pane_Gone => "{0} n’existe plus\u00A0: il a été retiré du core, fermer ce volet ne perd donc rien.";
     public string Pane_LastScreen => "{0} était déjà terminé\u00A0: son dernier écran, tel que le core l’a gardé (sans couleurs)";
     public string Pane_AlreadyEnded => "{0} était déjà terminé";
+    public string Pasture_Title => "Pâturage";
+    public string Pasture_Empty => "Aucun agent ici pour l’instant";
+    public string Pasture_NoAgents => "Aucun agent pour l’instant. Un agent rejoint le troupeau dès que son programme indique ce qu’il fait.";
     public string Palette_NewTerminal => "Nouveau terminal…";
     public string Palette_NextNeedsYou => "Aller au suivant qui requiert une action";
+    public string Palette_Pasture => "Ouvrir le pâturage";
     public string Palette_MarkRead => "Marquer comme lu";
     public string Palette_Copy => "Copier la sélection";
     public string Palette_Paste => "Coller";

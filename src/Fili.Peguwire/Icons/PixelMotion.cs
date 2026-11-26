@@ -3,8 +3,9 @@ using Avalonia.Threading;
 namespace Fili.Peguwire.Icons;
 
 /// <summary>
-/// One clock for every moving <see cref="PixelIcon"/>: a step every <see cref="Interval"/>, running
-/// only while one is on screen and motion is allowed. Off, every icon rests on its first frame.
+/// One clock for every moving picture (each an <see cref="IPixelStepper"/>: a <see cref="PixelIcon"/>,
+/// or a scene drawn by hand): a step every <see cref="Interval"/>, running only while one is on screen
+/// and motion is allowed. Off, every picture rests on its first frame.
 /// </summary>
 /// <remarks>
 /// Stepped, not animated per frame: seven redraws a second of a few small icons, whatever the screen's
@@ -18,7 +19,7 @@ public static class PixelMotion
     /// <summary>The time between steps.</summary>
     public static TimeSpan Interval { get; } = TimeSpan.FromMilliseconds(140);
 
-    private static readonly HashSet<PixelIcon> Icons = [];
+    private static readonly HashSet<IPixelStepper> Steppers = [];
     private static DispatcherTimer? _timer;
     private static long _tick;
     private static bool _enabled = true;
@@ -36,33 +37,33 @@ public static class PixelMotion
                 return;
             _enabled = value;
             Update();
-            foreach (var icon in Icons)
-                icon.InvalidateVisual();
+            foreach (var stepper in Steppers)
+                stepper.Step();
         }
     }
 
-    internal static void Register(PixelIcon icon)
+    internal static void Register(IPixelStepper stepper)
     {
-        Icons.Add(icon);
+        Steppers.Add(stepper);
         Update();
     }
 
-    internal static void Unregister(PixelIcon icon)
+    internal static void Unregister(IPixelStepper stepper)
     {
-        Icons.Remove(icon);
+        Steppers.Remove(stepper);
         Update();
     }
 
     private static void Update()
     {
-        var run = _enabled && Icons.Count > 0;
+        var run = _enabled && Steppers.Count > 0;
         if (run && _timer is null)
         {
             _timer = new DispatcherTimer(Interval, DispatcherPriority.Background, (_, _) =>
             {
                 _tick++;
-                foreach (var icon in Icons)
-                    icon.Step();
+                foreach (var stepper in Steppers)
+                    stepper.Step();
             });
             _timer.Start();
         }

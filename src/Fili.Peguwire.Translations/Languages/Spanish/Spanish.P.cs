@@ -17,8 +17,12 @@ public partial class Spanish
     public string Pane_Gone => "{0} ya no existe: se quitó del core, así que cerrar este panel no pierde nada.";
     public string Pane_LastScreen => "{0} ya había terminado: su última pantalla, tal como la guardó el core (sin colores)";
     public string Pane_AlreadyEnded => "{0} ya había terminado";
+    public string Pasture_Title => "Pasto";
+    public string Pasture_Empty => "Aún no hay agentes aquí";
+    public string Pasture_NoAgents => "Aún no hay agentes. Un agente se une al rebaño en cuanto su programa informa de lo que está haciendo.";
     public string Palette_NewTerminal => "Nuevo terminal…";
     public string Palette_NextNeedsYou => "Ir al siguiente que requiere acción";
+    public string Palette_Pasture => "Abrir el pasto";
     public string Palette_MarkRead => "Marcar como leído";
     public string Palette_Copy => "Copiar selección";
     public string Palette_Paste => "Pegar";

@@ -1,7 +1,10 @@
 # 20 — The Pasture: the agents as a flock
 
-Status: **accepted direction, not built** (owner, 2026-11-26; decisions in §2, rule change in
-[ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)).
+Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
+[ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: §7 steps 1–4, and of step 5 the
+window and its palette entry; seen live on the demo session. Left: a chord, the at-start and
+always-on-top settings, the window's place kept, the computer's badge on a paddock's sign, and
+collapsing a full paddock to a row of state pictures.
 
 Herdr herds; the person is the shepherd and the agents are the flock. The Pasture is a pixel-game
 window where each agent is a sheep in a field, posed by what its program reported. It is a second
@@ -79,7 +82,8 @@ always-on-top; accessible names; four languages.
 | Working | side-on, **head down grazing**, jaw (2 frames), ring bubble | yes, on `Working`'s step |
 | Needs you (blocked, error) | **head up, facing out, calling**, `!` bubble (its `kind` in the tooltip) | yes, on `NeedsYou`'s step |
 | Done, unread | **lying down, legs folded, eyes open**, check bubble | no |
-| No status (`Reported` false or null status) | side-on, standing, head level, no bubble; **never asleep** | no |
+| Idle (reported something calm, nothing unread) | side-on, standing, head level, the idle bubble | no |
+| No status (`Reported` false or null status) | the same standing sheep, no bubble; **never asleep** | no |
 | Ended | an empty, trampled patch with the ended glyph; the sheep is gone, never shown dead | no |
 
 Heads down for working and up for needs-you make the call a change of silhouette, before colour or
@@ -93,8 +97,12 @@ screenshot does not look calm, cut detail. Silhouette passes are logged in `14`.
 
 - **Poses** come from `TerminalItemViewModel` (state, unread, `StateSince`), already reconciled
   from the mirror; nothing new is read from the core.
-- **Sheep** are terminals where `HasState` is true (the `AgentsViewModel` rule); a terminal that
-  never reported stands as "no status".
+- **Sheep** are terminals whose program reported at least once (`Terminal.Reported`): agents. A
+  plain shell is no sheep and stays in the sidebar only; an agent whose status is gone stands as
+  "no status".
+- **Spots** are kept while a sheep stays in its paddock: newcomers take the lowest free spot in
+  sidebar order, and a pin or state change (which reorders the sidebar) never moves one. Keyboard
+  and reading order follow the spots, as seen.
 - **A finished turn** (if anything uses it: a later tally) is the `turn` event (`TurnData.State`
   not working, blocked or error), or `Turn` rising past what this window saw. Once per (address,
   turn); on first connect the current turns count as seen, so a restart or a `missed` snapshot never
@@ -114,7 +122,7 @@ Must:
 - Poses only from reports; no invented behaviour (wandering, sleeping, "thinking").
 - Showing or hovering a sheep never marks it read (ADR-0017).
 - Each sheep is a real `Button` named "<name>, <state word>, <n> unread, <workspace>" with a
-  tooltip; each paddock a named list. Arrow keys move in sidebar order, Enter opens. Targets ≥ 24 px,
+  tooltip; each paddock a named list. Arrow keys move in spot order, Enter opens. Targets ≥ 24 px,
   48 px with `touch`.
 - Needs-you is announced once per change through the existing polite notice region.
 - No flashing faster than 3 Hz (`PixelMotion` caps changes at 3/s); motion follows Settings › Motion.

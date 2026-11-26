@@ -365,6 +365,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised to show the About window (version, licence, third-party notices).</summary>
     public event Action? AboutRequested;
 
+    /// <summary>
+    /// Opens the Pasture's window (docs/design/20). Only a desktop window handles it, so a phone or a
+    /// page, with one view and no second window, offers no palette entry.
+    /// </summary>
+    public event Action? PastureRequested;
+
     /// <summary>The ways other devices can be let in to this machine's core (desktop); empty where none is offered.</summary>
     public IReadOnlyList<Transport.IPairingMethod> PairingMethods { get; }
 
@@ -411,6 +417,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The sidebar's agents section: terminals that reported a status, by state.</summary>
     public AgentsViewModel Agents { get; } = new();
+
+    /// <summary>The Pasture: every computer's agents as a flock (docs/design/20), synced with the tree.</summary>
+    public Pasture.PastureViewModel Pasture { get; } = new();
 
     /// <summary>Opens an agent's terminal from the agents section, as a sidebar row would.</summary>
     [RelayCommand]
@@ -675,6 +684,7 @@ public sealed partial class MainViewModel : ObservableObject
             var needYou = all.Count(i => i.State == TerminalDisplayState.NeedsYou);
             WindowTitle = needYou > 0 ? $"{_baseTitle} — {Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : _baseTitle;
             Agents.Sync(all);
+            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)));
             SyncTreeSelection();
             (Summary, NeedsYouText) = StatusSummary(all);
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
@@ -1842,14 +1852,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             new(Tr.Palette_NewTerminal, Chords.Gesture(ChordMap.NewTerminal), () => NewTerminalCommand.ExecuteAsync(null)),
             new(Tr.Main_NewWorkspace, null, () => NewWorkspaceCommand.ExecuteAsync(null)),
-            new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),
-            new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
+            new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),            new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
             new(Tr.Palette_Copy, Chords.Gesture(ChordMap.Copy), CopyFocusedAsync),
             new(Tr.Palette_Paste, Chords.Gesture(ChordMap.Paste), PasteFocusedAsync),
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
         };
+        // The Pasture, beside the other ways to find who needs you; only where a window can open it.
+        if (PastureRequested is { } pasture)
+            commands.Insert(3, new(Tr.Palette_Pasture, null, () => { pasture(); return Task.CompletedTask; }));
         // A pane with tabs (ADR-0020): its next and previous, with their keys.
         if (FocusedTabCount > 1)
         {

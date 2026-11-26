@@ -19,8 +19,12 @@ public partial interface IMessages
     string Pane_Gone { get; }
     string Pane_LastScreen { get; }
     string Pane_AlreadyEnded { get; }
+    string Pasture_Title { get; }
+    string Pasture_Empty { get; }
+    string Pasture_NoAgents { get; }
     string Palette_NewTerminal { get; }
     string Palette_NextNeedsYou { get; }
+    string Palette_Pasture { get; }
     string Palette_MarkRead { get; }
     string Palette_Copy { get; }
     string Palette_Paste { get; }

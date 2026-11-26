@@ -17,8 +17,12 @@ public partial class English
     public string Pane_Gone => "{0} is gone: it was removed from the core, so closing this pane loses nothing.";
     public string Pane_LastScreen => "{0} had already ended: its last screen, as the core kept it (no colours)";
     public string Pane_AlreadyEnded => "{0} had already ended";
+    public string Pasture_Title => "Pasture";
+    public string Pasture_Empty => "No agents here yet";
+    public string Pasture_NoAgents => "No agents yet. An agent joins the flock once its program reports what it is doing.";
     public string Palette_NewTerminal => "New terminal…";
     public string Palette_NextNeedsYou => "Jump to next that needs action";
+    public string Palette_Pasture => "Open the Pasture";
     public string Palette_MarkRead => "Mark read";
     public string Palette_Copy => "Copy selection";
     public string Palette_Paste => "Paste";
