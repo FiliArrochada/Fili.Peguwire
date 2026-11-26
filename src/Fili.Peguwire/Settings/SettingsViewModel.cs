@@ -89,6 +89,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _fontSize = (decimal?)current.FontSize;
         _hcPath = current.HcPath ?? "";
         _checkForUpdates = current.CheckForUpdates != false;
+        _pastureAtStart = current.PastureAtStart == true;
+        _pastureOnTop = current.PastureOnTop == true;
         RenderingChoices =
         [
             new RenderingChoice(null, Tr.Settings_RenderingAuto),
@@ -168,6 +170,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private decimal? _fontSize;
     [ObservableProperty] private string _hcPath;
     [ObservableProperty] private bool _checkForUpdates;
+    /// <summary>The Pasture's window opens with the main one (docs/design/20).</summary>
+    [ObservableProperty] private bool _pastureAtStart;
+    /// <summary>The Pasture's window stays above other windows.</summary>
+    [ObservableProperty] private bool _pastureOnTop;
     /// <summary>Automatic, the graphics card or the processor; applies at the next start.</summary>
     [ObservableProperty] private RenderingChoice _rendering;
 
@@ -287,6 +293,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             FontSize = FontSize is { } s ? (double)s : null,
             HcPath = hcPath.Length > 0 ? hcPath : null,
             CheckForUpdates = CheckForUpdates ? null : false,
+            PastureAtStart = PastureAtStart ? true : null,
+            PastureOnTop = PastureOnTop ? true : null,
             SoftwareRendering = Rendering.Value,
             // A choice made again (Automatic included) checks the computer again at the next start.
             NoGpuFound = Rendering.Value == _original.SoftwareRendering ? _original.NoGpuFound : null,

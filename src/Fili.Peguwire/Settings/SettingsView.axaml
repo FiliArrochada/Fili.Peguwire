@@ -117,6 +117,15 @@
                          Text="{loc:Localize Settings_SidebarNote}" />
             </StackPanel>
 
+            <!-- The Pasture is a window of its own: only a computer has one to open (docs/design/20). -->
+            <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
+              <TextBlock Classes="section" Text="{loc:Localize Pasture_Title}" />
+              <CheckBox Content="{loc:Localize Settings_PastureAtStart}" IsChecked="{Binding PastureAtStart}" />
+              <CheckBox Content="{loc:Localize Settings_PastureOnTop}" IsChecked="{Binding PastureOnTop}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_PastureNote}" />
+            </StackPanel>
+
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
               <TextBlock Classes="section" Text="{loc:Localize Settings_Updates}" />
               <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />

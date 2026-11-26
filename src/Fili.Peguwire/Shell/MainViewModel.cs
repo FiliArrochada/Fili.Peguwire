@@ -371,6 +371,28 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public event Action? PastureRequested;
 
+    /// <summary>A window here can open the Pasture: its palette entry and shortcut work.</summary>
+    public bool CanOpenPasture => PastureRequested is not null;
+
+    /// <summary>Opens the Pasture (palette, <see cref="ChordMap.Pasture"/>); nothing where no window can.</summary>
+    public void RequestPasture() => PastureRequested?.Invoke();
+
+    /// <summary>The Pasture's window opens with the main one.</summary>
+    public bool PastureAtStart => _settings.Current.PastureAtStart == true;
+
+    /// <summary>The Pasture's window stays above other windows.</summary>
+    public bool PastureOnTop => _settings.Current.PastureOnTop == true;
+
+    /// <summary>Where the Pasture's window was last; null: never moved.</summary>
+    public WindowPlace? PasturePlace => _settings.Current.PasturePlace;
+
+    /// <summary>Keeps where the Pasture's window is, for the next time it opens.</summary>
+    public void SavePasturePlace(WindowPlace place)
+    {
+        if (place != PasturePlace)
+            _settings.Update(s => s with { PasturePlace = place });
+    }
+
     /// <summary>The ways other devices can be let in to this machine's core (desktop); empty where none is offered.</summary>
     public IReadOnlyList<Transport.IPairingMethod> PairingMethods { get; }
 
@@ -1641,6 +1663,7 @@ public sealed partial class MainViewModel : ObservableObject
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
+            PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop,
         });
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));
@@ -1852,7 +1875,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             new(Tr.Palette_NewTerminal, Chords.Gesture(ChordMap.NewTerminal), () => NewTerminalCommand.ExecuteAsync(null)),
             new(Tr.Main_NewWorkspace, null, () => NewWorkspaceCommand.ExecuteAsync(null)),
-            new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),            new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
+            new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),
+            new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
             new(Tr.Palette_Copy, Chords.Gesture(ChordMap.Copy), CopyFocusedAsync),
             new(Tr.Palette_Paste, Chords.Gesture(ChordMap.Paste), PasteFocusedAsync),
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
@@ -1860,8 +1884,8 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
         };
         // The Pasture, beside the other ways to find who needs you; only where a window can open it.
-        if (PastureRequested is { } pasture)
-            commands.Insert(3, new(Tr.Palette_Pasture, null, () => { pasture(); return Task.CompletedTask; }));
+        if (CanOpenPasture)
+            commands.Insert(3, new(Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture), () => { RequestPasture(); return Task.CompletedTask; }));
         // A pane with tabs (ADR-0020): its next and previous, with their keys.
         if (FocusedTabCount > 1)
         {

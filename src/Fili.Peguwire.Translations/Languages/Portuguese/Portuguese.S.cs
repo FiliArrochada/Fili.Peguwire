@@ -55,6 +55,9 @@ public partial class Portuguese
     public string Settings_SidebarByComputer => "Por computador";
     public string Settings_SidebarOneList => "Uma só lista";
     public string Settings_SidebarNote => "Com vários computadores: cada computador com as suas áreas de trabalho por baixo, ou todas as áreas numa só lista com o distintivo do seu computador.";
+    public string Settings_PastureAtStart => "Abrir a pastagem quando o Peguwire inicia";
+    public string Settings_PastureOnTop => "Manter a pastagem por cima das outras janelas";
+    public string Settings_PastureNote => "A pastagem mostra cada agente como uma ovelha, numa janela própria ao lado do seu trabalho. Abre-se a partir da paleta de comandos.";
     public string Settings_Badge => "distintivo";
     public string Settings_BadgeColour => "Cor do distintivo";
     public string Settings_ComputerName => "Nome deste computador";

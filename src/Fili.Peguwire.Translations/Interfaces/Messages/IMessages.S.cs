@@ -67,6 +67,9 @@ public partial interface IMessages
     string Settings_SidebarOneList { get; }
     /// <summary>Under the sidebar choice.</summary>
     string Settings_SidebarNote { get; }
+    string Settings_PastureAtStart { get; }
+    string Settings_PastureOnTop { get; }
+    string Settings_PastureNote { get; }
     /// <summary>The badge box's label (a computer's short name).</summary>
     string Settings_Badge { get; }
     /// <summary>The badge colour picker's name.</summary>

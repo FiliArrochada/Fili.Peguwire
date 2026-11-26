@@ -9,12 +9,14 @@ do first. The rules are in README.md. -->
 
 ### Added
 
-- **The Pasture (beta): your agents as a flock.** *Open the Pasture* in the command palette
-  (Ctrl+Shift+P) opens a window to keep beside your work, where each agent is a sheep: one paddock per
+- **The Pasture (beta): your agents as a flock.** *Open the Pasture* in the command palette, or
+  Ctrl+Shift+H, opens a window to keep beside your work, where each agent is a sheep: one paddock per
   workspace, and the hillside for agents in no workspace. A sheep grazes while its agent works, lies
   down when it is done, and raises its head and calls when it needs you, with the agent's state shown
   above it as everywhere else; each paddock's sign and the window's title say how many need you. Click
-  a sheep to open its terminal in the main window. Desktop only for now.
+  a sheep to open its terminal in the main window. Settings › Pasture opens it when Peguwire starts
+  and keeps it above other windows, and it opens where you left it. A paddock with many agents shows
+  their state pictures instead of sheep. Desktop only for now.
 
 ### Improved
 

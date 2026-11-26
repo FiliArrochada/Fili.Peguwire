@@ -30,7 +30,15 @@ public partial class MainWindow : Window
             {
                 vm.Updates.RestartRequested += Close;
                 vm.PastureRequested += ShowPasture;
+                // Keep on top, changed in Settings, applies to an open Pasture at once.
+                vm.SettingsApplied += _ => _pasture?.Topmost = vm.PastureOnTop;
             }
+        };
+        // Opened with the main window when the person asked (Settings), after it, so it comes up beside.
+        Opened += (_, _) =>
+        {
+            if (ViewModel is { PastureAtStart: true })
+                Avalonia.Threading.Dispatcher.UIThread.Post(ShowPasture, Avalonia.Threading.DispatcherPriority.Background);
         };
         Closed += (_, _) => _pasture?.Close();
     }
@@ -48,7 +56,7 @@ public partial class MainWindow : Window
             {
                 vm.OpenAgentCommand.Execute(item);
                 Activate();
-            });
+            }, vm.PasturePlace, vm.PastureOnTop, vm.SavePasturePlace);
             _pasture.Closed += (_, _) => _pasture = null;
             _pasture.Show();
         }

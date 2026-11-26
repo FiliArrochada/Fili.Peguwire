@@ -88,6 +88,21 @@ public sealed class SheepView : Control, IPixelStepper
 
     public static void SetSpotSize(Control control, double value) => control.SetValue(SpotSizeProperty, value);
 
+    /// <summary>
+    /// A paddock too full or too narrow for sheep (docs/design/20 §4): each spot is its state's picture
+    /// alone, as the sidebar shows it, on a 16-pixel spot. A sheep with no state picture ("no status")
+    /// stays a small sheep, so no agent is ever drawn as nothing. Inherited, like <see cref="SpotSizeProperty"/>.
+    /// </summary>
+    public static readonly AttachedProperty<bool> CompactProperty =
+        AvaloniaProperty.RegisterAttached<SheepView, Control, bool>("Compact", false, inherits: true);
+
+    public static bool GetCompact(Control control) => control.GetValue(CompactProperty);
+
+    public static void SetCompact(Control control, bool value) => control.SetValue(CompactProperty, value);
+
+    /// <summary>A collapsed spot's side, in art pixels.</summary>
+    public const int CompactSide = 16;
+
     readonly SheepViewModel _sheep;
     TopLevel? _top;
     bool _moving;
@@ -100,7 +115,9 @@ public sealed class SheepView : Control, IPixelStepper
 
     double Unit => PastureDrawing.Unit(this, GetSpotSize(this), SpotWidth);
 
-    protected override Size MeasureOverride(Size availableSize) => new(SpotWidth * Unit, SpotHeight * Unit);
+    protected override Size MeasureOverride(Size availableSize) => GetCompact(this)
+        ? new(CompactSide * Unit, CompactSide * Unit)
+        : new(SpotWidth * Unit, SpotHeight * Unit);
 
     public override void Render(DrawingContext context)
     {
@@ -108,6 +125,15 @@ public sealed class SheepView : Control, IPixelStepper
         using (context.PushRenderOptions(PastureDrawing.Sharp))
         using (context.PushTransform(Matrix.CreateScale(Unit, Unit)))
         {
+            if (GetCompact(this))
+            {
+                if (_sheep.Bubble is { } picture && PastureDrawing.StateBrush(_sheep.State) is { } stateBrush)
+                    using (context.PushTransform(Matrix.CreateTranslation(2, 2)))
+                        context.DrawGeometry(stateBrush, null, picture.FrameAt(step));
+                else
+                    PastureDrawing.Draw(context, this, _sheep.Pose, step, _sheep.Accent);
+                return;
+            }
             if (_sheep.Bubble is { } bubble && PastureDrawing.StateBrush(_sheep.State) is { } brush)
                 using (context.PushTransform(Matrix.CreateTranslation(6, 0)))
                     context.DrawGeometry(brush, null, bubble.FrameAt(step));
@@ -119,8 +145,11 @@ public sealed class SheepView : Control, IPixelStepper
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == SpotSizeProperty)
+        if (change.Property == SpotSizeProperty || change.Property == CompactProperty)
+        {
             InvalidateMeasure();
+            InvalidateVisual();
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

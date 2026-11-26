@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Fili.Peguwire.Settings;
 using Fili.Peguwire.Terminals;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -14,19 +16,51 @@ public sealed class PastureWindow : Window
 {
     readonly PastureViewModel _pasture;
 
-    /// <summary><paramref name="open"/> opens a sheep's terminal in the main window and brings that forward.</summary>
-    public PastureWindow(PastureViewModel pasture, Action<TerminalItemViewModel> open)
+    /// <summary>
+    /// <paramref name="open"/> opens a sheep's terminal in the main window and brings that forward. It
+    /// opens at <paramref name="place"/> when that is still on a screen, and <paramref name="savePlace"/>
+    /// hears where it was when it closes.
+    /// </summary>
+    public PastureWindow(PastureViewModel pasture, Action<TerminalItemViewModel> open,
+        WindowPlace? place = null, bool onTop = false, Action<WindowPlace>? savePlace = null)
     {
         _pasture = pasture;
-        Width = 720;
-        Height = 480;
+        Width = place?.Width ?? 720;
+        Height = place?.Height ?? 480;
         MinWidth = 240;
         MinHeight = 200;
+        Topmost = onTop;
+        if (place is not null)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new PixelPoint(place.X, place.Y);
+        }
+        else
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
         Content = new PastureView(pasture, open);
         UpdateTitle();
         pasture.PropertyChanged += OnPastureChanged;
+        // A screen unplugged since: back to the middle of one there is, never off every screen.
+        Opened += (_, _) =>
+        {
+            if (place is not null && !OnAScreen(new PixelRect(Position, PixelSize.FromSize(ClientSize, DesktopScaling))))
+                Position = Screens.Primary is { } screen
+                    ? screen.WorkingArea.Center - new PixelPoint((int)(Width * DesktopScaling / 2), (int)(Height * DesktopScaling / 2))
+                    : default;
+        };
+        Closing += (_, _) =>
+        {
+            if (WindowState == WindowState.Normal)
+                savePlace?.Invoke(new WindowPlace { X = Position.X, Y = Position.Y, Width = Width, Height = Height });
+        };
         Closed += (_, _) => pasture.PropertyChanged -= OnPastureChanged;
     }
+
+    /// <summary>Whether enough of <paramref name="rect"/> lies on a screen to grab its title bar.</summary>
+    bool OnAScreen(PixelRect rect) =>
+        Screens.All.Any(s => s.WorkingArea.Intersect(rect) is { Width: >= 100, Height: >= 40 });
 
     void OnPastureChanged(object? sender, PropertyChangedEventArgs e)
     {

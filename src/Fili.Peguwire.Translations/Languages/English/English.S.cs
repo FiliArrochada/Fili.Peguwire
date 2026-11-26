@@ -55,6 +55,9 @@ public partial class English
     public string Settings_SidebarByComputer => "By computer";
     public string Settings_SidebarOneList => "One list";
     public string Settings_SidebarNote => "With several computers: each computer with its workspaces under it, or every workspace in one list with its computer’s badge.";
+    public string Settings_PastureAtStart => "Open the Pasture when Peguwire starts";
+    public string Settings_PastureOnTop => "Keep the Pasture above other windows";
+    public string Settings_PastureNote => "The Pasture shows each agent as a sheep, in a window of its own beside your work. It opens from the command palette.";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Badge colour";
     public string Settings_ComputerName => "Name for this computer";

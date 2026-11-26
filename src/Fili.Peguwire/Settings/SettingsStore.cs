@@ -62,6 +62,15 @@ public sealed record AppSettings
     /// <summary>The sidebar hidden on a wide view (its button beside the search; the bar's menu button shows it again).</summary>
     public bool? SidebarHidden { get; init; }
 
+    /// <summary>Open the Pasture's window with the main one (docs/design/20); null is no.</summary>
+    public bool? PastureAtStart { get; init; }
+
+    /// <summary>Keep the Pasture's window above other windows; null is no.</summary>
+    public bool? PastureOnTop { get; init; }
+
+    /// <summary>Where the Pasture's window was last, to open it there again; null: centred.</summary>
+    public WindowPlace? PasturePlace { get; init; }
+
     /// <summary>Shortcut overrides, action id → gesture (<c>ChordMap</c>); an empty value turns one off.</summary>
     public Dictionary<string, string> Chords { get; init; } = [];
 
@@ -182,6 +191,15 @@ public static class Themes
 
 /// <summary>A workspace and one of its tabs, by id.</summary>
 public sealed record LastView(string? Workspace, string? Tab);
+
+/// <summary>A window's place: its top-left corner in screen pixels and its size in device-independent pixels.</summary>
+public sealed record WindowPlace
+{
+    public int X { get; init; }
+    public int Y { get; init; }
+    public double Width { get; init; }
+    public double Height { get; init; }
+}
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(AppSettings))]

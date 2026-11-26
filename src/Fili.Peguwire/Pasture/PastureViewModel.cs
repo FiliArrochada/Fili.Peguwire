@@ -113,13 +113,20 @@ public sealed partial class PaddockViewModel : ObservableObject
             _sheep[item] = new SheepViewModel(item) { Spot = spot };
         }
 
+        // With several computers shown, the sign carries its computer's badge, and the words its name.
+        var where = Owner is { Badge.IsVisible: true } computer ? $"{name}, {computer.Name}" : name;
         foreach (var sheep in _sheep.Values)
-            sheep.Sync(name, accent);
+            sheep.Sync(where, accent);
         Sheep.SyncTo([.. _sheep.Values.OrderBy(s => s.Spot)]);
         HasSheep = Sheep.Count > 0;
         NeedsYouCount = Sheep.Count(s => s.State == TerminalDisplayState.NeedsYou);
-        Header = NeedsYouCount > 0 ? $"{name} — {Count(NeedsYouCount, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : name;
+        var needs = NeedsYouCount > 0 ? $" — {Count(NeedsYouCount, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : "";
+        Header = name + needs;
+        AccessibleName = where + needs;
     }
+
+    /// <summary>What a screen reader says for the paddock: the sign's words, and its computer's name when the badge shows.</summary>
+    [ObservableProperty] private string _accessibleName = "";
 }
 
 /// <summary>

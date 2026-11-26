@@ -29,6 +29,7 @@ public sealed record ChordAction(string Id, string Default, string? MacDefault =
         ChordMap.NextPaneTab => Tr.Chord_NextTab,
         ChordMap.PreviousPaneTab => Tr.Chord_PreviousTab,
         ChordMap.FocusSidebar => Tr.Chord_FocusSidebar,
+        ChordMap.Pasture => Tr.Palette_Pasture,
         _ => Id,
     };
 
@@ -59,6 +60,7 @@ public sealed class ChordMap
     public const string NextPaneTab = "nextPaneTab";
     public const string PreviousPaneTab = "previousPaneTab";
     public const string FocusSidebar = "focusSidebar";
+    public const string Pasture = "pasture";
 
     /// <summary>
     /// Every action, in settings order. Splits follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm
@@ -88,6 +90,8 @@ public sealed class ChordMap
         new(PreviousPaneTab, "Ctrl+PageUp", "Cmd+Shift+OemOpenBrackets"),
         // Out of the terminal by keyboard (Esc in the sidebar goes back).
         new(FocusSidebar, "Ctrl+Shift+E", "Cmd+Shift+E"),
+        // The Pasture's window (docs/design/20): H for the herd. Where no window can open it, it stays the program's.
+        new(Pasture, "Ctrl+Shift+H", "Cmd+Shift+H"),
     ];
 
     /// <summary>The defaults on this platform.</summary>

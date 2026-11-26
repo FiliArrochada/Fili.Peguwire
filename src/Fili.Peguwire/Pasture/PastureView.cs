@@ -11,6 +11,31 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Pasture;
 
+/// <summary>How large a paddock draws its sheep, and when it collapses them (docs/design/20 §4).</summary>
+public static class PastureLayout
+{
+    /// <summary>A paddock with more sheep than this shows them as a row of state pictures.</summary>
+    public const int MostDrawn = 40;
+
+    /// <summary>A spot's width asked for, by how many sheep share the paddock.</summary>
+    static readonly (double Size, int UpTo)[] Sizes = [(72, 8), (48, 24), (24, MostDrawn)];
+
+    /// <summary>
+    /// The spot size for <paramref name="count"/> sheep in <paramref name="width"/>: the largest allowed for
+    /// that many that still fits four to a row (or all of them, when fewer); null when none does, or past
+    /// <see cref="MostDrawn"/>: the paddock collapses to state pictures, as the sidebar shows them. A width
+    /// not yet known (0) does not count.
+    /// </summary>
+    public static double? SpotSizeFor(int count, double width)
+    {
+        var perRow = Math.Clamp(count, 1, 4);
+        foreach (var (size, upTo) in Sizes)
+            if (count <= upTo && (width <= 0 || width >= perRow * size))
+                return size;
+        return null;
+    }
+}
+
 /// <summary>
 /// Places a paddock's sheep by their spots (<see cref="SheepViewModel.Spot"/>), left to right then
 /// down, as many to a row as fit. A spot left empty stays empty, so no sheep moves when another leaves.
@@ -104,12 +129,9 @@ public sealed class SheepButton : Button
 public sealed class PaddockView : StackPanel
 {
     readonly PaddockViewModel _paddock;
-    readonly TextBlock _sign = new() { Classes = { "body2" }, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
+    readonly TextBlock _sign = new() { Classes = { "body2" }, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
     readonly TextBlock _empty = new() { Text = Tr.Pasture_Empty, Classes = { "body2" }, Margin = new Thickness(8, 4) };
     readonly ItemsControl _sheep;
-
-    /// <summary>The spot's width asked for a paddock of <paramref name="count"/> sheep.</summary>
-    public static double SpotSizeFor(int count) => count <= 8 ? 72 : count <= 24 ? 48 : 24;
 
     public PaddockView(PaddockViewModel paddock, Action<TerminalItemViewModel> open)
     {
@@ -121,7 +143,11 @@ public sealed class PaddockView : StackPanel
             ItemsPanel = new FuncTemplate<Panel?>(() => new PaddockPanel()),
             ItemTemplate = new FuncDataTemplate<SheepViewModel>((s, _) => new SheepButton(s, open)),
         };
-        Children.Add(_sign);
+        // The sign: the workspace's name, then its computer's badge while several computers are shown.
+        var sign = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 4), Children = { _sign } };
+        if (paddock.Owner is { } computer)
+            sign.Children.Add(new BadgeTag(computer.Badge));
+        Children.Add(sign);
         if (!paddock.IsHillside)
             Children.Add(new FenceView(paddock.Accent, gate: true));
         Children.Add(_sheep);
@@ -134,20 +160,29 @@ public sealed class PaddockView : StackPanel
     void Update()
     {
         _sign.Text = _paddock.Header;
-        AutomationProperties.SetName(_sheep, _paddock.Header);
+        AutomationProperties.SetName(_sheep, _paddock.AccessibleName);
         _empty.IsVisible = !_paddock.HasSheep;
-        SheepView.SetSpotSize(this, SpotSizeFor(_paddock.Sheep.Count));
+        var size = PastureLayout.SpotSizeFor(_paddock.Sheep.Count, Bounds.Width);
+        SheepView.SetSpotSize(this, size ?? 24);
+        SheepView.SetCompact(this, size is null);
     }
 
     void OnPaddockChanged(object? sender, PropertyChangedEventArgs e) => Update();
 
     void OnSheepChanged(object? sender, NotifyCollectionChangedEventArgs e) => Update();
 
+    void OnResized(object? sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+            Update();
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         _paddock.PropertyChanged += OnPaddockChanged;
         _paddock.Sheep.CollectionChanged += OnSheepChanged;
+        SizeChanged += OnResized;
         Update();
     }
 
@@ -156,6 +191,53 @@ public sealed class PaddockView : StackPanel
         base.OnDetachedFromVisualTree(e);
         _paddock.PropertyChanged -= OnPaddockChanged;
         _paddock.Sheep.CollectionChanged -= OnSheepChanged;
+        SizeChanged -= OnResized;
+    }
+}
+
+/// <summary>
+/// A computer's badge on a paddock's sign: its short name on its colour, as in the sidebar, shown only
+/// while the window shows more than one computer (<see cref="Connection.MachineBadge.IsVisible"/>).
+/// The paddock's spoken name says the computer, so the badge itself is not read.
+/// </summary>
+public sealed class BadgeTag : Border
+{
+    readonly Connection.MachineBadge _badge;
+    readonly TextBlock _text = new() { Classes = { "badge" }, VerticalAlignment = VerticalAlignment.Center };
+
+    public BadgeTag(Connection.MachineBadge badge)
+    {
+        _badge = badge;
+        Padding = new Thickness(4, 0);
+        MinHeight = 15;
+        VerticalAlignment = VerticalAlignment.Center;
+        Child = _text;
+        this.Bind(CornerRadiusProperty, this.GetResourceObservable("FiliCornerRadius"));
+        AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        Apply();
+    }
+
+    void Apply()
+    {
+        _text.Text = _badge.Text;
+        _text.Foreground = Shell.IdentityPalette.Text(_badge.Accent);
+        Background = Shell.IdentityPalette.Fill(_badge.Accent);
+        IsVisible = _badge.IsVisible;
+    }
+
+    void OnBadgeChanged(object? sender, PropertyChangedEventArgs e) => Apply();
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _badge.PropertyChanged += OnBadgeChanged;
+        Apply();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _badge.PropertyChanged -= OnBadgeChanged;
     }
 }
 

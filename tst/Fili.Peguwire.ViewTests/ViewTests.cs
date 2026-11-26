@@ -786,6 +786,34 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_full_paddock_collapses_to_state_pictures_and_every_agent_stays_a_named_button()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        // More agents than a paddock draws as sheep, in several states.
+        var terminals = Enumerable.Range(1, Pasture.PastureLayout.MostDrawn + 4)
+            .ToDictionary(i => $"t{i}", i => T($"t{i}", status: (i % 3) switch { 0 => "blocked", 1 => "working", _ => "idle" }) with { Labels = member });
+        _terminals.Sync(terminals);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, item => _vm.OpenAgentCommand.Execute(item)), 720, 480);
+        try
+        {
+            Capture(window, "pasture-full-dark");
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>().ToList();
+            Assert.Equal(terminals.Count, sheep.Count);
+            Assert.All(sheep, b => Assert.True(Pasture.SheepView.GetCompact((Control)b.Content!)));
+            // No agent is drawn as nothing, and each keeps its words.
+            Assert.All(sheep, b => Assert.True(((Control)b.Content!).DesiredSize.Width > 0));
+            Assert.All(sheep, b => Assert.False(string.IsNullOrWhiteSpace(ControlAutomationPeer.CreatePeerForElement(b).GetName())));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_pasture_shows_each_agent_as_a_named_sheep_that_opens_its_terminal(string theme)

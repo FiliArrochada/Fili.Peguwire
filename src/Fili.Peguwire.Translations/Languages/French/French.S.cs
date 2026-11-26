@@ -55,6 +55,9 @@ public partial class French
     public string Settings_SidebarByComputer => "Par ordinateur";
     public string Settings_SidebarOneList => "Une seule liste";
     public string Settings_SidebarNote => "Avec plusieurs ordinateurs\u00A0: chaque ordinateur avec ses espaces de travail en dessous, ou tous les espaces dans une seule liste avec le badge de leur ordinateur.";
+    public string Settings_PastureAtStart => "Ouvrir le pâturage au démarrage de Peguwire";
+    public string Settings_PastureOnTop => "Garder le pâturage au-dessus des autres fenêtres";
+    public string Settings_PastureNote => "Le pâturage montre chaque agent comme un mouton, dans une fenêtre à part à côté de votre travail. Il s’ouvre depuis la palette de commandes.";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Couleur du badge";
     public string Settings_ComputerName => "Nom de cet ordinateur";

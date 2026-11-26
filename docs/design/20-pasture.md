@@ -1,10 +1,11 @@
 # 20 — The Pasture: the agents as a flock
 
 Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
-[ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: §7 steps 1–4, and of step 5 the
-window and its palette entry; seen live on the demo session. Left: a chord, the at-start and
-always-on-top settings, the window's place kept, the computer's badge on a paddock's sign, and
-collapsing a full paddock to a row of state pictures.
+[ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: everything in §3's v1 and §7, seen
+live on the demo session: the window (palette, Ctrl+Shift+H), Settings › Pasture (open at start,
+keep on top), its place kept (`PasturePlace`, moved back onto a screen if that one is gone), the
+computer's badge on a paddock's sign while several computers are shown, and a paddock of more than
+40 sheep, or too narrow for four, collapsing to its state pictures (`PastureLayout`).
 
 Herdr herds; the person is the shepherd and the agents are the flock. The Pasture is a pixel-game
 window where each agent is a sheep in a field, posed by what its program reported. It is a second

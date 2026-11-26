@@ -1032,6 +1032,7 @@ public partial class MainView : UserControl
             ChordMap.NextPaneTab => () => _ = vm.ShowNextTabAsync(1),
             ChordMap.PreviousPaneTab => () => _ = vm.ShowNextTabAsync(-1),
             ChordMap.FocusSidebar => FocusSidebar,
+            ChordMap.Pasture when vm.CanOpenPasture => vm.RequestPasture,
             _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
         };
         if (chord is null)
