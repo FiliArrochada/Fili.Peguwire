@@ -230,7 +230,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Design path data from `Material.Icons`; `PeguIcons.Get` in code), so the theme's classes size and
   colour them (`Button.icon small` in bars). **An icon-only button always has `ToolTip.Tip` and
   `AutomationProperties.Name`** in words (`IconTests` checks every view). **Pixel art is for states
-  only** (owner, 2026-11-16): `StateArt` in a `PixelIcon` (`Icons/PixelIcon.cs`), which sizes itself so
+  only** (owner, 2026-11-16), and for the Pasture (ADR-0021, `docs/design/20`), where every
+  picture shows a state or a workspace: `StateArt` in a `PixelIcon` (`Icons/PixelIcon.cs`), which sizes itself so
   each art pixel is a whole number of screen pixels (a 12-pixel picture stays 12 at 125 %, not a
   blurred 15); every other icon is a Material `PathIcon`. A count shown as a picture and a number
   keeps its words as the tooltip and accessible name.

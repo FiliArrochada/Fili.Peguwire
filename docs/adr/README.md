@@ -24,3 +24,5 @@ marked with what replaced it.
 | [0017](0017-unread-clears-on-focus.md) | Unread clears on a second of keyboard focus, not on attach | accepted |
 | [0018](0018-a-workspace-is-one-layout.md) | A workspace is one layout: no tabs | accepted |
 | [0019](0019-pairing-transports.md) | Pairing offers several ways in, each a transport project of its own | accepted |
+| [0020](0020-terminal-tabs-in-a-pane.md) | Terminal tabs in a pane | accepted |
+| [0021](0021-pixel-art-for-the-pasture.md) | Pixel art for the Pasture | accepted |
