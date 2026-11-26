@@ -6,7 +6,9 @@ for the other device from `PairingOffer.Steps`, explanations under *More about t
 own-computer line on both sides), and the recommended way by place (*Where is the other device?*:
 this network, or away from home through a VPN found by name, `LocalNetwork.VirtualNetworks`), and
 failures named with their fix (`Unreachable`, SSH and the web gateway; the relay and Remote Desktop
-keep their own words). **B is done.** The owner asked for a tutorial on how to use Peguwire
+keep their own words). **B is done.** E's nine pages are written in English (2026-11-22,
+`docs/guide/`, pictures from `ViewTests`); the app's *Learn more* links wait for a public address for
+the guide, and its translations for later. The owner asked for a tutorial on how to use Peguwire
 and how to pair, intuitive, after looking at how the best apps of this kind teach.
 
 ## 1. What Peguwire has today

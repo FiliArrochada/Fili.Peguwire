@@ -26,6 +26,9 @@ keeps terminals and coding agents alive after their windows close. Peguwire list
 the core runs, with the status its program reported, and shows any of them live: type into it,
 close the app, open it again, and the same programs are still there, mid-task.
 
+**Using Peguwire:** the [guide](docs/guide/README.md) covers installing, terminals, agents, layouts,
+pairing a phone, reaching a computer from anywhere, shortcuts and troubleshooting.
+
 **Status:** pre-alpha. Vertical slice 1 works against hc 0.1.18 on Windows and on Linux (Debian 13,
 X11): connect, list, select, show, type, close, reopen and reattach (`docs/design/07-mvp-scope.md`).
 
