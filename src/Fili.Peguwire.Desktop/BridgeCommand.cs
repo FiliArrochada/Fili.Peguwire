@@ -37,7 +37,10 @@ static class BridgeCommand
 
         using var stdin = Console.OpenStandardInput();
         using var stdout = Console.OpenStandardOutput();
+        // hc reads what a --via command says as UTF-8; Console.Error would write the console's code page
+        // (cp850 on a Portuguese Windows), which garbles every accented letter.
+        using var stderr = new StreamWriter(Console.OpenStandardError(), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
         return ComputerBridge.RunAsync(rest.ElementAtOrDefault(0), rest.ElementAtOrDefault(1), settings.Current.Connections, secrets, transports,
-            stdin, stdout, Console.Error).GetAwaiter().GetResult();
+            stdin, stdout, stderr).GetAwaiter().GetResult();
     }
 }
