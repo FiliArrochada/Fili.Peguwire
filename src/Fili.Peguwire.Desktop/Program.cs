@@ -1,4 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
@@ -115,6 +118,18 @@ internal static class Program
             allComputers = true;
         }
 
+        // A plain start is one app per settings file: started again, it brings the open window forward
+        // and exits (SingleInstance). One-computer runs open beside it on purpose.
+        SingleInstance? instance = null;
+        if (allComputers)
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            instance = SingleInstance.Claim(SingleInstance.KeyFor(settingsFile, Environment.UserName, me.SessionId, OperatingSystem.IsWindows()),
+                answerWait: TimeSpan.FromSeconds(5));
+            if (instance is null)
+                return 0;
+        }
+
         // The defaults would also write warnings to the Windows Event Log; the debugger's output is enough.
         // Nothing logged ever holds terminal bytes or call parameters.
         builder.Logging.ClearProviders();
@@ -182,7 +197,11 @@ internal static class Program
         host.Start(); // starts the connection supervisor
         try
         {
-            return BuildAvaloniaApp(host.Services, Rendering.UseSoftware(settings.Current)).StartWithClassicDesktopLifetime(args);
+            var app = BuildAvaloniaApp(host.Services, Rendering.UseSoftware(settings.Current));
+            // Answered only once Avalonia is set up: the UI thread is bound, so a later start's show can post to it.
+            if (instance is not null)
+                app = app.AfterSetup(_ => instance.Listen(BringForward));
+            return app.StartWithClassicDesktopLifetime(args);
         }
         catch (Exception e)
         {
@@ -193,8 +212,35 @@ internal static class Program
         {
             // Disposes the connection: CLOSE on any stream still open. Every program keeps running.
             host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            instance?.Dispose();
         }
     }
+
+    /// <summary>
+    /// The window, shown and in front, for a later start of the app. Restored from the taskbar as it
+    /// was (maximized stays maximized), which on Windows only the system's restore does.
+    /// </summary>
+    static void BringForward() => Dispatcher.UIThread.Post(() =>
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+            return;
+        if (window.WindowState == WindowState.Minimized)
+        {
+            if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle()?.Handle is { } handle && handle != 0)
+                ShowWindow(handle, RestoreCommand);
+            else
+                window.WindowState = WindowState.Normal;
+        }
+
+        window.Show();
+        window.Activate();
+    });
+
+    const int RestoreCommand = 9; // SW_RESTORE
+
+    // DllImport, not LibraryImport: that one needs unsafe code in the whole project.
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool ShowWindow(nint window, int command);
 
     static AppBuilder BuildAvaloniaApp(IServiceProvider services, bool software)
     {

@@ -13,4 +13,9 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Starting Peguwire again brings its window forward.** Opening Peguwire while it already runs
+  (the shortcut clicked twice, the installer starting it) opened a second whole app on the same
+  computers; now the open window comes back, restored if it was minimized. A window opened for one
+  more computer still opens on its own.
+
 ## Before you update
