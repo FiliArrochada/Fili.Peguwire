@@ -72,6 +72,47 @@ public static class RdpPlugin
         }
     }
 
+    /// <summary>
+    /// Whether a Remote Desktop window (mstsc) is open in this session without the plug-in loaded: it
+    /// started before the plug-in was set up, and only a new one loads it. False when none is open, or
+    /// every one has it; also when a window's modules cannot be read (never a wrong hint).
+    /// </summary>
+    public static bool WindowWithoutPlugin()
+    {
+        if (!OperatingSystem.IsWindows())
+            return false;
+        int session;
+        using (var self = System.Diagnostics.Process.GetCurrentProcess())
+            session = self.SessionId;
+        var windows = new List<IReadOnlyList<string>?>();
+        foreach (var mstsc in System.Diagnostics.Process.GetProcessesByName("mstsc"))
+        {
+            using (mstsc)
+            {
+                try
+                {
+                    if (mstsc.SessionId != session)
+                        continue;
+                    windows.Add([.. mstsc.Modules.Cast<System.Diagnostics.ProcessModule>().Select(m => m.ModuleName)]);
+                }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
+                {
+                    // Gone meanwhile, or not ours to read.
+                    windows.Add(null);
+                }
+            }
+        }
+
+        return AnyWithoutPlugin(windows);
+    }
+
+    /// <summary>
+    /// Given each open window's loaded modules (null where they could not be read): true when one was
+    /// read and has no <see cref="FileName"/>. Any copy counts, an older one included: it still works.
+    /// </summary>
+    internal static bool AnyWithoutPlugin(IEnumerable<IReadOnlyList<string>?> windows) =>
+        windows.Any(modules => modules is not null && !modules.Contains(FileName, StringComparer.OrdinalIgnoreCase));
+
     /// <summary>Earlier copies, unless an open mstsc still holds one (it goes next time).</summary>
     static void RemoveOld(string root, string keep)
     {

@@ -116,6 +116,7 @@ public partial class Portuguese
     public string Pair_RdpWarning => "Cole este código em Aceder no computador que se liga por Ambiente de Trabalho Remoto. Quem o copiar pode fazer o mesmo através de uma sessão de Ambiente de Trabalho Remoto nesta conta, até desemparelhar o dispositivo: feche isto quando estiver emparelhado.";
     public string Pair_RdpWindowsOnly => "O emparelhamento por Ambiente de Trabalho Remoto precisa de Windows nos dois computadores.";
     public string Pair_RdpNotOpen => "{0} não está ao alcance: abra uma janela de Ambiente de Trabalho Remoto para lá, com a aplicação aberta.";
+    public string Pair_RdpReopen => "{0} não está ao alcance: uma janela de Ambiente de Trabalho Remoto aqui abriu antes de o plug-in do Peguwire estar instalado. Feche o Ambiente de Trabalho Remoto e abra-o de novo para {0}.";
     public string Pair_RdpNoPlugin => "Esta cópia não tem o plug-in de Ambiente de Trabalho Remoto (uma compilação de desenvolvimento): instale uma versão publicada para chegar a computadores por Ambiente de Trabalho Remoto.";
     public string Pair_SetupKeepKey => "Deixe a chave vazia para manter a que está guardada.";
     public string Pair_SetupChange => "Alterar";

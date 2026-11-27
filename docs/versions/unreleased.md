@@ -11,6 +11,11 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Remote Desktop says when it needs opening again.** A computer paired through Remote Desktop
+  could not be reached while the Remote Desktop window to it had been open since before pairing, as
+  only a new window loads Peguwire's plug-in, and Peguwire said to open one, though one was open. It
+  now says that window started too early: close Remote Desktop and open it again.
+
 ### Fixed
 
 ## Before you update

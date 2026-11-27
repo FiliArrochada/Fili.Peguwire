@@ -16,6 +16,6 @@ public sealed class RdpTransport : IPairingTransport
     public IHerdrTransport Carrier(PairedMachine machine, string secret)
     {
         RdpPlugin.EnsureRegistered();
-        return new RdpCarrier(machine.HostKey, secret, machine.Name, RdpPlugin.EnsureRegistered);
+        return new RdpCarrier(machine.HostKey, secret, machine.Name, RdpPlugin.EnsureRegistered, RdpPlugin.WindowWithoutPlugin);
     }
 }

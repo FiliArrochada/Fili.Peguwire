@@ -116,6 +116,7 @@ public partial class French
     public string Pair_RdpWarning => "Collez ce code dans Accéder sur l’ordinateur qui se connecte par le Bureau à distance. Quiconque le copie peut faire de même par une session Bureau à distance sur ce compte, jusqu’à ce que vous dissociiez l’appareil\u00A0: fermez ceci une fois l’appareil associé.";
     public string Pair_RdpWindowsOnly => "L’association par le Bureau à distance demande Windows sur les deux ordinateurs.";
     public string Pair_RdpNotOpen => "{0} est injoignable : ouvrez une fenêtre Bureau à distance vers cet ordinateur, avec l’application ouverte là-bas.";
+    public string Pair_RdpReopen => "{0} est injoignable : une fenêtre Bureau à distance s’est ouverte ici avant l’installation du module de Peguwire. Fermez le Bureau à distance et rouvrez-le vers {0}.";
     public string Pair_RdpNoPlugin => "Cette copie n’a pas de module Bureau à distance (une version de développement) : installez une version publiée pour joindre des ordinateurs par le Bureau à distance.";
     public string Pair_SetupKeepKey => "Laissez la clé vide pour garder celle enregistrée.";
     public string Pair_SetupChange => "Changer";

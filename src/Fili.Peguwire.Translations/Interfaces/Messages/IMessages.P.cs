@@ -118,6 +118,7 @@ public partial interface IMessages
     string Pair_RdpWarning { get; }
     string Pair_RdpWindowsOnly { get; }
     string Pair_RdpNotOpen { get; }
+    string Pair_RdpReopen { get; }
     string Pair_RdpNoPlugin { get; }
     string Pair_SetupKeepKey { get; }
     string Pair_SetupChange { get; }

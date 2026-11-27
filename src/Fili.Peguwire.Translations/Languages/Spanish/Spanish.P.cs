@@ -116,6 +116,7 @@ public partial class Spanish
     public string Pair_RdpWarning => "Pegue este código en Acceder en el equipo que se conecta por Escritorio remoto. Cualquiera que lo copie puede hacer lo mismo mediante una sesión de Escritorio remoto en esta cuenta, hasta que desvincule el dispositivo: cierre esto una vez vinculado.";
     public string Pair_RdpWindowsOnly => "La vinculación por Escritorio remoto necesita Windows en los dos equipos.";
     public string Pair_RdpNotOpen => "{0} no está al alcance: abra una ventana de Escritorio remoto hacia él, con la aplicación abierta allí.";
+    public string Pair_RdpReopen => "{0} no está al alcance: una ventana de Escritorio remoto se abrió aquí antes de que se instalara el complemento de Peguwire. Cierre Escritorio remoto y vuelva a abrirlo hacia {0}.";
     public string Pair_RdpNoPlugin => "Esta copia no tiene el complemento de Escritorio remoto (una compilación de desarrollo): instale una versión publicada para llegar a equipos por Escritorio remoto.";
     public string Pair_SetupKeepKey => "Deje la clave vacía para mantener la guardada.";
     public string Pair_SetupChange => "Cambiar";

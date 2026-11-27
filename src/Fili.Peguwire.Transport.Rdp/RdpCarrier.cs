@@ -17,7 +17,12 @@ namespace Fili.Peguwire.Transport.Rdp;
 /// <param name="token">The device's token.</param>
 /// <param name="name">The computer's name, for messages.</param>
 /// <param name="plugin">Whether mstsc has Peguwire's plug-in (worded into the message when no session is open).</param>
-public sealed class RdpCarrier(string computerId, string token, string name, Func<bool>? plugin = null) : IHerdrTransport, IRefusingCarrier, IReachableCarrier
+/// <param name="windowWithoutPlugin">
+/// Whether a Remote Desktop window is open here without the plug-in loaded (<see cref="RdpPlugin.WindowWithoutPlugin"/>):
+/// then the message says to open Remote Desktop again, rather than to open it.
+/// </param>
+public sealed class RdpCarrier(string computerId, string token, string name, Func<bool>? plugin = null, Func<bool>? windowWithoutPlugin = null)
+    : IHerdrTransport, IRefusingCarrier, IReachableCarrier
 {
     /// <summary>Whether a Remote Desktop session to the computer offers its channel now (its pipe is there).</summary>
     public bool Reachable => RdpWire.PipeExists(RdpWire.PipeName(computerId));
@@ -51,7 +56,7 @@ public sealed class RdpCarrier(string computerId, string token, string name, Fun
         {
             await pipe.DisposeAsync().ConfigureAwait(false);
             // No Remote Desktop window is open to it, or mstsc started before the plug-in was set up.
-            throw new HerdrConnectionException(plugin?.Invoke() == false ? Tr.Pair_RdpNoPlugin : Fmt(Tr.Pair_RdpNotOpen, name), e);
+            throw new HerdrConnectionException(NoPipe(), e);
         }
         catch
         {
@@ -93,4 +98,10 @@ public sealed class RdpCarrier(string computerId, string token, string name, Fun
             throw;
         }
     }
+
+    /// <summary>Why no pipe came: no plug-in in this copy, a window that started before it was set up, or no window open.</summary>
+    string NoPipe() =>
+        plugin?.Invoke() == false ? Tr.Pair_RdpNoPlugin
+        : windowWithoutPlugin?.Invoke() == true ? Fmt(Tr.Pair_RdpReopen, name)
+        : Fmt(Tr.Pair_RdpNotOpen, name);
 }

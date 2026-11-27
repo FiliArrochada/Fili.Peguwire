@@ -176,6 +176,40 @@ public sealed class RdpTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_window_open_from_before_the_plug_in_is_said_to_need_opening_again()
+    {
+        RdpCarrier.PipeTimeout = TimeSpan.FromMilliseconds(300);
+        _client.Disconnect();
+        var carrier = new RdpCarrier(_computer, Good, "desk", plugin: () => true, windowWithoutPlugin: () => true);
+
+        var unavailable = await Assert.ThrowsAsync<HerdrConnectionException>(async () => await carrier.OpenAsync(Token));
+
+        Assert.Equal(Fmt(Tr.Pair_RdpReopen, "desk"), unavailable.Message);
+    }
+
+    [Fact]
+    public async Task No_plug_in_in_this_copy_is_said_before_an_old_window()
+    {
+        RdpCarrier.PipeTimeout = TimeSpan.FromMilliseconds(300);
+        _client.Disconnect();
+        var carrier = new RdpCarrier(_computer, Good, "desk", plugin: () => false, windowWithoutPlugin: () => true);
+
+        var unavailable = await Assert.ThrowsAsync<HerdrConnectionException>(async () => await carrier.OpenAsync(Token));
+
+        Assert.Equal(Tr.Pair_RdpNoPlugin, unavailable.Message);
+    }
+
+    [Fact]
+    public void A_window_counts_as_without_the_plug_in_only_when_its_modules_were_read()
+    {
+        Assert.False(RdpPlugin.AnyWithoutPlugin([]));
+        Assert.False(RdpPlugin.AnyWithoutPlugin([["mstsc.exe", "peguwirerdp.DLL"]]));
+        Assert.False(RdpPlugin.AnyWithoutPlugin([null]));
+        Assert.True(RdpPlugin.AnyWithoutPlugin([["mstsc.exe", "ntdll.dll"]]));
+        Assert.True(RdpPlugin.AnyWithoutPlugin([["mstsc.exe", RdpPlugin.FileName], ["mstsc.exe"], null]));
+    }
+
+    [Fact]
     public async Task The_carrier_sees_the_session_open_and_close_without_taking_its_channel()
     {
         var carrier = Carrier();

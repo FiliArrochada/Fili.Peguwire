@@ -116,6 +116,7 @@ public partial class English
     public string Pair_RdpWarning => "Paste this code in Get access on the computer that connects by Remote Desktop. Anyone who copies it can do the same through a Remote Desktop session to this account, until you unpair the device: close this once it is paired.";
     public string Pair_RdpWindowsOnly => "Remote Desktop pairing needs Windows on both computers.";
     public string Pair_RdpNotOpen => "{0} is not reachable: open a Remote Desktop window to it, with the app open there.";
+    public string Pair_RdpReopen => "{0} is not reachable: a Remote Desktop window here started before Peguwire's plug-in was set up. Close Remote Desktop and open it again to {0}.";
     public string Pair_RdpNoPlugin => "This copy has no Remote Desktop plug-in (a development build): install a release to reach computers by Remote Desktop.";
     public string Pair_SetupKeepKey => "Leave the key empty to keep the one saved.";
     public string Pair_SetupChange => "Change";
