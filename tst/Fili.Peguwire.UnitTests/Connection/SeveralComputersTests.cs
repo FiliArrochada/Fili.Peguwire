@@ -83,6 +83,26 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_terminal_of_a_core_machine_that_is_also_a_computer_here_is_listed_once_under_that_computer()
+    {
+        // This computer's core added box as a machine (hc machine add, here through Peguwire's bridge): its
+        // t2 comes back from this core as box-m/t2 too.
+        _here.Joined.Apply([new MachineView { Name = "box-m", Target = "bridge", Id = "core-b", Host = "box", Version = "0.1.22", State = "connected" }]);
+        _box.KnownCoreId = "core-b";
+        _box.Connection.IsConnected = true;
+        _here.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "blocked"), ["box-m/t2"] = T("box-m/t2") });
+
+        Assert.DoesNotContain(_here.Tree.Loose, t => t.Address == "box-m/t2");
+        Assert.Contains(_box.Tree.Loose, t => t.Address == "t2");
+        Assert.Equal(3, _vm.LiveCount);   // here t1, box t1 and t2: box's t2 counted once
+
+        // box drops: its terminals are still reachable through this core's machine, so they show here again.
+        _box.Connection.IsConnected = false;
+        Assert.Contains(_here.Tree.Loose, t => t.Address == "box-m/t2");
+        Assert.Equal(4, _vm.LiveCount);
+    }
+
+    [Fact]
     public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
     {
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();

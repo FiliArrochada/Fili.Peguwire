@@ -43,6 +43,9 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private bool _isTemporary;
 
+    /// <summary>The id of the core it reached (the same id that core gives every client); empty until known.</summary>
+    [ObservableProperty] private string _coreId = "";
+
     /// <summary>Its programs stop when its user's last login ends (<see cref="LogoutNotes"/>); empty otherwise.</summary>
     [ObservableProperty] private string _logoutNote = "";
 
@@ -55,6 +58,7 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
         IsConnected = m.State == MachineStates.Connected;
         CanReconnect = m.State is MachineStates.Unreachable or MachineStates.NeedsLogin;
         IsTemporary = m.Temporary;
+        CoreId = m.Id ?? "";
         StateText = m.State switch
         {
             MachineStates.Connected => Tr.Machines_Connected,
@@ -149,8 +153,14 @@ public sealed partial class MachinesViewModel : ObservableObject
         }
     }
 
+    /// <summary>Which machines there are, or which core one reached, changed (the window lists their terminals once).</summary>
+    public event Action? CoresChanged;
+
+    string CoresKey => string.Join("\n", Items.Select(m => m.Name + "=" + m.CoreId));
+
     internal void Apply(IReadOnlyList<MachineView> machines)
     {
+        var before = CoresKey;
         var known = Items.ToDictionary(m => m.Name);
         var wanted = new List<MachineItemViewModel>();
         foreach (var m in machines)
@@ -164,6 +174,8 @@ public sealed partial class MachinesViewModel : ObservableObject
         HasMachines = Items.Count > 0;
         var down = Items.Count(m => !m.IsConnected);
         Header = down > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
+        if (CoresKey != before)
+            CoresChanged?.Invoke();
     }
 
     /// <summary>Asks the core to dial the machine again now. The person's explicit action.</summary>

@@ -14,7 +14,9 @@ do first. The rules are in README.md. -->
   `Peguwire\current` in your local app data), adds a computer this desktop paired with, by
   whichever way it was paired (SSH, the web gateway, a relay or Remote Desktop), so `hc read desk/t3`,
   `hc send desk/t3 …` and `hc run --on desk …` work there, and agents here can talk to agents there.
-  Only Herdr Core's connection goes through: `hc machine update` cannot copy hc over this way. Needs
+  Only Herdr Core's connection goes through: `hc machine update` cannot copy hc over this way. The
+  window lists such a computer's terminals once, under that computer, and under this one only while
+  that computer is not connected here. Needs
   Herdr Core 0.1.21 or later on this computer, on Windows.
 
 ### Improved

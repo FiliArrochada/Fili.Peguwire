@@ -153,6 +153,8 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Synced += _seen.TerminalsChanged;
         machine.Terminals.Synced += () => RememberPrograms(machine);
         machine.Store.Changed += Refresh;
+        // A machine of its core may be a computer shown here too: its terminals are then listed once (ShownItems).
+        machine.Joined.CoresChanged += Refresh;
         machine.KnownCoreId ??= _settings.Current.CoreIds.GetValueOrDefault(machine.Key);
         RememberCore(machine);   // this computer's core may be connected already
         // A terminal is started by the core: with the current one not connected, New terminal has nothing to ask.
@@ -164,8 +166,9 @@ public sealed partial class MainViewModel : ObservableObject
             NewTerminalCommand.NotifyCanExecuteChanged();
             if (machine == Computers.Primary)
                 ComputerList.SetConnected(machine.Connection.IsConnected);
-            // Its node greys or lights up; in one list its workspaces come or go.
-            if (Computers.ShowsComputers && !_refreshing)
+            // Its node greys or lights up; in one list its workspaces come or go; a core's machine that is
+            // this computer lists its terminals again, or no longer (ShownItems).
+            if ((Computers.ShowsComputers || Computers.All.Any(m => m.Joined.HasMachines)) && !_refreshing)
                 Refresh();
             if (machine == Computers.Primary)
                 OnPropertyChanged(nameof(TreeConnected));
@@ -205,8 +208,27 @@ public sealed partial class MainViewModel : ObservableObject
             _settings.Update(s => s with { LastComputer = machine.Key });
     }
 
-    /// <summary>Every computer's terminals, the primary's first.</summary>
-    IEnumerable<TerminalItemViewModel> AllItems => Computers.All.SelectMany(m => m.Terminals.Items);
+    /// <summary>Every computer's terminals, the primary's first, each once (<see cref="ShownItems"/>).</summary>
+    IEnumerable<TerminalItemViewModel> AllItems => Computers.All.SelectMany(ShownItems);
+
+    /// <summary>
+    /// A computer's terminals as the window lists them: all of them but those of its core's machines
+    /// (<c>hc machine add</c>, addresses <c>machine/tN</c>) that are themselves a computer connected in
+    /// this window, such as one reached through Peguwire's bridge: those are listed there, under their own
+    /// computer, not twice. Should that computer drop, they come back here, still reachable this way.
+    /// </summary>
+    internal IEnumerable<TerminalItemViewModel> ShownItems(Machine machine) =>
+        machine.Terminals.Items.Where(item => !ShownDirectly(machine, item));
+
+    bool ShownDirectly(Machine owner, TerminalItemViewModel item)
+    {
+        var slash = item.Address.IndexOf('/');
+        if (slash <= 0)
+            return false;
+        var name = item.Address[..slash];
+        return owner.Joined.Items.FirstOrDefault(m => m.Name == name)?.CoreId is { Length: > 0 } core
+            && Computers.All.Any(other => other != owner && other.Connection.IsConnected && other.KnownCoreId == core);
+    }
 
     /// <summary>The actions of the computer <paramref name="item"/> is on.</summary>
     ITerminalActions ActionsOf(TerminalItemViewModel item) => item.Owner?.Actions ?? _actions;
@@ -759,7 +781,7 @@ public sealed partial class MainViewModel : ObservableObject
             var document = machine.Store.Document;
             foreach (var item in machine.Terminals.Items)
                 item.SetDisplayName(document.Names.GetValueOrDefault(item.Address));
-            machine.Tree.Sync(document, machine.Terminals.Items, machine == _current ? currentWorkspace : null);
+            machine.Tree.Sync(document, [.. ShownItems(machine)], machine == _current ? currentWorkspace : null);
         }
 
         // A phone or a one-computer run: no computer level. A window showing every computer always has
