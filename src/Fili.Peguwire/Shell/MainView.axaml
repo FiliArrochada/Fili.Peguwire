@@ -632,6 +632,13 @@
               <TextBlock Classes="mono" Text="{Binding PaletteGesture}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <!-- The version running, so a person can say which one they have; a click opens About. -->
+          <Button x:Name="VersionButton" DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowAboutCommand}"
+                  Padding="6,0" Margin="12,0,0,0" Height="24" MinWidth="0" VerticalAlignment="Center" FontSize="{DynamicResource FiliCaptionFontSize}" FontWeight="Normal"
+                  Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                  ToolTip.Tip="{loc:Localize Palette_About}" AutomationProperties.Name="{Binding VersionText}">
+            <TextBlock Classes="mono" Text="{Binding VersionText}" VerticalAlignment="Center" />
+          </Button>
           <!-- The notices that went, to read again (UX-008); a text button keeps the bar's height on touch. -->
           <Button DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowRecentNoticesCommand}" IsVisible="{Binding HasRecentNotices}"
                   Padding="6,0" Height="24" MinWidth="0" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}"

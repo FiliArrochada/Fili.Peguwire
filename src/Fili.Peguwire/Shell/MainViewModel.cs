@@ -366,6 +366,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised to show the About window (version, licence, third-party notices).</summary>
     public event Action? AboutRequested;
 
+    /// <summary>The version running, as the status bar shows it ("v0.1.2"); clicking it opens About.</summary>
+    public string VersionText => "v" + Updates.Version;
+
+    /// <summary>Opens About (the status bar's version).</summary>
+    [RelayCommand]
+    void ShowAbout() => AboutRequested?.Invoke();
+
     /// <summary>
     /// Opens the Pasture (docs/design/20): a window of its own on the desktop (<c>MainWindow</c>), over
     /// the one view on a phone or a page (<c>MainView.HostPastureInside</c>). Where nothing handles it,

@@ -28,6 +28,9 @@ do first. The rules are in README.md. -->
   computer's Herdr Core looks for templates, and chosen in the list straight away; settings Peguwire
   does not edit are kept.
 
+- **The version shows in the status bar.** At its right end, beside the command palette's shortcut,
+  so you can tell at a glance which Peguwire a computer or a phone runs. Clicking it opens *About*.
+
 ### Improved
 
 - **Templates come with a task, and say what they are.** In *New terminal*, a template now has a
