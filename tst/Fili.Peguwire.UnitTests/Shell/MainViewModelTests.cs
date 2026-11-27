@@ -975,6 +975,9 @@ public sealed class MainViewModelTests : IAsyncDisposable
                 : Starts is { } address ? (address, null) : (null, "not here"));
         }
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
+        public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
+        public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
 
         /// <summary>What was typed into which terminal.</summary>
         public List<(string Address, string Line)> Sent { get; } = [];

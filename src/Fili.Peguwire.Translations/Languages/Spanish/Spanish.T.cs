@@ -14,4 +14,17 @@ public partial class Spanish
     public string Theme_Light => "Claro";
     public string Theme_Dark => "Oscuro";
     public string Theme_HighContrast => "Alto contraste";
+    public string Template_New => "Nueva plantilla";
+    public string Template_Edit => "Editar plantilla";
+    public string Template_Description => "Descripción";
+    public string Template_DescriptionNote => "Una línea, que se muestra bajo el nombre en Nuevo terminal.";
+    public string Template_Command => "Comando";
+    public string Template_CommandNote => "El programa que ejecuta el agente, con sus opciones y modelo, como claude --model opus.";
+    public string Template_Instructions => "Instrucciones";
+    public string Template_InstructionsNote => "Se envían al agente como primer mensaje, con la tarea.";
+    public string Template_NameError => "1 a 32 de a-z 0-9 - _ ., empezando por una letra o un dígito";
+    public string Template_NameTaken => "Ese equipo ya tiene una plantilla llamada {0}: edítala.";
+    public string Template_SavedAs => "Guardada como {0} en ese equipo.";
+    public string Template_NoFolder => "No se pudo saber dónde guarda ese equipo sus plantillas.";
+    public string Template_NoFrontmatter => "Este archivo de plantilla no tiene frontmatter (debe empezar por ---), así que no se puede editar aquí.";
 }

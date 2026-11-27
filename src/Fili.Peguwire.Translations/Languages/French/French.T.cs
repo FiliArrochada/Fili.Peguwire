@@ -14,4 +14,17 @@ public partial class French
     public string Theme_Light => "Clair";
     public string Theme_Dark => "Sombre";
     public string Theme_HighContrast => "Contraste élevé";
+    public string Template_New => "Nouveau modèle";
+    public string Template_Edit => "Modifier le modèle";
+    public string Template_Description => "Description";
+    public string Template_DescriptionNote => "Une ligne, affichée sous le nom dans Nouveau terminal.";
+    public string Template_Command => "Commande";
+    public string Template_CommandNote => "Le programme que lance l’agent, avec ses options et son modèle, comme claude --model opus.";
+    public string Template_Instructions => "Instructions";
+    public string Template_InstructionsNote => "Envoyées à l’agent comme premier message, avec la tâche.";
+    public string Template_NameError => "1 à 32 parmi a-z 0-9 - _ ., commençant par une lettre ou un chiffre";
+    public string Template_NameTaken => "Cet ordinateur a déjà un modèle nommé {0}\u00A0: modifiez-le plutôt.";
+    public string Template_SavedAs => "Enregistré sous {0} sur cet ordinateur.";
+    public string Template_NoFolder => "Impossible de savoir où cet ordinateur garde ses modèles.";
+    public string Template_NoFrontmatter => "Ce fichier de modèle n’a pas de frontmatter (il doit commencer par ---), il ne peut donc pas être modifié ici.";
 }

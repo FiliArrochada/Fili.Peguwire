@@ -5,6 +5,7 @@ using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.NewTerminal;
 using Fili.Peguwire.Settings;
+using Fili.Peguwire.Templates;
 using Fili.Peguwire.TerminalPane;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Updates;
@@ -1730,6 +1731,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised to show the new-terminal dialog; the view opens it.</summary>
     public event Action<NewTerminalViewModel>? NewTerminalRequested;
 
+    /// <summary>A template is to be made or edited (from the new-terminal dialog): the view shows the editor.</summary>
+    public event Action<TemplateEditorViewModel>? TemplateEditorRequested;
+
     /// <summary>
     /// The computer a new terminal starts on: the focused terminal's (docs/design/16), else the shown
     /// computer. It is shown here either way.
@@ -1760,6 +1764,22 @@ public sealed partial class MainViewModel : ObservableObject
             // Only if it is still the choice: a slower answer for the one before must not land.
             if (dialog.Computer == choice)
                 dialog.SetTemplates(templates);
+        };
+        // A template is made or edited on the computer the dialog starts on; its list is read again after.
+        dialog.TemplateEditRequested += async name =>
+        {
+            var chosen = dialog.Computer;
+            var machine = Computers.Find(chosen?.Key ?? "") ?? on;
+            var editor = new TemplateEditorViewModel(machine.Actions, name);
+            var saved = new TaskCompletionSource<string?>();
+            editor.Closed += saved.SetResult;
+            TemplateEditorRequested?.Invoke(editor);
+            _ = editor.LoadAsync();
+            if (await saved.Task is not { } savedName)
+                return;
+            var templates = await machine.Actions.TemplatesAsync();
+            if (dialog.Computer == chosen)
+                dialog.SetTemplates(templates, savedName);
         };
         NewTerminalRequested?.Invoke(dialog);
         var first = await on.Actions.TemplatesAsync();

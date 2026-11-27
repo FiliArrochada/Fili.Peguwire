@@ -17,6 +17,7 @@ using Fili.Peguwire.Icons;
 using Material.Icons;
 using Fili.Peguwire.NewTerminal;
 using Fili.Peguwire.Settings;
+using Fili.Peguwire.Templates;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Workspaces;
 using static Fili.Peguwire.Localization.Texts;
@@ -367,6 +368,17 @@ public partial class MainView : UserControl
                 dialog.Closed += _ => close(null);
                 return new NewTerminalView { DataContext = dialog };
             });
+            // Over the new-terminal dialog: an overlay stacks it, a window opens it over the main one.
+            vm.TemplateEditorRequested += async editor =>
+            {
+                await Dialogs.ShowAsync(editor.Title, close =>
+                {
+                    editor.Closed += _ => close(null);
+                    return new TemplateEditorView { DataContext = editor };
+                });
+                // Escape or the window's close button: cancelled (nothing once it was saved).
+                editor.CancelCommand.Execute(null);
+            };
             vm.SettingsRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_Settings, close =>
             {
                 dialog.Closed += () => close(null);

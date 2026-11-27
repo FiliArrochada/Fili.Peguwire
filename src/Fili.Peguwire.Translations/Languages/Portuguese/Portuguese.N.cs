@@ -5,7 +5,10 @@ public partial class Portuguese
     public string NewTerminal_Program => "Programa";
     public string NewTerminal_Shell => "Shell";
     public string NewTerminal_Template => "Modelo";
-    public string NewTerminal_NoTemplates => "Sem modelos";
+    public string NewTerminal_TemplateNote => "Um modelo do Herdr Core: um papel de agente guardado nesse computador. Inicia o comando do modelo e envia as suas instruções, com a tarefa, como primeira mensagem.";
+    public string NewTerminal_NoTemplatesNote => "Ainda não há modelos nesse computador: crie um com Novo modelo (+).";
+    public string NewTerminal_Task => "Tarefa";
+    public string NewTerminal_TaskHint => "opcional: enviada com as instruções do modelo";
     public string NewTerminal_Command => "Comando";
     public string NewTerminal_Computer => "Computador";
     public string NewTerminal_CommandHint => "executado pela shell da máquina";

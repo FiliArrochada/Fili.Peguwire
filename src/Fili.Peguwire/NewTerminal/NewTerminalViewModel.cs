@@ -40,7 +40,7 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
 public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null, bool AsAdministrator = false);
 
 /// <summary>
-/// The new-terminal dialog (P5, `06` §4.2): program (shell, template or command), folder, name,
+/// The new-terminal dialog (P5, `06` §4.2): program (shell, template and its task, or command), folder, name,
 /// workspace and where to open it. Start runs it through the given callback; an error from the core
 /// (a name already taken, a folder that doesn't exist) stays in the dialog.
 /// </summary>
@@ -98,6 +98,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Folder = IsLocal ? Home : "";
         Template = null;
         Templates = [];
+        TemplatesLoaded = false;
         ComputerChanged?.Invoke(value);
     }
 
@@ -110,16 +111,50 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     public IReadOnlyList<WorkspaceChoice> Workspaces { get; }
 
     /// <summary>Templates the core offers (those it can use).</summary>
-    [ObservableProperty] private IReadOnlyList<TemplateInfo> _templates = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoTemplates), nameof(ShowsTemplateNote))]
+    private IReadOnlyList<TemplateInfo> _templates = [];
+
+    /// <summary>The chosen computer's templates have been read (an empty list then means it has none).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NoTemplates))]
+    private bool _templatesLoaded;
+
+    /// <summary>The computer answered with no usable template: the dialog says where to add one.</summary>
+    public bool NoTemplates => TemplatesLoaded && Templates.Count == 0;
+
+    /// <summary>A template is chosen and there is one: what it does, and its task.</summary>
+    public bool ShowsTemplateNote => IsTemplate && Templates.Count > 0;
+
+    /// <summary>The task a template starts with: the core sends it with the template's instructions.</summary>
+    [ObservableProperty] private string _taskText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsTemplate), nameof(IsCommand), nameof(CanBeAdministrator))]
+    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsTemplate), nameof(IsCommand), nameof(CanBeAdministrator), nameof(ShowsTemplateNote))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private NewTerminalProgram _program;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(EditTemplateCommand))]
     private TemplateInfo? _template;
+
+    /// <summary>
+    /// The person asked to make a template (null) or edit the named one, on the chosen computer; the
+    /// templates are loaded again after (<see cref="SetTemplates"/>, selecting it).
+    /// </summary>
+    public event Action<string?>? TemplateEditRequested;
+
+    [RelayCommand]
+    private void NewTemplate() => TemplateEditRequested?.Invoke(null);
+
+    bool CanEditTemplate() => Template is not null;
+
+    [RelayCommand(CanExecute = nameof(CanEditTemplate))]
+    private void EditTemplate()
+    {
+        if (Template is { } t)
+            TemplateEditRequested?.Invoke(t.Name);
+    }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
@@ -154,11 +189,18 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>Why the name can't be used; empty when it can (or is left empty).</summary>
     public string NameError => Name.Trim() is { Length: > 0 } n && !NamePattern.IsMatch(n) ? Tr.NewTerminal_NameError : "";
 
-    /// <summary>Loads the templates and drops those the core says are broken.</summary>
-    public void SetTemplates(IReadOnlyList<TemplateInfo> templates)
+    /// <summary>
+    /// Loads the templates and drops those the core says are broken. The one chosen stays chosen (by name:
+    /// a list read again holds new records); <paramref name="select"/> chooses that one, and a template.
+    /// </summary>
+    public void SetTemplates(IReadOnlyList<TemplateInfo> templates, string? select = null)
     {
+        var chosen = select ?? Template?.Name;
         Templates = [.. templates.Where(t => t.Error is null)];
-        Template ??= Templates.FirstOrDefault();
+        Template = Templates.FirstOrDefault(t => t.Name == chosen) ?? Templates.FirstOrDefault();
+        TemplatesLoaded = true;
+        if (select is not null && Template?.Name == select)
+            Program = NewTerminalProgram.Template;
     }
 
     /// <summary>The request, or null while something is missing or invalid.</summary>
@@ -170,8 +212,9 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         string? line = null;
         switch (Program)
         {
+            // The rest of argv is the template's task (terminal.run): the core sends it with the instructions.
             case NewTerminalProgram.Template when Template is { } t:
-                argv = [t.Name];
+                argv = TaskText.Trim() is { Length: > 0 } task ? [t.Name, task] : [t.Name];
                 break;
             case NewTerminalProgram.Template:
                 return null;

@@ -5,7 +5,13 @@ public partial interface IMessages
     string NewTerminal_Program { get; }
     string NewTerminal_Shell { get; }
     string NewTerminal_Template { get; }
-    string NewTerminal_NoTemplates { get; }
+    /// <summary>What a template is: the Template choice's tooltip and the note under it.</summary>
+    string NewTerminal_TemplateNote { get; }
+    /// <summary>The computer has no templates: how to make one (the + button beside the list).</summary>
+    string NewTerminal_NoTemplatesNote { get; }
+    /// <summary>The task a template starts with, sent with its instructions.</summary>
+    string NewTerminal_Task { get; }
+    string NewTerminal_TaskHint { get; }
     string NewTerminal_Command { get; }
     /// <summary>The new-terminal dialog's choice of computer to run it on.</summary>
     string NewTerminal_Computer { get; }

@@ -1,98 +1,118 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:nt="using:Fili.Peguwire.NewTerminal"
              xmlns:model="using:HerdrNet.Model"
              x:Class="Fili.Peguwire.NewTerminal.NewTerminalView"
              x:DataType="nt:NewTerminalViewModel">
 
-  <!-- Width set in code: fixed in a window of its own, at most that inside a view (a phone). -->
-  <StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
-    <StackPanel.Styles>
-      <!-- A section's label sits close to its field; sections keep their distance. -->
-      <Style Selector="StackPanel.section">
-        <Setter Property="Spacing" Value="4" />
-      </Style>
-    </StackPanel.Styles>
+	<!-- Width set in code: fixed in a window of its own, at most that inside a view (a phone). -->
+	<StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
+		<StackPanel.Styles>
+			<!-- A section's label sits close to its field; sections keep their distance. -->
+			<Style Selector="StackPanel.section">
+				<Setter Property="Spacing" Value="4" />
+			</Style>
+		</StackPanel.Styles>
 
-    <!-- Which computer runs it, when more than one is connected (docs/design/16); it shows here either way. -->
-    <StackPanel Classes="section" IsVisible="{Binding ChoosesComputer}">
-      <ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
-                AutomationProperties.Name="{loc:Localize NewTerminal_Computer}" />
-    </StackPanel>
+		<!-- Which computer runs it, when more than one is connected (docs/design/16); it shows here either way. -->
+		<StackPanel Classes="section" IsVisible="{Binding ChoosesComputer}">
+			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
+					  AutomationProperties.Name="{loc:Localize NewTerminal_Computer}" />
+		</StackPanel>
 
-    <!-- Program: the machine's shell, a core template, or a command line. -->
-    <StackPanel Classes="section">
-      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Program}" />
-      <StackPanel Spacing="4">
-        <RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Shell}" IsChecked="{Binding IsShell}" />
-        <DockPanel>
-          <RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Template}" IsChecked="{Binding IsTemplate}" MinWidth="110"
-                       VerticalAlignment="Bottom" Margin="0,0,0,-4" />
-          <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" IsEnabled="{Binding IsTemplate}"
-                    HorizontalAlignment="Stretch" PlaceholderText="{loc:Localize NewTerminal_NoTemplates}"
-                    AutomationProperties.Name="{loc:Localize NewTerminal_Template}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="model:TemplateInfo">
-                <StackPanel>
-                  <TextBlock Classes="body1" Text="{Binding Name}" />
-                  <TextBlock Classes="caption" Text="{Binding Description}" Foreground="{DynamicResource FiliTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </DockPanel>
-        <DockPanel>
-          <RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Command}" IsChecked="{Binding IsCommand}" MinWidth="110"
-                       VerticalAlignment="Bottom" Margin="0,0,0,-4" />
-          <TextBox Text="{Binding CommandLine}" IsEnabled="{Binding IsCommand}" PlaceholderText="{loc:Localize NewTerminal_CommandHint}"
-                   AutomationProperties.Name="{loc:Localize NewTerminal_Command}" />
-        </DockPanel>
-      </StackPanel>
-    </StackPanel>
+		<StackPanel Classes="section">
+			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Workspace}" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace}" HorizontalAlignment="Stretch"
+					  AutomationProperties.Name="{loc:Localize NewTerminal_Workspace}" />
+		</StackPanel>
 
-    <!-- An administrator's shell: sudo typed into it, so Windows asks on that computer's screen. -->
-    <StackPanel Classes="section">
-      <CheckBox Content="{loc:Localize NewTerminal_AsAdministrator}" IsChecked="{Binding AsAdministrator}" IsEnabled="{Binding CanBeAdministrator}" />
-      <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                 IsVisible="{Binding AsAdministrator}"
-                 Text="{loc:Localize NewTerminal_AsAdministratorNote}" />
-    </StackPanel>
+		<!-- Program: the machine's shell, a core template, or a command line. -->
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Program}" />
+			<StackPanel Spacing="4">
+				<RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Shell}" IsChecked="{Binding IsShell}" />
+				<DockPanel>
+					<RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Template}" IsChecked="{Binding IsTemplate}" MinWidth="110" ToolTip.Tip="{loc:Localize NewTerminal_TemplateNote}"
+								 VerticalAlignment="Bottom" Margin="0,0,0,-4" />
+					<!-- Make a template, or edit the chosen one, on that computer (Templates/TemplateEditorView). -->
+					<Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Bottom" Command="{Binding EditTemplateCommand}"
+							ToolTip.Tip="{loc:Localize Template_Edit}" AutomationProperties.Name="{loc:Localize Template_Edit}">
+						<PathIcon Data="{icons:PeguIcon PencilOutline}" />
+					</Button>
+					<Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Bottom" Margin="4,0,0,0" Command="{Binding NewTemplateCommand}"
+							ToolTip.Tip="{loc:Localize Template_New}" AutomationProperties.Name="{loc:Localize Template_New}">
+						<PathIcon Data="{icons:PeguIcon Plus}" />
+					</Button>
+					<ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" IsEnabled="{Binding IsTemplate}"
+							  HorizontalAlignment="Stretch"
+							  AutomationProperties.Name="{loc:Localize NewTerminal_Template}">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="model:TemplateInfo">
+								<StackPanel>
+									<TextBlock Classes="body1" Text="{Binding Name}" />
+									<TextBlock Classes="caption" Text="{Binding Description}" Foreground="{DynamicResource FiliTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+								</StackPanel>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+				</DockPanel>
+				<!-- The core's templates (Markdown files on that computer): where to add one when there is none,
+				     otherwise its task and what it does. -->
+				<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" Margin="110,0,0,0"
+						   IsVisible="{Binding NoTemplates}" Text="{loc:Localize NewTerminal_NoTemplatesNote}" />
+				<StackPanel Spacing="2" Margin="110,0,0,0" IsVisible="{Binding ShowsTemplateNote}">
+					<TextBox Text="{Binding TaskText}" PlaceholderText="{loc:Localize NewTerminal_TaskHint}" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
+							 AutomationProperties.Name="{loc:Localize NewTerminal_Task}" />
+					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+							   Text="{loc:Localize NewTerminal_TemplateNote}" />
+				</StackPanel>
+				<DockPanel>
+					<RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Command}" IsChecked="{Binding IsCommand}" MinWidth="110"
+								 VerticalAlignment="Bottom" Margin="0,0,0,-4" />
+					<TextBox Text="{Binding CommandLine}" IsEnabled="{Binding IsCommand}" PlaceholderText="{loc:Localize NewTerminal_CommandHint}"
+							 AutomationProperties.Name="{loc:Localize NewTerminal_Command}" />
+				</DockPanel>
+			</StackPanel>
+		</StackPanel>
 
-    <StackPanel Classes="section">
-      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Folder}" />
-      <DockPanel>
-        <Button x:Name="Browse" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0"
-                IsVisible="{Binding IsLocal}" />
-        <!-- No placeholder: the folder is usually filled, and the theme would float it above as a second label. -->
-        <TextBox Text="{Binding Folder}" AutomationProperties.Name="{loc:Localize NewTerminal_Folder}" />
-      </DockPanel>
-      <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                 IsVisible="{Binding !IsLocal}"
-                 Text="{loc:Localize NewTerminal_FolderNote}" />
-    </StackPanel>
+		<!-- An administrator's shell: sudo typed into it, so Windows asks on that computer's screen. -->
+		<StackPanel Classes="section">
+			<CheckBox Content="{loc:Localize NewTerminal_AsAdministrator}" IsChecked="{Binding AsAdministrator}" IsEnabled="{Binding CanBeAdministrator}" />
+			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					   IsVisible="{Binding AsAdministrator}"
+					   Text="{loc:Localize NewTerminal_AsAdministratorNote}" />
+		</StackPanel>
 
-    <StackPanel Classes="section">
-      <TextBlock Classes="section" Text="{loc:Localize NewTerminal_Name}" />
-      <StackPanel Spacing="2">
-        <TextBox Text="{Binding Name}" PlaceholderText="{loc:Localize NewTerminal_NameHint}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
-        <TextBlock Classes="caption" Text="{Binding NameError}" Foreground="{DynamicResource FiliErrorTextBrush}"
-                   IsVisible="{Binding NameError.Length}" />
-      </StackPanel>
-    </StackPanel>
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Folder}" />
+			<DockPanel>
+				<Button x:Name="Browse" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Browse}" Margin="8,0,0,0"
+						IsVisible="{Binding IsLocal}" />
+				<!-- No placeholder: the folder is usually filled, and the theme would float it above as a second label. -->
+				<TextBox Text="{Binding Folder}" AutomationProperties.Name="{loc:Localize NewTerminal_Folder}" />
+			</DockPanel>
+			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					   IsVisible="{Binding !IsLocal}"
+					   Text="{loc:Localize NewTerminal_FolderNote}" />
+		</StackPanel>
 
-    <StackPanel Classes="section">
-      <ComboBox PlaceholderText="{loc:Localize NewTerminal_Workspace}" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace}" HorizontalAlignment="Stretch"
-                AutomationProperties.Name="{loc:Localize NewTerminal_Workspace}" />
-    </StackPanel>
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Name}" />
+			<StackPanel Spacing="2">
+				<TextBox Text="{Binding Name}" PlaceholderText="{loc:Localize NewTerminal_NameHint}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
+				<TextBlock Classes="caption" Text="{Binding NameError}" Foreground="{DynamicResource FiliErrorTextBrush}"
+						   IsVisible="{Binding NameError.Length}" />
+			</StackPanel>
+		</StackPanel>
 
-    <TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
-               IsVisible="{Binding Error.Length}" />
+		<TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+				   IsVisible="{Binding Error.Length}" />
 
-    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-      <Button Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-      <Button Classes="filled primary" Content="{loc:Localize NewTerminal_Start}" Command="{Binding StartCommand}" IsDefault="True" />
-    </StackPanel>
-  </StackPanel>
+		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+			<Button Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+			<Button Classes="filled primary" Content="{loc:Localize NewTerminal_Start}" Command="{Binding StartCommand}" IsDefault="True" />
+		</StackPanel>
+	</StackPanel>
 
 </UserControl>

@@ -21,8 +21,19 @@ do first. The rules are in README.md. -->
   instead of sheep. On a phone or in a browser it opens from the command palette and fills the
   screen.
 
+- **Make and edit templates in Peguwire.** Beside the template list in *New terminal*, **+** makes a
+  new Herdr Core template and the pencil edits the one chosen: its name, a one-line description, the
+  command it runs (with its options and model, such as `claude --model opus`) and the instructions
+  sent as the agent's first message. It is saved on the computer the terminal starts on, where that
+  computer's Herdr Core looks for templates, and chosen in the list straight away; settings Peguwire
+  does not edit are kept.
+
 ### Improved
 
+- **Templates come with a task, and say what they are.** In *New terminal*, a template now has a
+  task box: what you type there is sent to the agent with the template's instructions as its first
+  message, as `hc run reviewer "…"` does. The dialog says that a template is a Herdr Core one, an
+  agent role saved on that computer, and when the computer has none, how to make one.
 - **The computer says when a device is paired.** While *Give access* shows its code, it says it is
   waiting for the device, and says it is paired as soon as the device connects, so you no
   longer have to check on the phone whether it worked. A device needs this version too to be seen;

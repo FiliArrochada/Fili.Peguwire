@@ -5,7 +5,10 @@ public partial class Spanish
     public string NewTerminal_Program => "Programa";
     public string NewTerminal_Shell => "Shell";
     public string NewTerminal_Template => "Plantilla";
-    public string NewTerminal_NoTemplates => "Sin plantillas";
+    public string NewTerminal_TemplateNote => "Una plantilla de Herdr Core: un rol de agente guardado en ese equipo. Inicia el comando de la plantilla y envía sus instrucciones, con la tarea, como primer mensaje.";
+    public string NewTerminal_NoTemplatesNote => "Aún no hay plantillas en ese equipo: crea una con Nueva plantilla (+).";
+    public string NewTerminal_Task => "Tarea";
+    public string NewTerminal_TaskHint => "opcional: se envía con las instrucciones de la plantilla";
     public string NewTerminal_Command => "Comando";
     public string NewTerminal_Computer => "Ordenador";
     public string NewTerminal_CommandHint => "ejecutado por la shell de la máquina";

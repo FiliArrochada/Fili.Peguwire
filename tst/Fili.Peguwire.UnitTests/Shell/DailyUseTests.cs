@@ -153,6 +153,40 @@ public class NewTerminalViewModelTests
     }
 
     [Fact]
+    public void A_templates_task_follows_its_name()
+    {
+        // terminal.run: argv[0] names the template, the rest is its task, sent with its instructions.
+        var dialog = Dialog();
+        dialog.SetTemplates([new TemplateInfo { Name = "reviewer" }]);
+        dialog.Program = NewTerminalProgram.Template;
+        Assert.True(dialog.ShowsTemplateNote);
+
+        dialog.TaskText = "  review src/x.rs ";
+        Assert.Equal(["reviewer", "review src/x.rs"], dialog.Build()!.Options.Argv!);
+
+        dialog.TaskText = "   ";
+        Assert.Equal(["reviewer"], dialog.Build()!.Options.Argv!);
+    }
+
+    [Fact]
+    public void No_templates_is_said_only_once_the_computer_answered()
+    {
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false), new("profile:box", "box", true)], computer: "local");
+        Assert.False(dialog.NoTemplates);                       // still asking: no "none" yet
+
+        dialog.SetTemplates([new TemplateInfo { Name = "broken", Error = "bad file" }]);
+        Assert.True(dialog.NoTemplates);                        // only a broken one: none to use
+
+        dialog.Computer = dialog.Computers[1];
+        Assert.False(dialog.NoTemplates);                       // asking the other computer again
+
+        dialog.SetTemplates([new TemplateInfo { Name = "reviewer" }]);
+        Assert.False(dialog.NoTemplates);
+        Assert.False(dialog.ShowsTemplateNote);                 // the shell is chosen
+    }
+
+    [Fact]
     public void A_command_needs_a_line()
     {
         var dialog = Dialog();

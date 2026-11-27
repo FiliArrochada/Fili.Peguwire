@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:t="using:Fili.Peguwire.Templates"
+             x:Class="Fili.Peguwire.Templates.TemplateEditorView"
+             x:DataType="t:TemplateEditorViewModel">
+
+	<!-- Width set in code, as the new-terminal dialog's: fixed in a window of its own, at most that in a view. -->
+	<StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
+		<StackPanel.Styles>
+			<Style Selector="StackPanel.section">
+				<Setter Property="Spacing" Value="4" />
+			</Style>
+		</StackPanel.Styles>
+
+		<!-- Section labels rather than placeholders: these fields are usually filled when editing. -->
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Name}" />
+			<TextBox Text="{Binding Name}" IsReadOnly="{Binding !IsNew}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
+			<TextBlock Classes="caption" Text="{Binding NameError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+					   IsVisible="{Binding NameError.Length}" />
+		</StackPanel>
+
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize Template_Description}" />
+			<TextBox Text="{Binding Description}" AutomationProperties.Name="{loc:Localize Template_Description}" />
+			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					   Text="{loc:Localize Template_DescriptionNote}" />
+		</StackPanel>
+
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize Template_Command}" />
+			<TextBox Text="{Binding Command}" FontFamily="{DynamicResource PeguMonoFontFamily}" AutomationProperties.Name="{loc:Localize Template_Command}" />
+			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					   Text="{loc:Localize Template_CommandNote}" />
+		</StackPanel>
+
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize Template_Instructions}" />
+			<TextBox Text="{Binding Instructions}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="280"
+					 AutomationProperties.Name="{loc:Localize Template_Instructions}" />
+			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					   Text="{loc:Localize Template_InstructionsNote}" />
+		</StackPanel>
+
+		<TextBlock Classes="caption" Text="{Binding SavedAs}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+				   IsVisible="{Binding SavedAs.Length}" />
+		<TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+				   IsVisible="{Binding Error.Length}" />
+
+		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+			<Button Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+			<Button Classes="filled primary" Content="{loc:Localize Common_Save}" Command="{Binding SaveCommand}" />
+		</StackPanel>
+	</StackPanel>
+
+</UserControl>

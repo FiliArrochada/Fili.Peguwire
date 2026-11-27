@@ -5,7 +5,10 @@ public partial class English
     public string NewTerminal_Program => "Program";
     public string NewTerminal_Shell => "Shell";
     public string NewTerminal_Template => "Template";
-    public string NewTerminal_NoTemplates => "No templates";
+    public string NewTerminal_TemplateNote => "A Herdr Core template: an agent role saved on that computer. It starts the template's command and sends its instructions, with the task, as the first message.";
+    public string NewTerminal_NoTemplatesNote => "No templates on that computer yet: make one with New template (+).";
+    public string NewTerminal_Task => "Task";
+    public string NewTerminal_TaskHint => "optional: sent with the template's instructions";
     public string NewTerminal_Command => "Command";
     public string NewTerminal_Computer => "Computer";
     public string NewTerminal_CommandHint => "run by the machine’s shell";

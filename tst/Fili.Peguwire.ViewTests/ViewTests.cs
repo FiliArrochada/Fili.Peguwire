@@ -624,6 +624,13 @@ public sealed class ViewTests : IAsyncDisposable
         var settings = new SettingsViewModel(new AppSettings { Connections = [new("vm", "ssh vm hc connect")] }, _ => { }, mac: false);
         var newTerminal = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("vm", "vm", false)], computer: "local");
+        // A template chosen: its task box, its note and the template buttons show.
+        newTerminal.SetTemplates([new TemplateInfo { Name = "reviewer", Description = "Reviews a diff", Command = "claude" }], select: "reviewer");
+        var editor = new Fili.Peguwire.Templates.TemplateEditorViewModel(new NoActions())
+        {
+            Name = "reviewer", Description = "Reviews a diff, read-only", Command = "claude --model opus",
+            Instructions = "Read only; don't edit files.\nReport findings, most serious first.",
+        };
 
         var windows = new List<Window>();
         try
@@ -631,7 +638,10 @@ public sealed class ViewTests : IAsyncDisposable
             windows.Add(Show(new SettingsView { DataContext = settings }, 720, 640));
             windows.Add(Show(new NewTerminalView { DataContext = newTerminal }, 560, 640));
             windows.Add(Show(new AboutView("1.0.0", () => { }), 720, 640));
+            windows.Add(Show(new Fili.Peguwire.Templates.TemplateEditorView { DataContext = editor }, 600, 760));
             AssertNoProblems();
+            Capture(windows[1], $"new-terminal-{theme}");
+            Capture(windows[3], $"template-editor-{theme}");
             Capture(windows[0], $"settings-{theme}");
             FindIn<TabControl>(windows[0])!.SelectedIndex = 1;
             AssertNoProblems();
@@ -1488,6 +1498,9 @@ public sealed class ViewTests : IAsyncDisposable
         public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
         public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "not here"));
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
+        public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
+        public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
         public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 

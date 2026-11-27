@@ -1,4 +1,5 @@
 using System.Globalization;
+using Fili.Peguwire.Templates;
 using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
@@ -33,6 +34,15 @@ public interface ITerminalActions
 
     /// <summary>The core's templates; empty when it cannot say.</summary>
     Task<IReadOnlyList<TemplateInfo>> TemplatesAsync();
+
+    /// <summary>The folder the core reads its templates from, on its own computer; or why it cannot be found.</summary>
+    Task<(string? Folder, string? Error)> TemplateFolderAsync();
+
+    /// <summary>A template's file, read for editing; or why it cannot be.</summary>
+    Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name);
+
+    /// <summary>Writes a template's file (<c>&lt;name&gt;.md</c>, replacing one there); null when written.</summary>
+    Task<string?> SaveTemplateAsync(TemplateDocument template);
 
     /// <summary>
     /// Types <paramref name="line"/> and presses Enter (<c>terminal.send</c>, once nobody has typed for a
@@ -100,6 +110,69 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         {
             logger.LogDebug("{Method} failed: {Message}", HerdrMethods.TemplatesList, e.Message);
             return [];
+        }
+    }
+
+    // ---- template files (CoreTemplateFiles): the folder is found once per connection ----
+
+    /// <summary>The folder found on a connection; asked again on a new one (the computer may differ).</summary>
+    (HerdrConnection Core, string Folder)? _folder;
+
+    public async Task<(string? Folder, string? Error)> TemplateFolderAsync()
+    {
+        if (supervisor.Current is not { } core)
+            return (null, NotConnected);
+        if (_folder is { } known && known.Core == core)
+            return (known.Folder, null);
+        try
+        {
+            if (await CoreTemplateFiles.FindFolderAsync(core).ConfigureAwait(false) is not { } folder)
+            {
+                logger.LogInformation("{Method} found no templates folder", CoreTemplateFiles.MachineExec);
+                return (null, Tr.Template_NoFolder);
+            }
+            _folder = (core, folder);
+            return (folder, null);
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.MachineExec, (e as HerdrRpcException)?.Kind ?? "connection");
+            return (null, Describe(e));
+        }
+    }
+
+    public async Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name)
+    {
+        var (folder, error) = await TemplateFolderAsync().ConfigureAwait(false);
+        if (folder is null || supervisor.Current is not { } core)
+            return (null, error ?? NotConnected);
+        try
+        {
+            var text = await CoreTemplateFiles.ReadAsync(core, folder, name).ConfigureAwait(false);
+            return TemplateDocument.Parse(text, name) is { } template ? (template, null) : (null, Tr.Template_NoFrontmatter);
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.FileRead, (e as HerdrRpcException)?.Kind ?? "connection");
+            return (null, Describe(e));
+        }
+    }
+
+    public async Task<string?> SaveTemplateAsync(TemplateDocument template)
+    {
+        var (folder, error) = await TemplateFolderAsync().ConfigureAwait(false);
+        if (folder is null || supervisor.Current is not { } core)
+            return error ?? NotConnected;
+        try
+        {
+            await CoreTemplateFiles.WriteAsync(core, folder, template).ConfigureAwait(false);
+            logger.LogInformation("{Method} wrote a template", CoreTemplateFiles.FileWrite); // never its name, path or text
+            return null;
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.FileWrite, (e as HerdrRpcException)?.Kind ?? "connection");
+            return Describe(e);
         }
     }
 
