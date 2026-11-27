@@ -6,7 +6,8 @@ What changed in each release of Peguwire, newest first. Every release, with its 
 | Version | Before you update |
 |---|---|
 | *[Unreleased](unreleased.md)* | On its page |
-| **[0.1.2](0.1.2.md)** | [Read first](0.1.2.md#before-you-update) |
+| **[0.2.0](0.2.0.md)** | Nothing to do |
+| [0.1.2](0.1.2.md) | [Read first](0.1.2.md#before-you-update) |
 | [0.1.1](0.1.1.md) | Nothing to do |
 | [0.1.0](0.1.0.md) | Nothing to do |
 
