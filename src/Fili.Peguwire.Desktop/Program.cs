@@ -63,6 +63,11 @@ internal static class Program
         if (SshAskpass.IsHelperRun)
             return SshAskpass.RunHelper(args);
 
+        // Run by hc as a machine's way in (hc machine add --via "… bridge <computer>"): carry the
+        // connection to a paired computer over stdin and stdout, exit. No window, no host, no updater.
+        if (BridgeCommand.IsRun(args))
+            return BridgeCommand.Run(args);
+
         // Then, before anything else: the installer and updater run the app with their own arguments
         // (install, update, uninstall hooks) and expect it to exit. A downloaded update is not applied at
         // start (that would restart the app on its own, without this run's arguments): it applies on
