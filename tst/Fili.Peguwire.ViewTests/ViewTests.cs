@@ -454,8 +454,10 @@ public sealed class ViewTests : IAsyncDisposable
             var (started, from) = (Environment.TickCount64, viewer.Offset.Y);
             // ~1,000 px at the edge: about a second here. A shared CI runner once took over 3 s (its timer's
             // steps late), so the wait is generous; "not a long wait" is only that it ends well before it.
-            Assert.True(PumpUntil(() => viewer.Offset.Y == 0, 10_000),
-                $"still at {viewer.Offset.Y:0} of {from:0} px after {Environment.TickCount64 - started} ms");
+            // Within a pixel of the top: scroll steps are fractional, and a CI runner once stopped a sliver
+            // short ("still at 0 of 977 px"), which the person cannot see.
+            Assert.True(PumpUntil(() => viewer.Offset.Y < 1, 10_000),
+                $"still at {viewer.Offset.Y:0.###} of {from:0} px after {Environment.TickCount64 - started} ms");
             Assert.InRange(Environment.TickCount64 - started, 0, 8000);
             var outline = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DropHighlight");
             Assert.True(PumpUntil(() => outline.IsVisible));          // the workspace now under the pointer lights
