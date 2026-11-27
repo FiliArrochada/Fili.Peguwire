@@ -80,28 +80,45 @@ sealed class SingleInstance : IDisposable
             return;
         _ = Task.Run(async () =>
         {
-            while (!_stop.IsCancellationRequested)
+            var server = NewServer();
+            try
             {
-                try
+                while (!_stop.IsCancellationRequested)
                 {
-                    await using var server = new NamedPipeServerStream(_key, PipeDirection.In, 1, PipeTransmissionMode.Byte,
-                        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                     await server.WaitForConnectionAsync(_stop.Token);
-                    using var reader = new StreamReader(server, Encoding.UTF8);
-                    if (await reader.ReadLineAsync(_stop.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), _stop.Token) == ShowMessage)
-                        show();
+                    // The next one listens before this one closes: on Linux the pipe is one socket shared by
+                    // every server here, and closing the last drops a start already queued on it, which
+                    // believes it was heard.
+                    var answered = server;
+                    server = NewServer();
+                    await using (answered)
+                    {
+                        try
+                        {
+                            using var reader = new StreamReader(answered, Encoding.UTF8);
+                            if (await reader.ReadLineAsync(_stop.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), _stop.Token) == ShowMessage)
+                                show();
+                        }
+                        catch (Exception e) when (e is IOException or TimeoutException)
+                        {
+                            // One caller gone wrong; wait for the next.
+                        }
+                    }
                 }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-                catch (Exception e) when (e is IOException or TimeoutException or UnauthorizedAccessException)
-                {
-                    // One caller gone wrong; wait for the next.
-                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                await server.DisposeAsync();
             }
         });
     }
+
+    NamedPipeServerStream NewServer() =>
+        new(_key, PipeDirection.In, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
 
     public void Dispose()
     {
