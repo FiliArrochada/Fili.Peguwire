@@ -66,6 +66,23 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_line_parts_the_computers_and_none_parts_a_computers_loose_terminals_from_its_workspaces()
+    {
+        // box: a workspace with t2, and t1 in none (alone, that would draw a line above t1).
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t2")).Wait();
+        _box.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "blocked"),
+            ["t2"] = T("t2") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-b" } },
+        });
+
+        var nodes = _vm.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
+        Assert.Equal([false, true], nodes.Select(n => n.StartsAfterAnother));
+        Assert.NotEmpty(_box.Tree.Loose);
+        Assert.All(_box.Tree.Loose.Concat(_here.Tree.Loose), t => Assert.False(t.StartsLoose));
+    }
+
+    [Fact]
     public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
     {
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();

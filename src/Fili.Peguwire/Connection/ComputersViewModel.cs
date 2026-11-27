@@ -87,6 +87,12 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
 
     public Machine Machine { get; }
 
+    /// <summary>
+    /// A line above it: another computer comes before it in the tree. With several computers the line
+    /// is between them, never above a computer's loose terminals, which it would seem to hand to the next one.
+    /// </summary>
+    [ObservableProperty] private bool _startsAfterAnother;
+
     /// <summary>Its name, state and Reconnect, as in the computers list.</summary>
     public ComputerRowViewModel Row { get; }
 

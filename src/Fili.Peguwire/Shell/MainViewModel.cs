@@ -733,6 +733,22 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Several computers in the tree: a line above each but the first, and none above a computer's loose
+    /// terminals (below them comes the next computer, so that line made them look like its own). One
+    /// computer keeps the line between its workspaces and its loose terminals.
+    /// </summary>
+    internal static void MarkComputerLines(IReadOnlyList<ComputerNodeViewModel> nodes)
+    {
+        var several = nodes.Count > 1;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            nodes[i].StartsAfterAnother = several && i > 0;
+            if (several)
+                WorkspaceTreeViewModel.MarkLoose(nodes[i].Machine.Tree.Loose, [], afterGroups: false);
+        }
+    }
+
+    /// <summary>
     /// Each computer's names and groups from its own layout; the top level is its groups (one computer)
     /// or one node per computer (several).
     /// </summary>
@@ -777,6 +793,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (IsOneList)
             WorkspaceTreeViewModel.MarkLoose(loose, loose, afterGroups: roots.Count > 0);
+        MarkComputerLines(roots.OfType<ComputerNodeViewModel>().ToList());
         TreeRoots.SyncTo([.. roots, .. loose]);
     }
 

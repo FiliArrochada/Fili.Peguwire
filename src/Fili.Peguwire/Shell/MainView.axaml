@@ -375,6 +375,8 @@
               <TreeDataTemplate DataType="connection:ComputerNodeViewModel" ItemsSource="{Binding Nodes}">
                 <DockPanel Background="Transparent" ToolTip.Tip="{Binding Row.Why}"
                            Classes.stale="{Binding !Row.IsConnected}">
+                  <!-- Between computers, a line above each but the first (MainViewModel.MarkComputerLines). -->
+                  <Border DockPanel.Dock="Top" Height="1" Margin="0,2,0,8" Background="{DynamicResource FiliDividerBrush}" IsVisible="{Binding StartsAfterAnother}" />
                   <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" Margin="4,0,0,0"
                           Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).NewWorkspaceOnCommand, FallbackValue={x:Null}}"
                           CommandParameter="{Binding}"
