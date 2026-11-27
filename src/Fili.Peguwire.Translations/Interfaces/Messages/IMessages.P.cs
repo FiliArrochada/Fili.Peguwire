@@ -60,6 +60,7 @@ public partial interface IMessages
     string Pair_Unpair { get; }
     string Pair_CopyCode { get; }
     string Pair_Copied { get; }
+    string Pair_CopyFailed { get; }
     string Pair_QrCode { get; }
     string Pair_Paired { get; }
     string Pair_NotACode { get; }

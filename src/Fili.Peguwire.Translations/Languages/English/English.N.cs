@@ -22,6 +22,7 @@ public partial class English
     public string NewTerminal_Workspace => "Workspace";
     public string NewTerminal_Start => "Start";
     public string Notice_NothingToCopy => "Nothing selected to copy.";
+    public string Notice_ClipboardBusy => "Could not use the clipboard: another program has it open. Try again.";
     public string Notice_Recent => "Recent messages";
     public string Notice_Dismiss => "Dismiss";
     public string Notice_NotStarted => "Herdr Core did not start the terminal.";

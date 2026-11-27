@@ -58,6 +58,7 @@ public partial class French
     public string Pair_Unpair => "Dissocier";
     public string Pair_CopyCode => "Copier le code";
     public string Pair_Copied => "Copié";
+    public string Pair_CopyFailed => "Impossible de copier\u00A0: un autre programme a ouvert le presse-papiers. Réessayez, ou sélectionnez le code et appuyez sur Ctrl+C.";
     public string Pair_QrCode => "Code QR d’appairage";
     public string Pair_Paired => "Associé\u00A0: {0}";
     public string Pair_NotACode => "Ce n’est pas un code d’association. Copiez-le en entier, de peguwire-pair jusqu’à la fin.";

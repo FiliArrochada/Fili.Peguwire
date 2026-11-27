@@ -22,6 +22,7 @@ public partial class Portuguese
     public string NewTerminal_Workspace => "Área de trabalho";
     public string NewTerminal_Start => "Iniciar";
     public string Notice_NothingToCopy => "Nada selecionado para copiar.";
+    public string Notice_ClipboardBusy => "Não foi possível usar a área de transferência: outro programa tem-na aberta. Tente de novo.";
     public string Notice_Recent => "Mensagens recentes";
     public string Notice_Dismiss => "Fechar";
     public string Notice_NotStarted => "O Herdr Core não iniciou o terminal.";

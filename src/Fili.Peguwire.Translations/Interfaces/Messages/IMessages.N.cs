@@ -26,6 +26,7 @@ public partial interface IMessages
     string NewTerminal_Workspace { get; }
     string NewTerminal_Start { get; }
     string Notice_NothingToCopy { get; }
+    string Notice_ClipboardBusy { get; }
     string Notice_Recent { get; }
     string Notice_Dismiss { get; }
     string Notice_NotStarted { get; }

@@ -29,7 +29,7 @@ internal static class Program
     // settings file for this run (trying a theme or shortcuts without touching the person's own).
     // --demo (debug builds only) is --session peguwire-demo, filled first with terminals in every state,
     // with the repo's own demo settings (DemoRun; the Demo launch profile).
-    [STAThread]
+
     /// <summary>
     /// Installed, the app starts with its own folder as the working folder (Velopack starts it in
     /// <c>current</c>), and everything it starts inherits that: the core <c>hc connect</c> starts, which
@@ -53,6 +53,9 @@ internal static class Program
             Environment.CurrentDirectory = home;
     }
 
+    // STA: Windows' clipboard and drag and drop are OLE, which an MTA thread cannot use (every copy
+    // failed with CO_E_NOTINITIALIZED while this attribute sat on another method).
+    [STAThread]
     public static int Main(string[] args)
     {
         // Started by ssh as its askpass (ADR-0016): hand ssh's question to the running app, print the

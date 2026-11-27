@@ -366,9 +366,15 @@ public static class PairingDialogs
             copy.Content = copyIcon;
             ToolTip.SetTip(copy, Tr.Pair_CopyCode);
             Avalonia.Automation.AutomationProperties.SetName(copy, Tr.Pair_CopyCode);
+            // Said under the code when the clipboard stays busy (Remote Desktop's clipboard sync holds it).
+            var copyFailed = Caption(Tr.Pair_CopyFailed);
+            copyFailed.IsVisible = false;
+            Avalonia.Automation.AutomationProperties.SetLiveSetting(copyFailed, Avalonia.Automation.AutomationLiveSetting.Polite);
             copy.Click += async (_, _) =>
             {
-                if (await CopySecretAsync(copy, link))
+                var copied = await CopySecretAsync(copy, link);
+                copyFailed.IsVisible = !copied;
+                if (copied)
                 {
                     // Said in place, then back to the copy icon.
                     copyIcon.Data = Icons.PeguIcons.Get(Material.Icons.MaterialIconKind.Check);
@@ -393,6 +399,7 @@ public static class PairingDialogs
                     },
                 },
             });
+            body.Children.Add(copyFailed);
             // The device's arrival, watched in this computer's core: the code turns into a confirmation.
             if (arrivals is not null)
             {
@@ -510,18 +517,23 @@ public static class PairingDialogs
     static readonly DataFormat<byte[]> NotInHistory = DataFormat.CreateBytesPlatformFormat("CanIncludeInClipboardHistory");
     static readonly DataFormat<byte[]> NotToCloud = DataFormat.CreateBytesPlatformFormat("CanUploadToCloudClipboard");
 
-    /// <summary>Puts a secret on the clipboard as text, marked for Windows to keep out of history and the cloud.</summary>
+    /// <summary>
+    /// Puts a secret on the clipboard as text, marked for Windows to keep out of history and the cloud;
+    /// false when there is no clipboard or it stayed busy (<see cref="Shell.ClipboardAttempts"/>).
+    /// </summary>
     static async Task<bool> CopySecretAsync(Visual anchor, string text)
     {
         if (TopLevel.GetTopLevel(anchor)?.Clipboard is not { } clipboard)
             return false;
-        var item = DataTransferItem.CreateText(text);
-        item.Set(NotInHistory, new byte[4]);   // DWORD 0: no
-        item.Set(NotToCloud, new byte[4]);
-        var data = new DataTransfer();
-        data.Add(item);
-        await clipboard.SetDataAsync(data);
-        return true;
+        return await Shell.ClipboardAttempts.TryAsync(() =>
+        {
+            var item = DataTransferItem.CreateText(text);
+            item.Set(NotInHistory, new byte[4]);   // DWORD 0: no
+            item.Set(NotToCloud, new byte[4]);
+            var data = new DataTransfer();
+            data.Add(item);
+            return clipboard.SetDataAsync(data);
+        });
     }
 
     static StackPanel Body(double width) => new() { Margin = new Thickness(24, 16), Spacing = 14, MaxWidth = width };

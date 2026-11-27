@@ -22,6 +22,7 @@ public partial class French
     public string NewTerminal_Workspace => "Espace de travail";
     public string NewTerminal_Start => "Lancer";
     public string Notice_NothingToCopy => "Rien de sélectionné à copier.";
+    public string Notice_ClipboardBusy => "Impossible d’utiliser le presse-papiers\u00A0: un autre programme l’a ouvert. Réessayez.";
     public string Notice_Recent => "Messages récents";
     public string Notice_Dismiss => "Fermer";
     public string Notice_NotStarted => "Herdr Core n’a pas lancé le terminal.";

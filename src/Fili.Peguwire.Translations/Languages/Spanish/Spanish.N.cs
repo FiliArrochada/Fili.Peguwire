@@ -22,6 +22,7 @@ public partial class Spanish
     public string NewTerminal_Workspace => "Espacio de trabajo";
     public string NewTerminal_Start => "Iniciar";
     public string Notice_NothingToCopy => "No hay nada seleccionado para copiar.";
+    public string Notice_ClipboardBusy => "No se pudo usar el portapapeles: otro programa lo tiene abierto. Inténtelo de nuevo.";
     public string Notice_Recent => "Mensajes recientes";
     public string Notice_Dismiss => "Cerrar";
     public string Notice_NotStarted => "Herdr Core no inició el terminal.";

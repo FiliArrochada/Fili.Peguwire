@@ -58,6 +58,7 @@ public partial class Portuguese
     public string Pair_Unpair => "Desemparelhar";
     public string Pair_CopyCode => "Copiar o código";
     public string Pair_Copied => "Copiado";
+    public string Pair_CopyFailed => "Não foi possível copiar: outro programa tem a área de transferência aberta. Tente de novo, ou selecione o código e prima Ctrl+C.";
     public string Pair_QrCode => "Código QR de emparelhamento";
     public string Pair_Paired => "Emparelhado: {0}";
     public string Pair_NotACode => "Isso não é um código de emparelhamento. Copie-o todo, de peguwire-pair até ao fim.";

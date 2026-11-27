@@ -58,6 +58,7 @@ public partial class Spanish
     public string Pair_Unpair => "Desvincular";
     public string Pair_CopyCode => "Copiar el código";
     public string Pair_Copied => "Copiado";
+    public string Pair_CopyFailed => "No se pudo copiar: otro programa tiene abierto el portapapeles. Inténtelo de nuevo, o seleccione el código y pulse Ctrl+C.";
     public string Pair_QrCode => "Código QR de emparejamiento";
     public string Pair_Paired => "Vinculado: {0}";
     public string Pair_NotACode => "Eso no es un código de vinculación. Cópielo entero, desde peguwire-pair hasta el final.";

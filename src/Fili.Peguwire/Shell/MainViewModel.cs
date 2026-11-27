@@ -1565,15 +1565,35 @@ public sealed partial class MainViewModel : ObservableObject
         FocusedPane?.PressKey(key, modifiers, symbol);
     }
 
-    /// <summary>Copies the focused pane's selection.</summary>
+    /// <summary>Copies the focused pane's selection; says so when there is none or the clipboard stays busy.</summary>
     public async Task CopyFocusedAsync()
     {
-        if (FocusedPane is { } pane && !await pane.CopyAsync())
-            ShowNotice(Tr.Notice_NothingToCopy);
+        if (FocusedPane is not { } pane)
+            return;
+        switch (await ClipboardAttempts.TryAsync<bool?>(async () => await pane.CopyAsync(), busy: null))
+        {
+            case null:
+                ShowNotice(Tr.Notice_ClipboardBusy, error: true);
+                break;
+            case false:
+                ShowNotice(Tr.Notice_NothingToCopy);
+                break;
+        }
     }
 
-    /// <summary>Pastes into the focused pane as typed input (bracketed when the program asked).</summary>
-    public Task PasteFocusedAsync() => FocusedPane?.PasteAsync() ?? Task.CompletedTask;
+    /// <summary>Pastes into the focused pane as typed input (bracketed when the program asked); says so when the clipboard stays busy.</summary>
+    public async Task PasteFocusedAsync()
+    {
+        if (FocusedPane is { } pane && !await ClipboardAttempts.TryAsync(pane.PasteAsync))
+            ShowNotice(Tr.Notice_ClipboardBusy, error: true);
+    }
+
+    /// <summary>A clipboard call from a view (<paramref name="call"/>); says so when the clipboard stays busy.</summary>
+    public async Task UseClipboardAsync(Func<Task> call)
+    {
+        if (!await ClipboardAttempts.TryAsync(call))
+            ShowNotice(Tr.Notice_ClipboardBusy, error: true);
+    }
 
     // ---- Settings -------------------------------------------------------------------------------
 

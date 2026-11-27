@@ -58,6 +58,7 @@ public partial class English
     public string Pair_Unpair => "Unpair";
     public string Pair_CopyCode => "Copy the code";
     public string Pair_Copied => "Copied";
+    public string Pair_CopyFailed => "Could not copy: another program has the clipboard open. Try again, or select the code and press Ctrl+C.";
     public string Pair_QrCode => "Pairing QR code";
     public string Pair_Paired => "Paired: {0}";
     public string Pair_NotACode => "That is not a pairing code. Copy all of it, from peguwire-pair to the end.";
