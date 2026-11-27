@@ -39,7 +39,11 @@ public partial class App : Application
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var store = _services.GetRequiredService<SettingsStore>();
-            var window = new MainWindow { DataContext = _services.GetRequiredService<MainViewModel>() };
+            var window = new MainWindow
+            {
+                DataContext = _services.GetRequiredService<MainViewModel>(),
+                Badge = _services.GetService<Common.IAppBadge>(),
+            };
             desktop.MainWindow = window;
             // Automatic rendering: no GPU means the next start draws on the processor. Not on macOS, which
             // always has a GPU and draws through Metal.

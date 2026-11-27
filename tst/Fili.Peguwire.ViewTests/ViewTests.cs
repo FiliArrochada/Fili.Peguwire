@@ -163,6 +163,33 @@ public sealed class ViewTests : IAsyncDisposable
         Assert.False(_vm.NoticeIsError, _vm.RecentNotices.FirstOrDefault()?.Text); // a dialog that failed to open says so here
     }
 
+    /// <summary>The app icon's badge draws at the screen's scaling in every theme; saved as app-badge-* when capturing.</summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public void The_app_badge_draws_in_every_theme(string theme)
+    {
+        App.ApplyTheme(theme);
+        Settle();
+        Assert.Null(AppBadgeArt.Png(0, 0, 1));
+        // t2 is blocked and t3's turn ended unseen: the badge counts one of each.
+        FillAsync().GetAwaiter().GetResult();
+        Settle();
+        Assert.Equal((1, 1), (_vm.NeedsYouCount, _vm.DoneCount));
+        foreach (var (needsYou, done, scaling) in new[] { (2, 3, 1.0), (1, 0, 1.25), (0, 12, 1.5), (14, 7, 2.0) })
+        {
+            var png = AppBadgeArt.Png(needsYou, done, scaling);
+            Assert.NotNull(png);
+            using var bitmap = new Avalonia.Media.Imaging.Bitmap(new MemoryStream(png));
+            var side = (int)Math.Round(AppBadgeArt.Size * scaling);
+            Assert.Equal(new PixelSize(side, side), bitmap.PixelSize);
+            if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE") is { Length: > 0 } dir)
+            {
+                Directory.CreateDirectory(dir);
+                File.WriteAllBytes(Path.Combine(dir, $"app-badge-{theme}-{needsYou}-{done}-{scaling * 100:0}.png"), png);
+            }
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_main_view_and_its_dialogs_build_in_every_theme(string theme)

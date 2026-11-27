@@ -492,6 +492,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private int _workingCount;
     [ObservableProperty] private int _needsYouCount;
 
+    /// <summary>Live terminals whose turn ended unseen: with <see cref="NeedsYouCount"/>, the app icon's badge.</summary>
+    [ObservableProperty] private int _doneCount;
+
     /// <summary>The palette's chord alone ("Ctrl+Shift+P"), shown beside a keyboard; empty when none is bound.</summary>
     [ObservableProperty] private string _paletteGesture = "";
 
@@ -719,6 +722,7 @@ public sealed partial class MainViewModel : ObservableObject
             SyncTreeSelection();
             (Summary, NeedsYouText) = StatusSummary(all);
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
+            DoneCount = all.Count(i => !i.IsEnded && i.State == TerminalDisplayState.Done);
             HasNeedsYou = NeedsYouText.Length > 0;
             SaveView();
         }

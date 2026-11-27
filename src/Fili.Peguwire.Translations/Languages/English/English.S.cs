@@ -42,6 +42,8 @@ public partial class English
     public string Summary_Working => "{0} working";
     public string Summary_NeedYouOne => "{0} needs action";
     public string Summary_NeedYouMany => "{0} need action";
+    public string Summary_DoneOne => "{0} done";
+    public string Summary_DoneMany => "{0} done";
     public string Settings_ThisMachine => "This machine";
     public string Settings_UsedBy => "Already used by {0}.";
     public string Settings_GiveName => "Give it a name.";

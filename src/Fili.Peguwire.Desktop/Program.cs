@@ -125,6 +125,9 @@ internal static class Program
         // What an agent runs under a terminal's shell, for Start again: Windows' cores report only the shell.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<ILocalProcesses, WindowsLocalProcesses>();
+        // Agents that need you and ones done, as a badge on the taskbar button.
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<IAppBadge, WindowsTaskbarBadge>();
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());

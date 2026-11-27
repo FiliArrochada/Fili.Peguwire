@@ -32,8 +32,17 @@ public partial class MainWindow : Window
                 vm.PastureRequested += ShowPasture;
                 // Keep on top, changed in Settings, applies to an open Pasture at once.
                 vm.SettingsApplied += _ => _pasture?.Topmost = vm.PastureOnTop;
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName is nameof(MainViewModel.NeedsYouCount) or nameof(MainViewModel.DoneCount))
+                        ShowBadge();
+                };
             }
         };
+        // The badge is drawn for the screen's scaling and in the theme's colours, and needs the taskbar button.
+        Opened += (_, _) => ShowBadge(force: true);
+        ScalingChanged += (_, _) => ShowBadge(force: true);
+        ActualThemeVariantChanged += (_, _) => ShowBadge(force: true);
         // Opened with the main window when the person asked (Settings), after it, so it comes up beside.
         Opened += (_, _) =>
         {
@@ -61,6 +70,24 @@ public partial class MainWindow : Window
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>The app icon's badge, where the head has one (the taskbar on Windows).</summary>
+    public Common.IAppBadge? Badge { get; init; }
+
+    (int NeedsYou, int Done) _badgeShown;
+
+    /// <summary>Puts the counts on the app's icon (<see cref="AppBadgeArt"/>), only when they changed unless forced.</summary>
+    void ShowBadge(bool force = false)
+    {
+        if (Badge is null || ViewModel is not { } vm || !IsVisible)
+            return;
+        var counts = (vm.NeedsYouCount, vm.DoneCount);
+        if (!force && counts == _badgeShown)
+            return;
+        _badgeShown = counts;
+        Badge.Show(this, AppBadgeArt.Png(counts.NeedsYouCount, counts.DoneCount, RenderScaling),
+            AppBadgeArt.Description(counts.NeedsYouCount, counts.DoneCount));
+    }
 
     /// <summary>
     /// Reads the graphics renderer's name once OpenGL draws this window, then removes the probe

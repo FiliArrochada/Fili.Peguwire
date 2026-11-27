@@ -50,6 +50,8 @@ public partial interface IMessages
     string Summary_Working { get; }
     string Summary_NeedYouOne { get; }
     string Summary_NeedYouMany { get; }
+    string Summary_DoneOne { get; }
+    string Summary_DoneMany { get; }
     string Settings_ThisMachine { get; }
     string Settings_UsedBy { get; }
     string Settings_GiveName { get; }

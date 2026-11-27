@@ -42,6 +42,8 @@ public partial class French
     public string Summary_Working => "{0} en cours";
     public string Summary_NeedYouOne => "{0} requiert une action";
     public string Summary_NeedYouMany => "{0} requièrent une action";
+    public string Summary_DoneOne => "{0} terminé";
+    public string Summary_DoneMany => "{0} terminés";
     public string Settings_ThisMachine => "Cette machine";
     public string Settings_UsedBy => "Déjà utilisé par {0}.";
     public string Settings_GiveName => "Donnez-lui un nom.";

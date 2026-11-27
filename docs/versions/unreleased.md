@@ -31,6 +31,12 @@ do first. The rules are in README.md. -->
 - **The version shows in the status bar.** At its right end, beside the command palette's shortcut,
   so you can tell at a glance which Peguwire a computer or a phone runs. Clicking it opens *About*.
 
+- **The taskbar says how many agents need you and how many are done.** On Windows, while Peguwire
+  runs, its taskbar button carries a badge: the agents that need you on the left, in the needs-you
+  colour, and the ones done on the right, in the done colour (one count fills the badge; past 9 it says
+  9+). It is gone when there are none. Screen readers hear it in words. Windows shows it unless
+  *Show badges on taskbar apps* is off in its taskbar settings.
+
 ### Improved
 
 - **Templates come with a task, and say what they are.** In *New terminal*, a template now has a
