@@ -128,7 +128,7 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         {
             if (await CoreTemplateFiles.FindFolderAsync(core).ConfigureAwait(false) is not { } folder)
             {
-                logger.LogInformation("{Method} found no templates folder", CoreTemplateFiles.MachineExec);
+                logger.LogInformation("{Method} found no templates folder", HerdrMethods.MachineExec);
                 return (null, Tr.Template_NoFolder);
             }
             _folder = (core, folder);
@@ -136,7 +136,7 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         }
         catch (HerdrException e)
         {
-            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.MachineExec, (e as HerdrRpcException)?.Kind ?? "connection");
+            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.MachineExec, (e as HerdrRpcException)?.Kind ?? "connection");
             return (null, Describe(e));
         }
     }
@@ -153,7 +153,7 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         }
         catch (HerdrException e)
         {
-            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.FileRead, (e as HerdrRpcException)?.Kind ?? "connection");
+            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.FileRead, (e as HerdrRpcException)?.Kind ?? "connection");
             return (null, Describe(e));
         }
     }
@@ -166,12 +166,12 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         try
         {
             await CoreTemplateFiles.WriteAsync(core, folder, template).ConfigureAwait(false);
-            logger.LogInformation("{Method} wrote a template", CoreTemplateFiles.FileWrite); // never its name, path or text
+            logger.LogInformation("{Method} wrote a template", HerdrMethods.FileWrite); // never its name, path or text
             return null;
         }
         catch (HerdrException e)
         {
-            logger.LogInformation("{Method} failed: {Kind}", CoreTemplateFiles.FileWrite, (e as HerdrRpcException)?.Kind ?? "connection");
+            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.FileWrite, (e as HerdrRpcException)?.Kind ?? "connection");
             return Describe(e);
         }
     }

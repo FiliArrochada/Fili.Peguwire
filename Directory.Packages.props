@@ -28,8 +28,8 @@
   <ItemGroup Label="Runtime">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
-    <!-- Herdr Core's protocol; its first three numbers are the core API it follows (hc 0.1.21). -->
-    <PackageVersion Include="HerdrNet" Version="0.1.21.1" />
+    <!-- Herdr Core's protocol; its first three numbers are the core API it follows (hc 0.1.22). -->
+    <PackageVersion Include="HerdrNet" Version="0.1.22" />
   </ItemGroup>
 
   <ItemGroup Label="Pairing">
