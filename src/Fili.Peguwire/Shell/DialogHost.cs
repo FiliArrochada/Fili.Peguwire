@@ -65,7 +65,25 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
 
     public bool ShowsTitle => false;
 
-    public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
+    /// <summary>The dialogs open, newest last: a dialog opened from another is modal over that one.</summary>
+    readonly List<Window> _open = [];
+
+    public async Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit)
+    {
+        var parent = _open.Count > 0 ? _open[^1] : owner;
+        var dialog = Build(parent, title, build, size);
+        _open.Add(dialog);
+        try
+        {
+            return await dialog.ShowDialog<object?>(parent);
+        }
+        finally
+        {
+            _open.Remove(dialog);
+        }
+    }
+
+    static Window Build(Window owner, string title, Func<Action<object?>, Control> build, DialogSize size)
     {
         var dialog = new Window
         {
@@ -134,7 +152,7 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
         };
         // A keyboard starts at the first field, as in the overlay (not at whatever is docked first).
         dialog.Opened += (_, _) => Dispatcher.UIThread.Post(() => DialogFocus.FirstField(dialog), DispatcherPriority.Loaded);
-        return dialog.ShowDialog<object?>(owner);
+        return dialog;
     }
 }
 
