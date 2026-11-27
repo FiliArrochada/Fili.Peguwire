@@ -90,6 +90,11 @@ static class DemoRun
             }
 
             WriteLayout(hc, replace: started);
+
+            // The done agent shows done only while unread, and looking at it once marked it read for good
+            // (the core keeps it between runs): each run marks it unread again, so the demo always has one.
+            if (Terminals(hc).GetValueOrDefault("build-watch") is ({ } address, true))
+                Hc(hc, ["label", address, Fili.Peguwire.Terminals.TerminalDisplayRules.SeenLabel + "="]);
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or JsonException or System.ComponentModel.Win32Exception)
         {
