@@ -1,0 +1,137 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Fili.Peguwire.Desktop;
+
+/// <summary>
+/// The bridge's own copy of the app (Windows): <c>hc machine add --via</c> keeps a bridge running for as
+/// long as the machine is connected, and a program running from the install folder locks it, so an
+/// update (or a reinstall) could not replace it. Each build is copied once, beside the install, into
+/// <c>PeguwireBridge\&lt;build&gt;</c> under local app data, and <c>PeguwireBridge\current</c>, a directory
+/// junction, points at the newest: the one path hc is given never changes. A bridge already running
+/// keeps its copy; copies nothing runs from are removed. The browser page is left out: only the web
+/// gateway serves it.
+/// </summary>
+static class BridgeCopy
+{
+    /// <summary>The folder under local app data that holds the copies and the junction.</summary>
+    public const string FolderName = "PeguwireBridge";
+
+    /// <summary>The junction's name: the stable path's folder.</summary>
+    public const string Current = "current";
+
+    /// <summary>Folders of the app the bridge never needs.</summary>
+    static readonly string[] Left = ["browser"];
+
+    /// <summary>The path to give hc: the app's executable through the junction.</summary>
+    public static string Executable =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName, Current, Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe"));
+
+    /// <summary>
+    /// Makes sure this build has its copy and the junction points at it. Only for an installed app on
+    /// Windows (Velopack's <c>current</c>): a developer's build is run where it was built. Never throws.
+    /// </summary>
+    public static void Ensure()
+    {
+        try
+        {
+            var app = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            if (!OperatingSystem.IsWindows() || !string.Equals(Path.GetFileName(app), "current", StringComparison.OrdinalIgnoreCase))
+                return;
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
+            Directory.CreateDirectory(root);
+            var copy = Path.Combine(root, BuildId(app));
+            if (!Directory.Exists(copy))
+            {
+                var part = copy + ".part";
+                if (Directory.Exists(part))
+                    Directory.Delete(part, recursive: true);
+                CopyFolder(app, part, top: true);
+                Directory.Move(part, copy);
+            }
+
+            PointAt(Path.Combine(root, Current), copy);
+            RemoveOld(root, copy);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // No copy this time: the next start tries again, and a bridge can still run from the install.
+        }
+    }
+
+    /// <summary>This build's id: its executable's version, size and time, hashed (a new build, a new copy).</summary>
+    static string BuildId(string app)
+    {
+        var exe = new FileInfo(Path.Combine(app, Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe")));
+        var version = FileVersionInfo.GetVersionInfo(exe.FullName).ProductVersion ?? "";
+        var key = $"{version}|{exe.Length}|{exe.LastWriteTimeUtc.Ticks}";
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
+    }
+
+    static void CopyFolder(string from, string to, bool top)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.EnumerateFiles(from))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        foreach (var folder in Directory.EnumerateDirectories(from))
+        {
+            var name = Path.GetFileName(folder);
+            if (top && Left.Contains(name, StringComparer.OrdinalIgnoreCase))
+                continue;
+            CopyFolder(folder, Path.Combine(to, name), top: false);
+        }
+    }
+
+    /// <summary>
+    /// Points the junction at <paramref name="target"/>, unless it already does. Removing a junction
+    /// removes only the link (never recursive: that would empty the copy it points at).
+    /// </summary>
+    static void PointAt(string junction, string target)
+    {
+        var info = new DirectoryInfo(junction);
+        if (info.Exists)
+        {
+            if (info.LinkTarget is { } now && string.Equals(Path.GetFullPath(now), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase))
+                return;
+            if (info.LinkTarget is null)
+                throw new IOException($"{junction} is a folder, not a junction: left as it is.");
+            Directory.Delete(junction, recursive: false);
+        }
+
+        // A junction needs no administrator and no developer mode, unlike a symbolic link.
+        using var mklink = Process.Start(new ProcessStartInfo("cmd.exe", ["/d", "/c", "mklink", "/J", junction, target])
+        {
+            CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+        }) ?? throw new InvalidOperationException("mklink did not start.");
+        mklink.WaitForExit(10_000);
+        if (!Directory.Exists(junction))
+            throw new IOException("The junction was not made.");
+    }
+
+    /// <summary>
+    /// Earlier copies (and leftover parts), unless a bridge still runs from one: it goes next time. The
+    /// copy's executable is deleted first, which Windows refuses while it runs (renaming the folder it
+    /// allows, so that is no test), and only then the rest: a running bridge never loses a file it has
+    /// yet to load.
+    /// </summary>
+    static void RemoveOld(string root, string keep)
+    {
+        var exe = Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe");
+        foreach (var folder in Directory.EnumerateDirectories(root).ToList())
+        {
+            var info = new DirectoryInfo(folder);
+            if (info.LinkTarget is not null || string.Equals(Path.GetFullPath(folder), Path.GetFullPath(keep), StringComparison.OrdinalIgnoreCase))
+                continue;
+            try
+            {
+                File.Delete(Path.Combine(folder, exe));
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // In use: a bridge runs from it.
+            }
+        }
+    }
+}

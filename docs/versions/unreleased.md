@@ -10,13 +10,14 @@ do first. The rules are in README.md. -->
 ### Added
 
 - **Herdr Core can reach a paired computer through Peguwire.** `hc machine add --name desk --via
-  "…\Fili.Peguwire.Desktop.exe bridge desk"`, with the full path of the installed app (its folder is
-  `Peguwire\current` in your local app data), adds a computer this desktop paired with, by
+  "…\PeguwireBridge\current\Fili.Peguwire.Desktop.exe bridge desk"`, with the full path of your
+  local app data in place of `…`, adds a computer this desktop paired with, by
   whichever way it was paired (SSH, the web gateway, a relay or Remote Desktop), so `hc read desk/t3`,
   `hc send desk/t3 …` and `hc run --on desk …` work there, and agents here can talk to agents there.
   Only Herdr Core's connection goes through: `hc machine update` cannot copy hc over this way. The
   window lists such a computer's terminals once, under that computer, and under this one only while
-  that computer is not connected here. Needs
+  that computer is not connected here. That path is a copy of Peguwire kept for the bridge, made
+  when Peguwire starts and kept up to date, so a connected machine never stops Peguwire from updating. Needs
   Herdr Core 0.1.21 or later on this computer, on Windows.
 
 ### Improved

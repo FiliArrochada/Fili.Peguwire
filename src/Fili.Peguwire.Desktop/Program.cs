@@ -76,6 +76,11 @@ internal static class Program
 
         LeaveInstallFolder();
 
+        // The bridge's copy of this build, which hc runs instead of the install so updates are never
+        // locked out (BridgeCopy); off the UI thread, which must not be touched before Avalonia starts.
+        if (OperatingSystem.IsWindows())
+            _ = Task.Run(BridgeCopy.Ensure);
+
         // --local and --demo are bare switches: the configuration reads switches as key/value pairs.
         var local = args.Contains("--local");
         var demo = DemoRun.Asked(args);
