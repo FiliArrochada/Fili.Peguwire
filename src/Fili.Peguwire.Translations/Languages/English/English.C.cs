@@ -41,6 +41,9 @@ public partial class English
     public string Conn_IncompatibleNote => "{0} Update hc or this app, then Retry.";
     public string Conn_Stopped => "Herdr Core stopped";
     public string Conn_StoppedNote => "Herdr Core is not running: it was stopped. The connection comes back when it runs again; it is never started from here. Terminals kept with keep come back as fresh shells.";
+    public string Conn_LockedOut => "Herdr Core runs as administrator";
+    public string Conn_LockedOutNote => "Herdr Core was started as administrator (by an SSH login or an elevated terminal), so Windows keeps this window out of it. Restart it here to use it from this window.";
+    public string Conn_RestartHere => "Restart Herdr Core here";
     public string Chord_NotAShortcut => "Not a shortcut. Write it like {0}+Shift+P.";
     public string Chord_NeedsKey => "Needs a key after the modifiers.";
     public string Chord_NeedsModifierMac => "Needs Cmd, Ctrl or Alt: without them the key is typing.";

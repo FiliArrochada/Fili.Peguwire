@@ -39,12 +39,33 @@ public static class AdminKeysScript
             "$body = if ($keep) { ($keep -join \"`n\") + \"`n\" } else { '' }",
             "[IO.File]::WriteAllText($f, $body, (New-Object Text.UTF8Encoding $false))");
 
+    /// <summary>
+    /// Gives every line tagged <paramref name="tag"/> in <paramref name="file"/> the forced command
+    /// <paramref name="command"/> (as it goes between <c>command="</c> and <c>"</c>), keeping its key and
+    /// tag; every other line stays as it is (ADR-0022: keys paired before the <c>hc-connect</c> helper).
+    /// </summary>
+    public static string SetCommand(string file, string tag, string command)
+    {
+        if (command.Contains('\n') || command.Contains('\r'))
+            throw new ArgumentException("A command is one line.", nameof(command));
+        return Script(
+            $"$f = {Quote(file)}",
+            $"$mark = {Quote($" {tag}")}",
+            $"$command = {Quote(command)}",
+            "if (-not (Test-Path -LiteralPath $f)) { exit 0 }",
+            // The old command: from its opening quote to the first one not escaped with a backslash.
+            """$lines = @([IO.File]::ReadAllLines($f) | ForEach-Object { if ($_.Contains($mark) -and $_ -match '^restrict,command="(?:[^"\\]|\\.)*"') { 'restrict,command="' + $command + '"' + $_.Substring($Matches[0].Length) } else { $_ } })""",
+            "$body = if ($lines.Count -gt 0) { ($lines -join \"`n\") + \"`n\" } else { '' }",
+            "[IO.File]::WriteAllText($f, $body, (New-Object Text.UTF8Encoding $false))");
+    }
+
     /// <summary>The script as <c>-EncodedCommand</c> takes it (UTF-16LE, base64): no quoting through the command line.</summary>
     public static string Encode(string script) => Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
 
     /// <summary>A PowerShell single-quoted literal: only <c>'</c> is special, written twice.</summary>
     public static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
 
-    static string Script(params string[] lines) =>
+    /// <summary>The lines as one script that stops at the first error.</summary>
+    internal static string Script(params string[] lines) =>
         "$ErrorActionPreference = 'Stop'\n" + string.Join("\n", lines) + "\n";
 }

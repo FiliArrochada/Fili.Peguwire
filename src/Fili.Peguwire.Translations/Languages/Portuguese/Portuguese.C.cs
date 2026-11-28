@@ -41,6 +41,9 @@ public partial class Portuguese
     public string Conn_IncompatibleNote => "{0} Atualize o hc ou esta aplicação e tente de novo.";
     public string Conn_Stopped => "Herdr Core parado";
     public string Conn_StoppedNote => "O Herdr Core não está a correr: foi parado. A ligação volta quando ele voltar a correr; daqui nunca é iniciado. Os terminais mantidos com keep regressam como shells novas.";
+    public string Conn_LockedOut => "O Herdr Core está a correr como administrador";
+    public string Conn_LockedOutNote => "O Herdr Core foi iniciado como administrador (por uma sessão SSH ou um terminal elevado), por isso o Windows não deixa esta janela entrar. Reinicie-o aqui para o usar a partir desta janela.";
+    public string Conn_RestartHere => "Reiniciar o Herdr Core aqui";
     public string Chord_NotAShortcut => "Não é um atalho. Escreva-o como {0}+Shift+P.";
     public string Chord_NeedsKey => "Falta uma tecla depois dos modificadores.";
     public string Chord_NeedsModifierMac => "Precisa de Cmd, Ctrl ou Alt: sem eles a tecla é escrita.";

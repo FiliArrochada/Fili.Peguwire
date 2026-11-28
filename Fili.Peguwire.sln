@@ -67,6 +67,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Transport.Rdp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Transport.Rdp.Plugin", "src\Fili.Peguwire.Transport.Rdp.Plugin\Fili.Peguwire.Transport.Rdp.Plugin.csproj", "{E8151AAD-ABEA-478B-BD88-B95D12D4591F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "transports", "transports", "{6D81D0D1-7A60-1ADD-C689-B1528D5CD9EE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.HcConnect", "src\Fili.Peguwire.HcConnect\Fili.Peguwire.HcConnect.csproj", "{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -329,6 +333,18 @@ Global
 		{E8151AAD-ABEA-478B-BD88-B95D12D4591F}.Release|x64.Build.0 = Release|Any CPU
 		{E8151AAD-ABEA-478B-BD88-B95D12D4591F}.Release|x86.ActiveCfg = Release|Any CPU
 		{E8151AAD-ABEA-478B-BD88-B95D12D4591F}.Release|x86.Build.0 = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|x64.Build.0 = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Debug|x86.Build.0 = Debug|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|x64.ActiveCfg = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|x64.Build.0 = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|x86.ActiveCfg = Release|Any CPU
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -357,5 +373,6 @@ Global
 		{97B1F321-D428-432E-AC00-50D7E0196EFC} = {5E2B7C1A-3F4D-4A8E-9B6C-2D1F0E7A9C35}
 		{0D97A11E-4287-4DB4-8D81-A2E1BC37F641} = {5E2B7C1A-3F4D-4A8E-9B6C-2D1F0E7A9C35}
 		{E8151AAD-ABEA-478B-BD88-B95D12D4591F} = {5E2B7C1A-3F4D-4A8E-9B6C-2D1F0E7A9C35}
+		{F8ADEA99-A8AC-41F1-8CBF-6C54E084F78F} = {6D81D0D1-7A60-1ADD-C689-B1528D5CD9EE}
 	EndGlobalSection
 EndGlobal

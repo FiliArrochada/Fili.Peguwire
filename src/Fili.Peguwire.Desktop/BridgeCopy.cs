@@ -21,12 +21,26 @@ static class BridgeCopy
     /// <summary>The junction's name: the stable path's folder.</summary>
     public const string Current = "current";
 
+    /// <summary>The hc connect helper's executable beside the app's (ADR-0022): paired keys run it from the copy too.</summary>
+    public const string HcConnectHelper = "Fili.Peguwire.HcConnect.exe";
+
     /// <summary>Folders of the app the bridge never needs.</summary>
     static readonly string[] Left = ["browser"];
 
     /// <summary>The path to give hc: the app's executable through the junction.</summary>
     public static string Executable =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName, Current, Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe"));
+
+    /// <summary>
+    /// The path for something outside to run this app by, that an update never breaks or locks: the
+    /// copy through the junction when installed on Windows, the running build otherwise.
+    /// </summary>
+    public static string StableExecutable =>
+        OperatingSystem.IsWindows() && Installed(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
+            ? Executable
+            : Environment.ProcessPath ?? Executable;
+
+    static bool Installed(string app) => string.Equals(Path.GetFileName(app), "current", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Makes sure this build has its copy and the junction points at it. Only for an installed app on
@@ -37,7 +51,7 @@ static class BridgeCopy
         try
         {
             var app = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
-            if (!OperatingSystem.IsWindows() || !string.Equals(Path.GetFileName(app), "current", StringComparison.OrdinalIgnoreCase))
+            if (!OperatingSystem.IsWindows() || !Installed(app))
                 return;
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
             Directory.CreateDirectory(root);
@@ -125,7 +139,9 @@ static class BridgeCopy
                 continue;
             try
             {
+                // A paired device's helper runs from a copy as long as its connection lasts: tried first too.
                 File.Delete(Path.Combine(folder, exe));
+                File.Delete(Path.Combine(folder, HcConnectHelper));
                 Directory.Delete(folder, recursive: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)

@@ -18,7 +18,7 @@ marked with what replaced it.
 | [0011](0011-remote-cores-one-per-window.md) | Remote cores: one per window, reached by a command, reconnected only on request | accepted; one per window replaced by [0015](0015-every-computer-in-one-window.md) |
 | [0012](0012-free-layout-split-tree.md) | Free layouts are a split tree beside the pane list, at most eight panes | accepted |
 | [0013](0013-platform-heads-gated.md) | One shared app, a head per platform; heads that cannot reach a core say so | accepted |
-| [0014](0014-phones-pair-over-ssh.md) | A phone pairs with a computer and reaches its core over SSH (amended: any device) | accepted |
+| [0014](0014-phones-pair-over-ssh.md) | A phone pairs with a computer and reaches its core over SSH (amended: any device) | accepted; an administrator's key line amended by [0022](0022-cores-started-over-ssh-run-unelevated.md) |
 | [0015](0015-every-computer-in-one-window.md) | The desktop window shows every computer: one sidebar, panes from any computer | accepted |
 | [0016](0016-ssh-asks-through-the-app.md) | ssh asks its questions (host key, password) through the app | accepted |
 | [0017](0017-unread-clears-on-focus.md) | Unread clears on a second of keyboard focus, not on attach | accepted |
@@ -26,3 +26,4 @@ marked with what replaced it.
 | [0019](0019-pairing-transports.md) | Pairing offers several ways in, each a transport project of its own | accepted |
 | [0020](0020-terminal-tabs-in-a-pane.md) | Terminal tabs in a pane | accepted |
 | [0021](0021-pixel-art-for-the-pasture.md) | Pixel art for the Pasture | accepted |
+| [0022](0022-cores-started-over-ssh-run-unelevated.md) | A core started over SSH runs without the administrator's rights; a locked-out core is offered a restart | accepted |

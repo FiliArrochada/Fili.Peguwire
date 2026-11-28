@@ -41,6 +41,9 @@ public partial class French
     public string Conn_IncompatibleNote => "{0} Mettez à jour hc ou cette application, puis réessayez.";
     public string Conn_Stopped => "Herdr Core arrêté";
     public string Conn_StoppedNote => "Herdr Core ne tourne pas : il a été arrêté. La connexion revient quand il tourne de nouveau ; il n’est jamais démarré d’ici. Les terminaux conservés avec keep reviennent comme de nouveaux shells.";
+    public string Conn_LockedOut => "Herdr Core tourne en administrateur";
+    public string Conn_LockedOutNote => "Herdr Core a été démarré en administrateur (par une connexion SSH ou un terminal élevé), donc Windows en écarte cette fenêtre. Redémarrez-le ici pour l’utiliser depuis cette fenêtre.";
+    public string Conn_RestartHere => "Redémarrer Herdr Core ici";
     public string Chord_NotAShortcut => "Ce n’est pas un raccourci. Écrivez-le comme {0}+Shift+P.";
     public string Chord_NeedsKey => "Il faut une touche après les modificateurs.";
     public string Chord_NeedsModifierMac => "Il faut Cmd, Ctrl ou Alt\u00A0: sans eux, la touche s’écrit.";

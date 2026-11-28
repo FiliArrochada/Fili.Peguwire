@@ -399,6 +399,7 @@ public partial class MainView : UserControl
                     vm.PairingMethods.Count > 0 ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null,
                     vm.DeviceArrivals));
             vm.Connection.PairRequested += () => vm.RequestPair();
+            vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
             vm.RecentNoticesRequested += () => _ = Dialogs.ShowAsync(Tr.Notice_Recent, close => RecentNotices(vm, close));
@@ -1356,6 +1357,18 @@ public partial class MainView : UserControl
         });
         if (answer is bool remove)
             await vm.EndConfirmedAsync(terminal, remove);
+    }
+
+    /// <summary>
+    /// This computer's core runs elevated and turns the window away: restarting it here ends its programs,
+    /// so only after a yes (ADR-0009, ADR-0022); Windows then asks too.
+    /// </summary>
+    async Task ConfirmRestartHereAsync(Connection.ConnectionViewModel connection)
+    {
+        if (!await Confirm(Tr.Restart_Title, Tr.Restart_Body, Tr.Restart_Action))
+            return;
+        if (await connection.RestartHereAsync() is { } failed)
+            await Inform(Tr.Restart_Title, failed);
     }
 
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)

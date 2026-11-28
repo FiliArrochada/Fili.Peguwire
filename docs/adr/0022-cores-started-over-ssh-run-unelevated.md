@@ -1,0 +1,60 @@
+# 0022 — a core started over SSH runs without the administrator's rights
+
+**Status:** accepted (2026-11-28). Amends ADR-0014 (the key line a paired device gets) and applies
+ADR-0009 to restarting a core. Proven on Windows 11 (OpenSSH for Windows, its DefaultShell
+PowerShell, hc 0.1.21) with a test key in `administrators_authorized_keys`: over an elevated SSH
+login the helper started a scratch core unelevated, `hello` came back through it, and after the
+login ended the core answered an ordinary desktop shell and ran a terminal.
+
+**Context.** A phone paired over SSH runs `hc connect` through the computer's sshd. On Windows, sshd
+gives an administrator's login the full, elevated token: UAC filters only interactive logons, and the
+login's token has no filtered twin. When no core runs (a phone connecting after a restart, before
+anyone logged in), `hc connect` starts one from that login, and Herdr Core labels the pipe of a core
+whose token is elevated High integrity, on purpose, so an ordinary program cannot drive it. The
+person then logs in, and Peguwire (and `hc` in any normal terminal) is turned away with "access
+denied" until that core stops, which only an elevated program can ask. Herdr Core refuses an elevated
+SSH start while the same user has a desktop session, but not before anyone has logged in, which is
+exactly the case after a restart.
+
+**Decision.**
+
+- **An administrator's key runs a helper, not `hc connect`.** On Windows, when the key line goes to
+  `administrators_authorized_keys`, it is `restrict,command="<helper> --hc <hc> --session <s>"`, where
+  the helper is `Fili.Peguwire.HcConnect.exe`, a console program beside the app (in its bridge copy
+  when installed, a path updates never break or lock). Elsewhere, and for a user who is not an
+  administrator, the line stays a bare `hc connect`: those logins are never elevated.
+- **The helper starts a missing core unelevated, then relays `hc connect`.** Run elevated, it first
+  starts `hc server start` (which leaves a running core as it is) on a restricted copy of its own
+  token made as UAC makes the filtered one: `CreateRestrictedToken` with `LUA_TOKEN` and the most
+  privileges dropped, Administrators and "local account and member of Administrators" deny-only,
+  then Medium integrity, the user as owner and a default DACL open to the user and SYSTEM. Windows
+  reports that token as not elevated, which is what Herdr Core reads. Then it runs `hc connect` on
+  pipes it owns and copies bytes both ways. If the unelevated start fails it says so on stderr and
+  goes on: `hc connect` then does what it always did.
+- **A console program of its own.** sshd runs the key's command through the account's shell, cmd or
+  PowerShell (`HKLM\SOFTWARE\OpenSSH\DefaultShell`), and PowerShell neither waits for a GUI-subsystem
+  program like the app nor gives it the session's input and output: run as a mode of the app, the
+  login ended at once and nothing ran.
+- **A locked-out core is offered a restart, behind a confirmation.** When this computer's core
+  answers with "access denied" from a pipe that exists (`ICoreLockout`, the desktop on Windows), the
+  banner says the core runs as administrator and its button is *Restart Herdr Core here*. After a
+  yes, one elevated step (Windows asks) runs `hc server stop`, and under the same prompt gives the
+  administrators' file's device lines the helper; then `hc server start` runs as the person. Its
+  programs end (kept terminals come back as shells), which the confirmation says (ADR-0009).
+
+**Consequences.** A phone may connect first after a restart and the desktop still reaches the core.
+That core runs in the SSH login's session, so a program in one of its terminals that opens a window
+shows it nowhere, and the login has no network credentials (S4U): the same as any core started over
+SSH. Devices paired before this keep the bare line until the first restart from the banner rewrites
+them, or until they are paired again. A key line now depends on the app being installed (its bridge
+copy); uninstalling the app leaves such a device unable to connect until it is paired again. A path
+with spaces in the line is quoted for cmd, which PowerShell as DefaultShell would not run (true of
+the bare line too).
+
+**Alternatives.** A Safer "normal user" token (`SaferComputeTokenFromLevel`): it keeps the token
+reported as elevated, so Herdr Core asks for a High label a Medium token may not set (seen:
+ERROR_PRIVILEGE_NOT_HELD). The login's linked token: there is none. The helper as a mode of the app
+(see above). A shell-specific command line (`start /wait …` for cmd, `Start-Process -Wait` for
+PowerShell): breaks when the DefaultShell changes. Only the restart, with no helper: every restart
+of the computer would lock the desktop out again. Fixing it in Herdr Core, which would serve every
+client: proposed upstream, out of this repo's hands.

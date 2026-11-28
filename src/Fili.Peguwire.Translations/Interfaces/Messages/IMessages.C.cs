@@ -41,6 +41,9 @@ public partial interface IMessages
     string Conn_IncompatibleNote { get; }
     string Conn_Stopped { get; }
     string Conn_StoppedNote { get; }
+    string Conn_LockedOut { get; }
+    string Conn_LockedOutNote { get; }
+    string Conn_RestartHere { get; }
     string Chord_NotAShortcut { get; }
     string Chord_NeedsKey { get; }
     string Chord_NeedsModifierMac { get; }

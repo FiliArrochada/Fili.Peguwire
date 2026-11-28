@@ -38,6 +38,43 @@ public sealed class AdminKeysScriptTests : IDisposable
         Assert.Equal(["ssh-ed25519 AAAAother someone@box"], File.ReadAllLines(KeysFile));
     }
 
+    [Fact]
+    public void Set_command_rewrites_only_the_tagged_lines_and_keeps_their_keys()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        string[] before =
+        [
+            "ssh-ed25519 AAAAother someone@box",
+            $"restrict,command=\"\\\"C:\\Program Files\\hc.exe\\\" connect --session default\" ssh-ed25519 AAAAphone {Tag}abc123:pixel",
+            "",
+            $"restrict,command=\"hc connect --session default\" ssh-ed25519 AAAAtablet {Tag}def456:tab",
+            "restrict,command=\"hc connect\" ssh-ed25519 AAAAmine not-a-device",
+        ];
+        File.WriteAllLines(KeysFile, before);
+        var command = @"\""C:\Users\it's me\PeguwireBridge\current\Fili.Peguwire.Desktop.exe\"" hc-connect --session default";
+
+        Run(AdminKeysScript.SetCommand(KeysFile, Tag, command));
+
+        Assert.Equal(
+        [
+            before[0],
+            $"restrict,command=\"{command}\" ssh-ed25519 AAAAphone {Tag}abc123:pixel",
+            "",
+            $"restrict,command=\"{command}\" ssh-ed25519 AAAAtablet {Tag}def456:tab",
+            before[4],
+        ], File.ReadAllLines(KeysFile));
+    }
+
+    [Fact]
+    public void Set_command_on_a_missing_file_changes_nothing()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        Run(AdminKeysScript.SetCommand(KeysFile, Tag, "hc connect"));
+        Assert.False(File.Exists(KeysFile));
+    }
+
     static void Run(string script)
     {
         var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, RedirectStandardError = true };

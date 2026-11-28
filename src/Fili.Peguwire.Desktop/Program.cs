@@ -70,7 +70,6 @@ internal static class Program
         // connection to a paired computer over stdin and stdout, exit. No window, no host, no updater.
         if (BridgeCommand.IsRun(args))
             return BridgeCommand.Run(args);
-
         // Then, before anything else: the installer and updater run the app with their own arguments
         // (install, update, uninstall hooks) and expect it to exit. A downloaded update is not applied at
         // start (that would restart the app on its own, without this run's arguments): it applies on
@@ -160,7 +159,13 @@ internal static class Program
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
         // The ways other devices reach this machine's core (Pair, Give access): its SSH server, with a key each.
-        builder.Services.AddSingleton<Transport.IPairingMethod, SshPairingMethod>();
+        // An administrator's key on Windows runs the hc connect helper beside this app, by a path updates never break (ADR-0022).
+        builder.Services.AddSingleton(new HcConnectHelper(Path.Combine(Path.GetDirectoryName(BridgeCopy.StableExecutable)!, BridgeCopy.HcConnectHelper)));
+        builder.Services.AddSingleton<SshPairingMethod>();
+        builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<SshPairingMethod>());
+        // This computer's core started elevated turns the window away: the banner offers to restart it here.
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<Connection.ICoreLockout, ElevatedCoreLockout>();
         // Or through Peguwire's own web gateway, which listens only while this app runs and a device is let in that way.
         builder.Services.AddSingleton<WebPairingMethod>();
         builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<WebPairingMethod>());

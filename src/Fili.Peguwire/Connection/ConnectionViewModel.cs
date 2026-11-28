@@ -24,9 +24,10 @@ public sealed partial class ConnectionViewModel : ObservableObject
     /// <param name="browser">Whether this is the browser head (null: ask the platform), which pastes a code rather than scanning one.</param>
     public ConnectionViewModel(ConnectionSupervisor supervisor, IOptions<HerdrOptions> options, SettingsStore settings, IUiDispatcher ui,
         ActiveConnection? active = null, CoreAccess? access = null, Pairing.IComputerPairing? pairing = null,
-        SshQuestions? questions = null, bool? browser = null)
+        SshQuestions? questions = null, bool? browser = null, ICoreLockout? lockout = null)
     {
         _supervisor = supervisor;
+        _lockout = lockout;
         _browser = browser ?? OperatingSystem.IsBrowser();
         _questions = questions;
         _unavailable = access?.Unavailable;
@@ -84,6 +85,42 @@ public sealed partial class ConnectionViewModel : ObservableObject
     /// <summary>The banner's button asks to pair (a phone with no computer yet): the view opens the dialog.</summary>
     public event Action? PairRequested;
 
+    readonly ICoreLockout? _lockout;
+
+    /// <summary>
+    /// This computer's core runs elevated and turns this window away (<see cref="ICoreLockout"/>): the
+    /// banner's button asks to restart it here, which the view confirms first.
+    /// </summary>
+    [ObservableProperty] private bool _isLockedOut;
+
+    /// <summary>The banner's button asks to restart a locked-out core here: the view confirms, then calls <see cref="RestartHereAsync"/>.</summary>
+    public event Action? RestartHereRequested;
+
+    /// <summary>
+    /// Restarts this computer's core as this user, once the person confirmed (ADR-0022), and connects to
+    /// the new one. Null when done; else why not, in words.
+    /// </summary>
+    public async Task<string?> RestartHereAsync()
+    {
+        if (_lockout is null)
+            return null;
+        try
+        {
+            await _lockout.RestartHereAsync(_options.Session);
+        }
+        catch (InvalidOperationException e)
+        {
+            return e.Message;
+        }
+        finally
+        {
+            // Whatever happened, look again now: a core that did stop and start is there to connect to.
+            _supervisor.RetryNow(startCore: true);
+        }
+
+        return null;
+    }
+
     /// <summary>The connection this window uses, for its title; null for this machine's core.</summary>
     public string? ProfileName => _profile?.Name;
 
@@ -97,6 +134,12 @@ public sealed partial class ConnectionViewModel : ObservableObject
         if (_pairing is { Machine: null })
         {
             PairRequested?.Invoke();
+            return;
+        }
+
+        if (IsLockedOut)
+        {
+            RestartHereRequested?.Invoke();
             return;
         }
 
@@ -197,6 +240,15 @@ public sealed partial class ConnectionViewModel : ObservableObject
             Banner = $"{unreachable.Message} {unreachable.Hint}";
             if (change.NextAttemptIn is { } after)
                 Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
+        }
+        // This computer's core runs elevated and turns this window away: trying again changes nothing, so
+        // no countdown; the one thing that helps is restarting it here (ADR-0022).
+        IsLockedOut = _lockout is not null && _profile is null && _pairing is null && change.Error is not null
+            && change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting or HerdrConnectionState.CoreStopped
+            && _lockout.IsLockedOut(_options.Session);
+        if (IsLockedOut)
+        {
+            (Footer, Banner, ActionText, ActionIcon) = (Tr.Conn_LockedOut, Tr.Conn_LockedOutNote, Tr.Conn_RestartHere, Material.Icons.MaterialIconKind.Restart);
         }
         HasBanner = Banner.Length > 0;
         // Said at hello; kept while the line is down (the last word heard), replaced on the next hello.

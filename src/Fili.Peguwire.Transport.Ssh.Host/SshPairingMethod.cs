@@ -27,22 +27,28 @@ namespace Fili.Peguwire.Transport.Ssh.Host;
 /// </remarks>
 public sealed class SshPairingMethod : IPairingMethod
 {
-    const string Tag = "peguwire-device:";
+    internal const string Tag = "peguwire-device:";
     readonly HerdrOptions _options;
+    readonly HcConnectHelper? _helper;
     readonly SettingsStore _settings;
     readonly ILogger _logger;
     readonly string _ownFile;
 
-    public SshPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILogger<SshPairingMethod> logger)
+    /// <param name="helper">
+    /// The hc connect helper, at a path that outlives updates: an administrator's key on Windows runs it
+    /// instead of a bare <c>hc connect</c> (ADR-0022). None, or not there: a bare one.
+    /// </param>
+    public SshPairingMethod(IOptions<HerdrOptions> options, SettingsStore settings, ILogger<SshPairingMethod> logger, HcConnectHelper? helper = null)
     {
         _options = options.Value;
+        _helper = helper;
         _settings = settings;
         _logger = logger;
         _ownFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh", "authorized_keys");
     }
 
     /// <summary>Windows' keys file for administrators.</summary>
-    static string AdminFile =>
+    internal static string AdminFile =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ssh", "administrators_authorized_keys");
 
     public string Kind => SshCode.Kind;
@@ -60,8 +66,29 @@ public sealed class SshPairingMethod : IPairingMethod
 
     string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
 
-    /// <summary>What a paired device's key may run.</summary>
-    public string ForcedCommand => $"{Hc ?? "hc"} connect --session {Session}";
+    /// <summary>What a paired device's key may run, as the person reads it.</summary>
+    public string ForcedCommand => KeyCommand.Replace("\\\"", "\"", StringComparison.Ordinal);
+
+    /// <summary>
+    /// What a paired device's key may run, as it goes between <c>command="</c> and <c>"</c> (quotes
+    /// only when a path needs them; sshd runs it through the account's shell). An administrator on
+    /// Windows gets the <see cref="HcConnectHelper"/>: sshd gives that login an elevated token,
+    /// and a core a bare <c>hc connect</c> started from it would turn the desktop away (ADR-0022).
+    /// </summary>
+    internal string KeyCommand => _helper is not null && File.Exists(_helper.Executable) && Hc is { } hc && AdministratorKeysElsewhere()
+        ? $"{InKey(_helper.Executable)} --hc {InKey(hc)} --session {Session}"
+        : $"{InKey(Hc ?? "hc")} connect --session {Session}";
+
+    static string InKey(string path) => path.Contains(' ') ? $"\\\"{path}\\\"" : path;
+
+    /// <summary>
+    /// The elevated step that gives the administrators' file's device lines today's <see cref="KeyCommand"/>
+    /// (devices paired before the helper); null when there is nothing to change.
+    /// </summary>
+    internal string? AdminKeysUpgrade() =>
+        _helper is not null && _settings.Current.AdminDevices is { Count: > 0 } && AdministratorKeysElsewhere()
+            ? AdminKeysScript.SetCommand(AdminFile, Tag, KeyCommand)
+            : null;
 
     string? Hc => HcLocator.Find(_options.HcPath);
 
@@ -86,7 +113,7 @@ public sealed class SshPairingMethod : IPairingMethod
     /// the token as deny-only, and <c>IsInRole</c> then says no (the check missed it, and a device was
     /// "paired" with a key sshd ignored).
     /// </summary>
-    static bool AdministratorKeysElsewhere()
+    internal static bool AdministratorKeysElsewhere()
     {
         if (!OperatingSystem.IsWindows())
             return false;
@@ -114,15 +141,13 @@ public sealed class SshPairingMethod : IPairingMethod
         var name = new string(deviceName.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-').ToArray()) is { Length: > 0 } n ? n : "device";
         var id = Guid.NewGuid().ToString("N")[..10];
         // Everything that can fail comes first: the key line is written last, so a failure leaves nothing behind.
-        var hc = Hc ?? throw new InvalidOperationException("hc was not found.");
+        _ = Hc ?? throw new InvalidOperationException("hc was not found.");
         var hostKey = ServerKey.Read("127.0.0.1", 22); // what the running server shows (its key file is admin-only on Windows)
         var (privateKey, publicKey) = MakeKey(id);
         var code = new SshCode(_settings.Current.ComputerName, host, port, Environment.UserName, hostKey, privateKey, id);
         var link = code.ToLink();
         var offer = new PairingOffer(id, link, Fmt(Tr.Pair_Warning, code.User, code.Host), Modules(link));
-        // Quotes only when the path needs them; sshd runs the command through the account's shell.
-        var command = $"{(hc.Contains(' ') ? $"\\\"{hc}\\\"" : hc)} connect --session {Session}";
-        var line = $"restrict,command=\"{command}\" {publicKey} {Tag}{id}:{name}";
+        var line = $"restrict,command=\"{KeyCommand}\" {publicKey} {Tag}{id}:{name}";
         if (AdministratorKeysElsewhere())
         {
             // The person accepts (or refuses) Windows' prompt; recorded only once the line is in.
@@ -169,39 +194,7 @@ public sealed class SshPairingMethod : IPairingMethod
         File.AppendAllText(_ownFile, separator + line + "\n");
     }
 
-    /// <summary>
-    /// Runs <paramref name="script"/> in an elevated PowerShell: Windows shows its UAC prompt and the
-    /// person says yes or no. Throws when they say no or the script fails, so nothing is recorded.
-    /// </summary>
-    void RunElevated(string script)
-    {
-        var start = new ProcessStartInfo("powershell.exe")
-        {
-            UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
-            Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + AdminKeysScript.Encode(script),
-        };
-        Process? process;
-        try
-        {
-            process = Process.Start(start);
-        }
-        catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == 1223)
-        {
-            // ERROR_CANCELLED: the person said no at the prompt.
-            throw new InvalidOperationException(Tr.Pair_AdminDeclined, e);
-        }
-
-        using (process)
-        {
-            if (process is null || !process.WaitForExit(TimeSpan.FromMinutes(1)))
-                throw new InvalidOperationException(Tr.Pair_AdminFailed);
-            if (process.ExitCode != 0)
-            {
-                _logger.LogWarning("Elevated key change failed with exit code {Code}", process.ExitCode);
-                throw new InvalidOperationException(Tr.Pair_AdminFailed);
-            }
-        }
-    }
+    void RunElevated(string script) => Elevated.Run(script, _logger, Tr.Pair_AdminDeclined, Tr.Pair_AdminFailed);
 
     /// <summary>A fresh ed25519 key pair through ssh-keygen, in a folder deleted straight after.</summary>
     static (string Private, string Public) MakeKey(string id)

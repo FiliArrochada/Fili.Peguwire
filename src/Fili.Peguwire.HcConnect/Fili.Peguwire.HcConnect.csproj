@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What a paired device's key runs for an administrator on Windows (ADR-0022), in place of a bare
+       hc connect: it starts a missing Herdr Core without the administrator's rights, then relays
+       hc connect. A console program of its own because sshd runs the key's command through the
+       account's shell (cmd or PowerShell), and PowerShell neither waits for a GUI program like the
+       app nor gives it the session's input and output. The desktop app references it, so it ships
+       beside the app's executable (and in its bridge copy, a path updates never break). -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.HcConnect</RootNamespace>
+    <AssemblyName>Fili.Peguwire.HcConnect</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- HcLocator: finds hc when the key line's path no longer holds it. -->
+    <PackageReference Include="HerdrNet" />
+  </ItemGroup>
+
+</Project>

@@ -4,4 +4,9 @@ public partial class French
 {
     public string Remove_Title => "Retirer {0} «\u00A0{1}\u00A0» de la liste\u00A0?";
     public string Remove_Body => "Son enregistrement et son dernier écran disparaissent, pour tous les clients Herdr. Son programme est déjà terminé.";
+    public string Restart_Title => "Redémarrer Herdr Core en votre nom\u00A0?";
+    public string Restart_Body => "Windows demande l’autorisation d’arrêter le Herdr Core qui tourne en administrateur, puis il redémarre en votre nom. Ses programmes se terminent\u00A0; les terminaux conservés avec keep reviennent comme de nouveaux shells. Les appareils associés par SSH le démarrent désormais en votre nom.";
+    public string Restart_Action => "Redémarrer";
+    public string Restart_Declined => "L’autorisation de Windows a été refusée\u00A0: Herdr Core reste en administrateur.";
+    public string Restart_Failed => "Herdr Core n’a pas pu être redémarré ici. Arrêtez-le avec hc server stop dans un terminal élevé, puis lancez hc server start dans un terminal normal.";
 }

@@ -163,7 +163,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   with a core and an SSH server) and *Get access* (`IComputerPairing` on a phone,
   `IComputerJoining`/`JoinedComputers` on the desktop). The key line Peguwire writes is
   `restrict,command="<hc> connect --session <s>"`, written last (after every step that can fail),
-  tagged `peguwire-device:<id>:<name>`; never touch a line without that tag. An administrator on Windows
+  tagged `peguwire-device:<id>:<name>`; never touch a line without that tag. **An administrator's
+  line on Windows runs the helper instead** (ADR-0022): `restrict,command="<bridge copy>\Fili.Peguwire.HcConnect.exe
+  --hc <hc> --session <s>"`, a console program (`src/Fili.Peguwire.HcConnect`, referenced by the
+  desktop so it ships beside it) that starts a missing core on an unelevated copy of sshd's elevated
+  token, then relays `hc connect`; a core started elevated locks the desktop out (its pipe is
+  labelled High). When that happens anyway, `ICoreLockout` (`ElevatedCoreLockout`, Windows) makes
+  the banner offer *Restart Herdr Core here*, confirmed, one UAC step that also rewrites older device
+  lines (`AdminKeysScript.SetCommand`). An administrator on Windows
   gets the line in `administrators_authorized_keys` through one elevated step (UAC, the person's
   to accept; `AdminKeysScript`), recorded in settings `AdminDevices` to be listed. The private key leaves
   the computer only in the pairing link, and on the joining device lives only in `ISecretStore`
@@ -508,6 +515,17 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   styles, keyed on a class the view sets on the tree (`TreeView.touch TreeViewItem`).
 - **A phone or a page has no core of its own** (`CoreAccess.OnComputer` false), so `ActiveConnection`
   is remote there even without a profile: never offer this device's folders or pickers for a core.
+- **sshd runs a key's command through the account's shell, which may be PowerShell**
+  (`HKLM\SOFTWARE\OpenSSH\DefaultShell`): PowerShell neither waits for a GUI-subsystem program (the
+  app is `WinExe`) nor gives it the session's pipes, so the login ends at once and nothing runs. A
+  key's command must be a console program (`Fili.Peguwire.HcConnect`). A GUI-subsystem .NET process
+  also hands a child it does not redirect no usable standard handles: relay through pipes you own.
+- **Unelevating sshd's token takes `CreateRestrictedToken` with `LUA_TOKEN`** (ADR-0022): an admin's
+  SSH token has elevation type *default* and no linked token, and a Safer "normal user" token still
+  reports `TokenIsElevated`, so Herdr Core asks for a High pipe label a Medium token may not set
+  (`core.log`: ERROR_PRIVILEGE_NOT_HELD). Testing it needs a real elevated SSH login: a throwaway
+  key in `administrators_authorized_keys` (the person's UAC) whose forced command runs the dev
+  build's helper on a scratch session; remove it afterwards.
 - **An administrator's key on Windows goes to `administrators_authorized_keys`** (sshd's default
   `Match Group administrators`); sshd never reads their `~/.ssh/authorized_keys`.
   `IsInRole(Administrator)` is false unelevated (UAC keeps the group deny-only): check the SID in
