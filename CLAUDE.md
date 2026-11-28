@@ -63,7 +63,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `server.restart` except behind an explicit, confirmed user action (ADR-0009). Closing a pane, a
   workspace switch or the window detaches (CLOSE) and nothing more. Kill and rm go only through
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
-  only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry.
+  only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry. The one
+  exception is *Start again* (owner, 2026-11-28): once the new terminal runs, `StartAgainCoreAsync`
+  removes the ended record it replaced (rm only, never kill; a failed start leaves it, and so does
+  a terminal where an agent reported but nothing was recorded, whose last screen is all that says).
 - **Pairing offers several ways in, each a project** (ADR-0019): `Fili.Peguwire.Transport.<type>`
   (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. What they
   share is `Fili.Peguwire.Transport` (namespace `Fili.Peguwire.Transport`, no UI): the contracts, the
@@ -413,11 +416,15 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`ILocalProcesses`, `WindowsLocalProcesses` in the desktop head, read-only); another computer's
   terminal falls back to the reporting app's name in the shell's folder. A Claude is recorded as
   `--resume <id>` (`ClaudeSessions`): `claude --resume` picked from its list leaves no id in the
-  command line, but Claude gives `CLAUDE_CODE_SESSION_ID` to the programs it starts, the newest of
-  which says the conversation. Never Claude's own environment: that is inherited, and a core started
+  command line. First choice is the file Claude keeps while it runs, `sessions\<pid>.json` in its
+  `CLAUDE_CONFIG_DIR` (else `~\.claude`), trusted only when its `procStart` is the process's
+  creation time (a reused pid's leftover says nothing); it is there while Claude sits idle. Failing
+  that, Claude gives `CLAUDE_CODE_SESSION_ID` to the programs it starts, the newest of which says
+  the conversation. This computer's terminals are looked at again every 30 s at a sync
+  (`RecheckEvery`) even without a fresh report, counting only an agent found running under the shell. Never Claude's own environment: that is inherited, and a core started
   from inside a Claude hands that Claude's id to every terminal (2026-11-21: a new conversation was
   recorded as the old one). A plain `claude` keeps a recorded id only while it is the same process
-  (its start time). That variable is the only one the reader keeps.
+  (its start time). That variable and `CLAUDE_CONFIG_DIR` are the only ones the reader keeps.
 - **`terminal.run` with no `cwd` starts in the folder of whatever connected** (through `hc connect`,
   the app's own folder): the new-terminal dialog always sends one.
 - **Automating text boxes**: a posted `WM_KEYDOWN` gets translated into a second `WM_CHAR`, so text

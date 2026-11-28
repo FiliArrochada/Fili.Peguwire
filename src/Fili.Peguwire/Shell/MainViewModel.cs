@@ -1280,8 +1280,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// Starts a finished terminal again (after a reboot, say): Herdr Core cannot revive one, so a new terminal
     /// runs its command in its folder, with its name, labels (its workspace among them) and keep, and takes
     /// its place in every layout that showed it. When an agent reported in it, the command it ran is typed
-    /// into the new shell (<see cref="RememberPrograms"/>). The old one stays listed, ended, with its last screen, until
-    /// the person removes it (ADR-0009: only they remove a record).
+    /// into the new shell (<see cref="RememberPrograms"/>). Once the new one runs, the ended one's record is removed:
+    /// the press is the person's explicit action (ADR-0009), and nothing ends, as its program had finished.
+    /// A start that fails leaves it listed, and so does one where an agent reported but what it ran was
+    /// never recorded (its last screen is all that says).
     /// </summary>
     public async Task StartAgainAsync(TerminalItemViewModel item)
     {
@@ -1310,6 +1312,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The conversation each terminal's Claude was last seen in, by when that Claude started.</summary>
     readonly Dictionary<(Machine, string), (DateTimeOffset Started, string Id)> _claudeSeen = [];
 
+    /// <summary>When each terminal of this computer was last looked at for what runs in it.</summary>
+    readonly Dictionary<(Machine, string), DateTimeOffset> _lastLook = [];
+
+    /// <summary>How often an agent with no fresh report is looked at again (this computer's terminals only).</summary>
+    internal TimeSpan RecheckEvery { get; set; } = TimeSpan.FromSeconds(30);
+
     /// <summary>Writes under way, so a burst of reports writes once.</summary>
     readonly HashSet<(Machine, string)> _programWrites = [];
 
@@ -1317,7 +1325,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// Notes what each reporting agent runs, in its computer's layout (<see cref="WorkspaceDocument.Programs"/>),
     /// for <i>Start again</i>: at a fresh report (OSC 7501), the foreground command when it is the app that
     /// reported. Only at a fresh report: an agent that quit leaves its last one behind, and the shell's next
-    /// command must not be taken for it. Written only when it changed.
+    /// command must not be taken for it. On this computer, where the processes under the shell are read,
+    /// also every <see cref="RecheckEvery"/> at a sync, when the agent is found running there. Written only
+    /// when it changed.
     /// </summary>
     void RememberPrograms(Machine machine)
     {
@@ -1329,7 +1339,18 @@ public sealed partial class MainViewModel : ObservableObject
             _lastReport[key] = report;
             // Only this computer's own core runs its terminals here: a process number elsewhere means nothing.
             var onDevice = machine.Key == Machine.LocalKey && _access.OnComputer && !item.Address.Contains('/');
-            if (!fresh || machine.Store.IsReadOnly || AgentProgram(item.Terminal, onDevice ? _processes : null, out var agentStarted) is not { } program)
+            // Here the processes say what runs, so an agent that reports nothing new (a Claude sitting idle)
+            // is looked at again now and then: what it runs, or its conversation, may be known only now.
+            var now = DateTimeOffset.UtcNow;
+            var recheck = !fresh && onDevice && report is not null
+                && (!_lastLook.TryGetValue(key, out var looked) || now - looked >= RecheckEvery);
+            if (!(fresh || recheck) || machine.Store.IsReadOnly)
+                continue;
+            if (onDevice)
+                _lastLook[key] = now;
+            if (AgentProgram(item.Terminal, onDevice ? _processes : null, out var agentStarted) is not { } program
+                // Looked at again, only an agent seen running counts, never the reporting app's name alone.
+                || (recheck && agentStarted is null))
                 continue;
             var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
             var seen = ClaudeSessions.ResumedIn(program.Argv);
@@ -1390,7 +1411,9 @@ public sealed partial class MainViewModel : ObservableObject
         if ((under.FirstOrDefault(p => ByName(p.Name, p.Argv)) ?? under.FirstOrDefault(p => ByScript(p.Argv))) is { } agent)
         {
             agentStarted = agent.Started;
-            return Program(named.Contains("claude") && ClaudeSessions.Of(under, agent) is { } id ? ClaudeSessions.Resuming(agent.Argv, id) : agent.Argv, agent.Cwd);
+            // The file a Claude keeps about itself says, idle or not; else the newest program it started.
+            var id = named.Contains("claude") ? local!.ClaudeConversation(agent) ?? ClaudeSessions.Of(under, agent) : null;
+            return Program(id is not null ? ClaudeSessions.Resuming(agent.Argv, id) : agent.Argv, agent.Cwd);
         }
         // Elsewhere, the reporting app's own name is the command, in the shell's folder at its last
         // prompt. Only a name that is a command.
@@ -1477,9 +1500,20 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
         // Typed into its shell, as the person did: quitting the agent leaves the shell, as before.
-        return program is { Argv.Count: > 0 }
+        var sent = program is { Argv.Count: > 0 }
             ? await owner.Actions.SendAsync(started, CommandLine(program.Argv, item.Terminal.Argv.FirstOrDefault()))
             : null;
+
+        // The ended one is gone from the list: pressing Start again is the person's word for it (owner,
+        // 2026-11-28). Only once the new one runs; its program had already finished, so nothing ends.
+        // Kept when an agent reported in it but what it ran is not known: its last screen is then the
+        // only thing that says, and the new one is a bare shell.
+        if (program is null && item.Terminal.Reported)
+            return sent;
+        if (await owner.Actions.RemoveAsync(item.Address) is { } removeError)
+            return sent ?? removeError;
+        await owner.Store.UpdateAsync(d => d.ForgetTerminal(item.Address));
+        return sent;
     }
 
     /// <summary>

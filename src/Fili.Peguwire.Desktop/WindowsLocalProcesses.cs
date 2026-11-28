@@ -62,6 +62,20 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
         }
     }
 
+    public string? ClaudeConversation(LocalProcess agent)
+    {
+        try
+        {
+            return ClaudeSessions.SessionFile(agent, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) is { } path && File.Exists(path)
+                ? ClaudeSessions.FromSessionFile(File.ReadAllText(path), agent)
+                : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     sealed record Entry(int Pid, int Parent, string Exe);
 
     static Dictionary<int, Entry> Snapshot()

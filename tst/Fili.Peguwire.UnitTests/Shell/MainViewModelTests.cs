@@ -356,7 +356,7 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task An_ended_terminal_starts_again_in_its_place_and_the_old_one_stays_listed()
+    public async Task An_ended_terminal_starts_again_in_its_place_and_the_old_one_is_removed()
     {
         await _vm.NewWorkspaceCommand.ExecuteAsync(null);
         var a = _store.Document.Workspaces[0].Id;
@@ -389,11 +389,20 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.True(run.Keep);
         Assert.Null(run.On);
 
-        // In its pane, with its name; the old one is removed by nobody but the person.
+        // In its pane, with its name; the ended one's record is removed (nothing killed) and forgotten.
         Assert.Equal("t9", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
         Assert.Equal("Nightly build", _store.Document.Names["t9"]);
-        Assert.Empty(_actions.Ended);
-        Assert.NotNull(Row("t1"));
+        Assert.Equal(["t1"], _actions.Removed);
+        Assert.Equal(["t1"], _actions.Ended); // the fake records a removal there too: no kill besides it
+        Assert.False(_store.Document.Names.ContainsKey("t1"));
+
+        // A start that fails leaves the ended one listed.
+        _actions.Removed.Clear();
+        _actions.Starts = null;
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t2"] = T("t2", state: TerminalStates.Finished) });
+        await _vm.StartAgainAsync(Row("t2"));
+        Assert.Empty(_actions.Removed);
+        _actions.Runs.Clear();
 
         // A live one is not started again.
         _actions.Runs.Clear();
@@ -442,6 +451,86 @@ public sealed class MainViewModelTests : IAsyncDisposable
             Asked = (pid, name);
             return Now;
         }
+
+        /// <summary>The conversation each Claude's session file names, by process number.</summary>
+        public Dictionary<int, string> Conversations { get; } = [];
+
+        public string? ClaudeConversation(LocalProcess agent) => Conversations.GetValueOrDefault(agent.Pid);
+    }
+
+    [Fact]
+    public void A_claude_session_file_names_the_conversation_only_for_its_own_process()
+    {
+        var at = DateTimeOffset.FromFileTime(134403716803640392);
+        var claude = new LocalProcess("claude.exe", ["claude.exe"], @"D:\repo", at, Pid: 23396);
+        const string id = "cba30285-391a-4d1c-9c09-de897fadcf48";
+        static string File(int pid, string start, string session) =>
+            $$"""{"pid":{{pid}},"sessionId":"{{session}}","cwd":"D:\\repo","startedAt":1795898080724,"procStart":"{{start}}","kind":"interactive"}""";
+
+        Assert.Equal(id, ClaudeSessions.FromSessionFile(File(23396, "134403716803640392", id), claude));
+        // Another process's number, an earlier process with the same number, no id, no JSON: nothing.
+        Assert.Null(ClaudeSessions.FromSessionFile(File(23397, "134403716803640392", id), claude));
+        Assert.Null(ClaudeSessions.FromSessionFile(File(23396, "134403716803640391", id), claude));
+        Assert.Null(ClaudeSessions.FromSessionFile(File(23396, "134403716803640392", "not-an-id"), claude));
+        Assert.Null(ClaudeSessions.FromSessionFile("{", claude));
+        Assert.Null(ClaudeSessions.FromSessionFile(File(23396, "134403716803640392", id), claude with { Started = null }));
+
+        // Its folder: the Claude's own CLAUDE_CONFIG_DIR, else .claude at home.
+        Assert.Equal(Path.Combine(@"H:\claude", "sessions", "23396.json"),
+            ClaudeSessions.SessionFile(claude with { Environment = new Dictionary<string, string> { ["CLAUDE_CONFIG_DIR"] = @"H:\claude" } }, @"C:\Users\me"));
+        Assert.Equal(Path.Combine(@"C:\Users\me", ".claude", "sessions", "23396.json"), ClaudeSessions.SessionFile(claude, @"C:\Users\me"));
+    }
+
+    [Fact]
+    public void A_claudes_session_file_comes_before_what_it_started()
+    {
+        const string inFile = "cba30285-391a-4d1c-9c09-de897fadcf48", inChild = "0e7a4c1e-58f1-4d2b-9c33-6a1f0d2b7e10";
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe"], Cwd = @"D:\repo" };
+        var at = DateTimeOffset.Parse("2026-11-28T10:00:00Z");
+        var claude = new LocalProcess("claude.exe", ["claude.exe"], @"D:\repo", at, Pid: 200, Parent: 100);
+        var child = new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddMinutes(1),
+            new Dictionary<string, string> { ["CLAUDE_CODE_SESSION_ID"] = inChild }, Pid: 201, Parent: 200);
+
+        // Idle, nothing started: the file alone says.
+        var idle = new Running(claude);
+        idle.Conversations[200] = inFile;
+        Assert.Equal(["claude.exe", "--resume", inFile], MainViewModel.AgentProgram(Agent("t1", "done", shell), idle)!.Argv);
+        // Both: the file.
+        var both = new Running(claude, child);
+        both.Conversations[200] = inFile;
+        Assert.Equal(["claude.exe", "--resume", inFile], MainViewModel.AgentProgram(Agent("t1", "done", shell), both)!.Argv);
+        // No file: what it started, as before.
+        Assert.Equal(["claude.exe", "--resume", inChild], MainViewModel.AgentProgram(Agent("t1", "done", shell), new Running(claude, child))!.Argv);
+    }
+
+    [Fact]
+    public async Task An_idle_claude_on_this_computer_is_looked_at_again_without_a_fresh_report()
+    {
+        const string id = "cba30285-391a-4d1c-9c09-de897fadcf48";
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe"], Cwd = @"D:\repo" };
+        var claude = new LocalProcess("claude.exe", ["claude.exe"], @"D:\repo", DateTimeOffset.Parse("2026-11-28T10:00:00Z"), Pid: 200, Parent: 100);
+        _running.Now = [claude];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "idle", shell) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe"], _store.Document.Programs!["t1"].Argv); // its conversation not known yet
+
+        // Its file appears; it reports nothing new. Not due yet: nothing changes.
+        _running.Conversations[200] = id;
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "idle", shell), ["t2"] = T("t2") });
+        await Task.Yield();
+        Assert.Equal(["claude.exe"], _store.Document.Programs!["t1"].Argv);
+
+        // Due: looked at again, its conversation recorded.
+        _vm.RecheckEvery = TimeSpan.Zero;
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "idle", shell), ["t2"] = T("t2"), ["t3"] = T("t3") });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", id], _store.Document.Programs!["t1"].Argv);
+
+        // It quit; the shell runs something else under its last report: not taken for it, nothing written.
+        _running.Now = [new LocalProcess("git.exe", ["git", "log"], @"D:\repo", Pid: 300, Parent: 100)];
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "idle", shell), ["t2"] = T("t2") });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", id], _store.Document.Programs!["t1"].Argv);
     }
 
     [Fact]
@@ -624,6 +713,21 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.Equal([("t9", @"C:\Users\me\.local\bin\claude.exe --continue")], _actions.Sent);
         Assert.Equal(Claude.Argv, _store.Document.Programs!["t9"].Argv); // known to the new one, for next time
         Assert.False(_vm.HasNotice);
+        Assert.Equal(["t1"], _actions.Removed); // what it ran is known: the ended one goes
+    }
+
+    [Fact]
+    public async Task An_ended_agent_terminal_whose_program_was_never_recorded_stays_listed()
+    {
+        // An agent reported in it, but what it ran was never noted: started again as a bare shell, the
+        // ended one kept, its last screen the only thing that says what ran.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished) with { Reported = true } });
+        _actions.Starts = "t9";
+        await _vm.StartAgainAsync(Row("t1"));
+
+        Assert.Single(_actions.Runs);
+        Assert.Empty(_actions.Removed);
+        Assert.NotNull(Row("t1"));
     }
 
     [Fact]
@@ -953,8 +1057,12 @@ public sealed class MainViewModelTests : IAsyncDisposable
             return Task.FromResult<string?>(null);
         }
 
+        /// <summary>Removals alone (they are in <see cref="Ended"/> too).</summary>
+        public List<string> Removed { get; } = [];
+
         public Task<string?> RemoveAsync(string address)
         {
+            Removed.Add(address);
             Ended.Add(address);
             return Task.FromResult<string?>(null);
         }

@@ -14,6 +14,13 @@ public interface ILocalProcesses
     /// Read-only; empty when anything cannot be read.
     /// </summary>
     IReadOnlyList<LocalProcess> Under(int pid, string name);
+
+    /// <summary>
+    /// The Claude Code conversation <paramref name="agent"/> (a Claude found by <see cref="Under"/>) is in,
+    /// from the file Claude keeps while it runs (<see cref="ClaudeSessions.FromSessionFile"/>); null when
+    /// there is none, it is another process's, or nothing is read here.
+    /// </summary>
+    string? ClaudeConversation(LocalProcess agent) => null;
 }
 
 /// <summary>
@@ -24,8 +31,14 @@ public interface ILocalProcesses
 public sealed record LocalProcess(string Name, IReadOnlyList<string> Argv, string Cwd,
     DateTimeOffset? Started = null, IReadOnlyDictionary<string, string>? Environment = null, int Pid = 0, int Parent = 0)
 {
-    /// <summary>The only environment variable read: the Claude Code conversation a process is in (<see cref="ClaudeSessions"/>).</summary>
-    public static readonly IReadOnlySet<string> Variables = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CLAUDE_CODE_SESSION_ID" };
+    /// <summary>
+    /// The only environment variables read: the Claude Code conversation a process is in, and the folder
+    /// a Claude keeps its files in (<see cref="ClaudeSessions"/>).
+    /// </summary>
+    public static readonly IReadOnlySet<string> Variables = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ClaudeSessions.Variable, ClaudeSessions.ConfigVariable,
+    };
 }
 
 /// <summary>Where nothing is read: phones, the browser, Linux and macOS (their cores report the program itself).</summary>
