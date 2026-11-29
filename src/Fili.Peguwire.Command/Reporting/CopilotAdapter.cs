@@ -12,6 +12,8 @@ internal sealed partial class CopilotAdapter : IAgentAdapter
 {
     public string Agent => "copilot";
 
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["agentStop", "sessionEnd"], StringComparer.Ordinal);
+
     public string? Session(ReportInput input) => Json.Str(input.Json, "sessionId");
 
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)

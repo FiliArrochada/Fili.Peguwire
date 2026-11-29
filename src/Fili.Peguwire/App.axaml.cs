@@ -26,6 +26,17 @@ public partial class App : Application
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    Sessions.HistoryArchive? _history;
+
+    /// <summary>Copies every computer's agent sessions to this device as they appear (design 22 step 5).</summary>
+    void StartHistoryArchive()
+    {
+        _history = new Sessions.HistoryArchive(_services!.GetRequiredService<Connection.MachineRegistry>(),
+            _services!.GetRequiredService<SettingsStore>().Folder,
+            _services!.GetService<ILoggerFactory>()?.CreateLogger<Sessions.HistoryArchive>());
+        _history.Start();
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         // Workspace and computer colours follow the theme: their brushes are recoloured, not swapped.
@@ -41,6 +52,7 @@ public partial class App : Application
             var store = _services.GetRequiredService<SettingsStore>();
             var desktopMain = _services.GetRequiredService<MainViewModel>();
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
+            StartHistoryArchive();
             var window = new MainWindow
             {
                 DataContext = desktopMain,
@@ -88,6 +100,7 @@ public partial class App : Application
             var main = _services.GetRequiredService<MainViewModel>();
             main.Notifications = _services.GetService<Common.ISystemNotifications>();
             main.ApplyKeepRunning();
+            StartHistoryArchive();
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
             single.MainView = view;
             view.HostPastureInside(main);

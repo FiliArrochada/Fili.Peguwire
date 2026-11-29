@@ -19,6 +19,9 @@ internal interface IAgentAdapter
     /// <summary>The session the call belongs to; a different one from the last starts a fresh record.</summary>
     string? Session(ReportInput input);
 
+    /// <summary>The events that end a turn: each updates the session's entry in the history (design 22 step 5).</summary>
+    IReadOnlySet<string> TurnEnds { get; }
+
     AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files);
 }
 

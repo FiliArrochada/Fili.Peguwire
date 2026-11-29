@@ -10,6 +10,8 @@ internal sealed class CodexAdapter : IAgentAdapter
 {
     public string Agent => "codex";
 
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["Stop", "agent-turn-complete"], StringComparer.Ordinal);
+
     public string? Session(ReportInput input) =>
         Json.Str(input.Json, "session_id") ?? Json.Str(input.Json, "thread-id");
 

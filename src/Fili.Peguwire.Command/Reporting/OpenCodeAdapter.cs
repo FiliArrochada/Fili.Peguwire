@@ -11,6 +11,8 @@ internal sealed class OpenCodeAdapter : IAgentAdapter
 {
     public string Agent => "opencode";
 
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["session.idle"], StringComparer.Ordinal);
+
     /// <summary>
     /// The only events the plugin passes on: OpenCode raises hundreds of others (every streamed part,
     /// every plugin loaded), and starting the command for each would hold OpenCode up (seen live).

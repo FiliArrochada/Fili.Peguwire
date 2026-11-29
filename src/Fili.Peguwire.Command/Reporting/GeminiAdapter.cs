@@ -11,6 +11,8 @@ internal sealed class GeminiAdapter : IAgentAdapter
 {
     public string Agent => "gemini";
 
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["AfterAgent"], StringComparer.Ordinal);
+
     public string? Session(ReportInput input) => Json.Str(input.Json, "session_id");
 
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)

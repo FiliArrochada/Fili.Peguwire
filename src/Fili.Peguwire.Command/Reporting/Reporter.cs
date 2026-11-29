@@ -24,9 +24,10 @@ internal interface IStatusOut
 /// <summary>
 /// One call: the agent's adapter makes the record from the last one and the call; when anything but
 /// the sequence and time changed it goes on the terminal as label <see cref="AgentRecord.Label"/>.
-/// Outside a Herdr Core terminal (no <c>HC_TERMINAL_ID</c>) nothing happens.
+/// Outside a Herdr Core terminal (no <c>HC_TERMINAL_ID</c>) nothing happens. A turn's end of a session
+/// with an id also goes into the history document (<paramref name="history"/>, design 22 step 5).
 /// </summary>
-internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink labels, IStatusOut status)
+internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink labels, IStatusOut status, IHistorySink? history = null)
 {
     public static readonly IReadOnlyDictionary<string, IAgentAdapter> Adapters =
         new IAgentAdapter[] { new ClaudeAdapter(), new CodexAdapter(), new GeminiAdapter(), new OpenCodeAdapter(), new CopilotAdapter() }
@@ -38,6 +39,7 @@ internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink
         if (string.IsNullOrEmpty(terminal)) return;
 
         string? state = null, kind = null;
+        AgentRecord? latest = null;
         var key = $"{files.Env("HC_SESSION") ?? "default"}-{terminal}";
         store.Update(key, stored =>
         {
@@ -51,6 +53,7 @@ internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink
             (state, kind) = (result.State, result.Kind);
 
             var record = result.Record with { V = 1, Agent = adapter.Agent, Seq = previous.Seq, At = previous.At };
+            latest = record;
             if (stored is not null && Same(record, stored)) return null;
 
             record = record with { Seq = previous.Seq + 1, At = input.Now };
@@ -61,6 +64,10 @@ internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink
         });
 
         if (state is not null) status.Write(state, kind, adapter.Agent);
+
+        // After the label: the viewer's state first, the history (a connection of its own) after.
+        if (history is not null && latest is { Session.Length: > 0 } ended && adapter.TurnEnds.Contains(input.Event))
+            history.Record(ended, input.Now);
     }
 
     /// <summary>Equal in everything a viewer shows (the sequence and time aside).</summary>

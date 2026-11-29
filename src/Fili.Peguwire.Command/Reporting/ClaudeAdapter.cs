@@ -9,6 +9,8 @@ internal sealed class ClaudeAdapter : IAgentAdapter
 {
     public string Agent => "claude";
 
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["Stop", "StopFailure"], StringComparer.Ordinal);
+
     public string? Session(ReportInput input) => Json.Str(input.Json, "session_id");
 
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)

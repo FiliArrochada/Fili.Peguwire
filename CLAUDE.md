@@ -256,6 +256,15 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `AndroidNotifications` (channels `agents` and `background`) and `KeepRunningService` (a
   special-use foreground service, only while *Keep running in the background* is on). The app id
   and channel ids are frozen once published: the system keeps the person's choices by them.
+- **Agent sessions are kept in core document `peguwire.history`, written only by the reporter**
+  (design 22 step 5, D14; the name and entry fields frozen once published): one entry per agent and
+  session id, updated at each turn's end (`IAgentAdapter.TurnEnds`, which set-up must deliver,
+  tested), numbers and ids only. `hc` has no document command, so the reporter connects to the core
+  itself (`CoreHistory`) and writes with the version read, again on a conflict; past
+  `History.Budget` (768 KiB, the core refuses over 1 MiB) the sessions that ended longest ago go.
+  The app never writes it: `Sessions/HistoryArchive` copies every entry it sees into
+  `history/<core id>.json` beside the settings (`SettingsStore.Folder`), so rotation loses nothing a
+  device saw.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.

@@ -292,6 +292,9 @@ public sealed class SettingsStore
     /// <summary>A store in <paramref name="medium"/> (the browser's site storage).</summary>
     public SettingsStore(ISettingsMedium medium) => _medium = medium;
 
+    /// <summary>The folder the settings file is in, where this run keeps its other files; null where they are not in a file (a page).</summary>
+    public string? Folder => _medium is FileSettingsMedium file ? Path.GetDirectoryName(Path.GetFullPath(file.Path)) : null;
+
     /// <summary>The settings; defaults when nothing is saved or it is unreadable.</summary>
     public AppSettings Current
     {
