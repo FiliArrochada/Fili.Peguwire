@@ -1,0 +1,384 @@
+# 22 — Agent observability and session continuity: discovery
+
+Status: **discovery** (2026-11-29). Nothing built. All §G questions answered (§M D9–D16). Codex,
+Gemini, OpenCode and Copilot verified signed in on the Linux test machine (§C, *VM
+verification*); Qwen (its free model withdrawn) waits on the owner. §C/§L revised. The owner
+accepted the MVP as planned in §L ("ok for now", 2026-11-29, D17). S2 done; **steps 1–3 built**
+(`src/Fili.Peguwire.Command`; the app's `AgentReport`; `AgentSetup`, §L; packaging settled by D18).
+Next: step 4 (rate-limited state, notifications). Evidence lives beside this file:
+
+- [22a — agent capability matrix](22a-agent-capabilities.md) (Claude Code, Codex, Gemini, Copilot,
+  OpenCode, Cursor, Aider and eight minor agents; every cell tagged documented / verified / inferred / unknown)
+- [22b — research evidence](22b-research-evidence.md) (~40 sources, graded by type, with a "not found" list)
+- [22c — existing solutions](22c-existing-solutions.md) (~45 tools, licence and verdict for each)
+
+Tags used here: **[V]** verified on this machine on 2026-11-28, **[D]** documented (source in 22a–c),
+**[I]** inferred, **[A]** assumption.
+
+The brief asked for the original specification's requirements, thresholds and phases to be
+classified one by one (§F). Only the discovery instructions reached this session, so §F works from
+what the brief itself implies (an *Agent Observability page*, context-utilisation thresholds for
+restarts, recovery, productivity measurement). §G Q1 asks for the rest.
+
+---
+
+## A. The existing application
+
+What matters for this work (full picture: `04-final-architecture.md`, `09`, the repo's `CLAUDE.md`):
+
+| Area | What exists | Reuse |
+|---|---|---|
+| Stack | Avalonia 12, net10.0, CommunityToolkit.Mvvm, MS DI/Hosting, HerdrNet; desktop, Android, iOS, browser heads | — |
+| Data model | `TerminalMirror` (HerdrNet) fed by `events.subscribe`; one `Machine` per computer; view models sync once per UI turn | **Yes**: any new per-terminal fact arrives through the same mirror |
+| Agent status | Only OSC 7501 (ADR-0007): `TerminalDisplayRules` maps to NoStatus / Idle / Done / Working / NeedsYou / Ended; `turn` vs `herdr.seen` gives unread (ADR-0017) | **Yes**: the observability facts sit beside it, never replace it |
+| Agent surfaces | Sidebar *agents* section grouped by need (`AgentsViewModel`), state pixel art everywhere, pane header word, *Next needing you*, the Pasture window (ambient), taskbar badge (`IAppBadge`, Windows) | **Yes**: the place to show context, quota and attention reasons |
+| Notifications | In-window notices with a history of 20 (`ShowNotice`, `RecentNotices`); taskbar badge. **No OS toast, no tray** [V] | Extend if desktop notifications are wanted (§G) |
+| Continuity | *Start again* (ended terminal → same command, same folder); `WorkspaceDocument.Programs` records each reporting agent's command; Claude's conversation id read from `sessions\<pid>.json` and recorded as `--resume <id>` (`ClaudeSessions`, `ILocalProcesses`) | **Yes**: the resume half of "fresh vs resumed" already exists |
+| Persistence | Core documents (`peguwire`, shared by every viewer, ≤1 MiB, versioned), labels, local `settings.json` | Core documents/labels for shared state; nothing new |
+| Remote | Every computer in one window (ADR-0015), pairing over SSH / gateway / relay / RDP; phones and pages view only | Telemetry carried by the core reaches all of these with no extra work |
+| Background | None: the app is a viewer; the core owns the processes (ADR-0003) | See §I: the core already persists the latest state |
+| Agent control | Proposed, not built: console program `peguwire` + `peguwire --skill`, `peguwire bridge` (design 21, ADR-0023) | **Yes**: the reporter in §I is a subcommand of the same program |
+| Diagnostics | File logger, never terminal bytes or parameters; `UiLagMonitor` | Same rules apply to telemetry (no prompts, no notes logged) |
+| Tests | xUnit on Microsoft.Testing.Platform: 331 unit, view tests on the headless platform, live runs on scratch sessions and a Linux VM | Same; telemetry tests use scripted 7501 reports as today |
+| Constraints | ADR-0009 (the app never ends a program unasked), ADR-0018 (nothing in the main window without a purpose), owner's Pasture cut list (no leaderboards, no "answer time", no stat leaves the device) | Bound the scope in §F/§L |
+
+## B. Herdr Core capabilities (hc 0.1.21 installed; schema 0.1.22 vendored in HerdrNet)
+
+| Capability | Status | Notes |
+|---|---|---|
+| Program-reported status | **[V]** | OSC 7501 root record: `state` (idle/working/done/blocked/error), `kind` (permission/question/auth), `msg`, `title`, `progress`, `app`; `turn` rises when state leaves working |
+| **Extra named records** | **[V] experiment 1–2** | `ESC ] 7501 ; id=<name>:state=…:msg=<base64> BEL` lands in `Terminal.records[<name>]` without touching the root status. `msg` carried a JSON object intact. `progress` is dropped unless working/blocked |
+| Record from a captured child | **[V] Windows, experiment 3** | A child whose stdout is captured can still publish a record by writing to `CONOUT$` (on Unix `/dev/tty` [I]) |
+| Record from Claude's own hooks | **[V] fails on Windows, spike S1** | Claude 2.1.332 runs hooks and the status line on a console of their own: `CONOUT$` opens, but nothing reaches the core |
+| **Label from Claude's own hooks** | **[V] works, spike S1** | Hooks and the status line inherit `HC_TERMINAL_ID` and `HC_SESSION`; `hc label $HC_TERMINAL_ID peguwire.<x>=<base64 JSON>` takes ~20 ms and arrives as a `labels` event. Carried context 6 %, 5-hour limit 11 % with its reset time, and the session id. Labels outlive the program, so the app ignores them on an ended terminal and checks the session id |
+| **Label from other agents' hooks, Linux** | **[V] works, 2026-11-29** | Codex hooks and `notify`, Gemini hooks and an OpenCode plugin all set labels (exit 0) |
+| Record (`/dev/tty`) from hooks, Linux | **[V] depends on the agent** | Works from Gemini hooks, Codex `notify` and an OpenCode plugin (in process); fails from Codex hooks (no controlling terminal), as Claude's do on Windows. Labels are the one route that works everywhere |
+| Claude Code emits 7501 natively | **[V]** | `app: claude-code`, no hooks configured; added in 2.1.295 [D] |
+| Context, tokens, quotas | **Not in Herdr** | Nothing in the schema; must come from the agent (§C) |
+| Lifecycle events | **[D][V]** | `events.subscribe`: created, lost, restarted, finished, removed, status, turn, title, labels, size, doc; `missed` + snapshot on overflow |
+| Labels | **[D]** | Free-form `key=value`, evented, persisted by the core. Fallback transport if records cannot be written (S1) |
+| Core documents | **[D][V in app]** | Opaque JSON ≤1 MiB, versioned, evented by name/prefix; already used for the layout |
+| Parent/child | **[D]** | `parent`, `notify`, `wait --children`: lineage of agents started through `hc run` comes for free |
+| Process facts | **[D][V]** | `foreground` (name, argv, cwd, pid); on Windows always the shell (0.1.21) |
+| Remote | **[D][V]** | `machine.*`, `hc connect` over any carrier; `file.read`/`machine.exec --on` can read a remote file (e.g. a transcript) without a helper |
+| Persistence/recovery | **[D]** | Terminals outlive clients; `server.restart` adopts programs; `keep` |
+| Notifications | **[D]** | Parent notes only (agent→agent); nothing for people |
+| Custom events / extensibility | **[D]** | No plugin system in hc; records, labels and documents are the extension points |
+| Monitoring while the client is closed | **[I]** | The core keeps each terminal's latest records and labels; a viewer that opens later sees the current state, not the history |
+
+**Integration opportunity:** custom agent telemetry needs no new transport. A tiny reporter run by
+the agent's own hooks writes a named 7501 record; the core stores it, every viewer (desktop, phone,
+page, another computer) receives it through the subscription it already has, and it disappears with
+the program.
+
+## C. Agent capability matrix (summary of 22a)
+
+| | Claude Code | Codex | Gemini / Antigravity | Copilot CLI | OpenCode | Cursor | Aider |
+|---|---|---|---|---|---|---|---|
+| State without config | **OSC 7501** [V] | **OSC 7501** [V] (working, blocked/permission, done) | none [V] | **OSC 7501** [V] (working, blocked/permission) | none [V]; a plugin can write it [V] | — | bell |
+| Context % | status line [D][V] | rollout `token_count`: `model_context_window` + last usage [V] | footer / compression events | `/context` | screen only [V]; session tokens in plugin events [V] | status line [I] | — |
+| Tokens | status line, OTel, transcript | `PostModelRequest.token_usage` hook [V], rollout [V] | OTel; session files | `events.jsonl` usage records: tokens, cost, AI credits, lines changed [V] | plugin events (`session.updated`: tokens, cost) [V] | stream-json | — |
+| Quota + reset time | status line, subscribers [D][V] | rollout `rate_limits.primary`: `used_percent`, `resets_at`, `window_minutes` [V] | — | UI only | own budgets | UI only | — |
+| Compaction events | `PreCompact`/`PostCompact` hooks [D] | hooks, app-server | `PreCompress` hook | `preCompact` hook | server events | `preCompact` hook | — |
+| Resume by id | `--resume <id>` [V] | `codex resume <id>` | `--resume` | `--resume` | `--session` [?] | `--resume` | — |
+| Attach to a running TUI | status line/hooks only if configured before launch | app-server only with `--remote` | — | — | **yes** (shared server) | — | — |
+| Config change needed | none for 7501; settings for status line/hooks | `config.toml` | `settings.json` | hook files | pairing | `hooks.json` | flags |
+
+**VM probe (2026-11-28, Linux test machine, no agent signed in):** each agent started in a scratch
+core's terminal. **Copilot CLI 1.0.117 and Qwen Code 0.29.0 report OSC 7501 on their own** [V]
+(Copilot `idle`; Qwen `blocked`, kind `auth`, at its sign-in screen), which no documentation found
+said. Claude 2.1.332 had not reported yet on its first-run screen (it does once set up [V on Windows]).
+Codex 0.172.0, Gemini CLI 0.71.1, OpenCode 1.19.6, Cursor 2026.11.22 and Aider 0.86.2 reported
+nothing before sign-in. Installed per user under the VM's home
+(Node 24 in `~/.local/node`), no system packages.
+
+**VM verification (2026-11-29, signed in by the owner):** one short task per agent in scratch core
+`pw-verify` (a shell command, then one needing approval), sampling `hc get` every 1.5 s. Test
+config only on the command line (`codex -c`) or in the scratch folder (`.gemini/settings.json`,
+`.opencode/plugin/`, `opencode.json`); a reporter that logs field names and numbers only.
+
+- **Codex 0.172.0 reports 7501 itself** (`app=codex`): working → done, and `blocked`/`permission` at an
+  approval [V]. Hooks need the person's trust inside Codex (*Hooks need review*), which Codex records
+  as hashes in its `config.toml`: the opt-in happens in the agent, as D9 wants. `SessionStart`,
+  `PostModelRequest` (tokens per request), `Stop` and `notify` ran and set labels. Every hook gets
+  `transcript_path`: the rollout JSONL's `token_count` events carry `model_context_window` and
+  `rate_limits` (`used_percent`, `resets_at`), so context % and quota come from there [V]. A Codex
+  started before sign-in keeps a background `codex app-server` that still thinks it is signed out
+  (restarted by hand).
+- **OpenCode 1.19.6 reports nothing itself**, and by default runs shell commands without asking. A
+  plugin in `.opencode/plugin/` receives `session.status` (busy/idle), `permission.asked`,
+  `session.idle`, `session.compacted`, `session.updated` (tokens, cost); writing 7501 to `/dev/tty`
+  from it gave working → `blocked`/`permission` in the core, and labels worked [V]. Context window
+  size is not in the events seen [?].
+- **Gemini CLI 0.71.1 reports nothing itself**, even while retrying. Project hooks
+  (`SessionStart`, `BeforeAgent`, `PreCompress`) ran with a terminal: a 7501 record and a label both
+  arrived [V]. Its model answered 503 *high demand* throughout (Google's side), so no completed turn
+  was seen. Later (step 1): `PreCompress` (trigger `auto`) fires at the start of **every** turn,
+  between `BeforeAgent` and `AfterAgent`, so it is no compaction signal [V]. Once the VM's keyring
+  worked, Gemini asked for its API key again (it had kept it in its own file while there was none).
+- **Copilot CLI 1.0.117 reports 7501 itself** (`app=copilot`): working → `blocked`/`permission` [V].
+  Project hooks (`.github/hooks/*.json`) ran with a terminal and set labels: `sessionStart`,
+  `userPromptSubmitted`, `preToolUse`, `permissionRequest`, `Notification`, `sessionEnd`; no tokens
+  in them. `~/.copilot/session-state/<id>/events.jsonl` has `session.usage_record` per call (input,
+  output, cache, reasoning tokens; cost; AI credits) and `session.shutdown` (premium requests, lines
+  added/removed, per-model totals) [V]; no context window size or quota reset found. Sign-in needs
+  an unlocked secret service: the VM's desktop logs in without a password, so its login keyring
+  stayed locked until replaced by an empty-password one (test VM only).
+- **Qwen Code**: signed in to OpenRouter, but its configured free model is withdrawn (404); untested
+  past it.
+- **Claude on Linux**: not signed in on the VM (not chosen); the label route is proven on Linux with
+  the others, Claude's on Windows.
+
+Findings that shape the design:
+
+1. **Claude, Codex, Copilot and Qwen report 7501 on their own** [V]; Gemini and OpenCode need a
+   hook or plugin for state. **Context % and quota resets come locally from Claude's status line
+   and Codex's rollout file** [V]; the others give tokens, not the window or limits [D/V].
+2. **Hooks are the common denominator** (Claude, Codex, Copilot, Gemini/Antigravity, Cursor, Kiro,
+   Droid, Crush, Qwen): one config change, no special launch, session start/stop/compaction/permission
+   events.
+3. **ACP cannot attach to a session the person is typing in** (stdio, client-spawned, headless) [D].
+   It suits agents Peguwire would launch and drive itself, which is not this product.
+4. **OpenTelemetry needs launch-time environment and a collector**, and the GenAI conventions are still
+   *Development* [D]. It gives tokens and cost, rarely context % or quotas.
+5. Claude hooks cannot emit 7501 through their documented `terminalSequence` output (only OSC
+   0/1/2/9/99/777) [D]: the reporter must write to the console device (S1) or use `hc`.
+
+## D. Research findings (summary of 22b)
+
+- **No evidence-based context-% restart threshold exists.** Degradation with length is real and
+  monotone in every benchmark (Lost in the Middle, RULER, NoLiMa, Chroma's context-rot report, Du et al.
+  2025), but it is a function of **absolute tokens, model and task**, not of % of the window, and no
+  study links context fill to coding-agent outcomes. A threshold such as "restart at 70 %" would be
+  invented. *Implication:* show context as a fact; never trigger on it alone.
+- **Compaction is lossy but not clearly worse than restarting.** Probe-based scores of 3.35–3.70/5
+  (Factory), Anthropic calls compaction the "least intelligent point"; yet newer models are trained to
+  work across compactions, and Anthropic dropped resets for Opus 4.5. No controlled fresh-vs-compact
+  comparison for coding agents was found. *Implication:* compaction count is a soft cue for "consider a
+  handoff", not a verdict.
+- **Structured handoffs help long work** (Anthropic's long-running harness: progress file, feature
+  list, init step) — vendor demonstrations, not controlled studies.
+- **The best-supported warning sign is repetition:** the same failing action or error again and again
+  (SWE-smith, MAST, OpenHands' stuck detector). It is strongly model-dependent and has false positives
+  on legitimate polling.
+- **Weak or misleading signals:** permission-request frequency (no support), raw session length
+  (confounded by difficulty), user interruptions (experienced users interrupt *more*), and the agent's
+  own "done" (premature victory is documented).
+- **Measuring productivity is hard:** METR's RCT found experienced developers 19 % slower while
+  believing they were 20 % faster. Self-report is not an outcome.
+
+## E. Existing solutions (summary of 22c)
+
+None is worth taking as a dependency. Copyleft or unlicensed tools (Claude Squad AGPL, cmux GPL,
+Basic Memory AGPL, Serena GPL, Phoenix ELv2, disler's hooks dashboard with no licence, Task Master's
+Commons Clause) are inspiration at most. Worth borrowing as ideas, written fresh:
+
+| Idea | From | Use here |
+|---|---|---|
+| A `SessionStart` hook that reports the session id, with a validated resume argv | herdr TUI (Apache-2.0) | Strengthens *Start again*'s `--resume`, remote computers included |
+| Monotonic sequence in reports so a stale one loses | herdr TUI | Reporter record carries `seq` |
+| Chain the single status-line slot instead of replacing it | ccstatusline and others | Integration wraps the person's own status line (this machine has one) |
+| Circuit breaker: no file change, same error repeated, output collapsing | Ralph loop | Later: "may be stuck" rule |
+| Loop detection: identical tool calls, repeated chunks | Gemini CLI, OpenHands | Later: from `PostToolUse` hooks |
+| Handoff written at `PreCompact` | Continuous-Claude | MVP+1: handoff file before compaction |
+| Burn rate to predict quota exhaustion | Claude usage monitors | Later: "at this pace, limit at 15:40" |
+
+## F. Requirements assessment
+
+| Requirement (as implied by the brief) | Classification | Why |
+|---|---|---|
+| Know which agent needs attention | **Confirmed — largely exists** | 7501 states, unread, *Next needing you*, badge, Pasture. Gap: no OS notification, no "why" beyond the state |
+| Context utilisation per agent | **Partially supported** | Claude only, through its status line (config change). Others: later, per agent |
+| Restart recommendation at a context threshold | **Recommended modification** | No evidence for a threshold (§D). Show facts plus explained cues; no % trigger |
+| Token consumption / cost | **Partially supported** | Claude status line has cost; per-agent otherwise. Show, do not rank |
+| Account usage limits and resets | **Partially supported** | Claude subscribers [D][V]; Codex through app-server only. High value: "rate-limited until 15:00" |
+| Compaction events and count | **Confirmed (Claude, with hooks)** | `PreCompact`/`PostCompact`/`SessionStart source=compact` |
+| Measure reasoning degradation | **Technically unsupported** | No validated mechanism; never claimed |
+| Agent-state inference from screen text | **Rejected** | ADR-0007; herdr TUI does it, Herdr Core and Peguwire deliberately do not |
+| Monitoring existing sessions | **Partially supported** | 7501 yes; richer data only for sessions started after the integration is installed |
+| Launch agents through a special integration (ACP, app-server) | **Recommended for a later phase, if ever** | Replaces the TUI the person uses |
+| Monitoring while the client is closed | **Supported for current state, not history** | The core keeps the latest records; history needs a running writer (§I) |
+| Remote machines | **Supported** | Records travel through the core; the reporter runs where the agent runs |
+| Automatic restart / recovery | **Requires clarification; recommended later** | ADR-0009: the app never ends a program unasked. A confirmed *Start fresh* action fits; automatic does not |
+| Cross-provider handover | **Later** | A handoff file is provider-neutral; launching another agent with it is a template |
+| Productivity analytics, agent/model comparison | **Requires clarification** | Conflicts with the owner's Pasture rules (no leaderboards, no "answer time"); evidence says outcomes need tests/commits, not counts |
+| An *Agent Observability page* | **Recommended modification** | ADR-0018: the sidebar, pane header and Pasture already are the agent views; add detail where the agent is, plus an optional window (§J) |
+| Sensitive data | **Newly identified** | Never store prompts, messages, `compact_summary` or Cursor's `user_email`; telemetry is numbers and ids only |
+| Not breaking the person's own status line | **Newly identified** | This machine already has one (`statusline.ps1`); the integration must chain it |
+| Opt-in integration with undo | **Newly identified** | Writing an agent's settings is the person's decision; shown diff, backup, *Remove* |
+| Stale telemetry | **Newly identified** | A record from a dead program must not show; records clear on exit, labels do not |
+
+## G. Clarification questions
+
+Asked in chat on 2026-11-28; answers are recorded in §M when given.
+
+1. **The original specification.** Only the discovery instructions arrived. Is there a separate spec
+   (page layout, thresholds, phases) to assess item by item?
+2. **Which agents matter now?** Recommended: Claude Code fully first (only one installed, richest
+   data), Codex second through hooks. Affects every phase after the MVP.
+3. **May Peguwire add to an agent's own settings** (Claude: chain the status line, add hooks), with
+   consent, a shown change, a backup and *Remove*? Without it the MVP is 7501 alone, which already
+   exists. Recommended: yes, opt-in per computer.
+4. **Desktop notifications** for "needs you" and "limit reset": wanted, and on phones too? The app has
+   none today. Recommended: yes on the desktop, off by default when the window has focus.
+5. **Restarts:** passive facts only, a confirmed *Start fresh with handoff* action, or automatic?
+   Recommended: the confirmed action (ADR-0009), never automatic.
+6. **Productivity analytics and comparisons:** in scope? Recommended: not in the MVP; a local,
+   opt-in intervention log first (§9 of the brief), and no comparisons until it has data.
+7. **History while the app is closed:** is "current state when you open it" enough, or must history
+   be kept with no viewer running? Recommended: current state now; history later in a core document.
+
+## H. Proposed enhancements (beyond the brief)
+
+| Enhancement | Problem | Value / evidence | Complexity | Phase |
+|---|---|---|---|---|
+| Reporter as `peguwire report` in the ADR-0023 console program | Telemetry needs a writer per agent | One shipped program for control, bridge and telemetry | S | MVP |
+| Quota strip with reset countdown | "Why did it stop?" when a 5-hour limit hits | High: a stopped agent with a known resume time | S | MVP |
+| "Rate-limited until HH:MM" state with a notice at reset | Agents idle silently until someone looks | `StopFailure` matcher `rate_limit` [D] | S | MVP |
+| Session id from `SessionStart` for remote computers | *Start again* reads Claude's id only on this computer | Same id everywhere through the record | S | MVP |
+| Handoff file at `PreCompact` | Context lost in compaction | Anthropic harness pattern [vendor] | M | MVP+1 |
+| *Start fresh with handoff* (confirmed) | Restart without losing the thread | Evidence favours briefs over long histories, weakly | M | MVP+1 |
+| Lineage view from `parent` | Which agent started which | Free from hc | S | MVP+1 |
+| Conflicting agents: two live agents in the same repo and branch | Silent edit collisions | `cwd` + `git` on that machine; no study, clear harm | M | Later |
+| "May be stuck" from repeated identical failing tool calls | Loops waste tokens | Best-supported indicator (§D) | M | Later |
+| Burn-rate quota forecast | Plan before the limit | Monitors do it; arithmetic only | S | Later |
+| Local intervention log | Lets the app test its own advice | Brief §9; 22b §(c) | M | Later |
+| Codex and OpenCode adapters | Other agents | 22a | M each | Later |
+
+## I. Architecture
+
+| | A. Extend client only | B. Client + service | C. Herdr-native | D. ACP/OTel first | **E. Hybrid (recommended)** |
+|---|---|---|---|---|---|
+| Fits today's design | Good | Adds a daemon | **Best**: same mirror, same core | Poor: replaces the TUI | **Best** |
+| Telemetry | Only what the app can read (local files) | Same, always on | What agents report | Rich, but only for launched agents | Agents report through hooks into the core |
+| Remote computers | Local files only (or `file.read --on`) | Service per computer | **Free** | Collector per computer | **Free** |
+| Client closed | Nothing | Yes | Latest state kept | Collector | Latest state kept |
+| Phones and pages | No | No | **Yes** | No | **Yes** |
+| New infrastructure | None | Service, install, updates | None | Collector, launch wrappers | One reporter command |
+| Provider churn | Parsers break | Parsers break | Hook formats change | Spec in flux | Adapter per agent, small |
+
+**Recommendation: E, which is C plus a thin per-agent adapter.**
+
+```text
+agent hook / status line ──► peguwire report <agent> (reads stdin JSON, keeps numbers only)
+                                   │ label peguwire.agent=<base64 JSON> through hc (S1: the console route fails in Claude's hooks)
+                                   ▼
+                           Herdr Core (keeps latest per terminal, evented)
+                                   │ events.subscribe (already open)
+                     ┌─────────────┼──────────────┐
+                  desktop        phone          another computer's viewer
+```
+
+- **Record shape** (`peguwire.agent`, msg = JSON, frozen once published): `v`, `seq`, `agent`, `session`,
+  `model`, `ctx` {`used`, `size`, `pct`}, `compactions`, `lastCompact`, `limits` {`5h`, `7d`: `pct`,
+  `resetsAt`}, `rateLimitedUntil`, `cost`. Numbers and ids only.
+- **Adapters** turn one agent's hook or status-line JSON into that shape; Claude first. The Claude
+  status-line adapter runs the person's own status line and prints its output unchanged.
+- **The app** reads label `peguwire.agent` in the mirror, with the same "status only from reports"
+  rule: no label means no data, never zero; an ended terminal's label, or one whose session differs
+  from the recorded program's, is ignored.
+- **Rejected:** a background service (the core already persists the latest state), an OTLP collector
+  (launch-time setup, no context %), ACP (cannot watch a TUI), transcript parsing (undocumented format;
+  kept as a fallback reader only if S1 fails everywhere).
+
+## J. User experience
+
+No new page in the MVP: the agent views exist and ADR-0018 asks every element to earn its place.
+
+- **Agent row (sidebar):** a thin context bar under the name when a record exists; tooltip with
+  tokens, compactions and model. Rate-limited agents show their reset time in place of the age.
+- **Pane header:** beside the state word, context % and compaction count; click opens the detail.
+- **Agent detail flyout** (from row ⋮ or the header): session id, model, context, compactions with times,
+  limits with reset times, why it needs attention, actions (*Start again*, later *Start fresh with
+  handoff*).
+- **Quota strip:** one line at the sidebar's foot per account seen (5 h and 7 d, reset time). It appears
+  only when a record carries limits.
+- **Attention reasons:** each cue states its evidence ("compacted 3 times in 40 min", "rate-limited
+  until 15:00"), never a score.
+- **Notifications (if Q4 yes):** OS notification for needs-you and limit reset; aggregated, snoozable,
+  silent while the window has focus.
+- **Pasture:** hover shows context and the reset time; no new pictures.
+- **Later:** an *Agents* window (like the Pasture) for a table of every agent across computers, if the
+  sidebar proves too small.
+
+## K. Risks
+
+| Risk | Mitigation |
+|---|---|
+| A hook process has no terminal, so no record | Confirmed (Claude on Windows, Codex on Linux); labels through `hc label $HC_TERMINAL_ID` proven on both systems instead |
+| Agents' own files change shape (Codex rollout JSONL is undocumented) | Read only the last `token_count`; unknown shape → no data; versioned adapter |
+| An agent runs commands unasked (OpenCode's default) | Not ours to change; the plugin reports what happens |
+| `hc` not on the hook's PATH (remote Linux non-interactive) | Reporter uses HerdrNet directly (the console program), not the `hc` CLI |
+| Breaking the person's status line or hooks | Chain, never replace; backup; *Remove*; diff shown before writing |
+| Status line runs often (every update) | Reporter writes only on change, rate-limited; measured cost per call |
+| Undocumented fields change (Claude status-line JSON) | Versioned adapter; unknown shape → no record, never a wrong number |
+| Stale data from a dead program | Records clear on exit [D]; label fallback dated and checked against `pid` |
+| Sensitive content leaks into telemetry | Whitelist of numeric fields; tests that reject any free text |
+| False "needs attention" cues | Explained cues only; no thresholds without data; dismissible |
+| Scope creep into analytics | MVP excludes comparisons; owner's Pasture rules apply |
+
+## L. MVP and roadmap
+
+Riskiest part first (workspace rule): **can the agents' own hooks publish something that reaches
+the app?** Answered: yes, through labels, on Windows (Claude) and Linux (Codex, Gemini, OpenCode).
+Revised for D10 (several agents), D12 (comparisons), D14 (history document), D15 (notifications).
+
+| Step | What | Acceptance |
+|---|---|---|
+| S1 spike | Hooks → reporter → core | **Done** [V]: labels everywhere; records only where the hook has a terminal |
+| S2 spike | Reporter cost per Claude status-line call; the person's status line printed unchanged | **Done** [V] 2026-11-29: a C# wrapper starts the person's status line first, builds the record and runs `hc label` while it runs, then prints the child's bytes. Windows, the owner's PowerShell status line (median 354 ms alone): **NativeAOT +7 ms**, framework-dependent +45 ms (runtime start); `hc label` alone 11 ms, hidden behind the child. Output byte-identical to the child's in 20/20 runs and to a direct run (clock line aside). So the reporter ships **NativeAOT** |
+| 1 **built** 2026-11-29 | `src/Fili.Peguwire.Command` (assembly `peguwire`, NativeAOT, 3 MB on win-x64, no trim/AOT warnings with HerdrNet). 47 unit tests, each seen red on a planted bug. Live: Claude on Windows (status line wrapped, output unchanged; context, tokens, cost, 5h/7d limits), Codex, Copilot, OpenCode on the Linux VM (OpenCode working → blocked/permission → done through the reporter). Found live: Gemini's `PreCompress` fires every turn, so Gemini compactions are not counted; OpenCode's plugin must pass only `OpenCodeAdapter.Events` (hundreds of others held OpenCode up). Open: **packaging** (release packs Linux on a Windows runner, and NativeAOT cannot cross-compile to Linux: a Linux job, or framework-dependent on Linux) | |
+| 1 (plan) | `peguwire report <agent>` in the console program (ADR-0023), record v1, adapters **Claude** (status line + hooks), **Codex** (hooks + last rollout `token_count`), **Gemini** (hooks), **OpenCode** (a plugin file Peguwire writes, which also writes 7501 for state), **Copilot** (hooks + last `events.jsonl` usage). Qwen once verified past sign-in | Unit tests per adapter on recorded JSON, each red on a planted bug; live on the VM |
+| 2 **built** 2026-11-29 | `Terminals/AgentReport` reads the label (version 1 only; an ended terminal's, a bad share or a wrong type is ignored, never zero); `AgentTexts` says it. Agent row: a 3 px context bar, the facts in its tooltip and spoken name. Pane header: "context 42% · compacted 2 times", a click opens **Agent details** (a dialog, not a flyout, so phones get it too; also in the row menu when the agent reports). Usage-limits line at the foot of *Agents*, one per agent from its newest report (the core names no account), reset times in its tooltip and spoken name. 28 texts in four languages. 31 unit tests and 1 view test; 22 + 7 planted bugs each turned a test red. The view test found that a TextBlock is heard as its text whatever name it has: the limits line is named on its border instead. Live: the `peguwire` command wrote records onto the demo core (two Claude, one Gemini) and the core holds them as written. Not done: ignoring a record whose session differs from the recorded program's (the app does not know the agent's session yet) | |
+| 2 (plan) | App reads the record: row bar, header, flyout, quota strip; four languages; accessibility names | View tests; live on the demo core with scripted records |
+| S3 spike | Can a settings change through a core come back byte for byte? | **Done** [V] 2026-11-29: `file.read`/`write`/`edit` through hc 0.1.21 on Windows and Linux kept BOM, CRLF, tabs, Unicode and a missing final newline; an edit back gave the bytes exactly (19/19 each); an edit whose text is not there fails and leaves the file; a non-UTF-8 file is refused (`not_text`); a written file arrives on Linux as mode 664 (`chmod` through `machine.exec`) and keeps its mode when rewritten |
+| 3 **built** 2026-11-29 | `AgentSetup/`: `SetupPlans` plans each agent's change **as insertions only** into its user-wide settings (Claude `settings.json` hooks, and the person's own status line chained by a pipe: `peguwire report claude --statusline-tee \| { their command }`, a new reporter mode; Gemini `settings.json` hooks; Codex `[[hooks.Event]]` tables appended to `config.toml`; OpenCode a plugin file and Copilot `~/.copilot/hooks/peguwire.json`, both written whole and deleted on Remove). Each hook passes its event's name, which also makes each inserted piece unique, so **Remove** deletes exactly those pieces. A file in another shape is refused (the person sets it up by hand); a piece changed since makes Remove refuse and name the backup. `AgentSetupService` finds a computer's places from its shell (agents' own overrides: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME`, XDG), copies the reporter there (D18), backs the file up, writes with the whole file as read as the edit's "old" (a file changed after it was shown is not overwritten) and records the undo **on that computer**, so Remove works from any viewer. Settings › Agents lists every computer's agents; *Set up…* shows the change line by line first. Release: a `reporters` job per system; `build/reporters.cs`. 26 texts in four languages. Tests: 61 plan, 22 service, 7 view-model unit tests, 2 for the new reporter mode, 1 view test; every one red on a planted bug (41 plants; the first run of the harness tested nothing, an xunit v3 filter AND, and was redone). **Live** [V]: on the Linux test machine, in a scratch home with copies of the real settings, all five set up through a real core and removed: Claude, Codex and Gemini files back byte for byte (a CRLF/tab file included), both own files deleted, no records left; the set-up `config.toml` loaded by Codex itself. Found live: Codex keeps its hook trust in `[hooks.state."…"]` tables, which the first conflict rule refused; now only `hooks` inline or one of our events as a plain table or key is refused. OpenCode, with the plugin the app wrote, reported working → blocked/permission → done with model, tokens and context. The wrapped status line printed byte for byte what the person's own does, through `sh` on Linux and Git Bash on Windows | Round trip leaves settings byte-identical: **met** |
+| 3 (plan) | *Set up reporting* (Settings › Agents, per computer, per agent; D9): shows the change, backs up, writes, *Remove*. Codex then asks the person to trust the hooks itself | Round trip leaves settings byte-identical |
+| 4 | Rate-limited state and reset notice; desktop notifications **opt-in**, phone **opt-out** with *Keep running in the background* (Android foreground service; iOS only while open) (D15) | Live with a scripted record; Android on a device |
+| 5 | Session history: the reporter appends a compact summary per session (agent, model, duration, tokens, compactions, limit hits; numbers only) to core document `peguwire.history`, rotated under 1 MiB; the app archives older entries locally (D14) | Survives with no viewer running; rotation tested |
+| MVP+1 | Handoff at `PreCompact`, *Start fresh with handoff* (confirmed, D11), lineage | Owner's review |
+| MVP+2 | *Agents* window: comparisons by agent, model and workflow from the history, outcomes from tests/commits, local only (D12) | Owner's review of the measures first |
+| Later | Stuck detection (repeated failing tool calls, 22b), burn rate, intervention log | Per item |
+
+## M. Decision register
+
+| # | Decision | Basis | State |
+|---|---|---|---|
+| D1 | Status still only from reports; telemetry likewise only from what agents report | ADR-0007 | Repo evidence |
+| D2 | No context-% restart threshold; facts plus explained cues | 22b §(a) | Recommended |
+| D3 | Telemetry travels through the core as a label set by the reporter (`hc label`), not a 7501 record: Claude's hooks cannot reach the terminal (S1) | Experiments 1–3, spike S1 | Recommended |
+| D4 | No background service, collector or ACP in the MVP | §I | Recommended |
+| D5 | No automatic restart; any restart is a confirmed action | ADR-0009 | Repo evidence |
+| D6 | No new page in the MVP | ADR-0018 | Recommended |
+| D7 | Never store prompts, messages or summaries | Repo logging rule | Repo evidence |
+| D8 | Agent settings changed only with consent, chained, reversible | Brief §15 | Recommended |
+| D9 | Agent settings may be changed: opt-in per computer, change shown first, backup, *Remove* (Q3) | Owner, 2026-11-28 | **Decided** |
+| D10 | Several agents from the start, not Claude alone; install what can be installed on a test VM to verify (Q2) | Owner, 2026-11-28 | **Decided** |
+| D11 | Restarts: a confirmed *Start fresh with handoff* action; never automatic (Q5) | Owner, 2026-11-28 | **Decided** |
+| D12 | Productivity analytics with full comparisons (agent, model, workflow) are a goal (Q6). Revisits the Pasture's "no comparisons" for a separate view, not the Pasture; still local only, outcomes from tests/commits, not counts | Owner, 2026-11-28 | **Decided**, details open |
+| D13 | No separate specification: the brief's hints are the spec, §F stands (Q1) | Owner, 2026-11-28 | **Decided** |
+| D14 | Session history for comparisons lives in a core document written by the reporter (compact summaries, rotated under 1 MiB), so it is kept with no viewer running; Peguwire archives older entries locally (Q7) | Owner, 2026-11-28 | **Decided** |
+| D15 | Notifications: **desktop opt-in**; **phone opt-out**, with an option to keep running in the background while minimised (Q4). Android: a foreground service with its own ongoing notification [I]; iOS cannot hold the connection in the background, so it gets only what arrives while open [I, to verify] | Owner, 2026-11-28 | **Decided** |
+| D16 | Verify Codex, Copilot CLI, Gemini, Qwen and OpenCode past sign-in on the Linux test machine; the owner signs them in | Owner, 2026-11-28 | **Decided**; Codex, Gemini, OpenCode, Copilot verified 2026-11-29; Qwen waits |
+| D17 | MVP as in §L (S2, steps 1–5), MVP+1 and MVP+2 after it; build starts on the owner's request | Owner, 2026-11-29: "ok for now" | **Accepted** |
+| D18 | The app carries the native reporter for each system (win-x64, linux-x64, linux-arm64) and *Set up reporting* copies it to the computer through that computer's core (`file.write`, then `chmod` there); the release builds each on a runner of its own system (NativeAOT does not cross-compile) | Owner, 2026-11-29, over "person installs it" and "this computer first" | **Decided** |
+
+## N. Feasibility validation
+
+| Claim | How known |
+|---|---|
+| Claude Code 2.1.332 reports 7501 with no hooks | [V] `hc get` on the default core (read only) |
+| Status-line JSON has `context_window.*`, `rate_limits.*`, `cost.*`, `session_id` | [V] the person's own status line reads them; [D] |
+| A named 7501 record is stored beside the root status and carries JSON | [V] scratch core `pw-discovery`, stopped afterwards |
+| A captured child can publish a record via the console device | [V] Windows; Linux [I] |
+| Claude hook/status-line processes can write a record | [V] **no** on Windows (own console), S1 |
+| Claude hook/status-line processes can set a label through hc | [V] **yes**, ~20 ms, S1 (scratch core `pw-spike`, scratch `--settings`; the person's settings untouched) |
+| Status-line `rate_limits` | [V] absent on the first render, present after the first answer |
+| Labels outlive the program | [V] S1 (still there after kill) |
+| Codex reports 7501 (working, blocked/permission, done); hooks and `notify` set labels; rollout has context window and limits | [V] Linux VM, scratch core `pw-verify`, 2026-11-29 |
+| Gemini hooks set labels and write records; no 7501 of its own | [V] same; no completed turn (503 upstream) |
+| OpenCode plugin events give state, permission and tokens; plugin-written 7501 reaches the core | [V] same |
+| Copilot reports 7501; hooks set labels and write records; `events.jsonl` has usage and cost | [V] same |
+| Wrapping the status line costs +7 ms (NativeAOT) and leaves its output byte-identical | [V] S2, scratch core `pw-s2`, made-up input, stopped afterwards |
+| Qwen past sign-in; Cursor, Aider | [D] only |
+| Hooks events and fields across agents | [D] 22a |
