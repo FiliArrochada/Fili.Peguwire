@@ -1,0 +1,18 @@
+namespace Fili.Peguwire.Translations.Languages;
+
+public partial class Spanish
+{
+    public string Handoff_Menu => "Empezar de nuevo con traspaso…";
+    public string Handoff_Title => "¿Empezar {0} de nuevo con un traspaso?";
+    public string Handoff_Body => "Peguwire escribe una petición en {0}: que escriba lo que una sesión nueva necesita saber en {1}, en su carpeta. Cuando ese turno termine y el archivo esté ahí, un terminal nuevo inicia el mismo agente desde cero en esa carpeta y le pide que lea el archivo.\n\n{0} sigue en marcha: termínalo tú cuando ya no lo necesites. Peguwire nunca lee el traspaso.";
+    public string Handoff_Confirm => "Empezar de nuevo";
+    public string Handoff_Asking => "Pidiendo a {0} su traspaso…";
+    public string Handoff_Request => "Escribe un traspaso para una sesión nueva en el archivo {0} de esta carpeta: cuál es la tarea, qué está hecho, las decisiones tomadas y por qué, qué queda pendiente y los próximos pasos, con los archivos implicados. Escribe solo ese archivo y no empieces ningún otro trabajo.";
+    public string Handoff_Read => "Lee el traspaso en {0} y continúa desde donde se quedó.";
+    public string Handoff_StillWorking => "{0} sigue escribiendo su traspaso, así que no se inició nada. Vuelve a intentarlo cuando termine.";
+    public string Handoff_NotWritten => "{0} no escribió {1}, así que no se inició nada. Su respuesta está en su terminal.";
+    public string Handoff_CannotCheck => "Peguwire no pudo comprobar si se escribió {0}, así que no se inició nada.";
+    public string Handoff_Started => "{0} empezó de nuevo con el traspaso.";
+    public string Handoff_ReadByHand => "{0} se inició, pero su agente no estuvo listo a tiempo: pídele que lea {1}.";
+    public string Handoff_NotKnown => "Peguwire no sabe qué se ejecuta en {0}, así que no puede empezarlo de nuevo.";
+}

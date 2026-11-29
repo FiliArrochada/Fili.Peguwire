@@ -1,0 +1,30 @@
+namespace Fili.Peguwire.Translations.Interfaces;
+
+public partial interface IMessages
+{
+    /// <summary>The row menu's entry for Start fresh with handoff (docs/design/22 D19).</summary>
+    string Handoff_Menu { get; }
+    /// <summary>The confirmation's title; {0} the terminal.</summary>
+    string Handoff_Title { get; }
+    /// <summary>What will happen; {0} the terminal, {1} the handoff file.</summary>
+    string Handoff_Body { get; }
+    string Handoff_Confirm { get; }
+    /// <summary>While the agent writes; {0} the terminal.</summary>
+    string Handoff_Asking { get; }
+    /// <summary>Typed into the agent, as the person would; {0} the file. It must ask for that file alone.</summary>
+    string Handoff_Request { get; }
+    /// <summary>Typed into the fresh agent; {0} the file.</summary>
+    string Handoff_Read { get; }
+    /// <summary>{0} the terminal.</summary>
+    string Handoff_StillWorking { get; }
+    /// <summary>{0} the terminal, {1} the file.</summary>
+    string Handoff_NotWritten { get; }
+    /// <summary>{0} the file.</summary>
+    string Handoff_CannotCheck { get; }
+    /// <summary>{0} the new terminal.</summary>
+    string Handoff_Started { get; }
+    /// <summary>{0} the new terminal, {1} the file.</summary>
+    string Handoff_ReadByHand { get; }
+    /// <summary>{0} the terminal.</summary>
+    string Handoff_NotKnown { get; }
+}

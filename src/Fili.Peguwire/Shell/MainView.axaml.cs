@@ -1329,6 +1329,9 @@ public partial class MainView : UserControl
                 items.Add(new Separator());
                 // Ended (a reboot, say): a new terminal with its command and folder takes its place.
                 items.Add(Item(Tr.Menu_StartAgain, () => vm.StartAgainAsync(terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.Restart));
+                // A reporting agent between turns: it writes a handoff and starts fresh beside itself (docs/design/22 D19).
+                if (StartFresh.Offered(terminal))
+                    items.Add(Item(Tr.Handoff_Menu, () => ConfirmStartFreshAsync(vm, terminal), icon: MaterialIconKind.Autorenew));
                 items.Add(Item(Tr.Menu_End, () => ConfirmEndAsync(vm, terminal), enabled: !terminal.IsEnded, icon: MaterialIconKind.StopCircleOutline));
                 items.Add(Item(Tr.Menu_RemoveFromList, () => ConfirmRemoveAsync(vm, terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.DeleteOutline));
                 break;
@@ -1406,6 +1409,17 @@ public partial class MainView : UserControl
     static PathIcon Icon(MaterialIconKind kind) => new() { Data = PeguIcons.Get(kind) };
 
     /// <summary>A yes/no question whose safe answer is the default (Esc and Enter both cancel).</summary>
+    /// <summary>
+    /// *Start fresh with handoff* types into the agent and starts another, so it is said and confirmed
+    /// first (D11); Cancel is the default. Nothing ends, so it is not drawn as destructive.
+    /// </summary>
+    async Task ConfirmStartFreshAsync(MainViewModel vm, TerminalItemViewModel terminal)
+    {
+        var now = DateTimeOffset.Now; // the file named here is the one asked for
+        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), Fmt(Tr.Handoff_Body, terminal.Title, StartFresh.FileName(now)), Tr.Handoff_Confirm, destructive: false))
+            await vm.StartFreshConfirmedAsync(terminal, now);
+    }
+
     async Task<bool> Confirm(string title, string message, string action, bool destructive = true)
     {
         var answer = await Dialogs.ShowAsync(title, close =>

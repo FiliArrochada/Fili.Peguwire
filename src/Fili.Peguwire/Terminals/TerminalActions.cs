@@ -49,6 +49,28 @@ public interface ITerminalActions
     /// moment): a terminal started again runs the command its agent ran, in its shell.
     /// </summary>
     Task<string?> SendAsync(string address, string line);
+
+    /// <summary>
+    /// Types <paramref name="line"/> as <see cref="SendAsync"/> does, never into a program that is blocked,
+    /// then waits for the turn it started to end (docs/design/22 S4), through the core's check-ins, for at
+    /// most <paramref name="limit"/>. Ended: the program stopped working (any other word, or it exited);
+    /// false: still working then. Error: why it was not typed.
+    /// </summary>
+    Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default) =>
+        Task.FromResult<(bool, string?)>((false, Tr.Core_NotConnected));
+
+    /// <summary>
+    /// Waits for at most <paramref name="limit"/> until <paramref name="address"/> reports a word other than
+    /// working (an agent typed into a shell that came up); that word, or null when none came in time.
+    /// </summary>
+    Task<string?> WaitNotWorkingAsync(string address, TimeSpan limit, CancellationToken cancellationToken = default) =>
+        Task.FromResult<string?>(null);
+
+    /// <summary>
+    /// Whether <paramref name="path"/> (from <paramref name="cwd"/>, on machine <paramref name="on"/>) is a
+    /// file there, learnt without any of its text (D19); null when the core cannot say.
+    /// </summary>
+    Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult<bool?>(null);
 }
 
 /// <summary>Label helpers shared by the views.</summary>
@@ -99,6 +121,76 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
 
     public Task<string?> SendAsync(string address, string line) =>
         Call(HerdrMethods.TerminalSend, address, c => c.Terminals.SendAsync(address, line)); // never the text: Call logs the method and address only
+
+    /// <summary>How often a long wait checks in with the core: a lost connection is noticed by then.</summary>
+    static readonly TimeSpan CheckIn = TimeSpan.FromMinutes(1);
+
+    public async Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default)
+    {
+        if (supervisor.Current is not { } core)
+            return (false, NotConnected);
+        var until = DateTimeOffset.UtcNow + limit;
+        try
+        {
+            // No Force: a program asking something is never answered by what we type.
+            var sent = await core.Terminals.SendAsync(address, line, new TerminalSendOptions { Wait = true, Timeout = Min(CheckIn, limit) }, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("{Method} {Terminal} waiting", HerdrMethods.TerminalSend, address); // never the text
+            var wait = sent.Wait;
+            // A check-in, or a message typed into it meanwhile: the turn goes on, so wait again (the same
+            // caller's bare wait is for the turn this send started).
+            while (wait is not { Ended: true } && DateTimeOffset.UtcNow < until)
+                wait = await core.Terminals.WaitAsync(new TerminalWaitOptions { Terminal = address, Timeout = Min(CheckIn, until - DateTimeOffset.UtcNow) }, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("{Method} {Terminal} ended={Ended} reason={Reason}", HerdrMethods.TerminalWait, address, wait?.Ended, wait?.Reason);
+            return (wait is { Ended: true }, null);
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} {Terminal} failed: {Kind}", HerdrMethods.TerminalSend, address, (e as HerdrRpcException)?.Kind ?? "connection");
+            return (false, Describe(e));
+        }
+    }
+
+    public async Task<string?> WaitNotWorkingAsync(string address, TimeSpan limit, CancellationToken cancellationToken = default)
+    {
+        if (supervisor.Current is not { } core)
+            return null;
+        try
+        {
+            var wait = await core.Terminals.WaitAsync(new TerminalWaitOptions { Terminal = address, Timeout = limit }, cancellationToken).ConfigureAwait(false);
+            logger.LogInformation("{Method} {Terminal} ended={Ended} reason={Reason}", HerdrMethods.TerminalWait, address, wait.Ended, wait.Reason);
+            return wait is { Ended: true, Reason: WaitReasons.Status, Status: { Length: > 0 } word } ? word : null;
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} {Terminal} failed: {Kind}", HerdrMethods.TerminalWait, address, (e as HerdrRpcException)?.Kind ?? "connection");
+            return null;
+        }
+    }
+
+    public async Task<bool?> FileExistsAsync(string path, string? cwd, string? on)
+    {
+        if (supervisor.Current is not { } core)
+            return null;
+        try
+        {
+            // A line far past any file's end: the core answers how many lines it has, and none of them
+            // (S4). A file that long would come back as one line, dropped unread.
+            await core.Files.ReadAsync(path, offset: int.MaxValue, limit: 1, cwd: cwd, on: on).ConfigureAwait(false);
+            return true;
+        }
+        catch (HerdrRpcException e) when (e.Kind is "invalid_params" or "not_found")
+        {
+            logger.LogInformation("{Method} answered {Kind}", HerdrMethods.FileRead, e.Kind); // never the path
+            return e.Kind == "invalid_params";
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.FileRead, (e as HerdrRpcException)?.Kind ?? "connection");
+            return null;
+        }
+    }
+
+    static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
     public async Task<IReadOnlyList<TemplateInfo>> TemplatesAsync()
     {

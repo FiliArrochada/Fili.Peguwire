@@ -265,6 +265,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   The app never writes it: `Sessions/HistoryArchive` copies every entry it sees into
   `history/<core id>.json` beside the settings (`SettingsStore.Folder`), so rotation loses nothing a
   device saw.
+- **The app types into an agent only after a confirmation that says what it will type** (design 22
+  D11, D19: `Terminals/StartFresh`). The agent writes the handoff itself, into a new file in its own
+  folder; Peguwire checks only that the file is there (`ITerminalActions.FileExistsAsync`, which
+  returns no text) and never reads, copies or keeps what it says. Never `force` a send: a program
+  asking something is the person's to answer. Success is the file, never the turn's end (an agent may
+  decline), and the old terminal is left running (ADR-0009). Nothing happens at compaction: Claude
+  gives the agent no turn at `PreCompact`.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.

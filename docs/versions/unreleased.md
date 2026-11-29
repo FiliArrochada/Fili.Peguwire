@@ -32,6 +32,12 @@ do first. The rules are in README.md. -->
 - **See which terminal started which.** When a program starts another terminal through Herdr Core
   (`hc run`), the new one's row says "started by" and the first one's row lists what it started, in
   their tooltips and in what a screen reader hears, by the names you see in the list.
+- **Start an agent fresh, with a handoff.** For an agent that reports to Peguwire and is between
+  turns, *Start fresh with handoff…* in its row's menu asks it to write what a new session needs to
+  know into a new file in its folder (under `.peguwire`). Once it has, the same agent starts fresh
+  in a new terminal beside it and is asked to read that file. You see what will be typed before
+  anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
+  handoff. If the agent writes nothing, nothing is started.
 
 ### Improved
 

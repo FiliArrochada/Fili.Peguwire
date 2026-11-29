@@ -1305,6 +1305,24 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private Task StartAgain(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : StartAgainAsync(item);
 
+    /// <summary>
+    /// *Start fresh with handoff* (docs/design/22 D19), only after the person confirmed (<see cref="MainView"/>):
+    /// the agent writes its handoff, then the same agent starts fresh beside it and reads it
+    /// (<see cref="StartFresh"/>). The old terminal keeps running; nothing ends.
+    /// </summary>
+    public async Task StartFreshConfirmedAsync(TerminalItemViewModel item, DateTimeOffset confirmedAt)
+    {
+        if (!StartFresh.Offered(item))
+            return;
+        var owner = OwnerOf(item);
+        var program = owner.Store.Document.Programs?.GetValueOrDefault(item.Address);
+        var outcome = await StartFresh.RunAsync(owner.Actions, item.Terminal, item.Title, program, confirmedAt, text => ShowNotice(text));
+        if (outcome.Failed)
+            ShowError(outcome.Message);
+        else
+            ShowNotice(outcome.Message);
+    }
+
     // ---- What agents ran, for Start again ------------------------------------------------------
 
     /// <summary>Each terminal's last report seen, so only a fresh one records what runs.</summary>
