@@ -11,7 +11,8 @@ name: release
 # so a typo fails the release instead of shipping a build whose version nobody chose. Those notes are
 # the release's and, packed into the update, the ones installed copies read. It packs the
 # Windows installer and the Linux AppImage with build/pack.cs on one Windows runner (vpk makes the
-# AppImage from Windows) and publishes one GitHub release holding both channels' packages and update
+# AppImage from Windows), each carrying the peguwire reporter for every system (built natively by the
+# reporters job), and publishes one GitHub release holding both channels' packages and update
 # feeds, deltas made against the previous release. Installed copies update from those releases,
 # which for a private repository they cannot read: publish from a public one.
 #
@@ -105,8 +106,41 @@ jobs:
       - name: Test (views)
         run: dotnet test --project tst/Fili.Peguwire.ViewTests --configuration Release --no-build
 
+  # The peguwire reporter for each system the app sets reporting up on (docs/design/22, D18): NativeAOT
+  # builds only on its own system, so each is built on a runner of that system and the publish job
+  # packs them all into the app (build/reporters.cs, artifacts/reporters/<rid>/).
+  reporters:
+    name: Reporter (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Build the reporter
+        run: dotnet run build/reporters.cs -- --runtime ${{ matrix.rid }}
+
+      - name: Keep it
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reporter-${{ matrix.rid }}
+          path: artifacts/reporters/${{ matrix.rid }}/
+          if-no-files-found: error
+
   publish:
-    needs: test
+    needs: [test, reporters]
     runs-on: windows-latest
     # The approval gate: see the header.
     environment:
@@ -181,6 +215,21 @@ jobs:
           for channel in win linux; do
             dotnet vpk download github --repoUrl "$REPOSITORY_URL" --channel "$channel" --outputDir artifacts/releases --token "$GH_TOKEN"
           done
+
+      # Every system's reporter, where the desktop project picks them up (reporters/<rid>/ in each package).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: reporter-*
+          path: peguwire/artifacts/reporters-download
+
+      - name: Gather the reporters
+        run: |
+          for dir in artifacts/reporters-download/reporter-*; do
+            rid="${dir##*/reporter-}"
+            mkdir -p "artifacts/reporters/$rid"
+            cp "$dir"/* "artifacts/reporters/$rid/"
+          done
+          ls -R artifacts/reporters
 
       - name: Pack Windows
         run: dotnet run build/pack.cs -- --runtime win-x64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"

@@ -4,6 +4,7 @@
              xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:s="using:Fili.Peguwire.Settings"
              xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:setup="using:Fili.Peguwire.AgentSetup"
              x:Class="Fili.Peguwire.Settings.SettingsView"
              x:DataType="s:SettingsViewModel">
 
@@ -41,7 +42,7 @@
       </StackPanel>
     </StackPanel>
 
-    <TabControl>
+    <TabControl x:Name="Pages">
 
       <TabItem Header="{loc:Localize Settings_General}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -221,6 +222,51 @@
               </ItemsControl>
               <Button Classes="text" Content="{loc:Localize Settings_AddConnection}" Command="{Binding AddConnectionCommand}" HorizontalAlignment="Left" Margin="-8,0,0,0" />
             </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Each computer's agents set up to report (docs/design/22 §L step 3, D9): only where the app
+           carries the reporter. These act at once on that computer, not on Save, and say so. -->
+      <TabItem x:Name="AgentsPage" Header="{loc:Localize Setup_Tab}" IsVisible="{Binding HasAgentSetup}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="page">
+            <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                       Text="{loc:Localize Setup_Note}" />
+            <ItemsControl ItemsSource="{Binding AgentSetup.Computers, FallbackValue={x:Null}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="setup:ComputerSetupViewModel">
+                  <StackPanel Classes="section" Margin="0,0,0,12">
+                    <TextBlock Classes="section" Text="{Binding Name}" />
+                    <TextBlock Classes="caption" Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                               IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ItemsControl ItemsSource="{Binding Agents}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="setup:AgentSetupRowViewModel">
+                          <StackPanel Spacing="2" Margin="0,4">
+                            <Grid ColumnDefinitions="*,Auto,Auto" AutomationProperties.Name="{Binding AccessibleName}">
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="body2" VerticalAlignment="Center">
+                                  <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+                                  <Run Text="{Binding StateText, Mode=OneWay, StringFormat=' · {0}'}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                </TextBlock>
+                                <TextBlock Classes="caption" Text="{Binding Path}" TextTrimming="PathSegmentEllipsis"
+                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" ToolTip.Tip="{Binding Path}" />
+                              </StackPanel>
+                              <Button Grid.Column="1" Classes="outlined" Content="{loc:Localize Setup_SetUpAction}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Command="{Binding SetUpCommand}" IsVisible="{Binding CanSetUp}" />
+                              <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Remove}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                            </Grid>
+                            <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

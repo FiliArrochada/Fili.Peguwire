@@ -46,6 +46,7 @@ dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] 
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
 dotnet run --project src/Fili.Peguwire.Transport.Relay.Server --launch-profile "Local relay"   # a relay on 127.0.0.1:8080 with a development key (IDE: the Local relay profile)
 dotnet run build/relay.cs -- [--version <v>]                                  # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI)
+dotnet run build/reporters.cs -- [--runtime <rid>]                            # the peguwire reporter for THIS system, artifacts/reporters/<rid> (the desktop ships every one there)
 dotnet run build/release-notes.cs -- --version unreleased                    # check docs/versions/unreleased.md (--tag v<v> --out/--package-out: render)
 dotnet run build/bump.cs -- --version <v>                                     # the next version: its notes page, its row, <Version>, a fresh unreleased.md
 dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
@@ -230,6 +231,16 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   adapter per agent (`IAgentAdapter`); an agent with no 7501 of its own (Gemini, OpenCode) gets its
   state reported by the command, written to the terminal device. Gemini's `PreCompress` fires every
   turn: never count it.
+- **Set up reporting changes an agent's own settings only by inserting text** (`AgentSetup/`,
+  Settings › Agents, design 22 step 3, D9/D18): never a rewrite or a reformat, so Remove undoes
+  each insertion (`Undo`, recorded on that computer in Peguwire's folder) and the file comes back
+  byte for byte. A file in a shape that would need rewriting is refused, and the person sets it up by
+  hand. A file it writes whole (OpenCode's plugin, Copilot's hooks file) says so in its opening
+  lines and is deleted only if it still does. The change is shown and confirmed first; the edit
+  carries the whole file as read, so a file changed since is not overwritten. Everything goes
+  through that computer's core (`file.*`, `machine.exec`), the reporter included: NativeAOT builds
+  only on its own system, so each comes from `build/reporters.cs` on that system (the release has a
+  job per system), and a copy arrives on Unix without execute permission (`chmod` through the core).
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.

@@ -1795,7 +1795,24 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
-    }, onComputer: _access.OnComputer));
+    }, onComputer: _access.OnComputer) { AgentSetup = AgentSetupForSettings() });
+
+    /// <summary>
+    /// Shows a planned settings change and asks before it is made (the view's dialog). Null: no view
+    /// to ask in, so Settings › Agents is not offered.
+    /// </summary>
+    public Func<AgentSetup.SetupPreview, Task<bool>>? ConfirmSetup { get; set; }
+
+    /// <summary>The reporters this app carries (the desktop's build ships them); replaced in tests.</summary>
+    public AgentSetup.IReporterBinaries? Reporters { get; set; } = new AgentSetup.ShippedReporters();
+
+    /// <summary>Settings › Agents for every computer in the window; null where it cannot be offered (no reporter, no view, not a computer).</summary>
+    AgentSetup.AgentSetupViewModel? AgentSetupForSettings() =>
+        _access.OnComputer && ConfirmSetup is { } confirm && Reporters is { } reporters
+            && (reporters is not AgentSetup.ShippedReporters shipped || shipped.Any)
+            ? new AgentSetup.AgentSetupViewModel(
+                Computers.All.Select(m => (m.Name, (AgentSetup.IComputerFiles)new AgentSetup.CoreComputerFiles(m.Supervisor))), reporters, confirm)
+            : null;
 
     /// <summary>
     /// Takes the saved settings into use: shortcuts at once; a new font by reattaching the visible panes,

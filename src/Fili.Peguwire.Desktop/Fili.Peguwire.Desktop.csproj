@@ -31,6 +31,15 @@
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The reporter for each system (docs/design/22, D18): Set up reporting copies the right one to a
+       computer through its core. NativeAOT builds only on its own system, so build/reporters.cs leaves
+       each in artifacts/reporters/<rid>/ (the release gathers them from its runners) and every one
+       there ships in reporters/<rid>/. None there: the app offers no setup. -->
+  <ItemGroup>
+    <None Include="..\..\artifacts\reporters\**\peguwire;..\..\artifacts\reporters\**\peguwire.exe"
+          Link="reporters\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- Pairing over SSH: joining computers (client) and letting devices in (offer side, askpass). -->

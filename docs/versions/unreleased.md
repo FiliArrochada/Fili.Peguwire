@@ -15,6 +15,11 @@ do first. The rules are in README.md. -->
   everything it reported: model, tokens, cost and usage limits with their reset times. When an agent
   reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows them. Nothing
   appears for an agent that doesn't report, and nothing is read from its screen.
+- **Set up reporting in Settings › Agents.** For Claude Code, Codex, Gemini CLI, OpenCode and Copilot
+  CLI, on this computer and on every computer you've added, Peguwire adds the hooks that report to
+  its settings. It shows you the exact change first and keeps a copy of the file, and *Remove* puts
+  the file back exactly as it was. Your own Claude status line keeps working as before. Start the
+  agent again afterwards; Codex asks you to accept its new hooks the first time.
 
 ### Improved
 

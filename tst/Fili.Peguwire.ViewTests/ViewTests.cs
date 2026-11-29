@@ -1065,6 +1065,63 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_agents_tab_lists_each_computers_agents_and_shows_a_change_before_making_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var pc = new FakeComputer();
+        pc.Dirs.Add("/home/dev/.claude");
+        pc.Files["/home/dev/.claude/settings.json"] = "{\n  \"model\": \"opus\"\n}\n"u8.ToArray();
+        var main = new MainView { DataContext = _vm };
+        var window = Show(main);
+        // The main view's own confirmation, as Settings › Agents uses it.
+        var settings = new SettingsViewModel(new AppSettings(), _ => { }, mac: false)
+        {
+            AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)],
+                new LinuxReporter(), _vm.ConfirmSetup!),
+        };
+        var view = new SettingsView { DataContext = settings };
+        var settingsWindow = Show(view, 720, 640);
+        try
+        {
+            var pages = view.FindControl<TabControl>("Pages")!;
+            pages.SelectedItem = view.FindControl<TabItem>("AgentsPage");
+            Settle();
+            Capture(settingsWindow, "settings-agents-dark");
+
+            // Five agents; only Claude, whose folder is there, offers Set up.
+            var setUp = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content as string == "Set up…").ToList();
+            Assert.Equal("Claude Code", ((Fili.Peguwire.AgentSetup.AgentSetupRowViewModel)Assert.Single(setUp).DataContext!).Title);
+            var rows = view.GetVisualDescendants().OfType<Grid>().Where(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel).ToList();
+            Assert.Equal(5, rows.Count);
+            Assert.Equal("Claude Code, not reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
+
+            // Set up… shows the change in the main view's dialog; nothing is written until Set up.
+            setUp[0].Command!.Execute(null);
+            Settle();
+            var layer = main.FindControl<Panel>("DialogLayer")!;
+            Assert.True(layer.IsVisible);
+            Capture(window, "setup-confirm-dark");
+            var diff = layer.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.Inlines?.Count > 0);
+            var lines = string.Concat(diff.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)).Split('\n');
+            Assert.Contains(lines, l => l.StartsWith("+ ", StringComparison.Ordinal) && l.Contains("report claude Stop", StringComparison.Ordinal));
+            Assert.Contains("  {", lines);
+            Assert.Equal("{\n  \"model\": \"opus\"\n}\n", pc.Text("/home/dev/.claude/settings.json"));
+
+            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Set up").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.Contains("report claude Stop", pc.Text("/home/dev/.claude/settings.json"));
+            Assert.Equal("Claude Code, reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
+            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Remove").IsEnabled);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(settingsWindow);
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
     {
         App.ApplyTheme(Themes.Dark);

@@ -104,4 +104,30 @@ public partial interface IMessages
     string Ssh_Answer { get; }
     /// <summary>The answer dialog's button that sends the answer.</summary>
     string Ssh_Connect { get; }
+    string Setup_Tab { get; }
+    string Setup_Note { get; }
+    string Setup_Looking { get; }
+    string Setup_Unknown { get; }
+    string Setup_NoReporter { get; }
+    string Setup_NotConnected { get; }
+    string Setup_NotFound { get; }
+    string Setup_NotSetUp { get; }
+    string Setup_SetUp { get; }
+    string Setup_Changed { get; }
+    string Setup_SetUpAction { get; }
+    string Setup_Action { get; }
+    string Setup_ConfirmTitle { get; }
+    string Setup_ConfirmBody { get; }
+    string Setup_ConfirmBackup { get; }
+    string Setup_ConfirmNewFile { get; }
+    string Setup_StatusLineKept { get; }
+    string Setup_CodexTrust { get; }
+    string Setup_StartAgain { get; }
+    string Setup_Failed { get; }
+    string Setup_AlreadySetUp { get; }
+    string Setup_OtherHooks { get; }
+    string Setup_NotOurs { get; }
+    string Setup_ChangedSince { get; }
+    string Setup_ChangedSinceNoBackup { get; }
+    string Setup_Unreadable { get; }
 }

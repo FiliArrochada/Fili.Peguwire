@@ -25,6 +25,12 @@ public partial class SettingsView : UserControl
         };
         // Shortcut boxes record the keys pressed, before the box or the window acts on them.
         AddHandler(KeyDownEvent, OnChordKey, RoutingStrategies.Tunnel);
+        // The agents' tab asks each computer's core only once it is opened.
+        Pages.SelectionChanged += (_, _) =>
+        {
+            if (Pages.SelectedItem == AgentsPage && DataContext is SettingsViewModel { AgentSetup: { } agents })
+                _ = agents.LoadOnceAsync();
+        };
     }
 
     void OnChordKey(object? sender, KeyEventArgs e)

@@ -1,0 +1,185 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using Fili.Peguwire.AgentSetup;
+using HerdrNet;
+using HerdrNet.Model;
+
+namespace Fili.Peguwire.UnitTests.AgentSetup;
+
+/// <summary>Setting up and removing reporting on a computer, through what its core offers (docs/design/22 §L step 3).</summary>
+public class AgentSetupServiceTests
+{
+    sealed class Binaries : IReporterBinaries
+    {
+        public byte[]? For(string rid) => rid is "linux-x64" or "win-x64" ? Encoding.ASCII.GetBytes("reporter-" + rid) : null;
+    }
+
+    static readonly DateTimeOffset Now = new(2026, 11, 29, 14, 0, 0, TimeSpan.Zero);
+
+    sealed class Clock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    readonly FakeComputer _pc = new();
+    AgentSetupService Service => new(_pc, new Binaries(), new Clock());
+
+    [Fact]
+    public void A_unix_computer_is_read_from_its_shell_with_the_agents_own_overrides()
+    {
+        var p = ComputerPlaces.FromUnix("/home/dev|/home/dev/.local/share|aarch64|/opt/claude||/home/dev/.copilot-x|/home/dev/.config|Linux")!;
+
+        Assert.Equal(("linux-arm64", "/home/dev/.local/share/peguwire/bin/peguwire"), (p.Rid, p.Reporter));
+        Assert.Equal("/opt/claude/settings.json", p.SettingsFile(SetupAgent.Claude));
+        Assert.Equal("/home/dev/.codex/config.toml", p.SettingsFile(SetupAgent.Codex));
+        Assert.Equal("/home/dev/.copilot-x/hooks/peguwire.json", p.SettingsFile(SetupAgent.Copilot));
+        Assert.Equal("/home/dev/.config/opencode/plugin/peguwire.js", p.SettingsFile(SetupAgent.OpenCode));
+        Assert.Equal("/home/dev/.local/share/peguwire/setup/gemini.json", p.Record(SetupAgent.Gemini));
+        Assert.Equal("osx-arm64", ComputerPlaces.FromUnix("/Users/z|/Users/z/.local/share|arm64||||/Users/z/.config|Darwin")!.Rid);
+    }
+
+    [Fact]
+    public void A_windows_computer_is_read_from_its_shell_and_unset_variables_are_not_paths()
+    {
+        var p = ComputerPlaces.FromWindows(@"C:\Users\zoe|C:\Users\zoe\AppData\Local|ARM64|%CLAUDE_CONFIG_DIR%|D:\codex|%COPILOT_HOME%|%XDG_CONFIG_HOME%" + "\r\n")!;
+
+        Assert.Equal(("win-arm64", @"C:\Users\zoe\AppData\Local\Peguwire\bin\peguwire.exe"), (p.Rid, p.Reporter));
+        Assert.Equal(@"C:\Users\zoe\.claude\settings.json", p.SettingsFile(SetupAgent.Claude));
+        Assert.Equal(@"D:\codex\config.toml", p.SettingsFile(SetupAgent.Codex));
+        Assert.Equal(@"C:\Users\zoe\.config\opencode\plugin\peguwire.js", p.SettingsFile(SetupAgent.OpenCode));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("%USERPROFILE%|%LOCALAPPDATA%|x|a|b|c|d")] // sh echoing the line back
+    [InlineData("only|three|fields")]
+    [InlineData(@"%USERPROFILE%|C:\Users\zoe\AppData\Local|AMD64|%A%|%B%|%C%|%D%")] // no home set: no place to guess
+    public void Output_that_is_not_windows_shell_is_not_read_as_it(string? output) => Assert.Null(ComputerPlaces.FromWindows(output));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("relative|/x|x86_64|||||Linux")]
+    [InlineData("/home/dev|/x|x86_64")]
+    public void Output_that_is_not_a_unix_shell_is_not_read_as_it(string? output) => Assert.Null(ComputerPlaces.FromUnix(output));
+
+    [Fact]
+    public async Task Setting_up_copies_the_reporter_backs_up_changes_and_remove_gives_every_byte_back()
+    {
+        var before = "\uFEFF{\r\n  \"model\": \"opus\"\r\n}\r\n";
+        _pc.Files["/home/dev/.claude/settings.json"] = Encoding.UTF8.GetBytes(before);
+        _pc.Dirs.Add("/home/dev/.claude");
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        Assert.Equal(SetupState.NotSetUp, await service.StateAsync(places, SetupAgent.Claude));
+
+        var plan = await service.PlanAsync(places, SetupAgent.Claude);
+        await service.ApplyAsync(places, SetupAgent.Claude, plan.Change!);
+
+        Assert.Equal("reporter-linux-x64", Encoding.ASCII.GetString(_pc.Files["/home/dev/.local/share/peguwire/bin/peguwire"]));
+        Assert.Contains("chmod 755 '/home/dev/.local/share/peguwire/bin/peguwire'", _pc.Shell);
+        Assert.Equal(Encoding.UTF8.GetBytes(before), _pc.Files["/home/dev/.local/share/peguwire/backup/claude-20261129-140000-settings.json"]);
+        Assert.Equal(plan.Change!.After, _pc.Text("/home/dev/.claude/settings.json"));
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Claude));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, SetupAgent.Claude));
+
+        Assert.Equal(Encoding.UTF8.GetBytes(before), _pc.Files["/home/dev/.claude/settings.json"]);
+        Assert.False(_pc.Files.ContainsKey("/home/dev/.local/share/peguwire/setup/claude.json"));
+        Assert.Equal(SetupState.NotSetUp, await service.StateAsync(places, SetupAgent.Claude));
+    }
+
+    [Theory]
+    [InlineData(SetupAgent.Claude, "/home/dev/.claude/settings.json")]
+    [InlineData(SetupAgent.Codex, "/home/dev/.codex/config.toml")]
+    [InlineData(SetupAgent.OpenCode, "/home/dev/.config/opencode/plugin/peguwire.js")]
+    [InlineData(SetupAgent.Copilot, "/home/dev/.copilot-x/hooks/peguwire.json")]
+    public async Task A_file_setup_made_is_deleted_again_by_remove(SetupAgent agent, string path)
+    {
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+
+        await service.ApplyAsync(places, agent, (await service.PlanAsync(places, agent)).Change!);
+        Assert.True(_pc.Files.ContainsKey(path));
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, agent));
+
+        Assert.False(_pc.Files.ContainsKey(path));
+        Assert.DoesNotContain(_pc.Files.Keys, k => k.Contains("/backup/")); // nothing was there to back up
+    }
+
+    [Fact]
+    public async Task Once_what_setup_added_is_changed_remove_touches_nothing_and_says_so()
+    {
+        _pc.Files["/home/dev/.gemini/settings.json"] = "{\"model\": \"pro\"}"u8.ToArray();
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        await service.ApplyAsync(places, SetupAgent.Gemini, (await service.PlanAsync(places, SetupAgent.Gemini)).Change!);
+        var edited = _pc.Text("/home/dev/.gemini/settings.json")!.Replace("report gemini Stop", "x").Replace("report gemini AfterAgent", "report gemini AfterAgent2");
+        _pc.Files["/home/dev/.gemini/settings.json"] = Encoding.UTF8.GetBytes(edited);
+
+        Assert.Equal(SetupState.Changed, await service.StateAsync(places, SetupAgent.Gemini));
+        Assert.Equal(SetupProblem.Changed, await service.RemoveAsync(places, SetupAgent.Gemini));
+        Assert.Equal(edited, _pc.Text("/home/dev/.gemini/settings.json"));
+        Assert.Equal("/home/dev/.local/share/peguwire/backup/gemini-20261129-140000-settings.json", await service.BackupOfAsync(places, SetupAgent.Gemini));
+    }
+
+    [Fact]
+    public async Task A_file_changed_between_showing_the_change_and_the_yes_is_not_overwritten()
+    {
+        _pc.Files["/home/dev/.claude/settings.json"] = "{\"model\": \"opus\"}"u8.ToArray();
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        var plan = await service.PlanAsync(places, SetupAgent.Claude);
+        _pc.Files["/home/dev/.claude/settings.json"] = "{\"model\": \"sonnet\"}"u8.ToArray(); // the person, meanwhile
+
+        await Assert.ThrowsAsync<HerdrRpcException>(() => service.ApplyAsync(places, SetupAgent.Claude, plan.Change!));
+
+        Assert.Equal("{\"model\": \"sonnet\"}", _pc.Text("/home/dev/.claude/settings.json"));
+        Assert.False(_pc.Files.ContainsKey("/home/dev/.local/share/peguwire/setup/claude.json"));
+    }
+
+    [Fact]
+    public async Task An_agent_whose_folder_is_missing_is_not_found()
+    {
+        var service = Service;
+        Assert.Equal(SetupState.NotFound, await service.StateAsync((await service.PlacesAsync())!, SetupAgent.Codex));
+    }
+
+    [Fact]
+    public async Task On_windows_paths_use_backslashes_and_files_are_deleted_by_del()
+    {
+        var pc = new FakeComputer(windows: true);
+        var service = new AgentSetupService(pc, new Binaries(), new Clock());
+        var places = (await service.PlacesAsync())!;
+
+        await service.ApplyAsync(places, SetupAgent.Copilot, (await service.PlanAsync(places, SetupAgent.Copilot)).Change!);
+        // Inside a JSON string: its quotes escaped.
+        Assert.Contains("\\\"C:/Users/zoe/AppData/Local/Peguwire/bin/peguwire.exe\\\" report copilot sessionStart", pc.Text(@"C:\Users\zoe\.copilot\hooks\peguwire.json"));
+        Assert.DoesNotContain(pc.Shell, s => s.StartsWith("chmod", StringComparison.Ordinal));
+        await service.RemoveAsync(places, SetupAgent.Copilot);
+
+        Assert.False(pc.Files.ContainsKey(@"C:\Users\zoe\.copilot\hooks\peguwire.json"));
+        Assert.Contains(@"del /f /q ""C:\Users\zoe\AppData\Local\Peguwire\setup\copilot.json""", pc.Shell);
+    }
+
+    [Fact]
+    public async Task A_computer_the_app_carries_no_reporter_for_cannot_report()
+    {
+        var places = ComputerPlaces.FromUnix("/Users/z|/Users/z/.local/share|arm64||||/Users/z/.config|Darwin")!;
+        Assert.False(Service.CanReport(places));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Service.ApplyAsync(places, SetupAgent.Claude, SetupPlans.Plan(SetupAgent.Claude, null, places.Reporter).Change!));
+    }
+
+    [Fact]
+    public void A_record_reads_back_as_written_and_a_strange_one_is_not_trusted()
+    {
+        var record = new SetupRecord(SetupAgent.Codex, "/p", false, false, [new Undo("a\r\n\"b\"", "")], "/b");
+        Assert.Equivalent(record, AgentSetupService.Deserialize(Encoding.UTF8.GetString(AgentSetupService.Serialize(record))));
+        Assert.Null(AgentSetupService.Deserialize("{\"v\": 2}"));
+        Assert.Null(AgentSetupService.Deserialize("not json"));
+    }
+
+    [Theory]
+    [InlineData("/home/o'brien/x", "'/home/o'\\''brien/x'")]
+    [InlineData("/a b/$HOME", "'/a b/$HOME'")]
+    public void A_path_reaches_sh_as_one_word(string path, string expected) => Assert.Equal(expected, AgentSetupService.Sh(path));
+}

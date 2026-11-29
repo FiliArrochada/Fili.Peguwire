@@ -70,6 +70,14 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     readonly bool _mac;
 
+    /// <summary>
+    /// Settings › Agents (docs/design/22 §L step 3): setting each computer's agents up to report.
+    /// Null where the app carries no reporter (a phone, a page): the tab is not shown then.
+    /// </summary>
+    public AgentSetup.AgentSetupViewModel? AgentSetup { get; init; }
+
+    public bool HasAgentSetup => AgentSetup is not null;
+
     /// <param name="mac">macOS shortcut rules and defaults; null: this machine's.</param>
     /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
     public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true)

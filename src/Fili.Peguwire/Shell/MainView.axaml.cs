@@ -388,6 +388,7 @@ public partial class MainView : UserControl
                 // Escape or the window's close button: cancelled (nothing once it was saved).
                 editor.CancelCommand.Execute(null);
             };
+            vm.ConfirmSetup = ConfirmSetupAsync;
             vm.SettingsRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_Settings, close =>
             {
                 dialog.Closed += () => close(null);
@@ -1449,6 +1450,49 @@ public partial class MainView : UserControl
             body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } });
             return body;
         });
+    }
+
+    /// <summary>
+    /// Settings › Agents asks before it changes an agent's settings (D9): what Peguwire copies where,
+    /// the change itself line by line (added lines marked +, taken out -), and what follows. Cancel is
+    /// the default; the change is made only on Set up.
+    /// </summary>
+    async Task<bool> ConfirmSetupAsync(AgentSetup.SetupPreview preview)
+    {
+        var answer = await Dialogs.ShowAsync(preview.Title, close =>
+        {
+            var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 720 };
+            if (!Dialogs.ShowsTitle)
+                body.Children.Add(new TextBlock { Text = preview.Title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(new SelectableTextBlock { Text = preview.Body, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
+            var diff = new SelectableTextBlock { FontFamily = new FontFamily(Common.PlatformDefaults.TerminalFont), FontSize = 12 };
+            var added = this.FindResource("FiliSuccessTextBrush") as IBrush;
+            var removed = this.FindResource("FiliErrorTextBrush") as IBrush;
+            var quiet = this.FindResource("FiliTextSecondaryBrush") as IBrush;
+            diff.Inlines = [];
+            foreach (var line in preview.Diff)
+            {
+                // The mark says it as well as the colour: + added, - taken out.
+                var (mark, brush) = line.Kind switch { '+' => ("+ ", added), '-' => ("- ", removed), '…' => ("  …", quiet), _ => ("  ", quiet) };
+                diff.Inlines.Add(new Avalonia.Controls.Documents.Run(mark + line.Text + "\n") { Foreground = brush });
+            }
+            body.Children.Add(new Border
+            {
+                BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
+                CornerRadius = new CornerRadius(4), Padding = new Thickness(8),
+                Child = new ScrollViewer { MaxHeight = 320, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = diff },
+            });
+            foreach (var note in preview.Notes)
+                body.Children.Add(new TextBlock { Text = note, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Foreground = quiet });
+            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
+            var go = new Button { Content = Tr.Setup_Action, Classes = { "filled", "primary" } };
+            cancel.Click += (_, _) => close(false);
+            go.Click += (_, _) => close(true);
+            FocusWhenShown(cancel);
+            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, go } });
+            return body;
+        }, DialogSize.Form);
+        return answer is true;
     }
 
     /// <summary>A message with one OK button.</summary>
