@@ -155,6 +155,11 @@ internal static class Program
         // Agents that need you and ones done, as a badge on the taskbar button.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<IAppBadge, WindowsTaskbarBadge>();
+        // The system's notifications (docs/design/22 step 4): off until the person turns them on (D15).
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<ISystemNotifications, WindowsNotifications>();
+        else if (OperatingSystem.IsLinux())
+            builder.Services.AddSingleton<ISystemNotifications, LinuxNotifications>();
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());

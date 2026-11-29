@@ -59,6 +59,11 @@ public partial class English
     public string Settings_SidebarNote => "With several computers: each computer with its workspaces under it, or every workspace in one list with its computer’s badge.";
     public string Settings_PastureAtStart => "Open the Pasture when Peguwire starts";
     public string Settings_PastureOnTop => "Keep the Pasture above other windows";
+    public string Settings_Notifications => "Notifications";
+    public string Settings_NotifyShow => "Tell me when an agent needs me or a usage limit resets";
+    public string Settings_NotifyNote => "A system notification, only while Peguwire is not in front.";
+    public string Settings_KeepRunning => "Keep running in the background";
+    public string Settings_KeepRunningNote => "Keeps the connection open while Peguwire is out of sight, so notifications still arrive. Android shows a notice of its own meanwhile.";
     public string Settings_PastureNote => "The Pasture shows each agent as a sheep, in a window of its own beside your work. It opens from the command palette.";
     public string Settings_PastureBells => "Bells on the sheep";
     public string Settings_PastureSeasons => "Seasons in the field";

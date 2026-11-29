@@ -20,6 +20,15 @@ do first. The rules are in README.md. -->
   its settings. It shows you the exact change first and keeps a copy of the file, and *Remove* puts
   the file back exactly as it was. Your own Claude status line keeps working as before. Start the
   agent again afterwards; Codex asks you to accept its new hooks the first time.
+- **Know when a rate-limited agent can go on, and hear when it can.** An agent that stopped on its
+  usage limit shows "until 15:00" in *Agents* in place of how long it has waited, worked out from the
+  limits it reported. When that time comes, Peguwire says so in its window.
+- **Notifications when an agent needs you.** Turn them on in Settings › General › *Notifications*,
+  and Windows or your Linux desktop tells you when an agent comes to need you or a usage limit
+  resets, but only while Peguwire isn't the window in front. On Android they're on unless you turn
+  them off, and Android asks your permission the first time. *Keep running in the background*
+  keeps the phone connected while Peguwire is out of sight, so they keep arriving; Android shows
+  its own notice while it does.
 
 ### Improved
 

@@ -136,6 +136,22 @@
                          Text="{loc:Localize Settings_PastureNote}" />
             </StackPanel>
 
+            <!-- The system's notifications (docs/design/22 step 4, D15): only where the head can show them;
+                 keeping running only where it can (Android). -->
+            <StackPanel Classes="section" IsVisible="{Binding HasNotifications}">
+              <TextBlock Classes="section" Text="{loc:Localize Settings_Notifications}" />
+              <CheckBox IsChecked="{Binding Notify}" AutomationProperties.Name="{loc:Localize Settings_NotifyShow}">
+                <TextBlock Text="{loc:Localize Settings_NotifyShow}" TextWrapping="Wrap" />
+              </CheckBox>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_NotifyNote}" />
+              <CheckBox IsChecked="{Binding KeepRunning}" IsVisible="{Binding CanKeepRunning}" AutomationProperties.Name="{loc:Localize Settings_KeepRunning}">
+                <TextBlock Text="{loc:Localize Settings_KeepRunning}" TextWrapping="Wrap" />
+              </CheckBox>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_KeepRunningNote}" IsVisible="{Binding CanKeepRunning}" />
+            </StackPanel>
+
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
               <TextBlock Classes="section" Text="{loc:Localize Settings_Updates}" />
               <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />

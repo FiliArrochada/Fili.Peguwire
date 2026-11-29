@@ -46,6 +46,8 @@
   <ItemGroup Label="Packaging">
     <!-- Installer and app self-update. Keep in step with the vpk tool in dotnet-tools.json. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />
+    <!-- The desktop's notifications on Linux (D-Bus); the version Avalonia.FreeDesktop already brings. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
   </ItemGroup>
 
   <ItemGroup Label="Build scripts">

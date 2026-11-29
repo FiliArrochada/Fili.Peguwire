@@ -36,4 +36,13 @@ public partial interface IMessages
     string Agent_WindowDays { get; }
     string Agent_Limits { get; }
     string Agent_QuotaItem { get; }
+    string Agent_Until { get; }
+    string Agent_SinceUntil { get; }
+    string Agent_RateLimitedUntil { get; }
+    string Agent_LimitResetAt { get; }
+    string Agent_AlertLine { get; }
+    string Agent_AndMore { get; }
+    string Agent_ChannelName { get; }
+    string Agent_BackgroundChannel { get; }
+    string Agent_BackgroundText { get; }
 }

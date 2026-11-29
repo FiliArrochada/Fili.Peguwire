@@ -78,11 +78,34 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool HasAgentSetup => AgentSetup is not null;
 
+    /// <summary>
+    /// The system's notifications (docs/design/22 step 4, D15); null where the head has none: the section
+    /// is not shown then and the stored choice is kept.
+    /// </summary>
+    public Common.ISystemNotifications? Notifier => _notifier;
+
+    readonly Common.ISystemNotifications? _notifier;
+
+    public bool HasNotifications => _notifier is not null;
+
+    public bool CanKeepRunning => _notifier?.CanKeepRunning == true;
+
+    /// <summary>Tell the person through the system when an agent needs them or a usage limit resets.</summary>
+    [ObservableProperty] private bool _notify;
+
+    /// <summary>Keep running while out of sight (Android).</summary>
+    [ObservableProperty] private bool _keepRunning;
+
     /// <param name="mac">macOS shortcut rules and defaults; null: this machine's.</param>
     /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
-    public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true)
+    /// <param name="notifier">The system's notifications; null where the head has none.</param>
+    public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true,
+        Common.ISystemNotifications? notifier = null)
     {
         OnComputer = onComputer;
+        _notifier = notifier;
+        _notify = notifier is not null && current.NotificationsOn(notifier.OnByDefault);
+        _keepRunning = current.KeepRunning == true;
         _original = current;
         _save = save;
         _mac = mac ?? Common.PlatformDefaults.IsMac;
@@ -320,6 +343,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             PastureOnTop = PastureOnTop ? true : null,
             PastureBells = PastureBells ? true : null,
             PastureSeasons = PastureSeasons.Value,
+            // The head's default is stored as no choice, so a later default follows; no notifier keeps what was stored.
+            Notifications = _notifier is null ? _original.Notifications : Notify == _notifier.OnByDefault ? null : Notify,
+            KeepRunning = CanKeepRunning ? (KeepRunning ? true : null) : _original.KeepRunning,
             SoftwareRendering = Rendering.Value,
             // A choice made again (Automatic included) checks the computer again at the next start.
             NoGpuFound = Rendering.Value == _original.SoftwareRendering ? _original.NoGpuFound : null,

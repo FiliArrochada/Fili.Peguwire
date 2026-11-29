@@ -45,7 +45,9 @@ public static class AgentTexts
             if (LimitValue(limit, clock) is { Length: > 0 } value)
                 rows.Add((Fmt(Tr.Agent_LimitWindow, WindowName(limit)), value));
         if (r.RateLimitedAt is { } limited)
-            rows.Add((Tr.Agent_RateLimited, Fmt(Tr.Agent_Since, When(limited, clock))));
+            rows.Add((Tr.Agent_RateLimited, r.RateLimitedUntil is { } until
+                ? Fmt(Tr.Agent_SinceUntil, When(limited, clock), When(until, clock))
+                : Fmt(Tr.Agent_Since, When(limited, clock))));
         if (r.Session is { Length: > 0 } session)
             rows.Add((Tr.Agent_Session, session));
         if (r.At is { } at)

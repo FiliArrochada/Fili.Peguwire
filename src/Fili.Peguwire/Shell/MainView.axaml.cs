@@ -252,7 +252,12 @@ public partial class MainView : UserControl
         }, RoutingStrategies.Bubble, handledEventsToo: true);
         // Agents' ages ("5m") move on while nothing else changes; started once the view is up (UI thread).
         var ages = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
-        ages.Tick += (_, _) => ViewModel?.Agents.RefreshAges();
+        ages.Tick += (_, _) =>
+        {
+            ViewModel?.Agents.RefreshAges();
+            // A usage limit's reset time passes with no new report (docs/design/22 step 4).
+            ViewModel?.CheckAlerts();
+        };
         AttachedToVisualTree += (_, _) =>
         {
             ages.Start();

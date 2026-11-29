@@ -2,5 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- Network: SSH to the paired computer's core. -->
   <uses-permission android:name="android.permission.INTERNET" />
-  <application android:label="Peguwire" android:supportsRtl="true" />
+  <!-- Notifications when an agent needs you or a usage limit resets (asked for on Android 13+). -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Keep running in the background, when the person turns it on (Settings): a foreground service. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <application android:label="Peguwire" android:supportsRtl="true">
+    <service android:name="com.filiarrochada.peguwire.KeepRunningService"
+             android:exported="false"
+             android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the connection to the person's own computer open while the app is out of sight, so notifications about the coding agents running there still arrive. Started only when the person turns on Keep running in the background." />
+    </service>
+  </application>
 </manifest>

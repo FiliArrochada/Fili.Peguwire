@@ -36,4 +36,13 @@ public partial class French
     public string Agent_WindowDays => "{0}\u00A0j";
     public string Agent_Limits => "Limites d’utilisation";
     public string Agent_QuotaItem => "{0} {1:0}\u00A0%";
+    public string Agent_Until => "jusqu’à {0}";
+    public string Agent_SinceUntil => "depuis {0}, jusqu’à {1}";
+    public string Agent_RateLimitedUntil => "limite atteinte jusqu’à {0}";
+    public string Agent_LimitResetAt => "limite d’utilisation remise à zéro à {0}";
+    public string Agent_AlertLine => "{0} : {1}";
+    public string Agent_AndMore => "et {0} de plus";
+    public string Agent_ChannelName => "Agents";
+    public string Agent_BackgroundChannel => "En arrière-plan";
+    public string Agent_BackgroundText => "Surveille vos agents";
 }

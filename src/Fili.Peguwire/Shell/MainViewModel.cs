@@ -746,6 +746,7 @@ public sealed partial class MainViewModel : ObservableObject
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
             DoneCount = all.Count(i => !i.IsEnded && i.State == TerminalDisplayState.Done);
             HasNeedsYou = NeedsYouText.Length > 0;
+            CheckAlerts(all);
             SaveView();
         }
         finally
@@ -1790,12 +1791,14 @@ public sealed partial class MainViewModel : ObservableObject
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
             PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
+            Notifications = saved.Notifications, KeepRunning = saved.KeepRunning,
         });
+        ApplyKeepRunning();
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
-    }, onComputer: _access.OnComputer) { AgentSetup = AgentSetupForSettings() });
+    }, onComputer: _access.OnComputer, notifier: Notifications) { AgentSetup = AgentSetupForSettings() });
 
     /// <summary>
     /// Shows a planned settings change and asks before it is made (the view's dialog). Null: no view
@@ -1844,8 +1847,55 @@ public sealed partial class MainViewModel : ObservableObject
         _seen.Focused(slot?.Ref);
     }
 
-    /// <summary>The window became active or inactive: an inactive window marks nothing read.</summary>
-    public void WindowActive(bool active) => _seen.WindowActive(active);
+    /// <summary>
+    /// The window became active or inactive (a phone's app came to the front or went to the background):
+    /// an inactive window marks nothing read, and its alerts go to the system's notifications.
+    /// </summary>
+    public void WindowActive(bool active)
+    {
+        _inFront = active;
+        _seen.WindowActive(active);
+    }
+
+    // ---- Alerts (docs/design/22 step 4) --------------------------------------------------------
+
+    bool _inFront = true;
+    readonly AgentAlertWatch _alerts = new();
+
+    /// <summary>The system's notifications, where the head has them (set by the app before the view shows).</summary>
+    public ISystemNotifications? Notifications { get; set; }
+
+    /// <summary>
+    /// Says what changed that the person would want to hear (<see cref="AgentAlertWatch"/>): a usage
+    /// limit that reset is a notice in the window (the reset notice); while the window is not in front,
+    /// that and an agent coming to need the person are a system notification too, if they are on
+    /// (D15). Runs at every refresh and on the window's timer, as a reset time passes with no report.
+    /// </summary>
+    public void CheckAlerts() => CheckAlerts(AllItems);
+
+    void CheckAlerts(IEnumerable<TerminalItemViewModel> items)
+    {
+        var alerts = _alerts.Next(items.Where(i => !i.IsEnded)
+            .Select(i => new AlertSubject($"{i.Owner?.Key}/{i.Address}", i.Title, i.State, i.StateText, i.Agent)));
+        if (alerts.Count == 0)
+            return;
+        var systemOn = Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault);
+        var (notice, toSystem) = AgentAlertWatch.Route(alerts, _inFront, systemOn);
+        // Counts and flags only, never names (the logging rule).
+        _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, system notifications {SystemOn}, sent {Sent}",
+            alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), _inFront, systemOn, toSystem is not null);
+        if (notice is not null)
+            ShowNotice(notice);
+        if (toSystem is { } s)
+            Notifications?.Show(s.Key, s.Title, s.Body);
+    }
+
+    /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>
+    public void ApplyKeepRunning()
+    {
+        if (Notifications is { CanKeepRunning: true } system)
+            system.KeepRunning(_settings.Current.KeepRunning == true);
+    }
 
     // ---- New terminal (P5) ------------------------------------------------------------------
 

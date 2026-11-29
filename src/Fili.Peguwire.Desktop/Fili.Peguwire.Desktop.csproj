@@ -28,6 +28,8 @@
   <!-- Shipped beside the executable and shown in About: the app's licence and every third-party notice. -->
   <ItemGroup>
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Beside the executable too: Windows' notifications show it as the sender's picture. -->
+    <None Include="peguwire.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -63,6 +65,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Velopack" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />

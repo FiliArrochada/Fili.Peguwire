@@ -31,9 +31,26 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>How long the state has lasted, as Herdr says it: "&lt;1m", "5m", "2h", "3d"; empty when unknown.</summary>
     [ObservableProperty] private string _age = "";
 
-    /// <summary>Re-says <see cref="Age"/> for now (a timer calls this; ages change while nothing else does).</summary>
-    public void RefreshAge() =>
-        Age = StateSince is { } since && HasState && !IsEnded ? TerminalDisplayRules.AgeText(_clock.GetUtcNow() - since) : "";
+    /// <summary>
+    /// Re-says <see cref="Age"/> for now (a timer calls this; ages change while nothing else does). An
+    /// agent stopped on a usage limit shows when it can go on instead ("until 15:00", docs/design/22
+    /// §J), until that time passes.
+    /// </summary>
+    public void RefreshAge()
+    {
+        var now = _clock.GetUtcNow();
+        var until = Agent is { } a && a.IsRateLimited(now) ? a.RateLimitedUntil : null;
+        Age = until is { } u ? Fmt(Tr.Agent_Until, AgentTexts.When(u, _clock))
+            : StateSince is { } since && HasState && !IsEnded ? TerminalDisplayRules.AgeText(now - since) : "";
+        var limited = until is { } l ? Fmt(Tr.Agent_RateLimitedUntil, AgentTexts.When(l, _clock)) : "";
+        if (limited == RateLimitedText)
+            return;
+        RateLimitedText = limited;
+        Compose();
+    }
+
+    /// <summary>"rate limited until 15:00" while the agent waits for a usage limit to reset; empty otherwise.</summary>
+    public string RateLimitedText { get; private set; } = "";
 
     /// <summary>The clock its times are said in (the details dialog's too).</summary>
     public TimeProvider Clock => _clock;
@@ -144,7 +161,6 @@ public sealed partial class TerminalItemViewModel : ObservableObject
             // Seen changing, so it changed now; on the first sight with no time, unknown (never a guess).
             StateSince = word is not null && _updated ? _clock.GetUtcNow() : null;
         (_statusWord, _statusMs, _updated) = (word, terminal.StatusMs, true);
-        RefreshAge();
         // Read again only when the label changed (a status line reports often); an ended terminal's
         // label outlives its program, so it is not read.
         var label = IsEnded ? null : terminal.Labels.GetValueOrDefault(AgentReport.Label);
@@ -157,13 +173,21 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         HasContext = Agent?.ContextPercent is not null;
         ContextPercent = Agent?.ContextPercent ?? 0;
         AgentSummary = Agent is { } a ? AgentTexts.Summary(a) : "";
-        RowTip = Agent is { } r && AgentTexts.Tip(r) is { Length: > 0 } tip ? $"{Detail}\n{tip}" : Detail;
+        RefreshAge();
+        Compose();
+    }
+
+    /// <summary>The row's tooltip and spoken name from what it shows now.</summary>
+    void Compose()
+    {
+        var tip = string.Join("\n", new[] { RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in
         // words after it, as the row shows it.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, StateText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
+            Title, StateText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
             Detail.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }

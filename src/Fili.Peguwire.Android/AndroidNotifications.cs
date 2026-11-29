@@ -1,0 +1,98 @@
+using System.Security.Cryptography;
+using System.Text;
+using Android.App;
+using Android.Content;
+using Fili.Peguwire.Common;
+using Microsoft.Extensions.Logging;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.Android;
+
+/// <summary>
+/// Android's notifications (docs/design/22 step 4, D15): on unless the person turns them off, in a
+/// channel of their own (<see cref="AgentsChannel"/>) that the person can also silence in Android's
+/// settings. Android 13 and later ask for permission first (<see cref="MainActivity"/>); without it,
+/// or with the app's notifications off, nothing is shown. <see cref="KeepRunning"/> starts
+/// <see cref="KeepRunningService"/>, which keeps the app and its connection alive while out of sight.
+/// </summary>
+public sealed class AndroidNotifications(Context context, ILogger<AndroidNotifications> log) : ISystemNotifications
+{
+    /// <summary>Agents that need the person, usage limits that reset. Frozen once published: Android keeps the person's choices by it.</summary>
+    internal const string AgentsChannel = "agents";
+
+    /// <summary>The ongoing notice while the app keeps running in the background. Frozen once published.</summary>
+    internal const string BackgroundChannel = "background";
+
+    bool _logged;
+
+    public bool OnByDefault => true;
+
+    public bool CanKeepRunning => true;
+
+    public void Show(string key, string title, string body)
+    {
+        try
+        {
+            var manager = NotificationManager.FromContext(context)!;
+            if (!manager.AreNotificationsEnabled())
+                return;
+            EnsureChannels(context);
+            var notification = Builder(context, AgentsChannel)
+                .SetSmallIcon(Resource.Drawable.ic_notification)!
+                .SetContentTitle(title)!
+                .SetContentText(body)!
+                .SetStyle(new Notification.BigTextStyle().BigText(body))!
+                .SetAutoCancel(true)!
+                .SetContentIntent(OpenApp(context))!
+                .Build();
+            manager.Notify(Id(key), notification);
+        }
+        catch (Java.Lang.Exception e)
+        {
+            if (!_logged)
+                log.LogWarning("System notifications unavailable: {Error}", e.Message);
+            _logged = true;
+        }
+    }
+
+    public void KeepRunning(bool on)
+    {
+        try
+        {
+            var intent = new Intent(context, typeof(KeepRunningService));
+            if (!on)
+                context.StopService(intent);
+            else if (OperatingSystem.IsAndroidVersionAtLeast(26))
+                context.StartForegroundService(intent);
+            else
+                context.StartService(intent);
+        }
+        catch (Java.Lang.Exception e)
+        {
+            // Android 12+ refuses a foreground start from the background; the next start in front tries again.
+            log.LogWarning("Keep running in the background: {Error}", e.Message);
+        }
+    }
+
+    /// <summary>A notification id for <paramref name="key"/>, the same every time (a newer one replaces it), never <see cref="KeepRunningService.NotificationId"/>.</summary>
+    internal static int Id(string key) =>
+        (BitConverter.ToInt32(SHA256.HashData(Encoding.UTF8.GetBytes(key)), 0) & 0x7FFFFFFF) | 0x100;
+
+    /// <summary>The app's two channels, named in the language now in use (Android 8 and later; before, there are none).</summary>
+    internal static void EnsureChannels(Context context)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+            return;
+        var manager = NotificationManager.FromContext(context)!;
+        manager.CreateNotificationChannel(new NotificationChannel(AgentsChannel, Tr.Agent_ChannelName, NotificationImportance.High));
+        manager.CreateNotificationChannel(new NotificationChannel(BackgroundChannel, Tr.Agent_BackgroundChannel, NotificationImportance.Low));
+    }
+
+    internal static Notification.Builder Builder(Context context, string channel) =>
+        OperatingSystem.IsAndroidVersionAtLeast(26) ? new Notification.Builder(context, channel) : new Notification.Builder(context);
+
+    /// <summary>Tapping a notification brings the app back as it was (one activity, reused).</summary>
+    internal static PendingIntent OpenApp(Context context) =>
+        PendingIntent.GetActivity(context, 0, new Intent(context, typeof(MainActivity)).AddFlags(ActivityFlags.SingleTop),
+            PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+}

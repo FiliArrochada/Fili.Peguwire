@@ -55,6 +55,19 @@ public sealed record AgentReport
     public DateTimeOffset? RateLimitedAt { get; init; }
 
     /// <summary>
+    /// When the agent can go on after stopping on a usage limit (docs/design/22 step 4): the reset of
+    /// the usage window that ran out, which is the fullest one resetting after the stop (the latest of
+    /// those equally full). Only from the agent's own numbers: null when it is not rate limited or none
+    /// of its windows resets after the stop, never a guess.
+    /// </summary>
+    public DateTimeOffset? RateLimitedUntil => RateLimitedAt is { } at
+        ? Limits.Where(l => l.ResetsAt > at).OrderByDescending(l => l.Percent ?? -1).ThenByDescending(l => l.ResetsAt).FirstOrDefault()?.ResetsAt
+        : null;
+
+    /// <summary>Stopped on a usage limit that has not reset by <paramref name="now"/> (or whose reset is not known).</summary>
+    public bool IsRateLimited(DateTimeOffset now) => RateLimitedAt is not null && !(RateLimitedUntil <= now);
+
+    /// <summary>
     /// The report on <paramref name="terminal"/>; null when it has none, it is not one this app can
     /// read, or the terminal has ended (the label outlives the program that set it).
     /// </summary>

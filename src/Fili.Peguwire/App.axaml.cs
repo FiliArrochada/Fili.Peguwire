@@ -39,9 +39,11 @@ public partial class App : Application
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var store = _services.GetRequiredService<SettingsStore>();
+            var desktopMain = _services.GetRequiredService<MainViewModel>();
+            desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
             var window = new MainWindow
             {
-                DataContext = _services.GetRequiredService<MainViewModel>(),
+                DataContext = desktopMain,
                 Badge = _services.GetService<Common.IAppBadge>(),
             };
             desktop.MainWindow = window;
@@ -84,17 +86,30 @@ public partial class App : Application
             ApplyTheme(_services.GetRequiredService<SettingsStore>().Current.Theme);
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
+            main.Notifications = _services.GetService<Common.ISystemNotifications>();
+            main.ApplyKeepRunning();
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
             single.MainView = view;
             view.HostPastureInside(main);
             // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+            {
                 activatable.Activated += (_, e) =>
                 {
                     if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } open
                         && open.Uri.OriginalString.StartsWith(Transport.PairingLink.Scheme + ":", StringComparison.Ordinal))
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => main.RequestPair(open.Uri.OriginalString));
+                    // Back in front: alerts are the window's again, and what is looked at can be marked read.
+                    if (e.Kind == ActivationKind.Background)
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => main.WindowActive(true));
                 };
+                // Gone to the background (the phone's home screen, another app): alerts go to the system.
+                activatable.Deactivated += (_, e) =>
+                {
+                    if (e.Kind == ActivationKind.Background)
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => main.WindowActive(false));
+                };
+            }
             _services.GetService<Common.UiLagMonitor>()?.Start();
         }
         base.OnFrameworkInitializationCompleted();

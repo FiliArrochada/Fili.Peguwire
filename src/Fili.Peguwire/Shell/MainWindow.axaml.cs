@@ -23,6 +23,9 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         Activated += (_, _) => ViewModel?.WindowActive(true);
         Deactivated += (_, _) => ViewModel?.WindowActive(false);
+        // A window that opens without the focus (started at sign-in, behind another) gets no Deactivated:
+        // without this it would count as in front, mark what it shows read and keep its alerts to itself.
+        Opened += (_, _) => ViewModel?.WindowActive(IsActive);
         DataContextChanged += (_, _) =>
         {
             // The updater waits for this process; closing is the usual close (panes detach, nothing ends).

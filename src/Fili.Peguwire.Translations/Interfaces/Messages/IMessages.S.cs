@@ -71,6 +71,11 @@ public partial interface IMessages
     string Settings_SidebarNote { get; }
     string Settings_PastureAtStart { get; }
     string Settings_PastureOnTop { get; }
+    string Settings_Notifications { get; }
+    string Settings_NotifyShow { get; }
+    string Settings_NotifyNote { get; }
+    string Settings_KeepRunning { get; }
+    string Settings_KeepRunningNote { get; }
     string Settings_PastureNote { get; }
     string Settings_PastureBells { get; }
     string Settings_PastureSeasons { get; }

@@ -1,0 +1,175 @@
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Security;
+using System.Security.Cryptography;
+using System.Text;
+using Fili.Peguwire.Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Win32;
+
+namespace Fili.Peguwire.Desktop;
+
+/// <summary>
+/// Windows' toast notifications (docs/design/22 step 4), through WinRT called as COM, since this head
+/// targets plain <c>net10.0</c> and has no WinRT projection. An unpackaged app needs an application
+/// user model id the shell knows: Peguwire registers <see cref="AppId"/> under
+/// <c>HKCU\Software\Classes\AppUserModelId</c> when it shows its first notification, so someone who
+/// never turns them on gets no key. Windows keeps the person's own choices for it (Settings › System ›
+/// Notifications) under that id. Called on the UI thread, which is STA. A failure is logged once and
+/// notifications stay off for the run; it never stops the app.
+/// </summary>
+[SupportedOSPlatform("windows")]
+public sealed class WindowsNotifications(ILogger<WindowsNotifications> log) : ISystemNotifications
+{
+    /// <summary>The application user model id: frozen once published, as Windows files the person's notification settings under it.</summary>
+    public const string AppId = "FiliArrochada.Peguwire";
+
+    static readonly Guid ManagerStaticsIid = new("50AC103F-D235-4598-BBEF-98FE4D1A3AD4");
+    static readonly Guid XmlDocumentIoIid = new("6CD0E74E-EE65-4489-9EBF-CA43E87BA637");
+    static readonly Guid XmlDocumentIid = new("F7F3A506-1E87-42D6-BCFB-B8C809FA5494");
+    static readonly Guid ToastFactoryIid = new("04124B20-82C6-4229-B109-FD9ED4662B53");
+    static readonly Guid Toast2Iid = new("9DFB9FD1-143A-490E-90BF-B9FBA7132DE7");
+
+    // Vtable slots after IInspectable's six: IToastNotificationManagerStatics.CreateToastNotifierWithId 7,
+    // IXmlDocumentIO.LoadXml 6, IToastNotificationFactory.CreateToastNotification 6,
+    // IToastNotifier.Show 6, IToastNotification2.put_Tag 6 and put_Group 8.
+    const int CreateNotifierWithIdSlot = 7, LoadXmlSlot = 6, CreateToastSlot = 6, ShowSlot = 6, PutTagSlot = 6, PutGroupSlot = 8;
+
+    delegate int StringOutFn(IntPtr self, IntPtr text, out IntPtr result);
+    delegate int StringFn(IntPtr self, IntPtr text);
+    delegate int PointerOutFn(IntPtr self, IntPtr argument, out IntPtr result);
+    delegate int PointerFn(IntPtr self, IntPtr argument);
+
+    IntPtr _notifier;
+    bool _failed;
+
+    public bool OnByDefault => false;
+
+    public bool CanKeepRunning => false;
+
+    public void KeepRunning(bool on)
+    {
+    }
+
+    public void Show(string key, string title, string body)
+    {
+        if (_failed)
+            return;
+        using var made = new Scope();
+        try
+        {
+            if (_notifier == IntPtr.Zero)
+                _notifier = CreateNotifier();
+
+            Check(RoActivateInstance(Text("Windows.Data.Xml.Dom.XmlDocument", made), out var xml), "XmlDocument");
+            made.Com(xml);
+            var io = Query(xml, XmlDocumentIoIid, made);
+            Check(Slot<StringFn>(io, LoadXmlSlot)(io, Text(Xml(title, body), made)), "LoadXml");
+            var document = Query(xml, XmlDocumentIid, made);
+
+            var factory = Factory("Windows.UI.Notifications.ToastNotification", ToastFactoryIid, made);
+            Check(Slot<PointerOutFn>(factory, CreateToastSlot)(factory, document, out var toast), "CreateToastNotification");
+            made.Com(toast);
+            // One per terminal: a newer notification about it replaces the last (tags hold 64 characters at most).
+            if (Marshal.QueryInterface(toast, in Toast2Iid, out var toast2) >= 0)
+            {
+                made.Com(toast2);
+                Slot<StringFn>(toast2, PutTagSlot)(toast2, Text(Tag(key), made));
+                Slot<StringFn>(toast2, PutGroupSlot)(toast2, Text("agents", made));
+            }
+            Check(Slot<PointerFn>(_notifier, ShowSlot)(_notifier, toast), "Show");
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException or UnauthorizedAccessException or IOException or SecurityException)
+        {
+            _failed = true;
+            log.LogWarning("System notifications unavailable: {Error}", e.Message);
+        }
+    }
+
+    /// <summary>Registers the app's id (its name and icon in the notification) and makes its notifier.</summary>
+    static IntPtr CreateNotifier()
+    {
+        using (var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppId}"))
+        {
+            key.SetValue("DisplayName", "Peguwire");
+            var icon = Path.Combine(AppContext.BaseDirectory, "peguwire.ico");
+            if (File.Exists(icon))
+                key.SetValue("IconUri", icon);
+        }
+        using var made = new Scope();
+        var statics = Factory("Windows.UI.Notifications.ToastNotificationManager", ManagerStaticsIid, made);
+        Check(Slot<StringOutFn>(statics, CreateNotifierWithIdSlot)(statics, Text(AppId, made), out var notifier), "CreateToastNotifierWithId");
+        return notifier;
+    }
+
+    /// <summary>The toast's XML: the title and the body, each line of the body its own line.</summary>
+    internal static string Xml(string title, string body) =>
+        $"<toast><visual><binding template=\"ToastGeneric\"><text>{SecurityElement.Escape(title)}</text><text>{SecurityElement.Escape(body)}</text></binding></visual></toast>";
+
+    /// <summary>A tag Windows accepts (at most 64 characters) that stands for <paramref name="key"/>.</summary>
+    internal static string Tag(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32];
+
+    static IntPtr Factory(string runtimeClass, Guid iid, Scope made)
+    {
+        Check(RoGetActivationFactory(Text(runtimeClass, made), in iid, out var factory), runtimeClass);
+        made.Com(factory);
+        return factory;
+    }
+
+    static IntPtr Query(IntPtr unknown, Guid iid, Scope made)
+    {
+        Check(Marshal.QueryInterface(unknown, in iid, out var result), "QueryInterface");
+        made.Com(result);
+        return result;
+    }
+
+    /// <summary>An HSTRING for <paramref name="text"/>, deleted with the scope.</summary>
+    static IntPtr Text(string text, Scope made)
+    {
+        Check(WindowsCreateString(text, text.Length, out var h), "WindowsCreateString");
+        made.String(h);
+        return h;
+    }
+
+    /// <summary>What one call made: COM pointers released and strings deleted when it is done.</summary>
+    sealed class Scope : IDisposable
+    {
+        readonly List<IntPtr> _com = [];
+        readonly List<IntPtr> _strings = [];
+
+        public void Com(IntPtr p) => _com.Add(p);
+
+        public void String(IntPtr h) => _strings.Add(h);
+
+        public void Dispose()
+        {
+            foreach (var p in _com)
+                if (p != IntPtr.Zero)
+                    Marshal.Release(p);
+            foreach (var h in _strings)
+                WindowsDeleteString(h);
+        }
+    }
+
+    static T Slot<T>(IntPtr self, int slot) where T : Delegate =>
+        Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(self), slot * IntPtr.Size));
+
+    static void Check(int hr, string what)
+    {
+        if (hr < 0)
+            throw new COMException($"{what} failed", hr);
+    }
+
+    // DllImport, not LibraryImport: that one needs unsafe code in the whole project.
+    [DllImport("combase.dll")]
+    static extern int RoGetActivationFactory(IntPtr runtimeClass, in Guid iid, out IntPtr factory);
+
+    [DllImport("combase.dll")]
+    static extern int RoActivateInstance(IntPtr runtimeClass, out IntPtr instance);
+
+    [DllImport("combase.dll", CharSet = CharSet.Unicode)]
+    static extern int WindowsCreateString(string text, int length, out IntPtr hstring);
+
+    [DllImport("combase.dll")]
+    static extern int WindowsDeleteString(IntPtr hstring);
+}

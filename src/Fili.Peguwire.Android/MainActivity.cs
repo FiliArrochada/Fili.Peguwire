@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.OS;
 using Avalonia.Android;
 
 namespace Fili.Peguwire.Android;
@@ -29,6 +30,27 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         base.OnResume();
         Current = this;
+    }
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        AskForNotifications();
+    }
+
+    /// <summary>
+    /// Android 13 and later show notifications only with the person's permission: asked once at start
+    /// while notifications are on in Settings (they are unless turned off, D15). Android itself stops
+    /// asking after the person says no twice; turning them on again then goes through Android's settings.
+    /// </summary>
+    void AskForNotifications()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33)
+            || CheckSelfPermission(global::Android.Manifest.Permission.PostNotifications) == Permission.Granted
+            || App.HeadServices?.GetService(typeof(Settings.SettingsStore)) is not Settings.SettingsStore settings
+            || !settings.Current.NotificationsOn(onByDefault: true))
+            return;
+        RequestPermissions([global::Android.Manifest.Permission.PostNotifications], 1);
     }
 
     protected override void OnDestroy()

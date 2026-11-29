@@ -77,6 +77,19 @@ public sealed record AppSettings
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
 
+    /// <summary>
+    /// System notifications when an agent needs the person or a usage limit resets (docs/design/22 step
+    /// 4, D15): true on, false off, null the head's default (<c>ISystemNotifications.OnByDefault</c>: off on
+    /// a computer, on on a phone).
+    /// </summary>
+    public bool? Notifications { get; init; }
+
+    /// <summary>Keep running while out of sight, so notifications still arrive (Android's foreground service, D15); null is no.</summary>
+    public bool? KeepRunning { get; init; }
+
+    /// <summary>Whether system notifications are on with these settings, given the head's default.</summary>
+    public bool NotificationsOn(bool onByDefault) => Notifications ?? onByDefault;
+
     /// <summary>Shortcut overrides, action id → gesture (<c>ChordMap</c>); an empty value turns one off.</summary>
     public Dictionary<string, string> Chords { get; init; } = [];
 

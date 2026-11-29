@@ -36,4 +36,13 @@ public partial class Spanish
     public string Agent_WindowDays => "{0}\u00A0d";
     public string Agent_Limits => "Límites de uso";
     public string Agent_QuotaItem => "{0} {1:0}\u00A0%";
+    public string Agent_Until => "hasta las {0}";
+    public string Agent_SinceUntil => "desde {0}, hasta las {1}";
+    public string Agent_RateLimitedUntil => "límite alcanzado hasta las {0}";
+    public string Agent_LimitResetAt => "límite de uso restablecido a las {0}";
+    public string Agent_AlertLine => "{0}: {1}";
+    public string Agent_AndMore => "y {0} más";
+    public string Agent_ChannelName => "Agentes";
+    public string Agent_BackgroundChannel => "En segundo plano";
+    public string Agent_BackgroundText => "Vigilando tus agentes";
 }

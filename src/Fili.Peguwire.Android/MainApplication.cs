@@ -8,6 +8,7 @@ using Fili.Peguwire.Transport.Ssh;
 using Fili.Peguwire.Transport.Relay;
 using Fili.Peguwire.Transport.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.Android;
 
@@ -31,6 +32,8 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
             s.AddSingleton<Common.ISoftKeyboard, AndroidSoftKeyboard>();
+            // Agents that need you, usage limits that reset: on unless turned off (docs/design/22 step 4, D15).
+            s.AddSingleton<Common.ISystemNotifications>(p => new AndroidNotifications(this, p.GetRequiredService<ILogger<AndroidNotifications>>()));
         });
         // Before the first view: the carrier is set, and a paired phone starts connecting.
         services.GetRequiredService<ComputerPairing>().StartIfPaired();

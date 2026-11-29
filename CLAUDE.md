@@ -241,6 +241,21 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   through that computer's core (`file.*`, `machine.exec`), the reporter included: NativeAOT builds
   only on its own system, so each comes from `build/reporters.cs` on that system (the release has a
   job per system), and a copy arrives on Unix without execute permission (`chmod` through the core).
+- **Alerts speak in the window first, and through the system only while it is out of sight** (design
+  22 step 4, D15). `AgentAlertWatch` finds a terminal that came to need the person and a usage limit
+  whose reset time passed, each said once and only when seen happening (a terminal first seen
+  needing you, or a stop first seen after its reset, is not announced: opening the app or a computer
+  coming back announces nothing). `AgentAlertWatch.Route` puts a reset in the
+  window's notice, and everything into one system notification only while the window is not in
+  front (`MainViewModel.WindowActive`, the phone's background through `IActivatableLifetime`) and
+  notifications are on: **off by default on a computer, on on a phone** (`ISystemNotifications.OnByDefault`).
+  "Rate limited until" comes only from the agent's own numbers (`AgentReport.RateLimitedUntil`: the
+  fullest window resetting after the stop), never a guess. Heads: `WindowsNotifications` (WinRT
+  called as COM, no projection; app id `FiliArrochada.Peguwire`, registered under HKCU at the first
+  notification), `LinuxNotifications` (`org.freedesktop.Notifications` over D-Bus),
+  `AndroidNotifications` (channels `agents` and `background`) and `KeepRunningService` (a
+  special-use foreground service, only while *Keep running in the background* is on). The app id
+  and channel ids are frozen once published: the system keeps the person's choices by them.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.

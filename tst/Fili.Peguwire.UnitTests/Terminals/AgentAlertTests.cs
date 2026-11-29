@@ -1,0 +1,275 @@
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Terminals;
+using static Fili.Peguwire.UnitTests.AgentReportTests;
+using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>
+/// The rate-limited state, the reset notice and the system's notifications (docs/design/22 step 4, D15).
+/// Times are UTC on a clock the test moves; 14:00 is "now", as in <see cref="AgentReportTests"/>.
+/// </summary>
+public class AgentAlertTests
+{
+    sealed class MovingClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    static long Ms(DateTimeOffset at) => at.ToUnixTimeMilliseconds();
+
+    /// <summary>Stopped on a limit at 13:50; the 5-hour window at <paramref name="fiveHour"/>% resets at 15:00, the 7-day one at <paramref name="sevenDay"/>% in two days.</summary>
+    static string Limited(int fiveHour = 100, int sevenDay = 46, int stoppedMinutesAgo = 10) => $$"""
+        {"v":1,"agent":"claude","rateLimitedAt":{{Ms(Now.AddMinutes(-stoppedMinutesAgo))}},
+         "limits":[{"name":"5h","minutes":300,"pct":{{fiveHour}},"resetsAt":{{Ms(Now.AddHours(1))}}},
+                   {"name":"7d","minutes":10080,"pct":{{sevenDay}},"resetsAt":{{Ms(Now.AddDays(2))}}}]}
+        """;
+
+    static AgentReport Report(string json) => AgentReport.Parse(Label(json))!;
+
+    // ---- When a rate-limited agent can go on ------------------------------------------------
+
+    [Fact]
+    public void Stopped_on_a_limit_it_waits_for_the_fullest_window_to_reset()
+    {
+        Assert.Equal(Now.AddHours(1), Report(Limited(fiveHour: 100, sevenDay: 46)).RateLimitedUntil);
+        Assert.Equal(Now.AddDays(2), Report(Limited(fiveHour: 30, sevenDay: 100)).RateLimitedUntil);
+        // Both full: the later reset, as the agent cannot go on before both have.
+        Assert.Equal(Now.AddDays(2), Report(Limited(fiveHour: 100, sevenDay: 100)).RateLimitedUntil);
+    }
+
+    [Fact]
+    public void A_window_that_reset_before_the_stop_is_not_the_one_that_stopped_it()
+    {
+        // Stopped at 13:50, but the full 5-hour window reset at 13:30: it is the 7-day one.
+        var r = Report($$"""
+            {"v":1,"agent":"claude","rateLimitedAt":{{Ms(Now.AddMinutes(-10))}},
+             "limits":[{"name":"5h","minutes":300,"pct":100,"resetsAt":{{Ms(Now.AddMinutes(-30))}}},
+                       {"name":"7d","minutes":10080,"pct":60,"resetsAt":{{Ms(Now.AddDays(2))}}}]}
+            """);
+
+        Assert.Equal(Now.AddDays(2), r.RateLimitedUntil);
+    }
+
+    [Fact]
+    public void Without_a_stop_or_a_known_reset_there_is_no_time_and_never_a_guess()
+    {
+        Assert.Null(Report(Full).RateLimitedUntil); // limits, but never stopped
+        var bare = Report($$"""{"v":1,"agent":"opencode","rateLimitedAt":{{Ms(Now.AddMinutes(-10))}}}""");
+        Assert.Null(bare.RateLimitedUntil);
+        Assert.True(bare.IsRateLimited(Now)); // stopped, time unknown: still rate limited
+    }
+
+    [Fact]
+    public void Once_the_reset_time_passes_it_is_no_longer_rate_limited()
+    {
+        var r = Report(Limited());
+
+        Assert.True(r.IsRateLimited(Now));
+        Assert.False(r.IsRateLimited(Now.AddHours(1)));
+    }
+
+    // ---- The row and the details ------------------------------------------------------------
+
+    [Fact]
+    public void A_rate_limited_row_shows_until_when_in_place_of_its_age_and_says_it()
+    {
+        var clock = new MovingClock(Now);
+        var row = new TerminalItemViewModel(WithReport(T(status: "done") with { Name = "api" }, Limited()), clock);
+
+        Assert.Equal("until 3:00 PM", row.Age);
+        Assert.Contains("rate limited until 3:00 PM", row.AccessibleName);
+        Assert.Contains("\nrate limited until 3:00 PM", row.RowTip);
+
+        clock.Now = Now.AddHours(1).AddMinutes(1);
+        row.RefreshAge();
+
+        Assert.DoesNotContain("until", row.Age);
+        Assert.DoesNotContain("rate limited", row.AccessibleName);
+        Assert.DoesNotContain("rate limited", row.RowTip);
+    }
+
+    [Fact]
+    public void The_details_say_since_when_and_until_when()
+    {
+        var details = AgentTexts.Details(Report(Limited()), new UtcClock(Now));
+
+        Assert.Contains(("Rate limited", "since 1:50 PM, until 3:00 PM"), details);
+    }
+
+    // ---- The watch ----------------------------------------------------------------------------
+
+    static AlertSubject Subject(string key, TerminalDisplayState state, AgentReport? report = null) =>
+        new(key, key, state, state == TerminalDisplayState.NeedsYou ? "needs you: permission" : "working", report);
+
+    [Fact]
+    public void The_first_look_says_nothing_of_what_is_already_so()
+    {
+        var clock = new MovingClock(Now.AddHours(2)); // the reset is already past
+        var watch = new AgentAlertWatch(clock);
+        AlertSubject[] now = [Subject("a", TerminalDisplayState.NeedsYou), Subject("b", TerminalDisplayState.Done, Report(Limited()))];
+
+        Assert.Empty(watch.Next(now));
+        Assert.Empty(watch.Next(now));
+    }
+
+    [Fact]
+    public void Terminals_arriving_after_the_first_look_bring_no_news_of_what_already_passed()
+    {
+        // Found live: the window looks before its computer's terminals have arrived.
+        var clock = new MovingClock(Now.AddHours(2)); // the reset is already past
+        var watch = new AgentAlertWatch(clock);
+        Assert.Empty(watch.Next([]));
+
+        Assert.Empty(watch.Next([Subject("b", TerminalDisplayState.Done, Report(Limited()))]));
+    }
+
+    [Fact]
+    public void A_terminal_coming_to_need_you_is_said_once_each_time()
+    {
+        var watch = new AgentAlertWatch(new MovingClock(Now));
+        watch.Next([Subject("a", TerminalDisplayState.Working)]);
+
+        var said = Assert.Single(watch.Next([Subject("a", TerminalDisplayState.NeedsYou)]));
+        Assert.Equal(new AgentAlert(AgentAlertKind.NeedsYou, "a", "a", "needs you: permission"), said);
+        Assert.Empty(watch.Next([Subject("a", TerminalDisplayState.NeedsYou)]));
+
+        watch.Next([Subject("a", TerminalDisplayState.Working)]);
+        Assert.Single(watch.Next([Subject("a", TerminalDisplayState.NeedsYou)]));
+    }
+
+    [Fact]
+    public void A_terminal_first_seen_needing_you_is_shown_not_announced()
+    {
+        var watch = new AgentAlertWatch(new MovingClock(Now));
+        watch.Next([Subject("a", TerminalDisplayState.Working)]);
+
+        // A computer coming back brings terminals already waiting: the sidebar shows them.
+        Assert.Empty(watch.Next([Subject("a", TerminalDisplayState.Working), Subject("other/b", TerminalDisplayState.NeedsYou)]));
+    }
+
+    [Fact]
+    public void A_usage_limit_reset_is_said_once_when_its_time_passes()
+    {
+        var clock = new MovingClock(Now);
+        var watch = new AgentAlertWatch(clock);
+        AlertSubject[] limited = [Subject("a", TerminalDisplayState.Done, Report(Limited()))];
+        Assert.Empty(watch.Next(limited));
+
+        clock.Now = Now.AddMinutes(59);
+        Assert.Empty(watch.Next(limited));
+
+        clock.Now = Now.AddHours(1);
+        var said = Assert.Single(watch.Next(limited));
+        Assert.Equal(new AgentAlert(AgentAlertKind.LimitReset, "a", "a", "usage limit reset at 3:00 PM"), said);
+        Assert.Empty(watch.Next(limited));
+
+        // Stopped again later (15:05, the window now resetting at 16:00): a new stop, said again when it resets.
+        AlertSubject[] again = [Subject("a", TerminalDisplayState.Done, Report($$"""
+            {"v":1,"agent":"claude","rateLimitedAt":{{Ms(Now.AddMinutes(65))}},
+             "limits":[{"name":"5h","minutes":300,"pct":100,"resetsAt":{{Ms(Now.AddHours(2))}}}]}
+            """))];
+        clock.Now = Now.AddMinutes(70);
+        Assert.Empty(watch.Next(again));
+        clock.Now = Now.AddHours(2);
+        Assert.Single(watch.Next(again));
+    }
+
+    // ---- Where alerts go ----------------------------------------------------------------------
+
+    static readonly AgentAlert NeedsA = new(AgentAlertKind.NeedsYou, "pc/t1", "api", "needs you: permission");
+    static readonly AgentAlert ResetB = new(AgentAlertKind.LimitReset, "pc/t2", "docs", "usage limit reset at 3:00 PM");
+
+    [Fact]
+    public void In_front_a_reset_is_a_notice_in_the_window_and_nothing_goes_to_the_system()
+    {
+        var (notice, system) = AgentAlertWatch.Route([NeedsA, ResetB], inFront: true, systemOn: true);
+
+        Assert.Equal("docs: usage limit reset at 3:00 PM", notice);
+        Assert.Null(system);
+    }
+
+    [Fact]
+    public void Out_of_sight_with_notifications_off_only_the_window_hears()
+    {
+        var (notice, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: false);
+
+        Assert.Null(notice); // needing you already shows in the window
+        Assert.Null(system);
+    }
+
+    [Fact]
+    public void Out_of_sight_one_alert_names_its_terminal_and_replaces_its_last()
+    {
+        var (_, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: true);
+
+        Assert.Equal(("pc/t1", "api", "needs you: permission"), system);
+    }
+
+    [Fact]
+    public void Several_at_once_are_one_notification_a_line_each()
+    {
+        var many = Enumerable.Range(1, 5).Select(i => NeedsA with { Key = $"pc/t{i}", Name = $"a{i}" }).ToList();
+
+        var (_, system) = AgentAlertWatch.Route(many, inFront: false, systemOn: true);
+
+        Assert.Equal(("peguwire", "Peguwire",
+            "a1: needs you: permission\na2: needs you: permission\na3: needs you: permission\nand 2 more"), system);
+    }
+
+    // ---- Settings ----------------------------------------------------------------------------
+
+    sealed class Notifier(bool onByDefault, bool canKeepRunning) : ISystemNotifications
+    {
+        public bool OnByDefault => onByDefault;
+        public bool CanKeepRunning => canKeepRunning;
+        public void Show(string key, string title, string body) { }
+        public void KeepRunning(bool on) { }
+    }
+
+    [Fact]
+    public void On_a_phone_notifications_are_on_until_turned_off()
+    {
+        var phone = new Notifier(onByDefault: true, canKeepRunning: true);
+        var vm = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: phone);
+
+        Assert.True(vm.HasNotifications);
+        Assert.True(vm.CanKeepRunning);
+        Assert.True(vm.Notify);
+        Assert.Null(vm.Build()!.Notifications); // the default, stored as no choice
+
+        vm.Notify = false;
+        vm.KeepRunning = true;
+        var saved = vm.Build()!;
+        Assert.Equal((false, true), (saved.Notifications, saved.KeepRunning));
+        Assert.False(saved.NotificationsOn(phone.OnByDefault));
+    }
+
+    [Fact]
+    public void On_a_computer_they_are_off_until_asked_for_and_nothing_keeps_running()
+    {
+        var desktop = new Notifier(onByDefault: false, canKeepRunning: false);
+        var vm = new SettingsViewModel(new AppSettings { KeepRunning = true }, _ => { }, notifier: desktop);
+
+        Assert.False(vm.Notify);
+        Assert.False(vm.CanKeepRunning);
+
+        vm.Notify = true;
+        vm.KeepRunning = false; // whatever the hidden field holds
+        var saved = vm.Build()!;
+        Assert.True(saved.Notifications);
+        Assert.True(saved.KeepRunning); // not offered here: kept as it was
+    }
+
+    [Fact]
+    public void Where_there_are_none_the_section_hides_and_the_choice_stays()
+    {
+        var vm = new SettingsViewModel(new AppSettings { Notifications = false }, _ => { });
+
+        Assert.False(vm.HasNotifications);
+        Assert.False(vm.Build()!.Notifications);
+    }
+}
