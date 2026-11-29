@@ -43,6 +43,12 @@ that reaches the computer (the same Wi-Fi, or the same VPN, running)? Is the com
 not asleep? Away from home, the home address does not work: see
 [Reach your computer from anywhere](06-from-anywhere.md).
 
+On Windows, check how Windows sees the network: *OpenSSH Server* lets devices in only on a
+**Private** network, and Windows may mark your home Wi-Fi **Public**, sometimes after it reconnects.
+The device then cannot reach the computer, even though the computer can reach the device. Set the
+network to Private in *Settings › Network & internet › Wi-Fi › (your network) › Network profile
+type*, then choose *Reconnect* on the device.
+
 **"… answered at …, but nothing took the connection".** The computer is there, but nothing listens.
 Over SSH: is its SSH server running? Over the web gateway: is Peguwire open on the computer? The
 gateway runs only while it is.
