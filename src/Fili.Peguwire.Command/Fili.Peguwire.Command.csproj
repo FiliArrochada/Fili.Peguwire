@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The command agents run (ADR-0023, design 21), `peguwire`. First part: `peguwire report <agent>`
+       (design 22), which agents' hooks and Claude's status line call to put what they know (context,
+       tokens, limits, compactions; numbers and ids only) on their terminal as label peguwire.agent.
+       A status line runs on every update, so it is published NativeAOT: +7 ms where a framework-
+       dependent build costs +45 ms (design 22, spike S2). -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Command</RootNamespace>
+    <AssemblyName>peguwire</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <!-- The repo turns trimming off for Avalonia's sake; native compilation needs it, and nothing
+         here loads types by reflection (the JSON is source-generated). -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- HcLocator: finds hc when a hook's PATH does not hold it. -->
+    <PackageReference Include="HerdrNet" />
+  </ItemGroup>
+
+</Project>

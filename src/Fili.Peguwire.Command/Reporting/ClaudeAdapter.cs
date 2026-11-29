@@ -1,0 +1,79 @@
+namespace Fili.Peguwire.Command.Reporting;
+
+/// <summary>
+/// Claude Code: its status line gives context, tokens, cost and the 5-hour and 7-day limits;
+/// hooks give compactions (<c>PreCompact</c>) and a stop on a rate limit (<c>StopFailure</c>).
+/// It reports its own state through OSC 7501, so none is reported for it.
+/// </summary>
+internal sealed class ClaudeAdapter : IAgentAdapter
+{
+    public string Agent => "claude";
+
+    public string? Session(ReportInput input) => Json.Str(input.Json, "session_id");
+
+    public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
+    {
+        var j = input.Json;
+        var r = previous with
+        {
+            Session = Session(input) ?? previous.Session,
+            Model = Json.Str(j, "model.id") ?? previous.Model,
+        };
+
+        switch (input.Event)
+        {
+            case "statusline":
+                long? used = Json.IsObject(j, "context_window.current_usage")
+                    ? (Json.Long(j, "context_window.current_usage.input_tokens") ?? 0)
+                      + (Json.Long(j, "context_window.current_usage.cache_creation_input_tokens") ?? 0)
+                      + (Json.Long(j, "context_window.current_usage.cache_read_input_tokens") ?? 0)
+                    : null;
+                var size = Json.Long(j, "context_window.context_window_size");
+                var pct = Json.Num(j, "context_window.used_percentage");
+                if (used is not null || size is not null || pct is not null)
+                    r = r with { Ctx = new ContextUse(used, size, pct ?? Json.Percent(used, size)) };
+
+                var tin = Json.Long(j, "context_window.total_input_tokens");
+                var tout = Json.Long(j, "context_window.total_output_tokens");
+                if (tin is not null || tout is not null)
+                    r = r with { Tokens = new TokenCounts(tin, tout, null, null) };
+
+                r = r with { Cost = Json.Num(j, "cost.total_cost_usd") ?? r.Cost };
+
+                // Absent before the first answer and for API-key accounts: keep what was known.
+                if (Json.IsObject(j, "rate_limits"))
+                {
+                    var limits = new List<UsageLimit>();
+                    Add(limits, j, "five_hour", 300);
+                    Add(limits, j, "seven_day", 10080);
+                    r = r with { Limits = limits.Count > 0 ? limits : null };
+                }
+                break;
+
+            case "PreCompact":
+                r = r with { Compactions = r.Compactions + 1, LastCompact = input.Now };
+                break;
+
+            case "StopFailure":
+                // The matcher names the error type; the field carrying it is not documented [I].
+                var error = Json.Str(j, "error_type") ?? Json.Str(j, "error.type") ?? Json.Str(j, "error");
+                if (error == "rate_limit")
+                    r = r with { RateLimitedAt = input.Now };
+                break;
+
+            case "Stop" or "UserPromptSubmit" or "SessionStart":
+                r = r with { RateLimitedAt = null };
+                break;
+        }
+
+        return new AdapterResult(r);
+    }
+
+    static void Add(List<UsageLimit> limits, System.Text.Json.JsonElement j, string key, int minutes)
+    {
+        var pct = Json.Num(j, $"rate_limits.{key}.used_percentage");
+        if (pct is null) return;
+        limits.Add(new UsageLimit(Json.WindowName(minutes), minutes, pct,
+            Json.EpochMs(Json.Num(j, $"rate_limits.{key}.resets_at"))));
+    }
+}

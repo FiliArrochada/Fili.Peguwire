@@ -218,6 +218,18 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `ESC ] 7501 ; state=working:progress=40:msg=<base64> BEL` (fields `:`-separated; `kind` when
   blocked; `msg` and `title` are base64, and a value that doesn't decode to UTF-8 drops the whole
   report). The turn rises when the state leaves `working`.
+- **Agents report through the `peguwire` command** (`src/Fili.Peguwire.Command`, assembly `peguwire`,
+  ADR-0023, design 22): `peguwire report <agent> [<event>]`, run by an agent's hooks (and
+  `--statusline -- <the person's command>` for Claude), puts label `peguwire.agent` (base64 JSON,
+  `AgentRecord` v1, names frozen once published) on `HC_TERMINAL_ID` through `hc label`, only when
+  something changed. **Numbers and ids only**: never a prompt, message, title or path (tested). A
+  hook call **always exits 0 and prints nothing** (agents read hook output as instructions, and a
+  failing hook can stop one); the status line form prints the wrapped command's bytes unchanged. It
+  is **NativeAOT** (a status line runs on every update: +7 ms against +45 ms framework-dependent):
+  source-generated JSON, no reflection, and `PublishTrimmed` set back on in its own project. One
+  adapter per agent (`IAgentAdapter`); an agent with no 7501 of its own (Gemini, OpenCode) gets its
+  state reported by the command, written to the terminal device. Gemini's `PreCompress` fires every
+  turn: never count it.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.
