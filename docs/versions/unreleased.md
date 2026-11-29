@@ -29,6 +29,9 @@ do first. The rules are in README.md. -->
   them off, and Android asks your permission the first time. *Keep running in the background*
   keeps the phone connected while Peguwire is out of sight, so they keep arriving; Android shows
   its own notice while it does.
+- **See which terminal started which.** When a program starts another terminal through Herdr Core
+  (`hc run`), the new one's row says "started by" and the first one's row lists what it started, in
+  their tooltips and in what a screen reader hears, by the names you see in the list.
 
 ### Improved
 

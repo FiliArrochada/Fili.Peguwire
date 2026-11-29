@@ -106,6 +106,29 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>The row's tooltip: <see cref="Detail"/>, then the model, context, tokens and compactions when reported.</summary>
     [ObservableProperty] private string _rowTip = "";
 
+    /// <summary>
+    /// "started by build-1 · started tests, lint": which terminal started it and which it started
+    /// (<see cref="TerminalLineage"/>), by their titles; empty when neither is listed.
+    /// </summary>
+    public string LineageText { get; private set; } = "";
+
+    /// <summary>
+    /// Says which terminal started this one (<paramref name="parent"/>, null: none listed) and which
+    /// it started; the list calls it after every sync, as a title may have changed on either side.
+    /// </summary>
+    public void SetLineage(string? parent, IReadOnlyList<string> children)
+    {
+        var text = string.Join(" · ", new[]
+        {
+            parent is not null ? Fmt(Tr.Terminal_StartedBy, parent) : "",
+            children.Count > 0 ? Fmt(Tr.Terminal_Started, string.Join(", ", children)) : "",
+        }.Where(s => s.Length > 0));
+        if (text == LineageText)
+            return;
+        LineageText = text;
+        Compose();
+    }
+
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
 
@@ -180,7 +203,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>The row's tooltip and spoken name from what it shows now.</summary>
     void Compose()
     {
-        var tip = string.Join("\n", new[] { RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        var tip = string.Join("\n", new[] { LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
         RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in
@@ -188,7 +211,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         AccessibleName = string.Join(", ", new[]
         {
             Title, StateText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
-            Detail.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
+            Detail.Replace(" · ", ", "), LineageText.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }
 

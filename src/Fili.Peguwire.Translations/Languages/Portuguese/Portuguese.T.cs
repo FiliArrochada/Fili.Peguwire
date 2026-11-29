@@ -10,6 +10,8 @@ public partial class Portuguese
     public string Terminal_Idle => "inativo";
     public string Terminal_Unread => "por ler";
     public string Terminal_Kept => "mantido";
+    public string Terminal_StartedBy => "iniciado por {0}";
+    public string Terminal_Started => "iniciou {0}";
     public string Theme_System => "Sistema";
     public string Theme_Light => "Claro";
     public string Theme_Dark => "Escuro";

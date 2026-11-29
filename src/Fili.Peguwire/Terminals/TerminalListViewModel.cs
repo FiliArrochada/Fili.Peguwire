@@ -92,9 +92,19 @@ public sealed partial class TerminalListViewModel : ObservableObject
             }
             else
             {
-                Items.Add(new TerminalItemViewModel(terminal) { Owner = Owner });
+                var added = new TerminalItemViewModel(terminal) { Owner = Owner };
+                // A name given in Peguwire arrives after the sync: the rows that name this one follow it.
+                added.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(TerminalItemViewModel.Title) && _lineage.ContainsKey(added.Address))
+                        SayLineage();
+                };
+                Items.Add(added);
             }
         }
+
+        _lineage = TerminalLineage.Of(terminals);
+        SayLineage();
 
         // Insertion sort by moves: the list is nearly sorted after an update, and Move keeps
         // the selected row selected where Clear/Add would not.
@@ -108,6 +118,20 @@ public sealed partial class TerminalListViewModel : ObservableObject
         }
 
         Synced?.Invoke();
+    }
+
+    IReadOnlyDictionary<string, TerminalLineage.Place> _lineage = new Dictionary<string, TerminalLineage.Place>();
+
+    /// <summary>Tells every row which terminal started it and which it started, by their titles now.</summary>
+    void SayLineage()
+    {
+        var byAddress = Items.ToDictionary(i => i.Address);
+        string Title(string address) => byAddress.TryGetValue(address, out var row) ? row.Title : address;
+        foreach (var row in Items)
+        {
+            var place = _lineage.GetValueOrDefault(row.Address);
+            row.SetLineage(place?.Parent is { } parent ? Title(parent) : null, place is null ? [] : [.. place.Children.Select(Title)]);
+        }
     }
 
     /// <summary>The computer these terminals are on (docs/design/16); set by <see cref="Connection.Machine"/>, null in tests.</summary>

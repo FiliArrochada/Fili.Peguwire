@@ -10,6 +10,8 @@ public partial class English
     public string Terminal_Idle => "idle";
     public string Terminal_Unread => "unread";
     public string Terminal_Kept => "kept";
+    public string Terminal_StartedBy => "started by {0}";
+    public string Terminal_Started => "started {0}";
     public string Theme_System => "System";
     public string Theme_Light => "Light";
     public string Theme_Dark => "Dark";

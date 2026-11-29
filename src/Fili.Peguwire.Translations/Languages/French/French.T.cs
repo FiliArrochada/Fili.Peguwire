@@ -10,6 +10,8 @@ public partial class French
     public string Terminal_Idle => "inactif";
     public string Terminal_Unread => "non lu";
     public string Terminal_Kept => "conservé";
+    public string Terminal_StartedBy => "lancé par {0}";
+    public string Terminal_Started => "a lancé {0}";
     public string Theme_System => "Système";
     public string Theme_Light => "Clair";
     public string Theme_Dark => "Sombre";
