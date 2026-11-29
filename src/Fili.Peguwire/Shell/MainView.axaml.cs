@@ -312,6 +312,15 @@ public partial class MainView : UserControl
         Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
         Tree.KeyDown += OnTreeKeyDown;
         PaneGrid.AddHandler(PointerPressedEvent, OnPaneTitlePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // The pane header's agent summary opens every fact the agent's hooks reported.
+        PaneGrid.AddHandler(Button.ClickEvent, (_, e) =>
+        {
+            if (e.Source is Button { Classes: var c, DataContext: PaneSlotViewModel { Item: { Agent: not null } item } } && c.Contains("agentSummary"))
+            {
+                e.Handled = true;
+                _ = ShowAgentDetailsAsync(item);
+            }
+        });
         // A full split opens a terminal by splitting the focused pane along its longer side on screen.
         PaneGrid.SizeChanged += (_, e) =>
         {
@@ -1307,6 +1316,9 @@ public partial class MainView : UserControl
                 // Out of its workspace: it goes back to the sidebar's top level, beside the workspaces.
                 if (!string.IsNullOrEmpty(current))
                     items.Add(Item(Tr.Menu_RemoveFromWorkspace, () => vm.MoveToWorkspaceAsync(terminal, null), icon: MaterialIconKind.FolderRemoveOutline));
+                // Only for an agent whose hooks report (docs/design/22 §J): nothing to show otherwise.
+                if (terminal.HasAgent)
+                    items.Add(Item(Tr.Agent_Details, () => ShowAgentDetailsAsync(terminal), icon: MaterialIconKind.ChartBoxOutline));
                 items.Add(Item(Tr.Menu_CopyAddress, () => vm.UseClipboardAsync(() => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask), icon: MaterialIconKind.ContentCopy));
                 items.Add(new Separator());
                 // Ended (a reboot, say): a new terminal with its command and folder takes its place.
@@ -1400,6 +1412,43 @@ public partial class MainView : UserControl
             return Message(title, message, cancel, go);
         });
         return answer is true;
+    }
+
+    /// <summary>
+    /// Every fact the agent's hooks reported (docs/design/22 §J), label beside value, as it was when
+    /// opened. Numbers and ids only, as the report carries; selectable, so a session id can be copied.
+    /// </summary>
+    Task ShowAgentDetailsAsync(TerminalItemViewModel terminal)
+    {
+        if (terminal.Agent is not { } report)
+            return Task.CompletedTask;
+        var title = $"{Tr.Agent_Details} · {terminal.Title}";
+        return Dialogs.ShowAsync(title, close =>
+        {
+            var rows = AgentTexts.Details(report, terminal.Clock);
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 16, RowSpacing = 6 };
+            for (var i = 0; i < rows.Count; i++)
+            {
+                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                var label = new TextBlock { Text = rows[i].Label, Classes = { "body2" }, Foreground = this.FindResource("FiliTextSecondaryBrush") as IBrush };
+                // Heard in reading order, label then value ("Model", "opus"): a text is heard as its text, whatever name it is given.
+                var value = new SelectableTextBlock { Text = rows[i].Value, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
+                Grid.SetRow(label, i);
+                Grid.SetRow(value, i);
+                Grid.SetColumn(value, 1);
+                grid.Children.Add(label);
+                grid.Children.Add(value);
+            }
+            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
+            ok.Click += (_, _) => close(null);
+            FocusWhenShown(ok);
+            var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MinWidth = 320, MaxWidth = 480 };
+            if (!Dialogs.ShowsTitle)
+                body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
+            body.Children.Add(grid);
+            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } });
+            return body;
+        });
     }
 
     /// <summary>A message with one OK button.</summary>

@@ -62,6 +62,12 @@
     <Style Selector="Button.row.current">
       <Setter Property="Background" Value="{DynamicResource FiliPrimaryHoverBrush}" />
     </Style>
+    <!-- An agent's context bar: a thin line under its row's name, never taller than the row needs. -->
+    <Style Selector="ProgressBar.context">
+      <Setter Property="Height" Value="3" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
     <!-- A chord means nothing without a keyboard: the sidebar's search opens the palette instead. -->
     <Style Selector="shell|MainView.touch Button#PaletteHintButton">
       <Setter Property="IsVisible" Value="False" />
@@ -235,6 +241,22 @@
                 <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                 <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
               </StackPanel>
+              <!-- Usage limits at the section's foot (docs/design/22 §J): one line per agent whose hooks
+                   reported its account's windows, its reset times in the tooltip and the spoken name. -->
+              <ItemsControl DockPanel.Dock="Bottom" Margin="16,2,12,0" ItemsSource="{Binding Agents.Quotas}" IsVisible="{Binding Agents.HasQuotas}"
+                            AutomationProperties.Name="{loc:Localize Agent_Limits}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="terminals:QuotaLine">
+                    <!-- A TextBlock is heard as its text whatever name it is given: the line is named on its
+                         border instead, which a screen reader then lands on, and the text itself is Raw. -->
+                    <Border Classes="quota" Background="Transparent" ToolTip.Tip="{Binding Spoken}"
+                            AutomationProperties.Name="{Binding Spoken}" AutomationProperties.AccessibilityView="Content">
+                      <TextBlock Classes="caption" Text="{Binding Text}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                                 AutomationProperties.AccessibilityView="Raw" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. -->
               <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">
@@ -263,13 +285,13 @@
                               <Button Classes="text row" Padding="16,4,12,4" Margin="0" CornerRadius="0"
                                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                       Classes.current="{Binding IsInFocusedPane}"
-                                      AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding Detail}"
+                                      AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding RowTip}"
                                       Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).OpenAgentCommand, FallbackValue={x:Null}}"
                                       CommandParameter="{Binding}">
                                 <!-- Raw, the grid and each text (Raw is not inherited, and a style setting it
                                      does not reach a TextBlock): the button's name says it all, state included;
                                      read item by item, its texts alone said the title and the age, never the state. -->
-                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" AutomationProperties.AccessibilityView="Raw">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" AutomationProperties.AccessibilityView="Raw">
                                   <!-- The state's icon; its word is the group's header above. -->
                                   <icons:PixelIcon Margin="0,0,8,0" VerticalAlignment="Center"
                                                    Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
@@ -288,6 +310,11 @@
                                              Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
                                                    Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
+                                  <!-- How full its context is, as its own hooks reported it (docs/design/22 §J):
+                                       a thin bar under the name, only when reported; the row's name says it in words. -->
+                                  <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Classes="context" Margin="0,3,0,1"
+                                               Minimum="0" Maximum="100" Value="{Binding ContextPercent}" IsVisible="{Binding HasContext}"
+                                               AutomationProperties.AccessibilityView="Raw" />
                                 </Grid>
                               </Button>
                             </DataTemplate>
@@ -796,6 +823,15 @@
                       <DockPanel IsVisible="{Binding ShowsTitle}">
                         <ContentControl DockPanel.Dock="Right" Margin="0,0,8,0" Content="{Binding Item, FallbackValue={x:Null}}"
                                         ContentTemplate="{StaticResource StateTagWord}" IsVisible="{Binding Item.HasState, FallbackValue=False}" />
+                        <!-- What its hooks reported (docs/design/22 §J): context and compactions beside the
+                             state word; a click opens every reported fact (OnAgentDetailsClick). -->
+                        <Button DockPanel.Dock="Right" Classes="text agentSummary" Padding="6,0" Height="24" MinWidth="0" Margin="0,0,6,0" VerticalAlignment="Center"
+                                IsVisible="{Binding Item.HasAgent, FallbackValue=False}"
+                                ToolTip.Tip="{loc:Localize Agent_Details}" AutomationProperties.Name="{loc:Localize Agent_Details}"
+                                AutomationProperties.HelpText="{Binding Item.AgentSummary, FallbackValue={x:Null}}">
+                          <TextBlock Classes="caption" Text="{Binding Item.AgentSummary, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                        </Button>
                         <!-- What runs here: a robot for an agent (it reports its status), else a terminal. -->
                         <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
                                          Foreground="{DynamicResource FiliTextSecondaryBrush}"

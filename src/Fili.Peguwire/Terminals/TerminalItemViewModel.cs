@@ -11,6 +11,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     string? _statusWord;
     long? _statusMs;
     bool _updated;
+    string? _agentLabel;
 
     public TerminalItemViewModel(Terminal terminal, TimeProvider? clock = null)
     {
@@ -33,6 +34,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>Re-says <see cref="Age"/> for now (a timer calls this; ages change while nothing else does).</summary>
     public void RefreshAge() =>
         Age = StateSince is { } since && HasState && !IsEnded ? TerminalDisplayRules.AgeText(_clock.GetUtcNow() - since) : "";
+
+    /// <summary>The clock its times are said in (the details dialog's too).</summary>
+    public TimeProvider Clock => _clock;
 
     /// <summary><c>t7</c>, or <c>machine/t7</c>.</summary>
     public string Address { get; }
@@ -67,6 +71,23 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// (state, unread, pinned), in words.
     /// </summary>
     [ObservableProperty] private string _accessibleName = "";
+
+    /// <summary>
+    /// What the agent's own hooks reported (label <c>peguwire.agent</c>, docs/design/22): context,
+    /// tokens, compactions, usage limits. Null when it reported nothing or the terminal has ended.
+    /// </summary>
+    [ObservableProperty] private AgentReport? _agent;
+    [ObservableProperty] private bool _hasAgent;
+
+    /// <summary>The agent reported how full its context is: the row draws a thin bar of <see cref="ContextPercent"/>.</summary>
+    [ObservableProperty] private bool _hasContext;
+    [ObservableProperty] private double _contextPercent;
+
+    /// <summary>"context 42% · compacted 2 times" beside the pane header's state word.</summary>
+    [ObservableProperty] private string _agentSummary = "";
+
+    /// <summary>The row's tooltip: <see cref="Detail"/>, then the model, context, tokens and compactions when reported.</summary>
+    [ObservableProperty] private string _rowTip = "";
 
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
@@ -124,11 +145,26 @@ public sealed partial class TerminalItemViewModel : ObservableObject
             StateSince = word is not null && _updated ? _clock.GetUtcNow() : null;
         (_statusWord, _statusMs, _updated) = (word, terminal.StatusMs, true);
         RefreshAge();
+        // Read again only when the label changed (a status line reports often); an ended terminal's
+        // label outlives its program, so it is not read.
+        var label = IsEnded ? null : terminal.Labels.GetValueOrDefault(AgentReport.Label);
+        if (label != _agentLabel)
+        {
+            _agentLabel = label;
+            Agent = AgentReport.Parse(label);
+        }
+        HasAgent = Agent is not null;
+        HasContext = Agent?.ContextPercent is not null;
+        ContextPercent = Agent?.ContextPercent ?? 0;
+        AgentSummary = Agent is { } a ? AgentTexts.Summary(a) : "";
+        RowTip = Agent is { } r && AgentTexts.Tip(r) is { Length: > 0 } tip ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
-        // program's message a screen reader's listener had often moved on.
+        // program's message a screen reader's listener had often moved on. The context bar is said in
+        // words after it, as the row shows it.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, StateText, Detail.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
+            Title, StateText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
+            Detail.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }
 

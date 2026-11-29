@@ -83,15 +83,24 @@ public sealed class ViewTests : IAsyncDisposable
         Labels = new Dictionary<string, string>(),
     };
 
+    /// <summary>A Claude report as the <c>peguwire report</c> command writes it (record version 1).</summary>
+    const string AgentJson = """
+        {"v":1,"seq":3,"agent":"claude","session":"s-1","model":"opus","ctx":{"used":84000,"size":200000,"pct":42},
+         "tokens":{"in":120500,"out":8200},"cost":1.5,"compactions":2,
+         "limits":[{"name":"5h","minutes":300,"pct":15},{"name":"7d","minutes":10080,"pct":46}]}
+        """;
+
     /// <summary>A workspace split in two, a loose terminal beside it, a terminal in every state.</summary>
     async Task FillAsync()
     {
         await _vm.NewWorkspaceCommand.ExecuteAsync(null);
         // t1 and t2 in the workspace, opened into its split; the rest in none (opened, one would show on its own).
         var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        // t1's hooks report (docs/design/22): its context bar, header summary and the limits line show in every view test.
+        var reporting = new Dictionary<string, string>(member) { [AgentReport.Label] = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(AgentJson)) };
         _terminals.Sync(new Dictionary<string, Terminal>
         {
-            ["t1"] = T("t1", status: "working") with { Labels = member },
+            ["t1"] = T("t1", status: "working") with { Labels = reporting },
             ["t2"] = T("t2", status: "blocked", turn: 1) with { Labels = member },
             ["t3"] = T("t3", status: "done", turn: 1),
             ["t4"] = T("t4", state: TerminalStates.Finished),
@@ -994,6 +1003,63 @@ public sealed class ViewTests : IAsyncDisposable
         }
         finally
         {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task An_agents_report_shows_as_a_bar_a_header_summary_and_a_limits_line_and_opens_its_details()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        Window? dialog = null;
+        try
+        {
+            Capture(window, "agent-report-dark");
+            // The row's bar: only under the agent that reported its context (t1), at its share.
+            var bars = view.GetVisualDescendants().OfType<ProgressBar>().Where(b => b.Classes.Contains("context")).ToList();
+            var shown = bars.Where(b => b.IsEffectivelyVisible).ToList();
+            Assert.Equal("t1", ((TerminalItemViewModel)Assert.Single(shown).DataContext!).Address);
+            Assert.Equal(42, shown[0].Value);
+            Assert.True(shown[0].Bounds.Height is > 0 and <= 4, $"bar {shown[0].Bounds.Height} high");
+
+            // The pane header: context and compactions beside the state word, on t1's pane only.
+            var summaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("agentSummary") && b.IsEffectivelyVisible).ToList();
+            var summary = Assert.Single(summaries);
+            Assert.Equal("context 42% · compacted 2 times", summary.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            Assert.Equal("Agent details", ControlAutomationPeer.CreatePeerForElement(summary).GetName());
+
+            // The usage-limits line, its reset times (none reported here) in its spoken name.
+            var quota = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("quota") && b.IsEffectivelyVisible);
+            Assert.Equal("claude · 5h 15% · 7d 46%", quota.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            var heard = ControlAutomationPeer.CreatePeerForElement(quota);
+            Assert.True(heard.IsControlElement());
+            Assert.Equal("claude, 5h 15% used, 7d 46% used", heard.GetName());
+            Assert.Empty(heard.GetChildren().Where(c => c.IsControlElement())); // the short text is not read again
+
+            // A click opens every reported fact, each heard as its label and value.
+            summary.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, summary));
+            Settle();
+            // The view's own dialog layer (a desktop window hands it a window host instead).
+            var layer = view.FindControl<Panel>("DialogLayer")!;
+            Assert.True(layer.IsVisible);
+            Capture(window, "agent-details-dark");
+            // Heard in reading order: each label, then its value.
+            var grid = layer.GetVisualDescendants().OfType<Grid>().First(g => g.Children.OfType<SelectableTextBlock>().Any());
+            var facts = grid.Children.Select(c => ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
+            Assert.Equal(
+            [
+                "Agent", "claude", "Model", "opus", "Context", "84k of 200k tokens (42%)", "Tokens", "120.5k in · 8.2k out",
+                "Cost", "US$1.50", "Compactions", "2", "Limit 5h", "15% used", "Limit 7d", "46% used", "Session", "s-1",
+            ], facts);
+            AssertNoProblems();
+        }
+        finally
+        {
+            if (dialog is { IsVisible: true })
+                dialog.Close();
             await DoneAsync(window);
         }
     }

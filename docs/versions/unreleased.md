@@ -9,6 +9,13 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **See how full an agent's context is, and how much of its usage limits are left.** When an agent's
+  own hooks report to Peguwire, its row in *Agents* shows a thin bar for its context. The pane header
+  shows the same share, with how many times the conversation was compacted, and a click opens
+  everything it reported: model, tokens, cost and usage limits with their reset times. When an agent
+  reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows them. Nothing
+  appears for an agent that doesn't report, and nothing is read from its screen.
+
 ### Improved
 
 - **Start again tidies up after itself.** Once the new terminal is running, the ended one it replaces
