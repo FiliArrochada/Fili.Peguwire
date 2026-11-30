@@ -118,6 +118,10 @@ public static class ShellConverters
     public static readonly IValueConverter ConnectionIcon = new FuncValueConverter<bool, Geometry>(connected =>
         PeguIcons.Get(connected ? MaterialIconKind.MonitorSmall : MaterialIconKind.MonitorOff));
 
+    /// <summary>The status bar's usage warning glyph (design 22 D21): a warning sign near a limit, a stop sign once at it.</summary>
+    public static readonly IValueConverter UsageGlyph = new FuncValueConverter<bool, Geometry>(limited =>
+        PeguIcons.Get(limited ? MaterialIconKind.CancelOctagonOutline : MaterialIconKind.AlertOutline));
+
     /// <summary>A workspace tile's or a computer badge's colour, from <see cref="IdentityPalette"/> (never a status colour).</summary>
     public static readonly IValueConverter AccentBrush = new FuncValueConverter<int, IBrush?>(IdentityPalette.Fill);
 

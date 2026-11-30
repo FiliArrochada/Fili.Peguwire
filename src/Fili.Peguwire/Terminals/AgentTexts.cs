@@ -104,16 +104,29 @@ public static class AgentTexts
         return rows;
     }
 
-    /// <summary>"claude · 5h 15% · 7d 46%": one agent's usage windows, short, for the sidebar's foot; empty when none has a share.</summary>
-    public static string QuotaLine(AgentReport r)
+    /// <summary>
+    /// The status bar's warning for an agent's account (design 22 D21 step 4), or null while it needs no
+    /// one: stopped on a usage limit ("claude limited · until 15:00"), or a window not yet reset at
+    /// <see cref="HighAt"/>% or more (the fullest: "claude 5h 84% · 1h12m left"). Spoken: every window
+    /// with its reset, then the sessions in <paramref name="fresh"/> (titles of those offering a fresh
+    /// start), as a fresh start is what cuts what they re-read each turn.
+    /// </summary>
+    public static (string Text, string Spoken, bool Limited)? UsageWarning(AgentReport r, TimeProvider clock, IReadOnlyList<string> fresh)
     {
-        var items = r.Limits.Where(l => l.Percent is not null).Select(l => Fmt(Tr.Agent_QuotaItem, WindowName(l), l.Percent)).ToList();
-        return items.Count > 0 ? Join(" · ", [r.Agent, .. items]) : "";
+        var now = clock.GetUtcNow();
+        string text;
+        var limited = r.IsRateLimited(now);
+        if (limited)
+            text = r.RateLimitedUntil is { } until ? Fmt(Tr.Agent_UsageLimitedUntil, r.Agent, When(until, clock)) : Fmt(Tr.Agent_UsageLimited, r.Agent);
+        else if (r.Limits.Where(l => l.Percent >= HighAt && !(l.ResetsAt <= now)).MaxBy(l => l.Percent) is { } worst)
+            text = Join(" · ", Fmt(Tr.Agent_UsageNear, r.Agent, WindowName(worst), worst.Percent),
+                Left(worst.ResetsAt, clock) is { Length: > 0 } left ? Fmt(Tr.Agent_LeftValue, left) : "");
+        else
+            return null;
+        var windows = string.Join("; ", r.Limits.Where(l => l.Percent is not null).Select(l => $"{WindowName(l)} {LimitValue(l, clock)}"));
+        var spoken = Join(" ", Fmt(Tr.Agent_UsageTip, r.Agent, windows), fresh.Count > 0 ? Fmt(Tr.Agent_UsageFresh, string.Join(", ", fresh)) : "");
+        return (text, spoken, limited);
     }
-
-    /// <summary>The same line with every reset time, for its tooltip and a screen reader.</summary>
-    public static string QuotaSpoken(AgentReport r, TimeProvider clock) =>
-        Join(", ", [r.Agent, .. r.Limits.Where(l => l.Percent is not null).Select(l => $"{WindowName(l)} {LimitValue(l, clock)}")]);
 
     /// <summary>
     /// A usage window's share as <paramref name="count"/> cells, filled as the owner's status line fills its

@@ -222,43 +222,100 @@ public class AgentReportTests
     [InlineData(1_240_000, "1.2M")]
     public void A_token_count_is_said_short(long n, string expected) => Assert.Equal(expected, AgentTexts.Tokens(n));
 
+    static string Limits(string agent, params (int Minutes, double Pct, double ResetsInHours)[] windows) =>
+        string.Join(",", windows.Select(w => $$"""{"name":"w","minutes":{{w.Minutes}},"pct":{{w.Pct}},"resetsAt":{{Ms(Now.AddHours(w.ResetsInHours))}}}"""));
+
     [Fact]
-    public void Usage_limits_take_each_agents_newest_report()
+    public void Below_eighty_percent_the_status_bar_says_nothing_of_usage()
+    {
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Full), new UtcClock(Now))]); // 15% and 46%
+
+        Assert.False(agents.HasWarnings);
+        Assert.Empty(agents.Warnings);
+    }
+
+    [Fact]
+    public void From_eighty_percent_one_warning_per_agent_from_its_newest_report_with_its_fullest_window()
     {
         string Record(string agent, int minutesAgo, int pct) =>
-            $$"""{"v":1,"agent":"{{agent}}","at":{{Ms(Now.AddMinutes(-minutesAgo))}},"limits":[{"name":"5h","minutes":300,"pct":{{pct}},"resetsAt":{{Ms(Now.AddHours(2))}}}]}""";
+            $$"""{"v":1,"agent":"{{agent}}","at":{{Ms(Now.AddMinutes(-minutesAgo))}},"limits":[{{Limits(agent, (300, pct, 2), (10_080, 81, 30))}}]}""";
         var rows = new[]
         {
-            WithReport(T("t1", status: "working"), Record("codex", 1, 20)),
-            WithReport(T("t2", status: "idle"), Record("claude", 30, 10)),
-            WithReport(T("t3", status: "working"), Record("claude", 2, 15)),
-            WithReport(T("t4", status: "working"), """{"v":1,"agent":"gemini","ctx":{"pct":3}}"""), // no limits: no line
-        }.Select(t => new TerminalItemViewModel(t, new UtcClock(Now)));
+            WithReport(T("t1", status: "working"), Record("codex", 1, 20)),   // codex: 7d at 81%
+            WithReport(T("t2", status: "idle"), Record("claude", 30, 10)),    // older
+            WithReport(T("t3", status: "working"), Record("claude", 2, 85)),  // claude's newest: 5h at 85%
+            WithReport(T("t4", status: "working"), """{"v":1,"agent":"gemini","ctx":{"pct":3}}"""),
+        }.Select(t => new TerminalItemViewModel(t, new UtcClock(Now))).ToList();
         var agents = new AgentsViewModel(new UtcClock(Now));
 
         agents.Sync(rows);
 
-        Assert.True(agents.HasQuotas);
-        Assert.Equal(
-        [
-            ("claude · 5h 15%", "claude, 5h 15% used, resets 4:00 PM"),
-            ("codex · 5h 20%", "codex, 5h 20% used, resets 4:00 PM"),
-        ], agents.Quotas.Select(q => (q.Text, q.Spoken)));
+        Assert.True(agents.HasWarnings);
+        Assert.Equal(["claude 5h 85% · 2h0m left", "codex 7d 81% · 1d6h left"], agents.Warnings.Select(w => w.Text));
+        Assert.All(agents.Warnings, w => Assert.False(w.Limited));
+        Assert.Same(rows[2], agents.Warnings[0].Row); // a click opens the newest report's details
     }
 
-    static string Drawn(QuotaWindow w) => $"{w.Name} {string.Concat(w.Cells.Select(c => c.Filled ? '#' : '.'))} {w.Share} {w.Left}";
-
-    [Fact]
-    public void Usage_windows_are_drawn_as_a_status_line_draws_them()
+    [Theory]
+    [InlineData(79, 50, "")]                          // yellow is not a warning: below 80% nothing shows
+    [InlineData(82, 90, "claude 7d 90% · 2h0m left")] // the fullest window, wherever it is listed
+    [InlineData(95, 80, "claude 5h 95% · 2h0m left")]
+    public void The_warning_names_the_fullest_window_from_eighty_percent(int fiveHours, int sevenDays, string text)
     {
+        var json = $$"""{"v":1,"agent":"claude","limits":[{{Limits("claude", (300, fiveHours, 2), (10_080, sevenDays, 2))}}]}""";
         var agents = new AgentsViewModel(new UtcClock(Now));
 
-        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Full), new UtcClock(Now))]);
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), new UtcClock(Now))]);
 
-        // Full: 5h at 15%, resetting in an hour; 7d at 46.4%, resetting in two days.
-        var line = Assert.Single(agents.Quotas);
-        Assert.Equal("claude", line.Agent);
-        Assert.Equal(["5h #....... 15% 1h0m", "7d ####.... 46% 2d0h"], line.Windows.Select(Drawn));
+        Assert.Equal(text, agents.Warnings.SingleOrDefault()?.Text ?? "");
+    }
+
+    [Fact]
+    public void A_window_whose_reset_passed_warns_no_more()
+    {
+        var json = $$"""{"v":1,"agent":"claude","limits":[{{Limits("claude", (300, 95, -0.1))}}]}""";
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), new UtcClock(Now))]);
+
+        Assert.False(agents.HasWarnings);
+    }
+
+    [Theory]
+    [InlineData(true, "claude limited · until 3:00 PM")]
+    [InlineData(false, "claude limited")] // no window resets after the stop: no time is guessed
+    public void A_stop_on_a_limit_says_until_when(bool resetKnown, string text)
+    {
+        var window = resetKnown ? Limits("claude", (300, 100, 1)) : Limits("claude", (300, 100, -1));
+        var json = $$"""{"v":1,"agent":"claude","rateLimitedAt":{{Ms(Now.AddMinutes(-10))}},"limits":[{{window}}]}""";
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "blocked"), json), new UtcClock(Now))]);
+
+        var warning = Assert.Single(agents.Warnings);
+        Assert.Equal((text, true), (warning.Text, warning.Limited));
+    }
+
+    [Fact]
+    public void The_warning_says_every_window_and_the_sessions_a_fresh_start_would_shrink()
+    {
+        var limits = Limits("claude", (300, 85, 2), (10_080, 46, 48));
+        string Session(int used, int pct) => $$"""{"v":1,"agent":"claude","ctx":{"used":{{used}},"size":200000,"pct":{{pct}}},"limits":[{{limits}}]}""";
+        var rows = new[]
+        {
+            new TerminalItemViewModel(WithReport(T("t1", status: "done") with { Name = "api" }, Session(120_000, 60)), new UtcClock(Now)),
+            new TerminalItemViewModel(WithReport(T("t2", status: "idle") with { Name = "docs" }, Session(171_000, 85)), new UtcClock(Now)),
+            new TerminalItemViewModel(WithReport(T("t3", status: "working") with { Name = "busy" }, Session(180_000, 90)), new UtcClock(Now)), // mid-turn: not offered
+            new TerminalItemViewModel(WithReport(T("t4", status: "idle") with { Name = "small" }, Session(30_000, 15)), new UtcClock(Now)),   // not grown
+        };
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync(rows);
+
+        Assert.Equal("claude account: 5h 85% used, resets 4:00 PM; 7d 46% used, resets Tue 2:00 PM. Click for the details. "
+            + "Starting fresh would cut what each request sends: docs, api.", Assert.Single(agents.Warnings).Spoken);
     }
 
     sealed class MovingClock(DateTimeOffset now) : TimeProvider
@@ -269,19 +326,21 @@ public class AgentReportTests
     }
 
     [Fact]
-    public void The_time_left_counts_down_on_the_windows_timer()
+    public void The_time_left_counts_down_on_the_windows_timer_and_the_warning_goes_at_the_reset()
     {
         var clock = new MovingClock(Now);
         var agents = new AgentsViewModel(clock);
-        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Full), clock)]);
+        var json = $$"""{"v":1,"agent":"claude","limits":[{{Limits("claude", (300, 90, 1))}}]}""";
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), clock)]);
+        Assert.Equal("claude 5h 90% · 1h0m left", agents.Warnings.Single().Text);
 
         clock.Now = Now.AddMinutes(25);
-        agents.RefreshAges(); // the window's 20 s timer; no report arrived
+        agents.RefreshAges(); // the window's timer; no report arrived
+        Assert.Equal("claude 5h 90% · 35m left", agents.Warnings.Single().Text);
 
-        Assert.Equal("35m", agents.Quotas.Single().Windows[0].Left);
         clock.Now = Now.AddHours(2);
         agents.RefreshAges();
-        Assert.False(agents.Quotas.Single().Windows[0].HasLeft); // past: nothing rather than a guess
+        Assert.False(agents.HasWarnings); // reset: nothing to warn of
     }
 
     [Theory]
@@ -323,24 +382,6 @@ public class AgentReportTests
         Assert.Equal((mid, high), (row.ContextMid, row.ContextHigh));
     }
 
-    [Fact]
-    public void A_windows_cells_take_its_band()
-    {
-        var json = $$"""{"v":1,"agent":"codex","limits":[{"name":"5h","minutes":300,"pct":85},{"name":"7d","minutes":10080,"pct":97},{"name":"x","pct":10}]}""";
-        var agents = new AgentsViewModel(new UtcClock(Now));
-
-        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), new UtcClock(Now))]);
-
-        var windows = agents.Quotas.Single().Windows;
-        // 85% red, 97% red, 10% green; the share's words take the bar's colour.
-        var json2 = $$"""{"v":1,"agent":"codex","limits":[{"name":"5h","minutes":300,"pct":64},{"name":"7d","minutes":10080,"pct":97},{"name":"x","pct":10}]}""";
-        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json2), new UtcClock(Now))]);
-        windows = agents.Quotas.Single().Windows;
-        Assert.Equal([(true, false), (false, true), (false, false)], windows.Select(w => (w.Cells[0].Mid, w.Cells[0].High)));
-        Assert.Equal([(true, false), (false, true), (false, false)], windows.Select(w => (w.Mid, w.High)));
-        Assert.All(windows, w => Assert.Single(w.Cells.Select(c => c.Band).Distinct())); // one colour per bar
-    }
-
     [Theory]
     [InlineData(null, "")] // not reported
     [InlineData(-60, "")] // passed
@@ -350,16 +391,6 @@ public class AgentReportTests
     [InlineData(32 * 3600, "1d8h")]
     public void The_time_left_is_said_short(int? seconds, string words) =>
         Assert.Equal(words, AgentTexts.Left(seconds is { } s ? Now.AddSeconds(s) : null, new UtcClock(Now)));
-
-    [Fact]
-    public void No_limits_reported_no_line()
-    {
-        var agents = new AgentsViewModel(new UtcClock(Now));
-        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), """{"v":1,"agent":"claude","ctx":{"pct":3}}"""))]);
-
-        Assert.False(agents.HasQuotas);
-        Assert.Empty(agents.Quotas);
-    }
 }
 
 [Collection(nameof(LanguageSwitch))]
@@ -374,7 +405,9 @@ public class AgentReportLanguageTests
             var r = AgentReport.Parse(AgentReportTests.Label(AgentReportTests.Full))!;
 
             Assert.Equal("contexte 42 % · 84k jetons par requête · dernier tour 0,09 $ US · compacté 2 fois", AgentTexts.Summary(r));
-            Assert.Equal("claude · 5 h 15 % · 7 j 46 %", AgentTexts.QuotaLine(r));
+            var near = AgentReport.Parse(AgentReportTests.Label($$"""{"v":1,"agent":"claude","limits":[{"name":"5h","minutes":300,"pct":85,"resetsAt":{{AgentReportTests.Now.AddHours(2).ToUnixTimeMilliseconds()}}}]}"""))!;
+            Assert.Equal("claude 5\u00A0h 85\u00A0% · encore 2\u00A0h 0\u00A0min",
+                AgentTexts.UsageWarning(near, new AgentReportTests.UtcClock(AgentReportTests.Now), [])!.Value.Text);
             var at = new AgentReportTests.UtcClock(AgentReportTests.Now);
             Assert.Equal("1\u00A0j 8\u00A0h", AgentTexts.Left(AgentReportTests.Now.AddHours(32), at));
             Assert.Equal("37\u00A0min", AgentTexts.Left(AgentReportTests.Now.AddMinutes(37), at));

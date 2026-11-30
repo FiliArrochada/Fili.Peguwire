@@ -333,6 +333,15 @@ public partial class MainView : UserControl
                 _ = ConfirmStartFreshAsync(vm, fresh);
             }
         });
+        // The status bar's usage warning opens the details of the agent it comes from: every window, with its bar.
+        AddHandler(Button.ClickEvent, (_, e) =>
+        {
+            if (e.Source is Button { Classes: var c, DataContext: UsageWarning warning } && c.Contains("usageWarning"))
+            {
+                e.Handled = true;
+                _ = ShowAgentDetailsAsync(warning.Row);
+            }
+        });
         // A full split opens a terminal by splitting the focused pane along its longer side on screen.
         PaneGrid.SizeChanged += (_, e) =>
         {

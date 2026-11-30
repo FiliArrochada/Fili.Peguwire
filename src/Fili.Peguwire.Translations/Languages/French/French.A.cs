@@ -34,9 +34,6 @@ public partial class French
     public string Agent_Reported => "Dernier rapport";
     public string Agent_WindowHours => "{0}\u00A0h";
     public string Agent_WindowDays => "{0}\u00A0j";
-    public string Agent_Limits => "Limites d’utilisation";
-    public string Agent_QuotaItem => "{0} {1:0}\u00A0%";
-    public string Agent_QuotaShare => "{0:0}\u00A0%";
     public string Agent_LeftDays => "{0}\u00A0j {1}\u00A0h";
     public string Agent_LeftHours => "{0}\u00A0h {1}\u00A0min";
     public string Agent_LeftMinutes => "{0}\u00A0min";
@@ -51,6 +48,11 @@ public partial class French
     public string Agent_FreshCueUnmeasured => "repartir à neuf";
     public string Agent_FreshTip => "Repartir à neuf avec un relais\u00A0: chaque requête envoie {0} maintenant\u00A0; une session neuve de cet agent ici commençait vers {1} jetons.";
     public string Agent_FreshTipUnmeasured => "Repartir à neuf avec un relais\u00A0: chaque requête renvoie toute la conversation ({0})\u00A0; une session neuve ne commence qu'avec le relais.";
+    public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
+    public string Agent_UsageLimited => "{0} limité";
+    public string Agent_UsageLimitedUntil => "{0} limité · jusqu’à {1}";
+    public string Agent_UsageTip => "Compte {0}\u00A0: {1}. Cliquer pour les détails.";
+    public string Agent_UsageFresh => "Repartir à neuf réduirait ce que chaque requête envoie\u00A0: {0}.";
     public string Agent_Until => "jusqu’à {0}";
     public string Agent_SinceUntil => "depuis {0}, jusqu’à {1}";
     public string Agent_RateLimitedUntil => "limite atteinte jusqu’à {0}";

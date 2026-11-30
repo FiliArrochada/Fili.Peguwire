@@ -34,9 +34,6 @@ public partial class English
     public string Agent_Reported => "Last report";
     public string Agent_WindowHours => "{0}h";
     public string Agent_WindowDays => "{0}d";
-    public string Agent_Limits => "Usage limits";
-    public string Agent_QuotaItem => "{0} {1:0}%";
-    public string Agent_QuotaShare => "{0:0}%";
     public string Agent_LeftDays => "{0}d{1}h";
     public string Agent_LeftHours => "{0}h{1}m";
     public string Agent_LeftMinutes => "{0}m";
@@ -51,6 +48,11 @@ public partial class English
     public string Agent_FreshCueUnmeasured => "start fresh";
     public string Agent_FreshTip => "Start fresh with handoff: every request sends {0} now; a fresh session of this agent here began at about {1} tokens.";
     public string Agent_FreshTipUnmeasured => "Start fresh with handoff: every request sends the whole conversation again ({0}); a fresh session begins with only the handoff.";
+    public string Agent_UsageNear => "{0} {1} {2:0}%";
+    public string Agent_UsageLimited => "{0} limited";
+    public string Agent_UsageLimitedUntil => "{0} limited · until {1}";
+    public string Agent_UsageTip => "{0} account: {1}. Click for the details.";
+    public string Agent_UsageFresh => "Starting fresh would cut what each request sends: {0}.";
     public string Agent_Until => "until {0}";
     public string Agent_SinceUntil => "since {0}, until {1}";
     public string Agent_RateLimitedUntil => "rate limited until {0}";

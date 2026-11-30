@@ -16,10 +16,12 @@ do first. The rules are in README.md. -->
   times the conversation was compacted. Once the context is half full or was compacted, and the agent
   is between turns, the header also offers to start it fresh with a handoff, with what a fresh session
   of that agent began at on that computer ("fresh ≈ 52k"): it asks before typing anything. A click on the line opens
-  everything it reported: model, tokens, cost and usage limits with their reset times. When an agent
-  reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows each as a small
-  bar, the way Claude's status line does, with how much is used and how long until it resets. As in
-  that status line, a bar is green, yellow from 50% and red from 80%, and so is an agent's context bar. Nothing
+  everything it reported: model, tokens, cost and its account's usage limits, each a small bar the way
+  Claude's status line draws it, with how much is used and how long until it resets. As in that status
+  line, a bar is green, yellow from 50% and red from 80%, and so is an agent's context bar. The usage
+  limits take no room the rest of the time: only once a window reaches 80%, or the agent stops on a
+  limit, does the status bar say so ("claude 5h 86% · 1h0m left", "codex limited · until 15:00"),
+  naming in its tooltip the sessions a fresh start would shrink; a click opens the details. Nothing
   appears for an agent that doesn't report, and nothing is read from its screen.
 - **Set up reporting in Settings › Agents.** For Claude Code, Codex, Gemini CLI, OpenCode and Copilot
   CLI, on this computer and on every computer you've added, Peguwire adds the hooks that report to

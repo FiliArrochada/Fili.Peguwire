@@ -6,43 +6,19 @@ using static Fili.Peguwire.Localization.Texts;
 namespace Fili.Peguwire.Terminals;
 
 /// <summary>
-/// One agent's usage windows: <paramref name="Text"/> short ("claude · 5h 15%"), <paramref name="Spoken"/>
-/// with reset times for the tooltip and a screen reader. On screen each window is drawn as a status line
-/// draws it (<see cref="Windows"/>: "5h ▮▮▯▯▯▯▯▯ 15% 2h0m"). Two lines are the same when they say the same.
+/// An agent's account near or at its usage limit (design 22 D21 step 4), as the status bar says it:
+/// <paramref name="Text"/> short ("claude 5h 84% · 1h12m left", "claude limited · until 15:00"),
+/// <paramref name="Spoken"/> every window and the sessions a fresh start would shrink, for its tooltip
+/// and a screen reader; <paramref name="Row"/> the terminal whose report it comes from, whose details a
+/// click opens. Two are the same when they say the same.
 /// </summary>
-public sealed record QuotaLine(string Text, string Spoken)
+public sealed record UsageWarning(string Text, string Spoken, bool Limited, TerminalItemViewModel Row)
 {
-    /// <summary>The agent's name, first on the line.</summary>
-    public string Agent { get; init; } = "";
+    public bool Near => !Limited;
 
-    /// <summary>Each reported window, in the report's order.</summary>
-    public IReadOnlyList<QuotaWindow> Windows { get; init; } = [];
+    public bool Equals(UsageWarning? other) => other is not null && Text == other.Text && Spoken == other.Spoken && Limited == other.Limited;
 
-    public bool Equals(QuotaLine? other) => other is not null && Text == other.Text && Spoken == other.Spoken
-        && Windows.Select(w => w.Left).SequenceEqual(other.Windows.Select(w => w.Left));
-
-    public override int GetHashCode() => HashCode.Combine(Text, Spoken);
-}
-
-/// <summary>
-/// One usage window as drawn: its name ("5h"), <see cref="QuotaCell"/>s filled for the share used (eight,
-/// as a status line draws it), the share ("52%") and the time until it resets ("1d8h"; empty when not
-/// reported or past).
-/// </summary>
-public sealed record QuotaWindow(string Name, IReadOnlyList<QuotaCell> Cells, string Share, string Left, QuotaBand Band = QuotaBand.Low)
-{
-    public bool HasLeft => Left.Length > 0;
-
-    /// <summary>The share's colour (<see cref="AgentTexts.Band"/>), as the bar's.</summary>
-    public bool Mid => Band == QuotaBand.Mid;
-    public bool High => Band == QuotaBand.High;
-}
-
-/// <summary>One cell of a usage window's bar; a filled one in its window's <see cref="QuotaBand"/>'s colour.</summary>
-public sealed record QuotaCell(bool Filled, QuotaBand Band = QuotaBand.Low)
-{
-    public bool Mid => Band == QuotaBand.Mid;
-    public bool High => Band == QuotaBand.High;
+    public override int GetHashCode() => HashCode.Combine(Text, Spoken, Limited);
 }
 
 /// <summary>A share's colour band (<see cref="AgentTexts.Band"/>): green, yellow, red.</summary>
@@ -89,12 +65,13 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
     readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     /// <summary>
-    /// The sidebar's usage-limits line (docs/design/22 §J): one per agent whose report carries usage
-    /// windows, from its newest report. Hidden while none does. The core says nothing of accounts, so
-    /// one line per agent stands for its account.
+    /// The status bar's usage warnings (design 22 D21 step 4): one per agent whose account is at
+    /// <see cref="AgentTexts.HighAt"/>% of a window or stopped on a limit, from its newest report;
+    /// nothing at all otherwise (owner, 2026-11-30: a line always on was clutter). The core says nothing
+    /// of accounts, so one per agent stands for its account. Every window stays in Agent details.
     /// </summary>
-    [ObservableProperty] private IReadOnlyList<QuotaLine> _quotas = [];
-    [ObservableProperty] private bool _hasQuotas;
+    [ObservableProperty] private IReadOnlyList<UsageWarning> _warnings = [];
+    [ObservableProperty] private bool _hasWarnings;
 
     /// <summary>The groups, most urgent first; empty ones hide.</summary>
     public IReadOnlyList<AgentGroupViewModel> Groups { get; } =
@@ -122,40 +99,39 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
         }
         HasAny = Groups.Any(g => g.HasItems);
         _last = all;
-        SyncQuotas(all);
+        SyncWarnings(all);
     }
 
-    /// <summary>The rows of the last sync: the timer says the limits' time left again from them.</summary>
+    /// <summary>The rows of the last sync: the timer says the warnings' time left again from them.</summary>
     IReadOnlyList<TerminalItemViewModel> _last = [];
 
-    void SyncQuotas(IEnumerable<TerminalItemViewModel> items)
+    void SyncWarnings(IReadOnlyList<TerminalItemViewModel> items)
     {
-        var quotas = items
-            .Select(i => i.Agent)
-            .OfType<AgentReport>()
-            .Where(r => r.Limits.Any(l => l.Percent is not null))
-            .GroupBy(r => r.Agent, StringComparer.Ordinal)
-            .Select(g => g.MaxBy(r => (r.At ?? DateTimeOffset.MinValue, r.Seq))!)
-            .OrderBy(r => r.Agent, StringComparer.Ordinal)
-            .Select(r => new QuotaLine(AgentTexts.QuotaLine(r), AgentTexts.QuotaSpoken(r, _clock))
+        var warnings = items
+            .Where(i => i.Agent is { } r && r.Limits.Count > 0)
+            .GroupBy(i => i.Agent!.Agent, StringComparer.Ordinal)
+            .Select(g => g.MaxBy(i => (i.Agent!.At ?? DateTimeOffset.MinValue, i.Agent!.Seq))!)
+            .OrderBy(i => i.Agent!.Agent, StringComparer.Ordinal)
+            .Select(i =>
             {
-                Agent = r.Agent,
-                Windows = [.. r.Limits.Where(l => l.Percent is not null).Select(l => new QuotaWindow(
-                    AgentTexts.WindowName(l), [.. AgentTexts.QuotaCells(l.Percent!.Value).Select(f => new QuotaCell(f, AgentTexts.Band(l.Percent!.Value)))],
-                    Fmt(Tr.Agent_QuotaShare, l.Percent), AgentTexts.Left(l.ResetsAt, _clock), AgentTexts.Band(l.Percent!.Value)))],
+                // The sessions of that agent offering a fresh start, the most re-read first: where the quota goes.
+                var fresh = items.Where(o => o.HasFreshCue && o.Agent!.Agent == i.Agent!.Agent)
+                    .OrderByDescending(o => o.Agent!.ContextUsed ?? 0).Select(o => o.Title).ToList();
+                return AgentTexts.UsageWarning(i.Agent!, _clock, fresh) is { } w ? new UsageWarning(w.Text, w.Spoken, w.Limited, i) : null;
             })
+            .OfType<UsageWarning>()
             .ToList();
-        if (!quotas.SequenceEqual(Quotas))
-            Quotas = quotas;
-        HasQuotas = quotas.Count > 0;
+        if (!warnings.SequenceEqual(Warnings))
+            Warnings = warnings;
+        HasWarnings = warnings.Count > 0;
     }
 
-    /// <summary>Re-says every shown row's age and the limits' time left (the window's timer, UI thread).</summary>
+    /// <summary>Re-says every shown row's age and the warnings' time left (the window's timer, UI thread).</summary>
     public void RefreshAges()
     {
         foreach (var group in Groups)
             foreach (var item in group.Items)
                 item.RefreshAge();
-        SyncQuotas(_last);
+        SyncWarnings(_last);
     }
 }

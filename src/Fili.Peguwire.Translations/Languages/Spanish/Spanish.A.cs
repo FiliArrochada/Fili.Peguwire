@@ -34,9 +34,6 @@ public partial class Spanish
     public string Agent_Reported => "Último informe";
     public string Agent_WindowHours => "{0}\u00A0h";
     public string Agent_WindowDays => "{0}\u00A0d";
-    public string Agent_Limits => "Límites de uso";
-    public string Agent_QuotaItem => "{0} {1:0}\u00A0%";
-    public string Agent_QuotaShare => "{0:0}\u00A0%";
     public string Agent_LeftDays => "{0}\u00A0d {1}\u00A0h";
     public string Agent_LeftHours => "{0}\u00A0h {1}\u00A0min";
     public string Agent_LeftMinutes => "{0}\u00A0min";
@@ -51,6 +48,11 @@ public partial class Spanish
     public string Agent_FreshCueUnmeasured => "empezar de nuevo";
     public string Agent_FreshTip => "Empezar de nuevo con traspaso: cada solicitud envía {0} ahora; una sesión nueva de este agente aquí empezaba con unos {1} tokens.";
     public string Agent_FreshTipUnmeasured => "Empezar de nuevo con traspaso: cada solicitud vuelve a enviar toda la conversación ({0}); una sesión nueva empieza solo con el traspaso.";
+    public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
+    public string Agent_UsageLimited => "{0} limitado";
+    public string Agent_UsageLimitedUntil => "{0} limitado · hasta {1}";
+    public string Agent_UsageTip => "Cuenta {0}: {1}. Haz clic para ver los detalles.";
+    public string Agent_UsageFresh => "Empezar de nuevo reduciría lo que cada solicitud envía: {0}.";
     public string Agent_Until => "hasta las {0}";
     public string Agent_SinceUntil => "desde {0}, hasta las {1}";
     public string Agent_RateLimitedUntil => "límite alcanzado hasta las {0}";

@@ -34,10 +34,6 @@ public partial interface IMessages
     string Agent_Reported { get; }
     string Agent_WindowHours { get; }
     string Agent_WindowDays { get; }
-    string Agent_Limits { get; }
-    string Agent_QuotaItem { get; }
-    /// <summary>A usage window's share beside its bar ({0}, 0–100).</summary>
-    string Agent_QuotaShare { get; }
     /// <summary>Time until a usage window resets, short: {0} days and {1} hours.</summary>
     string Agent_LeftDays { get; }
     /// <summary>{0} hours and {1} minutes.</summary>
@@ -65,6 +61,16 @@ public partial interface IMessages
     string Agent_FreshTip { get; }
     /// <summary>The cue's tooltip when no fresh session was measured: {0} as in <see cref="Agent_FreshTip"/>.</summary>
     string Agent_FreshTipUnmeasured { get; }
+    /// <summary>The status bar's warning near a usage limit: {0} the agent, {1} the window (5h), {2} its share used.</summary>
+    string Agent_UsageNear { get; }
+    /// <summary>The same when the agent stopped on a limit with no reset reported: {0} the agent.</summary>
+    string Agent_UsageLimited { get; }
+    /// <summary>The same with its reset: {0} the agent, {1} the time.</summary>
+    string Agent_UsageLimitedUntil { get; }
+    /// <summary>The warning's tooltip and spoken name: {0} the agent, {1} every window with its use and reset.</summary>
+    string Agent_UsageTip { get; }
+    /// <summary>Added to it: {0} the sessions offering a fresh start, by title.</summary>
+    string Agent_UsageFresh { get; }
     string Agent_Until { get; }
     string Agent_SinceUntil { get; }
     string Agent_RateLimitedUntil { get; }

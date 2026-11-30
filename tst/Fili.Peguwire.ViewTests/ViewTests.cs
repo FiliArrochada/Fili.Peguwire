@@ -1066,32 +1066,9 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains(summaryText.TextLayout.TextLines, l => l.HasCollapsed);
             Assert.Equal("Agent details", ControlAutomationPeer.CreatePeerForElement(summary).GetName());
 
-            // The usage-limits line, its reset times (none reported here) in its spoken name.
-            var quota = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("quota") && b.IsEffectivelyVisible);
-            // Drawn as a status line draws it: the agent, then each window's name, bar and share (no reset
-            // reported here, so no time left); the nearest eighth, as the owner's status line: 15% one, 46% four.
-            Assert.Equal(["claude", "5h", "15%", "7d", "46%"],
-                quota.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
-            var cells = quota.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("quotaCell")).ToList();
-            Assert.Equal(16, cells.Count);
-            Assert.Equal([1, 4], cells.Chunk(8).Select(bar => bar.Count(c => c.Classes.Contains("filled"))));
-            Assert.All(cells, c => Assert.True(c.Bounds.Width > 0 && c.Bounds.Height > 0, "a cell is drawn"));
-            // The bands' colours (80% warning, 95% error): a filled cell of each, drawn by the app's own styles.
-            foreach (var (band, brush) in new[] { ("", "FiliSuccessBrush"), ("mid", "FiliWarningBrush"), ("high", "FiliErrorBrush") })
-            {
-                var probe = new Border { Classes = { "quotaCell", "filled" } };
-                if (band.Length > 0)
-                    probe.Classes.Add(band);
-                var host = quota.GetVisualDescendants().OfType<StackPanel>().First(); // a window's own row
-                host.Children.Add(probe);
-                Settle();
-                Assert.Same(window.FindResource(brush), probe.Background);
-                host.Children.Remove(probe);
-            }
-            var heard = ControlAutomationPeer.CreatePeerForElement(quota);
-            Assert.True(heard.IsControlElement());
-            Assert.Equal("claude, 5h 15% used, 7d 46% used", heard.GetName());
-            Assert.Empty(heard.GetChildren().Where(c => c.IsControlElement())); // the short text is not read again
+            // Usage at 15% and 46%: nothing of it in the window but Agent details (owner: a line always on was clutter).
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("usageWarning") && b.IsEffectivelyVisible);
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("quotaCell") && b.IsEffectivelyVisible);
 
             // A click opens every reported fact, each heard as its label and value.
             summary.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, summary));
@@ -1104,10 +1081,22 @@ public sealed class ViewTests : IAsyncDisposable
             var grid = layer.GetVisualDescendants().OfType<Grid>().First(g => g.Children.OfType<SelectableTextBlock>().Any());
             var facts = grid.Children.Where(c => Avalonia.Automation.AutomationProperties.GetAccessibilityView(c) != Avalonia.Automation.AccessibilityView.Raw)
                 .Select(c => ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
-            // Each usage window's bar before its words, as the sidebar draws it: 15% one cell, 46% three; not heard.
+            // Each usage window's bar before its words, as a status line draws it (the nearest eighth: 15% one
+            // cell, 46% four); not heard.
             var limitBars = grid.Children.OfType<StackPanel>().Where(b => Avalonia.Automation.AutomationProperties.GetAccessibilityView(b) == Avalonia.Automation.AccessibilityView.Raw).ToList();
             Assert.Equal([1, 4], limitBars.Select(b => b.Children.Count(c => c.Classes.Contains("filled"))));
             Assert.All(limitBars.SelectMany(b => b.Children), c => Assert.True(c.Bounds.Width > 0, "a cell is drawn (its style reaches the dialog)"));
+            // The bands' colours (green, yellow from 50%, red from 80%): a filled cell of each, drawn by the app's own styles.
+            foreach (var (band, brush) in new[] { ("", "FiliSuccessBrush"), ("mid", "FiliWarningBrush"), ("high", "FiliErrorBrush") })
+            {
+                var probe = new Border { Classes = { "quotaCell", "filled" } };
+                if (band.Length > 0)
+                    probe.Classes.Add(band);
+                limitBars[0].Children.Add(probe);
+                Settle();
+                Assert.Same(window.FindResource(brush), probe.Background);
+                limitBars[0].Children.Remove(probe);
+            }
             Assert.Equal(
             [
                 "Agent", "claude", "Model", "opus", "Context", "84k of 200k tokens (42%)", "Tokens", "120.5k in · 8.2k out",
@@ -1163,6 +1152,57 @@ public sealed class ViewTests : IAsyncDisposable
             var layer = view.FindControl<Panel>("DialogLayer")!;
             Assert.True(layer.IsVisible, "the confirmation is open");
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s && s.StartsWith("Start ") && s.EndsWith(" fresh with a handoff?"));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Near_or_at_a_usage_limit_the_status_bar_warns_and_opens_the_agents_details()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            // Claude's 5h window at 86%, resetting in an hour; codex stopped on its limit until its 5h resets in 2 h.
+            var now = DateTimeOffset.UtcNow;
+            string Label(string json) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json));
+            var claude = $$"""{"v":1,"agent":"claude","limits":[{"name":"5h","minutes":300,"pct":86,"resetsAt":{{now.AddHours(1).AddMinutes(1).ToUnixTimeMilliseconds()}}},{"name":"7d","minutes":10080,"pct":46}]}""";
+            var codex = $$"""{"v":1,"agent":"codex","rateLimitedAt":{{now.AddMinutes(-5).ToUnixTimeMilliseconds()}},"limits":[{"name":"5h","minutes":300,"pct":100,"resetsAt":{{now.AddHours(2).ToUnixTimeMilliseconds()}}}]}""";
+            var t1 = _terminals.Find("t1")!.Terminal;
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = t1 with { Labels = new Dictionary<string, string>(t1.Labels) { [AgentReport.Label] = Label(claude) } },
+                ["t2"] = _terminals.Find("t2")!.Terminal,
+                ["t3"] = _terminals.Find("t3")!.Terminal with { Labels = new Dictionary<string, string> { [AgentReport.Label] = Label(codex) } },
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            Settle();
+            Capture(window, "usage-warning-dark");
+
+            var chips = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("usageWarning") && b.IsEffectivelyVisible).ToList();
+            Assert.Equal(2, chips.Count);
+            string Text(Button b) => b.GetVisualDescendants().OfType<TextBlock>().Single().Text!;
+            Assert.Equal("claude 5h 86% · 1h0m left", Text(chips[0]));
+            Assert.StartsWith("codex limited · until ", Text(chips[1]));
+            // Warning colour near a limit, error at it, each with a glyph of its own so colour is never the only cue.
+            Assert.Same(window.FindResource("FiliWarningTextBrush"), chips[0].GetVisualDescendants().OfType<TextBlock>().Single().Foreground);
+            Assert.Same(window.FindResource("FiliErrorTextBrush"), chips[1].GetVisualDescendants().OfType<TextBlock>().Single().Foreground);
+            var glyphs = chips.Select(c => c.GetVisualDescendants().OfType<PathIcon>().Single().Data).ToList();
+            Assert.NotSame(glyphs[0], glyphs[1]);
+            Assert.StartsWith("claude account: 5h 86% used, resets ", ControlAutomationPeer.CreatePeerForElement(chips[0]).GetName());
+
+            // A click opens that agent's details, every window with its bar.
+            chips[0].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            var layer = view.FindControl<Panel>("DialogLayer")!;
+            Assert.True(layer.IsVisible, "the details are open");
+            Assert.Equal(2, layer.GetVisualDescendants().OfType<StackPanel>().Count(p => p.Children.OfType<Border>().Any(b => b.Classes.Contains("quotaCell"))));
             AssertNoProblems();
         }
         finally

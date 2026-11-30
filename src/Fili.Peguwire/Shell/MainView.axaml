@@ -241,57 +241,6 @@
                 <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                 <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
               </StackPanel>
-              <!-- Usage limits at the section's foot (docs/design/22 §J): one line per agent whose hooks
-                   reported its account's windows, its reset times in the tooltip and the spoken name. -->
-              <ItemsControl DockPanel.Dock="Bottom" Margin="16,2,12,0" ItemsSource="{Binding Agents.Quotas}" IsVisible="{Binding Agents.HasQuotas}"
-                            AutomationProperties.Name="{loc:Localize Agent_Limits}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="terminals:QuotaLine">
-                    <!-- A TextBlock is heard as its text whatever name it is given: the line is named on its
-                         border instead, which a screen reader then lands on, and the text itself is Raw. -->
-                    <Border Classes="quota" Background="Transparent" ToolTip.Tip="{Binding Spoken}"
-                            AutomationProperties.Name="{Binding Spoken}" AutomationProperties.AccessibilityView="Content">
-                      <!-- As a status line draws it: "claude  5h ▮▮▯▯▯▯▯▯ 15% 2h0m  7d ▮▮▮▮▯▯▯▯ 52% 1d8h";
-                           a window that doesn't fit wraps under. Heard only as the border's name. -->
-                      <WrapPanel>
-                        <TextBlock Classes="caption" Text="{Binding Agent}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                        <ItemsControl ItemsSource="{Binding Windows}" AutomationProperties.AccessibilityView="Raw">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <WrapPanel />
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="terminals:QuotaWindow">
-                              <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
-                                <TextBlock Classes="caption" Text="{Binding Name}" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                                <ItemsControl ItemsSource="{Binding Cells}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
-                                  <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                      <StackPanel Orientation="Horizontal" Spacing="1" />
-                                    </ItemsPanelTemplate>
-                                  </ItemsControl.ItemsPanel>
-                                  <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="terminals:QuotaCell">
-                                      <Border Classes="quotaCell" Classes.filled="{Binding Filled}" Classes.mid="{Binding Mid}" Classes.high="{Binding High}" />
-                                    </DataTemplate>
-                                  </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Classes="caption share" Classes.mid="{Binding Mid}" Classes.high="{Binding High}" Text="{Binding Share}"
-                                           VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-                                <TextBlock Classes="caption" Text="{Binding Left}" IsVisible="{Binding HasLeft}" VerticalAlignment="Center"
-                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
-                              </StackPanel>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </WrapPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
               <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. -->
               <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">
@@ -704,6 +653,29 @@
                   ToolTip.Tip="{loc:Localize Palette_About}" AutomationProperties.Name="{Binding VersionText}">
             <TextBlock Classes="mono" Text="{Binding VersionText}" VerticalAlignment="Center" />
           </Button>
+          <!-- An agent's account near or at its usage limit (design 22 D21 step 4): nothing at all until a window
+               reaches 80% or the agent stops on a limit (owner: a line always on was clutter). A glyph and words, so
+               colour is never the only cue; the tooltip and name give every window and the sessions a fresh start
+               would shrink; a click opens that agent's details (OnUsageWarningClick). -->
+          <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Agents.Warnings}" IsVisible="{Binding Agents.HasWarnings}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="terminals:UsageWarning">
+                <Button Classes="text small usageWarning" Classes.limited="{Binding Limited}" Padding="6,0" Height="24" MinWidth="0" VerticalAlignment="Center"
+                        ToolTip.Tip="{Binding Spoken}" AutomationProperties.Name="{Binding Spoken}">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <PathIcon Classes="usageGlyph" Width="14" Height="14" VerticalAlignment="Center"
+                              Data="{Binding Limited, Converter={x:Static shell:ShellConverters.UsageGlyph}}" />
+                    <TextBlock Classes="caption" Text="{Binding Text}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <!-- The notices that went, to read again (UX-008); a text button keeps the bar's height on touch. -->
           <Button DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowRecentNoticesCommand}" IsVisible="{Binding HasRecentNotices}"
                   Padding="6,0" Height="24" MinWidth="0" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}"

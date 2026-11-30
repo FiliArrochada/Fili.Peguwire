@@ -5,8 +5,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in the sidebar's
-       limits line and Agent details (its own window on the desktop, hence here): the share used in the
+  <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in Agent details
+       (its own window on the desktop, hence here): the share used in the
        colour of the context bar's fill, the rest as the track. The number beside it says it too. -->
   <Style Selector="Border.quotaCell">
     <Setter Property="Width" Value="4" />
@@ -24,14 +24,18 @@
   <Style Selector="Border.quotaCell.filled.high">
     <Setter Property="Background" Value="{DynamicResource FiliErrorBrush}" />
   </Style>
-  <!-- The share's words beside a bar, in the same colour as the status line writes them. -->
-  <Style Selector="TextBlock.share">
-    <Setter Property="Foreground" Value="{DynamicResource FiliSuccessTextBrush}" />
-  </Style>
-  <Style Selector="TextBlock.share.mid">
+  <!-- The status bar's usage warning (design 22 D21 step 4): warning colour near a limit, error once at it;
+       its glyph differs too, so colour is never the only cue. -->
+  <Style Selector="Button.usageWarning TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource FiliWarningTextBrush}" />
   </Style>
-  <Style Selector="TextBlock.share.high">
+  <Style Selector="Button.usageWarning PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource FiliWarningTextBrush}" />
+  </Style>
+  <Style Selector="Button.usageWarning.limited TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FiliErrorTextBrush}" />
+  </Style>
+  <Style Selector="Button.usageWarning.limited PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource FiliErrorTextBrush}" />
   </Style>
   <!-- An agent row's context bar (docs/design/22 §J), in the same bands as the status line's context. -->
