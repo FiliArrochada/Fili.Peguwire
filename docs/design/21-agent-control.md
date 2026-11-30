@@ -1,7 +1,8 @@
 # 21 — Agents that use Peguwire
 
 Status: **proposed** (2026-11-28; the choice is [ADR-0023](../adr/0023-agents-reach-peguwire-through-a-command.md)).
-Nothing built. Open questions in §8 are the owner's.
+Nothing built. Open questions in §8 are the owner's. Amended 2026-11-30 (owner): the command is
+`peguwire`, and agents are taught it through an option of its own, *Teach agents Peguwire* (§10).
 
 ## 1. Where agents stand today
 
@@ -32,7 +33,9 @@ the log next to me", "I started a reviewer, watch it here".
 
 A console program shipped beside the app, `peguwire` (`peguwire.exe` on Windows, in the AppImage and
 the macOS bundle elsewhere), with `peguwire --skill` printing a manual in the style of `hc --skill`.
-It talks to the core the way the app does (HerdrNet, the session from `HC_SESSION` or `--session`),
+It is the same program as the reporter (`src/Fili.Peguwire.Command`, `peguwire report`); the
+commands below are subcommands beside it. An agent learns that the command exists from a skill
+Peguwire installs on request (§10); the manual itself always comes from the binary. It talks to the core the way the app does (HerdrNet, the session from `HC_SESSION` or `--session`),
 and edits the layout with the app's own pure edits.
 
 - **Why a console program of its own:** the desktop app is a GUI-subsystem program; on Windows a
@@ -99,7 +102,7 @@ command exists, with the same rules.
 
 ## 8. Open questions (owner)
 
-1. **Name of the command.** `peguwire` (clear, long) or a short alias such as `pw`.
+1. ~~**Name of the command.**~~ Decided (owner, 2026-11-30): **`peguwire`**, no short alias.
 2. **`flag` on its own computer only, or every viewer?** §5 proposes every viewer of that core
    (the phone too).
 3. **May an agent place a terminal in a workspace the person is not looking at?** Proposed yes: it
@@ -154,3 +157,110 @@ What holds, built or not:
 - **A link lives as long as its way in:** a relay link needs the app running on the other computer, a
   Remote Desktop link an open mstsc session, a gateway link the gateway listening. To check before
   building the option: how hc dials a `--via` machine again after its link drops.
+
+## 10. Teaching agents: *Teach agents Peguwire*
+
+Amendment, 2026-11-30 (owner: "the skill is on its own *Teach agents Peguwire* option").
+
+`peguwire --skill` reaches an agent only once the agent knows to run it. Most agents in a Herdr
+terminal (Claude Code, Codex, Antigravity, Copilot, OpenCode; 22a) load **skills** of their own: a
+small file the agent reads when a task fits its description. Peguwire installs one, on request, so
+an agent knows Peguwire and Herdr's other machines exist without the person telling it each time.
+
+### 10.1 The option
+
+- **Settings › Agents › *Teach agents Peguwire*, an option of its own**, beside *Set up reporting*
+  and independent of it: a person may want the skill without hooks, or hooks without the skill.
+  Per computer and per agent, off until chosen, like reporting (D9).
+- **Everything goes through that computer's core** (`file.*`), as *Set up reporting* does, so a
+  phone or another computer can teach the agents of a computer it views.
+- **Shown first, confirmed, undone by *Remove*.** The dialog shows the file and where it goes. The
+  undo record is kept beside reporting's, on that computer in Peguwire's folder.
+- **A file written whole**, as *Set up reporting* writes OpenCode's plugin: its opening lines say Peguwire wrote it
+  and that *Remove* deletes it; *Remove* deletes it only if it still says so. An edited skill is
+  left alone, and the row says it was changed.
+- **Its name is frozen once published**: the skill is `peguwire`, in the folder of that name, so
+  *Remove* and an update find it.
+
+### 10.2 What it writes, and where
+
+One small file per agent. It says what Peguwire and Herdr Core are, when to use them, the handful
+of commands an agent needs most, and to run `peguwire --skill` and `hc --skill` for the rest. **The
+manual is never copied**: it ships in the binary and matches its version. The file carries the
+version that wrote it; when a newer Peguwire would write different text, the row offers *Update*
+(through the same show-and-confirm).
+
+The text comes from the binary too: `peguwire --skill --as <agent>` prints that agent's file, so
+the app writes what the reporter on that computer would print, and a test checks each adapter's
+output.
+
+| Agent | Skill location | Notes |
+|---|---|---|
+| Claude Code | `<CLAUDE_CONFIG_DIR or ~/.claude>/skills/peguwire/SKILL.md` | front matter `name`, `description` |
+| Antigravity (`agy`) | its skills folder [?] | 22a: keeps skills; location to verify |
+| Codex | its skills folder [?] | to verify |
+| Copilot CLI | its skills folder [?] | to verify |
+| OpenCode | its skills folder [?] | to verify |
+
+An agent with no skills of its own is not offered the option. Writing into an instructions file
+(`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) is left out: those are the person's, often in a repository,
+and a skill is loaded only when it fits, where an instructions file is read on every turn.
+
+**The file holds nothing of the person's**: no computer names, paths, addresses or tokens. It reads
+the same on every computer, and an agent finds the real names with `hc machine ls` and `hc ls`.
+
+### 10.3 What it teaches
+
+1. **Where it is**: `$HC_TERMINAL_ID` is its own address; Peguwire shows every terminal of this core
+   and of the computers linked to it, on every device that views them.
+2. **Arranging for the person** (§4): `peguwire place`, `name`, `move`, `flag --note`; never ending,
+   removing or taking focus.
+3. **Talking to a terminal on another computer**: the example the owner asked for. Herdr Core
+   addresses another machine's terminal as `<machine>/<terminal>` once that machine is added
+   (§9; Peguwire's `bridge` adds a joined computer over any way in). The skill teaches:
+
+   ```sh
+   hc machine ls                      # computers this core can reach, and whether connected
+   hc ls                              # every terminal, other machines' as desk/t3
+   hc send desk/t3 "Run the tests and tell me what fails."
+   hc wait desk/t3                    # until it stops working; never sleep or poll
+   hc read --lines 60 desk/t3         # what it said
+   peguwire place desk/t3             # show it beside you, for the person
+   ```
+
+   And what it must not do:
+   - **Never link a computer itself.** A computer that is not in `hc machine ls` is the person's to
+     link (*Let this computer's terminals reach it*, §9.1): linking lets every terminal here drive
+     that computer. The command enforces it (§10.5, decided): `peguwire link` run from a terminal
+     (`HC_TERMINAL_ID` set) links nothing; it leaves the person a request in `peguwire.asks` (§5)
+     naming the computer and the terminal that asked, which every viewer shows with *Link* and
+     *Dismiss*. *Link* goes through the same confirmation as the option in *Get access*. The skill
+     says this, so the agent tells the person what it asked for and waits.
+   - **Never `force` a send**, never answer a question another agent's program asks the person
+     (CLAUDE.md, "never force a send").
+   - **A reply needs a way back.** Each direction is its own (§9): the far agent's `hc send` reaches
+     this terminal only if its computer has linked this one. Without that, the asking agent waits and
+     reads, as above. Whether a reverse send (`<hc from="…">`) crosses a `--via` link with no link
+     the other way is **[V] to check** before the text says so.
+4. **When it fails**: a machine shown disconnected (`hc machine ls`) is a way in that is down (an
+   mstsc closed, the far app stopped for a relay); the agent says so to the person rather than
+   retrying in a loop.
+
+### 10.4 Rules it keeps
+
+- Everything in §6, and ADR-0009: the skill teaches no end, remove or kill.
+- Inserting and writing only through the core, shown first, undone byte for byte (D9).
+- Never logs the file's text or the agent's settings: paths, agents and outcomes only.
+
+### 10.5 Open questions (owner)
+
+1. ~~**Should `peguwire link` refuse when run from a terminal?**~~ Decided (owner, 2026-11-30):
+   **yes.** It links nothing and leaves the person a request instead (§10.3): the skill's advice
+   becomes a rule.
+2. ~~**Teach `hc` too?**~~ Decided (owner, 2026-11-30): **only the cross-machine part.** The file
+   points at `hc --skill` for everything else, since Herdr Core owns it.
+3. ~~**All agents at once, or one row per agent?**~~ Decided (owner, 2026-11-30): **both.** One row
+   per agent found on that computer, with its state (*not taught*, *taught* with the version,
+   *changed by you*) and its own *Teach*, *Update* or *Remove*; above them, *Teach all*, which teaches
+   every agent not yet taught under one confirmation listing every file it will write. A row changed
+   by the person is left out of *Teach all*.

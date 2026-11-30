@@ -29,6 +29,34 @@ The layout code moves to its own project. A new core document (`peguwire.asks`) 
 to look; its name is frozen once published. A console program joins each package (the desktop app
 cannot serve a shell on Windows).
 
+**Amended 2026-11-30 (owner): the command is `peguwire`, and agents are taught it through
+*Teach agents Peguwire*** (design 21 §10).
+
+- **Name:** `peguwire`, with no short alias. It is the reporter's program (`src/Fili.Peguwire.Command`),
+  so one console program serves reporting, arranging and linking.
+- **A skill per agent, on an option of its own:** Settings › Agents › *Teach agents Peguwire*,
+  separate from *Set up reporting*, per computer and per agent, shown first and confirmed, through
+  that computer's core, undone by *Remove*. It writes one small file per agent in that agent's skills
+  folder (Claude Code: `skills/peguwire/SKILL.md`), whole, marked as Peguwire's in its opening lines,
+  and deleted only while it still says so. The skill name `peguwire` is frozen once published.
+- **The skill points at the manual, never copies it:** it tells the agent when to use Peguwire and
+  Herdr Core's other machines, gives the few commands it needs most (including talking to a terminal
+  on a linked computer: `hc send <machine>/<t>`, `hc wait`, `hc read`, `peguwire place`), and sends it
+  to `peguwire --skill` and `hc --skill` for the rest. Its text comes from the binary
+  (`peguwire --skill --as <agent>`), so it matches the version on that computer.
+- **It holds nothing of the person's:** no computer names, paths, addresses or tokens.
+- **Agents cannot link computers:** linking is the person's choice (§9.1). `peguwire link` run from
+  a terminal (`HC_TERMINAL_ID` set) links nothing and leaves the person a request in
+  `peguwire.asks`, with *Link* (the same confirmation as *Get access*) and *Dismiss*; the skill says so.
+- **Of `hc`, the skill teaches only the cross-machine part** and points at `hc --skill` for the rest.
+- **One row per agent found, plus *Teach all*:** each row teaches, updates or removes its agent;
+  *Teach all* teaches every agent not yet taught under one confirmation listing every file.
+- **No instructions files:** `AGENTS.md`, `CLAUDE.md` and the like belong to the person and are read
+  every turn; an agent without skills is not offered the option.
+
+Consequences of the amendment: one adapter per agent for the skill's location and format, as for
+hooks; a test per adapter on the printed file; the skill's name and folder join the frozen names.
+
 **Alternatives.** An MCP server first: per-agent setup and a server to keep running, and only
 MCP-speaking agents reach it. Commands inside `hc`: not ours to add. A mode of the desktop app: on
 Windows a shell neither waits for a GUI-subsystem program nor gets its output (as in ADR-0022). An
