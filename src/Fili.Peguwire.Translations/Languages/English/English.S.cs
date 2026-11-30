@@ -60,7 +60,7 @@ public partial class English
     public string Settings_PastureAtStart => "Open the Pasture when Peguwire starts";
     public string Settings_PastureOnTop => "Keep the Pasture above other windows";
     public string Settings_Notifications => "Notifications";
-    public string Settings_NotifyShow => "Tell me when an agent needs me or a usage limit resets";
+    public string Settings_NotifyShow => "When an agent needs me or a usage limit resets";
     public string Settings_NotifyNote => "A system notification, only while Peguwire is not in front.";
     public string Settings_KeepRunning => "Keep running in the background";
     public string Settings_KeepRunningNote => "Keeps the connection open while Peguwire is out of sight, so notifications still arrive. Android shows a notice of its own meanwhile, and asks once to leave Peguwire out of battery optimisation. Some phones (Honor, Huawei, Xiaomi) also need Peguwire allowed to run in the background in their own battery or app launch settings.";
