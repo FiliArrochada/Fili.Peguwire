@@ -45,7 +45,7 @@ do first. The rules are in README.md. -->
   know into a new file in its folder (under `.peguwire`). Once it has, the same agent starts fresh
   in a new terminal beside it with the request to read that file as its first prompt, so anything it
   asks first, such as whether to trust the folder, is yours to answer before it reads. Tried with
-  Claude Code, Codex, OpenCode and Copilot CLI. You see what will be typed before
+  Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI. You see what will be typed before
     anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
   handoff. If the agent writes nothing, nothing is started.
 
