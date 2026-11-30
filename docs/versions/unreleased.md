@@ -44,6 +44,9 @@ do first. The rules are in README.md. -->
 - **Start again tidies up after itself.** Once the new terminal is running, the ended one it replaces
   leaves the list, so you no longer have to remove it by hand. If the new one fails to start, or
   Peguwire never learnt what ran in it, the ended one stays so its last screen can tell you.
+- **Copy a selection as one line.** Claude Code and similar programs break their own long lines to
+  fit the pane, so on a phone a copied paragraph is full of line breaks. *Copy selection as one line*
+  in the command palette joins the lines with spaces.
 - **A phone's connection no longer runs with administrator rights.** On Windows, when your account
   is an administrator, a device connecting over SSH used to carry its terminals' traffic through a
   program running as administrator. Now that program runs as you without those rights, as Herdr

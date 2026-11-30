@@ -25,6 +25,7 @@ public partial class English
     public string Palette_Pasture => "Open the Pasture";
     public string Palette_MarkRead => "Mark read";
     public string Palette_Copy => "Copy selection";
+    public string Palette_CopyOneLine => "Copy selection as one line";
     public string Palette_Paste => "Paste";
     public string Palette_Settings => "Settings…";
     public string Palette_CheckUpdates => "Check for updates";

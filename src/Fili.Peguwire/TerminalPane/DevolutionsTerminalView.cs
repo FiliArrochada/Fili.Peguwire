@@ -67,11 +67,11 @@ public sealed class DevolutionsTerminalView : ITerminalView
     }
 
     /// <inheritdoc />
-    public async Task<bool> CopyAsync()
+    public async Task<bool> CopyAsync(bool oneLine = false)
     {
         if (!_control.HasSelection)
             return false;
-        await _control.CopyAsync();
+        await _control.CopyAsync(singleLine: oneLine);
         _control.ClearSelection();
         return true;
     }

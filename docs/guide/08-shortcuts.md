@@ -31,6 +31,12 @@ Change any of them in *Settings › Shortcuts*: click a box and press the keys. 
 `Alt+1` to `Alt+9` are taken only while the focused pane has that many tabs. Otherwise the program
 in the terminal gets them.
 
+## Copying
+
+Some programs, Claude Code among them, break their own long lines to fit the pane, so a copied
+paragraph comes with a line break wherever it was wrapped, most of all in a narrow pane or on a phone.
+*Copy selection as one line*, in the palette, joins the lines with spaces instead.
+
 ## Pasting
 
 When you paste several lines, or a lot of text, Peguwire asks first. A program that did not ask for

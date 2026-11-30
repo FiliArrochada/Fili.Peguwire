@@ -25,6 +25,7 @@ public partial class Spanish
     public string Palette_Pasture => "Abrir el pasto";
     public string Palette_MarkRead => "Marcar como leído";
     public string Palette_Copy => "Copiar selección";
+    public string Palette_CopyOneLine => "Copiar selección en una sola línea";
     public string Palette_Paste => "Pegar";
     public string Palette_Settings => "Ajustes…";
     public string Palette_CheckUpdates => "Buscar actualizaciones";

@@ -27,6 +27,7 @@ public partial interface IMessages
     string Palette_Pasture { get; }
     string Palette_MarkRead { get; }
     string Palette_Copy { get; }
+    string Palette_CopyOneLine { get; }
     string Palette_Paste { get; }
     string Palette_Settings { get; }
     string Palette_CheckUpdates { get; }

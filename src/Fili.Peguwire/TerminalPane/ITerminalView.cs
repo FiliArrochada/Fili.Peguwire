@@ -39,8 +39,12 @@ public interface ITerminalView
     /// <summary>Moves keyboard focus into the control (any thread).</summary>
     void Focus();
 
-    /// <summary>Copies the selection to the clipboard (UI thread); false when nothing is selected.</summary>
-    Task<bool> CopyAsync();
+    /// <summary>
+    /// Copies the selection to the clipboard (UI thread); false when nothing is selected. <paramref name="oneLine"/>
+    /// joins its lines with spaces: a program that wraps its own text (Claude Code) sends real line breaks,
+    /// which a narrow pane puts in every paragraph.
+    /// </summary>
+    Task<bool> CopyAsync(bool oneLine = false);
 
     /// <summary>
     /// Pastes the clipboard as typed input (UI thread), bracketed when the program asked for it. A paste

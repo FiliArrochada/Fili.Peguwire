@@ -351,7 +351,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
         public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
         public void Focus() { }
-        public Task<bool> CopyAsync() => Task.FromResult(false);
+        public Task<bool> CopyAsync(bool oneLine = false) => Task.FromResult(false);
         public Task PasteAsync() => Task.CompletedTask;
         public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
 #pragma warning disable CS0067

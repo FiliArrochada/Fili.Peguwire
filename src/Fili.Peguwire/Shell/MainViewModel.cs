@@ -1657,12 +1657,15 @@ public sealed partial class MainViewModel : ObservableObject
         FocusedPane?.PressKey(key, modifiers, symbol);
     }
 
-    /// <summary>Copies the focused pane's selection; says so when there is none or the clipboard stays busy.</summary>
-    public async Task CopyFocusedAsync()
+    /// <summary>
+    /// Copies the focused pane's selection, its lines joined with spaces when <paramref name="oneLine"/>; says
+    /// so when there is none or the clipboard stays busy.
+    /// </summary>
+    public async Task CopyFocusedAsync(bool oneLine = false)
     {
         if (FocusedPane is not { } pane)
             return;
-        switch (await ClipboardAttempts.TryAsync<bool?>(async () => await pane.CopyAsync(), busy: null))
+        switch (await ClipboardAttempts.TryAsync<bool?>(async () => await pane.CopyAsync(oneLine), busy: null))
         {
             case null:
                 ShowNotice(Tr.Notice_ClipboardBusy, error: true);
@@ -2107,7 +2110,8 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Main_NewWorkspace, null, () => NewWorkspaceCommand.ExecuteAsync(null)),
             new(Tr.Palette_NextNeedsYou, Chords.Gesture(ChordMap.NextNeedsYou), JumpToNextNeedsYouAsync),
             new(Tr.Palette_MarkRead, Chords.Gesture(ChordMap.MarkRead), MarkFocusedReadAsync),
-            new(Tr.Palette_Copy, Chords.Gesture(ChordMap.Copy), CopyFocusedAsync),
+            new(Tr.Palette_Copy, Chords.Gesture(ChordMap.Copy), () => CopyFocusedAsync()),
+            new(Tr.Palette_CopyOneLine, null, () => CopyFocusedAsync(oneLine: true)),
             new(Tr.Palette_Paste, Chords.Gesture(ChordMap.Paste), PasteFocusedAsync),
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),

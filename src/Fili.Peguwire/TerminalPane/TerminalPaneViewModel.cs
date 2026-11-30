@@ -58,8 +58,8 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
             _wantsFocus = true;
     }
 
-    /// <summary>Copies the selection; false when there is none.</summary>
-    public Task<bool> CopyAsync() => _view.CopyAsync();
+    /// <summary>Copies the selection, its lines joined when <paramref name="oneLine"/>; false when there is none.</summary>
+    public Task<bool> CopyAsync(bool oneLine = false) => _view.CopyAsync(oneLine);
 
     /// <summary>
     /// A key pressed and let go on the terminal, as if typed (a touch key row has no real keys), only while

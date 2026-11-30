@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Logging;
 using Avalonia.Threading;
@@ -220,6 +221,29 @@ public sealed class ViewTests : IAsyncDisposable
         {
             await DoneAsync(window);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Copy_as_one_line_joins_the_lines_a_program_broke_itself()
+    {
+        // Claude Code wraps its own paragraphs, so a narrow pane holds real line breaks.
+        var view = new DevolutionsTerminalView();
+        var window = new Window { Width = 400, Height = 200, Content = view.Control };
+        window.Show();
+        await view.StartAsync(40, 5, CancellationToken.None);
+        await view.FeedAsync(new ReadOnlySequence<byte>("one paragraph\r\n  wrapped"u8.ToArray()), CancellationToken.None);
+        Dispatcher.UIThread.RunJobs();
+        var terminal = (Devolutions.Terminal.TermControl)view.Control;
+        var clipboard = window.Clipboard!;
+
+        terminal.SelectAll();
+        Assert.True(await view.CopyAsync());
+        Assert.Contains("one paragraph\n  wrapped", await clipboard.TryGetTextAsync());
+
+        terminal.SelectAll();
+        Assert.True(await view.CopyAsync(oneLine: true));
+        Assert.Contains("one paragraph   wrapped", await clipboard.TryGetTextAsync());
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -1673,7 +1697,7 @@ public sealed class ViewTests : IAsyncDisposable
         public Task StartAsync(ushort cols, ushort rows, CancellationToken cancellationToken) => Task.CompletedTask;
         public ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken) => ValueTask.CompletedTask;
         public void Focus() { }
-        public Task<bool> CopyAsync() => Task.FromResult(false);
+        public Task<bool> CopyAsync(bool oneLine = false) => Task.FromResult(false);
         public Task PasteAsync() => Task.CompletedTask;
         public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
 #pragma warning disable CS0067 // never raised: nothing types into a view in a test
