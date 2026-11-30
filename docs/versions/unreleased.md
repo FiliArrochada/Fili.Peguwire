@@ -70,7 +70,7 @@ do first. The rules are in README.md. -->
 
 - **Start again resumes the right Claude conversation.** A Claude sitting idle used to be recorded
   without its conversation, so starting its terminal again opened a new conversation. Peguwire now
-  reads the conversation from the file Claude keeps while it runs, and looks again at idle agents on
+  reads the conversation from the file Claude keeps while it runs (for a Claude on another computer, the conversation that Claude reports itself, a new one after `/clear` too), and looks again at idle agents on
   this computer every half minute.
 
 - **Start again no longer types an agent into itself.** A terminal started with the agent as its own

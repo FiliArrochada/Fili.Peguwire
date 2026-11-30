@@ -643,6 +643,37 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_claude_is_recorded_resuming_the_conversation_its_hooks_report_and_a_new_one_records_again()
+    {
+        const string first = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885", cleared = "0e7a4c1e-58f1-4d2b-9c33-6a1f0d2b7e10";
+        static Terminal Reporting(string state, string session) =>
+            AgentReportTests.WithReport(Agent("t1", state, Claude), $$"""{"v":1,"agent":"claude","session":"{{session}}"}""");
+
+        // No processes read (another computer's Claude): the conversation is the one it reported.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Reporting("done", first) });
+        await Task.Yield();
+        Assert.Equal([@"C:\Users\me\.local\bin\claude.exe", "--resume", first], _store.Document.Programs!["t1"].Argv);
+
+        // /clear: a new conversation, the state unchanged: recorded again.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Reporting("done", cleared) });
+        await Task.Yield();
+        Assert.Equal([@"C:\Users\me\.local\bin\claude.exe", "--resume", cleared], _store.Document.Programs!["t1"].Argv);
+    }
+
+    [Theory]
+    [InlineData("claude", "not-an-id")] // only what --resume takes
+    [InlineData("gemini", "b6fe5ed3-baf1-4383-9906-9a7bb3c14885")] // another agent's session is not a Claude conversation
+    public async Task Only_a_claude_conversation_id_is_taken_from_a_report(string agent, string session)
+    {
+        var reported = AgentReportTests.WithReport(Agent("t1", "done", Claude), $$"""{"v":1,"agent":"{{agent}}","session":"{{session}}"}""");
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = reported });
+        await Task.Yield();
+
+        Assert.Equal(Claude.Argv, _store.Document.Programs!["t1"].Argv);
+    }
+
+    [Fact]
     public void A_command_is_typed_as_each_shell_reads_it()
     {
         Assert.Equal("claude --continue", MainViewModel.CommandLine(["claude", "--continue"], "pwsh.exe"));

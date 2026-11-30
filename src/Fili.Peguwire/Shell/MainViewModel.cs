@@ -1354,8 +1354,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var key = (machine, item.Address);
             var report = item.Terminal.Status;
-            var fresh = report is not null && (!_lastReport.TryGetValue(key, out var last) || last != report);
+            // A Claude's own hooks say which conversation it is in (AgentReport.Session, design 22 D22): a new
+            // one (a new Claude, /clear) is news even when its state did not change.
+            var reported = ReportedConversation(item.Agent);
+            var fresh = report is not null && (!_lastReport.TryGetValue(key, out var last) || last != report
+                || (reported is not null && reported != _lastSession.GetValueOrDefault(key)));
             _lastReport[key] = report;
+            _lastSession[key] = reported;
             // Only this computer's own core runs its terminals here: a process number elsewhere means nothing.
             var onDevice = machine.Key == Machine.LocalKey && _access.OnComputer && !item.Address.Contains('/');
             // Here the processes say what runs, so an agent that reports nothing new (a Claude sitting idle)
@@ -1372,6 +1377,10 @@ public sealed partial class MainViewModel : ObservableObject
                 || (recheck && agentStarted is null))
                 continue;
             var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
+            // Read here from the processes first; else the conversation the Claude itself reported, which is
+            // all another computer's Claude has. Only when the program recorded is that Claude.
+            if (ClaudeSessions.ResumedIn(program.Argv) is null && reported is not null && IsClaude(program.Argv))
+                program = program with { Argv = ClaudeSessions.Resuming(program.Argv, reported) };
             var seen = ClaudeSessions.ResumedIn(program.Argv);
             if (seen is not null && agentStarted is { } started)
                 _claudeSeen[key] = (started, seen);
@@ -1388,6 +1397,18 @@ public sealed partial class MainViewModel : ObservableObject
                 _ = WriteProgramAsync(machine, item.Address, program);
         }
     }
+
+    /// <summary>Each terminal's Claude conversation last reported, so a new one records what runs again.</summary>
+    readonly Dictionary<(Machine, string), string?> _lastSession = [];
+
+    /// <summary>The conversation a Claude reported it is in, when it is one <c>--resume</c> takes (an id); null otherwise.</summary>
+    internal static string? ReportedConversation(AgentReport? agent) =>
+        agent is { Agent: "claude", Session: { } id } && Guid.TryParse(id, out _) ? id : null;
+
+    /// <summary>A Claude's command: <c>claude</c> by name, or a script naming it (<c>node …/claude-code/cli.js</c>).</summary>
+    static bool IsClaude(IReadOnlyList<string> argv) =>
+        argv.Count > 0 && (ProgramName(argv[0]).Contains("claude", StringComparison.OrdinalIgnoreCase)
+            || argv.Skip(1).Any(a => a.Contains("claude", StringComparison.OrdinalIgnoreCase)));
 
     async Task WriteProgramAsync(Machine machine, string address, TerminalProgram program)
     {
