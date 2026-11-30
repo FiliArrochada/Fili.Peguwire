@@ -61,6 +61,10 @@ static class DemoRun
     /// Where the made-up agents work: the repo's gitignored <c>artifacts/demo/agents</c>, beside the demo's
     /// settings, so a handoff one writes (<i>Start fresh with handoff</i>) lands there and nowhere else.
     /// </summary>
+    /// <summary>One Claude account's windows, the same in both its terminals (the line shows one per agent).</summary>
+    static readonly (int Minutes, double Percent, TimeSpan ResetsIn)[] ClaudeLimits =
+        [(300, 34, new TimeSpan(2, 10, 0)), (10_080, 52, new TimeSpan(1, 8, 0, 0))];
+
     static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
 
     /// <summary>
@@ -68,19 +72,29 @@ static class DemoRun
     /// base64: the row's context bar, the pane header and <i>Agent details</i> show it, and it is what offers
     /// <i>Start fresh with handoff</i>.
     /// </summary>
-    static string Reported(string agent, string model, long used, long size, int compactions)
+    static string Reported(string agent, string model, long used, long size, int compactions, params (int Minutes, double Percent, TimeSpan ResetsIn)[] limits)
     {
+        var now = DateTimeOffset.UtcNow;
         var json = new JsonObject
         {
             ["v"] = 1,
             ["seq"] = 1,
-            ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            ["at"] = now.ToUnixTimeMilliseconds(),
             ["agent"] = agent,
             ["session"] = "demo-" + agent,
             ["model"] = model,
             ["ctx"] = new JsonObject { ["used"] = used, ["size"] = size, ["pct"] = Math.Round(100.0 * used / size, 1) },
             ["compactions"] = compactions,
         };
+        // Usage windows as the reporter writes them: the limits line's bars and Agent details show these.
+        if (limits.Length > 0)
+            json["limits"] = new JsonArray([.. limits.Select(l => (JsonNode)new JsonObject
+            {
+                ["name"] = l.Minutes % 1440 == 0 ? $"{l.Minutes / 1440}d" : $"{l.Minutes / 60}h",
+                ["minutes"] = l.Minutes,
+                ["pct"] = l.Percent,
+                ["resetsAt"] = (now + l.ResetsIn).ToUnixTimeMilliseconds(),
+            })]);
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(json.ToJsonString()));
     }
 
@@ -94,10 +108,12 @@ static class DemoRun
         {
             Planned[] planned =
             [
-                new("claude-review", AppWorkspace, Agent("working", "40", "Reviewing the pricing page", "claude"), Report: Reported("claude", "opus", 84_000, 200_000, 0)),
-                new("codex-tests", AppWorkspace, Agent("blocked", "permission", "Wants to run npm test", "codex"), Report: Reported("codex", "gpt-5", 61_000, 272_000, 0)),
+                // Usage windows in every colour: claude's ordinary, codex's 5h in the warning band (80%+) and 7d red (95%+).
+                new("claude-review", AppWorkspace, Agent("working", "40", "Reviewing the pricing page", "claude"), Report: Reported("claude", "opus", 84_000, 200_000, 0, ClaudeLimits)),
+                new("codex-tests", AppWorkspace, Agent("blocked", "permission", "Wants to run npm test", "codex"),
+                    Report: Reported("codex", "gpt-5", 61_000, 272_000, 0, (300, 86, TimeSpan.FromMinutes(40)), (10_080, 97, new TimeSpan(2, 3, 0, 0)))),
                 // Between turns, so their menus offer Start fresh with handoff (and they answer it).
-                new("build-watch", OpsWorkspace, Agent("done", "", "Build fixed", "claude"), Report: Reported("claude", "sonnet", 171_000, 200_000, 2)),
+                new("build-watch", OpsWorkspace, Agent("done", "", "Build fixed", "claude"), Report: Reported("claude", "sonnet", 171_000, 200_000, 2, ClaudeLimits)),
                 new("docs-agent", OpsWorkspace, Agent("idle", "", "", "gemini"), Report: Reported("gemini", "gemini-2.5-pro", 120_000, 1_000_000, 0)),
                 new("old-build", OpsWorkspace, FailedJob(), Ends: true),
                 new("shell", null, []),
