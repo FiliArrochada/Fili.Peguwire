@@ -306,8 +306,11 @@ public partial class MainView : UserControl
                 ViewModel?.WindowActive(true);
         };
         DetachedFromVisualTree += (_, _) => ages.Stop();
-        // The agents list may take up to half the sidebar (less its header), never pushing the tree out.
-        Sidebar.SizeChanged += (_, e) => AgentsScroll.MaxHeight = Math.Max(120, e.NewSize.Height / 2 - 40);
+        // The agents list may take up to half the sidebar (less its header), never pushing the tree out;
+        // either can be folded by its heading, and the one left open takes the room (ApplyFolds).
+        Sidebar.SizeChanged += (_, _) => ApplyFolds();
+        TreeFold.IsCheckedChanged += (_, _) => ApplyFolds();
+        AgentsFold.IsCheckedChanged += (_, _) => ApplyFolds();
         // App chords are taken on the way down, before the terminal control sees the key (06 §5). On the
         // window, not this view: with focus nowhere (a screen reader moved it off, or the control that
         // had it went away) keys go to the window alone, and Ctrl+Shift+P did nothing.
@@ -1450,6 +1453,23 @@ public partial class MainView : UserControl
             body = $"{saving}\n\n{body}";
         if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm))
             await vm.StartFreshConfirmedAsync(terminal, now);
+    }
+
+    /// <summary>
+    /// The sidebar's folds (its tree's and its agents' headings): a folded section keeps its heading only.
+    /// While both are open the tree fills and the agents take up to half the sidebar; with the tree folded
+    /// the agents take all the room it gave up, so on a short screen either can have it.
+    /// </summary>
+    void ApplyFolds()
+    {
+        var treeOpen = TreeFold.IsChecked != true;
+        var agentsOpen = AgentsFold.IsChecked != true;
+        TreeHost.IsVisible = treeOpen;
+        AgentsScroll.IsVisible = agentsOpen;
+        var rows = SidebarSections.RowDefinitions;
+        rows[1].Height = treeOpen ? GridLength.Star : GridLength.Auto;
+        rows[2].Height = treeOpen || !agentsOpen ? GridLength.Auto : GridLength.Star;
+        AgentsScroll.MaxHeight = treeOpen ? Math.Max(120, Sidebar.Bounds.Height / 2 - 40) : double.PositiveInfinity;
     }
 
     /// <summary>

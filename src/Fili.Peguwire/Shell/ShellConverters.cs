@@ -118,6 +118,10 @@ public static class ShellConverters
     public static readonly IValueConverter ConnectionIcon = new FuncValueConverter<bool, Geometry>(connected =>
         PeguIcons.Get(connected ? MaterialIconKind.MonitorSmall : MaterialIconKind.MonitorOff));
 
+    /// <summary>The tree's heading in words, for its fold toggle's name: computers when it shows them, else workspaces.</summary>
+    public static readonly IValueConverter TreeHeading = new FuncValueConverter<bool, string>(computers =>
+        computers ? Localization.Texts.Tr.Main_Computers : Localization.Texts.Tr.Main_Workspaces);
+
     /// <summary>The status bar's usage warning glyph (design 22 D21): a warning sign near a limit, a stop sign once at it.</summary>
     public static readonly IValueConverter UsageGlyph = new FuncValueConverter<bool, Geometry>(limited =>
         PeguIcons.Get(limited ? MaterialIconKind.CancelOctagonOutline : MaterialIconKind.AlertOutline));

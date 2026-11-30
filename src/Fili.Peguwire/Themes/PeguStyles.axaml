@@ -3,7 +3,35 @@
   that class is set.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:icons="using:Fili.Peguwire.Icons">
+
+  <!-- A sidebar section's heading that folds it (MainView.ApplyFolds): a flat row, a chevron down while
+       open and right while folded, so the state is a shape, never a background alone. -->
+  <Style Selector="ToggleButton.sectionFold">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <!-- Folded is not "on": the theme's checked fill (light, with light text) is never used; hover alone tints it.
+       Each state the theme styles is named, as a selector with more states wins over one with fewer. -->
+  <Style Selector="ToggleButton.sectionFold:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.sectionFold:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.sectionFold:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource FiliTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.sectionFold:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.sectionFold:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource FiliActionDefaultHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource FiliTextPrimaryBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.sectionFold PathIcon.foldChevron">
+    <Setter Property="Data" Value="{icons:PeguIcon ChevronDown}" />
+  </Style>
+  <Style Selector="ToggleButton.sectionFold:checked PathIcon.foldChevron">
+    <Setter Property="Data" Value="{icons:PeguIcon ChevronRight}" />
+  </Style>
 
   <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in Agent details
        (its own window on the desktop, hence here): the share used in the

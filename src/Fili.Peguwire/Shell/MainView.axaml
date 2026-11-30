@@ -231,90 +231,11 @@
                     Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.IsReady}" />
             <TextBlock Classes="caption" Text="{Binding Updates.Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
           </DockPanel>
-          <!-- Agents: every terminal whose program reported a status, by what it needs from you, most
-               urgent first. The same rows as the tree above; a click opens the terminal there. -->
-          <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FiliDividerBrush}"
-                  Padding="0,8,0,4" IsVisible="{Binding Agents.HasAny}"
-                  Classes.stale="{Binding !TreeConnected}">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="16,0,8,4">
-                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
-              </StackPanel>
-              <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. -->
-              <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="terminals:AgentGroupViewModel">
-                      <StackPanel IsVisible="{Binding HasItems}" Margin="0,0,0,6">
-                        <!-- The group as its state's picture, its word and its count in a pill tinted with the
-                             state's colour (owner): the list is divided
-                             by state, so the heading names it; the rows below show the picture alone. Heard as
-                             "Working 2". -->
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,4,8,2" AutomationProperties.Name="{Binding Header}">
-                          <icons:PixelIcon VerticalAlignment="Center"
-                                           Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
-                                           Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
-                          <TextBlock Classes="caption" Text="{Binding Title}" VerticalAlignment="Center"
-                                     Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
-                          <Border Classes="count" Background="{Binding State, Converter={x:Static shell:ShellConverters.StateTint}}">
-                            <TextBlock Text="{Binding Count}"
-                                       Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
-                          </Border>
-                        </StackPanel>
-                        <!-- Named as its heading: a list with no name is read as just "list". -->
-                        <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="{Binding Header}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="terminals:TerminalItemViewModel">
-                              <Button Classes="text row" Padding="16,4,12,4" Margin="0" CornerRadius="0"
-                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                      Classes.current="{Binding IsInFocusedPane}"
-                                      AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding RowTip}"
-                                      Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).OpenAgentCommand, FallbackValue={x:Null}}"
-                                      CommandParameter="{Binding}">
-                                <!-- Raw, the grid and each text (Raw is not inherited, and a style setting it
-                                     does not reach a TextBlock): the button's name says it all, state included;
-                                     read item by item, its texts alone said the title and the age, never the state. -->
-                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" AutomationProperties.AccessibilityView="Raw">
-                                  <!-- The state's icon; its word is the group's header above. -->
-                                  <icons:PixelIcon Margin="0,0,8,0" VerticalAlignment="Center"
-                                                   Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
-                                                   Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
-                                  <!-- Which computer, at a glance (docs/design/16): agents from every computer share this list. -->
-                                  <ContentControl Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                  Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
-                                  <TextBlock Grid.Column="2" Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
-                                    <!-- OneWay: a Run's Text binds two-way by default, and the format would be written back. -->
-                                    <Run Text="{Binding Title, Mode=OneWay}" />
-                                    <Run Text="{Binding Detail, Mode=OneWay, StringFormat=' · {0}'}" FontSize="{DynamicResource FiliCaptionFontSize}"
-                                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                                  </TextBlock>
-                                  <!-- How long it has been in this state: from the core's status_ms, never guessed. -->
-                                  <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" Margin="8,0,0,0" VerticalAlignment="Center"
-                                             Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                                  <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                   Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
-                                  <!-- How full its context is, as its own hooks reported it (docs/design/22 §J):
-                                       a thin bar under the name, only when reported; the row's name says it in words. -->
-                                  <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Classes="context" Margin="0,3,0,1"
-                                               Classes.mid="{Binding ContextMid}" Classes.high="{Binding ContextHigh}"
-                                               Minimum="0" Maximum="100" Value="{Binding ContextPercent}" IsVisible="{Binding HasContext}"
-                                               AutomationProperties.AccessibilityView="Raw" />
-                                </Grid>
-                              </Button>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </ScrollViewer>
-            </DockPanel>
-          </Border>
+          <!-- The tree's heading, the tree, the agents: one grid, so whichever is open takes the room the other gives up when folded (MainView.ApplyFolds). -->
+          <Grid x:Name="SidebarSections" RowDefinitions="Auto,*,Auto">
           <!-- One computer: its workspaces, + a new one. Every computer (docs/design/16): the computers,
                + opens Pair (docs/design/17); each computer's own + adds a workspace there. One list (Settings): workspaces again, + on the shown computer. -->
-          <DockPanel DockPanel.Dock="Top" Margin="16,8,8,4">
+          <DockPanel Grid.Row="0" Margin="8,8,8,4">
             <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewWorkspaceCommand}" VerticalAlignment="Center"
                     IsVisible="{Binding !ShowsComputerNodes}"
                     ToolTip.Tip="{loc:Localize Main_NewWorkspace}" AutomationProperties.Name="{loc:Localize Main_NewWorkspace}">
@@ -325,21 +246,29 @@
                     ToolTip.Tip="{loc:Localize Main_AddComputer}" AutomationProperties.Name="{loc:Localize Main_AddComputer}">
               <PathIcon Data="{icons:PeguIcon LinkPlus}" />
             </Button>
-            <Panel>
-              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !ShowsComputerNodes}">
-                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                <TextBlock Classes="section" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" />
+            <!-- Folds the tree, as the agents' heading folds theirs (MainView.ApplyFolds). -->
+            <ToggleButton x:Name="TreeFold" Classes="sectionFold" HorizontalAlignment="Left"
+                          AutomationProperties.Name="{Binding ShowsComputerNodes, Converter={x:Static shell:ShellConverters.TreeHeading}}"
+                          ToolTip.Tip="{loc:Localize Main_FoldSection}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Classes="foldChevron" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                <Panel>
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !ShowsComputerNodes}">
+                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <TextBlock Classes="section" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsComputerNodes}">
+                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Panel>
               </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsComputerNodes}">
-                <PathIcon Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Panel>
+            </ToggleButton>
           </DockPanel>
           <!-- The tree, and over it one outline round where a dragged terminal would go (MainView.LightSidebarDrop):
                a workspace with all its terminals, or, out of its workspace, everything below the workspaces down
                to the list's end. A whole place, never a spot in it: the list keeps its own order. -->
-          <Panel>
+          <Panel x:Name="TreeHost" Grid.Row="1">
           <TreeView x:Name="Tree" ItemsSource="{Binding TreeRoots}" SelectedItem="{Binding SelectedNode}"
                     Classes.stale="{Binding !TreeConnected}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -509,6 +438,94 @@
                   CornerRadius="{DynamicResource FiliCornerRadius}" BorderThickness="2"
                   BorderBrush="{DynamicResource FiliPrimaryBrush}" Background="{DynamicResource FiliPrimaryHoverBrush}" />
           </Panel>
+          <!-- Agents: every terminal whose program reported a status, by what it needs from you, most
+               urgent first. The same rows as the tree above; a click opens the terminal there. -->
+          <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FiliDividerBrush}"
+                  Padding="0,8,0,4" IsVisible="{Binding Agents.HasAny}"
+                  Classes.stale="{Binding !TreeConnected}">
+            <DockPanel>
+              <!-- The heading folds the list (MainView.ApplyFolds): on a short screen the tree and the agents
+                   take each other's room, so either can be put away. Its chevron and the toggle's state say it. -->
+              <ToggleButton x:Name="AgentsFold" DockPanel.Dock="Top" Classes="sectionFold" Margin="8,0,8,4"
+                            AutomationProperties.Name="{loc:Localize Main_Agents}" ToolTip.Tip="{loc:Localize Main_FoldSection}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Classes="foldChevron" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                  <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                  <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
+                </StackPanel>
+              </ToggleButton>
+              <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. All of it while the tree is folded. -->
+              <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="terminals:AgentGroupViewModel">
+                      <StackPanel IsVisible="{Binding HasItems}" Margin="0,0,0,6">
+                        <!-- The group as its state's picture, its word and its count in a pill tinted with the
+                             state's colour (owner): the list is divided
+                             by state, so the heading names it; the rows below show the picture alone. Heard as
+                             "Working 2". -->
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="16,4,8,2" AutomationProperties.Name="{Binding Header}">
+                          <icons:PixelIcon VerticalAlignment="Center"
+                                           Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                                           Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          <TextBlock Classes="caption" Text="{Binding Title}" VerticalAlignment="Center"
+                                     Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          <Border Classes="count" Background="{Binding State, Converter={x:Static shell:ShellConverters.StateTint}}">
+                            <TextBlock Text="{Binding Count}"
+                                       Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                          </Border>
+                        </StackPanel>
+                        <!-- Named as its heading: a list with no name is read as just "list". -->
+                        <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.Name="{Binding Header}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="terminals:TerminalItemViewModel">
+                              <Button Classes="text row" Padding="16,4,12,4" Margin="0" CornerRadius="0"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                      Classes.current="{Binding IsInFocusedPane}"
+                                      AutomationProperties.Name="{Binding AccessibleName}" ToolTip.Tip="{Binding RowTip}"
+                                      Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).OpenAgentCommand, FallbackValue={x:Null}}"
+                                      CommandParameter="{Binding}">
+                                <!-- Raw, the grid and each text (Raw is not inherited, and a style setting it
+                                     does not reach a TextBlock): the button's name says it all, state included;
+                                     read item by item, its texts alone said the title and the age, never the state. -->
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" AutomationProperties.AccessibilityView="Raw">
+                                  <!-- The state's icon; its word is the group's header above. -->
+                                  <icons:PixelIcon Margin="0,0,8,0" VerticalAlignment="Center"
+                                                   Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                                                   Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                                  <!-- Which computer, at a glance (docs/design/16): agents from every computer share this list. -->
+                                  <ContentControl Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                  Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
+                                  <TextBlock Grid.Column="2" Classes="row" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+                                    <!-- OneWay: a Run's Text binds two-way by default, and the format would be written back. -->
+                                    <Run Text="{Binding Title, Mode=OneWay}" />
+                                    <Run Text="{Binding Detail, Mode=OneWay, StringFormat=' · {0}'}" FontSize="{DynamicResource FiliCaptionFontSize}"
+                                         Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                  </TextBlock>
+                                  <!-- How long it has been in this state: from the core's status_ms, never guessed. -->
+                                  <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" Margin="8,0,0,0" VerticalAlignment="Center"
+                                             Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                  <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                   Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
+                                  <!-- How full its context is, as its own hooks reported it (docs/design/22 §J):
+                                       a thin bar under the name, only when reported; the row's name says it in words. -->
+                                  <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Classes="context" Margin="0,3,0,1"
+                                               Classes.mid="{Binding ContextMid}" Classes.high="{Binding ContextHigh}"
+                                               Minimum="0" Maximum="100" Value="{Binding ContextPercent}" IsVisible="{Binding HasContext}"
+                                               AutomationProperties.AccessibilityView="Raw" />
+                                </Grid>
+                              </Button>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+          </Grid>
         </DockPanel>
         <!-- Its right edge: drag to make the sidebar wider or narrower (MainView.OnSidebarGripPressed;
              kept per device). Not on a narrow view, where the sidebar is a drawer. -->

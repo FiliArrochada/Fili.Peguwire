@@ -17,6 +17,7 @@ public partial class French
     public string Main_Expand => "Développer";
     public string Main_Collapse => "Réduire";
     public string Main_HideSidebar => "Masquer la barre latérale";
+    public string Main_FoldSection => "Replier ou déplier";
     public string Main_Computers => "Ordinateurs";
     public string Main_InUse => "utilisé";
     public string Main_UseComputer => "Utiliser {0}";

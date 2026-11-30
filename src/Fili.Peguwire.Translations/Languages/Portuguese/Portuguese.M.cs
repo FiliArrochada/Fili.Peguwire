@@ -17,6 +17,7 @@ public partial class Portuguese
     public string Main_Expand => "Expandir";
     public string Main_Collapse => "Recolher";
     public string Main_HideSidebar => "Ocultar a barra lateral";
+    public string Main_FoldSection => "Recolher ou expandir";
     public string Main_DialogFailed => "Não foi possível abrir: {0}";
     public string Main_Computers => "Computadores";
     public string Main_InUse => "em uso";

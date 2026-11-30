@@ -328,6 +328,53 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task On_a_short_screen_the_tree_or_the_agents_fold_and_the_other_takes_the_room()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 480);
+        try
+        {
+            var treeFold = view.FindControl<Avalonia.Controls.Primitives.ToggleButton>("TreeFold")!;
+            var agentsFold = view.FindControl<Avalonia.Controls.Primitives.ToggleButton>("AgentsFold")!;
+            var tree = view.FindControl<Panel>("TreeHost")!;
+            var agents = view.FindControl<ScrollViewer>("AgentsScroll")!;
+            var sections = view.FindControl<Grid>("SidebarSections")!;
+
+            void Click(Control c)
+            {
+                var at = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Settle();
+            }
+
+            Assert.True(tree.IsVisible && agents.IsVisible);
+            var treeOpenHeight = tree.Bounds.Height;
+
+            // The agents folded: their heading stays, the tree takes their room.
+            Click(agentsFold);
+            Assert.False(agents.IsVisible);
+            Assert.True(agentsFold.IsEffectivelyVisible);
+            Assert.True(tree.Bounds.Height > treeOpenHeight);
+
+            // The tree folded instead: the agents come up under its heading and may fill what is left.
+            Click(agentsFold);
+            Click(treeFold);
+            Assert.False(tree.IsVisible);
+            Assert.True(agents.IsVisible && treeFold.IsEffectivelyVisible);
+            Assert.True(agentsFold.TranslatePoint(default, sections)!.Value.Y < treeFold.Bounds.Height + 24);
+            Assert.Equal(double.PositiveInfinity, agents.MaxHeight);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
     {
         App.ApplyTheme(Themes.Dark);

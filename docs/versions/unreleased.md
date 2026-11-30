@@ -65,6 +65,9 @@ do first. The rules are in README.md. -->
   program running as administrator. Now that program runs as you without those rights, as Herdr
   Core already did. If Herdr Core itself was started as administrator, the device now gets the same
   message your desktop does, and *Restart Herdr Core here* fixes both.
+- **Fold the sidebar's sections.** Click the heading of the workspaces (or computers) or of *Agents*
+  to fold it, and the other takes the room: on a short screen, where the two used to crowd each
+  other, give the space to whichever you need.
 
 ### Fixed
 

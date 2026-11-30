@@ -20,6 +20,8 @@ public partial interface IMessages
     string Main_Collapse { get; }
     /// <summary>The sidebar's own button on a wide view: hides it (the bar's menu button shows it again).</summary>
     string Main_HideSidebar { get; }
+    /// <summary>A sidebar section heading's tooltip: a click folds or unfolds what is under it.</summary>
+    string Main_FoldSection { get; }
     string Main_DialogFailed { get; }
     string Main_Computers { get; }
     string Main_InUse { get; }
