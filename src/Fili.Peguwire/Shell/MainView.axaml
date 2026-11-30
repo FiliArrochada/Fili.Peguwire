@@ -251,8 +251,43 @@
                          border instead, which a screen reader then lands on, and the text itself is Raw. -->
                     <Border Classes="quota" Background="Transparent" ToolTip.Tip="{Binding Spoken}"
                             AutomationProperties.Name="{Binding Spoken}" AutomationProperties.AccessibilityView="Content">
-                      <TextBlock Classes="caption" Text="{Binding Text}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                                 AutomationProperties.AccessibilityView="Raw" />
+                      <!-- As a status line draws it: "claude  5h ▮▮▯▯▯▯▯▯ 15% 2h0m  7d ▮▮▮▮▯▯▯▯ 52% 1d8h";
+                           a window that doesn't fit wraps under. Heard only as the border's name. -->
+                      <WrapPanel>
+                        <TextBlock Classes="caption" Text="{Binding Agent}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                        <ItemsControl ItemsSource="{Binding Windows}" AutomationProperties.AccessibilityView="Raw">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="terminals:QuotaWindow">
+                              <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0">
+                                <TextBlock Classes="caption" Text="{Binding Name}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                                <ItemsControl ItemsSource="{Binding Cells}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                      <StackPanel Orientation="Horizontal" Spacing="1" />
+                                    </ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="terminals:QuotaCell">
+                                      <Border Classes="quotaCell" Classes.filled="{Binding Filled}" Classes.mid="{Binding Mid}" Classes.high="{Binding High}" />
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="caption share" Classes.mid="{Binding Mid}" Classes.high="{Binding High}" Text="{Binding Share}"
+                                           VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock Classes="caption" Text="{Binding Left}" IsVisible="{Binding HasLeft}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" AutomationProperties.AccessibilityView="Raw" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </WrapPanel>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -313,6 +348,7 @@
                                   <!-- How full its context is, as its own hooks reported it (docs/design/22 §J):
                                        a thin bar under the name, only when reported; the row's name says it in words. -->
                                   <ProgressBar Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Classes="context" Margin="0,3,0,1"
+                                               Classes.mid="{Binding ContextMid}" Classes.high="{Binding ContextHigh}"
                                                Minimum="0" Maximum="100" Value="{Binding ContextPercent}" IsVisible="{Binding HasContext}"
                                                AutomationProperties.AccessibilityView="Raw" />
                                 </Grid>

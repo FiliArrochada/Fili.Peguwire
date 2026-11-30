@@ -1445,8 +1445,9 @@ public partial class MainView : UserControl
         var title = $"{Tr.Agent_Details} · {terminal.Title}";
         return Dialogs.ShowAsync(title, close =>
         {
-            var rows = AgentTexts.Details(report, terminal.Clock);
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 16, RowSpacing = 6 };
+            var rows = AgentTexts.DetailRows(report, terminal.Clock);
+            // Label, a usage window's bar (as the sidebar's limits line draws it), value; other facts span the bar's column.
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), ColumnSpacing = 16, RowSpacing = 6 };
             for (var i = 0; i < rows.Count; i++)
             {
                 grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -1455,9 +1456,33 @@ public partial class MainView : UserControl
                 var value = new SelectableTextBlock { Text = rows[i].Value, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
                 Grid.SetRow(label, i);
                 Grid.SetRow(value, i);
-                Grid.SetColumn(value, 1);
                 grid.Children.Add(label);
-                grid.Children.Add(value);
+                if (rows[i].Bar is { } share)
+                {
+                    // Drawn only: the value beside it says the share in words, so a screen reader skips it.
+                    var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
+                    var band = AgentTexts.Band(share);
+                    foreach (var filled in AgentTexts.QuotaCells(share))
+                    {
+                        var cell = new Border { Classes = { "quotaCell" } };
+                        cell.Classes.Set("filled", filled);
+                        cell.Classes.Set("mid", band == QuotaBand.Mid);
+                        cell.Classes.Set("high", band == QuotaBand.High);
+                        bar.Children.Add(cell);
+                    }
+                    AutomationProperties.SetAccessibilityView(bar, AccessibilityView.Raw);
+                    Grid.SetRow(bar, i);
+                    Grid.SetColumn(bar, 1);
+                    Grid.SetColumn(value, 2);
+                    grid.Children.Add(value);
+                    grid.Children.Add(bar);
+                }
+                else
+                {
+                    Grid.SetColumn(value, 1);
+                    Grid.SetColumnSpan(value, 2);
+                    grid.Children.Add(value);
+                }
             }
             var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
             ok.Click += (_, _) => close(null);

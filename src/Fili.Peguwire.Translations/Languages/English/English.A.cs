@@ -36,6 +36,12 @@ public partial class English
     public string Agent_WindowDays => "{0}d";
     public string Agent_Limits => "Usage limits";
     public string Agent_QuotaItem => "{0} {1:0}%";
+    public string Agent_QuotaShare => "{0:0}%";
+    public string Agent_LeftDays => "{0}d{1}h";
+    public string Agent_LeftHours => "{0}h{1}m";
+    public string Agent_LeftMinutes => "{0}m";
+    public string Agent_LeftUnderMinute => "<1m";
+    public string Agent_LeftValue => "{0} left";
     public string Agent_Until => "until {0}";
     public string Agent_SinceUntil => "since {0}, until {1}";
     public string Agent_RateLimitedUntil => "rate limited until {0}";

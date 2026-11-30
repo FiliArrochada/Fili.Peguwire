@@ -13,7 +13,9 @@ do first. The rules are in README.md. -->
   own hooks report to Peguwire, its row in *Agents* shows a thin bar for its context. The pane header
   shows the same share, with how many times the conversation was compacted, and a click opens
   everything it reported: model, tokens, cost and usage limits with their reset times. When an agent
-  reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows them. Nothing
+  reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows each as a small
+  bar, the way Claude's status line does, with how much is used and how long until it resets. As in
+  that status line, a bar is green, yellow from 50% and red from 80%, and so is an agent's context bar. Nothing
   appears for an agent that doesn't report, and nothing is read from its screen.
 - **Set up reporting in Settings › Agents.** For Claude Code, Codex, Gemini CLI, OpenCode and Copilot
   CLI, on this computer and on every computer you've added, Peguwire adds the hooks that report to

@@ -36,6 +36,17 @@ public partial interface IMessages
     string Agent_WindowDays { get; }
     string Agent_Limits { get; }
     string Agent_QuotaItem { get; }
+    /// <summary>A usage window's share beside its bar ({0}, 0–100).</summary>
+    string Agent_QuotaShare { get; }
+    /// <summary>Time until a usage window resets, short: {0} days and {1} hours.</summary>
+    string Agent_LeftDays { get; }
+    /// <summary>{0} hours and {1} minutes.</summary>
+    string Agent_LeftHours { get; }
+    /// <summary>{0} minutes.</summary>
+    string Agent_LeftMinutes { get; }
+    string Agent_LeftUnderMinute { get; }
+    /// <summary>A usage window's time left in Agent details, after its use and reset time; {0} as <see cref="Agent_LeftHours"/>.</summary>
+    string Agent_LeftValue { get; }
     string Agent_Until { get; }
     string Agent_SinceUntil { get; }
     string Agent_RateLimitedUntil { get; }

@@ -5,8 +5,48 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Terminals;
 
-/// <summary>One agent's usage windows: <paramref name="Text"/> short on screen, <paramref name="Spoken"/> with reset times for the tooltip and a screen reader.</summary>
-public sealed record QuotaLine(string Text, string Spoken);
+/// <summary>
+/// One agent's usage windows: <paramref name="Text"/> short ("claude · 5h 15%"), <paramref name="Spoken"/>
+/// with reset times for the tooltip and a screen reader. On screen each window is drawn as a status line
+/// draws it (<see cref="Windows"/>: "5h ▮▮▯▯▯▯▯▯ 15% 2h0m"). Two lines are the same when they say the same.
+/// </summary>
+public sealed record QuotaLine(string Text, string Spoken)
+{
+    /// <summary>The agent's name, first on the line.</summary>
+    public string Agent { get; init; } = "";
+
+    /// <summary>Each reported window, in the report's order.</summary>
+    public IReadOnlyList<QuotaWindow> Windows { get; init; } = [];
+
+    public bool Equals(QuotaLine? other) => other is not null && Text == other.Text && Spoken == other.Spoken
+        && Windows.Select(w => w.Left).SequenceEqual(other.Windows.Select(w => w.Left));
+
+    public override int GetHashCode() => HashCode.Combine(Text, Spoken);
+}
+
+/// <summary>
+/// One usage window as drawn: its name ("5h"), <see cref="QuotaCell"/>s filled for the share used (eight,
+/// as a status line draws it), the share ("52%") and the time until it resets ("1d8h"; empty when not
+/// reported or past).
+/// </summary>
+public sealed record QuotaWindow(string Name, IReadOnlyList<QuotaCell> Cells, string Share, string Left, QuotaBand Band = QuotaBand.Low)
+{
+    public bool HasLeft => Left.Length > 0;
+
+    /// <summary>The share's colour (<see cref="AgentTexts.Band"/>), as the bar's.</summary>
+    public bool Mid => Band == QuotaBand.Mid;
+    public bool High => Band == QuotaBand.High;
+}
+
+/// <summary>One cell of a usage window's bar; a filled one in its window's <see cref="QuotaBand"/>'s colour.</summary>
+public sealed record QuotaCell(bool Filled, QuotaBand Band = QuotaBand.Low)
+{
+    public bool Mid => Band == QuotaBand.Mid;
+    public bool High => Band == QuotaBand.High;
+}
+
+/// <summary>A share's colour band (<see cref="AgentTexts.Band"/>): green, yellow, red.</summary>
+public enum QuotaBand { Low, Mid, High }
 
 /// <summary>One state's group in the sidebar's agents section: its rows and a header with the count.</summary>
 public sealed partial class AgentGroupViewModel(TerminalDisplayState state) : ObservableObject
@@ -81,8 +121,12 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
             group.HasItems = wanted.Count > 0;
         }
         HasAny = Groups.Any(g => g.HasItems);
+        _last = all;
         SyncQuotas(all);
     }
+
+    /// <summary>The rows of the last sync: the timer says the limits' time left again from them.</summary>
+    IReadOnlyList<TerminalItemViewModel> _last = [];
 
     void SyncQuotas(IEnumerable<TerminalItemViewModel> items)
     {
@@ -93,18 +137,25 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
             .GroupBy(r => r.Agent, StringComparer.Ordinal)
             .Select(g => g.MaxBy(r => (r.At ?? DateTimeOffset.MinValue, r.Seq))!)
             .OrderBy(r => r.Agent, StringComparer.Ordinal)
-            .Select(r => new QuotaLine(AgentTexts.QuotaLine(r), AgentTexts.QuotaSpoken(r, _clock)))
+            .Select(r => new QuotaLine(AgentTexts.QuotaLine(r), AgentTexts.QuotaSpoken(r, _clock))
+            {
+                Agent = r.Agent,
+                Windows = [.. r.Limits.Where(l => l.Percent is not null).Select(l => new QuotaWindow(
+                    AgentTexts.WindowName(l), [.. AgentTexts.QuotaCells(l.Percent!.Value).Select(f => new QuotaCell(f, AgentTexts.Band(l.Percent!.Value)))],
+                    Fmt(Tr.Agent_QuotaShare, l.Percent), AgentTexts.Left(l.ResetsAt, _clock), AgentTexts.Band(l.Percent!.Value)))],
+            })
             .ToList();
         if (!quotas.SequenceEqual(Quotas))
             Quotas = quotas;
         HasQuotas = quotas.Count > 0;
     }
 
-    /// <summary>Re-says every shown row's age (the window's timer, UI thread).</summary>
+    /// <summary>Re-says every shown row's age and the limits' time left (the window's timer, UI thread).</summary>
     public void RefreshAges()
     {
         foreach (var group in Groups)
             foreach (var item in group.Items)
                 item.RefreshAge();
+        SyncQuotas(_last);
     }
 }

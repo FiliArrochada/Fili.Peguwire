@@ -24,34 +24,46 @@ public static class AgentTexts
     public static string Tip(AgentReport r) => Join("\n", r.Model ?? "", Context(r), TokenLine(r), Compactions(r));
 
     /// <summary>Every reported fact as label and value, for the details dialog; times in <paramref name="clock"/>'s zone.</summary>
-    public static IReadOnlyList<(string Label, string Value)> Details(AgentReport r, TimeProvider clock)
+    public static IReadOnlyList<(string Label, string Value)> Details(AgentReport r, TimeProvider clock) =>
+        [.. DetailRows(r, clock).Select(d => (d.Label, d.Value))];
+
+    /// <summary>
+    /// One fact of the details dialog; <paramref name="Bar"/> the share a usage window's bar draws before
+    /// its words (as the sidebar's limits line and a status line draw it), null for every other fact.
+    /// </summary>
+    public sealed record DetailRow(string Label, string Value, double? Bar = null);
+
+    /// <summary><see cref="Details"/>, with the usage windows' shares for their bars.</summary>
+    public static IReadOnlyList<DetailRow> DetailRows(AgentReport r, TimeProvider clock)
     {
-        var rows = new List<(string, string)> { (Tr.Agent_Agent, r.Agent) };
+        var rows = new List<DetailRow> { new(Tr.Agent_Agent, r.Agent) };
         if (r.Model is { Length: > 0 } model)
-            rows.Add((Tr.Agent_Model, model));
+            rows.Add(new(Tr.Agent_Model, model));
         if (ContextLine(r) is { Length: > 0 } ctx)
-            rows.Add((Tr.Agent_ContextLabel, ctx));
+            rows.Add(new(Tr.Agent_ContextLabel, ctx));
         if (TokenLine(r) is { Length: > 0 } tokens)
-            rows.Add((Tr.Agent_Tokens, tokens));
+            rows.Add(new(Tr.Agent_Tokens, tokens));
         if (r.Cost is { } cost)
-            rows.Add((Tr.Agent_Cost, Fmt(Tr.Agent_CostValue, cost)));
+            rows.Add(new(Tr.Agent_Cost, Fmt(Tr.Agent_CostValue, cost)));
         if (r.Premium is { } premium)
-            rows.Add((Tr.Agent_Premium, Fmt("{0:0.##}", premium)));
+            rows.Add(new(Tr.Agent_Premium, Fmt("{0:0.##}", premium)));
         if (r.Compactions > 0)
-            rows.Add((Tr.Agent_Compactions, r.LastCompact is { } last
+            rows.Add(new(Tr.Agent_Compactions, r.LastCompact is { } last
                 ? Fmt(Tr.Agent_CompactionsLast, r.Compactions, When(last, clock))
                 : Fmt("{0}", r.Compactions)));
         foreach (var limit in r.Limits)
             if (LimitValue(limit, clock) is { Length: > 0 } value)
-                rows.Add((Fmt(Tr.Agent_LimitWindow, WindowName(limit)), value));
+                rows.Add(new(Fmt(Tr.Agent_LimitWindow, WindowName(limit)),
+                    Left(limit.ResetsAt, clock) is { Length: > 0 } left ? Join(" · ", value, Fmt(Tr.Agent_LeftValue, left)) : value,
+                    limit.Percent));
         if (r.RateLimitedAt is { } limited)
-            rows.Add((Tr.Agent_RateLimited, r.RateLimitedUntil is { } until
+            rows.Add(new(Tr.Agent_RateLimited, r.RateLimitedUntil is { } until
                 ? Fmt(Tr.Agent_SinceUntil, When(limited, clock), When(until, clock))
                 : Fmt(Tr.Agent_Since, When(limited, clock))));
         if (r.Session is { Length: > 0 } session)
-            rows.Add((Tr.Agent_Session, session));
+            rows.Add(new(Tr.Agent_Session, session));
         if (r.At is { } at)
-            rows.Add((Tr.Agent_Reported, When(at, clock)));
+            rows.Add(new(Tr.Agent_Reported, When(at, clock)));
         return rows;
     }
 
@@ -65,6 +77,50 @@ public static class AgentTexts
     /// <summary>The same line with every reset time, for its tooltip and a screen reader.</summary>
     public static string QuotaSpoken(AgentReport r, TimeProvider clock) =>
         Join(", ", [r.Agent, .. r.Limits.Where(l => l.Percent is not null).Select(l => $"{WindowName(l)} {LimitValue(l, clock)}")]);
+
+    /// <summary>
+    /// A usage window's share as <paramref name="count"/> cells, filled as the owner's status line fills its
+    /// bar: the nearest whole eighth, halves to even as <c>[math]::Round</c> does (4% none, 15% one, 52%
+    /// four, 99.9% all), never more than all or fewer than none.
+    /// </summary>
+    public static IReadOnlyList<bool> QuotaCells(double percent, int count = 8)
+    {
+        // Out of range needs no clamp: below 0 fills none, above 100 all, as the cells are fixed.
+        var filled = (int)Math.Round(percent / 100 * count);
+        return [.. Enumerable.Range(0, count).Select(i => i < filled)];
+    }
+
+    /// <summary>From this share a bar is drawn yellow (the warning colour), as the owner's Claude status line does.</summary>
+    public const double MidAt = 50;
+
+    /// <summary>From this share it is drawn red (the error colour).</summary>
+    public const double HighAt = 80;
+
+    /// <summary>
+    /// Which colour a share is drawn in, as the owner's Claude status line colours its context and usage
+    /// windows (owner, 2026-11-30: "transpose" it): <see cref="QuotaBand.Low"/> green below
+    /// <see cref="MidAt"/>, <see cref="QuotaBand.Mid"/> yellow, <see cref="QuotaBand.High"/> red from
+    /// <see cref="HighAt"/>. The share is always written beside it, so colour is never the only cue.
+    /// </summary>
+    public static QuotaBand Band(double percent) => percent >= HighAt ? QuotaBand.High : percent >= MidAt ? QuotaBand.Mid : QuotaBand.Low;
+
+    /// <summary>
+    /// How long until a window resets, short as a status line says it: "1d8h", "4h10m", "37m", "&lt;1m";
+    /// empty when the time is not reported or has passed (the agent's own numbers only, never a guess).
+    /// </summary>
+    public static string Left(DateTimeOffset? resetsAt, TimeProvider clock)
+    {
+        var left = resetsAt is { } at ? at - clock.GetUtcNow() : TimeSpan.Zero;
+        if (left <= TimeSpan.Zero)
+            return "";
+        return left switch
+        {
+            { TotalDays: >= 1 } => Fmt(Tr.Agent_LeftDays, (int)left.TotalDays, left.Hours),
+            { TotalHours: >= 1 } => Fmt(Tr.Agent_LeftHours, (int)left.TotalHours, left.Minutes),
+            { TotalMinutes: >= 1 } => Fmt(Tr.Agent_LeftMinutes, (int)left.TotalMinutes),
+            _ => Tr.Agent_LeftUnderMinute,
+        };
+    }
 
     /// <summary>"5h", "7d", "30d" in the current language, from the window's length; the reporter's own name when it gave none.</summary>
     public static string WindowName(AgentLimit l) => l.Minutes switch

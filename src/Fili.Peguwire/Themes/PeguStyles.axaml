@@ -5,6 +5,46 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in the sidebar's
+       limits line and Agent details (its own window on the desktop, hence here): the share used in the
+       colour of the context bar's fill, the rest as the track. The number beside it says it too. -->
+  <Style Selector="Border.quotaCell">
+    <Setter Property="Width" Value="4" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Background" Value="{DynamicResource FiliDividerBrush}" />
+  </Style>
+  <!-- Coloured as the owner's Claude status line colours a share (AgentTexts.Band): green below 50%,
+       yellow (warning) from 50%, red (error) from 80%. The share is written beside it too. -->
+  <Style Selector="Border.quotaCell.filled">
+    <Setter Property="Background" Value="{DynamicResource FiliSuccessBrush}" />
+  </Style>
+  <Style Selector="Border.quotaCell.filled.mid">
+    <Setter Property="Background" Value="{DynamicResource FiliWarningBrush}" />
+  </Style>
+  <Style Selector="Border.quotaCell.filled.high">
+    <Setter Property="Background" Value="{DynamicResource FiliErrorBrush}" />
+  </Style>
+  <!-- The share's words beside a bar, in the same colour as the status line writes them. -->
+  <Style Selector="TextBlock.share">
+    <Setter Property="Foreground" Value="{DynamicResource FiliSuccessTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.share.mid">
+    <Setter Property="Foreground" Value="{DynamicResource FiliWarningTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.share.high">
+    <Setter Property="Foreground" Value="{DynamicResource FiliErrorTextBrush}" />
+  </Style>
+  <!-- An agent row's context bar (docs/design/22 §J), in the same bands as the status line's context. -->
+  <Style Selector="ProgressBar.context">
+    <Setter Property="Foreground" Value="{DynamicResource FiliSuccessBrush}" />
+  </Style>
+  <Style Selector="ProgressBar.context.mid">
+    <Setter Property="Foreground" Value="{DynamicResource FiliWarningBrush}" />
+  </Style>
+  <Style Selector="ProgressBar.context.high">
+    <Setter Property="Foreground" Value="{DynamicResource FiliErrorBrush}" />
+  </Style>
+
   <!-- Type roles beside the theme's classes. -->
   <Style Selector="TextBlock.row">
     <Setter Property="FontSize" Value="{DynamicResource PeguRowFontSize}" />

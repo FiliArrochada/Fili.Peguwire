@@ -100,6 +100,10 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     [ObservableProperty] private bool _hasContext;
     [ObservableProperty] private double _contextPercent;
 
+    /// <summary>The context bar's colour, as the owner's status line colours context (<see cref="AgentTexts.Band"/>): yellow from 50%, red from 80%.</summary>
+    [ObservableProperty] private bool _contextMid;
+    [ObservableProperty] private bool _contextHigh;
+
     /// <summary>"context 42% · compacted 2 times" beside the pane header's state word.</summary>
     [ObservableProperty] private string _agentSummary = "";
 
@@ -195,6 +199,8 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         HasAgent = Agent is not null;
         HasContext = Agent?.ContextPercent is not null;
         ContextPercent = Agent?.ContextPercent ?? 0;
+        var contextBand = AgentTexts.Band(ContextPercent);
+        (ContextMid, ContextHigh) = (contextBand == QuotaBand.Mid, contextBand == QuotaBand.High);
         AgentSummary = Agent is { } a ? AgentTexts.Summary(a) : "";
         RefreshAge();
         Compose();

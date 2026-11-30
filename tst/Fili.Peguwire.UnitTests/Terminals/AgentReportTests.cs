@@ -144,11 +144,28 @@ public class AgentReportTests
             ("Tokens", "120.5k in · 8.2k out · 90k from cache"),
             ("Cost", "US$1.23"),
             ("Compactions", "2, the last at 1:00 PM"),
-            ("Limit 5h", "15% used, resets 3:00 PM"),
-            ("Limit 7d", "46% used, resets Tue 2:00 PM"),
+            ("Limit 5h", "15% used, resets 3:00 PM · 1h0m left"),
+            ("Limit 7d", "46% used, resets Tue 2:00 PM · 2d0h left"),
             ("Session", "s-1"),
             ("Last report", "1:59 PM"),
         ], AgentTexts.Details(r, new UtcClock(Now)));
+    }
+
+    [Fact]
+    public void In_the_details_only_usage_windows_carry_a_bar()
+    {
+        var rows = AgentTexts.DetailRows(AgentReport.Parse(Label(Full))!, new UtcClock(Now));
+
+        Assert.Equal([("Limit 5h", 15d), ("Limit 7d", 46.4)], rows.Where(d => d.Bar is not null).Select(d => (d.Label, d.Bar!.Value)));
+        Assert.Equal(8, rows.Count(d => d.Bar is null));
+    }
+
+    [Fact]
+    public void A_window_whose_reset_passed_says_no_time_left()
+    {
+        var r = AgentReport.Parse(Label($$"""{"v":1,"agent":"claude","limits":[{"name":"5h","minutes":300,"pct":99,"resetsAt":{{Ms(Now.AddMinutes(-5))}}}]}"""))!;
+
+        Assert.Contains(("Limit 5h", "99% used, resets 1:55 PM"), AgentTexts.Details(r, new UtcClock(Now)));
     }
 
     [Fact]
@@ -194,10 +211,115 @@ public class AgentReportTests
         Assert.True(agents.HasQuotas);
         Assert.Equal(
         [
-            new QuotaLine("claude · 5h 15%", "claude, 5h 15% used, resets 4:00 PM"),
-            new QuotaLine("codex · 5h 20%", "codex, 5h 20% used, resets 4:00 PM"),
-        ], agents.Quotas);
+            ("claude · 5h 15%", "claude, 5h 15% used, resets 4:00 PM"),
+            ("codex · 5h 20%", "codex, 5h 20% used, resets 4:00 PM"),
+        ], agents.Quotas.Select(q => (q.Text, q.Spoken)));
     }
+
+    static string Drawn(QuotaWindow w) => $"{w.Name} {string.Concat(w.Cells.Select(c => c.Filled ? '#' : '.'))} {w.Share} {w.Left}";
+
+    [Fact]
+    public void Usage_windows_are_drawn_as_a_status_line_draws_them()
+    {
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Full), new UtcClock(Now))]);
+
+        // Full: 5h at 15%, resetting in an hour; 7d at 46.4%, resetting in two days.
+        var line = Assert.Single(agents.Quotas);
+        Assert.Equal("claude", line.Agent);
+        Assert.Equal(["5h #....... 15% 1h0m", "7d ####.... 46% 2d0h"], line.Windows.Select(Drawn));
+    }
+
+    sealed class MovingClock(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+    }
+
+    [Fact]
+    public void The_time_left_counts_down_on_the_windows_timer()
+    {
+        var clock = new MovingClock(Now);
+        var agents = new AgentsViewModel(clock);
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Full), clock)]);
+
+        clock.Now = Now.AddMinutes(25);
+        agents.RefreshAges(); // the window's 20 s timer; no report arrived
+
+        Assert.Equal("35m", agents.Quotas.Single().Windows[0].Left);
+        clock.Now = Now.AddHours(2);
+        agents.RefreshAges();
+        Assert.False(agents.Quotas.Single().Windows[0].HasLeft); // past: nothing rather than a guess
+    }
+
+    [Theory]
+    [InlineData(4, 0)] // as the owner's status line ([math]::Round of eighths): 4% draws no cell
+    [InlineData(15, 1)]
+    [InlineData(46.4, 4)] // 3.7 eighths: rounded, not cut
+    [InlineData(52, 4)]
+    [InlineData(6.25, 0)] // half an eighth: to even, as [math]::Round
+    [InlineData(18.75, 2)]
+    [InlineData(99.9, 8)]
+    [InlineData(-5, 0)] // out of range: never more cells than there are, nor fewer than none
+    [InlineData(140, 8)]
+    public void A_share_fills_the_nearest_eighth_as_the_status_line_does(double percent, int filled)
+    {
+        var cells = AgentTexts.QuotaCells(percent);
+
+        Assert.Equal(8, cells.Count);
+        Assert.Equal(filled, cells.Count(c => c));
+        Assert.All(cells.Take(filled), Assert.True); // filled from the left
+    }
+
+    [Theory]
+    [InlineData(0, QuotaBand.Low)] // green, as the owner's status line
+    [InlineData(49.9, QuotaBand.Low)]
+    [InlineData(50, QuotaBand.Mid)] // yellow from 50%
+    [InlineData(79.9, QuotaBand.Mid)]
+    [InlineData(80, QuotaBand.High)] // red from 80%
+    [InlineData(120, QuotaBand.High)]
+    public void A_share_has_the_status_lines_colour(double percent, QuotaBand band) => Assert.Equal(band, AgentTexts.Band(percent));
+
+    [Theory]
+    [InlineData(42, false, false)]
+    [InlineData(64, true, false)]
+    [InlineData(86, false, true)]
+    public void A_rows_context_bar_takes_the_same_colours(double percent, bool mid, bool high)
+    {
+        var row = new TerminalItemViewModel(WithReport(T(status: "working"), $$$"""{"v":1,"agent":"claude","ctx":{"pct":{{{percent}}}}}"""));
+
+        Assert.Equal((mid, high), (row.ContextMid, row.ContextHigh));
+    }
+
+    [Fact]
+    public void A_windows_cells_take_its_band()
+    {
+        var json = $$"""{"v":1,"agent":"codex","limits":[{"name":"5h","minutes":300,"pct":85},{"name":"7d","minutes":10080,"pct":97},{"name":"x","pct":10}]}""";
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), new UtcClock(Now))]);
+
+        var windows = agents.Quotas.Single().Windows;
+        // 85% red, 97% red, 10% green; the share's words take the bar's colour.
+        var json2 = $$"""{"v":1,"agent":"codex","limits":[{"name":"5h","minutes":300,"pct":64},{"name":"7d","minutes":10080,"pct":97},{"name":"x","pct":10}]}""";
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json2), new UtcClock(Now))]);
+        windows = agents.Quotas.Single().Windows;
+        Assert.Equal([(true, false), (false, true), (false, false)], windows.Select(w => (w.Cells[0].Mid, w.Cells[0].High)));
+        Assert.Equal([(true, false), (false, true), (false, false)], windows.Select(w => (w.Mid, w.High)));
+        Assert.All(windows, w => Assert.Single(w.Cells.Select(c => c.Band).Distinct())); // one colour per bar
+    }
+
+    [Theory]
+    [InlineData(null, "")] // not reported
+    [InlineData(-60, "")] // passed
+    [InlineData(30, "<1m")]
+    [InlineData(37 * 60, "37m")]
+    [InlineData(4 * 3600 + 10 * 60, "4h10m")]
+    [InlineData(32 * 3600, "1d8h")]
+    public void The_time_left_is_said_short(int? seconds, string words) =>
+        Assert.Equal(words, AgentTexts.Left(seconds is { } s ? Now.AddSeconds(s) : null, new UtcClock(Now)));
 
     [Fact]
     public void No_limits_reported_no_line()
@@ -223,6 +345,9 @@ public class AgentReportLanguageTests
 
             Assert.Equal("contexte 42 % · compacté 2 fois", AgentTexts.Summary(r));
             Assert.Equal("claude · 5 h 15 % · 7 j 46 %", AgentTexts.QuotaLine(r));
+            var at = new AgentReportTests.UtcClock(AgentReportTests.Now);
+            Assert.Equal("1\u00A0j 8\u00A0h", AgentTexts.Left(AgentReportTests.Now.AddHours(32), at));
+            Assert.Equal("37\u00A0min", AgentTexts.Left(AgentReportTests.Now.AddMinutes(37), at));
             Assert.Contains(("Coût", "1,23 $ US"), AgentTexts.Details(r, new AgentReportTests.UtcClock(AgentReportTests.Now)));
         }
         finally

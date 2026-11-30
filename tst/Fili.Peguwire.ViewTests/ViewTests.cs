@@ -1057,7 +1057,26 @@ public sealed class ViewTests : IAsyncDisposable
 
             // The usage-limits line, its reset times (none reported here) in its spoken name.
             var quota = view.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("quota") && b.IsEffectivelyVisible);
-            Assert.Equal("claude · 5h 15% · 7d 46%", quota.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            // Drawn as a status line draws it: the agent, then each window's name, bar and share (no reset
+            // reported here, so no time left); the nearest eighth, as the owner's status line: 15% one, 46% four.
+            Assert.Equal(["claude", "5h", "15%", "7d", "46%"],
+                quota.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
+            var cells = quota.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("quotaCell")).ToList();
+            Assert.Equal(16, cells.Count);
+            Assert.Equal([1, 4], cells.Chunk(8).Select(bar => bar.Count(c => c.Classes.Contains("filled"))));
+            Assert.All(cells, c => Assert.True(c.Bounds.Width > 0 && c.Bounds.Height > 0, "a cell is drawn"));
+            // The bands' colours (80% warning, 95% error): a filled cell of each, drawn by the app's own styles.
+            foreach (var (band, brush) in new[] { ("", "FiliSuccessBrush"), ("mid", "FiliWarningBrush"), ("high", "FiliErrorBrush") })
+            {
+                var probe = new Border { Classes = { "quotaCell", "filled" } };
+                if (band.Length > 0)
+                    probe.Classes.Add(band);
+                var host = quota.GetVisualDescendants().OfType<StackPanel>().First(); // a window's own row
+                host.Children.Add(probe);
+                Settle();
+                Assert.Same(window.FindResource(brush), probe.Background);
+                host.Children.Remove(probe);
+            }
             var heard = ControlAutomationPeer.CreatePeerForElement(quota);
             Assert.True(heard.IsControlElement());
             Assert.Equal("claude, 5h 15% used, 7d 46% used", heard.GetName());
@@ -1072,7 +1091,12 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, "agent-details-dark");
             // Heard in reading order: each label, then its value.
             var grid = layer.GetVisualDescendants().OfType<Grid>().First(g => g.Children.OfType<SelectableTextBlock>().Any());
-            var facts = grid.Children.Select(c => ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
+            var facts = grid.Children.Where(c => Avalonia.Automation.AutomationProperties.GetAccessibilityView(c) != Avalonia.Automation.AccessibilityView.Raw)
+                .Select(c => ControlAutomationPeer.CreatePeerForElement(c).GetName()).ToList();
+            // Each usage window's bar before its words, as the sidebar draws it: 15% one cell, 46% three; not heard.
+            var limitBars = grid.Children.OfType<StackPanel>().Where(b => Avalonia.Automation.AutomationProperties.GetAccessibilityView(b) == Avalonia.Automation.AccessibilityView.Raw).ToList();
+            Assert.Equal([1, 4], limitBars.Select(b => b.Children.Count(c => c.Classes.Contains("filled"))));
+            Assert.All(limitBars.SelectMany(b => b.Children), c => Assert.True(c.Bounds.Width > 0, "a cell is drawn (its style reaches the dialog)"));
             Assert.Equal(
             [
                 "Agent", "claude", "Model", "opus", "Context", "84k of 200k tokens (42%)", "Tokens", "120.5k in · 8.2k out",
