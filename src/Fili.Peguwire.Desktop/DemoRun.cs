@@ -61,9 +61,13 @@ static class DemoRun
     /// Where the made-up agents work: the repo's gitignored <c>artifacts/demo/agents</c>, beside the demo's
     /// settings, so a handoff one writes (<i>Start fresh with handoff</i>) lands there and nowhere else.
     /// </summary>
-    /// <summary>One Claude account's windows, the same in both its terminals (the line shows one per agent).</summary>
+    /// <summary>
+    /// One Claude account's windows, the same in both its terminals (the line shows one per agent). Its 5h
+    /// is at 62% after 2h50m, so at that pace it fills about 1h45m from now, before its reset in 2h10m:
+    /// the status bar shows the pace forecast ("claude 5h 62% · full ≈ …"), which codex, past 80%, cannot.
+    /// </summary>
     static readonly (int Minutes, double Percent, TimeSpan ResetsIn)[] ClaudeLimits =
-        [(300, 34, new TimeSpan(2, 10, 0)), (10_080, 52, new TimeSpan(1, 8, 0, 0))];
+        [(300, 62, new TimeSpan(2, 10, 0)), (10_080, 41, new TimeSpan(1, 8, 0, 0))];
 
     static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
 
@@ -112,7 +116,7 @@ static class DemoRun
         {
             Planned[] planned =
             [
-                // Usage windows in every colour: claude's ordinary, codex's 5h in the warning band (80%+) and 7d red (95%+).
+                // Usage windows in every colour: claude's 7d green and 5h yellow, filling before its reset, codex's 5h in the warning band (80%+) and 7d red (95%+).
                 new("claude-review", AppWorkspace, Agent("working", "40", "Reviewing the pricing page", "claude"), Report: Reported("claude", "opus", 84_000, 200_000, 0, ClaudeLimits)),
                 new("codex-tests", AppWorkspace, Agent("blocked", "permission", "Wants to run npm test", "codex"),
                     Report: Reported("codex", "gpt-5", 61_000, 272_000, 0, (300, 86, TimeSpan.FromMinutes(40)), (10_080, 97, new TimeSpan(2, 3, 0, 0)))),
