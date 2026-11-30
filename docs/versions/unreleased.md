@@ -74,12 +74,14 @@ do first. The rules are in README.md. -->
 - **Start again resumes the right Claude conversation.** A Claude sitting idle used to be recorded
   without its conversation, so starting its terminal again opened a new conversation. Peguwire now
   reads the conversation from the file Claude keeps while it runs (for a Claude on another computer, the conversation that Claude reports itself, a new one after `/clear` too), and looks again at idle agents on
-  this computer every half minute.
+  this computer every half minute. A Claude started with a prompt (`claude "…"`) comes back without
+  that prompt being sent again.
 
 - **Start again no longer types an agent into itself.** A terminal started with the agent as its own
-  program (`hc run codex`, or on Linux any agent) was started again with the agent, and then its name
-  was typed in as if into a shell, so the agent got its own name as a first message. It now starts the
-  agent as it ran, a Claude with its conversation, and types nothing.
+  program (`hc run codex`, `hc run claude`, or on Linux any agent) was started again with the agent,
+  and then its name was typed in as if into a shell, so the agent got its own name as a first message
+  (a Claude on another computer got `claude-code --resume …`). It now starts the agent as it ran, a
+  Claude with its conversation, and types nothing.
 
 - **A phone comes back connected.** After a while on the home screen or in another app, Peguwire on
   a phone used to find its connection "lost" and wait for you to tap *Reconnect*. It now connects

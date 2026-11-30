@@ -1441,6 +1441,10 @@ public sealed partial class MainViewModel : ObservableObject
             return null;
         if (foreground.Pid != terminal.Pid)
             return ByName(foreground.Name, foreground.Argv) || ByScript(foreground.Argv) ? Program(foreground.Argv, foreground.Cwd) : null;
+        // The terminal's own program is the agent (hc run -- claude …): its own command line, never the
+        // reporting app's name (Claude's is claude-code, which is no command; seen live 2026-11-30).
+        if (ByName(foreground.Name, foreground.Argv) || ByScript(foreground.Argv))
+            return Program(foreground.Argv, foreground.Cwd);
 
         // On Windows the core reports the shell as the foreground whatever runs in it (no process groups;
         // seen with Herdr Core 0.1.21), and the shell's folder as of its last prompt. On this computer the

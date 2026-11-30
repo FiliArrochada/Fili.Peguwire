@@ -94,7 +94,8 @@ public static class ClaudeSessions
     /// <summary>
     /// <paramref name="argv"/> resuming conversation <paramref name="id"/>: any <c>--resume</c>/<c>-r</c>
     /// (and the value after it), <c>--continue</c>/<c>-c</c> or <c>--session-id</c> it had gives way to
-    /// <c>--resume &lt;id&gt;</c> at the end.
+    /// <c>--resume &lt;id&gt;</c> at the end, and a starting prompt that is then all that follows the
+    /// program (<c>claude "do X"</c>) is dropped, so the conversation does not get it twice.
     /// </summary>
     public static IReadOnlyList<string> Resuming(IReadOnlyList<string> argv, string id)
     {
@@ -120,6 +121,12 @@ public static class ClaudeSessions
                 continue;
             result.Add(a);
         }
+
+        // A starting prompt (claude "do X") would be sent again into the resumed conversation. Only the
+        // plain case is dropped, a lone word right after claude: further along, telling a prompt from an
+        // option's value needs Claude's options (some take several), so that stays (owner, 2026-11-30).
+        if (result.Count == 2 && !result[1].StartsWith('-'))
+            result.RemoveAt(1);
 
         result.Add("--resume");
         result.Add(id);
