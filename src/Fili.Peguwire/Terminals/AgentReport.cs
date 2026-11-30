@@ -49,6 +49,15 @@ public sealed record AgentReport
     /// <summary>Premium requests used (Copilot).</summary>
     public double? Premium { get; init; }
 
+    /// <summary>Turns the reporter saw end in this session.</summary>
+    public int Turns { get; init; }
+
+    /// <summary>
+    /// What the turn under way, or else the last one, has cost so far in US dollars (the session's cost
+    /// since its prompt; design 22 D21); null where the agent says no cost.
+    /// </summary>
+    public double? TurnCost { get; init; }
+
     public int Compactions { get; init; }
     public DateTimeOffset? LastCompact { get; init; }
     public IReadOnlyList<AgentLimit> Limits { get; init; } = [];
@@ -104,6 +113,9 @@ public sealed record AgentReport
                 TokensCacheRead = tokens is { } tc ? Long(tc, "cacheRead") : null,
                 Cost = Num(r, "cost"),
                 Premium = Num(r, "premium"),
+                Turns = (int)Math.Clamp(Long(r, "turns") ?? 0, 0, int.MaxValue),
+                // A cost below nothing is not one; left out rather than shown.
+                TurnCost = Num(r, "turnCost") is >= 0 and var turnCost ? turnCost : null,
                 Compactions = (int)Math.Clamp(Long(r, "compactions") ?? 0, 0, int.MaxValue),
                 LastCompact = Time(Long(r, "lastCompact")),
                 Limits = ReadLimits(r),

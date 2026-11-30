@@ -84,8 +84,12 @@ static class DemoRun
             ["session"] = "demo-" + agent,
             ["model"] = model,
             ["ctx"] = new JsonObject { ["used"] = used, ["size"] = size, ["pct"] = Math.Round(100.0 * used / size, 1) },
+            ["turns"] = used / 4000,
             ["compactions"] = compactions,
         };
+        // Only Claude says what a turn cost; it grows with what each turn re-reads (171k: about US$0.09).
+        if (agent == "claude")
+            json["turnCost"] = Math.Round(used * 5.3e-7, 4);
         // Usage windows as the reporter writes them: the limits line's bars and Agent details show these.
         if (limits.Length > 0)
             json["limits"] = new JsonArray([.. limits.Select(l => (JsonNode)new JsonObject

@@ -17,11 +17,20 @@ public static class AgentTexts
     public static string Compactions(AgentReport r) =>
         r.Compactions > 0 ? Count(r.Compactions, Tr.Agent_CompactedOnce, Tr.Agent_CompactedMany) : "";
 
-    /// <summary>The pane header's line: context and compactions, else the agent's name, so the details stay one click away.</summary>
-    public static string Summary(AgentReport r) => Join(" · ", Context(r), Compactions(r)) is { Length: > 0 } s ? s : r.Agent;
+    /// <summary>
+    /// "each turn re-reads 52k tokens · last turn US$0.05" (design 22 D21): what every request sends again,
+    /// which is what a fresh start would cut, and what the latest turn cost; empty when neither is reported.
+    /// A turn's cost of nothing is a turn just begun, left out rather than shown as free.
+    /// </summary>
+    public static string TurnLine(AgentReport r) => Join(" · ",
+        r.ContextUsed is { } used and > 0 ? Fmt(Tr.Agent_ReReads, Tokens(used)) : "",
+        r.TurnCost is { } cost and > 0 ? Fmt(Tr.Agent_LastTurn, Fmt(Tr.Agent_CostValue, cost)) : "");
 
-    /// <summary>The row's tooltip lines below its own: model, tokens, compactions.</summary>
-    public static string Tip(AgentReport r) => Join("\n", r.Model ?? "", Context(r), TokenLine(r), Compactions(r));
+    /// <summary>The pane header's line: context, turns and compactions, else the agent's name, so the details stay one click away.</summary>
+    public static string Summary(AgentReport r) => Join(" · ", Context(r), TurnLine(r), Compactions(r)) is { Length: > 0 } s ? s : r.Agent;
+
+    /// <summary>The row's tooltip lines below its own: model, context, turns, tokens, compactions.</summary>
+    public static string Tip(AgentReport r) => Join("\n", r.Model ?? "", Context(r), TurnLine(r), TokenLine(r), Compactions(r));
 
     /// <summary>Every reported fact as label and value, for the details dialog; times in <paramref name="clock"/>'s zone.</summary>
     public static IReadOnlyList<(string Label, string Value)> Details(AgentReport r, TimeProvider clock) =>
@@ -45,6 +54,8 @@ public static class AgentTexts
             rows.Add(new(Tr.Agent_Tokens, tokens));
         if (r.Cost is { } cost)
             rows.Add(new(Tr.Agent_Cost, Fmt(Tr.Agent_CostValue, cost)));
+        if (Join(" · ", r.Turns > 0 ? Fmt("{0}", r.Turns) : "", TurnLine(r)) is { Length: > 0 } turns)
+            rows.Add(new(Tr.Agent_Turns, turns));
         if (r.Premium is { } premium)
             rows.Add(new(Tr.Agent_Premium, Fmt("{0:0.##}", premium)));
         if (r.Compactions > 0)

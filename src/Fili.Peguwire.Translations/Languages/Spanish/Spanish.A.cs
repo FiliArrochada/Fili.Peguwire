@@ -42,6 +42,9 @@ public partial class Spanish
     public string Agent_LeftMinutes => "{0}\u00A0min";
     public string Agent_LeftUnderMinute => "<1\u00A0min";
     public string Agent_LeftValue => "quedan {0}";
+    public string Agent_ReReads => "cada turno relee {0} tokens";
+    public string Agent_LastTurn => "último turno {0}";
+    public string Agent_Turns => "Turnos";
     public string Agent_Until => "hasta las {0}";
     public string Agent_SinceUntil => "desde {0}, hasta las {1}";
     public string Agent_RateLimitedUntil => "límite alcanzado hasta las {0}";

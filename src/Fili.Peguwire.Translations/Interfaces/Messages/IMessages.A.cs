@@ -47,6 +47,12 @@ public partial interface IMessages
     string Agent_LeftUnderMinute { get; }
     /// <summary>A usage window's time left in Agent details, after its use and reset time; {0} as <see cref="Agent_LeftHours"/>.</summary>
     string Agent_LeftValue { get; }
+    /// <summary>What every request of the session sends again: {0} the context's tokens, short (52k).</summary>
+    string Agent_ReReads { get; }
+    /// <summary>What the latest turn cost: {0} a cost as <see cref="Agent_CostValue"/>.</summary>
+    string Agent_LastTurn { get; }
+    /// <summary>Agent details' row of the turns: their count, what each re-reads, what the last cost.</summary>
+    string Agent_Turns { get; }
     string Agent_Until { get; }
     string Agent_SinceUntil { get; }
     string Agent_RateLimitedUntil { get; }

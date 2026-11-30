@@ -26,7 +26,7 @@ public class AgentReportTests
     internal static readonly string Full = $$"""
         {"v":1,"seq":4,"at":{{Ms(Now.AddMinutes(-1))}},"agent":"claude","session":"s-1","model":"opus",
          "ctx":{"used":84000,"size":200000,"pct":42},"tokens":{"in":120500,"out":8200,"cacheRead":90000},
-         "cost":1.234,"compactions":2,"lastCompact":{{Ms(Now.AddHours(-1))}},
+         "cost":1.234,"turns":3,"turnCost":0.0912,"compactions":2,"lastCompact":{{Ms(Now.AddHours(-1))}},
          "limits":[{"name":"5h","minutes":300,"pct":15,"resetsAt":{{Ms(Now.AddHours(1))}}},{"name":"7d","minutes":10080,"pct":46.4,"resetsAt":{{Ms(Now.AddDays(2))}}}]}
         """;
 
@@ -44,6 +44,7 @@ public class AgentReportTests
         Assert.Equal((84000L, 200000L, 42d), (r.ContextUsed!.Value, r.ContextSize!.Value, r.ContextPercent!.Value));
         Assert.Equal((120500L, 8200L, 90000L), (r.TokensIn!.Value, r.TokensOut!.Value, r.TokensCacheRead!.Value));
         Assert.Equal((1.234, 2), (r.Cost!.Value, r.Compactions));
+        Assert.Equal((3, 0.0912), (r.Turns, r.TurnCost!.Value));
         Assert.Equal(Now.AddHours(-1), r.LastCompact);
         Assert.Equal(Now.AddMinutes(-1), r.At);
         Assert.Equal([new AgentLimit("5h", 300, 15, Now.AddHours(1)), new AgentLimit("7d", 10080, 46.4, Now.AddDays(2))], r.Limits);
@@ -102,15 +103,42 @@ public class AgentReportTests
 
         Assert.True(row.HasContext);
         Assert.Equal(42, row.ContextPercent);
-        Assert.Equal("context 42% · compacted 2 times", row.AgentSummary);
+        Assert.Equal("context 42% · each turn re-reads 84k tokens · last turn US$0.09 · compacted 2 times", row.AgentSummary);
         Assert.Equal("api, working, context 42%, compacted 2 times, t7, shell", row.AccessibleName);
-        Assert.Equal("t7 · shell\nopus\ncontext 42%\n120.5k in · 8.2k out · 90k from cache\ncompacted 2 times", row.RowTip);
+        Assert.Equal("t7 · shell\nopus\ncontext 42%\neach turn re-reads 84k tokens · last turn US$0.09\n120.5k in · 8.2k out · 90k from cache\ncompacted 2 times", row.RowTip);
+    }
+
+    [Theory]
+    // Design 22 D21: what every request sends again, and what the latest turn cost.
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":171000},"turnCost":0.0912}""", "each turn re-reads 171k tokens · last turn US$0.09")]
+    [InlineData("""{"v":1,"agent":"codex","ctx":{"used":52400},"turns":4}""", "each turn re-reads 52.4k tokens")] // no cost said
+    [InlineData("""{"v":1,"agent":"claude","turnCost":0.164}""", "last turn US$0.16")]                           // no context said
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":52400},"turnCost":0}""", "each turn re-reads 52.4k tokens")] // a turn just begun is not free
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":52400},"turnCost":-0.5}""", "each turn re-reads 52.4k tokens")] // not a cost
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":0}}""", "")]
+    public void The_turn_line_says_what_each_turn_re_reads_and_what_the_last_cost(string json, string expected) =>
+        Assert.Equal(expected, AgentTexts.TurnLine(AgentReport.Parse(Label(json))!));
+
+    [Fact]
+    public void A_negative_turn_cost_is_not_read()
+    {
+        var r = AgentReport.Parse(Label("""{"v":1,"agent":"claude","turns":-2,"turnCost":-0.5}"""))!;
+
+        Assert.Equal((0, (double?)null), (r.Turns, r.TurnCost));
+    }
+
+    [Fact]
+    public void The_details_count_turns_even_without_their_numbers()
+    {
+        var r = AgentReport.Parse(Label("""{"v":1,"agent":"gemini","turns":4}"""))!;
+
+        Assert.Contains(("Turns", "4"), AgentTexts.Details(r, new UtcClock(Now)));
     }
 
     [Fact]
     public void Without_a_share_there_is_no_bar_and_the_header_names_the_agent()
     {
-        var row = new TerminalItemViewModel(WithReport(T(status: "working"), """{"v":1,"agent":"gemini","ctx":{"used":5000}}"""));
+        var row = new TerminalItemViewModel(WithReport(T(status: "working"), """{"v":1,"agent":"gemini","ctx":{"size":1000000}}"""));
 
         Assert.True(row.HasAgent);
         Assert.False(row.HasContext);
@@ -143,6 +171,7 @@ public class AgentReportTests
             ("Context", "84k of 200k tokens (42%)"),
             ("Tokens", "120.5k in · 8.2k out · 90k from cache"),
             ("Cost", "US$1.23"),
+            ("Turns", "3 · each turn re-reads 84k tokens · last turn US$0.09"),
             ("Compactions", "2, the last at 1:00 PM"),
             ("Limit 5h", "15% used, resets 3:00 PM · 1h0m left"),
             ("Limit 7d", "46% used, resets Tue 2:00 PM · 2d0h left"),
@@ -157,7 +186,7 @@ public class AgentReportTests
         var rows = AgentTexts.DetailRows(AgentReport.Parse(Label(Full))!, new UtcClock(Now));
 
         Assert.Equal([("Limit 5h", 15d), ("Limit 7d", 46.4)], rows.Where(d => d.Bar is not null).Select(d => (d.Label, d.Bar!.Value)));
-        Assert.Equal(8, rows.Count(d => d.Bar is null));
+        Assert.Equal(9, rows.Count(d => d.Bar is null));
     }
 
     [Fact]
@@ -343,7 +372,7 @@ public class AgentReportLanguageTests
             Localizer.Instance.SetLanguage("fra");
             var r = AgentReport.Parse(AgentReportTests.Label(AgentReportTests.Full))!;
 
-            Assert.Equal("contexte 42 % · compacté 2 fois", AgentTexts.Summary(r));
+            Assert.Equal("contexte 42 % · chaque tour relit 84k jetons · dernier tour 0,09 $ US · compacté 2 fois", AgentTexts.Summary(r));
             Assert.Equal("claude · 5 h 15 % · 7 j 46 %", AgentTexts.QuotaLine(r));
             var at = new AgentReportTests.UtcClock(AgentReportTests.Now);
             Assert.Equal("1\u00A0j 8\u00A0h", AgentTexts.Left(AgentReportTests.Now.AddHours(32), at));

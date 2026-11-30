@@ -87,7 +87,7 @@ public sealed class ViewTests : IAsyncDisposable
     /// <summary>A Claude report as the <c>peguwire report</c> command writes it (record version 1).</summary>
     const string AgentJson = """
         {"v":1,"seq":3,"agent":"claude","session":"s-1","model":"opus","ctx":{"used":84000,"size":200000,"pct":42},
-         "tokens":{"in":120500,"out":8200},"cost":1.5,"compactions":2,
+         "tokens":{"in":120500,"out":8200},"cost":1.5,"turns":3,"turnCost":0.0912,"compactions":2,
          "limits":[{"name":"5h","minutes":300,"pct":15},{"name":"7d","minutes":10080,"pct":46}]}
         """;
 
@@ -1049,10 +1049,21 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(42, shown[0].Value);
             Assert.True(shown[0].Bounds.Height is > 0 and <= 4, $"bar {shown[0].Bounds.Height} high");
 
-            // The pane header: context and compactions beside the state word, on t1's pane only.
+            // The pane header: context, what each turn re-reads and cost, and compactions beside the state
+            // word, on t1's pane only.
             var summaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("agentSummary") && b.IsEffectivelyVisible).ToList();
             var summary = Assert.Single(summaries);
-            Assert.Equal("context 42% · compacted 2 times", summary.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            var summaryText = summary.GetVisualDescendants().OfType<TextBlock>().Single();
+            Assert.Equal("context 42% · each turn re-reads 84k tokens · last turn US$0.09 · compacted 2 times", summaryText.Text);
+            // In a half-width pane the line does not fit: which terminal this is stays whole, the line is cut short.
+            var header = summary.GetVisualAncestors().OfType<DockPanel>().First();
+            var title = header.Children.OfType<TextBlock>().Single();
+            var titleWidth = new TextBlock { Text = title.Text, FontSize = title.FontSize, FontFamily = title.FontFamily, FontWeight = title.FontWeight };
+            titleWidth.Measure(Size.Infinity);
+            Assert.True(title.Bounds.Width >= titleWidth.DesiredSize.Width - 0.5, $"the title has {title.Bounds.Width} of {titleWidth.DesiredSize.Width}");
+            Assert.True(title.Bounds.Right <= summary.Bounds.Left, $"the title ends at {title.Bounds.Right}, the line starts at {summary.Bounds.Left}");
+            Assert.DoesNotContain(title.TextLayout.TextLines, l => l.HasCollapsed);
+            Assert.Contains(summaryText.TextLayout.TextLines, l => l.HasCollapsed);
             Assert.Equal("Agent details", ControlAutomationPeer.CreatePeerForElement(summary).GetName());
 
             // The usage-limits line, its reset times (none reported here) in its spoken name.
@@ -1100,7 +1111,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(
             [
                 "Agent", "claude", "Model", "opus", "Context", "84k of 200k tokens (42%)", "Tokens", "120.5k in · 8.2k out",
-                "Cost", "US$1.50", "Compactions", "2", "Limit 5h", "15% used", "Limit 7d", "46% used", "Session", "s-1",
+                "Cost", "US$1.50", "Turns", "3 · each turn re-reads 84k tokens · last turn US$0.09", "Compactions", "2", "Limit 5h", "15% used", "Limit 7d", "46% used", "Session", "s-1",
             ], facts);
             AssertNoProblems();
         }

@@ -42,6 +42,9 @@ public partial class English
     public string Agent_LeftMinutes => "{0}m";
     public string Agent_LeftUnderMinute => "<1m";
     public string Agent_LeftValue => "{0} left";
+    public string Agent_ReReads => "each turn re-reads {0} tokens";
+    public string Agent_LastTurn => "last turn {0}";
+    public string Agent_Turns => "Turns";
     public string Agent_Until => "until {0}";
     public string Agent_SinceUntil => "since {0}, until {1}";
     public string Agent_RateLimitedUntil => "rate limited until {0}";

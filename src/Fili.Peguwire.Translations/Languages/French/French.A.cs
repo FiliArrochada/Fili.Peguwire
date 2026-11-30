@@ -42,6 +42,9 @@ public partial class French
     public string Agent_LeftMinutes => "{0}\u00A0min";
     public string Agent_LeftUnderMinute => "<1\u00A0min";
     public string Agent_LeftValue => "encore {0}";
+    public string Agent_ReReads => "chaque tour relit {0} jetons";
+    public string Agent_LastTurn => "dernier tour {0}";
+    public string Agent_Turns => "Tours";
     public string Agent_Until => "jusqu’à {0}";
     public string Agent_SinceUntil => "depuis {0}, jusqu’à {1}";
     public string Agent_RateLimitedUntil => "limite atteinte jusqu’à {0}";
