@@ -259,7 +259,7 @@ public class AgentReportTests
     }
 
     [Theory]
-    [InlineData(79, 50, "")]                          // yellow is not a warning: below 80% nothing shows
+    [InlineData(55, 50, "")]                          // below 80%, and at this pace neither fills before its reset
     [InlineData(82, 90, "claude 7d 90% · 2h0m left")] // the fullest window, wherever it is listed
     [InlineData(95, 80, "claude 5h 95% · 2h0m left")]
     public void The_warning_names_the_fullest_window_from_eighty_percent(int fiveHours, int sevenDays, string text)
@@ -314,8 +314,52 @@ public class AgentReportTests
 
         agents.Sync(rows);
 
+        // 85% three hours in: 15% more at that pace takes about 32 minutes, before the 16:00 reset.
         Assert.Equal("claude account: 5h 85% used, resets 4:00 PM; 7d 46% used, resets Tue 2:00 PM. Click for the details. "
+            + "At this pace the 5h window is full at about 2:31 PM, before it resets. "
             + "Starting fresh would cut what each request sends: docs, api.", Assert.Single(agents.Warnings).Spoken);
+    }
+
+    [Theory]
+    // A 5h window reported at 14:00 opened 300 min before its reset; the pace is its share over the time since.
+    [InlineData(50, 3.0, 120)]   // 50% in 2h: full at 16:00, before the 17:00 reset
+    [InlineData(75, 2.0, 60)]    // 75% in 3h: 25% more takes 1h → 15:00, before 16:00
+    [InlineData(49, 3.0, null)]  // under 50%: a pace this early says little
+    [InlineData(55, 0.5, null)]  // 55% in 4h30m: fills at 17:41, long after the 14:30 reset
+    [InlineData(60, 2.0, null)]  // 60% in 3h: fills exactly at the 16:00 reset, not before it
+    [InlineData(100, 1.0, null)] // already full: the limit says so, not a forecast
+    public void A_window_forecasts_its_fill_at_its_pace_only_before_it_resets(double pct, double resetsInHours, int? fullInMinutes)
+    {
+        var limit = new AgentLimit("5h", 300, pct, Now.AddHours(resetsInHours));
+        var expected = fullInMinutes is { } m ? Now.AddMinutes(m) : (DateTimeOffset?)null;
+
+        Assert.Equal(expected, AgentTexts.FullAt(limit, Now, Now));
+    }
+
+    [Fact]
+    public void A_forecast_needs_the_windows_length_and_reset_and_never_says_a_time_gone()
+    {
+        Assert.Null(AgentTexts.FullAt(new AgentLimit("5h", null, 75, Now.AddHours(2)), Now, Now));
+        Assert.Null(AgentTexts.FullAt(new AgentLimit("5h", 300, 75, null), Now, Now));
+        // Reported at 14:00 to fill at 15:00; read at 15:30 the agent has not spent since: no forecast.
+        Assert.Null(AgentTexts.FullAt(new AgentLimit("5h", 300, 75, Now.AddHours(2)), Now, Now.AddMinutes(90)));
+        // The pace is measured from the report's time, not the reader's: still 15:00 when read at 14:30.
+        Assert.Equal(Now.AddHours(1), AgentTexts.FullAt(new AgentLimit("5h", 300, 75, Now.AddHours(2)), Now, Now.AddMinutes(30)));
+    }
+
+    [Fact]
+    public void Below_eighty_percent_a_window_filling_before_its_reset_warns_with_when()
+    {
+        // 5h at 75% three hours in (full ≈ 15:00, reset 16:00); 7d at 52% filling after its reset.
+        var json = $$"""{"v":1,"agent":"claude","at":{{Ms(Now)}},"limits":[{{Limits("claude", (300, 75, 2), (10_080, 52, 72))}}]}""";
+        var agents = new AgentsViewModel(new UtcClock(Now));
+
+        agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), json), new UtcClock(Now))]);
+
+        var warning = Assert.Single(agents.Warnings);
+        Assert.Equal(("claude 5h 75% · full ≈ 3:00 PM", false), (warning.Text, warning.Limited));
+        Assert.Equal("claude account: 5h 75% used, resets 4:00 PM; 7d 52% used, resets Wed 2:00 PM. Click for the details. "
+            + "At this pace the 5h window is full at about 3:00 PM, before it resets.", warning.Spoken);
     }
 
     sealed class MovingClock(DateTimeOffset now) : TimeProvider

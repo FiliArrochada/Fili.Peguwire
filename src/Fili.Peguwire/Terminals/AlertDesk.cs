@@ -34,7 +34,7 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
 
     /// <summary>A terminal row as the watch sees it.</summary>
     public static AlertSubject Of(TerminalItemViewModel item) =>
-        new($"{item.Owner?.Key}/{item.Address}", item.Title, item.State, item.StateText, item.Agent);
+        new($"{item.Owner?.Key}/{item.Address}", item.Title, item.State, item.StateText, item.Agent, item.HasFreshCue);
 
     /// <summary>
     /// The window's look at its rows: what to say in the window (a usage limit's reset), and a system

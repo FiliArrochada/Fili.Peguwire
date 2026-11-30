@@ -75,6 +75,9 @@ public partial interface IMessages
     string Agent_SinceUntil { get; }
     string Agent_RateLimitedUntil { get; }
     string Agent_LimitResetAt { get; }
+    string Agent_LimitResetFresh { get; }
+    string Agent_FullAt { get; }
+    string Agent_FullTip { get; }
     string Agent_AlertLine { get; }
     string Agent_AndMore { get; }
     string Agent_ChannelName { get; }

@@ -178,6 +178,28 @@ public class AgentAlertTests
         Assert.Single(watch.Next(again));
     }
 
+    [Fact]
+    public void A_reset_names_that_agents_sessions_worth_starting_fresh_the_largest_first()
+    {
+        var clock = new MovingClock(Now);
+        var watch = new AgentAlertWatch(clock);
+        AgentReport Sends(string agent, int used) => Report($$$"""{"v":1,"agent":"{{{agent}}}","ctx":{"used":{{{used}}},"pct":60}}""");
+        AlertSubject[] subjects =
+        [
+            Subject("a", TerminalDisplayState.Done, Report(Limited())),
+            new("pc/t2", "api", TerminalDisplayState.Done, "done", Sends("claude", 120_000), OffersFresh: true),
+            new("pc/t3", "docs", TerminalDisplayState.Idle, "idle", Sends("claude", 171_000), OffersFresh: true),
+            new("pc/t4", "small", TerminalDisplayState.Idle, "idle", Sends("claude", 30_000)),                   // no cue
+            new("pc/t5", "other", TerminalDisplayState.Idle, "idle", Sends("codex", 190_000), OffersFresh: true), // another agent's quota
+        ];
+        watch.Next(subjects);
+
+        clock.Now = Now.AddHours(1);
+
+        var said = Assert.Single(watch.Next(subjects));
+        Assert.Equal("usage limit reset at 3:00 PM; starting fresh would cut what each request sends: docs, api", said.Text);
+    }
+
     // ---- Where alerts go ----------------------------------------------------------------------
 
     static readonly AgentAlert NeedsA = new(AgentAlertKind.NeedsYou, "pc/t1", "api", "needs you: permission");

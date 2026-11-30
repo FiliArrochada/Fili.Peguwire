@@ -57,6 +57,9 @@ public partial class English
     public string Agent_SinceUntil => "since {0}, until {1}";
     public string Agent_RateLimitedUntil => "rate limited until {0}";
     public string Agent_LimitResetAt => "usage limit reset at {0}";
+    public string Agent_LimitResetFresh => "usage limit reset at {0}; starting fresh would cut what each request sends: {1}";
+    public string Agent_FullAt => "full ≈ {0}";
+    public string Agent_FullTip => "At this pace the {0} window is full at about {1}, before it resets.";
     public string Agent_AlertLine => "{0}: {1}";
     public string Agent_AndMore => "and {0} more";
     public string Agent_ChannelName => "Agents";

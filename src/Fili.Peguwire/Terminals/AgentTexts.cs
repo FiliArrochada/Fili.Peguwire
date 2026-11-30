@@ -117,13 +117,18 @@ public static class AgentTexts
     /// <summary>
     /// The status bar's warning for an agent's account (design 22 D21 step 4), or null while it needs no
     /// one: stopped on a usage limit ("claude limited · until 15:00"), or a window not yet reset at
-    /// <see cref="HighAt"/>% or more (the fullest: "claude 5h 84% · 1h12m left"). Spoken: every window
-    /// with its reset, then the sessions in <paramref name="fresh"/> (titles of those offering a fresh
-    /// start), as a fresh start is what cuts what they re-read each turn.
+    /// <see cref="HighAt"/>% or more (the fullest: "claude 5h 84% · 1h12m left"), or one that at its pace
+    /// so far fills before it resets (<see cref="FullAt"/>, the soonest: "claude 5h 62% · full ≈ 15:40").
+    /// Spoken: every window with its reset, when one fills at this pace, then the sessions in
+    /// <paramref name="fresh"/> (titles of those offering a fresh start), as a fresh start is what cuts
+    /// what they re-read each turn.
     /// </summary>
     public static (string Text, string Spoken, bool Limited)? UsageWarning(AgentReport r, TimeProvider clock, IReadOnlyList<string> fresh)
     {
         var now = clock.GetUtcNow();
+        // Ordered, not MinBy: on value tuples MinBy throws when no window fills, where this gives the default.
+        var filling = r.Limits.Select(l => (Limit: l, Full: FullAt(l, r.At ?? now, now)))
+            .Where(f => f.Full is not null).OrderBy(f => f.Full).FirstOrDefault();
         string text;
         var limited = r.IsRateLimited(now);
         if (limited)
@@ -131,11 +136,34 @@ public static class AgentTexts
         else if (r.Limits.Where(l => l.Percent >= HighAt && !(l.ResetsAt <= now)).MaxBy(l => l.Percent) is { } worst)
             text = Join(" · ", Fmt(Tr.Agent_UsageNear, r.Agent, WindowName(worst), worst.Percent),
                 Left(worst.ResetsAt, clock) is { Length: > 0 } left ? Fmt(Tr.Agent_LeftValue, left) : "");
+        else if (filling.Full is { } full)
+            text = Join(" · ", Fmt(Tr.Agent_UsageNear, r.Agent, WindowName(filling.Limit), filling.Limit.Percent),
+                Fmt(Tr.Agent_FullAt, When(full, clock)));
         else
             return null;
         var windows = string.Join("; ", r.Limits.Where(l => l.Percent is not null).Select(l => $"{WindowName(l)} {LimitValue(l, clock)}"));
-        var spoken = Join(" ", Fmt(Tr.Agent_UsageTip, r.Agent, windows), fresh.Count > 0 ? Fmt(Tr.Agent_UsageFresh, string.Join(", ", fresh)) : "");
+        var spoken = Join(" ", Fmt(Tr.Agent_UsageTip, r.Agent, windows),
+            !limited && filling.Full is { } f ? Fmt(Tr.Agent_FullTip, WindowName(filling.Limit), When(f, clock)) : "",
+            fresh.Count > 0 ? Fmt(Tr.Agent_UsageFresh, string.Join(", ", fresh)) : "");
         return (text, spoken, limited);
+    }
+
+    /// <summary>
+    /// When a usage window fills if it goes on at its average pace since it opened (design 22 step 4's
+    /// "full ≈ 15:40 at this pace"), or null: only from <see cref="MidAt"/>% (sooner, a few minutes'
+    /// pace says little), only when that comes before the window resets, and never a time already
+    /// passed (a report that old shows an agent no longer spending). The window's own numbers only: its
+    /// share at <paramref name="at"/> (the report's time), its length and its reset; nothing reported, no forecast.
+    /// </summary>
+    public static DateTimeOffset? FullAt(AgentLimit l, DateTimeOffset at, DateTimeOffset now)
+    {
+        if (l is not { Percent: { } p and >= MidAt and < 100, Minutes: { } minutes and > 0, ResetsAt: { } reset })
+            return null;
+        var elapsed = at - (reset - TimeSpan.FromMinutes(minutes));
+        if (elapsed <= TimeSpan.Zero)
+            return null;
+        var full = at + elapsed * ((100 - p) / p);
+        return full < reset && full > now ? full : null;
     }
 
     /// <summary>

@@ -16,7 +16,8 @@ public enum AgentAlertKind
 public sealed record AgentAlert(AgentAlertKind Kind, string Key, string Name, string Text);
 
 /// <summary>A terminal as the watch sees it: its key, name, state, state word and report.</summary>
-public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report);
+/// <param name="OffersFresh">Its pane offers to start it fresh (the "↻ ≈" cue): a reset notice names it.</param>
+public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false);
 
 /// <summary>
 /// Finds what changed since it last looked that the person would want to hear while looking elsewhere:
@@ -54,7 +55,7 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
                 if (until > now)
                     _waiting.Add((s.Key, at));
                 else if (_waiting.Remove((s.Key, at)))
-                    alerts.Add(new AgentAlert(AgentAlertKind.LimitReset, s.Key, s.Name, Fmt(Tr.Agent_LimitResetAt, AgentTexts.When(until, _clock))));
+                    alerts.Add(new AgentAlert(AgentAlertKind.LimitReset, s.Key, s.Name, ResetText(s.Report, until, all)));
             }
         }
         foreach (var gone in _states.Keys.Where(k => !seen.Contains(k)).ToList())
@@ -62,6 +63,20 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
         // A stop no longer reported (its next turn cleared it, the terminal left) waits for nothing.
         _waiting.RemoveWhere(w => !all.Any(s => s.Key == w.Key && s.Report?.RateLimitedAt == w.At));
         return alerts;
+    }
+
+    /// <summary>
+    /// "usage limit reset at 15:00", and when sessions of the same agent offer a fresh start, those
+    /// first that send the most each request: the quota just came back, and they are where it goes.
+    /// </summary>
+    string ResetText(AgentReport report, DateTimeOffset until, IReadOnlyList<AlertSubject> all)
+    {
+        var at = AgentTexts.When(until, _clock);
+        var fresh = all.Where(o => o.OffersFresh && o.Report?.Agent == report.Agent)
+            .DistinctBy(o => o.Key, StringComparer.Ordinal)
+            .OrderByDescending(o => o.Report!.ContextUsed ?? 0)
+            .Select(o => o.Name).ToList();
+        return fresh.Count > 0 ? Fmt(Tr.Agent_LimitResetFresh, at, string.Join(", ", fresh)) : Fmt(Tr.Agent_LimitResetAt, at);
     }
 
     /// <summary>

@@ -19,7 +19,7 @@ do first. The rules are in README.md. -->
   everything it reported: model, tokens, cost and its account's usage limits, each a small bar the way
   Claude's status line draws it, with how much is used and how long until it resets. As in that status
   line, a bar is green, yellow from 50% and red from 80%, and so is an agent's context bar. The usage
-  limits take no room the rest of the time: only once a window reaches 80%, or the agent stops on a
+  limits take no room the rest of the time: only once a window reaches 80% or, at its pace so far, would fill before it resets ("claude 5h 75% · full ≈ 15:00"), or the agent stops on a
   limit, does the status bar say so ("claude 5h 86% · 1h0m left", "codex limited · until 15:00"),
   naming in its tooltip the sessions a fresh start would shrink; a click opens the details. Nothing
   appears for an agent that doesn't report, and nothing is read from its screen.
@@ -30,7 +30,8 @@ do first. The rules are in README.md. -->
   agent again afterwards; Codex asks you to accept its new hooks the first time.
 - **Know when a rate-limited agent can go on, and hear when it can.** An agent that stopped on its
   usage limit shows "until 15:00" in *Agents* in place of how long it has waited, worked out from the
-  limits it reported. When that time comes, Peguwire says so in its window.
+  limits it reported. When that time comes, Peguwire says so in its window, naming that agent's
+  sessions worth starting fresh, the largest first.
 - **Notifications when an agent needs you.** Turn them on in Settings › General › *Notifications*,
   and Windows or your Linux desktop tells you when an agent comes to need you or a usage limit
   resets, but only while Peguwire isn't the window in front. On Android they're on unless you turn

@@ -57,6 +57,9 @@ public partial class French
     public string Agent_SinceUntil => "depuis {0}, jusqu’à {1}";
     public string Agent_RateLimitedUntil => "limite atteinte jusqu’à {0}";
     public string Agent_LimitResetAt => "limite d’utilisation remise à zéro à {0}";
+    public string Agent_LimitResetFresh => "limite d’utilisation remise à zéro à {0}\u00A0; repartir à neuf réduirait ce que chaque requête envoie\u00A0: {1}";
+    public string Agent_FullAt => "plein ≈ {0}";
+    public string Agent_FullTip => "À ce rythme, la fenêtre de {0} est pleine vers {1}, avant sa remise à zéro.";
     public string Agent_AlertLine => "{0} : {1}";
     public string Agent_AndMore => "et {0} de plus";
     public string Agent_ChannelName => "Agents";
