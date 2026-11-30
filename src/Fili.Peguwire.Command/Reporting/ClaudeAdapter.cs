@@ -41,6 +41,10 @@ internal sealed class ClaudeAdapter : IAgentAdapter
                     r = r with { Tokens = new TokenCounts(tin, tout, null, null) };
 
                 r = r with { Cost = Json.Num(j, "cost.total_cost_usd") ?? r.Cost };
+                // The turn so far (D21): its prompt's cost was kept (a new session gets a new record, so
+                // this is always the same conversation's); a cost that went back says nothing of the turn.
+                if (r is { Cost: { } now, TurnStartCost: { } start })
+                    r = r with { TurnCost = now >= start ? now - start : null };
 
                 // Absent before the first answer and for API-key accounts: keep what was known.
                 if (Json.IsObject(j, "rate_limits"))
@@ -63,7 +67,17 @@ internal sealed class ClaudeAdapter : IAgentAdapter
                     r = r with { RateLimitedAt = input.Now };
                 break;
 
-            case "Stop" or "UserPromptSubmit" or "SessionStart":
+            case "UserPromptSubmit":
+                // A turn begins: what it costs is counted from here (a session with no cost said yet starts at nothing).
+                r = r with { RateLimitedAt = null, TurnStartCost = r.Cost ?? 0, TurnCost = 0 };
+                break;
+
+            case "SessionStart" when Json.Str(j, "source") is "startup" or "clear":
+                // Seen from its first moment (a resumed one carries what came before): its first turn is "fresh" (D21).
+                r = r with { RateLimitedAt = null, FromStart = r.Turns == 0 ? true : r.FromStart };
+                break;
+
+            case "Stop" or "SessionStart":
                 r = r with { RateLimitedAt = null };
                 break;
         }

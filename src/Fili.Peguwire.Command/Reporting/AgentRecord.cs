@@ -37,6 +37,27 @@ internal sealed record AgentRecord
     /// <summary>The session's cost in US dollars, where the agent says it.</summary>
     public double? Cost { get; init; }
 
+    /// <summary>
+    /// The session's <see cref="Cost"/> when the current turn's prompt went in: the reporter keeps it here,
+    /// as it keeps nothing between calls but this record (design 22 D21).
+    /// </summary>
+    public double? TurnStartCost { get; init; }
+
+    /// <summary>
+    /// What the current turn has cost so far, US dollars: <see cref="Cost"/> less <see cref="TurnStartCost"/>,
+    /// settling to the turn's cost when it ends. Absent until a prompt was seen with a cost known.
+    /// </summary>
+    public double? TurnCost { get; init; }
+
+    /// <summary>Turns that ended in this session, as the reporter saw them end (its adapter's turn ends).</summary>
+    public int Turns { get; init; }
+
+    /// <summary>
+    /// The reporter saw this session begin (Claude's <c>SessionStart</c> from a start or a clear, not a
+    /// resume): only then is its first turn's context a "fresh" size (D21). Absent otherwise.
+    /// </summary>
+    public bool? FromStart { get; init; }
+
     /// <summary>Premium requests used in the session (Copilot).</summary>
     public double? Premium { get; init; }
 

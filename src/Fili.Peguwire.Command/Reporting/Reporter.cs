@@ -53,6 +53,9 @@ internal sealed class Reporter(IAgentFiles files, IRecordStore store, ILabelSink
             (state, kind) = (result.State, result.Kind);
 
             var record = result.Record with { V = 1, Agent = adapter.Agent, Seq = previous.Seq, At = previous.At };
+            // Each agent's turn ends counted here, the same for all (D21: which turn was a session's first).
+            if (adapter.TurnEnds.Contains(input.Event))
+                record = record with { Turns = previous.Turns + 1 };
             latest = record;
             if (stored is not null && Same(record, stored)) return null;
 

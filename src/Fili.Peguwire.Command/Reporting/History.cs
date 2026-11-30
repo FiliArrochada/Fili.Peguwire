@@ -35,6 +35,18 @@ internal sealed record HistoryEntry
 
     public int Compactions { get; set; }
 
+    /// <summary>
+    /// Tokens in the context at the first turn's end (what a request re-read then): this agent's measured
+    /// "fresh" size, against which a long session's context is weighed (design 22 D21).
+    /// </summary>
+    public long? FirstCtx { get; set; }
+
+    /// <summary>Tokens in the context at the last turn's end seen.</summary>
+    public long? LastCtx { get; set; }
+
+    /// <summary>What the last turn seen cost, US dollars, where the agent says its cost.</summary>
+    public double? LastTurnCost { get; set; }
+
     /// <summary>Times the agent stopped on a usage limit.</summary>
     public int LimitHits { get; set; }
 
@@ -109,7 +121,14 @@ internal static class History
         }
         entry.Model = record.Model ?? entry.Model;
         entry.End = Math.Max(entry.End, now);
+        // The first turn's context is the session's "fresh" size, only for a session seen from its start
+        // and at its first turn: a resumed one, or one set up mid-way, has none rather than a long one's
+        // passed off as fresh.
+        if (record is { FromStart: true, Turns: 1, Ctx.Used: { } first })
+            entry.FirstCtx = first;
         entry.Turns++;
+        entry.LastCtx = record.Ctx?.Used ?? entry.LastCtx;
+        entry.LastTurnCost = record.TurnCost ?? entry.LastTurnCost;
         entry.Tokens = record.Tokens ?? entry.Tokens;
         entry.Cost = record.Cost ?? entry.Cost;
         entry.Premium = record.Premium ?? entry.Premium;

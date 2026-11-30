@@ -61,7 +61,7 @@ public class ReporterTests
         var (terminal, key, _) = Assert.Single(_labels.Set);
         Assert.Equal("t7", terminal);
         Assert.Equal("peguwire.agent", key);
-        Assert.Equal("""{"v":1,"seq":1,"at":42,"agent":"claude","session":"s-1","model":"m","ctx":{"size":200000,"pct":6},"compactions":0}""", _labels.LastJson);
+        Assert.Equal("""{"v":1,"seq":1,"at":42,"agent":"claude","session":"s-1","model":"m","ctx":{"size":200000,"pct":6},"turns":0,"compactions":0}""", _labels.LastJson);
     }
 
     [Fact]
