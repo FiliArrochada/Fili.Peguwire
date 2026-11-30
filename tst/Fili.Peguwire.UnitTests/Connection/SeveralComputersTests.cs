@@ -143,6 +143,26 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_clicked_notification_opens_the_terminal_it_names_on_its_own_computer()
+    {
+        // The key a notification carries (AlertDesk.Of): the same address on two computers, told apart.
+        var boxT1 = _box.Terminals.Find("t1")!;
+        var hereT1 = _here.Terminals.Find("t1")!;
+        await _vm.OpenNotifiedAsync(AlertDesk.Of(boxT1).Key);
+        Assert.Same(boxT1, _vm.Slots.Single().Item);
+        await _vm.OpenNotifiedAsync(AlertDesk.Of(hereT1).Key);
+        Assert.Same(hereT1, _vm.Slots.Single().Item);
+
+        // One that ended since, one no longer listed, anything else: the window only comes forward.
+        var gone = AlertDesk.Of(boxT1).Key;
+        _box.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished), ["t2"] = T("t2") });
+        await _vm.OpenNotifiedAsync(gone);
+        await _vm.OpenNotifiedAsync($"{_box.Key}/t9");
+        await _vm.OpenNotifiedAsync("t2");
+        Assert.Same(hereT1, _vm.Slots.Single().Item);
+    }
+
+    [Fact]
     public void A_terminal_of_a_computer_never_reached_opens_on_its_own_computer()
     {
         // Without its core id nothing here can name it: its own computer shows it, on its own.
