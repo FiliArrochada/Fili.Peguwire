@@ -228,7 +228,16 @@ public class AgentAlertTests
     {
         var (_, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: true);
 
-        Assert.Equal(("pc/t1", "api", "needs you: permission"), system);
+        Assert.Equal(("pc/t1", "api", "needs you: permission", "pc/t1"), system);
+    }
+
+    [Fact]
+    public void A_click_opens_the_first_terminal_that_needs_you_and_a_reset_alone_opens_none()
+    {
+        var other = NeedsA with { Key = "pc/t3", Name = "web" };
+        Assert.Equal("pc/t1", AgentAlertWatch.Route([ResetB, NeedsA, other], inFront: false, systemOn: true).System?.Open);
+        Assert.Null(AgentAlertWatch.Route([ResetB], inFront: false, systemOn: true).System?.Open);
+        Assert.NotNull(AgentAlertWatch.Route([ResetB], inFront: false, systemOn: true).System);
     }
 
     [Fact]
@@ -239,7 +248,7 @@ public class AgentAlertTests
         var (_, system) = AgentAlertWatch.Route(many, inFront: false, systemOn: true);
 
         Assert.Equal(("peguwire", "Peguwire",
-            "a1: needs you: permission\na2: needs you: permission\na3: needs you: permission\nand 2 more"), system);
+            "a1: needs you: permission\na2: needs you: permission\na3: needs you: permission\nand 2 more", "pc/t1"), system);
     }
 
     // ---- Settings ----------------------------------------------------------------------------
@@ -248,7 +257,7 @@ public class AgentAlertTests
     {
         public bool OnByDefault => onByDefault;
         public bool CanKeepRunning => canKeepRunning;
-        public void Show(string key, string title, string body) { }
+        public void Show(string key, string title, string body, string? open) { }
         public void KeepRunning(bool on) { }
     }
 

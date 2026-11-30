@@ -78,6 +78,10 @@ internal static class Program
 
         LeaveInstallFolder();
 
+        // A click on a notification starts the app as --open <link> (Windows, NotificationClick): a plain
+        // start, carrying the link to the running app. Anything more on such a line is dropped.
+        var notified = NotificationLink.FromArguments(ref args);
+
         // The bridge's copy of this build, which hc runs instead of the install so updates are never
         // locked out (BridgeCopy); off the UI thread, which must not be touched before Avalonia starts.
         if (OperatingSystem.IsWindows())
@@ -124,7 +128,7 @@ internal static class Program
         {
             using var me = System.Diagnostics.Process.GetCurrentProcess();
             instance = SingleInstance.Claim(SingleInstance.KeyFor(settingsFile, Environment.UserName, me.SessionId, OperatingSystem.IsWindows()),
-                answerWait: TimeSpan.FromSeconds(5));
+                answerWait: TimeSpan.FromSeconds(5), notified);
             if (instance is null)
                 return 0;
         }
@@ -165,7 +169,7 @@ internal static class Program
         else if (OperatingSystem.IsLinux())
             // A click is signalled to this process: it brings its own window forward.
             builder.Services.AddSingleton<ISystemNotifications>(p => OperatingSystem.IsLinux()
-                ? new LinuxNotifications(p.GetRequiredService<ILogger<LinuxNotifications>>(), BringForward)
+                ? new LinuxNotifications(p.GetRequiredService<ILogger<LinuxNotifications>>(), terminal => BringForward(NotificationLink.For(terminal)))
                 : throw new PlatformNotSupportedException());
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
@@ -234,10 +238,12 @@ internal static class Program
     }
 
     /// <summary>
-    /// The window, shown and in front, for a later start of the app. Restored from the taskbar as it
-    /// was (maximized stays maximized), which on Windows only the system's restore does.
+    /// The window, shown and in front, for a later start of the app, and the terminal its notification
+    /// named opened (<paramref name="link"/>; null, or one naming none, only brings it forward).
+    /// Restored from the taskbar as it was (maximized stays maximized), which on Windows only the
+    /// system's restore does.
     /// </summary>
-    static void BringForward() => Dispatcher.UIThread.Post(() =>
+    static void BringForward(string? link) => Dispatcher.UIThread.Post(() =>
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
             return;
@@ -251,6 +257,8 @@ internal static class Program
 
         window.Show();
         window.Activate();
+        if (NotificationLink.TryRead(link, out var terminal) && terminal is not null && window.DataContext is Shell.MainViewModel main)
+            _ = main.OpenNotifiedAsync(terminal);
     });
 
     const int RestoreCommand = 9; // SW_RESTORE

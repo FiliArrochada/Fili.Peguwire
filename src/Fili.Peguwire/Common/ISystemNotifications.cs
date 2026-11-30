@@ -18,9 +18,11 @@ public interface ISystemNotifications
 
     /// <summary>
     /// Shows a notification; one with the same <paramref name="key"/> replaces the last where the system
-    /// can. Never throws: a system that refuses (notifications off, no notification service) is logged once.
+    /// can. A click brings the app forward and opens terminal <paramref name="open"/> (an alert's key:
+    /// computer key and address; <see cref="NotificationLink"/>), or only brings it forward (null).
+    /// Never throws: a system that refuses (notifications off, no notification service) is logged once.
     /// </summary>
-    void Show(string key, string title, string body);
+    void Show(string key, string title, string body, string? open);
 
     /// <summary>Keeps the app running in the background, or stops doing so (only where <see cref="CanKeepRunning"/>).</summary>
     void KeepRunning(bool on);

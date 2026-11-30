@@ -18,9 +18,10 @@ namespace Fili.Peguwire.Desktop;
 /// Notifications) under that id. Called on the UI thread, which is STA. A failure is logged once and
 /// notifications stay off for the run; it never stops the app.
 /// <para>
-/// A click brings the window forward (<see cref="NotificationClick"/>): the toast opens link
-/// <see cref="LinkScheme"/>, registered beside the id to start this program plainly, and a plain
-/// start of a running app tells it to come forward and exits (<c>SingleInstance</c>). A link, not
+/// A click brings the window forward and opens the terminal it names (<see cref="NotificationClick"/>):
+/// the toast opens its <see cref="NotificationLink"/>, registered beside the id to start this program
+/// plainly with the link, and a plain start of a running app tells it to come forward, passing the link
+/// on, and exits (<c>SingleInstance</c>). A link, not
 /// Windows' COM activation: it works from the banner and from the notification centre alike, with
 /// the app open or closed, and needs no COM server. Tried live 2026-11-30.
 /// </para>
@@ -39,7 +40,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
     public const string AppId = "FiliArrochada.Peguwire";
 
     /// <summary>The link a click opens: only this app's own, under the person's classes, rewritten with the program's path on each run's first notification.</summary>
-    public const string LinkScheme = "filiarrochada-peguwire";
+    public const string LinkScheme = NotificationLink.Scheme;
 
     static readonly Guid ManagerStaticsIid = new("50AC103F-D235-4598-BBEF-98FE4D1A3AD4");
     static readonly Guid XmlDocumentIoIid = new("6CD0E74E-EE65-4489-9EBF-CA43E87BA637");
@@ -68,7 +69,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
     {
     }
 
-    public void Show(string key, string title, string body)
+    public void Show(string key, string title, string body, string? open)
     {
         if (_failed)
             return;
@@ -81,7 +82,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
             Check(RoActivateInstance(Text("Windows.Data.Xml.Dom.XmlDocument", made), out var xml), "XmlDocument");
             made.Com(xml);
             var io = Query(xml, XmlDocumentIoIid, made);
-            Check(Slot<StringFn>(io, LoadXmlSlot)(io, Text(Xml(title, body, click.Program is null ? null : $"{LinkScheme}:show"), made)), "LoadXml");
+            Check(Slot<StringFn>(io, LoadXmlSlot)(io, Text(Xml(title, body, click.Program is null ? null : NotificationLink.For(open)), made)), "LoadXml");
             var document = Query(xml, XmlDocumentIid, made);
 
             var factory = Factory("Windows.UI.Notifications.ToastNotification", ToastFactoryIid, made);
@@ -122,7 +123,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
                 link.SetValue("", "URL:Peguwire");
                 link.SetValue("URL Protocol", "");
                 using var command = link.CreateSubKey(@"shell\open\command");
-                command.SetValue("", LinkCommand(program)); // the link itself is not passed on: a plain start
+                command.SetValue("", LinkCommand(program)); // a plain start, carrying the link to the running app
             }
         using var made = new Scope();
         var statics = Factory("Windows.UI.Notifications.ToastNotificationManager", ManagerStaticsIid, made);
@@ -135,8 +136,12 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
         (launch is null ? "<toast>" : $"<toast activationType=\"protocol\" launch=\"{SecurityElement.Escape(launch)}\">")
         + $"<visual><binding template=\"ToastGeneric\"><text>{SecurityElement.Escape(title)}</text><text>{SecurityElement.Escape(body)}</text></binding></visual></toast>";
 
-    /// <summary>The link's command: the program, quoted, and nothing else.</summary>
-    internal static string LinkCommand(string program) => $"\"{program}\"";
+    /// <summary>
+    /// The link's command: the program, quoted, and the link it was opened with after
+    /// <see cref="NotificationLink.OpenArgument"/>, which the program takes only when that is all its
+    /// command line holds (<see cref="NotificationLink.FromArguments"/>): a link is anyone's to open.
+    /// </summary>
+    internal static string LinkCommand(string program) => $"\"{program}\" {NotificationLink.OpenArgument} \"%1\"";
 
     /// <summary>A tag Windows accepts (at most 64 characters) that stands for <paramref name="key"/>.</summary>
     internal static string Tag(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32];

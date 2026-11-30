@@ -11,14 +11,17 @@ namespace Fili.Peguwire.Desktop;
 /// notification about the same terminal replaces its last (the id the daemon gave). No session bus or
 /// no daemon is logged once and notifications stay off for the run; it never stops the app.
 /// <para>
-/// A click brings the window forward (<paramref name="bringForward"/>): each notification carries the
-/// <c>default</c> action, which daemons invoke for a click on the notification itself, and the daemon's
-/// <c>ActionInvoked</c> signal for one of this run's notifications calls it. In this process, so any run
+/// A click brings the window forward and opens the terminal the notification named (<paramref name="bringForward"/>,
+/// given that terminal or null): each notification carries the
+/// <c>default</c> action, which most daemons invoke for a click on the notification itself, and the
+/// daemon's <c>ActionInvoked</c> signal for one of this run's notifications calls it. Xfce's daemon
+/// (xfce4-notifyd, Debian 13) does not: a click on the notification only dismisses it, and the default
+/// action is a button carrying its label, which brings the window forward (seen live, 2026-11-30). In this process, so any run
 /// (one beside the person's app too) brings its own window.
 /// </para>
 /// </summary>
 [SupportedOSPlatform("linux")]
-public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action bringForward) : ISystemNotifications, IDisposable
+public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action<string?> bringForward) : ISystemNotifications, IDisposable
 {
     /// <summary>The action a click on the notification itself invokes (the notification spec's name for it).</summary>
     internal const string DefaultAction = "default";
@@ -28,6 +31,8 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
 
     readonly Lock _gate = new();
     readonly Dictionary<string, uint> _ids = new(StringComparer.Ordinal);
+    /// <summary>What a click on each of this run's notifications opens, by the id the daemon gave it.</summary>
+    readonly Dictionary<uint, string?> _opens = [];
     readonly SemaphoreSlim _order = new(1, 1);
     DBusConnection? _bus;
     bool _failed;
@@ -40,9 +45,9 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
     {
     }
 
-    public void Show(string key, string title, string body) => _ = ShowAsync(key, title, body);
+    public void Show(string key, string title, string body, string? open) => _ = ShowAsync(key, title, body, open);
 
-    async Task ShowAsync(string key, string title, string body)
+    async Task ShowAsync(string key, string title, string body, string? open)
     {
         // One at a time, so a notification replacing another knows the id the first was given.
         await _order.WaitAsync().ConfigureAwait(false);
@@ -62,8 +67,8 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
                     return (Id: reader.ReadUInt32(), Action: reader.ReadString());
                 }, (Notification<(uint Id, string Action)> signal) =>
                 {
-                    if (signal.HasValue && IsOurClick(signal.Value.Id, signal.Value.Action))
-                        bringForward();
+                    if (signal.HasValue && IsOurClick(signal.Value.Id, signal.Value.Action, out var opens))
+                        bringForward(opens);
                 }, emitOnCapturedContext: false, ObserverFlags.None, null).ConfigureAwait(false);
             }
             uint replaces;
@@ -72,7 +77,10 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
             var id = await _bus.CallMethodAsync(Notify(_bus, replaces, title, body), (message, _) => message.GetBodyReader().ReadUInt32(), null)
                 .ConfigureAwait(false);
             lock (_gate)
+            {
                 _ids[key] = id;
+                _opens[id] = open;
+            }
         }
         catch (Exception e) when (e is DBusExceptionBase or IOException or InvalidOperationException)
         {
@@ -87,14 +95,16 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
 
     /// <summary>
     /// A click on one of this run's notifications: the daemon signals every app's actions to all who
-    /// listen, so only the default action on an id it gave this run counts.
+    /// listen, so only the default action on an id it gave this run counts; <paramref name="opens"/> is
+    /// the terminal that notification named.
     /// </summary>
-    bool IsOurClick(uint id, string action)
+    bool IsOurClick(uint id, string action, out string? opens)
     {
+        opens = null;
         if (action != DefaultAction)
             return false;
         lock (_gate)
-            return _ids.ContainsValue(id);
+            return _opens.TryGetValue(id, out opens);
     }
 
     /// <summary>
@@ -110,7 +120,7 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action b
         writer.WriteString("");
         writer.WriteString(title);
         writer.WriteString(Markup(body));
-        // Pairs of key and label: the label of the default action is shown by few daemons, if any.
+        // Pairs of key and label: Xfce shows the default action's label as a button (the only way to it there).
         writer.WriteArray(new[] { DefaultAction, "Peguwire" });
         var hints = writer.WriteDictionaryStart();
         writer.WriteDictionaryEnd(hints);

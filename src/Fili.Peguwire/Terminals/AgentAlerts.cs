@@ -98,9 +98,11 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
     /// notice in the window, which shows nothing else about it (the reset notice; needing the person
     /// already shows in the sidebar, the title and the badge). While the window is not in front, and
     /// the person has system notifications on, all of them are one system notification too: keyed by
-    /// the terminal when there is one, so a newer one about it replaces the last.
+    /// the terminal when there is one, so a newer one about it replaces the last. A click on it opens the
+    /// first terminal it says needs the person (all of them came to need you at the same look, so none has
+    /// waited longer); one only about resets opens none.
     /// </summary>
-    public static (string? Notice, (string Key, string Title, string Body)? System) Route(
+    public static (string? Notice, (string Key, string Title, string Body, string? Open)? System) Route(
         IReadOnlyList<AgentAlert> alerts, bool inFront, bool systemOn)
     {
         var resets = alerts.Where(a => a.Kind == AgentAlertKind.LimitReset).Select(Line).ToList();
@@ -108,7 +110,8 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
         if (alerts.Count == 0 || inFront || !systemOn)
             return (notice, null);
         var (title, body) = Words(alerts);
-        return (notice, (alerts.Count == 1 ? alerts[0].Key : "peguwire", title, body));
+        var open = alerts.FirstOrDefault(a => a.Kind == AgentAlertKind.NeedsYou)?.Key;
+        return (notice, (alerts.Count == 1 ? alerts[0].Key : "peguwire", title, body, open));
     }
 
     /// <summary>"claude-review: needs you": one alert on one line (the in-app notice, a line of a notification).</summary>

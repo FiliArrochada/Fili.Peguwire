@@ -135,6 +135,10 @@ public partial class App : Application
                     if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } open
                         && open.Uri.OriginalString.StartsWith(Transport.PairingLink.Scheme + ":", StringComparison.Ordinal))
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => main.RequestPair(open.Uri.OriginalString));
+                    // A tapped notification (Android): the terminal it named.
+                    if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } notified
+                        && Common.NotificationLink.TryRead(notified.Uri.OriginalString, out var terminal) && terminal is not null)
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = main.OpenNotifiedAsync(terminal));
                     if (e.Kind == ActivationKind.Background && visibility is null)
                         Seen(true);
                 };

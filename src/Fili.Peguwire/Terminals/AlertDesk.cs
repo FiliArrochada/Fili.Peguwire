@@ -63,7 +63,7 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
         _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, hidden {Hidden}, system notifications {SystemOn}, sent {Sent}",
             alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem is not null);
         if (toSystem is { } s)
-            notifications()?.Show(s.Key, s.Title, s.Body);
+            notifications()?.Show(s.Key, s.Title, s.Body, s.Open);
         return notice;
     }
 }

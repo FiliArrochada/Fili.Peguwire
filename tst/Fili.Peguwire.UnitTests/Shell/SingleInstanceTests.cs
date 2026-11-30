@@ -27,11 +27,21 @@ public class SingleInstanceTests
         var shown = 0;
         var first = SingleInstance.Claim(key, TimeSpan.FromSeconds(5));
         Assert.NotNull(first);
-        first.Listen(() => Interlocked.Increment(ref shown));
+        string? heard = "none yet";
+        first.Listen(link =>
+        {
+            Volatile.Write(ref heard, link);
+            Interlocked.Increment(ref shown);
+        });
 
         Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5)));
-        Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5)));
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref shown) == 1, TimeSpan.FromSeconds(10)));
+        Assert.Null(Volatile.Read(ref heard));
+        // A start from a notification's link passes it on.
+        var link = NotificationLink.For("local/t5");
+        Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5), link));
         Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref shown) == 2, TimeSpan.FromSeconds(10)));
+        Assert.Equal(link, Volatile.Read(ref heard));
 
         first.Dispose();
         using var next = SingleInstance.Claim(key, TimeSpan.FromSeconds(1));

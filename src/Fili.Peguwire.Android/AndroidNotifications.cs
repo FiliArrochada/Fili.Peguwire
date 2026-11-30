@@ -32,7 +32,7 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
 
     public bool CanKeepRunning => true;
 
-    public void Show(string key, string title, string body)
+    public void Show(string key, string title, string body, string? open)
     {
         try
         {
@@ -46,7 +46,7 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
                 .SetContentText(body)!
                 .SetStyle(new Notification.BigTextStyle().BigText(body))!
                 .SetAutoCancel(true)!
-                .SetContentIntent(OpenApp(context))!
+                .SetContentIntent(OpenNotified(context, Id(key), open))!
                 .Build();
             manager.Notify(Id(key), notification);
         }
@@ -114,6 +114,18 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
 
     internal static Notification.Builder Builder(Context context, string channel) =>
         OperatingSystem.IsAndroidVersionAtLeast(26) ? new Notification.Builder(context, channel) : new Notification.Builder(context);
+
+    /// <summary>
+    /// Tapping an agent's notification brings the app back and opens the terminal it named: its
+    /// <see cref="NotificationLink"/> as the intent's data, which Avalonia hands the app as an activation
+    /// (the way a pairing link arrives). Its own request code (the notification's id), so each
+    /// notification keeps its own link.
+    /// </summary>
+    static PendingIntent OpenNotified(Context context, int id, string? open) =>
+        PendingIntent.GetActivity(context, id,
+            new Intent(context, typeof(MainActivity)).SetAction(Intent.ActionView)!
+                .SetData(global::Android.Net.Uri.Parse(NotificationLink.For(open)))!.AddFlags(ActivityFlags.SingleTop),
+            PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
 
     /// <summary>Tapping a notification brings the app back as it was (one activity, reused).</summary>
     internal static PendingIntent OpenApp(Context context) =>

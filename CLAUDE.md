@@ -250,6 +250,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   window's notice, and everything into one system notification only while the window is not in
   front (`MainViewModel.WindowActive`, the phone's background through `IActivatableLifetime`) and
   notifications are on: **off by default on a computer, on on a phone** (`ISystemNotifications.OnByDefault`).
+  A click opens the terminal it names through `NotificationLink` (scheme `filiarrochada-peguwire`,
+  frozen once published): anyone can open such a link, so it may only bring the window forward and
+  open a terminal already listed, and the desktop takes `--open <link>` only as its whole command line.
   "Rate limited until" comes only from the agent's own numbers (`AgentReport.RateLimitedUntil`: the
   fullest window resetting after the stop), never a guess. Heads: `WindowsNotifications` (WinRT
   called as COM, no projection; app id `FiliArrochada.Peguwire`, registered under HKCU at the first

@@ -18,7 +18,7 @@ public class HiddenAlertTests
         public List<(string Key, string Title, string Body)> Shown { get; } = [];
         public bool OnByDefault => true;
         public bool CanKeepRunning => true;
-        public void Show(string key, string title, string body) => Shown.Add((key, title, body));
+        public void Show(string key, string title, string body, string? open) => Shown.Add((key, title, body));
         public void KeepRunning(bool on) { }
     }
 
