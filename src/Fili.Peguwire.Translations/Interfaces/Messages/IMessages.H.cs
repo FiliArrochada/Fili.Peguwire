@@ -8,6 +8,8 @@ public partial interface IMessages
     string Handoff_Title { get; }
     /// <summary>What will happen; {0} the terminal, {1} the handoff file.</summary>
     string Handoff_Body { get; }
+    /// <summary>Above the body when the saving is known; {0} what each request sends now, {1} what a fresh session began at (both "51.5k").</summary>
+    string Handoff_Saving { get; }
     string Handoff_Confirm { get; }
     /// <summary>While the agent writes; {0} the terminal.</summary>
     string Handoff_Asking { get; }

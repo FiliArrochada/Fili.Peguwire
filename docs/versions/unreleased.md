@@ -15,7 +15,7 @@ do first. The rules are in README.md. -->
   again with every request, and a turn makes one per tool call), what the last turn cost, and how many
   times the conversation was compacted. Once the context is half full or was compacted, and the agent
   is between turns, the header also offers to start it fresh with a handoff, with what a fresh session
-  of that agent began at on that computer ("fresh ≈ 52k"): it asks before typing anything. A click on the line opens
+  of that agent began at on that computer ("↻ ≈ 52k"): it asks before typing anything, saying what each request sends now and what a new session would. A click on the line opens
   everything it reported: model, tokens, cost and its account's usage limits, each a small bar the way
   Claude's status line draws it, with how much is used and how long until it resets. As in that status
   line, a bar is green, yellow from 50% and red from 80%, and so is an agent's context bar. The usage
@@ -82,5 +82,7 @@ do first. The rules are in README.md. -->
   again by itself as it comes back.
 - **The phone's top bar sits right under the clock again.** It sometimes started far lower, with an
   empty band above it: the space kept for the status bar was taken three times over.
+- **A question can no longer be minimised out of sight.** A dialog on the desktop could be
+  minimised, which hid it while the window behind it still waited for an answer.
 
 ## Before you update

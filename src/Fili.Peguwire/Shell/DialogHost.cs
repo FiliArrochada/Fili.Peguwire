@@ -90,6 +90,9 @@ public sealed class WindowDialogHost(Window owner) : IDialogHost
             Title = title,
             Icon = owner.Icon,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            // Modal: minimised, it would hide while still blocking its owner. Only a resizable one may maximise.
+            CanMinimize = false,
+            CanMaximize = size != DialogSize.Fit,
         };
         // Never taller or wider than what is visible on the owner's screen (a 1366x768 laptop has 720 px
         // above the taskbar): a taller dialog put its title bar, and its close button, off the top.

@@ -212,7 +212,7 @@ static class DemoRun
     /// <summary>
     /// Past Claude sessions in core document <c>peguwire.history</c>, as the reporter writes them, when the
     /// demo core has none: their first turns' context (51.5k, the median) is what a fresh session here
-    /// measures, so the long Claude session offers "fresh ≈ 51.5k" (design 22 D21).
+    /// measures, so the long Claude session offers "↻ ≈ 51.5k" (design 22 D21).
     /// </summary>
     static void WriteHistory(string hc)
     {

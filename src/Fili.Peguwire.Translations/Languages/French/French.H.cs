@@ -5,6 +5,7 @@ public partial class French
     public string Handoff_Menu => "Repartir à neuf avec un relais…";
     public string Handoff_Title => "Repartir à neuf avec {0} et un relais ?";
     public string Handoff_Body => "Peguwire tape une demande dans {0} : écrire ce qu’une nouvelle session doit savoir dans {1}, dans son dossier. Une fois ce tour terminé et le fichier présent, un nouveau terminal relance le même agent à neuf dans ce dossier et lui demande de lire le fichier.\n\n{0} continue de tourner : terminez-le vous-même quand vous n’en avez plus besoin. Peguwire ne lit jamais le relais.";
+    public string Handoff_Saving => "Chaque requête envoie maintenant {0} jetons\u00A0; à neuf, environ {1}.";
     public string Handoff_Confirm => "Repartir à neuf";
     public string Handoff_Asking => "{0} écrit son relais…";
     public string Handoff_Request => "Écris un relais pour une nouvelle session dans le fichier {0} de ce dossier : la tâche, ce qui est fait, les décisions prises et pourquoi, ce qui reste ouvert et les prochaines étapes, avec les fichiers concernés. N’écris que ce fichier et ne commence aucun autre travail.";

@@ -50,8 +50,8 @@ public class FreshCueTests
     [Theory]
     // Due from the owner's yellow band (50%) or once compacted; with a measured size, only when it saves.
     [InlineData("""{"v":1,"agent":"claude","ctx":{"used":98000,"size":200000,"pct":49}}""", 51500L, "")]
-    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":100000,"size":200000,"pct":50}}""", 51500L, "fresh ≈ 51.5k")]
-    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":60000,"size":200000,"pct":30},"compactions":1}""", 51500L, "fresh ≈ 51.5k")]
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":100000,"size":200000,"pct":50}}""", 51500L, "≈ 51.5k")]
+    [InlineData("""{"v":1,"agent":"claude","ctx":{"used":60000,"size":200000,"pct":30},"compactions":1}""", 51500L, "≈ 51.5k")]
     [InlineData("""{"v":1,"agent":"claude","ctx":{"used":171000,"size":200000,"pct":85.5}}""", 180000L, "")]
     [InlineData("""{"v":1,"agent":"claude","ctx":{"used":171000,"size":200000,"pct":85.5}}""", null, "start fresh")]
     public void The_cue_comes_from_half_the_context_or_a_compaction_and_only_with_a_saving(string json, long? fresh, string cue) =>
@@ -64,12 +64,29 @@ public class FreshCueTests
         var unmeasured = AgentTexts.FreshCue(Report("""{"v":1,"agent":"claude","ctx":{"pct":62}}"""), null);
         var compactedOnly = AgentTexts.FreshCue(Report("""{"v":1,"agent":"gemini","compactions":2}"""), null);
 
-        Assert.Equal("Start fresh with handoff: every request sends 171k tokens now; a fresh session of this agent here began at about 51.5k tokens.", measured.Tip);
+        Assert.Equal("Start fresh with handoff: every request sends 171k tokens now; fresh, about 51.5k tokens.", measured.Tip);
         Assert.Equal("Start fresh with handoff: every request sends the whole conversation again (context 62%); a fresh session begins with only the handoff.", unmeasured.Tip);
         Assert.Equal("Start fresh with handoff: every request sends the whole conversation again (compacted 2 times); a fresh session begins with only the handoff.", compactedOnly.Tip);
     }
 
     const string Long = """{"v":1,"agent":"claude","ctx":{"used":171000,"size":200000,"pct":85.5}}""";
+
+    [Fact]
+    public void The_confirmation_names_the_saving_only_when_the_cue_offers_one()
+    {
+        var row = new TerminalItemViewModel(WithReport(T(status: "done"), Long));
+        Assert.Equal("", row.FreshSaving); // unmeasured: the body already says what a fresh start does
+
+        row.SetFreshSize(51500);
+        Assert.Equal("Every request now sends 171k tokens; fresh, about 51.5k.", row.FreshSaving);
+
+        row.SetFreshSize(180000); // no saving, no cue: nothing to name
+        Assert.Equal("", row.FreshSaving);
+
+        row.SetFreshSize(51500);
+        row.Update(WithReport(T(status: "working"), Long)); // mid-turn: not offered
+        Assert.Equal("", row.FreshSaving);
+    }
 
     [Theory]
     [InlineData("done", true)]
@@ -82,7 +99,7 @@ public class FreshCueTests
         row.SetFreshSize(51500);
 
         Assert.Equal(offered, row.HasFreshCue);
-        Assert.Equal(offered ? "fresh ≈ 51.5k" : "", row.FreshCue);
+        Assert.Equal(offered ? "≈ 51.5k" : "", row.FreshCue);
     }
 
     [Fact]
@@ -92,7 +109,7 @@ public class FreshCueTests
         Assert.Equal("start fresh", row.FreshCue);
 
         row.SetFreshSize(51500);
-        Assert.Equal("fresh ≈ 51.5k", row.FreshCue);
+        Assert.Equal("≈ 51.5k", row.FreshCue);
 
         row.Update(WithReport(T(status: "working"), Long)); // a new turn began
         Assert.False(row.HasFreshCue);
@@ -114,7 +131,7 @@ public class FreshCueTests
         Assert.Equal("start fresh", list.Find("t1")!.FreshCue);
 
         fresh.Set("core-a", Entries("""[{"agent":"claude","firstCtx":51500}]"""));
-        Assert.Equal("fresh ≈ 51.5k", list.Find("t1")!.FreshCue);
+        Assert.Equal("≈ 51.5k", list.Find("t1")!.FreshCue);
         Assert.Equal("start fresh", list.Find("t2")!.FreshCue); // codex: none measured
     }
 }

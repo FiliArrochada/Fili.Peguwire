@@ -1138,8 +1138,8 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, "fresh-cue-dark");
 
             var cue = Assert.Single(Cues(view));
-            Assert.Equal("fresh ≈ 30k", cue.GetVisualDescendants().OfType<TextBlock>().Single().Text);
-            Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; a fresh session of this agent here began at about 30k tokens.",
+            Assert.Equal("≈ 30k", cue.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; fresh, about 30k tokens.",
                 ControlAutomationPeer.CreatePeerForElement(cue).GetName());
             // The terminal's name still comes first.
             var title = cue.GetVisualAncestors().OfType<DockPanel>().First().Children.OfType<TextBlock>().Single();

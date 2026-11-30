@@ -1444,13 +1444,22 @@ public partial class MainView : UserControl
     async Task ConfirmStartFreshAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         var now = DateTimeOffset.Now; // the file named here is the one asked for
-        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), Fmt(Tr.Handoff_Body, terminal.Title, StartFresh.FileName(now)), Tr.Handoff_Confirm, destructive: false))
+        // The saving first, when known: opened from "↻ ≈ 51.5k", the dialog says what that number is for.
+        var body = Fmt(Tr.Handoff_Body, terminal.Title, StartFresh.FileName(now));
+        if (terminal.FreshSaving is { Length: > 0 } saving)
+            body = $"{saving}\n\n{body}";
+        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm))
             await vm.StartFreshConfirmedAsync(terminal, now);
     }
 
-    async Task<bool> Confirm(string title, string message, string action, bool destructive = true)
+    /// <summary>
+    /// A question with Cancel (the default) and <paramref name="action"/>. A window's own title bar is
+    /// narrow and the heading repeats the question, so <paramref name="windowTitle"/> can name it shorter
+    /// there; an overlay, whose card shows the title as its heading, always gets the question.
+    /// </summary>
+    async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null)
     {
-        var answer = await Dialogs.ShowAsync(title, close =>
+        var answer = await Dialogs.ShowAsync(Dialogs.ShowsTitle ? title : windowTitle ?? title, close =>
         {
             var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
             var go = new Button { Content = action, Classes = { "filled", destructive ? "error" : "primary" } };

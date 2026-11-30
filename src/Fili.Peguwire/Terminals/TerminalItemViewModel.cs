@@ -108,7 +108,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     [ObservableProperty] private string _agentSummary = "";
 
     /// <summary>
-    /// "fresh ≈ 52k": the pane header's offer to start this agent fresh (design 22 D21,
+    /// "↻ ≈ 52k": the pane header's offer to start this agent fresh (design 22 D21,
     /// <see cref="AgentTexts.FreshCue"/>), only while <see cref="StartFresh.Offered"/>; empty otherwise.
     /// </summary>
     [ObservableProperty] private string _freshCue = "";
@@ -116,6 +116,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     [ObservableProperty] private bool _hasFreshCue;
 
     long? _freshSize;
+
+    /// <summary>The saving the cue offers in words, for the *Start fresh* confirmation (<see cref="AgentTexts.FreshSaving"/>); empty when there is none to name.</summary>
+    public string FreshSaving => Agent is { } a && StartFresh.Offered(this) ? AgentTexts.FreshSaving(a, _freshSize) : "";
 
     /// <summary>A fresh session's tokens for this agent on its computer (<see cref="Sessions.FreshSizes"/>); null when none was measured.</summary>
     public void SetFreshSize(long? tokens)

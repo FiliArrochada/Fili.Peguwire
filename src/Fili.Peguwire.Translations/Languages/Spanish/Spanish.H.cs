@@ -5,6 +5,7 @@ public partial class Spanish
     public string Handoff_Menu => "Empezar de nuevo con traspaso…";
     public string Handoff_Title => "¿Empezar {0} de nuevo con un traspaso?";
     public string Handoff_Body => "Peguwire escribe una petición en {0}: que escriba lo que una sesión nueva necesita saber en {1}, en su carpeta. Cuando ese turno termine y el archivo esté ahí, un terminal nuevo inicia el mismo agente desde cero en esa carpeta y le pide que lea el archivo.\n\n{0} sigue en marcha: termínalo tú cuando ya no lo necesites. Peguwire nunca lee el traspaso.";
+    public string Handoff_Saving => "Cada solicitud envía ahora {0} tokens; de cero, unos {1}.";
     public string Handoff_Confirm => "Empezar de nuevo";
     public string Handoff_Asking => "Pidiendo a {0} su traspaso…";
     public string Handoff_Request => "Escribe un traspaso para una sesión nueva en el archivo {0} de esta carpeta: cuál es la tarea, qué está hecho, las decisiones tomadas y por qué, qué queda pendiente y los próximos pasos, con los archivos implicados. Escribe solo ese archivo y no empieces ningún otro trabajo.";
