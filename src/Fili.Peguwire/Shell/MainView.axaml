@@ -251,14 +251,17 @@
                           AutomationProperties.Name="{Binding ShowsComputerNodes, Converter={x:Static shell:ShellConverters.TreeHeading}}"
                           ToolTip.Tip="{loc:Localize Main_FoldSection}">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <PathIcon Classes="foldChevron" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                 <Panel>
+                  <!-- Open, an open folder; folded, a closed one. -->
                   <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !ShowsComputerNodes}">
-                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon FolderOpenOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <PathIcon Classes="folded" Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <TextBlock Classes="section" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" />
                   </StackPanel>
+                  <!-- Open, several screens (the computers listed); folded, one. -->
                   <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsComputerNodes}">
-                    <PathIcon Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon MonitorMultiple}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <PathIcon Classes="folded" Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Panel>
@@ -445,12 +448,12 @@
                   Classes.stale="{Binding !TreeConnected}">
             <DockPanel>
               <!-- The heading folds the list (MainView.ApplyFolds): on a short screen the tree and the agents
-                   take each other's room, so either can be put away. Its chevron and the toggle's state say it. -->
+                   take each other's room, so either can be put away. Its icon (filled open, outlined folded) and the toggle's state say it. -->
               <ToggleButton x:Name="AgentsFold" DockPanel.Dock="Top" Classes="sectionFold" Margin="8,0,8,4"
                             AutomationProperties.Name="{loc:Localize Main_Agents}" ToolTip.Tip="{loc:Localize Main_FoldSection}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Classes="foldChevron" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                  <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                  <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                  <PathIcon Classes="folded" Width="14" Height="14" Data="{icons:PeguIcon RobotOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                   <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
                 </StackPanel>
               </ToggleButton>

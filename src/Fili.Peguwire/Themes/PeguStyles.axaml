@@ -6,8 +6,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="using:Fili.Peguwire.Icons">
 
-  <!-- A sidebar section's heading that folds it (MainView.ApplyFolds): a flat row, a chevron down while
-       open and right while folded, so the state is a shape, never a background alone. -->
+  <!-- A sidebar section's heading that folds it (MainView.ApplyFolds): a flat row with no arrow, as the
+       tree's rows have none. Its own icon says the state, open or folded, as a workspace's tile goes from
+       filled to outlined (owner, 2026-11-30): a shape, never a background alone. -->
   <Style Selector="ToggleButton.sectionFold">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
@@ -26,11 +27,15 @@
     <Setter Property="Background" Value="{DynamicResource FiliActionDefaultHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource FiliTextPrimaryBrush}" />
   </Style>
-  <Style Selector="ToggleButton.sectionFold PathIcon.foldChevron">
-    <Setter Property="Data" Value="{icons:PeguIcon ChevronDown}" />
+  <!-- Each heading carries both icons: .open while open, .folded while folded (checked). -->
+  <Style Selector="ToggleButton.sectionFold PathIcon.folded">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="ToggleButton.sectionFold:checked PathIcon.foldChevron">
-    <Setter Property="Data" Value="{icons:PeguIcon ChevronRight}" />
+  <Style Selector="ToggleButton.sectionFold:checked PathIcon.open">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ToggleButton.sectionFold:checked PathIcon.folded">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
 
   <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in Agent details
