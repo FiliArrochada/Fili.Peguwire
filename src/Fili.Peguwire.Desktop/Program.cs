@@ -157,9 +157,16 @@ internal static class Program
             builder.Services.AddSingleton<IAppBadge, WindowsTaskbarBadge>();
         // The system's notifications (docs/design/22 step 4): off until the person turns them on (D15).
         if (OperatingSystem.IsWindows())
+        {
+            // A click starts this program plainly, which brings the one-per-person app forward (SingleInstance).
+            builder.Services.AddSingleton(new NotificationClick(allComputers ? Environment.ProcessPath : null));
             builder.Services.AddSingleton<ISystemNotifications, WindowsNotifications>();
+        }
         else if (OperatingSystem.IsLinux())
-            builder.Services.AddSingleton<ISystemNotifications, LinuxNotifications>();
+            // A click is signalled to this process: it brings its own window forward.
+            builder.Services.AddSingleton<ISystemNotifications>(p => OperatingSystem.IsLinux()
+                ? new LinuxNotifications(p.GetRequiredService<ILogger<LinuxNotifications>>(), BringForward)
+                : throw new PlatformNotSupportedException());
         // A saved connection's ssh asks its questions (a new host key, a password) through this app.
         builder.Services.AddSingleton<SshAskpass>();
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());

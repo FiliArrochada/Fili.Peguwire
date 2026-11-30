@@ -34,7 +34,7 @@ do first. The rules are in README.md. -->
   sessions worth starting fresh, the largest first.
 - **Notifications when an agent needs you.** Turn them on in Settings › General › *Notifications*,
   and Windows or your Linux desktop tells you when an agent comes to need you or a usage limit
-  resets, but only while Peguwire isn't the window in front. On Android they're on unless you turn
+  resets, but only while Peguwire isn't the window in front; clicking one brings Peguwire forward. On Android they're on unless you turn
   them off, and Android asks your permission the first time. *Keep running in the background*
   keeps the phone connected while Peguwire is out of sight, so they keep arriving; Android shows
   its own notice while it does. Turning it on asks Android once to leave Peguwire out of battery
