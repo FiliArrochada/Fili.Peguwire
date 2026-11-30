@@ -1894,7 +1894,14 @@ public sealed partial class MainViewModel : ObservableObject
     // ---- Alerts (docs/design/22 step 4) --------------------------------------------------------
 
     bool _inFront = true;
-    readonly AgentAlertWatch _alerts = new();
+    AlertDesk? _desk;
+
+    /// <summary>
+    /// Where alerts are decided, for the window and, while a phone's app is out of sight, for
+    /// <see cref="HiddenAlerts"/> (whose platform sets <see cref="AlertDesk.Hidden"/>).
+    /// </summary>
+    public AlertDesk Alerts => _desk ??= new AlertDesk(() => Notifications,
+        () => Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault), _logger);
 
     /// <summary>The system's notifications, where the head has them (set by the app before the view shows).</summary>
     public ISystemNotifications? Notifications { get; set; }
@@ -1909,19 +1916,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     void CheckAlerts(IEnumerable<TerminalItemViewModel> items)
     {
-        var alerts = _alerts.Next(items.Where(i => !i.IsEnded)
-            .Select(i => new AlertSubject($"{i.Owner?.Key}/{i.Address}", i.Title, i.State, i.StateText, i.Agent)));
-        if (alerts.Count == 0)
-            return;
-        var systemOn = Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault);
-        var (notice, toSystem) = AgentAlertWatch.Route(alerts, _inFront, systemOn);
-        // Counts and flags only, never names (the logging rule).
-        _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, system notifications {SystemOn}, sent {Sent}",
-            alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), _inFront, systemOn, toSystem is not null);
-        if (notice is not null)
+        if (Alerts.FromWindow(items.Where(i => !i.IsEnded).Select(AlertDesk.Of), _inFront) is { } notice)
             ShowNotice(notice);
-        if (toSystem is { } s)
-            Notifications?.Show(s.Key, s.Title, s.Body);
     }
 
     /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>

@@ -63,7 +63,7 @@ public partial class English
     public string Settings_NotifyShow => "Tell me when an agent needs me or a usage limit resets";
     public string Settings_NotifyNote => "A system notification, only while Peguwire is not in front.";
     public string Settings_KeepRunning => "Keep running in the background";
-    public string Settings_KeepRunningNote => "Keeps the connection open while Peguwire is out of sight, so notifications still arrive. Android shows a notice of its own meanwhile.";
+    public string Settings_KeepRunningNote => "Keeps the connection open while Peguwire is out of sight, so notifications still arrive. Android shows a notice of its own meanwhile, and asks once to leave Peguwire out of battery optimisation. Some phones (Honor, Huawei, Xiaomi) also need Peguwire allowed to run in the background in their own battery or app launch settings.";
     public string Settings_PastureNote => "The Pasture shows each agent as a sheep, in a window of its own beside your work. It opens from the command palette.";
     public string Settings_PastureBells => "Bells on the sheep";
     public string Settings_PastureSeasons => "Seasons in the field";

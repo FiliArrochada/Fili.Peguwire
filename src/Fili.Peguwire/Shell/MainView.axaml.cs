@@ -130,8 +130,17 @@ public partial class MainView : UserControl
         _insets = top?.InsetsManager;
         if (_insets is not null)
             _insets.SafeAreaChanged += OnSafeAreaChanged;
+        // The safe area may first come while the window's scale is still 1 (seen on Android 17: 141 pixels
+        // taken as 141 units, three times the status bar), and nothing says it again once the scale is known.
+        _scaled = top;
+        if (_scaled is not null)
+            _scaled.ScalingChanged += OnScalingChanged;
         ApplyInsets();
     }
+
+    TopLevel? _scaled;
+
+    void OnScalingChanged(object? sender, EventArgs e) => ApplyInsets();
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -139,6 +148,9 @@ public partial class MainView : UserControl
             _inputPane.StateChanged -= OnInputPaneChanged;
         if (_insets is not null)
             _insets.SafeAreaChanged -= OnSafeAreaChanged;
+        if (_scaled is not null)
+            _scaled.ScalingChanged -= OnScalingChanged;
+        _scaled = null;
         _inputPane = null;
         _insets = null;
         _keyboard = 0;

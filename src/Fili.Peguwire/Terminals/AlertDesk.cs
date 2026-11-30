@@ -1,0 +1,69 @@
+using Fili.Peguwire.Common;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Fili.Peguwire.Terminals;
+
+/// <summary>
+/// Where every alert is decided (docs/design/22 step 4, D15), from any thread: the window's look (its
+/// sidebar rows, on the UI thread) and, while the app is out of sight on a phone, <see cref="HiddenAlerts"/>'
+/// look (the computers' own lists, on its own thread). Out of sight, a phone's UI thread does no work at
+/// all (seen on Android 17, 2026-11-30: work posted to it ran only once the app came back, so nothing was
+/// ever announced), and the rows stand still. One <see cref="AgentAlertWatch"/> serves both, under a lock,
+/// so a change is said once whoever sees it first.
+/// </summary>
+public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bool> systemOn, ILogger? logger = null, TimeProvider? clock = null)
+{
+    readonly AgentAlertWatch _watch = new(clock);
+    readonly Lock _gate = new();
+    readonly ILogger _logger = logger ?? NullLogger.Instance;
+    volatile bool _hidden;
+
+    /// <summary>The app is out of sight (a phone's home screen, another app): set from the platform's own event, on any thread.</summary>
+    public bool Hidden
+    {
+        get => _hidden;
+        set
+        {
+            if (_hidden == value)
+                return;
+            _hidden = value;
+            _logger.LogInformation("Out of sight: {Hidden}", value);
+        }
+    }
+
+    /// <summary>A terminal row as the watch sees it.</summary>
+    public static AlertSubject Of(TerminalItemViewModel item) =>
+        new($"{item.Owner?.Key}/{item.Address}", item.Title, item.State, item.StateText, item.Agent);
+
+    /// <summary>
+    /// The window's look at its rows: what to say in the window (a usage limit's reset), and a system
+    /// notification while it is not in front. Nothing while the app is hidden: its rows stand still then,
+    /// and the hidden look sees the computers' lists instead.
+    /// </summary>
+    public string? FromWindow(IEnumerable<AlertSubject> subjects, bool inFront) => _hidden ? null : Look(subjects, inFront);
+
+    /// <summary>The hidden look: a system notification for what changed, as the window is not in front. Nothing once the app is back.</summary>
+    public void FromHidden(IEnumerable<AlertSubject> subjects)
+    {
+        if (_hidden)
+            Look(subjects, inFront: false);
+    }
+
+    string? Look(IEnumerable<AlertSubject> subjects, bool inFront)
+    {
+        IReadOnlyList<AgentAlert> alerts;
+        lock (_gate)
+            alerts = _watch.Next(subjects);
+        if (alerts.Count == 0)
+            return null;
+        var on = systemOn();
+        var (notice, toSystem) = AgentAlertWatch.Route(alerts, inFront, on);
+        // Counts and flags only, never names (the logging rule).
+        _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, hidden {Hidden}, system notifications {SystemOn}, sent {Sent}",
+            alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem is not null);
+        if (toSystem is { } s)
+            notifications()?.Show(s.Key, s.Title, s.Body);
+        return notice;
+    }
+}

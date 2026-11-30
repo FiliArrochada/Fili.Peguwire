@@ -6,6 +6,9 @@ using Fili.Peguwire.Common;
 using Microsoft.Extensions.Logging;
 using static Fili.Peguwire.Localization.Texts;
 
+// Asking to be left out of battery optimisation (KeepRunning): declared here, beside its only use.
+[assembly: UsesPermission(global::Android.Manifest.Permission.RequestIgnoreBatteryOptimizations)]
+
 namespace Fili.Peguwire.Android;
 
 /// <summary>
@@ -55,6 +58,9 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
         }
     }
 
+    /// <summary>What the last call asked for; null before the first (the app's start).</summary>
+    bool? _keptRunning;
+
     public void KeepRunning(bool on)
     {
         try
@@ -66,12 +72,30 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
                 context.StartForegroundService(intent);
             else
                 context.StartService(intent);
+            // Turned on just now (not at the app's start): Android's own question to leave Peguwire out of
+            // battery optimisation, without which a phone may still hold the app's connection while out of
+            // sight, its service notwithstanding (seen on an Honor, Android 17, 2026-11-30). Asked once per
+            // turning on; the person may say no.
+            if (on && _keptRunning == false)
+                AskBatteryExemption();
+            _keptRunning = on;
         }
         catch (Java.Lang.Exception e)
         {
             // Android 12+ refuses a foreground start from the background; the next start in front tries again.
             log.LogWarning("Keep running in the background: {Error}", e.Message);
         }
+    }
+
+    void AskBatteryExemption()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(23) || context.GetSystemService(Context.PowerService) is not global::Android.OS.PowerManager power
+            || power.IsIgnoringBatteryOptimizations(context.PackageName))
+            return;
+        var ask = new Intent(global::Android.Provider.Settings.ActionRequestIgnoreBatteryOptimizations,
+            global::Android.Net.Uri.Parse("package:" + context.PackageName));
+        ask.AddFlags(ActivityFlags.NewTask);
+        context.StartActivity(ask);
     }
 
     /// <summary>A notification id for <paramref name="key"/>, the same every time (a newer one replaces it), never <see cref="KeepRunningService.NotificationId"/>.</summary>

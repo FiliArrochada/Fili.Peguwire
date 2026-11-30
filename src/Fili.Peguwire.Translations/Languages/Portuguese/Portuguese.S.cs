@@ -63,7 +63,7 @@ public partial class Portuguese
     public string Settings_NotifyShow => "Avisar-me quando um agente precisa de mim ou um limite de utilização é reposto";
     public string Settings_NotifyNote => "Uma notificação do sistema, só quando o Peguwire não está à frente.";
     public string Settings_KeepRunning => "Continuar em segundo plano";
-    public string Settings_KeepRunningNote => "Mantém a ligação aberta quando o Peguwire não está à vista, para que as notificações continuem a chegar. O Android mostra entretanto uma notificação própria.";
+    public string Settings_KeepRunningNote => "Mantém a ligação aberta quando o Peguwire não está à vista, para que as notificações continuem a chegar. O Android mostra entretanto uma notificação própria e pede uma vez para deixar o Peguwire fora da otimização da bateria. Alguns telemóveis (Honor, Huawei, Xiaomi) também precisam que o Peguwire possa correr em segundo plano nas suas próprias definições de bateria ou de iniciação de aplicações.";
     public string Settings_PastureNote => "A pastagem mostra cada agente como uma ovelha, numa janela própria ao lado do seu trabalho. Abre-se a partir da paleta de comandos.";
     public string Settings_PastureBells => "Chocalhos nas ovelhas";
     public string Settings_PastureSeasons => "Estações do ano no campo";

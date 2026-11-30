@@ -23,6 +23,9 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         var secrets = Path.Combine(FilesDir!.AbsolutePath, "secrets");
+        // On screen or not, from Android itself: the alerts while out of sight go by it.
+        var visibility = new AndroidAppVisibility();
+        RegisterActivityLifecycleCallbacks(visibility);
         var services = PeguwireServices.BuildSingleView(unavailable: null, platform: s =>
         {
             s.AddSingleton<ISecretStore>(new KeystoreSecretStore(secrets));
@@ -34,6 +37,7 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             s.AddSingleton<Common.ISoftKeyboard, AndroidSoftKeyboard>();
             // Agents that need you, usage limits that reset: on unless turned off (docs/design/22 step 4, D15).
             s.AddSingleton<Common.ISystemNotifications>(p => new AndroidNotifications(this, p.GetRequiredService<ILogger<AndroidNotifications>>()));
+            s.AddSingleton<Common.IAppVisibility>(visibility);
         });
         // Before the first view: the carrier is set, and a paired phone starts connecting.
         services.GetRequiredService<ComputerPairing>().StartIfPaired();

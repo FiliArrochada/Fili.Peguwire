@@ -27,6 +27,7 @@ public partial class App : Application
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     Sessions.HistoryArchive? _history;
+    Terminals.HiddenAlerts? _hiddenAlerts;
 
     /// <summary>Copies every computer's agent sessions to this device as they appear (design 22 step 5).</summary>
     void StartHistoryArchive()
@@ -104,23 +105,43 @@ public partial class App : Application
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
             single.MainView = view;
             view.HostPastureInside(main);
-            // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
+            // Out of sight the UI thread does no work (Android): alerts are looked for on the computers' own
+            // lists instead, and a line lost meanwhile is dialled again on return.
+            var computers = _services.GetRequiredService<Connection.MachineRegistry>();
+            _hiddenAlerts = new Terminals.HiddenAlerts(computers, main.Alerts, _services.GetService<ILoggerFactory>()?.CreateLogger<Terminals.HiddenAlerts>());
+            _hiddenAlerts.Start();
+            var reconnect = new Connection.ResumeReconnect(computers);
+            reconnect.Start();
+            // Back in front: alerts are the window's again, and what is looked at can be marked read. Gone
+            // (the phone's home screen, another app): alerts go to the system. Set at once, not posted:
+            // posted work waits for the app to come back.
+            void Seen(bool inFront)
+            {
+                main.Alerts.Hidden = !inFront;
+                if (inFront)
+                    reconnect.Resumed();
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => main.WindowActive(inFront));
+            }
+            // The platform's own word where it has one (Android): Avalonia's events below come through
+            // its held UI thread, so only once the app is back.
+            var visibility = _services.GetService<Common.IAppVisibility>();
+            if (visibility is not null)
+                visibility.Changed += Seen;
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
             {
+                // A pairing link opened from the camera app (or any app): the pairing dialog, filled in.
                 activatable.Activated += (_, e) =>
                 {
                     if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } open
                         && open.Uri.OriginalString.StartsWith(Transport.PairingLink.Scheme + ":", StringComparison.Ordinal))
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => main.RequestPair(open.Uri.OriginalString));
-                    // Back in front: alerts are the window's again, and what is looked at can be marked read.
-                    if (e.Kind == ActivationKind.Background)
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() => main.WindowActive(true));
+                    if (e.Kind == ActivationKind.Background && visibility is null)
+                        Seen(true);
                 };
-                // Gone to the background (the phone's home screen, another app): alerts go to the system.
                 activatable.Deactivated += (_, e) =>
                 {
-                    if (e.Kind == ActivationKind.Background)
-                        Avalonia.Threading.Dispatcher.UIThread.Post(() => main.WindowActive(false));
+                    if (e.Kind == ActivationKind.Background && visibility is null)
+                        Seen(false);
                 };
             }
             _services.GetService<Common.UiLagMonitor>()?.Start();

@@ -36,7 +36,9 @@ do first. The rules are in README.md. -->
   resets, but only while Peguwire isn't the window in front. On Android they're on unless you turn
   them off, and Android asks your permission the first time. *Keep running in the background*
   keeps the phone connected while Peguwire is out of sight, so they keep arriving; Android shows
-  its own notice while it does.
+  its own notice while it does. Turning it on asks Android once to leave Peguwire out of battery
+  optimisation, and some phones (Honor, Huawei, Xiaomi) also need Peguwire allowed to run in the
+  background in their own battery or app launch settings.
 - **See which terminal started which.** When a program starts another terminal through Herdr Core
   (`hc run`), the new one's row says "started by" and the first one's row lists what it started, in
   their tooltips and in what a screen reader hears, by the names you see in the list.
@@ -74,5 +76,11 @@ do first. The rules are in README.md. -->
   program (`hc run codex`, or on Linux any agent) was started again with the agent, and then its name
   was typed in as if into a shell, so the agent got its own name as a first message. It now starts the
   agent as it ran, a Claude with its conversation, and types nothing.
+
+- **A phone comes back connected.** After a while on the home screen or in another app, Peguwire on
+  a phone used to find its connection "lost" and wait for you to tap *Reconnect*. It now connects
+  again by itself as it comes back.
+- **The phone's top bar sits right under the clock again.** It sometimes started far lower, with an
+  empty band above it: the space kept for the status bar was taken three times over.
 
 ## Before you update
