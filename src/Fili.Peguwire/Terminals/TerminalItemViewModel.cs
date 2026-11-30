@@ -107,6 +107,31 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>"context 42% · compacted 2 times" beside the pane header's state word.</summary>
     [ObservableProperty] private string _agentSummary = "";
 
+    /// <summary>
+    /// "fresh ≈ 52k": the pane header's offer to start this agent fresh (design 22 D21,
+    /// <see cref="AgentTexts.FreshCue"/>), only while <see cref="StartFresh.Offered"/>; empty otherwise.
+    /// </summary>
+    [ObservableProperty] private string _freshCue = "";
+    [ObservableProperty] private string _freshTip = "";
+    [ObservableProperty] private bool _hasFreshCue;
+
+    long? _freshSize;
+
+    /// <summary>A fresh session's tokens for this agent on its computer (<see cref="Sessions.FreshSizes"/>); null when none was measured.</summary>
+    public void SetFreshSize(long? tokens)
+    {
+        if (tokens == _freshSize)
+            return;
+        _freshSize = tokens;
+        SayFresh();
+    }
+
+    void SayFresh()
+    {
+        var (cue, tip) = Agent is { } a && StartFresh.Offered(this) ? AgentTexts.FreshCue(a, _freshSize) : ("", "");
+        (FreshCue, FreshTip, HasFreshCue) = (cue, tip, cue.Length > 0);
+    }
+
     /// <summary>The row's tooltip: <see cref="Detail"/>, then the model, context, tokens and compactions when reported.</summary>
     [ObservableProperty] private string _rowTip = "";
 
@@ -202,6 +227,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         var contextBand = AgentTexts.Band(ContextPercent);
         (ContextMid, ContextHigh) = (contextBand == QuotaBand.Mid, contextBand == QuotaBand.High);
         AgentSummary = Agent is { } a ? AgentTexts.Summary(a) : "";
+        SayFresh();
         RefreshAge();
         Compose();
     }

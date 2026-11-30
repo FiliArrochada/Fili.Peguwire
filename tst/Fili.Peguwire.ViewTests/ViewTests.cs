@@ -1049,12 +1049,12 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(42, shown[0].Value);
             Assert.True(shown[0].Bounds.Height is > 0 and <= 4, $"bar {shown[0].Bounds.Height} high");
 
-            // The pane header: context, what each turn re-reads and cost, and compactions beside the state
+            // The pane header: context, what each request sends and the last turn cost, and compactions beside the state
             // word, on t1's pane only.
             var summaries = view.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("agentSummary") && b.IsEffectivelyVisible).ToList();
             var summary = Assert.Single(summaries);
             var summaryText = summary.GetVisualDescendants().OfType<TextBlock>().Single();
-            Assert.Equal("context 42% · each turn re-reads 84k tokens · last turn US$0.09 · compacted 2 times", summaryText.Text);
+            Assert.Equal("context 42% · 84k tokens per request · last turn US$0.09 · compacted 2 times", summaryText.Text);
             // In a half-width pane the line does not fit: which terminal this is stays whole, the line is cut short.
             var header = summary.GetVisualAncestors().OfType<DockPanel>().First();
             var title = header.Children.OfType<TextBlock>().Single();
@@ -1111,7 +1111,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(
             [
                 "Agent", "claude", "Model", "opus", "Context", "84k of 200k tokens (42%)", "Tokens", "120.5k in · 8.2k out",
-                "Cost", "US$1.50", "Turns", "3 · each turn re-reads 84k tokens · last turn US$0.09", "Compactions", "2", "Limit 5h", "15% used", "Limit 7d", "46% used", "Session", "s-1",
+                "Cost", "US$1.50", "Each request", "sends the whole conversation again: 84k tokens", "Turns", "3 · last turn US$0.09", "Compactions", "2", "Limit 5h", "15% used", "Limit 7d", "46% used", "Session", "s-1",
             ], facts);
             AssertNoProblems();
         }
@@ -1119,6 +1119,54 @@ public sealed class ViewTests : IAsyncDisposable
         {
             if (dialog is { IsVisible: true })
                 dialog.Close();
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Between_turns_a_compacted_agent_s_header_offers_a_fresh_start_with_what_it_saves()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            static IEnumerable<Button> Cues(MainView v) => v.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("freshCue") && b.IsEffectivelyVisible);
+            // t1 works: a request typed now would land mid-turn, so nothing is offered.
+            Assert.Empty(Cues(view));
+
+            // Its turn ended (it was compacted twice) and a fresh session of it here measured 30k (design 22 D21).
+            var labels = _terminals.Find("t1")!.Terminal.Labels;
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1", status: "done", turn: 1) with { Labels = labels },
+                ["t2"] = _terminals.Find("t2")!.Terminal, ["t3"] = _terminals.Find("t3")!.Terminal,
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            _terminals.Find("t1")!.SetFreshSize(30_000);
+            Settle();
+            Capture(window, "fresh-cue-dark");
+
+            var cue = Assert.Single(Cues(view));
+            Assert.Equal("fresh ≈ 30k", cue.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; a fresh session of this agent here began at about 30k tokens.",
+                ControlAutomationPeer.CreatePeerForElement(cue).GetName());
+            // The terminal's name still comes first.
+            var title = cue.GetVisualAncestors().OfType<DockPanel>().First().Children.OfType<TextBlock>().Single();
+            Assert.DoesNotContain(title.TextLayout.TextLines, l => l.HasCollapsed);
+
+            // A click asks first, as the row menu's Start fresh does: nothing is typed before that.
+            cue.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            // The view's own dialog layer (a desktop window hands it a window host instead).
+            var layer = view.FindControl<Panel>("DialogLayer")!;
+            Assert.True(layer.IsVisible, "the confirmation is open");
+            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s && s.StartsWith("Start ") && s.EndsWith(" fresh with a handoff?"));
+            AssertNoProblems();
+        }
+        finally
+        {
             await DoneAsync(window);
         }
     }

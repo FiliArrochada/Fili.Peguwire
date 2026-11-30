@@ -18,13 +18,37 @@ public static class AgentTexts
         r.Compactions > 0 ? Count(r.Compactions, Tr.Agent_CompactedOnce, Tr.Agent_CompactedMany) : "";
 
     /// <summary>
-    /// "each turn re-reads 52k tokens · last turn US$0.05" (design 22 D21): what every request sends again,
-    /// which is what a fresh start would cut, and what the latest turn cost; empty when neither is reported.
-    /// A turn's cost of nothing is a turn just begun, left out rather than shown as free.
+    /// "52k tokens per request · last turn US$0.05" (design 22 D21): what every request to the model sends
+    /// again (the whole conversation; a turn makes one per tool call), which is what a fresh start would
+    /// cut, and what the latest turn cost; empty when neither is reported.
     /// </summary>
     public static string TurnLine(AgentReport r) => Join(" · ",
         r.ContextUsed is { } used and > 0 ? Fmt(Tr.Agent_ReReads, Tokens(used)) : "",
-        r.TurnCost is { } cost and > 0 ? Fmt(Tr.Agent_LastTurn, Fmt(Tr.Agent_CostValue, cost)) : "");
+        LastTurn(r));
+
+    /// <summary>"last turn US$0.05"; a turn's cost of nothing is a turn just begun, left out rather than shown as free.</summary>
+    static string LastTurn(AgentReport r) =>
+        r.TurnCost is { } cost and > 0 ? Fmt(Tr.Agent_LastTurn, Fmt(Tr.Agent_CostValue, cost)) : "";
+
+    /// <summary>
+    /// The cue to start fresh (design 22 D21 step 3) and its tooltip, or empty: due from the owner's yellow
+    /// band (context <see cref="MidAt"/>%) or once the conversation was compacted, never sooner. With
+    /// <paramref name="fresh"/> (a fresh session's tokens measured on that computer) it says what a turn
+    /// would come down to, "fresh ≈ 52k", and is left out when that is no saving; unmeasured, it only
+    /// says "start fresh". An explained offer, never an action: the person still confirms.
+    /// </summary>
+    public static (string Cue, string Tip) FreshCue(AgentReport r, long? fresh)
+    {
+        if (!(r.ContextPercent >= MidAt || r.Compactions > 0))
+            return ("", "");
+        if (fresh is { } f && r.ContextUsed is { } used && f >= used)
+            return ("", "");
+        // What is re-read now, as precisely as reported: tokens, else the share, else only that it was compacted.
+        var now = r.ContextUsed is { } u ? Fmt(Tr.Agent_ContextUsed, Tokens(u)) : Context(r) is { Length: > 0 } c ? c : Compactions(r);
+        return fresh is { } size
+            ? (Fmt(Tr.Agent_FreshCue, Tokens(size)), Fmt(Tr.Agent_FreshTip, now, Tokens(size)))
+            : (Tr.Agent_FreshCueUnmeasured, Fmt(Tr.Agent_FreshTipUnmeasured, now));
+    }
 
     /// <summary>The pane header's line: context, turns and compactions, else the agent's name, so the details stay one click away.</summary>
     public static string Summary(AgentReport r) => Join(" · ", Context(r), TurnLine(r), Compactions(r)) is { Length: > 0 } s ? s : r.Agent;
@@ -54,7 +78,9 @@ public static class AgentTexts
             rows.Add(new(Tr.Agent_Tokens, tokens));
         if (r.Cost is { } cost)
             rows.Add(new(Tr.Agent_Cost, Fmt(Tr.Agent_CostValue, cost)));
-        if (Join(" · ", r.Turns > 0 ? Fmt("{0}", r.Turns) : "", TurnLine(r)) is { Length: > 0 } turns)
+        if (r.ContextUsed is { } perRequest and > 0)
+            rows.Add(new(Tr.Agent_PerRequest, Fmt(Tr.Agent_PerRequestValue, Tokens(perRequest))));
+        if (Join(" · ", r.Turns > 0 ? Fmt("{0}", r.Turns) : "", LastTurn(r)) is { Length: > 0 } turns)
             rows.Add(new(Tr.Agent_Turns, turns));
         if (r.Premium is { } premium)
             rows.Add(new(Tr.Agent_Premium, Fmt("{0:0.##}", premium)));

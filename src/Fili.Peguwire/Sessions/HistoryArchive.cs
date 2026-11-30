@@ -26,13 +26,16 @@ public sealed class HistoryArchive
     readonly HashSet<Machine> _followed = [];
     readonly HashSet<TerminalMirror> _watched = new(ReferenceEqualityComparer.Instance);
     readonly SemaphoreSlim _gate = new(1, 1);
+    readonly FreshSizes _fresh;
 
     /// <param name="folder">Where the files go; null where this device keeps no files (a page): nothing is archived.</param>
-    public HistoryArchive(MachineRegistry registry, string? folder, ILogger? logger = null)
+    /// <param name="fresh">Told each core's fresh session sizes from its archive (design 22 D21); <see cref="FreshSizes.Shared"/> by default.</param>
+    public HistoryArchive(MachineRegistry registry, string? folder, ILogger? logger = null, FreshSizes? fresh = null)
     {
         _registry = registry;
         _folder = folder is null ? null : Path.Combine(folder, "history");
         _logger = logger ?? NullLogger.Instance;
+        _fresh = fresh ?? FreshSizes.Shared;
     }
 
     /// <summary>Follows every computer in the window, and those added later. UI thread.</summary>
@@ -82,13 +85,17 @@ public sealed class HistoryArchive
             if (machine.Supervisor.Current is not { } core || core.Hello.Core.Id is not { Length: > 0 } coreId)
                 return;
             var got = await core.Documents.GetAsync(Document).ConfigureAwait(false);
-            if (Entries(got.Value) is not { Count: > 0 } entries)
+            var entries = Entries(got.Value) ?? new JsonArray();
+            var file = FileFor(coreId);
+            // An empty document still reads the archive: the sizes come from every session kept.
+            if (entries.Count == 0 && !File.Exists(file))
                 return;
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
-                var count = Save(FileFor(coreId), entries);
-                _logger.LogDebug("History: {Count} sessions kept for core {Core}", count, coreId);
+                var kept = Save(file, entries);
+                _fresh.Set(coreId, kept);
+                _logger.LogDebug("History: {Count} sessions kept for core {Core}", kept.Count, coreId);
             }
             finally
             {
@@ -115,10 +122,10 @@ public sealed class HistoryArchive
 
     /// <summary>
     /// Merges <paramref name="incoming"/> into the archive file under an exclusive open (several windows
-    /// share the folder), and says how many sessions it holds. A file that cannot be read as an archive
+    /// share the folder), and gives back every session it holds. A file that cannot be read as an archive
     /// is kept aside, never written over.
     /// </summary>
-    internal static int Save(string file, JsonArray incoming)
+    internal static JsonArray Save(string file, JsonArray incoming)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         for (var attempt = 0; ; attempt++)
@@ -143,8 +150,9 @@ public sealed class HistoryArchive
                 var merged = Merge(archived, incoming);
                 f.SetLength(0);
                 f.Position = 0;
+                var copy = (JsonArray)merged.DeepClone(); // the document takes merged as its child
                 JsonSerializer.Serialize(f, new JsonObject { ["v"] = 1, ["entries"] = merged });
-                return merged.Count;
+                return copy;
             }
             catch (IOException) when (attempt < 20)
             {

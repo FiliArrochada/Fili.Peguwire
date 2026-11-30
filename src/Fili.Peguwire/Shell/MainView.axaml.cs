@@ -317,13 +317,20 @@ public partial class MainView : UserControl
         Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
         Tree.KeyDown += OnTreeKeyDown;
         PaneGrid.AddHandler(PointerPressedEvent, OnPaneTitlePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
-        // The pane header's agent summary opens every fact the agent's hooks reported.
+        // The pane header's agent summary opens every fact the agent's hooks reported; its cue to start
+        // fresh opens the same confirmation as the row menu's Start fresh with handoff (design 22 D21).
         PaneGrid.AddHandler(Button.ClickEvent, (_, e) =>
         {
             if (e.Source is Button { Classes: var c, DataContext: PaneSlotViewModel { Item: { Agent: not null } item } } && c.Contains("agentSummary"))
             {
                 e.Handled = true;
                 _ = ShowAgentDetailsAsync(item);
+            }
+            else if (e.Source is Button { Classes: var f, DataContext: PaneSlotViewModel { Item: { } fresh } } && f.Contains("freshCue")
+                     && ViewModel is { } vm && StartFresh.Offered(fresh))
+            {
+                e.Handled = true;
+                _ = ConfirmStartFreshAsync(vm, fresh);
             }
         });
         // A full split opens a terminal by splitting the focused pane along its longer side on screen.

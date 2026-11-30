@@ -42,9 +42,15 @@ public partial class French
     public string Agent_LeftMinutes => "{0}\u00A0min";
     public string Agent_LeftUnderMinute => "<1\u00A0min";
     public string Agent_LeftValue => "encore {0}";
-    public string Agent_ReReads => "chaque tour relit {0} jetons";
+    public string Agent_ReReads => "{0} jetons par requête";
+    public string Agent_PerRequest => "Chaque requête";
+    public string Agent_PerRequestValue => "renvoie toute la conversation\u00A0: {0} jetons";
     public string Agent_LastTurn => "dernier tour {0}";
     public string Agent_Turns => "Tours";
+    public string Agent_FreshCue => "à neuf ≈ {0}";
+    public string Agent_FreshCueUnmeasured => "repartir à neuf";
+    public string Agent_FreshTip => "Repartir à neuf avec un relais\u00A0: chaque requête envoie {0} maintenant\u00A0; une session neuve de cet agent ici commençait vers {1} jetons.";
+    public string Agent_FreshTipUnmeasured => "Repartir à neuf avec un relais\u00A0: chaque requête renvoie toute la conversation ({0})\u00A0; une session neuve ne commence qu'avec le relais.";
     public string Agent_Until => "jusqu’à {0}";
     public string Agent_SinceUntil => "depuis {0}, jusqu’à {1}";
     public string Agent_RateLimitedUntil => "limite atteinte jusqu’à {0}";

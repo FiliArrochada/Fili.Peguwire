@@ -42,9 +42,15 @@ public partial class Spanish
     public string Agent_LeftMinutes => "{0}\u00A0min";
     public string Agent_LeftUnderMinute => "<1\u00A0min";
     public string Agent_LeftValue => "quedan {0}";
-    public string Agent_ReReads => "cada turno relee {0} tokens";
+    public string Agent_ReReads => "{0} tokens por solicitud";
+    public string Agent_PerRequest => "Cada solicitud";
+    public string Agent_PerRequestValue => "vuelve a enviar toda la conversación: {0} tokens";
     public string Agent_LastTurn => "último turno {0}";
     public string Agent_Turns => "Turnos";
+    public string Agent_FreshCue => "de cero ≈ {0}";
+    public string Agent_FreshCueUnmeasured => "empezar de nuevo";
+    public string Agent_FreshTip => "Empezar de nuevo con traspaso: cada solicitud envía {0} ahora; una sesión nueva de este agente aquí empezaba con unos {1} tokens.";
+    public string Agent_FreshTipUnmeasured => "Empezar de nuevo con traspaso: cada solicitud vuelve a enviar toda la conversación ({0}); una sesión nueva empieza solo con el traspaso.";
     public string Agent_Until => "hasta las {0}";
     public string Agent_SinceUntil => "desde {0}, hasta las {1}";
     public string Agent_RateLimitedUntil => "límite alcanzado hasta las {0}";

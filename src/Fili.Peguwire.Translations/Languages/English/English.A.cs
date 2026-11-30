@@ -42,9 +42,15 @@ public partial class English
     public string Agent_LeftMinutes => "{0}m";
     public string Agent_LeftUnderMinute => "<1m";
     public string Agent_LeftValue => "{0} left";
-    public string Agent_ReReads => "each turn re-reads {0} tokens";
+    public string Agent_ReReads => "{0} tokens per request";
+    public string Agent_PerRequest => "Each request";
+    public string Agent_PerRequestValue => "sends the whole conversation again: {0} tokens";
     public string Agent_LastTurn => "last turn {0}";
     public string Agent_Turns => "Turns";
+    public string Agent_FreshCue => "fresh ≈ {0}";
+    public string Agent_FreshCueUnmeasured => "start fresh";
+    public string Agent_FreshTip => "Start fresh with handoff: every request sends {0} now; a fresh session of this agent here began at about {1} tokens.";
+    public string Agent_FreshTipUnmeasured => "Start fresh with handoff: every request sends the whole conversation again ({0}); a fresh session begins with only the handoff.";
     public string Agent_Until => "until {0}";
     public string Agent_SinceUntil => "since {0}, until {1}";
     public string Agent_RateLimitedUntil => "rate limited until {0}";

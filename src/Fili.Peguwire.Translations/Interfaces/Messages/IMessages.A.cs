@@ -47,12 +47,24 @@ public partial interface IMessages
     string Agent_LeftUnderMinute { get; }
     /// <summary>A usage window's time left in Agent details, after its use and reset time; {0} as <see cref="Agent_LeftHours"/>.</summary>
     string Agent_LeftValue { get; }
-    /// <summary>What every request of the session sends again: {0} the context's tokens, short (52k).</summary>
+    /// <summary>What every request to the model sends again, short, for the header: {0} the context's tokens (52k).</summary>
     string Agent_ReReads { get; }
+    /// <summary>Agent details' row of what each request sends.</summary>
+    string Agent_PerRequest { get; }
+    /// <summary>Its value: {0} the context's tokens, short.</summary>
+    string Agent_PerRequestValue { get; }
     /// <summary>What the latest turn cost: {0} a cost as <see cref="Agent_CostValue"/>.</summary>
     string Agent_LastTurn { get; }
     /// <summary>Agent details' row of the turns: their count, what each re-reads, what the last cost.</summary>
     string Agent_Turns { get; }
+    /// <summary>The pane header's cue to start fresh (design 22 D21): {0} a fresh session's tokens here, short (52k).</summary>
+    string Agent_FreshCue { get; }
+    /// <summary>The same cue when no fresh session of this agent was measured here.</summary>
+    string Agent_FreshCueUnmeasured { get; }
+    /// <summary>The cue's tooltip: {0} what each turn re-reads now ("171k tokens" or "context 62%"), {1} a fresh session's tokens.</summary>
+    string Agent_FreshTip { get; }
+    /// <summary>The cue's tooltip when no fresh session was measured: {0} as in <see cref="Agent_FreshTip"/>.</summary>
+    string Agent_FreshTipUnmeasured { get; }
     string Agent_Until { get; }
     string Agent_SinceUntil { get; }
     string Agent_RateLimitedUntil { get; }

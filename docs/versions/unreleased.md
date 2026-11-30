@@ -11,8 +11,11 @@ do first. The rules are in README.md. -->
 
 - **See how full an agent's context is, and how much of its usage limits are left.** When an agent's
   own hooks report to Peguwire, its row in *Agents* shows a thin bar for its context. The pane header
-  shows the same share, how many tokens each turn re-reads (the whole conversation, sent again with
-  every request), what the last turn cost, and how many times the conversation was compacted. A click opens
+  shows the same share, how many tokens each request to the model sends (the whole conversation, sent
+  again with every request, and a turn makes one per tool call), what the last turn cost, and how many
+  times the conversation was compacted. Once the context is half full or was compacted, and the agent
+  is between turns, the header also offers to start it fresh with a handoff, with what a fresh session
+  of that agent began at on that computer ("fresh ≈ 52k"): it asks before typing anything. A click on the line opens
   everything it reported: model, tokens, cost and usage limits with their reset times. When an agent
   reports its account's 5-hour and 7-day limits, a line at the foot of *Agents* shows each as a small
   bar, the way Claude's status line does, with how much is used and how long until it resets. As in

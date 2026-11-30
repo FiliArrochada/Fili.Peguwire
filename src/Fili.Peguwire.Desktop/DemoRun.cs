@@ -147,6 +147,7 @@ static class DemoRun
             }
 
             WriteLayout(hc, replace: started);
+            WriteHistory(hc);
 
             // The done agent shows done only while unread, and looking at it once marked it read for good
             // (the core keeps it between runs): each run marks it unread again, so the demo always has one.
@@ -206,6 +207,32 @@ static class DemoRun
                 Layout(OpsWorkspace, "homelab", "single", "build-watch")),
         };
         Call(hc, "doc.set", new JsonObject { ["name"] = "peguwire", ["value"] = document, ["version"] = version });
+    }
+
+    /// <summary>
+    /// Past Claude sessions in core document <c>peguwire.history</c>, as the reporter writes them, when the
+    /// demo core has none: their first turns' context (51.5k, the median) is what a fresh session here
+    /// measures, so the long Claude session offers "fresh ≈ 51.5k" (design 22 D21).
+    /// </summary>
+    static void WriteHistory(string hc)
+    {
+        const string name = "peguwire.history";
+        if ((ulong?)Call(hc, "doc.get", new JsonObject { ["name"] = name })?["version"] is not (null or 0))
+            return;
+        var day = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds();
+        long[] firsts = [48_200, 52_400, 51_500, 55_100, 50_300];
+        var entries = new JsonArray([.. firsts.Select((first, i) => (JsonNode)new JsonObject
+        {
+            ["agent"] = "claude",
+            ["session"] = $"demo-past-{i + 1}",
+            ["model"] = "opus",
+            ["start"] = day + i * 3_600_000L,
+            ["end"] = day + i * 3_600_000L + 2_400_000L,
+            ["turns"] = 20 + i * 7,
+            ["firstCtx"] = first,
+            ["lastCtx"] = 120_000 + i * 9_000,
+        })]);
+        Call(hc, "doc.set", new JsonObject { ["name"] = name, ["value"] = new JsonObject { ["v"] = 1, ["entries"] = entries }, ["version"] = 0 });
     }
 
     /// <summary>

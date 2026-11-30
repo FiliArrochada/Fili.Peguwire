@@ -30,7 +30,31 @@ public sealed partial class TerminalListViewModel : ObservableObject
             Follow(mirror);
     }
 
-    internal TerminalListViewModel(IUiDispatcher ui) => _ui = ui;
+    internal TerminalListViewModel(IUiDispatcher ui, Sessions.FreshSizes? fresh = null)
+    {
+        _ui = ui;
+        _fresh = fresh ?? Sessions.FreshSizes.Shared;
+        // Sizes arrive from the archive off the UI thread; the rows hear of them on it.
+        _fresh.Changed += () => _ui.Post(SayFresh);
+    }
+
+    readonly Sessions.FreshSizes _fresh;
+
+    /// <summary>Tells every row how big a fresh session of its agent is on this computer (design 22 D21).</summary>
+    void SayFresh()
+    {
+        foreach (var row in Items)
+            row.SetFreshSize(_fresh.Of(CoreId, row.Agent?.Agent));
+    }
+
+    /// <summary>The core these terminals are on: <see cref="Owner"/>'s, or one a test names.</summary>
+    internal string? CoreId
+    {
+        get => _coreId ?? Owner?.KnownCoreId;
+        set => _coreId = value;
+    }
+
+    string? _coreId;
 
     /// <summary>Every terminal, pinned first, then live, then by number.</summary>
     public ObservableCollection<TerminalItemViewModel> Items { get; } = [];
@@ -105,6 +129,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
 
         _lineage = TerminalLineage.Of(terminals);
         SayLineage();
+        SayFresh();
 
         // Insertion sort by moves: the list is nearly sorted after an update, and Move keeps
         // the selected row selected where Clear/Add would not.
