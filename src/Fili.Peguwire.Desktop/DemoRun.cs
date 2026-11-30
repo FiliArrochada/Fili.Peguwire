@@ -11,7 +11,9 @@ namespace Fili.Peguwire.Desktop;
 /// session <see cref="Session"/> holds two workspaces, an agent in every state, a plain shell and an
 /// ended job; live terminals already there are left alone, and the layout is written only when it is
 /// missing or names terminals that were started again. The agents are the system's shell printing what
-/// <see cref="Agent"/> builds. Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
+/// <see cref="Agent"/> builds, in the gitignored <c>artifacts/demo/agents</c>; each reports context and
+/// compactions as the <c>peguwire</c> reporter would (<see cref="Reported"/>), and the done and idle ones
+/// answer what is typed into them, so <i>Start fresh with handoff</i> runs through. Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
 /// so a theme or language tried there never touches the person's own. The desktop's <i>Demo</i> launch
 /// profile passes <c>--demo</c>; <c>HC_SESSION=peguwire-demo hc server stop</c> clears the core.
 /// </summary>
@@ -49,8 +51,38 @@ static class DemoRun
 
     // ---- Filling the core --------------------------------------------------------------------
 
-    /// <summary>A demo terminal; <paramref name="Ends"/> for the job meant to show an ending.</summary>
-    sealed record Planned(string Name, string? Workspace, string[] Argv, bool Ends = false);
+    /// <summary>
+    /// A demo terminal; <paramref name="Ends"/> for the job meant to show an ending, <paramref name="Report"/>
+    /// what its made-up agent's hooks report (label <c>peguwire.agent</c>, docs/design/22), if anything.
+    /// </summary>
+    sealed record Planned(string Name, string? Workspace, string[] Argv, bool Ends = false, string? Report = null);
+
+    /// <summary>
+    /// Where the made-up agents work: the repo's gitignored <c>artifacts/demo/agents</c>, beside the demo's
+    /// settings, so a handoff one writes (<i>Start fresh with handoff</i>) lands there and nowhere else.
+    /// </summary>
+    static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
+
+    /// <summary>
+    /// A report as the <c>peguwire</c> reporter writes it (record v1: numbers and ids only), as the label's
+    /// base64: the row's context bar, the pane header and <i>Agent details</i> show it, and it is what offers
+    /// <i>Start fresh with handoff</i>.
+    /// </summary>
+    static string Reported(string agent, string model, long used, long size, int compactions)
+    {
+        var json = new JsonObject
+        {
+            ["v"] = 1,
+            ["seq"] = 1,
+            ["at"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            ["agent"] = agent,
+            ["session"] = "demo-" + agent,
+            ["model"] = model,
+            ["ctx"] = new JsonObject { ["used"] = used, ["size"] = size, ["pct"] = Math.Round(100.0 * used / size, 1) },
+            ["compactions"] = compactions,
+        };
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json.ToJsonString()));
+    }
 
     /// <summary>
     /// Fills the demo core through <paramref name="hc"/>: what is missing is started, nothing is ended.
@@ -62,10 +94,11 @@ static class DemoRun
         {
             Planned[] planned =
             [
-                new("claude-review", AppWorkspace, Agent("working", "40", "Reviewing the pricing page", "claude")),
-                new("codex-tests", AppWorkspace, Agent("blocked", "permission", "Wants to run npm test", "codex")),
-                new("build-watch", OpsWorkspace, Agent("done", "", "Build fixed", "claude")),
-                new("docs-agent", OpsWorkspace, Agent("idle", "", "", "gemini")),
+                new("claude-review", AppWorkspace, Agent("working", "40", "Reviewing the pricing page", "claude"), Report: Reported("claude", "opus", 84_000, 200_000, 0)),
+                new("codex-tests", AppWorkspace, Agent("blocked", "permission", "Wants to run npm test", "codex"), Report: Reported("codex", "gpt-5", 61_000, 272_000, 0)),
+                // Between turns, so their menus offer Start fresh with handoff (and they answer it).
+                new("build-watch", OpsWorkspace, Agent("done", "", "Build fixed", "claude"), Report: Reported("claude", "sonnet", 171_000, 200_000, 2)),
+                new("docs-agent", OpsWorkspace, Agent("idle", "", "", "gemini"), Report: Reported("gemini", "gemini-2.5-pro", 120_000, 1_000_000, 0)),
                 new("old-build", OpsWorkspace, FailedJob(), Ends: true),
                 new("shell", null, []),
             ];
@@ -74,10 +107,14 @@ static class DemoRun
             // its terminals as finished, and those are started again).
             var have = Terminals(hc);
             var started = false;
+            var folder = AgentsFolder();
+            Directory.CreateDirectory(folder);
             foreach (var t in planned.Where(t => have.GetValueOrDefault(t.Name) is not ({ } _, var live) || (!live && !t.Ends)))
             {
                 started = true;
-                List<string> args = ["run", "--bg", "--json", "--name", t.Name, "--no-parent"];
+                List<string> args = ["run", "--bg", "--json", "--name", t.Name, "--no-parent", "--cwd", folder];
+                if (t.Report is { } report)
+                    args.AddRange(["--label", Fili.Peguwire.Terminals.AgentReport.Label + "=" + report]);
                 // Gone when they end (a stopped core included), so a later run starts them fresh rather
                 // than listing the old ones as ended; the job meant to show an ending stays.
                 if (!t.Ends)
@@ -241,28 +278,60 @@ static class DemoRun
             "done" => [(work + Report("working", "", ""), 800), ("\e[32m  Done: 3 files changed, tests pass.\e[0m\r\n" + Report("done", "", message), 0)],
             _ => [(work + Report("idle", "", message), 0)],
         };
-        return Shell(steps, exitCode: null);
+        // Between turns it answers what is typed, as an agent would: each line is a turn (working, then
+        // done), and one naming a handoff file not there yet gets it written (a line naming one that is,
+        // the fresh agent's request to read it, is only noted), so Start fresh with handoff runs through.
+        var listen = state is "done" or "idle"
+            ? new Listening(Report("working", "", ""), Report("done", "", ""),
+                "\e[32m  Noted, carrying on.\e[0m\r\n",
+                "# Handoff (demo)\n\nWritten by one of Peguwire's made-up demo agents. A real agent writes what a fresh session\nneeds: the task, what is done, the decisions and why, what is open, and the next steps.\n")
+            : null;
+        return Shell(steps, exitCode: null, listen);
     }
+
+    /// <summary>
+    /// What a made-up agent does with each line typed into it: reports <paramref name="Working"/>, writes the
+    /// handoff file the line names (<c>.peguwire/handoff-….md</c>) with <paramref name="Handoff"/> or prints
+    /// <paramref name="Reply"/>, then reports <paramref name="Done"/>.
+    /// </summary>
+    sealed record Listening(string Working, string Done, string Reply, string Handoff);
 
     /// <summary>A job that prints its failure and exits with 2: the ended terminal of the demo.</summary>
     static string[] FailedJob() => Shell([("npm run build\r\n\e[31mBuild FAILED: 2 errors.\e[0m\r\n", 0)], exitCode: 2);
 
-    /// <summary>The system's shell printing each step's text, pausing after it; then exiting, or staying alive.</summary>
-    static string[] Shell((string Text, int PauseMs)[] steps, int? exitCode)
+    /// <summary>
+    /// The system's shell printing each step's text, pausing after it; then exiting, or staying alive
+    /// (answering typed lines as <paramref name="listen"/> says, when given).
+    /// </summary>
+    static string[] Shell((string Text, int PauseMs)[] steps, int? exitCode, Listening? listen = null)
     {
         static string B64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+        const string HandoffPattern = @"\.peguwire/handoff-[0-9-]+\.md";
         if (OperatingSystem.IsWindows())
         {
-            var script = string.Join("; ", steps.Select(s =>
-                $"[Console]::Out.Write([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{B64(s.Text)}'))); [Console]::Out.Flush()"
-                + (s.PauseMs > 0 ? $"; Start-Sleep -Milliseconds {s.PauseMs}" : "")))
-                + (exitCode is { } code ? $"; exit {code}" : "; while ($true) { Start-Sleep -Seconds 3600 }");
+            static string Say(string text) => $"[Console]::Out.Write([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{B64(text)}'))); [Console]::Out.Flush()";
+            var stay = listen is { } l
+                ? "; while ($true) { $line = [Console]::In.ReadLine(); if ($null -eq $line) { Start-Sleep -Seconds 3600; continue }; "
+                  + Say(l.Working) + "; Start-Sleep -Milliseconds 1500; "
+                  + $"if (($line -match '{HandoffPattern}') -and -not (Test-Path $Matches[0])) {{ $f = $Matches[0]; New-Item -ItemType Directory -Force -Path .peguwire | Out-Null; "
+                  + $"[IO.File]::WriteAllText((Join-Path (Get-Location) $f), [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{B64(l.Handoff)}'))); "
+                  + "[Console]::Out.Write([char]27 + '[32m  Wrote ' + $f + [char]27 + \"[0m`r`n\") } else { " + Say(l.Reply) + " }; "
+                  + Say(l.Done) + " }"
+                : "; while ($true) { Start-Sleep -Seconds 3600 }";
+            var script = string.Join("; ", steps.Select(s => Say(s.Text) + (s.PauseMs > 0 ? $"; Start-Sleep -Milliseconds {s.PauseMs}" : "")))
+                + (exitCode is { } code ? $"; exit {code}" : stay);
             return ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script];
         }
 
-        var sh = string.Join("; ", steps.Select(s =>
-                $"printf %s {B64(s.Text)} | base64 -d" + (s.PauseMs > 0 ? $"; sleep {s.PauseMs / 1000.0:0.0#}" : "")))
-            + (exitCode is { } c ? $"; exit {c}" : "; while :; do sleep 3600; done");
+        static string Print(string text) => $"printf %s {B64(text)} | base64 -d";
+        var wait = listen is { } m
+            ? "; while :; do if IFS= read -r line; then " + Print(m.Working) + "; sleep 1.5; "
+              + $"f=$(printf %s \"$line\" | grep -oE '{HandoffPattern}'); "
+              + $"if [ -n \"$f\" ] && [ ! -e \"$f\" ]; then mkdir -p .peguwire; {Print(m.Handoff)} > \"$f\"; printf '\\033[32m  Wrote %s\\033[0m\\r\\n' \"$f\"; else {Print(m.Reply)}; fi; "
+              + Print(m.Done) + "; else sleep 3600; fi; done"
+            : "; while :; do sleep 3600; done";
+        var sh = string.Join("; ", steps.Select(s => Print(s.Text) + (s.PauseMs > 0 ? $"; sleep {s.PauseMs / 1000.0:0.0#}" : "")))
+            + (exitCode is { } c ? $"; exit {c}" : wait);
         return ["sh", "-c", sh];
     }
 }
