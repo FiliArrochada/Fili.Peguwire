@@ -44,6 +44,11 @@ do first. The rules are in README.md. -->
 - **Start again tidies up after itself.** Once the new terminal is running, the ended one it replaces
   leaves the list, so you no longer have to remove it by hand. If the new one fails to start, or
   Peguwire never learnt what ran in it, the ended one stays so its last screen can tell you.
+- **A phone's connection no longer runs with administrator rights.** On Windows, when your account
+  is an administrator, a device connecting over SSH used to carry its terminals' traffic through a
+  program running as administrator. Now that program runs as you without those rights, as Herdr
+  Core already did. If Herdr Core itself was started as administrator, the device now gets the same
+  message your desktop does, and *Restart Herdr Core here* fixes both.
 
 ### Fixed
 

@@ -23,14 +23,19 @@ exactly the case after a restart.
   the helper is `Fili.Peguwire.HcConnect.exe`, a console program beside the app (in its bridge copy
   when installed, a path updates never break or lock). Elsewhere, and for a user who is not an
   administrator, the line stays a bare `hc connect`: those logins are never elevated.
-- **The helper starts a missing core unelevated, then relays `hc connect`.** Run elevated, it first
-  starts `hc server start` (which leaves a running core as it is) on a restricted copy of its own
-  token made as UAC makes the filtered one: `CreateRestrictedToken` with `LUA_TOKEN` and the most
-  privileges dropped, Administrators and "local account and member of Administrators" deny-only,
-  then Medium integrity, the user as owner and a default DACL open to the user and SYSTEM. Windows
-  reports that token as not elevated, which is what Herdr Core reads. Then it runs `hc connect` on
-  pipes it owns and copies bytes both ways. If the unelevated start fails it says so on stderr and
-  goes on: `hc connect` then does what it always did.
+- **The helper starts a missing core unelevated, then relays `hc connect`, unelevated too.** Run
+  elevated, it first starts `hc server start` (which leaves a running core as it is) on a restricted
+  copy of its own token made as UAC makes the filtered one: `CreateRestrictedToken` with `LUA_TOKEN`
+  and the most privileges dropped, Administrators and "local account and member of Administrators"
+  deny-only, then Medium integrity, the user as owner and a default DACL open to the user and SYSTEM.
+  Windows reports that token as not elevated, which is what Herdr Core reads. Then it runs
+  `hc connect` on the same kind of token (amendment, 2026-11-29, owner: "connecting via ssh to herdr
+  core after a reboot shouldn't be elevated"), on pipes it owns, the child inheriting those three
+  handles and nothing else (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`), and copies bytes both ways. Of
+  everything a device's login sets going, only the helper keeps the administrator's rights, and it
+  only copies bytes. If either unelevated start fails it says so on stderr and goes on as it is: a
+  failed core start leaves `hc connect` to do what it always did, a failed connect start runs
+  `hc connect` elevated, which beats no connection.
 - **A console program of its own.** sshd runs the key's command through the account's shell, cmd or
   PowerShell (`HKLM\SOFTWARE\OpenSSH\DefaultShell`), and PowerShell neither waits for a GUI-subsystem
   program like the app nor gives it the session's input and output: run as a mode of the app, the
@@ -42,7 +47,16 @@ exactly the case after a restart.
   administrators' file's device lines the helper; then `hc server start` runs as the person. Its
   programs end (kept terminals come back as shells), which the confirmation says (ADR-0009).
 
+**Proven again for the amendment** (2026-11-29, Windows 11, OpenSSH for Windows 10.0p2, hc 0.1.21):
+a throwaway key in `administrators_authorized_keys` ran the dev build's helper on a scratch session
+with no core; over that elevated login both the core it started and `hc connect` ran in session 0
+at Medium, not elevated, while the helper itself stayed elevated; `rpc.discover` came back through
+the relay, and a normal desktop `hc` reached the core.
+
 **Consequences.** A phone may connect first after a restart and the desktop still reaches the core.
+A core that does run elevated (started from an elevated terminal) now turns a device away as it
+turns the desktop away, since its `hc connect` is no longer elevated: the banner's *Restart Herdr
+Core here* mends both.
 That core runs in the SSH login's session, so a program in one of its terminals that opens a window
 shows it nowhere, and the login has no network credentials (S4U): the same as any core started over
 SSH. Devices paired before this keep the bare line until the first restart from the banner rewrites

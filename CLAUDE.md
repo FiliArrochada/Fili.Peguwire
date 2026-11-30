@@ -171,8 +171,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   line on Windows runs the helper instead** (ADR-0022): `restrict,command="<bridge copy>\Fili.Peguwire.HcConnect.exe
   --hc <hc> --session <s>"`, a console program (`src/Fili.Peguwire.HcConnect`, referenced by the
   desktop so it ships beside it) that starts a missing core on an unelevated copy of sshd's elevated
-  token, then relays `hc connect`; a core started elevated locks the desktop out (its pipe is
-  labelled High). When that happens anyway, `ICoreLockout` (`ElevatedCoreLockout`, Windows) makes
+  token, then relays `hc connect` started on such a token too (`Unelevated.Start`: pipes it owns,
+  only those three handles inherited); only the relay itself stays elevated. A core started
+  elevated locks the desktop out (its pipe is labelled High). When that happens anyway, `ICoreLockout` (`ElevatedCoreLockout`, Windows) makes
   the banner offer *Restart Herdr Core here*, confirmed, one UAC step that also rewrites older device
   lines (`AdminKeysScript.SetCommand`). An administrator on Windows
   gets the line in `administrators_authorized_keys` through one elevated step (UAC, the person's

@@ -11,8 +11,9 @@ namespace Fili.Peguwire.HcConnect;
 /// connecting before anyone logged in, after a restart) would be elevated too: its pipe then turns the
 /// person's own desktop away until it stops. So when this runs elevated, it first has
 /// <c>hc server start</c> start the core as the user without those rights (a core already running is
-/// left as it is), then relays <c>hc connect</c>, which finds it. Writes nothing to its output but
-/// hc's: that is the protocol.
+/// left as it is), then relays <c>hc connect</c>, run without them too: nothing a device sets going
+/// keeps the administrator's rights but this relay, which only copies bytes. Writes nothing to its
+/// output but hc's: that is the protocol.
 /// </summary>
 internal static class Program
 {
@@ -32,26 +33,53 @@ internal static class Program
         // hc server start takes the session from the environment; hc connect, below, gets it too.
         if (session is not null)
             Environment.SetEnvironmentVariable("HC_SESSION", session);
-        if (OperatingSystem.IsWindows() && Unelevated.IsElevated())
-            StartUnelevated(hc);
+        List<string> arguments = ["connect"];
+        if (session is not null)
+            arguments.AddRange(["--session", session]);
 
+        IChild? connect = null;
+        if (OperatingSystem.IsWindows() && Unelevated.IsElevated())
+        {
+            StartUnelevated(hc);
+            connect = ConnectUnelevated(hc, arguments);
+        }
+
+        // Not elevated (nothing to drop), or the unelevated start failed: hc connect as we are, which beats no connection.
+        connect ??= ConnectAsWeAre(hc, arguments);
+        if (connect is null)
+            return 1;
+        using (connect)
+            return Relay(connect, Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.OpenStandardError());
+    }
+
+    /// <summary>
+    /// <c>hc connect</c> on the unelevated token, on pipes this process owns; null, said on stderr, when
+    /// it cannot be started that way.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    static IChild? ConnectUnelevated(string hc, IReadOnlyList<string> arguments)
+    {
+        try
+        {
+            return Unelevated.Start(hc, arguments);
+        }
+        catch (Win32Exception e)
+        {
+            Console.Error.WriteLine($"Peguwire: could not run hc connect without administrator rights, running it as administrator: {e.Message}");
+            return null;
+        }
+    }
+
+    /// <summary><c>hc connect</c> with this process's own token, on pipes this process owns.</summary>
+    static IChild? ConnectAsWeAre(string hc, IEnumerable<string> arguments)
+    {
         // Pipes this process owns, relayed to its own: what the shell handed us stays ours to carry.
-        var start = new ProcessStartInfo(hc)
+        var start = new ProcessStartInfo(hc, arguments)
         {
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
         };
-        start.ArgumentList.Add("connect");
-        if (session is not null)
-        {
-            start.ArgumentList.Add("--session");
-            start.ArgumentList.Add(session);
-        }
-
-        using var connect = Process.Start(start);
-        if (connect is null)
-            return 1;
-        return Relay(connect, Console.OpenStandardInput(), Console.OpenStandardOutput(), Console.OpenStandardError());
+        return Process.Start(start) is { } process ? new ProcessChild(process) : null;
     }
 
     /// <summary>
@@ -76,48 +104,54 @@ internal static class Program
     /// Carries bytes both ways until hc connect ends: what comes in goes to it (its input closed when ours
     /// ends), what it says goes out, each piece flushed as it comes. Its exit code.
     /// </summary>
-    internal static int Relay(Process connect, Stream input, Stream output, Stream error)
+    internal static int Relay(IChild connect, Stream input, Stream output, Stream error)
     {
         // A background thread: when hc connect ends first, a read still waiting on our input ends with the process.
         _ = Task.Run(async () =>
         {
             try
             {
-                await input.CopyToAsync(connect.StandardInput.BaseStream);
+                await Copy(input, connect.Input);
             }
-            catch (IOException)
+            catch (Exception e) when (e is IOException or ObjectDisposedException)
             {
                 // hc connect went first.
             }
             finally
             {
-                try { connect.StandardInput.Close(); } catch (IOException) { }
+                try { connect.Input.Close(); } catch (IOException) { }
             }
         });
-        var said = Pump(connect.StandardOutput.BaseStream, output);
-        var complained = Pump(connect.StandardError.BaseStream, error);
-        connect.WaitForExit();
+        var said = Pump(connect.Output, output);
+        var complained = Pump(connect.Error, error);
+        var code = connect.WaitForExit();
         Task.WaitAll([said, complained], TimeSpan.FromSeconds(5));
-        return connect.ExitCode;
+        return code;
     }
 
     static Task Pump(Stream from, Stream to) => Task.Run(async () =>
     {
-        var buffer = new byte[64 * 1024];
         try
         {
-            int read;
-            while ((read = await from.ReadAsync(buffer)) > 0)
-            {
-                await to.WriteAsync(buffer.AsMemory(0, read));
-                await to.FlushAsync();
-            }
+            await Copy(from, to);
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or ObjectDisposedException)
         {
             // The other end went away: nothing left to carry.
         }
     });
+
+    /// <summary>Copies until the end of <paramref name="from"/>, flushing each piece as it comes: the protocol is interactive.</summary>
+    static async Task Copy(Stream from, Stream to)
+    {
+        var buffer = new byte[64 * 1024];
+        int read;
+        while ((read = await from.ReadAsync(buffer)) > 0)
+        {
+            await to.WriteAsync(buffer.AsMemory(0, read));
+            await to.FlushAsync();
+        }
+    }
 
     internal static (string? Hc, string? Session) Parse(string[] args)
     {

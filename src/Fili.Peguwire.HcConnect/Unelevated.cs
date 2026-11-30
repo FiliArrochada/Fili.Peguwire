@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -44,20 +45,133 @@ internal static class Unelevated
                     ref startup, out var process))
                 throw new Win32Exception();
             CloseHandle(process.Thread);
-            try
-            {
-                if (WaitForSingleObject(process.Process, (uint)Math.Clamp(wait.TotalMilliseconds, 0, uint.MaxValue - 1)) != 0)
-                    return null;
-                return GetExitCodeProcess(process.Process, out var code) ? (int)code : null;
-            }
-            finally
-            {
-                CloseHandle(process.Process);
-            }
+            using var child = new SafeProcessHandle(process.Process, ownsHandle: true);
+            if (WaitForSingleObject(child, (uint)Math.Clamp(wait.TotalMilliseconds, 0, uint.MaxValue - 1)) != 0)
+                return null;
+            return GetExitCodeProcess(child, out var code) ? (int)code : null;
         }
         finally
         {
             CloseHandle(token);
+        }
+    }
+
+    /// <summary>
+    /// Starts <paramref name="program"/> with <paramref name="arguments"/> on an unelevated copy of this
+    /// process's token, with no window, its input, output and error on pipes this process holds the other
+    /// ends of. It inherits those three handles and nothing else of this process, so what sshd handed us
+    /// stays ours alone. Throws <see cref="Win32Exception"/> when the token, a pipe or the process cannot
+    /// be made.
+    /// </summary>
+    public static Child Start(string program, IReadOnlyList<string> arguments)
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var token = Restricted(identity.Token);
+        var made = new List<IntPtr>();
+        var attributes = IntPtr.Zero;
+        var handles = IntPtr.Zero;
+        try
+        {
+            Lower(token, identity.User!);
+            // Each pipe: the child's end inheritable, ours not.
+            var (inChild, inOurs) = Pipe(childReads: true, made);
+            var (outChild, outOurs) = Pipe(childReads: false, made);
+            var (errChild, errOurs) = Pipe(childReads: false, made);
+
+            // Only these three are inherited (PROC_THREAD_ATTRIBUTE_HANDLE_LIST).
+            handles = Marshal.AllocHGlobal(IntPtr.Size * 3);
+            Marshal.WriteIntPtr(handles, 0, inChild);
+            Marshal.WriteIntPtr(handles, IntPtr.Size, outChild);
+            Marshal.WriteIntPtr(handles, IntPtr.Size * 2, errChild);
+            var size = IntPtr.Zero;
+            InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+            attributes = Marshal.AllocHGlobal(size);
+            if (!InitializeProcThreadAttributeList(attributes, 1, 0, ref size))
+                throw new Win32Exception();
+            if (!UpdateProcThreadAttribute(attributes, 0, HandleListAttribute, handles, IntPtr.Size * 3, IntPtr.Zero, IntPtr.Zero))
+                throw new Win32Exception();
+
+            var startup = new StartupInfoEx
+            {
+                Startup = new StartupInfo
+                {
+                    Size = Marshal.SizeOf<StartupInfoEx>(), Flags = UseStdHandles,
+                    StdInput = inChild, StdOutput = outChild, StdError = errChild,
+                },
+                AttributeList = attributes,
+            };
+            var line = new StringBuilder(CommandLine(program, arguments));
+            if (!CreateProcessAsUser(token, program, line, IntPtr.Zero, IntPtr.Zero, true, CreateNoWindow | ExtendedStartupInfo,
+                    IntPtr.Zero, null, ref startup, out var process))
+                throw new Win32Exception();
+            CloseHandle(process.Thread);
+
+            // The child holds its ends now; ours of them must close, or its output never ends.
+            foreach (var end in new[] { inChild, outChild, errChild })
+            {
+                CloseHandle(end);
+                made.Remove(end);
+            }
+
+            made.Clear();
+            return new Child(
+                new FileStream(new SafeFileHandle(inOurs, ownsHandle: true), FileAccess.Write, 1),
+                new FileStream(new SafeFileHandle(outOurs, ownsHandle: true), FileAccess.Read, 1),
+                new FileStream(new SafeFileHandle(errOurs, ownsHandle: true), FileAccess.Read, 1),
+                new SafeProcessHandle(process.Process, ownsHandle: true));
+        }
+        finally
+        {
+            foreach (var handle in made)
+                CloseHandle(handle);
+            if (attributes != IntPtr.Zero)
+            {
+                DeleteProcThreadAttributeList(attributes);
+                Marshal.FreeHGlobal(attributes);
+            }
+
+            if (handles != IntPtr.Zero)
+                Marshal.FreeHGlobal(handles);
+            CloseHandle(token);
+        }
+    }
+
+    /// <summary>An anonymous pipe: the child's end inheritable, ours not. Both are added to <paramref name="made"/>.</summary>
+    static (IntPtr Child, IntPtr Ours) Pipe(bool childReads, List<IntPtr> made)
+    {
+        var security = new SecurityAttributes { Length = Marshal.SizeOf<SecurityAttributes>(), InheritHandle = true };
+        if (!CreatePipe(out var read, out var write, ref security, 0))
+            throw new Win32Exception();
+        made.Add(read);
+        made.Add(write);
+        var (child, ours) = childReads ? (read, write) : (write, read);
+        if (!SetHandleInformation(ours, HandleFlagInherit, 0))
+            throw new Win32Exception();
+        return (child, ours);
+    }
+
+    /// <summary>A program started by <see cref="Start"/>: the streams to it and from it, and its exit.</summary>
+    public sealed class Child(Stream input, Stream output, Stream error, SafeProcessHandle process) : IChild
+    {
+        public Stream Input { get; } = input;
+
+        public Stream Output { get; } = output;
+
+        public Stream Error { get; } = error;
+
+        public int WaitForExit()
+        {
+            if (WaitForSingleObject(process, Infinite) != 0)
+                throw new Win32Exception();
+            return GetExitCodeProcess(process, out var code) ? (int)code : -1;
+        }
+
+        public void Dispose()
+        {
+            Input.Dispose();
+            Output.Dispose();
+            Error.Dispose();
+            process.Dispose();
         }
     }
 
@@ -169,6 +283,26 @@ internal static class Unelevated
     const uint GroupIntegrity = 0x20;
     const int GenericAll = 0x10000000;
     const uint CreateNoWindow = 0x08000000;
+    const uint ExtendedStartupInfo = 0x00080000;
+    const int UseStdHandles = 0x100;
+    const uint HandleFlagInherit = 0x1;
+    const uint Infinite = 0xFFFFFFFF;
+    static readonly IntPtr HandleListAttribute = 0x20002;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct SecurityAttributes
+    {
+        public int Length;
+        public IntPtr SecurityDescriptor;
+        public bool InheritHandle;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct StartupInfoEx
+    {
+        public StartupInfo Startup;
+        public IntPtr AttributeList;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     struct SidAndAttributes
@@ -220,11 +354,32 @@ internal static class Unelevated
         IntPtr threadAttributes, bool inheritHandles, uint flags, IntPtr environment, string? directory, ref StartupInfo startup,
         out ProcessInformation information);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern bool CreateProcessAsUser(IntPtr token, string application, StringBuilder commandLine, IntPtr processAttributes,
+        IntPtr threadAttributes, bool inheritHandles, uint flags, IntPtr environment, string? directory, ref StartupInfoEx startup,
+        out ProcessInformation information);
 
     [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool GetExitCodeProcess(IntPtr process, out uint code);
+    static extern uint WaitForSingleObject(SafeProcessHandle handle, uint milliseconds);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetExitCodeProcess(SafeProcessHandle process, out uint code);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CreatePipe(out IntPtr read, out IntPtr write, ref SecurityAttributes attributes, uint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attribute, IntPtr value, IntPtr size,
+        IntPtr previous, IntPtr returnSize);
+
+    [DllImport("kernel32.dll")]
+    static extern void DeleteProcThreadAttributeList(IntPtr list);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool CloseHandle(IntPtr handle);
