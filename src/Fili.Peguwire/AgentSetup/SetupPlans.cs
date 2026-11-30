@@ -64,6 +64,12 @@ public static class SetupPlans
     public static readonly string[] OpenCodeEvents =
         ["session.status", "session.idle", "permission.asked", "permission.replied", "session.compacted", "session.updated", "message.updated"];
 
+    /// <summary>
+    /// What the plugin reports once as OpenCode loads it, so a fresh OpenCode says it is up (the reporter's
+    /// <c>OpenCodeAdapter.Started</c>, the same text: tested).
+    /// </summary>
+    public const string OpenCodeStarted = "peguwire.start";
+
     /// <summary>The first line of a file Peguwire writes whole: Remove deletes only a file that starts so.</summary>
     public const string OwnMark = "Peguwire wrote this file";
 
@@ -425,13 +431,18 @@ public static class SetupPlans
 
         const reporter = {{Json(reporter.Replace('\\', '/'))}}
         const events = new Set([{{string.Join(", ", OpenCodeEvents.Select(Json))}}])
+        const report = (type, event) =>
+          spawnSync(reporter, ["report", "opencode", type], { input: JSON.stringify(event), stdio: ["pipe", "ignore", "ignore"], timeout: 5000 })
 
-        export const Peguwire = async () => ({
-          event: async ({ event }) => {
-            if (!events.has(event.type)) return
-            spawnSync(reporter, ["report", "opencode", event.type], { input: JSON.stringify(event), stdio: ["pipe", "ignore", "ignore"], timeout: 5000 })
-          },
-        })
+        export const Peguwire = async () => {
+          // Loaded as OpenCode starts: says it is up, as no event of OpenCode's own does.
+          report({{Json(OpenCodeStarted)}}, {})
+          return {
+            event: async ({ event }) => {
+              if (events.has(event.type)) report(event.type, event)
+            },
+          }
+        }
 
         """.Replace("\r\n", "\n");
 

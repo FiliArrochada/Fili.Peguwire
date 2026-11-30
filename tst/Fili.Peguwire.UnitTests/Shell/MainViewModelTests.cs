@@ -717,6 +717,26 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_agent_that_was_its_terminals_own_program_starts_again_as_recorded_and_is_not_typed_into()
+    {
+        // `hc run claude` on a Linux core: the agent is the program, and what it ran (its conversation) recorded.
+        var recorded = new TerminalProgram { Argv = ["claude", "--resume", "abc-123"], Cwd = "/home/dev/app" };
+        await _store.UpdateAsync(d => d.WithProgram("t1", recorded));
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", state: TerminalStates.Finished) with { Reported = true, Argv = ["/home/dev/.local/bin/claude"] },
+        });
+        _actions.Starts = "t9";
+
+        await _vm.StartAgainAsync(Row("t1"));
+
+        var run = Assert.Single(_actions.Runs);
+        Assert.Equal(recorded.Argv, run.Argv); // its conversation back, as the program itself
+        Assert.Equal("/home/dev/app", run.Cwd);
+        Assert.Empty(_actions.Sent); // never "claude" typed into claude
+    }
+
+    [Fact]
     public async Task An_ended_agent_terminal_whose_program_was_never_recorded_stays_listed()
     {
         // An agent reported in it, but what it ran was never noted: started again as a bare shell, the

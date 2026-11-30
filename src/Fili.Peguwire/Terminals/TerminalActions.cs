@@ -125,6 +125,16 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
     /// <summary>How often a long wait checks in with the core: a lost connection is noticed by then.</summary>
     static readonly TimeSpan CheckIn = TimeSpan.FromMinutes(1);
 
+    /// <summary>How often a turn stopped on a question is looked at again while the person answers it.</summary>
+    static readonly TimeSpan AskingRecheck = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// Whether the turn a send started is over: its wait ended, and not because the agent stopped to ask the
+    /// person something (<c>blocked</c>, seen with Copilot asking to make a folder mid-handoff): that is
+    /// answered in its terminal and the turn goes on.
+    /// </summary>
+    internal static bool TurnOver(bool ended, string? status) => ended && status != "blocked";
+
     public async Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default)
     {
         if (supervisor.Current is not { } core)
@@ -137,11 +147,17 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
             logger.LogInformation("{Method} {Terminal} waiting", HerdrMethods.TerminalSend, address); // never the text
             var wait = sent.Wait;
             // A check-in, or a message typed into it meanwhile: the turn goes on, so wait again (the same
-            // caller's bare wait is for the turn this send started).
-            while (wait is not { Ended: true } && DateTimeOffset.UtcNow < until)
+            // caller's bare wait is for the turn this send started). Stopped to ask the person something
+            // (a permission), it is not over either: they answer in its terminal and it goes on, so look
+            // again now and then (a wait on an agent already asking returns at once).
+            while (!TurnOver(wait?.Ended == true, wait?.Status) && DateTimeOffset.UtcNow < until)
+            {
+                if (wait is { Ended: true })
+                    await Task.Delay(Min(AskingRecheck, until - DateTimeOffset.UtcNow), cancellationToken).ConfigureAwait(false);
                 wait = await core.Terminals.WaitAsync(new TerminalWaitOptions { Terminal = address, Timeout = Min(CheckIn, until - DateTimeOffset.UtcNow) }, cancellationToken).ConfigureAwait(false);
+            }
             logger.LogInformation("{Method} {Terminal} ended={Ended} reason={Reason}", HerdrMethods.TerminalWait, address, wait?.Ended, wait?.Reason);
-            return (wait is { Ended: true }, null);
+            return (TurnOver(wait?.Ended == true, wait?.Status), null);
         }
         catch (HerdrException e)
         {

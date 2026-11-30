@@ -205,7 +205,18 @@ public class SetupPlansTests
         Assert.Equal(Fili.Peguwire.Command.Reporting.OpenCodeAdapter.Events, SetupPlans.OpenCodeEvents);
         var plugin = SetupPlans.OpenCodePlugin(Reporter);
         Assert.Contains("const reporter = \"C:/Users/Zoë/AppData/Local/Peguwire/bin/peguwire.exe\"", plugin);
-        Assert.Contains("[\"report\", \"opencode\", event.type]", plugin);
+        Assert.Contains("[\"report\", \"opencode\", type]", plugin);
+        Assert.Contains("if (events.has(event.type)) report(event.type, event)", plugin);
+    }
+
+    [Fact]
+    public void The_opencode_plugin_says_once_as_it_loads_that_opencode_is_up()
+    {
+        // No event of OpenCode's own says so (1.19), and Start fresh waits for "idle" before typing into a fresh one.
+        Assert.Equal(Fili.Peguwire.Command.Reporting.OpenCodeAdapter.Started, SetupPlans.OpenCodeStarted);
+        var plugin = SetupPlans.OpenCodePlugin(Reporter);
+        var load = plugin[plugin.IndexOf("export const Peguwire = async () => {", StringComparison.Ordinal)..plugin.IndexOf("return {", StringComparison.Ordinal)];
+        Assert.Contains("report(\"peguwire.start\", {})", load); // when loaded, not inside the event handler
     }
 
     [Fact]

@@ -20,6 +20,13 @@ internal sealed class OpenCodeAdapter : IAgentAdapter
     public static readonly IReadOnlyList<string> Events =
         ["session.status", "session.idle", "permission.asked", "permission.replied", "session.compacted", "session.updated", "message.updated"];
 
+    /// <summary>
+    /// What the plugin reports once as OpenCode loads it: no event of OpenCode's own says it is up (seen
+    /// 2026-11-30, 1.19: only plugin and catalog events at start), and Start fresh waits for "idle" before
+    /// asking a fresh one to read its handoff. Not an OpenCode event name; frozen once published.
+    /// </summary>
+    public const string Started = "peguwire.start";
+
     public string? Session(ReportInput input) =>
         Json.Str(input.Json, "properties.sessionID")
         ?? (input.Event == "session.updated" ? Json.Str(input.Json, "properties.info.id") : null)
@@ -32,6 +39,8 @@ internal sealed class OpenCodeAdapter : IAgentAdapter
 
         switch (input.Event)
         {
+            case Started:
+                return new AdapterResult(r, "idle");
             case "session.status":
                 return Json.Str(j, "properties.status.type") switch
                 {

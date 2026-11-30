@@ -20,6 +20,13 @@ public static class StartFresh
     /// <summary>How long the fresh agent may take to come up before the person is asked to point it at the file.</summary>
     public static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90);
 
+    /// <summary>
+    /// How long after a fresh agent first says it is up before the read request is typed: OpenCode says so
+    /// as it loads, before its input box takes keys, and a request typed then is lost (measured on the
+    /// Linux test VM, 2026-11-30: typed at once lost, 2 s later taken).
+    /// </summary>
+    public static readonly TimeSpan ReadySettle = TimeSpan.FromSeconds(3);
+
     /// <summary>What came of it: the new terminal (null: none started), and what to tell the person.</summary>
     public sealed record Outcome(string? Started, string Message, bool Failed);
 
@@ -88,13 +95,32 @@ public static class StartFresh
     }
 
     /// <summary>
+    /// <paramref name="argv"/> with <paramref name="prompt"/> as the agent's first prompt in an interactive
+    /// session, where its command line takes one: <c>claude …</c> and <c>codex …</c> as their last argument,
+    /// <c>copilot -i</c>, <c>gemini -i</c>, <c>qwen -i</c>, <c>opencode --prompt</c> (each seen in its help,
+    /// 2026-11-30). The agent asks its own questions first (a folder's trust, a sign-in) and runs the prompt
+    /// once the person has answered: nothing is typed into a question (seen: Copilot says it is idle while
+    /// asking whether to trust the folder, and an Enter typed then answered it). Null for any other program.
+    /// </summary>
+    public static IReadOnlyList<string>? WithFirstPrompt(IReadOnlyList<string> argv, string prompt) =>
+        argv.Count == 0 ? null : Shell.MainViewModel.ProgramName(argv[0]).ToLowerInvariant() switch
+        {
+            "claude" or "codex" => [.. argv, prompt],
+            "copilot" or "gemini" or "qwen" => [.. argv, "-i", prompt],
+            "opencode" => [.. argv, "--prompt", prompt],
+            _ => null,
+        };
+
+    /// <summary>
     /// Runs it for <paramref name="from"/>, titled <paramref name="title"/> in messages. <paramref name="program"/>
     /// is what its agent ran, typed into its shell (<see cref="WorkspaceDocument.Programs"/>); null when the
     /// terminal's own program is the agent. <paramref name="progress"/> hears what it waits for.
     /// </summary>
     public static async Task<Outcome> RunAsync(ITerminalActions actions, Terminal from, string title, TerminalProgram? program,
-        DateTimeOffset now, Action<string>? progress = null, CancellationToken cancellationToken = default)
+        DateTimeOffset now, Action<string>? progress = null, CancellationToken cancellationToken = default,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
+        delay ??= Task.Delay;
         var agent = program is { Argv.Count: > 0 } ? program.Argv : from.Argv;
         if (agent.Count == 0)
             return new(null, Fmt(Tr.Handoff_NotKnown, title), true);
@@ -120,18 +146,27 @@ public static class StartFresh
         }
 
         // Its shell again with the agent typed in, as Start again does; or the agent itself as the program.
-        var typed = program is { Argv.Count: > 0 };
-        var (started, runError) = await actions.RunAsync(RunOptions(from, cwd, typed ? null : FreshArgv(agent))).ConfigureAwait(false);
+        // Typed only into a shell: an agent that was the terminal's own program is started as the program.
+        // The request to read is the fresh agent's first prompt where its command line takes one.
+        var read = Fmt(Tr.Handoff_Read, file);
+        var withPrompt = WithFirstPrompt(FreshArgv(agent), read);
+        var command = withPrompt ?? FreshArgv(agent);
+        var typed = program is { Argv.Count: > 0 } && !Shell.MainViewModel.RunsItself(from, program);
+        var (started, runError) = await actions.RunAsync(RunOptions(from, cwd, typed ? null : command)).ConfigureAwait(false);
         if (started is null)
             return new(null, runError ?? Tr.Notice_NotStarted, true);
-        if (typed && await actions.SendAsync(started, Shell.MainViewModel.CommandLine(FreshArgv(agent), from.Argv.FirstOrDefault())) is { } sendError)
+        if (typed && await actions.SendAsync(started, Shell.MainViewModel.CommandLine(command, from.Argv.FirstOrDefault())) is { } sendError)
             return new(started, sendError, true);
+        if (withPrompt is not null)
+            return new(started, Fmt(Tr.Handoff_Started, started), false);
 
-        // The request to read goes in once the agent is up and ready: a bare shell would run it as a
+        // Another program takes no first prompt: the request to read goes in once the agent is up and
+        // ready, a short while after it says so (ReadySettle). A bare shell would run it as a
         // command, and one asking something first (a folder's trust) is the person's to answer.
         if (await actions.WaitNotWorkingAsync(started, StartLimit, cancellationToken).ConfigureAwait(false) is not ("idle" or "done"))
             return new(started, Fmt(Tr.Handoff_ReadByHand, started, file), false);
-        if (await actions.SendAsync(started, Fmt(Tr.Handoff_Read, file)) is { } readError)
+        await delay(ReadySettle, cancellationToken).ConfigureAwait(false);
+        if (await actions.SendAsync(started, read) is { } readError)
             return new(started, readError, true);
         return new(started, Fmt(Tr.Handoff_Started, started), false);
     }

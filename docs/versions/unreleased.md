@@ -43,8 +43,10 @@ do first. The rules are in README.md. -->
 - **Start an agent fresh, with a handoff.** For an agent that reports to Peguwire and is between
   turns, *Start fresh with handoff…* in its row's menu asks it to write what a new session needs to
   know into a new file in its folder (under `.peguwire`). Once it has, the same agent starts fresh
-  in a new terminal beside it and is asked to read that file. You see what will be typed before
-  anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
+  in a new terminal beside it with the request to read that file as its first prompt, so anything it
+  asks first, such as whether to trust the folder, is yours to answer before it reads. Tried with
+  Claude Code, Codex, OpenCode and Copilot CLI. You see what will be typed before
+    anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
   handoff. If the agent writes nothing, nothing is started.
 
 ### Improved
@@ -67,5 +69,10 @@ do first. The rules are in README.md. -->
   without its conversation, so starting its terminal again opened a new conversation. Peguwire now
   reads the conversation from the file Claude keeps while it runs, and looks again at idle agents on
   this computer every half minute.
+
+- **Start again no longer types an agent into itself.** A terminal started with the agent as its own
+  program (`hc run codex`, or on Linux any agent) was started again with the agent, and then its name
+  was typed in as if into a shell, so the agent got its own name as a first message. It now starts the
+  agent as it ran, a Claude with its conversation, and types nothing.
 
 ## Before you update

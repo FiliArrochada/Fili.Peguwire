@@ -1458,6 +1458,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <c>\</c> and <c>/</c> both end a folder (Path splits only on this computer's, so on Linux a Windows
     /// core's <c>C:\x\pwsh.exe</c> was all one name).
     /// </summary>
+    /// <summary>
+    /// True when the agent recorded for <paramref name="terminal"/> is that terminal's own program (<c>hc run
+    /// codex</c>; a Linux core names the agent itself) rather than a command typed into its shell. Starting
+    /// it again then runs it directly and types nothing: typed, the agent would get its own name as a message.
+    /// </summary>
+    internal static bool RunsItself(Terminal terminal, TerminalProgram? program) =>
+        program is { Argv.Count: > 0 } && terminal.Argv.Count > 0
+        && string.Equals(ProgramName(terminal.Argv[0]), ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase);
+
     internal static string ProgramName(string path)
     {
         var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
@@ -1501,6 +1510,10 @@ public sealed partial class MainViewModel : ObservableObject
         var options = AgainOptions(item.Terminal, nameTaken);
         if (program?.Cwd is { } where)
             options = options with { Cwd = where };
+        // The agent was the terminal's own program: run it as recorded (a Claude's --resume kept), type nothing.
+        var itself = RunsItself(item.Terminal, program);
+        if (itself)
+            options = options with { Argv = program!.Argv };
         var (started, error) = await owner.Actions.RunAsync(options);
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
@@ -1519,7 +1532,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
         // Typed into its shell, as the person did: quitting the agent leaves the shell, as before.
-        var sent = program is { Argv.Count: > 0 }
+        var sent = program is { Argv.Count: > 0 } && !itself
             ? await owner.Actions.SendAsync(started, CommandLine(program.Argv, item.Terminal.Argv.FirstOrDefault()))
             : null;
 

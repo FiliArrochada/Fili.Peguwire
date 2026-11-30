@@ -84,14 +84,24 @@ public class StartFreshTests
 
         Task<string?> Fail([System.Runtime.CompilerServices.CallerMemberName] string name = "") =>
             throw new InvalidOperationException($"Start fresh must not call {name}");
+
+        /// <summary>Stands in for a pause: recorded among the calls, never waited.</summary>
+        public Task Pause(TimeSpan length, CancellationToken cancellationToken)
+        {
+            Calls.Add($"pause {length.TotalSeconds:0}s");
+            return Task.CompletedTask;
+        }
     }
+
+    static Task<StartFresh.Outcome> Fresh(Core core, Terminal from, string title, TerminalProgram? program, DateTimeOffset at) =>
+        StartFresh.RunAsync(core, from, title, program, at, delay: core.Pause);
 
     [Fact]
     public void A_handoff_is_asked_written_checked_then_the_same_agent_starts_fresh_and_reads_it()
     {
         var core = new Core();
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
         Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false), outcome);
         Assert.Equal(
@@ -99,19 +109,54 @@ public class StartFreshTests
             $"ask t4: Write a handoff for a fresh session into the file {File} in this folder: what the task is, what is done, the decisions made and why, what is open, and the next steps, with the files involved. Write only that file and start no other work.",
             "check",
             "run",
-            "type t9: claude --model opus", // its old conversation is not brought back
-            "wait t9",
-            $"type t9: Read the handoff in {File} and continue from where it stopped.",
+            // Its old conversation not brought back; the request to read is its first prompt, so nothing is
+            // typed into the agent itself (one asking something first runs it once answered).
+            "type t9: " + Fili.Peguwire.Shell.MainViewModel.CommandLine(["claude", "--model", "opus", Read], "pwsh"),
         ], core.Calls);
         Assert.Equal((File, "C:/src/app/web", null), core.Checked); // where the agent ran, not the shell's first folder
     }
+
+    static readonly string Read = $"Read the handoff in {File} and continue from where it stopped.";
+
+    static readonly TerminalProgram Aider = new() { Argv = ["aider", "--model", "x"], Cwd = "C:/src/app/web" };
+
+    [Fact]
+    public void An_agent_that_takes_no_first_prompt_is_asked_to_read_once_it_is_up_and_settled()
+    {
+        var core = new Core();
+
+        var outcome = Fresh(core, Agent(), "api", Aider, At).Result;
+
+        Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false), outcome);
+        Assert.Equal(
+        [
+            "run",
+            "type t9: aider --model x",
+            "wait t9",
+            "pause 3s", // up is not yet taking keys (OpenCode, measured): a request typed at once is lost
+            $"type t9: {Read}",
+        ], core.Calls.Skip(2));
+    }
+
+    [Theory]
+    [InlineData("claude --model opus", "claude|--model|opus|R")]
+    [InlineData("/usr/bin/codex -m gpt-6", "/usr/bin/codex|-m|gpt-6|R")]
+    [InlineData("copilot", "copilot|-i|R")]
+    [InlineData("gemini", "gemini|-i|R")]
+    [InlineData("qwen", "qwen|-i|R")]
+    [InlineData("opencode", "opencode|--prompt|R")]
+    [InlineData(@"C:\tools\Claude.exe", @"C:\tools\Claude.exe|R")]
+    [InlineData("aider --model x", null)] // takes none that we know of: typed once up
+    [InlineData("node cli.js", null)]
+    public void Each_agent_takes_the_request_as_its_first_prompt_its_own_way(string argv, string? expected) =>
+        Assert.Equal(expected?.Split('|').Select(a => a == "R" ? "read it" : a), StartFresh.WithFirstPrompt(argv.Split(' '), "read it"));
 
     [Fact]
     public void The_new_terminal_is_the_shell_in_the_agents_folder_and_workspace_and_nothing_else_of_the_old()
     {
         var core = new Core();
 
-        _ = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        _ = Fresh(core, Agent(), "api", Claude, At).Result;
 
         var run = Assert.Single(core.Runs);
         Assert.Equal(["pwsh"], run.Argv);
@@ -124,7 +169,7 @@ public class StartFreshTests
     {
         var core = new Core { Starts = "vm/t9" };
 
-        _ = StartFresh.RunAsync(core, Agent("vm/t4"), "api", Claude, At).Result;
+        _ = Fresh(core, Agent("vm/t4"), "api", Claude, At).Result;
 
         Assert.Equal("vm", core.Checked!.Value.On);
         Assert.Equal("vm", Assert.Single(core.Runs).On);
@@ -136,7 +181,7 @@ public class StartFreshTests
         // S4: a session with nothing done said so and wrote no file.
         var core = new Core { FileThere = false };
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
         Assert.Equal(new StartFresh.Outcome(null, $"api did not write {File}, so nothing was started. Its answer is in its terminal.", true), outcome);
         Assert.Empty(core.Runs);
@@ -147,7 +192,7 @@ public class StartFreshTests
     {
         var core = new Core { FileThere = null };
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
         Assert.True(outcome.Failed);
         Assert.Empty(core.Runs);
@@ -158,7 +203,7 @@ public class StartFreshTests
     {
         var core = new Core { TurnEnds = (false, null) };
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
         Assert.Equal(new StartFresh.Outcome(null, "api is still working on its handoff, so nothing was started. Try again once it has finished.", true), outcome);
         Assert.Single(core.Calls); // asked, nothing more
@@ -169,7 +214,7 @@ public class StartFreshTests
     {
         var core = new Core { TurnEnds = (false, "blocked: it is asking something") };
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
         Assert.Equal(new StartFresh.Outcome(null, "blocked: it is asking something", true), outcome);
         Assert.Single(core.Calls);
@@ -182,7 +227,7 @@ public class StartFreshTests
     {
         var core = new Core { ComesUp = word };
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", Claude, At).Result;
+        var outcome = Fresh(core, Agent(), "api", Aider, At).Result;
 
         Assert.Equal(new StartFresh.Outcome("t9", $"t9 started, but its agent did not come up in time: ask it to read {File}.", false), outcome);
         Assert.Equal("wait t9", core.Calls[^1]);
@@ -194,18 +239,52 @@ public class StartFreshTests
         var core = new Core();
         var direct = Agent() with { Argv = ["claude", "-r", "abc-123"] };
 
-        _ = StartFresh.RunAsync(core, direct, "api", program: null, At).Result;
+        _ = Fresh(core, direct, "api", program: null, At).Result;
 
-        Assert.Equal(["claude"], Assert.Single(core.Runs).Argv);
-        Assert.Equal(("C:/src/app", "wait t9"), (core.Checked!.Value.Cwd, core.Calls[3])); // nothing typed before the read
+        Assert.Equal(["claude", Read], Assert.Single(core.Runs).Argv);
+        Assert.Equal(("C:/src/app", "run"), (core.Checked!.Value.Cwd, core.Calls[^1])); // nothing typed at all
     }
+
+    [Fact]
+    public void An_agent_recorded_as_the_terminals_own_program_is_started_as_it_and_never_typed_into_itself()
+    {
+        // Seen on a Linux core (2026-11-30): `hc run codex` records codex as what ran; typed into the fresh
+        // codex, "codex" became its first message.
+        var core = new Core();
+        var direct = Agent() with { Argv = ["/usr/bin/codex", "resume", "--last"] };
+        var recorded = new TerminalProgram { Argv = ["codex", "resume", "--last", "-m", "gpt-6"], Cwd = "/home/dev/app" };
+
+        _ = Fresh(core, direct, "api", recorded, At).Result;
+
+        Assert.Equal(["codex", "-m", "gpt-6", Read], Assert.Single(core.Runs).Argv); // as recorded, fresh, the read its first prompt
+        Assert.Equal("/home/dev/app", core.Runs[0].Cwd);
+        Assert.Equal("run", core.Calls[^1]); // nothing typed
+    }
+
+    [Theory]
+    [InlineData("pwsh", "claude", false)]                       // typed into its shell
+    [InlineData("/bin/bash", "codex", false)]
+    [InlineData("/usr/bin/codex", "codex", true)]               // the terminal's own program
+    [InlineData(@"C:\Users\u\.local\bin\claude.exe", "claude", true)]
+    [InlineData("CODEX", "codex", true)]
+    public void An_agent_runs_itself_when_it_is_the_terminals_own_program(string own, string recorded, bool itself) =>
+        Assert.Equal(itself, Fili.Peguwire.Shell.MainViewModel.RunsItself(Agent() with { Argv = [own] }, new TerminalProgram { Argv = [recorded] }));
+
+    [Theory]
+    [InlineData(true, "done", true)]
+    [InlineData(true, "idle", true)]
+    [InlineData(true, null, true)]       // ended without a word (its program quit): over
+    [InlineData(true, "blocked", false)] // asking the person (Copilot's permission, mid-handoff): it goes on
+    [InlineData(false, "working", false)]
+    public void A_turn_is_over_when_its_wait_ends_unless_the_agent_is_asking_something(bool ended, string? status, bool over) =>
+        Assert.Equal(over, CoreTerminalActions.TurnOver(ended, status));
 
     [Fact]
     public void Nothing_known_to_start_says_so_and_asks_nothing()
     {
         var core = new Core();
 
-        var outcome = StartFresh.RunAsync(core, Agent() with { Argv = [] }, "api", program: null, At).Result;
+        var outcome = Fresh(core, Agent() with { Argv = [] }, "api", program: null, At).Result;
 
         Assert.Equal(new StartFresh.Outcome(null, "Peguwire doesn't know what runs in api, so it can't start it fresh.", true), outcome);
         Assert.Empty(core.Calls);

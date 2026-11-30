@@ -180,6 +180,7 @@ public class OpenCodeAdapterTests
     [InlineData("permission.asked", """{"type":"permission.asked","properties":{"sessionID":"o-1"}}""", "blocked", "permission")]
     [InlineData("permission.replied", """{"type":"permission.replied","properties":{"sessionID":"o-1"}}""", "working", null)]
     [InlineData("message.part.delta", """{"type":"message.part.delta","properties":{"sessionID":"o-1"}}""", null, null)]
+    [InlineData("peguwire.start", "{}", "idle", null)] // the plugin loaded: OpenCode is up, waiting for the person
     public void Events_report_the_state_it_does_not(string @event, string json, string? state, string? kind)
     {
         var result = new OpenCodeAdapter().Read(Call.Of(@event, json), new AgentRecord(), new FakeFiles());
