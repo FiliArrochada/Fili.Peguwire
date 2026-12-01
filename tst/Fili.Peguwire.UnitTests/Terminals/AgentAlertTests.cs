@@ -93,6 +93,17 @@ public class AgentAlertTests
     }
 
     [Fact]
+    public void A_time_reads_the_same_on_every_os_with_a_plain_space_before_pm()
+    {
+        // ICU on Linux writes "3:00<U+202F>PM"; Windows writes a plain space. Build the Linux pattern here
+        // so this holds on whichever OS runs it.
+        var linuxLike = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("en-US").Clone();
+        linuxLike.DateTimeFormat.ShortTimePattern = "h:mm" + (char)0x202F + "tt";
+
+        Assert.Equal("3:00 PM", AgentTexts.ShortTime(new DateTimeOffset(2026, 5, 1, 15, 0, 0, TimeSpan.Zero), linuxLike));
+    }
+
+    [Fact]
     public void The_details_say_since_when_and_until_when()
     {
         var details = AgentTexts.Details(Report(Limited()), new UtcClock(Now));

@@ -4,5 +4,5 @@ namespace Fili.Peguwire.Shell;
 public sealed record NoticeEntry(string Text, DateTimeOffset At, bool IsError)
 {
     /// <summary>The time it was shown, in this machine's clock and the app's language.</summary>
-    public string Time => At.ToLocalTime().ToString("t", System.Globalization.CultureInfo.GetCultureInfo(Localization.Texts.Tr.CultureName));
+    public string Time => Terminals.AgentTexts.ShortTime(At.ToLocalTime(),System.Globalization.CultureInfo.GetCultureInfo(Localization.Texts.Tr.CultureName));
 }

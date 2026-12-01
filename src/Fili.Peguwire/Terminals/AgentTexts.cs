@@ -234,9 +234,14 @@ public static class AgentTexts
         var local = TimeZoneInfo.ConvertTime(at, zone);
         var today = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).Date;
         return local.Date == today
-            ? local.ToString("t", culture)
-            : local.ToString("ddd ", culture) + local.ToString("t", culture);
+            ? ShortTime(local, culture)
+            : local.ToString("ddd ", culture) + ShortTime(local, culture);
     }
+
+    /// <summary>A clock time ("3:00 PM", "15:00") in <paramref name="culture"/>, the same on every OS: ICU on
+    /// Linux puts a narrow no-break space before AM/PM where Windows puts a plain one.</summary>
+    public static string ShortTime(DateTimeOffset local, CultureInfo culture) =>
+        local.ToString("t", culture).Replace((char)0x202F, ' ');
 
     static string ContextLine(AgentReport r) => (r.ContextUsed, r.ContextSize, r.ContextPercent) switch
     {
