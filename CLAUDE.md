@@ -311,6 +311,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   each art pixel is a whole number of screen pixels (a 12-pixel picture stays 12 at 125 %, not a
   blurred 15); every other icon is a Material `PathIcon`. A count shown as a picture and a number
   keeps its words as the tooltip and accessible name.
+- **The Pasture or the panes, never both** (owner, 2026-12-01; design 20, D2): there is no Pasture
+  window. `MainView` shows the Pasture in place of the panes (`PaneArea`/`PastureHost`,
+  `ShowPastureOrPanes`) while `MainViewModel.ShowsPasture`, the same on every head. The app bar's
+  sheep, the palette and Ctrl+Shift+H switch (`SwitchPastureCommand`); Back and Escape go back; any
+  `Show`/`ShowLoose` (a terminal or workspace opened, from a sheep or elsewhere) brings the panes back.
+  The sidebar, status bar, palette, notices and banner stay. Never add a second window for it.
 - **The Pasture is a sprite scene** (ADR-0024, design 23 §Q): free CC0 sheets only, each catalogued in
   `PastureSprites` and credited in `ASSET_CREDITS.md` (both tested) and through `build/notices.cs`;
   drawn nearest-neighbour at whole-pixel scales (`PastureScene`) in every theme but High Contrast,

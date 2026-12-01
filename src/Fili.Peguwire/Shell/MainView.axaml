@@ -615,6 +615,7 @@
                 <Binding Path="HasTab" />
                 <Binding Path="!OnePane" />
                 <Binding Path="!IsLoose" />
+                <Binding Path="!ShowsPasture" />
               </MultiBinding>
             </Button.IsVisible>
             <PathIcon Data="{icons:PeguIcon ViewQuiltOutline}" />
@@ -648,6 +649,18 @@
           <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewTerminalCommand}" Margin="4,0,0,0"
                   ToolTip.Tip="{Binding NewTerminalTip}" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
             <PathIcon Data="{icons:PeguIcon ConsoleLine}" />
+          </Button>
+          <!-- The Pasture or the panes, never both (docs/design/20, owner 2026-12-01): one button that switches,
+               a sheep while the panes show and the way back while the Pasture does. -->
+          <Button x:Name="PastureSwitch" DockPanel.Dock="Right" Classes="icon small" Command="{Binding SwitchPastureCommand}" Margin="4,0,0,0"
+                  IsVisible="{Binding !ShowsPasture}"
+                  ToolTip.Tip="{loc:Localize Palette_Pasture}" AutomationProperties.Name="{loc:Localize Palette_Pasture}">
+            <PathIcon Data="{icons:PeguIcon Sheep}" />
+          </Button>
+          <Button x:Name="PanesSwitch" DockPanel.Dock="Right" Classes="icon small" Command="{Binding SwitchPastureCommand}" Margin="4,0,0,0"
+                  IsVisible="{Binding ShowsPasture}"
+                  ToolTip.Tip="{loc:Localize Main_ShowTerminals}" AutomationProperties.Name="{loc:Localize Main_ShowTerminals}">
+            <PathIcon Data="{icons:PeguIcon Monitor}" />
           </Button>
         </DockPanel>
       </Border>
@@ -733,7 +746,13 @@
            the next key, the arrows. Never focusable, so the terminal keeps focus and the keyboard stays up.
            Shown on touch only (style above), and only with a tab to type into. -->
       <Border x:Name="KeyRow" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FiliDividerBrush}">
-        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding HasTab}">
+        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+          <ScrollViewer.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="HasTab" />
+              <Binding Path="!ShowsPasture" />
+            </MultiBinding>
+          </ScrollViewer.IsVisible>
           <StackPanel x:Name="KeyRowKeys" Orientation="Horizontal" Spacing="2" Margin="4,2">
             <StackPanel.Styles>
               <Style Selector="StackPanel#KeyRowKeys > :is(Button)">
@@ -765,7 +784,13 @@
       </Border>
 
       <!-- One pane at a time (a phone, docs/design/18 UX-007): which pane, and the way to the others. -->
-      <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FiliDividerBrush}" IsVisible="{Binding ShowsPaneSwitcher}">
+      <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FiliDividerBrush}">
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="ShowsPaneSwitcher" />
+            <Binding Path="!ShowsPasture" />
+          </MultiBinding>
+        </Border.IsVisible>
         <DockPanel Margin="4,0">
           <Button DockPanel.Dock="Left" Classes="icon small" Command="{Binding PreviousPaneCommand}"
                   ToolTip.Tip="{loc:Localize Main_PreviousPane}" AutomationProperties.Name="{loc:Localize Main_PreviousPane}">
@@ -783,6 +808,8 @@
       <!-- The visible tab: one cell per pane. Only these are attached; hidden tabs are detached. The
            canvas is the theme's own grey background, so the panes (surface) stand out from it (UI-017). -->
       <Panel Background="{DynamicResource FiliBackgroundGrayBrush}">
+        <!-- The panes, or the Pasture in their place (PastureHost below; MainView.ShowPastureOrPanes): never both. -->
+        <Panel x:Name="PaneArea">
         <!-- Nothing shown yet: what to do next, and the one key that reaches everything else. -->
         <!-- Not connected: nothing here can work yet; the banner below says why and what to do. -->
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="360">
@@ -1028,6 +1055,9 @@
           <Border x:Name="DropPreview" IsVisible="False" BorderThickness="2" CornerRadius="2"
                   BorderBrush="{DynamicResource FiliPrimaryBrush}" Background="{DynamicResource FiliPrimaryBrush}" Opacity="0.35" />
         </Canvas>
+        </Panel>
+        <!-- The Pasture (docs/design/20), made the first time it shows; the palette, notices and banner stay over it. -->
+        <Panel x:Name="PastureHost" IsVisible="False" Background="{DynamicResource FiliBackgroundBrush}" />
         <!-- The command palette (Ctrl+Shift+P) and the last notice, over the panes, never resizing them.
              One column: a notice shows under the open palette, never over its search box. -->
         <StackPanel HorizontalAlignment="Stretch" MaxWidth="640" VerticalAlignment="Top" Margin="16" Spacing="8">

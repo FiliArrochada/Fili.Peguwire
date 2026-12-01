@@ -78,7 +78,7 @@ public partial class French
     public string Pasture_HouseNote => "L’allure du pâturage et son ouverture, sur cet appareil.";
     public string Palette_NewTerminal => "Nouveau terminal…";
     public string Palette_NextNeedsYou => "Aller au suivant qui requiert une action";
-    public string Palette_Pasture => "Ouvrir le pâturage";
+    public string Palette_Pasture => "Afficher le pâturage";
     public string Palette_MarkRead => "Marquer comme lu";
     public string Palette_Copy => "Copier la sélection";
     public string Palette_CopyOneLine => "Copier la sélection sur une ligne";

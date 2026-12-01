@@ -121,7 +121,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         _hcPath = current.HcPath ?? "";
         _checkForUpdates = current.CheckForUpdates != false;
         _pastureAtStart = current.PastureAtStart == true;
-        _pastureOnTop = current.PastureOnTop == true;
         _pastureBells = current.PastureBells == true;
         _pastureDayNight = current.PastureDayNight == true;
         _pastureQuiet = current.PastureQuiet == true;
@@ -214,10 +213,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private decimal? _fontSize;
     [ObservableProperty] private string _hcPath;
     [ObservableProperty] private bool _checkForUpdates;
-    /// <summary>The Pasture's window opens with the main one (docs/design/20).</summary>
+    /// <summary>The window opens on the Pasture rather than the panes (docs/design/20).</summary>
     [ObservableProperty] private bool _pastureAtStart;
-    /// <summary>The Pasture's window stays above other windows.</summary>
-    [ObservableProperty] private bool _pastureOnTop;
     /// <summary>The Pasture's sheep wear bells.</summary>
     [ObservableProperty] private bool _pastureBells;
     /// <summary>The Pasture's light follows the clock.</summary>
@@ -355,7 +352,6 @@ public sealed partial class SettingsViewModel : ObservableObject
             HcPath = hcPath.Length > 0 ? hcPath : null,
             CheckForUpdates = CheckForUpdates ? null : false,
             PastureAtStart = PastureAtStart ? true : null,
-            PastureOnTop = PastureOnTop ? true : null,
             PastureBells = PastureBells ? true : null,
             PastureSeasons = PastureSeasons.Value,
             PastureDayNight = PastureDayNight ? true : null,

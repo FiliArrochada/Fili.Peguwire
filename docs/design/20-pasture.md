@@ -2,21 +2,31 @@
 
 Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
 [ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: everything in §3's v1 and §7, seen
-live on the demo session: the window (palette, Ctrl+Shift+H), Settings › Pasture (open at start,
-keep on top), its place kept (`PasturePlace`, moved back onto a screen if that one is gone), the
+live on the demo session: the palette entry and Ctrl+Shift+H, Settings › Pasture, the
 computer's badge on a paddock's sign while several computers are shown, and a paddock of more than
 40 sheep, or too narrow for four, collapsing to its state pictures (`PastureLayout`). v2 (owner,
 2026-11-26): a sheep dragged with a mouse to another paddock moves its terminal there by the
 sidebar's rules (`IPastureHost`, outlined like the sidebar; it carries the sidebar's drag format, so
-it also drops on the main window's sidebar and panes); on a phone or a page the Pasture opens over
-the one view (`MainView.HostPastureInside`), a tapped sheep opening its terminal and closing it; and
+it also drops on the main window's sidebar and panes); a tapped sheep opens its terminal; and
 two looks in Settings › Pasture, chosen by the owner from four offered: bells (hung below the chin,
 in the workspace's colour, never moving) and seasons (`PastureLooks`: meteorological, by the
 hemisphere the person picks, tinting the fence and washing the grass faintly). Tinted wool and
 per-sheep looks were offered and not chosen.
 
+**Revised 2026-12-01 (owner): the Pasture or the panes, never both.** "Add to the app bar a button that
+switches the window to the Pasture. We either use one or the other." The Pasture is no longer a window
+of its own: the main window shows either the panes or the Pasture in their place, under the same app
+bar, the same on every head (computer, phone, page). A sheep in the app bar switches to it, and the same
+place then holds the way back (*Back to the terminals*); the palette entry and Ctrl+Shift+H switch both
+ways, and on a phone Back (Escape) goes back. Opening a terminal or a workspace, from a sheep or
+anywhere else, brings the panes back. *Keep on top* and the window's remembered place went with the
+window (an older `settings.json` keeps `pastureOnTop` and `pasturePlace` until its next save, which
+drops them); *open at start* became *open on the Pasture* (`PastureAtStart`). D2 below records the
+change; the sidebar, status bar, palette, notices and banner stay as they are while the Pasture shows.
+(`MainViewModel.ShowsPasture`, `SwitchPastureCommand`; `MainView.ShowPastureOrPanes`.)
+
 Herdr herds; the person is the shepherd and the agents are the flock. The Pasture is a pixel-game
-window where each agent is a sheep in a field, posed by what its program reported. It is a second
+view where each agent is a sheep in a field, posed by what its program reported. It is a second
 way to look at the same terminals, never a second source of truth.
 
 Reviewed from five sides (art direction, product/UX, Avalonia architecture, accessibility and
@@ -25,7 +35,7 @@ ethics, Herdr data); where they disagreed, the resolution is stated.
 ## 1. What it is for
 
 - **Job:** ambient awareness. The sidebar answers "which agents need me?" when you look at it; the
-  Pasture answers it from across the desk, on a second monitor or beside your editor. One sheep with
+  Pasture answers it at a glance, one click away from the panes. One sheep with
   its head up, calling, among sheep grazing heads-down, is seen at a glance.
 - **Not triage.** Triage stays in the sidebar and *Next needing you*. If the fun ever drowns out
   the needs-you signal, the view has failed.
@@ -37,7 +47,7 @@ ethics, Herdr data); where they disagreed, the resolution is stated.
 | # | Question | Decision |
 |---|---|---|
 | D1 | Pixel art beyond states? | **Yes**, for the Pasture only, whose every picture is a state shown larger (ADR-0021). Nothing decorative elsewhere. |
-| D2 | Its own window, or in place of the panes? | **Its own window** (desktop). It must be watchable while working in the panes, which a view in place of them cannot be; ADR-0018 keeps the main window as it is. The view is a `UserControl` in the base, so a phone can later show it full-screen. |
+| D2 | Its own window, or in place of the panes? | **In place of the panes** (owner, 2026-12-01: "we either use one or the other"), switched by a button in the app bar, on every head. First decided as its own window on the desktop (2026-11-26), to watch it while working in the panes; the owner chose one view at a time instead, so there is no second window to keep on top or place. |
 | D3 | Does a finished turn animate? | **No.** Only working and needs-you move; done is a still pose. |
 | D4 | The character? | **Sheep, and the person is the shepherd.** No gender or skin tone to choose; a sheep's silhouette reads at 16 px. |
 
@@ -154,7 +164,7 @@ Base library, new folder `src/Fili.Peguwire/Pasture/` (namespace `Fili.Peguwire.
 | `PastureArt.cs`, `PixelSprite.cs` | Art in C# like `StateArt`: layers of `(SpriteInk, PixelArt)`, ink resolved to theme, state or accent brush. ~12 drawings (5 poses, frames, grass, fence, gate, flag, trampled patch) |
 | `PaddockCanvas.cs` | One `Control` per paddock, drawn in `Render`, `EdgeMode.Aliased`, origin snapped to device pixels |
 | `PastureView.axaml(.cs)` | Paddocks; over each canvas an `ItemsControl` of transparent `Button`s placed like `UnitPanel`, which gives focus, Invoke and names; canvas `AccessibilityView` Raw |
-| `IPastureWindow` | Opens the view; the desktop head implements it as a `Window` (place, size, always-on-top in settings) |
+| `IPastureWindow` | Planned, then built as `PastureWindow`; gone since 2026-12-01: the view sits in `MainView` in place of the panes (D2) |
 
 Changes: `Icons/PixelMotion.cs` (register an `IPixelStepper`, not `PixelIcon` only),
 `Icons/PixelIcon.cs`, `Shell/MainViewModel.cs` (`Pasture`, the palette command, open via
@@ -180,5 +190,5 @@ Order (sizes rough):
 - Light, dark and high-contrast captures pass; the spoken tree has no nameless element.
 - 30 agents, nothing changing: under 1 % CPU. Motion off: nothing animates.
 - No chord, menu or drag in the Pasture can end, remove or move a terminal.
-- In use: the owner keeps it open on a second screen for a week and notices needs-you sooner than
-  with the sidebar alone. If not, the Pasture is cut.
+- In use: the owner switches to it as they work for a week and notices needs-you sooner than with
+  the sidebar alone. If not, the Pasture is cut.

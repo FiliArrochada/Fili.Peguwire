@@ -78,7 +78,7 @@ public partial class Portuguese
     public string Pasture_HouseNote => "Como a pastagem se apresenta e abre, neste dispositivo.";
     public string Palette_NewTerminal => "Novo terminal…";
     public string Palette_NextNeedsYou => "Ir para o próximo que requer ação";
-    public string Palette_Pasture => "Abrir a pastagem";
+    public string Palette_Pasture => "Mostrar a pastagem";
     public string Palette_MarkRead => "Marcar como lido";
     public string Palette_Copy => "Copiar seleção";
     public string Palette_CopyOneLine => "Copiar seleção numa só linha";

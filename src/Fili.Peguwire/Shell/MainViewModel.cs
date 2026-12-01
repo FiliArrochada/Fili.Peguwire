@@ -95,6 +95,7 @@ public sealed partial class MainViewModel : ObservableObject
         _baseTitle = active.Profile is { } p ? $"Peguwire · {p.Name}" : "Peguwire";
         _windowTitle = _baseTitle;
         _settings = settings;
+        _showsPasture = settings.Current.PastureAtStart == true; // Settings: open on the Pasture
         _ui = ui;
         _views = views;
         _loggers = loggers;
@@ -399,33 +400,25 @@ public sealed partial class MainViewModel : ObservableObject
     void ShowAbout() => AboutRequested?.Invoke();
 
     /// <summary>
-    /// Opens the Pasture (docs/design/20): a window of its own on the desktop (<c>MainWindow</c>), over
-    /// the one view on a phone or a page (<c>MainView.HostPastureInside</c>). Where nothing handles it,
-    /// no palette entry or shortcut offers it.
+    /// The window shows the Pasture in place of the panes (docs/design/20, owner 2026-12-01: one or the
+    /// other, never both, the same on every head). The app bar's button, the palette and
+    /// <see cref="ChordMap.Pasture"/> switch; opening a terminal or a workspace switches back to the panes.
     /// </summary>
-    public event Action? PastureRequested;
+    [ObservableProperty] private bool _showsPasture;
 
-    /// <summary>A window here can open the Pasture: its palette entry and shortcut work.</summary>
-    public bool CanOpenPasture => PastureRequested is not null;
-
-    /// <summary>Opens the Pasture (palette, <see cref="ChordMap.Pasture"/>); nothing where no window can.</summary>
-    public void RequestPasture() => PastureRequested?.Invoke();
-
-    /// <summary>The Pasture's window opens with the main one.</summary>
-    public bool PastureAtStart => _settings.Current.PastureAtStart == true;
-
-    /// <summary>The Pasture's window stays above other windows.</summary>
-    public bool PastureOnTop => _settings.Current.PastureOnTop == true;
-
-    /// <summary>Where the Pasture's window was last; null: never moved.</summary>
-    public WindowPlace? PasturePlace => _settings.Current.PasturePlace;
-
-    /// <summary>Keeps where the Pasture's window is, for the next time it opens.</summary>
-    public void SavePasturePlace(WindowPlace place)
+    // The panes are out of sight behind the Pasture: nothing there is being read.
+    partial void OnShowsPastureChanged(bool value)
     {
-        if (place != PasturePlace)
-            _settings.Update(s => s with { PasturePlace = place });
+        if (value)
+            _seen.Focused(null);
     }
+
+    /// <summary>Switches between the panes and the Pasture (the app bar's button, the palette, the shortcut).</summary>
+    [RelayCommand]
+    void SwitchPasture() => ShowsPasture = !ShowsPasture;
+
+    /// <summary>The window opens on the Pasture rather than the panes.</summary>
+    public bool PastureAtStart => _settings.Current.PastureAtStart == true;
 
     /// <summary>The ways other devices can be let in to this machine's core (desktop); empty where none is offered.</summary>
     public IReadOnlyList<Transport.IPairingMethod> PairingMethods { get; }
@@ -563,6 +556,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Shows a workspace and tab (null: the first) with a pane focused.</summary>
     void Show(string? workspace, string? tab, int pane)
     {
+        ShowsPasture = false; // a workspace or terminal opened: the panes, in place of the Pasture
         (_loose, _beforeLoose) = (null, null);
         (_workspaceId, _tabId, _focusedPane) = (workspace, tab, pane);
         Refresh();
@@ -595,6 +589,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         // Another computer's shows here, beside this one's workspace, as its pane value here; one whose core
         // was never reached has none, so its own computer shows it.
+        ShowsPasture = false;
         var pane = LoosePane(owner, address);
         if (pane is null)
         {
@@ -1854,7 +1849,7 @@ public sealed partial class MainViewModel : ObservableObject
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
-            PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
+            PastureAtStart = saved.PastureAtStart, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
             PastureDayNight = saved.PastureDayNight, PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
             Notifications = saved.Notifications, KeepRunning = saved.KeepRunning,
         });
@@ -2176,9 +2171,9 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
         };
-        // The Pasture, beside the other ways to find who needs you; only where a window can open it.
-        if (CanOpenPasture)
-            commands.Insert(3, new(Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture), () => { RequestPasture(); return Task.CompletedTask; }));
+        // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
+        commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),
+            () => { SwitchPasture(); return Task.CompletedTask; }));
         // A pane with tabs (ADR-0020): its next and previous, with their keys.
         if (FocusedTabCount > 1)
         {

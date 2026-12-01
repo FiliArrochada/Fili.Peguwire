@@ -70,7 +70,6 @@ public partial interface IMessages
     /// <summary>Under the sidebar choice.</summary>
     string Settings_SidebarNote { get; }
     string Settings_PastureAtStart { get; }
-    string Settings_PastureOnTop { get; }
     string Settings_Notifications { get; }
     string Settings_NotifyShow { get; }
     string Settings_NotifyNote { get; }

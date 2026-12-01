@@ -4,7 +4,7 @@ using Fili.Peguwire.Shell;
 
 namespace Fili.Peguwire.UnitTests;
 
-/// <summary>The Pasture's window settings, its shortcut, and how large a paddock draws its sheep.</summary>
+/// <summary>The Pasture's start setting, its shortcut, and how large a paddock draws its sheep.</summary>
 public class PastureSettingsTests
 {
     [Theory]
@@ -32,52 +32,50 @@ public class PastureSettingsTests
         Assert.Equal(expected, PastureLayout.ScaleFor(count, width, SheepLife.SpotWidth, 2 * 16));
 
     [Fact]
-    public void Open_at_start_and_keep_on_top_are_off_until_chosen_and_kept_when_saved()
+    public void Open_on_the_pasture_is_off_until_chosen_and_kept_when_saved()
     {
         var saved = new List<AppSettings>();
         var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: false);
         Assert.False(vm.PastureAtStart);
-        Assert.False(vm.PastureOnTop);
 
         vm.PastureAtStart = true;
-        vm.PastureOnTop = true;
         vm.SaveCommand.Execute(null);
 
         Assert.True(Assert.Single(saved).PastureAtStart);
-        Assert.True(saved[0].PastureOnTop);
-        var again = new SettingsViewModel(saved[0], _ => { }, mac: false);
-        Assert.True(again.PastureAtStart);
-        Assert.True(again.PastureOnTop);
+        Assert.True(new SettingsViewModel(saved[0], _ => { }, mac: false).PastureAtStart);
     }
 
     [Fact]
-    public void Turned_off_again_they_leave_nothing_in_the_file()
+    public void Turned_off_again_it_leaves_nothing_in_the_file()
     {
         var saved = new List<AppSettings>();
-        var vm = new SettingsViewModel(new AppSettings { PastureAtStart = true, PastureOnTop = true }, saved.Add, mac: false);
+        var vm = new SettingsViewModel(new AppSettings { PastureAtStart = true }, saved.Add, mac: false);
 
         vm.PastureAtStart = false;
-        vm.PastureOnTop = false;
         vm.SaveCommand.Execute(null);
 
         Assert.Null(Assert.Single(saved).PastureAtStart);
-        Assert.Null(saved[0].PastureOnTop);
     }
 
     [Fact]
-    public void The_windows_place_is_kept_in_the_settings_file()
+    public void A_file_from_when_the_pasture_had_its_own_window_still_loads_and_sheds_those_fields()
     {
         var dir = Directory.CreateTempSubdirectory("peguwire-pasture-").FullName;
         try
         {
             var file = Path.Combine(dir, "settings.json");
+            File.WriteAllText(file, """
+                { "theme": "light", "pastureAtStart": true, "pastureOnTop": true,
+                  "pasturePlace": { "x": -1200, "y": 40, "width": 640, "height": 360 } }
+                """);
             var store = new SettingsStore(file);
-            var place = new WindowPlace { X = -1200, Y = 40, Width = 640, Height = 360 }; // a screen left of the main one
 
-            store.Update(s => s with { PasturePlace = place });
-
-            Assert.Equal(place, new SettingsStore(file).Current.PasturePlace);
-            Assert.Contains("PasturePlace", File.ReadAllText(file), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("light", store.Current.Theme);
+            Assert.True(store.Current.PastureAtStart);
+            store.Update(s => s with { PastureBells = true });
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("pastureOnTop", text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("pasturePlace", text, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {

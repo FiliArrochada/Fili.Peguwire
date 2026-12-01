@@ -146,7 +146,7 @@ public sealed class HouseButton : Button
 public sealed class HouseCard : UserControl
 {
     readonly IPastureHost _host;
-    readonly CheckBox _atStart, _onTop, _bells, _dayNight, _bleat, _quiet;
+    readonly CheckBox _atStart, _bells, _dayNight, _bleat, _quiet;
     readonly ComboBox _seasons, _shirt;
     readonly IReadOnlyList<ShirtChoice> _shirts = ShirtChoice.All;
     readonly IReadOnlyList<SeasonChoice> _choices =
@@ -162,7 +162,6 @@ public sealed class HouseCard : UserControl
         var now = host.Settings;
         AutomationProperties.SetName(this, Tr.Pasture_House);
         _atStart = new CheckBox { Content = Tr.Settings_PastureAtStart, IsChecked = now.PastureAtStart == true };
-        _onTop = new CheckBox { Content = Tr.Settings_PastureOnTop, IsChecked = now.PastureOnTop == true };
         _bells = new CheckBox { Content = Tr.Settings_PastureBells, IsChecked = now.PastureBells == true };
         _dayNight = new CheckBox { Content = Tr.Settings_PastureDayNight, IsChecked = now.PastureDayNight == true };
         _bleat = new CheckBox { Content = Tr.Settings_PastureBleat, IsChecked = now.PastureBleat == true };
@@ -182,7 +181,7 @@ public sealed class HouseCard : UserControl
         };
         AutomationProperties.SetName(_shirt, Tr.Settings_PastureShirt);
         _shirt.SelectionChanged += (_, _) => Apply();
-        foreach (var box in new[] { _atStart, _onTop, _bells, _dayNight, _bleat, _quiet })
+        foreach (var box in new[] { _atStart, _bells, _dayNight, _bleat, _quiet })
             box.IsCheckedChanged += (_, _) => Apply();
         _seasons.SelectionChanged += (_, _) => Apply();
 
@@ -194,14 +193,14 @@ public sealed class HouseCard : UserControl
             Children =
             {
                 new TextBlock { Text = Tr.Pasture_House, Classes = { "h6" } },
-                note, _atStart, _onTop, _bells, _seasons, _dayNight, _shirt, _bleat, _quiet,
+                note, _atStart, _bells, _seasons, _dayNight, _shirt, _bleat, _quiet,
             },
         };
     }
 
     void Apply() => _host.ChangePastureSettings(s => s with
     {
-        PastureAtStart = _atStart.IsChecked == true ? true : null, PastureOnTop = _onTop.IsChecked == true ? true : null,
+        PastureAtStart = _atStart.IsChecked == true ? true : null,
         PastureBells = _bells.IsChecked == true ? true : null, PastureSeasons = (_seasons.SelectedItem as SeasonChoice)?.Value,
         PastureDayNight = _dayNight.IsChecked == true ? true : null, PastureShirt = (_shirt.SelectedItem as ShirtChoice)?.Value,
         PastureBleat = _bleat.IsChecked == true ? true : null, PastureQuiet = _quiet.IsChecked == true ? true : null,

@@ -352,13 +352,9 @@ public class PastureViewModelTests
         field.Pasture.ShowingCard(resting, open: false);
         Assert.Equal("t2", ShepherdAt(field));
 
-        // No Peguwire window active: at the house. The Pasture's own window counts as one.
+        // No Peguwire window active: at the house.
         field.Pasture.Watch(field.Items["t2"], mainActive: false);
         Assert.Equal((null, true), (ShepherdAt(field), field.Pasture.ShepherdHome));
-        field.Pasture.PastureWindowActive(true);
-        Assert.Equal("t2", ShepherdAt(field));
-        field.Pasture.PastureWindowActive(false);
-        Assert.Null(ShepherdAt(field));
 
         // A pane whose terminal is no sheep (a plain shell), or none at all: at the house too.
         field.Pasture.Watch(null, mainActive: true);

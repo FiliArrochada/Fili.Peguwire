@@ -1470,35 +1470,65 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
-    [AvaloniaFact]
-    public async Task On_a_phone_the_pasture_fills_the_view_and_a_tapped_sheep_opens_its_card_then_its_terminal_and_closes_it()
+    [AvaloniaTheory]
+    [InlineData(1200, 800)] // a computer
+    [InlineData(400, 800)]  // a phone
+    public async Task The_app_bars_sheep_switches_the_view_to_the_pasture_and_a_sheeps_terminal_switches_it_back(int width, int height)
     {
         App.ApplyTheme(Themes.Dark);
         await FillAsync();
         var view = new MainView { DataContext = _vm };
-        view.HostPastureInside(_vm);
-        var window = Show(view, 400, 800);
+        var window = Show(view, width, height);
         try
         {
-            Assert.True(_vm.CanOpenPasture); // the palette offers it, here too
-            _vm.RequestPasture();
-            Settle();
-            var pasture = window.GetVisualDescendants().OfType<Pasture.PastureView>().Single();
-            Assert.True(pasture.Bounds.Width >= 360, $"{pasture.Bounds.Width} wide"); // the phone's width, near enough
-            Capture(window, "pasture-phone-dark");
+            Control Named(string name) => window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
+            Assert.Empty(window.GetVisualDescendants().OfType<Pasture.PastureView>()); // made only once asked for
+            Assert.True(Named("PaneArea").IsVisible);
 
-            // A tap opens the sheep's card; its first action opens the terminal.
+            // The sheep in the app bar: the Pasture in the panes' place, never beside them.
+            ((Button)Named("PastureSwitch")).Command!.Execute(null);
+            Settle();
+            Assert.True(_vm.ShowsPasture);
+            var pasture = window.GetVisualDescendants().OfType<Pasture.PastureView>().Single();
+            Assert.True(pasture.IsEffectivelyVisible);
+            Assert.False(Named("PaneArea").IsVisible);
+            Assert.False(Named("PastureSwitch").IsVisible);
+            Assert.True(Named("PanesSwitch").IsVisible); // the way back, in the same place
+            Assert.True(pasture.Bounds.Width >= width - 300, $"{pasture.Bounds.Width} wide"); // the panes' room, not a card
+            Capture(window, $"pasture-in-view-{width}");
+
+            // The same button goes back; Escape does too, and the palette names the switch both ways.
+            ((Button)Named("PanesSwitch")).Command!.Execute(null);
+            Settle();
+            Assert.Equal((false, true), (_vm.ShowsPasture, Named("PaneArea").IsVisible));
+            Assert.Same(pasture, window.GetVisualDescendants().OfType<Pasture.PastureView>().Single()); // kept, not made again
+            _vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.False(_vm.ShowsPasture);
+
+            // A tapped sheep opens its card; its first action opens the terminal, and the panes come back.
+            _vm.SwitchPastureCommand.Execute(null);
+            Settle();
             var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
                 .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3");
             sheep.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
-            Assert.NotEmpty(window.GetVisualDescendants().OfType<Pasture.PastureView>()); // the card, not the terminal yet
+            Assert.True(_vm.ShowsPasture); // the card, not the terminal yet
             sheep.Card!.GetLogicalDescendants().OfType<Button>().First()
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
 
-            Assert.Empty(window.GetVisualDescendants().OfType<Pasture.PastureView>());
+            Assert.False(_vm.ShowsPasture);
+            Assert.True(Named("PaneArea").IsVisible);
             Assert.Contains(_vm.Slots, s => s.Address == "t3");
+
+            // Opening a workspace brings the panes back too.
+            _vm.SwitchPastureCommand.Execute(null);
+            await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+            Settle();
+            Assert.Equal((false, true), (_vm.ShowsPasture, Named("PaneArea").IsVisible));
             AssertNoProblems();
         }
         finally

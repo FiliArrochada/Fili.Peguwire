@@ -89,13 +89,19 @@ do first. The rules are in README.md. -->
 - **A barn and a shepherd's house in the Pasture.** An agent whose terminal has ended now rests in
   its computer's barn, below the paddocks, instead of leaving trodden ground in its spot; open its
   card there to start it again. The shepherd's house at the top holds the Pasture's own settings
-  (open at start, keep on top, bells, seasons, day and night, and the shepherd's shirt), changed right there.
+  (open on the Pasture, bells, seasons, day and night, and the shepherd's shirt), changed right there.
   Two more there, both off until you choose them: a bleat when an agent comes to need you while
   Peguwire is out of sight (on Windows and Linux), and *Quiet*, where the sheep stand still and
   nothing bleats.
 
 ### Improved
 
+- **The Pasture switches with your terminals, in the same window.** It no longer opens a window of
+  its own: the sheep in the bar at the top shows the Pasture in place of the terminals, and the same
+  button brings them back, as do *Show the Pasture* in the command palette, Ctrl+Shift+H, and on a
+  phone Back. Opening a terminal, from a sheep or anywhere else, goes back to the terminals. It works
+  the same on a computer, a phone and in a browser. *Keep the Pasture above other windows* is gone
+  with its window, and *Open the Pasture when Peguwire starts* now opens Peguwire on the Pasture.
 - ***Next needing you* goes to the longest wait first.** Ctrl+Shift+N used to go down the list; it
   now goes to the agent that has waited longest, then the next longest, the same one the Pasture's
   sheepdog sits beside.

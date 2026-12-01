@@ -14,6 +14,7 @@ public partial class English
     public string Main_Settings => "Settings";
     public string Main_Theme => "Theme";
     public string Main_ShowSidebar => "Show the sidebar";
+    public string Main_ShowTerminals => "Back to the terminals";
     public string Main_Expand => "Expand";
     public string Main_Collapse => "Collapse";
     public string Main_HideSidebar => "Hide the sidebar";

@@ -307,7 +307,7 @@ public sealed partial class PastureViewModel : ObservableObject
     /// <summary>The paddocks: each computer's workspaces in document order, then its hillside when it has agents.</summary>
     public ObservableCollection<PaddockViewModel> Paddocks { get; } = [];
 
-    /// <summary>How many sheep need the shepherd, across every paddock: the window's title says it.</summary>
+    /// <summary>How many sheep need the shepherd, across every paddock.</summary>
     [ObservableProperty] private int _needsYouCount;
 
     /// <summary>Whether any agent is out at all; an empty Pasture says so in words.</summary>
@@ -390,7 +390,7 @@ public sealed partial class PastureViewModel : ObservableObject
                 came = true;
         }
         _seen = now;
-        if (!came || !PastureLooks.Bleat || PastureLooks.Quiet || _mainActive || _pastureActive)
+        if (!came || !PastureLooks.Bleat || PastureLooks.Quiet || _mainActive)
             return;
         var at = Clock.GetUtcNow();
         if (at - _lastBleat < PastureBleat.Apart)
@@ -403,7 +403,7 @@ public sealed partial class PastureViewModel : ObservableObject
     // ---- The shepherd (design 23 G15): where the person is, never steered, never walking for its own sake ----
 
     TerminalItemViewModel? _focused;
-    bool _mainActive = true, _pastureActive;
+    bool _mainActive = true;
     SheepViewModel? _card;
 
     /// <summary>The sheep the shepherd stands beside; null while it waits at the house.</summary>
@@ -416,13 +416,6 @@ public sealed partial class PastureViewModel : ObservableObject
     public void Watch(TerminalItemViewModel? focused, bool mainActive)
     {
         (_focused, _mainActive) = (focused, mainActive);
-        PlaceShepherd();
-    }
-
-    /// <summary>The Pasture's own window became active or inactive.</summary>
-    public void PastureWindowActive(bool active)
-    {
-        _pastureActive = active;
         PlaceShepherd();
     }
 
@@ -443,7 +436,7 @@ public sealed partial class PastureViewModel : ObservableObject
     void PlaceShepherd()
     {
         var all = Paddocks.SelectMany(p => p.Sheep).Concat(Barns.SelectMany(b => b.Sheep)).ToList();
-        var beside = !(_mainActive || _pastureActive) ? null
+        var beside = !_mainActive ? null
             : _card is { } card && all.Contains(card) ? card
             : all.FirstOrDefault(s => s.Item == _focused);
         foreach (var one in all)

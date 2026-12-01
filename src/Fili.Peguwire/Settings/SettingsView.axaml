@@ -118,11 +118,11 @@
                          Text="{loc:Localize Settings_SidebarNote}" />
             </StackPanel>
 
-            <!-- The Pasture is a window of its own: only a computer has one to open (docs/design/20). -->
+            <!-- The Pasture shows in the window in place of the panes (docs/design/20). On a phone or a page its
+                 settings are in its own house, as the bleat has no sound there. -->
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
               <TextBlock Classes="section" Text="{loc:Localize Pasture_Title}" />
               <CheckBox Content="{loc:Localize Settings_PastureAtStart}" IsChecked="{Binding PastureAtStart}" />
-              <CheckBox Content="{loc:Localize Settings_PastureOnTop}" IsChecked="{Binding PastureOnTop}" />
               <CheckBox Content="{loc:Localize Settings_PastureBells}" IsChecked="{Binding PastureBells}" />
               <ComboBox PlaceholderText="{loc:Localize Settings_PastureSeasons}" ItemsSource="{Binding SeasonChoices}" SelectedItem="{Binding PastureSeasons}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_PastureSeasons}">

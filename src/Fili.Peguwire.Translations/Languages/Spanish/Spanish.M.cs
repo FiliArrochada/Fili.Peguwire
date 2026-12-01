@@ -14,6 +14,7 @@ public partial class Spanish
     public string Main_Settings => "Ajustes";
     public string Main_Theme => "Tema";
     public string Main_ShowSidebar => "Mostrar la barra lateral";
+    public string Main_ShowTerminals => "Volver a los terminales";
     public string Main_Expand => "Expandir";
     public string Main_Collapse => "Contraer";
     public string Main_HideSidebar => "Ocultar la barra lateral";

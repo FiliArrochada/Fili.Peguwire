@@ -14,6 +14,7 @@ public partial class Portuguese
     public string Main_Settings => "Definições";
     public string Main_Theme => "Tema";
     public string Main_ShowSidebar => "Mostrar a barra lateral";
+    public string Main_ShowTerminals => "Voltar aos terminais";
     public string Main_Expand => "Expandir";
     public string Main_Collapse => "Recolher";
     public string Main_HideSidebar => "Ocultar a barra lateral";

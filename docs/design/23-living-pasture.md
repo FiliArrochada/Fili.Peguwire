@@ -4,6 +4,9 @@ Status: **building** (2026-11-29). Built: sheep identity, sheepdog and gate, she
 house, and the sprite scene (§Q). §H answered (§M G8–G11; consequences §N); batch 2 in §O; batch 3
 (G19–G21) in §M. Extends the Pasture
 beta (`20-pasture.md`, ADR-0021) and leans on agent observability (`22`, accepted MVP, not built).
+**Since 2026-12-01 the Pasture is no window of its own** (owner: "we either use one or the other"): the
+main window shows the panes or the Pasture, switched by a sheep in the app bar (`20`, revised D2). Where
+this page says "the Pasture's window" or "a second screen", read that view.
 
 The brief ("HERDR — Living Game World") asks for a cozy shepherding game in which real coding agents
 are sheep. It is treated as a hypothesis: much of it is already built, some of it contradicts owner
@@ -17,7 +20,7 @@ Tags: **[V]** verified in the repo or on a page today, **[D]** documented, **[I]
 
 | Brief asks for | In Peguwire today | Source |
 |---|---|---|
-| A game world over real agents | **The Pasture**: its own window, a paddock per workspace, a 16-px sheep per reporting terminal, posed by its 7501 state; drag to another paddock; bells and seasons looks; phone/page overlay | `20`, `Pasture/` (1,213 lines) [V] |
+| A game world over real agents | **The Pasture**: its own window (in place of the panes since 2026-12-01), a paddock per workspace, a 16-px sheep per reporting terminal, posed by its 7501 state; drag to another paddock; bells and seasons looks; phone/page overlay | `20`, `Pasture/` (1,213 lines) [V] |
 | Pixel art | Drawn in C# (`PastureArt`, `StateArt`), recoloured by theme, whole-pixel scale, `PixelMotion` ≤ 3 changes/s | ADR-0021 [V] |
 | Sheep = agent, pasture = project | Sheep = terminal whose program reported; paddock = workspace; hillside = no workspace; computer = badge on the paddock sign | `20` §4–5 [V] |
 | Session continuity, lineage | *Start again* (same command, folder, Claude `--resume <id>`); `WorkspaceDocument.Programs`; hc `parent` | `CLAUDE.md`, `22` §A [V] |
@@ -26,7 +29,7 @@ Tags: **[V]** verified in the repo or on a page today, **[D]** documented, **[I]
 | Shepherd's Whistle | **Command palette exists** (Ctrl+Shift+P style, chords in `ChordMap`) | [V] |
 | Agents asking for attention | `peguwire flag` (design 21, proposed) | ADR-0023 |
 | Technical mode | The main window *is* the technical mode; the Pasture is optional and off by default | `20` §6 |
-| Companion mode | The Pasture window with *keep on top* and *open at start* | [V] |
+| Companion mode | The Pasture window with *keep on top* and *open at start* (both window-only; since 2026-12-01 only *open on the Pasture* remains) | [V] |
 | Persistence | Core documents (shared, ≤1 MiB, versioned), labels, local `settings.json` | ADR-0006 [V] |
 
 **Stack consequence:** the client is **Avalonia 12 / .NET 10**, desktop + Android + iOS + browser
@@ -196,7 +199,7 @@ brief wants is lost, and that is worth knowing before any art.
 | 4 | Fleece, shearing, trough from `peguwire.agent` (after 22 step 2) (**built** 2026-12-01 in the scene, §Q: three fleeces rather than four, as a fourth could only be drawn as wings) | Scripted records; no record → default fleece |
 | 5 | Benchmarks 5/20/50/100; motion off; four languages | Budgets in §G |
 
-Then the owner's week on a second screen, as `20` §8.
+Then the owner's week using it, as `20` §8.
 
 ## J. Interaction mapping
 
@@ -421,7 +424,7 @@ has, and is never steered:
 |---|---|
 | Beside a sheep, facing it, the sheep standing at home instead of ambling | That sheep's card is open in the Pasture; else its terminal is in the main window's focused pane |
 | Leaning on the gate, head and shoulders over it | The same, for a sheep waiting to be allowed something |
-| At the house door | No Peguwire window (main or Pasture) is active, or the focused pane holds no sheep |
+| At the house door | No Peguwire window is active, or the focused pane holds no sheep |
 
 It never walks: it is drawn at once where the fact puts it (`PastureViewModel.PlaceShepherd`), still,
 so it costs no steps. It is about the person, not the agents, so it adds nothing to what a screen reader
@@ -551,8 +554,8 @@ are not installed to check those sources, which stay as their documentation has 
 to try with the trackers they use. So Gitea's keepsakes stay unbuilt (how `tea` marks a merged pull
 request is unknown here).
 
-**Not yet:** Gitea's keepsakes; the owner's look in the real app, a listen to the bleat, and the week on
-a second screen (`20` §8).
+**Not yet:** Gitea's keepsakes; the owner's look in the real app, a listen to the bleat, and the week
+using it (`20` §8).
 
 ## O. Next questions (batch 2)
 

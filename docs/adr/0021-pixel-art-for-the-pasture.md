@@ -1,7 +1,8 @@
 # 0021 — Pixel art for the Pasture
 
 **Status:** accepted (2026-11-26, owner). Amends the 2026-11-16 rule "pixel art is for states only"
-(`14`, pass 25).
+(`14`, pass 25). Since 2026-12-01 (owner) the Pasture is no window of its own but shown in the main
+window in place of the panes (`docs/design/20`, D2); the decision below is unchanged by that.
 
 **Context.** Pixel art was limited to the state pictures (`StateArt` in a `PixelIcon`) after
 decorative pixel icons made the window busy; every other icon is a Material `PathIcon`. The owner

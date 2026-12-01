@@ -291,6 +291,8 @@ public partial class MainView : UserControl
                         CloseDrawer();
                         ViewModel?.RefocusPane();
                     }
+                    else if (ViewModel is { ShowsPasture: true } vm)
+                        vm.ShowsPasture = false; // no program under the Pasture to take it: back to the panes
                     else
                         return;
                     e.Handled = true;
@@ -407,7 +409,10 @@ public partial class MainView : UserControl
             {
                 if (e.PropertyName == nameof(MainViewModel.Language))
                     FillLanguageMenu();
+                else if (e.PropertyName == nameof(MainViewModel.ShowsPasture))
+                    ShowPastureOrPanes(vm, moveFocus: true);
             };
+            ShowPastureOrPanes(vm, moveFocus: false);
             vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
             {
                 dialog.Closed += _ => close(null);
@@ -586,13 +591,28 @@ public partial class MainView : UserControl
     IDialogHost _dialogs = null!;
 
     /// <summary>
-    /// Where there is no second window (a phone, a page): the Pasture opens over this view, filling it
-    /// on a phone (docs/design/20). A sheep tapped opens its terminal and closes it, as there is nowhere
-    /// to keep it beside; Back closes it too. The desktop keeps it in a window instead (<c>MainWindow</c>).
+    /// The Pasture or the panes, never both (docs/design/20, owner 2026-12-01), the same on every head: the
+    /// Pasture takes the panes' place under the app bar, made the first time it shows and kept after. A
+    /// sheep's terminal opened from it brings the panes back (<c>MainViewModel.Show</c>); so do Back and
+    /// Escape. Focus follows: into the Pasture as it shows, back to the focused pane as it goes.
     /// </summary>
-    public void HostPastureInside(MainViewModel vm) =>
-        vm.PastureRequested += () => _ = Dialogs.ShowAsync(Tr.Pasture_Title,
-            close => new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm, () => close(null))), DialogSize.Large);
+    void ShowPastureOrPanes(MainViewModel vm, bool moveFocus)
+    {
+        if (vm.ShowsPasture && PastureHost.Children.Count == 0)
+            PastureHost.Children.Add(new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm)));
+        PastureHost.IsVisible = vm.ShowsPasture;
+        PaneArea.IsVisible = !vm.ShowsPasture;
+        if (!moveFocus)
+            return;
+        Dispatcher.Post(() =>
+        {
+            if (vm.ShowsPasture)
+                PastureHost.Children.FirstOrDefault()?.GetSelfAndVisualDescendants().OfType<InputElement>()
+                    .FirstOrDefault(c => c.Focusable && c.IsEffectivelyVisible)?.Focus(NavigationMethod.Tab);
+            else
+                vm.RefocusPane();
+        }, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
 
     static PaneSlotViewModel? SlotOf(object? source) =>
         (source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.DataContext).OfType<PaneSlotViewModel>().FirstOrDefault();
@@ -1101,7 +1121,7 @@ public partial class MainView : UserControl
             ChordMap.NextPaneTab => () => _ = vm.ShowNextTabAsync(1),
             ChordMap.PreviousPaneTab => () => _ = vm.ShowNextTabAsync(-1),
             ChordMap.FocusSidebar => FocusSidebar,
-            ChordMap.Pasture when vm.CanOpenPasture => vm.RequestPasture,
+            ChordMap.Pasture => () => vm.SwitchPastureCommand.Execute(null),
             _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
         };
         if (chord is null)
@@ -1167,6 +1187,8 @@ public partial class MainView : UserControl
         }
         else if (DrawerLayer.IsVisible)
             CloseDrawer();
+        else if (ViewModel is { ShowsPasture: true } shown)
+            shown.ShowsPasture = false;
         else
             return false;
         return true;

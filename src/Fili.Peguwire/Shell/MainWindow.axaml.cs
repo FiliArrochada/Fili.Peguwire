@@ -32,9 +32,6 @@ public partial class MainWindow : Window
             if (ViewModel is { } vm)
             {
                 vm.Updates.RestartRequested += Close;
-                vm.PastureRequested += ShowPasture;
-                // Keep on top, changed in Settings, applies to an open Pasture at once.
-                vm.SettingsApplied += _ => _pasture?.Topmost = vm.PastureOnTop;
                 vm.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName is nameof(MainViewModel.NeedsYouCount) or nameof(MainViewModel.DoneCount))
@@ -46,30 +43,6 @@ public partial class MainWindow : Window
         Opened += (_, _) => ShowBadge(force: true);
         ScalingChanged += (_, _) => ShowBadge(force: true);
         ActualThemeVariantChanged += (_, _) => ShowBadge(force: true);
-        // Opened with the main window when the person asked (Settings), after it, so it comes up beside.
-        Opened += (_, _) =>
-        {
-            if (ViewModel is { PastureAtStart: true })
-                Avalonia.Threading.Dispatcher.UIThread.Post(ShowPasture, Avalonia.Threading.DispatcherPriority.Background);
-        };
-        Closed += (_, _) => _pasture?.Close();
-    }
-
-    Pasture.PastureWindow? _pasture;
-
-    /// <summary>The Pasture's window: one, brought forward if open; a sheep opens its terminal here.</summary>
-    void ShowPasture()
-    {
-        if (ViewModel is not { } vm)
-            return;
-        if (_pasture is null)
-        {
-            _pasture = new Pasture.PastureWindow(vm.Pasture, new Pasture.MainPastureHost(vm, Activate),
-                vm.PasturePlace, vm.PastureOnTop, vm.SavePasturePlace);
-            _pasture.Closed += (_, _) => _pasture = null;
-            _pasture.Show();
-        }
-        _pasture.Activate();
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;

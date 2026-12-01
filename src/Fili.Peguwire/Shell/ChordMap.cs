@@ -90,7 +90,7 @@ public sealed class ChordMap
         new(PreviousPaneTab, "Ctrl+PageUp", "Cmd+Shift+OemOpenBrackets"),
         // Out of the terminal by keyboard (Esc in the sidebar goes back).
         new(FocusSidebar, "Ctrl+Shift+E", "Cmd+Shift+E"),
-        // The Pasture's window (docs/design/20): H for the herd. Where no window can open it, it stays the program's.
+        // The Pasture or the panes (docs/design/20): H for the herd, the same key both ways.
         new(Pasture, "Ctrl+Shift+H", "Cmd+Shift+H"),
     ];
 

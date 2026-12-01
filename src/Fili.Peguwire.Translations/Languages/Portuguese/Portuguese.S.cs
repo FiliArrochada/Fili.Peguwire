@@ -57,14 +57,13 @@ public partial class Portuguese
     public string Settings_SidebarByComputer => "Por computador";
     public string Settings_SidebarOneList => "Uma só lista";
     public string Settings_SidebarNote => "Com vários computadores: cada computador com as suas áreas de trabalho por baixo, ou todas as áreas numa só lista com o distintivo do seu computador.";
-    public string Settings_PastureAtStart => "Abrir a pastagem quando o Peguwire inicia";
-    public string Settings_PastureOnTop => "Manter a pastagem por cima das outras janelas";
+    public string Settings_PastureAtStart => "Abrir na pastagem quando o Peguwire inicia";
     public string Settings_Notifications => "Notificações";
     public string Settings_NotifyShow => "Quando um agente precisa de mim ou um limite de utilização é reposto";
     public string Settings_NotifyNote => "Uma notificação do sistema, só quando o Peguwire não está à frente.";
     public string Settings_KeepRunning => "Continuar em segundo plano";
     public string Settings_KeepRunningNote => "Mantém a ligação aberta quando o Peguwire não está à vista, para que as notificações continuem a chegar. O Android mostra entretanto uma notificação própria e pede uma vez para deixar o Peguwire fora da otimização da bateria. Alguns telemóveis (Honor, Huawei, Xiaomi) também precisam que o Peguwire possa correr em segundo plano nas suas próprias definições de bateria ou de iniciação de aplicações.";
-    public string Settings_PastureNote => "A pastagem mostra cada agente como uma ovelha, numa janela própria ao lado do seu trabalho. Abre-se a partir da paleta de comandos.";
+    public string Settings_PastureNote => "A pastagem mostra cada agente como uma ovelha, em vez dos terminais. Alterne entre os dois com a ovelha no topo, a paleta de comandos ou o seu atalho; abrir um terminal volta aos terminais.";
     public string Settings_PastureBells => "Chocalhos nas ovelhas";
     public string Settings_PastureSeasons => "Estações do ano no campo";
     public string Settings_SeasonsOff => "Sem estações";

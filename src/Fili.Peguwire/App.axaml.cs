@@ -105,7 +105,6 @@ public partial class App : Application
             StartHistoryArchive();
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };
             single.MainView = view;
-            view.HostPastureInside(main);
             // Out of sight the UI thread does no work (Android): alerts are looked for on the computers' own
             // lists instead, and a line lost meanwhile is dialled again on return.
             var computers = _services.GetRequiredService<Connection.MachineRegistry>();

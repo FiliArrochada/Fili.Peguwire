@@ -14,6 +14,7 @@ public partial interface IMessages
     string Main_Settings { get; }
     string Main_Theme { get; }
     string Main_ShowSidebar { get; }
+    string Main_ShowTerminals { get; }
     /// <summary>A sidebar row's icon, as a button: shows what is under it.</summary>
     string Main_Expand { get; }
     /// <summary>A sidebar row's icon, as a button: hides what is under it.</summary>

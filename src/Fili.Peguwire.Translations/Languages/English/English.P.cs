@@ -78,7 +78,7 @@ public partial class English
     public string Pasture_HouseNote => "How the Pasture looks and opens, on this device.";
     public string Palette_NewTerminal => "New terminal…";
     public string Palette_NextNeedsYou => "Jump to next that needs action";
-    public string Palette_Pasture => "Open the Pasture";
+    public string Palette_Pasture => "Show the Pasture";
     public string Palette_MarkRead => "Mark read";
     public string Palette_Copy => "Copy selection";
     public string Palette_CopyOneLine => "Copy selection as one line";
