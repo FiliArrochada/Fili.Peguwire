@@ -1,5 +1,6 @@
 #!/usr/bin/env dotnet
-// Makes every head's app icon from build/icon/peguwire.svg.
+// Generates the earlier placeholder icons from build/icon/peguwire.svg.
+// The current approved fili-icon assets are separate and are not changed by this tool.
 //
 // Renders the SVG with headless Edge (or Chrome) at 1024 px (512 at scale 2) in three variants, then scales them down
 // with System.Drawing (so Windows only, like the Windows package):

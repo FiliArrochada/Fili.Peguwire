@@ -113,7 +113,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
         using (var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppId}"))
         {
             key.SetValue("DisplayName", "Peguwire");
-            var icon = Path.Combine(AppContext.BaseDirectory, "peguwire.ico");
+            var icon = Path.Combine(AppContext.BaseDirectory, "fili-icon.ico");
             if (File.Exists(icon))
                 key.SetValue("IconUri", icon);
         }

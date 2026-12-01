@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <img src="src/Fili.Peguwire/Assets/peguwire.png" alt="" width="96"><br>
+  <img src="src/Fili.Peguwire/Assets/fili-icon.png" alt="" width="96"><br>
   Peguwire
 </h1>
 

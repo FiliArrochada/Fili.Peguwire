@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The launch-screen colour and the app icon (build/icon.cs). -->
+    <!-- The launch-screen colour and the app icon. -->
     <BundleResource Include="Assets.xcassets\**\*" />
   </ItemGroup>
 

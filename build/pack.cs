@@ -121,8 +121,8 @@ if (os == "win")
 if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");
 List<string> vpk = ["vpk"];
 if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from Windows)
-// The installer's and the AppImage's icon (build/icon.cs); a Mac pack would need an .icns.
-var icon = os == "win" ? "src/Fili.Peguwire.Desktop/peguwire.ico" : "src/Fili.Peguwire/Assets/peguwire.png";
+// The installer's and the AppImage's icon; a Mac pack would need an .icns.
+var icon = os == "win" ? "src/Fili.Peguwire.Desktop/fili-icon.ico" : "src/Fili.Peguwire/Assets/fili-icon.png";
 vpk.AddRange(["pack", "--packId", "Peguwire", "--packVersion", version, "--packDir", publish, "--mainExe", mainExe,
     "--packTitle", "Peguwire", "--packAuthors", "FiliArrochada", "--runtime", runtime, "--outputDir", releases, "--icon", icon]);
 if (notes is not null) vpk.AddRange(["--releaseNotes", notes]);

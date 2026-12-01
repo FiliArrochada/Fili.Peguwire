@@ -108,6 +108,10 @@ favicon. Checked: the exe and the window's icon on Windows, the BlueStacks home 
 served. Not seen: the adaptive icon on Android 8+, iOS, Linux, macOS (a Mac pack needs an `.icns`).
 Swapping the artwork means editing the SVG and running the script again.
 
+The current approved icon is stored separately as `fili-icon` assets and used by the desktop,
+installer, notifications, Android, iOS and browser. The older `build/icon.cs` generator and its
+original placeholder outputs remain available, but do not regenerate the current icon.
+
 Closed (2026-11-09): **a notice no longer covers the palette's search box**: they share one column
 at the top, the notice under the palette (`14`, pass 52).
 

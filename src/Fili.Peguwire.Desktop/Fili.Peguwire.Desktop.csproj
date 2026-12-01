@@ -8,8 +8,8 @@
     <AssemblyName>Fili.Peguwire.Desktop</AssemblyName>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The exe's icon in Explorer and the installer's (build/icon.cs writes it). -->
-    <ApplicationIcon>peguwire.ico</ApplicationIcon>
+    <!-- The exe's icon in Explorer and the installer. -->
+    <ApplicationIcon>fili-icon.ico</ApplicationIcon>
 
     <!-- macOS bundle identity, the same on every head. Permanent once published. -->
     <CFBundleIdentifier>com.filiarrochada.peguwire</CFBundleIdentifier>
@@ -29,7 +29,7 @@
   <ItemGroup>
     <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- Beside the executable too: Windows' notifications show it as the sender's picture. -->
-    <None Include="peguwire.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="fili-icon.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
