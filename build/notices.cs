@@ -160,6 +160,19 @@ foreach (var pack in runtimePacks)
     entries.Add(new(pack.Title, Path.GetFileName(versionDir), pack.Licence, pack.Copyright, pack.Url, hashes));
 }
 
+// The Pasture's art and font, inside the app itself (src/Fili.Peguwire/Assets/Pasture) in every head: all CC0,
+// credited although no credit is required. Where each came from and how it was checked: ASSET_CREDITS.md.
+(string Title, string Author, string Url)[] art =
+[
+    ("Free 16x16 Mini World Sprites", "Kurt Gabriel Sotelo (octoshrimpy)", "https://merchant-shade.itch.io/16x16-mini-world-sprites"),
+    ("Tiny Farm", "Kenney (www.kenney.nl)", "https://kenney.nl/assets/tiny-farm"),
+    ("Tiny Town", "Kenney (www.kenney.nl)", "https://kenney.nl/assets/tiny-town"),
+    ("monogram (font)", "Vinícius Menézio (datagoblin)", "https://datagoblin.itch.io/monogram"),
+];
+var cc0 = AddText("CC0-1.0 (SPDX text)", GetSpdx("CC0-1.0"));
+foreach (var (title, author, url) in art)
+    entries.Add(new(title, "", "CC0-1.0", author, url, [cc0]));
+
 if (!string.IsNullOrEmpty(publishDir))
 {
     // Notice files a dependency's build drops into the output (not in any package root).
