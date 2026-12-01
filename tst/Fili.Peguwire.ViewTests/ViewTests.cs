@@ -991,6 +991,12 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.Null(sheep.Card);
 
+            // What each press met, said when the pair does not open the terminal.
+            var presses = new List<string>();
+            window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+                presses.Add($"clicks={e.ClickCount} at={e.Timestamp}ms on={e.Source?.GetType().Name}"),
+                Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+
             // One click: its card, nothing opened yet.
             var gap = System.Diagnostics.Stopwatch.StartNew();
             window.MouseDown(at, MouseButton.Left);
@@ -1000,12 +1006,16 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(0, opened);
             // Avalonia's double-click time is 500 ms; past it no machine would call this a double-click.
             Assert.SkipWhen(gap.ElapsedMilliseconds >= 450, $"the card took {gap.ElapsedMilliseconds} ms to open, too slow here for a timed double-click.");
+            var card = sheep.Card!.GetVisualAncestors().OfType<FlyoutPresenter>().FirstOrDefault() is { } presenter
+                ? presenter.TranslatePoint(default, window) is { } corner ? new Rect(corner, presenter.Bounds.Size).ToString() : "?"
+                : "not shown";
 
             // The second press of a double-click: through the card's dismissal to the sheep, straight to its terminal.
             window.MouseDown(at, MouseButton.Left);
             window.MouseUp(at, MouseButton.Left);
             Settle();
-            Assert.Equal(1, opened);
+            Assert.True(opened == 1,
+                $"opened {opened} times; pressed at {at}, the card at {card}, {gap.ElapsedMilliseconds} ms after the first press; presses: {string.Join("; ", presses)}");
             Assert.Null(sheep.Card);
             Assert.Equal("t1", _vm.FocusedTerminal?.Address);
             AssertNoProblems();
