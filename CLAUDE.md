@@ -202,6 +202,14 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
 - **What differs per OS lives in `PlatformDefaults`** (terminal font, macOS): on macOS the
   shortcuts default to Cmd, and Cmd counts as a command modifier only there. Code and tests that
   depend on the platform take it as a parameter (`mac:`) so they pass on every OS.
+- **A sheep is a logical agent** (ADR-0024, design 23 §P): its id rides on label `peguwire.sheep`,
+  what it is lives in core document `peguwire.flock` (`FlockDocument`, `FlockStore`, one per
+  `Machine`); both names are frozen once published. A new id is derived from the terminal (address
+  and start time), so every viewer agrees and none races; *Start again* carries the label
+  (`AgainOptions`). A sheep with no terminal is retired, never deleted. Numbers, ids and the person's
+  own words only (a sheep's name and look, the workspace's quests, G16; a keepsake keeps an event id,
+  never its title); never anything an agent said or may have written.
+  Every field and look word in it is frozen once published.
 - **Display names live in the layout document** (`names`, by address): the core cannot rename
   (0.1.18). `MainViewModel.Refresh` applies them to the rows; blank drops the override.
 - **Unread clears on focus, not on attach** (P8): `SeenTracker` marks read after 1 s of keyboard
@@ -303,6 +311,17 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   each art pixel is a whole number of screen pixels (a 12-pixel picture stays 12 at 125 %, not a
   blurred 15); every other icon is a Material `PathIcon`. A count shown as a picture and a number
   keeps its words as the tooltip and accessible name.
+- **The Pasture is a sprite scene** (ADR-0024, design 23 §Q): free CC0 sheets only, each catalogued in
+  `PastureSprites` and credited in `ASSET_CREDITS.md` (both tested) and through `build/notices.cs`;
+  drawn nearest-neighbour at whole-pixel scales (`PastureScene`) in every theme but High Contrast,
+  which keeps the code-drawn art. A sheep's button is its whole spot and stays put; facts are drawn
+  at the spot's middle at once, and only idle and no-status sheep amble (`SheepLife`), never in a
+  fact's pose, on `PixelMotion`'s clock (motion off stops them). Its state picture is `StateArt` on a
+  bubble of the theme's background. Never add to the code-drawn Pasture beyond what High Contrast needs.
+  Looks and fleece stages are made from the sheets themselves, once per sheet and look
+  (`PastureDyes` palette swaps, `PastureWool` growth and curls, pure over RGBA bytes and unit-tested),
+  never new art per combination; they swap only listed colours, so outline, face and eyes stay as
+  drawn. A look is never said to a screen reader; a fact always is.
 - **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching;
   never attach at a default and resize after.
 - **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →

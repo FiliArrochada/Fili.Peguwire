@@ -99,6 +99,26 @@ public sealed class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Next_needing_you_goes_longest_wait_first_as_the_sheepdog_does()
+    {
+        static Terminal Waiting(string address, long? since) => T(address, "blocked") with { StatusMs = since };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = Waiting("t1", 3000), ["t2"] = Waiting("t2", 1000), ["t3"] = Waiting("t3", null), ["t4"] = T("t4", "working"),
+        });
+
+        var visited = new List<string?>();
+        for (var i = 0; i < 4; i++)
+        {
+            await _vm.JumpToNextNeedsYouAsync();
+            visited.Add(_vm.FocusedTerminal?.Address);
+        }
+
+        // The longest wait first (where the dog sits), an unknown wait last, then round again.
+        Assert.Equal(["t2", "t1", "t3", "t2"], visited);
+    }
+
+    [Fact]
     public async Task Anything_else_clears_itself_but_can_be_read_again()
     {
         await _vm.JumpToNextNeedsYouAsync(); // nothing needs you: a notice, not an error

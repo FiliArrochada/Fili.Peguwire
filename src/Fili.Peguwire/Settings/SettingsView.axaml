@@ -132,6 +132,17 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
+              <CheckBox Content="{loc:Localize Settings_PastureDayNight}" IsChecked="{Binding PastureDayNight}" />
+              <CheckBox Content="{loc:Localize Settings_PastureBleat}" IsChecked="{Binding PastureBleat}" />
+              <CheckBox Content="{loc:Localize Settings_PastureQuiet}" IsChecked="{Binding PastureQuiet}" />
+              <ComboBox PlaceholderText="{loc:Localize Settings_PastureShirt}" ItemsSource="{Binding ShirtChoices}" SelectedItem="{Binding PastureShirt}" MinWidth="200"
+                        AutomationProperties.Name="{loc:Localize Settings_PastureShirt}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="s:ShirtChoice">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_PastureNote}" />
             </StackPanel>

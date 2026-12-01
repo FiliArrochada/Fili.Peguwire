@@ -61,13 +61,15 @@ public static class PeguwireServices
         services.AddSingleton<TerminalListViewModel>();
         services.AddSingleton<Workspaces.WorkspaceStore>();
         services.AddSingleton<ITerminalActions, CoreTerminalActions>();
+        services.AddSingleton<Pasture.FlockStore>();
         // The window's computers (docs/design/16): the primary is made of the services above; on a
         // desktop showing every computer, each saved connection gets its own (MachineFactory).
         services.AddSingleton<MachineFactory>();
         services.AddSingleton(p => new Machine(start.Profile is { } profile ? Machine.ProfileKey(profile.Name) : Machine.LocalKey,
             p.GetRequiredService<ActiveConnection>(), p.GetRequiredService<ConnectionSupervisor>(), p.GetRequiredService<ConnectionViewModel>(),
             p.GetRequiredService<TerminalListViewModel>(), p.GetRequiredService<Workspaces.WorkspaceStore>(),
-            p.GetRequiredService<MachinesViewModel>(), p.GetRequiredService<ITerminalActions>()));
+            p.GetRequiredService<MachinesViewModel>(), p.GetRequiredService<ITerminalActions>(),
+            p.GetRequiredService<Pasture.FlockStore>()));
         services.AddSingleton(p => start.AllComputers
             ? new MachineRegistry(p.GetRequiredService<Machine>(), () => settings.Current.Connections, p.GetRequiredService<MachineFactory>().Create)
             : new MachineRegistry(p.GetRequiredService<Machine>()));

@@ -123,6 +123,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         _pastureAtStart = current.PastureAtStart == true;
         _pastureOnTop = current.PastureOnTop == true;
         _pastureBells = current.PastureBells == true;
+        _pastureDayNight = current.PastureDayNight == true;
+        _pastureQuiet = current.PastureQuiet == true;
+        _pastureBleat = current.PastureBleat == true;
         SeasonChoices =
         [
             new SeasonChoice(null, Tr.Settings_SeasonsOff),
@@ -130,6 +133,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             new SeasonChoice(Pasture.PastureLooks.South, Tr.Settings_SeasonsSouth),
         ];
         _pastureSeasons = SeasonChoices.FirstOrDefault(c => c.Value == current.PastureSeasons) ?? SeasonChoices[0];
+        ShirtChoices = ShirtChoice.All;
+        _pastureShirt = ShirtChoices.FirstOrDefault(c => c.Value == current.PastureShirt) ?? ShirtChoices[0];
         RenderingChoices =
         [
             new RenderingChoice(null, Tr.Settings_RenderingAuto),
@@ -215,11 +220,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _pastureOnTop;
     /// <summary>The Pasture's sheep wear bells.</summary>
     [ObservableProperty] private bool _pastureBells;
+    /// <summary>The Pasture's light follows the clock.</summary>
+    [ObservableProperty] private bool _pastureDayNight;
+    /// <summary>The Pasture is quiet: no ambling, no bleat.</summary>
+    [ObservableProperty] private bool _pastureQuiet;
+    /// <summary>A bleat when an agent comes to need the person while Peguwire is out of sight.</summary>
+    [ObservableProperty] private bool _pastureBleat;
     /// <summary>Whose seasons the Pasture's field follows, if any.</summary>
     [ObservableProperty] private SeasonChoice _pastureSeasons;
 
     /// <summary>No seasons, or the north's or the south's.</summary>
     public IReadOnlyList<SeasonChoice> SeasonChoices { get; }
+    /// <summary>The shepherd's shirt: undyed or a colour.</summary>
+    public IReadOnlyList<ShirtChoice> ShirtChoices { get; }
+    /// <summary>What the Pasture's shepherd wears, on this device.</summary>
+    [ObservableProperty] private ShirtChoice _pastureShirt;
     /// <summary>Automatic, the graphics card or the processor; applies at the next start.</summary>
     [ObservableProperty] private RenderingChoice _rendering;
 
@@ -343,6 +358,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             PastureOnTop = PastureOnTop ? true : null,
             PastureBells = PastureBells ? true : null,
             PastureSeasons = PastureSeasons.Value,
+            PastureDayNight = PastureDayNight ? true : null,
+            PastureShirt = PastureShirt.Value,
+            PastureQuiet = PastureQuiet ? true : null,
+            PastureBleat = PastureBleat ? true : null,
             // The head's default is stored as no choice, so a later default follows; no notifier keeps what was stored.
             Notifications = _notifier is null ? _original.Notifications : Notify == _notifier.OnByDefault ? null : Notify,
             KeepRunning = CanKeepRunning ? (KeepRunning ? true : null) : _original.KeepRunning,
@@ -393,6 +412,17 @@ public sealed record MotionChoice(bool? Value, string Name);
 
 /// <summary>The Pasture's seasons in the picker: null none, else the hemisphere's word (<c>PastureLooks</c>).</summary>
 public sealed record SeasonChoice(string? Value, string Name);
+
+/// <summary>The shepherd's shirt in the picker: null undyed, else a dye's word (<c>PastureDyes.Shirts</c>).</summary>
+public sealed record ShirtChoice(string? Value, string Name)
+{
+    /// <summary>Every shirt, undyed first, in the language shown now.</summary>
+    public static IReadOnlyList<ShirtChoice> All =>
+    [
+        new(null, Tr.Settings_ShirtUndyed), new("blue", Tr.Settings_ShirtBlue), new("red", Tr.Settings_ShirtRed),
+        new("green", Tr.Settings_ShirtGreen), new("brown", Tr.Settings_ShirtBrown),
+    ];
+}
 
 /// <summary>A sidebar look in the picker (<see cref="SidebarLooks"/>) and its name.</summary>
 public sealed record SidebarChoice(string Value, string Name);

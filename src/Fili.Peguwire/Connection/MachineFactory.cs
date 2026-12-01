@@ -61,11 +61,12 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         // A computer reached through an open Remote Desktop session is dialled again when one opens.
         CarrierWatch.For(supervisor, options.Carrier);
         var active = new ActiveConnection(profile);
+        var actions = new CoreTerminalActions(supervisor, loggers.CreateLogger<CoreTerminalActions>());
         return new Machine(Machine.ProfileKey(profile.Name), active, supervisor,
             new ConnectionViewModel(supervisor, Options.Create(options), settings, ui, active, access, questions: questions),
             new TerminalListViewModel(supervisor, ui),
             new WorkspaceStore(supervisor, ui, loggers.CreateLogger<WorkspaceStore>()),
             new MachinesViewModel(new CoreMachineSource(supervisor), supervisor, ui, loggers.CreateLogger<MachinesViewModel>()),
-            new CoreTerminalActions(supervisor, loggers.CreateLogger<CoreTerminalActions>()));
+            actions, new Pasture.FlockStore(supervisor, actions, ui, loggers.CreateLogger<Pasture.FlockStore>()));
     }
 }

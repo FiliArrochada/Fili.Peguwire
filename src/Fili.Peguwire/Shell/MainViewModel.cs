@@ -153,6 +153,9 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Synced += _seen.TerminalsChanged;
         machine.Terminals.Synced += () => RememberPrograms(machine);
         machine.Store.Changed += Refresh;
+        // Its flock names the sheep in the Pasture (design 23 §D).
+        if (machine.Flock is { } flock)
+            flock.Changed += Refresh;
         // A machine of its core may be a computer shown here too: its terminals are then listed once (ShownItems).
         machine.Joined.CoresChanged += Refresh;
         machine.KnownCoreId ??= _settings.Current.CoreIds.GetValueOrDefault(machine.Key);
@@ -1054,6 +1057,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         // A new terminal starts on the focused terminal's computer, which may be away.
         NewTerminalCommand.NotifyCanExecuteChanged();
+        // The Pasture's shepherd stands by the sheep you are working with (design 23 G15).
+        Pasture.Watch(FocusedTerminal, _inFront);
     }
 
     /// <summary>Gives keyboard focus back to the focused pane (after a button outside the panes took it).</summary>
@@ -1850,6 +1855,7 @@ public sealed partial class MainViewModel : ObservableObject
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
             PastureAtStart = saved.PastureAtStart, PastureOnTop = saved.PastureOnTop, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
+            PastureDayNight = saved.PastureDayNight, PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
             Notifications = saved.Notifications, KeepRunning = saved.KeepRunning,
         });
         ApplyKeepRunning();
@@ -1858,6 +1864,21 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
     }, onComputer: _access.OnComputer, notifier: Notifications) { AgentSetup = AgentSetupForSettings() });
+
+    /// <summary>This device's settings as they are now (the Shepherd's house reads the Pasture's from them).</summary>
+    public AppSettings CurrentSettings => _settings.Current;
+
+    /// <summary>
+    /// Changes the Pasture's own settings from the Shepherd's house (design 23, G12) and applies them at once, as
+    /// Settings' Save would: looks, and whether its window stays on top. Only those fields: the rest stay as they are.
+    /// </summary>
+    public void ChangePastureSettings(Func<AppSettings, AppSettings> change)
+    {
+        _settings.Update(change);
+        // The looks first, whoever listens: a Pasture shown without the main view still dresses.
+        Fili.Peguwire.Pasture.PastureLooks.Apply(_settings.Current);
+        SettingsApplied?.Invoke(_settings.Current);
+    }
 
     /// <summary>
     /// Shows a planned settings change and asks before it is made (the view's dialog). Null: no view
@@ -1914,6 +1935,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _inFront = active;
         _seen.WindowActive(active);
+        Pasture.Watch(FocusedTerminal, active);
     }
 
     // ---- Alerts (docs/design/22 step 4) --------------------------------------------------------
@@ -2118,10 +2140,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     WorkspaceTab? VisibleTab => _store.Document.Find(_workspaceId)?.Tabs.FirstOrDefault();
 
-    /// <summary>Opens the next terminal that needs the person, after the focused one in list order.</summary>
+    /// <summary>
+    /// Opens the next terminal that needs the person, after the focused one, longest wait first: the order the
+    /// Pasture's sheepdog keeps (<see cref="NeedsYouOrder"/>), so the first press goes where the dog sits.
+    /// </summary>
     public Task JumpToNextNeedsYouAsync()
     {
-        var waiting = AllItems.Where(i => i.State == TerminalDisplayState.NeedsYou).ToList();
+        var waiting = NeedsYouOrder.LongestWaitFirst(AllItems).ToList();
         if (waiting.Count == 0)
         {
             ShowNotice(Tr.Notice_NothingNeedsYou);

@@ -77,6 +77,18 @@ public sealed record AppSettings
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
 
+    /// <summary>The Pasture's light follows this device's clock: dawn, day, dusk and night (<c>PastureLooks</c>); null is no.</summary>
+    public bool? PastureDayNight { get; init; }
+
+    /// <summary>The Pasture's shepherd wears this shirt, a dye's word (<c>PastureDyes.Shirts</c>); null: undyed.</summary>
+    public string? PastureShirt { get; init; }
+
+    /// <summary>The Pasture is quiet: no sheep ambles and nothing bleats; facts still show. Null is no.</summary>
+    public bool? PastureQuiet { get; init; }
+
+    /// <summary>A bleat when an agent comes to need the person while no Peguwire window is active; null is no (off by default).</summary>
+    public bool? PastureBleat { get; init; }
+
     /// <summary>
     /// System notifications when an agent needs the person or a usage limit resets (docs/design/22 step
     /// 4, D15): true on, false off, null the head's default (<c>ISystemNotifications.OnByDefault</c>: off on

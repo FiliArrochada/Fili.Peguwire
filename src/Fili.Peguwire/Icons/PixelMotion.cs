@@ -42,6 +42,14 @@ public static class PixelMotion
         }
     }
 
+    /// <summary>One step at once, as the timer takes it: for tests, which cannot wait for the clock.</summary>
+    internal static void Advance()
+    {
+        _tick++;
+        foreach (var stepper in Steppers.ToList())
+            stepper.Step();
+    }
+
     internal static void Register(IPixelStepper stepper)
     {
         Steppers.Add(stepper);

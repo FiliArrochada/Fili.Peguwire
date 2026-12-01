@@ -53,6 +53,7 @@ public partial class App : Application
             var store = _services.GetRequiredService<SettingsStore>();
             var desktopMain = _services.GetRequiredService<MainViewModel>();
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
+            desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             StartHistoryArchive();
             var window = new MainWindow
             {

@@ -80,7 +80,8 @@ internal static class PastureDrawing
 /// <summary>
 /// One sheep on its spot (24 by 30 art pixels): its state's picture above, the sheep below. Steps
 /// with <see cref="PixelMotion"/> only while it grazes or calls, and rests on its first frame when
-/// motion is off. Its words are on the button around it.
+/// motion is off. Its words are on the button around it. The High Contrast Pasture (<see cref="PastureScene"/>
+/// draws sprites in every other theme).
 /// </summary>
 public sealed class SheepView : Control, IPixelStepper
 {

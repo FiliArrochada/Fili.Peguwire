@@ -21,6 +21,16 @@ public class PastureSettingsTests
     public void A_paddock_draws_its_sheep_as_large_as_count_and_width_allow(int count, double width, double? expected) =>
         Assert.Equal(expected, PastureLayout.SpotSizeFor(count, width));
 
+    [Theory]
+    [InlineData(8, 672, 3)]      // four sprite spots (48) and the fence round them (2 × 16) at 3: (192 + 32) × 3
+    [InlineData(8, 671, 2)]      // a pixel short: smaller
+    [InlineData(2, 256, 2)]      // two need room for two: (96 + 32) × 2
+    [InlineData(24, 2000, 2)]    // a crowd is never drawn large, however wide
+    [InlineData(4, 200, null)]   // too narrow even at 1: (192 + 32) × 1
+    [InlineData(41, 4000, null)] // too many
+    public void A_sprite_paddock_leaves_room_for_its_fence(int count, double width, int? expected) =>
+        Assert.Equal(expected, PastureLayout.ScaleFor(count, width, SheepLife.SpotWidth, 2 * 16));
+
     [Fact]
     public void Open_at_start_and_keep_on_top_are_off_until_chosen_and_kept_when_saved()
     {

@@ -50,11 +50,55 @@ do first. The rules are in README.md. -->
   in a new terminal beside it with the request to read that file as its first prompt, so anything it
   asks first, such as whether to trust the folder, is yours to answer before it reads. Tried with
   Claude Code, Codex, Gemini CLI, OpenCode and Copilot CLI. You see what will be typed before
-    anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
+  anything happens. The old terminal keeps running until you end it, and Peguwire never reads the
   handoff. If the agent writes nothing, nothing is started.
+- **A sheepdog in the Pasture shows who has waited longest.** Of all the agents that need you, the
+  dog sits beside the one that has waited the longest, and moves on once you answer it. An agent
+  asking for permission stands behind a gate. A screen reader hears the same: "waited longest, the
+  sheepdog is with it".
+- **The Pasture is a little pixel-art farm.** Each workspace is a fenced paddock of grass with a gate,
+  and its sheep are drawn sheep: an agent at work grazes, one that needs you turns and calls, one
+  that has finished lies down, and one with nothing to report ambles about its own patch of the
+  paddock. The state's picture still floats above each sheep, on a small bubble so it reads on the
+  grass, and the workspace's colour marks its fleece. A few sheep amble at a time, so even a big flock
+  stays light on your computer. The shepherd stands by the sheep you're working with: the one whose
+  card is open, or whose terminal has the focus. It leans on the gate when that agent is asking your
+  permission, and waits at the house door while you're away from Peguwire. A program an agent started
+  in a terminal of its own (`hc run`) runs as a lamb at that sheep's feet until it ends. For an agent
+  that reports to Peguwire, its fleece grows fuller as its context fills, it is shorn for a moment when
+  its conversation is compacted, and a dry trough stands beside it while it waits on a usage limit. With *seasons* on, the grass
+  follows the time of year, and with *day and night* on it dims at dusk and night by your clock, while
+  the sheep and their pictures stay as clear as by day. High Contrast keeps the plainer drawn Pasture. With motion off, nothing ambles.
+- **Each sheep in the Pasture has a card, and a name of its own.** Clicking a sheep, or pressing
+  Enter on it, now opens its card instead of its terminal: what it is doing and for how long, what
+  its agent reported, and where it stands. *Open terminal* is the first button, so Enter twice still
+  opens it, and so does a double-click on the sheep; an ended sheep's card offers *Start again*. Give
+  the sheep a name, a white, brown or black fleece and a breed (plain, curly or black-faced) on its
+  card: it keeps them when you start it again, and its terminal keeps its own name.
+- **Keep a list of quests for each workspace.** A workspace's paddock in the Pasture has a quest board
+  on its sign; open it to add what is still to do there, tick a quest done or take it off. Give a quest
+  to a sheep on its card, and the sheep says it is on that quest. The list is kept on the workspace's
+  computer, so everyone looking at it sees the same one. A workspace can also follow a GitHub,
+  GitLab, Gitea, Jira or Azure DevOps project: its issues show on the board, open first, and one the
+  tracker counts as done counts as done. They are read with that tracker's own command (`gh`, `glab`,
+  `tea`, `jira` or `az`) on the workspace's computer, so it must be installed and signed in there;
+  Peguwire keeps no token. Following a GitHub or GitLab project,
+  the workspace earns a keepsake for each pull or merge request merged there from then on (and on
+  GitHub for each release whose tag passed its checks), counted on its board; a keepsake is only for
+  show.
+- **A barn and a shepherd's house in the Pasture.** An agent whose terminal has ended now rests in
+  its computer's barn, below the paddocks, instead of leaving trodden ground in its spot; open its
+  card there to start it again. The shepherd's house at the top holds the Pasture's own settings
+  (open at start, keep on top, bells, seasons, day and night, and the shepherd's shirt), changed right there.
+  Two more there, both off until you choose them: a bleat when an agent comes to need you while
+  Peguwire is out of sight (on Windows and Linux), and *Quiet*, where the sheep stand still and
+  nothing bleats.
 
 ### Improved
 
+- ***Next needing you* goes to the longest wait first.** Ctrl+Shift+N used to go down the list; it
+  now goes to the agent that has waited longest, then the next longest, the same one the Pasture's
+  sheepdog sits beside.
 - **Start again tidies up after itself.** Once the new terminal is running, the ended one it replaces
   leaves the list, so you no longer have to remove it by hand. If the new one fails to start, or
   Peguwire never learnt what ran in it, the ended one stays so its last screen can tell you.
@@ -77,7 +121,6 @@ do first. The rules are in README.md. -->
   reads the conversation from the file Claude keeps while it runs (for a Claude on another computer, the conversation that Claude reports itself, a new one after `/clear` too), and looks again at idle agents on
   this computer every half minute. A Claude started with a prompt (`claude "…"`) comes back without
   that prompt being sent again.
-
 - **Start again no longer types an agent into itself.** A terminal started with the agent as its own
   program (`hc run codex`, `hc run claude`, or on Linux any agent) was started again with the agent,
   and then its name was typed in as if into a shell, so the agent got its own name as a first message

@@ -18,14 +18,14 @@ internal interface IWorkspaceDocuments
     Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken);
 }
 
-/// <summary>The document on the supervisor's current connection.</summary>
-internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor) : IWorkspaceDocuments
+/// <summary>Core document <paramref name="name"/> (the layout's by default) on the supervisor's current connection.</summary>
+internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor, string name = WorkspaceDocument.Name) : IWorkspaceDocuments
 {
     HerdrConnection Core => supervisor.Current ?? throw new InvalidOperationException(Tr.Core_NotConnected);
 
     public async Task<(JsonElement Value, ulong Version)> GetAsync(CancellationToken cancellationToken)
     {
-        var got = await Core.Documents.GetAsync(WorkspaceDocument.Name, cancellationToken).ConfigureAwait(false);
+        var got = await Core.Documents.GetAsync(name, cancellationToken).ConfigureAwait(false);
         return (got.Value, got.Version);
     }
 
@@ -33,7 +33,7 @@ internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor) : 
     {
         try
         {
-            return (await Core.Documents.SetAsync(WorkspaceDocument.Name, value, version, cancellationToken).ConfigureAwait(false)).Version;
+            return (await Core.Documents.SetAsync(name, value, version, cancellationToken).ConfigureAwait(false)).Version;
         }
         catch (HerdrRpcException e) when (e.Kind == HerdrErrorKinds.Conflict)
         {

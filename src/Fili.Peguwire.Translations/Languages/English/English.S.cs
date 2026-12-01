@@ -70,6 +70,15 @@ public partial class English
     public string Settings_SeasonsOff => "No seasons";
     public string Settings_SeasonsNorth => "Seasons of the northern hemisphere";
     public string Settings_SeasonsSouth => "Seasons of the southern hemisphere";
+    public string Settings_PastureDayNight => "Day and night follow the clock";
+    public string Settings_PastureBleat => "A bleat when an agent needs you while Peguwire is out of sight";
+    public string Settings_PastureQuiet => "Quiet: the sheep stand still and nothing bleats";
+    public string Settings_PastureShirt => "The shepherd’s shirt";
+    public string Settings_ShirtUndyed => "Undyed";
+    public string Settings_ShirtBlue => "Blue";
+    public string Settings_ShirtRed => "Red";
+    public string Settings_ShirtGreen => "Green";
+    public string Settings_ShirtBrown => "Brown";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Badge colour";
     public string Settings_ComputerName => "Name for this computer";

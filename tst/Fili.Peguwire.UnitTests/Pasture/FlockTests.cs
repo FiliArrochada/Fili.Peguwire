@@ -1,0 +1,358 @@
+using System.Text.Json;
+using Fili.Peguwire.Pasture;
+using Fili.Peguwire.Shell;
+using Fili.Peguwire.Templates;
+using Fili.Peguwire.Terminals;
+using Fili.Peguwire.Workspaces;
+using HerdrNet.Model;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>
+/// Sheep identity (design 23 §P, ADR-0024): a sheep is a logical agent, its id on label
+/// <c>peguwire.sheep</c>, what it is in core document <c>peguwire.flock</c>; it outlives Start again,
+/// and two viewers of one core never make two sheep of one terminal.
+/// </summary>
+public class FlockTests
+{
+    const long Now = 1_800_000_000_000;
+
+    static Terminal Agent(string address, long created, string? sheep = null, bool live = true, bool reported = true) => new()
+    {
+        Address = address,
+        CreatedMs = created,
+        State = live ? TerminalStates.Live : TerminalStates.Finished,
+        Reported = reported,
+        Labels = sheep is null ? new Dictionary<string, string>() : new Dictionary<string, string> { [FlockDocument.SheepLabel] = sheep },
+    };
+
+    [Fact]
+    public void A_terminal_whose_agent_reported_becomes_a_sheep_born_when_it_started()
+    {
+        var t1 = Agent("t1", 1000);
+
+        var flock = FlockDocument.Empty.Reconcile([t1, Agent("t2", 2000, reported: false)], Now);
+
+        var (id, sheep) = Assert.Single(flock.Sheep);
+        Assert.Equal((FlockDocument.NewId(t1), 1000L, "t1", (long?)null), (id, sheep.Born, sheep.Address, sheep.Retired));
+    }
+
+    [Fact]
+    public void Every_viewer_gives_a_terminal_the_same_id_and_a_reused_address_another()
+    {
+        Assert.Equal(FlockDocument.NewId(Agent("t1", 1000)), FlockDocument.NewId(Agent("t1", 1000)));
+        Assert.NotEqual(FlockDocument.NewId(Agent("t1", 1000)), FlockDocument.NewId(Agent("t1", 1001)));
+        Assert.Matches("^[0-9a-f]{12}$", FlockDocument.NewId(Agent("t1", 1000)));
+    }
+
+    [Fact]
+    public void The_label_wins_over_the_terminal_s_own_id()
+    {
+        Assert.Equal("abc", FlockDocument.SheepIdOf(Agent("t9", 5, sheep: "abc", reported: false)));
+        Assert.Null(FlockDocument.SheepIdOf(Agent("t9", 5, reported: false)));
+    }
+
+    [Fact]
+    public void Only_terminals_with_a_sheep_and_no_label_are_labelled()
+    {
+        var unlabelled = FlockDocument.Unlabelled([Agent("t1", 1), Agent("t2", 2, sheep: "x"), Agent("t3", 3, reported: false)]).ToList();
+
+        Assert.Equal([("t1", FlockDocument.NewId(Agent("t1", 1)))], unlabelled);
+    }
+
+    [Fact]
+    public void Start_again_keeps_the_sheep_and_remembers_where_it_was()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+
+        // Start again: the new terminal carries the label; the ended one is still listed, then removed.
+        flock = flock.Reconcile([Agent("t1", 1000, sheep: "s", live: false), Agent("t2", 5000, sheep: "s")], Now);
+        flock = flock.Reconcile([Agent("t2", 5000, sheep: "s")], Now);
+
+        var sheep = Assert.Single(flock.Sheep).Value;
+        Assert.Equal((1000L, "t2", (long?)null), (sheep.Born, sheep.Address, sheep.Retired));
+        Assert.Equal(["t1"], sheep.Past!);
+    }
+
+    [Fact]
+    public void An_ended_terminal_keeps_its_sheep_in_the_barn()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now)
+            .Reconcile([Agent("t1", 1000, sheep: "s", live: false)], Now + 1);
+
+        Assert.Equal(("t1", (long?)null), (flock.Sheep["s"].Address, flock.Sheep["s"].Retired));
+    }
+
+    [Fact]
+    public void A_sheep_no_terminal_carries_is_retired_not_forgotten_and_comes_back()
+    {
+        var named = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now).WithName("s", "Dolly");
+
+        var retired = named.Reconcile([], Now + 60_000);
+        var back = retired.Reconcile([Agent("t4", 9000, sheep: "s")], Now + 120_000);
+
+        Assert.Equal((Now + 60_000, "Dolly"), (retired.Sheep["s"].Retired, retired.Sheep["s"].Name));
+        Assert.Equal(((long?)null, "Dolly", "t4"), (back.Sheep["s"].Retired, back.Sheep["s"].Name, back.Sheep["s"].Address));
+    }
+
+    [Fact]
+    public void Retired_sheep_are_capped_longest_retired_first()
+    {
+        var flock = FlockDocument.Empty;
+        for (var i = 0; i <= FlockDocument.RetiredKept; i++)
+            flock = flock.Reconcile([Agent($"t{i}", i, sheep: $"s{i}")], Now + i);
+        flock = flock.Reconcile([], Now + 1000);
+
+        // s0..s99 were retired as the next came; s100 last of all. The oldest retired, s0, went.
+        Assert.Equal(FlockDocument.RetiredKept, flock.Sheep.Count);
+        Assert.DoesNotContain("s0", flock.Sheep.Keys);
+        Assert.Contains("s100", flock.Sheep.Keys);
+    }
+
+    [Fact]
+    public void Nothing_changed_is_the_same_document_so_nothing_is_written()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+        var parsed = FlockDocument.Parse(flock.ToJson());
+
+        Assert.Same(flock, flock.Reconcile([Agent("t1", 1000, sheep: "s")], Now + 5));
+        Assert.Same(parsed, parsed.Reconcile([Agent("t1", 1000, sheep: "s")], Now + 5));
+        Assert.Same(flock, flock.WithName("s", null));
+    }
+
+    [Fact]
+    public void A_sheep_keeps_the_fleece_picked_for_it_across_a_write_and_a_retirement()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+
+        var black = flock.WithLook("s", "black");
+        var read = FlockDocument.Parse(black.ToJson());
+        var back = read.Reconcile([], Now + 1).Reconcile([Agent("t2", 2000, sheep: "s")], Now + 2);
+
+        Assert.Equal("black", read.Sheep["s"].Look);
+        Assert.Contains("\"look\":\"black\"", black.ToJson().GetRawText());
+        Assert.Equal("black", back.Sheep["s"].Look);
+        Assert.NotEqual(flock, black); // a change, so it is written
+        Assert.Same(black, black.WithLook("s", "black"));
+        Assert.Same(flock, flock.WithLook("nobody", "black"));
+        Assert.Null(black.WithLook("s", " ").Sheep["s"].Look); // blank: white again
+        Assert.DoesNotContain("look", flock.ToJson().GetRawText()); // white is no field at all
+    }
+
+    [Fact]
+    public void A_sheep_keeps_its_breed_and_a_breed_this_build_does_not_know_is_kept()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+
+        var curly = flock.WithBreed("s", PastureDyes.Curly);
+
+        Assert.Equal("curly", FlockDocument.Parse(curly.ToJson()).Sheep["s"].Breed);
+        Assert.NotEqual(flock, curly);
+        Assert.Same(curly, curly.WithBreed("s", "curly"));
+        Assert.Null(curly.WithBreed("s", "").Sheep["s"].Breed);
+        Assert.Equal(["curly", "blackface"], PastureDyes.Breeds); // frozen words
+        var unknown = FlockDocument.Parse(JsonDocument.Parse("""{"v":1,"sheep":{"s":{"born":1,"address":"t1","breed":"merino"}}}""").RootElement);
+        Assert.Equal("merino", unknown.WithName("s", "Dolly").Sheep["s"].Breed);
+    }
+
+    [Fact]
+    public void A_fleece_word_this_build_does_not_know_is_drawn_white_and_kept()
+    {
+        var flock = FlockDocument.Parse(JsonDocument.Parse("""{"v":1,"sheep":{"s":{"born":1,"address":"t1","look":"golden"}}}""").RootElement);
+
+        Assert.Equal("golden", flock.WithName("s", "Dolly").Sheep["s"].Look);
+        Assert.Null(PastureDyes.FleeceOf("golden"));
+        Assert.Equal(["brown", "black"], PastureDyes.Fleeces.Select(d => d.Key));
+        Assert.Equal(["blue", "red", "green", "brown"], PastureDyes.Shirts.Select(d => d.Key)); // frozen words, kept in files
+    }
+
+    [Fact]
+    public void Quests_are_added_ticked_given_and_taken_off_and_kept_across_a_write()
+    {
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+
+        var listed = flock.AddQuest("q1", "w-a", "  Ship the release notes  ", 10).AddQuest("q2", "w-a", "Fix the flaky test", 20).AddQuest("q3", "w-b", "Elsewhere", 5);
+        var read = FlockDocument.Parse(listed.ToJson());
+
+        Assert.Equal(["q1", "q2"], read.QuestsOf("w-a").Select(q => q.Id)); // only its workspace's, oldest first
+        Assert.Equal("Ship the release notes", read.Quests!["q1"].Text); // trimmed
+        Assert.Equal(listed, read);
+        Assert.NotEqual(flock, listed); // a quest is a change: it is written
+        Assert.DoesNotContain("quests", flock.ToJson().GetRawText()); // a flock with none writes no field
+
+        var done = read.WithQuestDone("q1", 30);
+        Assert.Equal(["q2", "q1"], done.QuestsOf("w-a").Select(q => q.Id)); // open first, then done
+        Assert.Null(done.WithQuestDone("q1", null).Quests!["q1"].Done); // open again
+
+        var given = done.GiveQuest("s", "q2");
+        Assert.Equal("q2", given.QuestOfSheep("s")?.Id);
+        Assert.Equal("q3", given.GiveQuest("s", "q3").QuestOfSheep("s")?.Id); // one quest at a time
+        Assert.Null(given.GiveQuest("s", "q3").Quests!["q2"].Sheep);
+        Assert.Null(given.GiveQuest("s", null).QuestOfSheep("s"));
+        Assert.Null(given.WithQuestDone("q2", 40).QuestOfSheep("s")); // a done quest is no sheep's quest any more
+
+        Assert.Equal(["q1"], given.WithoutQuest("q2").QuestsOf("w-a").Select(q => q.Id));
+        Assert.Null(FlockDocument.Empty.AddQuest("q", "w", "x", 1).WithoutQuest("q").Quests); // none left: no field
+    }
+
+    [Fact]
+    public void A_blank_quest_is_no_quest_a_long_one_is_cut_and_nothing_changed_is_the_same_document()
+    {
+        var flock = FlockDocument.Empty.AddQuest("q1", "w", "Write it", 1);
+
+        Assert.Same(flock, flock.AddQuest("q2", "w", "   ", 2));
+        Assert.Same(flock, flock.AddQuest("q1", "w", "Again", 2)); // an id already there
+        Assert.Same(flock, flock.WithQuestDone("nobody", 3));
+        Assert.Same(flock, flock.WithQuestDone("q1", null));
+        Assert.Same(flock, flock.WithoutQuest("nobody"));
+        Assert.Equal(FlockDocument.QuestLength, FlockDocument.Empty.AddQuest("q", "w", new string('x', 500), 1).Quests!["q"].Text.Length);
+    }
+
+    [Fact]
+    public void Done_quests_are_capped_longest_done_first_and_open_ones_never_go()
+    {
+        var flock = FlockDocument.Empty.AddQuest("open", "w", "Still to do", 0);
+        for (var i = 0; i <= FlockDocument.DoneQuestsKept; i++)
+            flock = flock.AddQuest($"q{i}", "w", $"Quest {i}", i).WithQuestDone($"q{i}", 1000 + i);
+
+        Assert.Contains("open", flock.Quests!.Keys);
+        Assert.DoesNotContain("q0", flock.Quests.Keys);
+        Assert.Contains($"q{FlockDocument.DoneQuestsKept}", flock.Quests.Keys);
+        Assert.Equal(FlockDocument.DoneQuestsKept + 1, flock.Quests.Count);
+    }
+
+    [Fact]
+    public void A_sheep_not_stored_yet_can_still_be_named()
+    {
+        var t1 = Agent("t1", 1000);
+
+        var named = FlockDocument.Empty.Ensure(t1).WithName(FlockDocument.NewId(t1), "Dolly");
+
+        Assert.Equal(("Dolly", 1000L, "t1"), (named.Sheep[FlockDocument.NewId(t1)].Name, named.Sheep[FlockDocument.NewId(t1)].Born, named.Sheep[FlockDocument.NewId(t1)].Address));
+        Assert.Same(named, named.Ensure(t1)); // there already: nothing to write
+        Assert.Same(FlockDocument.Empty, FlockDocument.Empty.Ensure(Agent("t2", 5, reported: false))); // no sheep
+    }
+
+    [Fact]
+    public void Fields_this_build_does_not_know_are_kept()
+    {
+        var json = """{"v":1,"sheep":{"s":{"born":1,"address":"t1","looks":{"fleece":3}}},"journal":[1]}""";
+
+        var written = FlockDocument.Parse(JsonDocument.Parse(json).RootElement).WithName("s", "Dolly").ToJson().GetRawText();
+
+        Assert.Contains("\"journal\":[1]", written);
+        Assert.Contains("\"looks\":{\"fleece\":3}", written);
+        Assert.Contains("\"name\":\"Dolly\"", written);
+    }
+
+    [Fact]
+    public void A_document_with_gaps_or_never_written_reads_as_a_flock()
+    {
+        Assert.Empty(FlockDocument.Parse(JsonDocument.Parse("null").RootElement).Sheep);
+        Assert.Empty(FlockDocument.Parse(JsonDocument.Parse("""{"v":1}""").RootElement).Sheep);
+        Assert.Equal("", FlockDocument.Parse(JsonDocument.Parse("""{"sheep":{"s":{"born":1}}}""").RootElement).Sheep["s"].Address);
+    }
+
+    [Fact]
+    public void Start_again_carries_the_sheep_label_to_the_new_terminal()
+    {
+        var options = MainViewModel.AgainOptions(Agent("t1", 1000, sheep: "s", live: false));
+
+        Assert.Equal("s", options.Labels![FlockDocument.SheepLabel]);
+    }
+
+    [Fact]
+    public async Task A_sync_labels_the_terminal_and_stores_its_sheep()
+    {
+        var docs = new Docs();
+        var actions = new Labels();
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: actions);
+        var t1 = Agent("t1", 1000);
+
+        await store.SyncAsync([t1]);
+
+        Assert.Equal([("t1", FlockDocument.NewId(t1))], actions.Set);
+        Assert.Equal("t1", store.Document.Sheep[FlockDocument.NewId(t1)].Address);
+        Assert.Equal(1UL, docs.Version);
+    }
+
+    [Fact]
+    public async Task Two_viewers_syncing_at_once_make_one_sheep()
+    {
+        var docs = new Docs();
+        var time = new At(Now);
+        var a = new FlockStore(docs, new InlineDispatcher(), time, actions: new Labels());
+        var b = new FlockStore(docs, new InlineDispatcher(), time, actions: new Labels());
+        Terminal[] terminals = [Agent("t1", 1000), Agent("t2", 2000)];
+        await a.RefreshAsync();
+        await b.RefreshAsync();
+        // b reads, a writes before b does: b's write conflicts, and b re-applies to a's document.
+        docs.Interlopers.Enqueue(d => d.Reconcile(terminals[..1], Now));
+
+        await Task.WhenAll(a.SyncAsync(terminals), b.SyncAsync(terminals));
+
+        Assert.Equal(2, FlockDocument.Parse(docs.Value).Sheep.Count);
+        Assert.Equal(FlockDocument.Parse(docs.Value).Sheep.Keys.Order(), terminals.Select(FlockDocument.NewId).Order());
+    }
+
+    [Fact]
+    public async Task A_newer_flock_is_read_but_never_written()
+    {
+        var docs = new Docs();
+        docs.Write(JsonDocument.Parse("""{"v":2,"sheep":{}}""").RootElement);
+        var store = new FlockStore(docs, new InlineDispatcher(), TimeProvider.System, actions: new Labels());
+
+        await store.SyncAsync([Agent("t1", 1000)]);
+
+        Assert.Equal((1UL, true), (docs.Version, store.IsReadOnly));
+    }
+
+    sealed class At(long ms) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeMilliseconds(ms);
+    }
+
+    sealed class Docs : IWorkspaceDocuments
+    {
+        public JsonElement Value { get; private set; } = JsonDocument.Parse("null").RootElement;
+
+        public ulong Version { get; private set; }
+
+        public Queue<Func<FlockDocument, FlockDocument>> Interlopers { get; } = new();
+
+        public Task<(JsonElement Value, ulong Version)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((Value, Version));
+
+        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
+        {
+            if (Interlopers.TryDequeue(out var other))
+                Write(other(FlockDocument.Parse(Value)).ToJson());
+            if (version != Version)
+                return Task.FromResult<ulong?>(null);
+            Write(value);
+            return Task.FromResult<ulong?>(Version);
+        }
+
+        public void Write(JsonElement value) => (Value, Version) = (value, Version + 1);
+    }
+
+    sealed class Labels : ITerminalActions
+    {
+        public List<(string Address, string Id)> Set { get; } = [];
+
+        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
+        {
+            Set.Add((address, labels[FlockDocument.SheepLabel]));
+            return Task.FromResult<string?>(null);
+        }
+
+        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
+        public Task<string?> EndAsync(string address) => throw new InvalidOperationException("The flock never ends a terminal.");
+        public Task<string?> RemoveAsync(string address) => throw new InvalidOperationException("The flock never removes a terminal.");
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, null));
+        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
+        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
+        public Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(TemplateDocument?, string?)>((null, "none"));
+        public Task<string?> SaveTemplateAsync(TemplateDocument template) => Task.FromResult<string?>("none");
+        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
+    }
+}

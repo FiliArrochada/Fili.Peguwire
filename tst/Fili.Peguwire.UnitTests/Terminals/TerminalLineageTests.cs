@@ -55,7 +55,9 @@ public class TerminalLineageTests
         list.Sync(Of(T("t1") with { Name = "lead" }, Child("t2", "t1", "tests"), Child("t3", "t1", "lint")));
 
         Assert.Equal("started tests, lint", list.Find("t1")!.LineageText);
+        Assert.Equal(["t2", "t3"], list.Find("t1")!.Started.Select(s => s.Address)); // the rows themselves, for the Pasture's lambs
         var child = list.Find("t2")!;
+        Assert.Empty(child.Started);
         Assert.Equal("started by lead", child.LineageText);
         Assert.Contains("started by lead", child.RowTip);
         Assert.Contains("started by lead", child.AccessibleName);
@@ -82,5 +84,6 @@ public class TerminalLineageTests
 
         Assert.Equal("", list.Find("t1")!.LineageText);
         Assert.DoesNotContain("started", list.Find("t1")!.RowTip);
+        Assert.Empty(list.Find("t1")!.Started);
     }
 }

@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -9,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Input.Raw;
 using Avalonia.Logging;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Fili.Peguwire.Common;
@@ -25,6 +27,7 @@ using HerdrNet.Model;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Fili.Peguwire.UnitTests;
+using static Fili.Peguwire.Localization.Texts;
 
 [assembly: AvaloniaTestApplication(typeof(Fili.Peguwire.ViewTests.ViewTestApp))]
 // One app on one thread, as when Peguwire runs: the app keeps static brushes (IdentityPalette), and an
@@ -55,6 +58,7 @@ public sealed class ViewTests : IAsyncDisposable
     readonly TerminalListViewModel _terminals;
     readonly NoActions _actions = new();
     readonly WorkspaceStore _store;
+    readonly Pasture.FlockStore _flock;
     readonly MainViewModel _vm;
     readonly SettingsStore _settings;
     readonly ProblemSink _problems = new();
@@ -66,8 +70,9 @@ public sealed class ViewTests : IAsyncDisposable
         _terminals = new TerminalListViewModel(ui);
         var store = _store = new WorkspaceStore(new MemoryDocuments(), ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
+        _flock = new Pasture.FlockStore(new MemoryDocuments(), ui, TimeProvider.System, actions: _actions);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, store,
-            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions, _flock);
         _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher());
     }
@@ -135,6 +140,22 @@ public sealed class ViewTests : IAsyncDisposable
         Directory.CreateDirectory(dir);
         Settle();
         window.CaptureRenderedFrame()?.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+
+    /// <summary>
+    /// Saves <paramref name="control"/> alone as drawn (a popup's content: its host roots its own tree, which a
+    /// window's frame does not show faithfully), when <c>PEGUWIRE_CAPTURE</c> is set.
+    /// </summary>
+    static void CaptureControl(Control control, string name)
+    {
+        if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE") is not { Length: > 0 } dir)
+            return;
+        Directory.CreateDirectory(dir);
+        Settle();
+        var size = new PixelSize(Math.Max(1, (int)Math.Ceiling(control.Bounds.Width)), Math.Max(1, (int)Math.Ceiling(control.Bounds.Height)));
+        using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
+        bitmap.Render(control);
+        bitmap.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
     /// <summary>Writes <paramref name="lines"/> to <c>PEGUWIRE_CAPTURE</c>/<paramref name="name"/>.txt, when that is set.</summary>
@@ -905,6 +926,516 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    static List<string> ButtonsOf(Pasture.SheepCard card) =>
+        [.. card.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string ?? "")];
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task A_sheep_s_card_says_who_it_is_and_offers_only_what_it_may(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            Settle();
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
+            sheep.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            var card = sheep.Card!;
+            // Past the flyout's fade-in, so the capture shows it as it stays.
+            Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick(60);
+            Settle();
+            CaptureControl(card.GetVisualAncestors().OfType<FlyoutPresenter>().First(), $"pasture-card-{theme}");
+
+            // Open terminal first and focused; nothing ends, removes or answers (ADR-0009); a live one has nothing to start again.
+            Assert.Equal([Tr.Pasture_OpenTerminal, Tr.Common_Save], ButtonsOf(card));
+            Assert.True(card.GetLogicalDescendants().OfType<Button>().First().IsFocused);
+            // What its agent reported is said in words.
+            var words = card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToList();
+            Assert.Contains(words, w => w.Contains("opus", StringComparison.Ordinal));
+            Assert.Contains(Tr.Pasture_LiveGroup, words);
+            Assert.Contains(Tr.Pasture_LooksGroup, words);
+            Assert.Equal(Fmt(Tr.Pasture_Card, _terminals.Find("t1")!.Title), AutomationProperties.GetName(card));
+            Assert.Equal(Tr.Pasture_SheepName, AutomationProperties.GetName(card.GetLogicalDescendants().OfType<TextBox>().Single()));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_double_click_on_a_sheep_opens_its_terminal_and_leaves_no_card()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var opened = 0;
+        // Tall enough for the card to open below the sheep, as it does on a screen, rather than over it.
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm, () => opened++)), 720, 1000);
+        try
+        {
+            Settle();
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
+            var at = sheep.TranslatePoint(new Point(sheep.Bounds.Width / 2, sheep.Bounds.Height / 2), window)!.Value;
+
+            // One click: its card, nothing opened yet.
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.NotNull(sheep.Card);
+            Assert.Equal(0, opened);
+
+            // The second press of a double-click: through the card's dismissal to the sheep, straight to its terminal.
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.Equal(1, opened);
+            Assert.Null(sheep.Card);
+            Assert.Equal("t1", _vm.FocusedTerminal?.Address);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_name_given_on_the_card_is_the_sheep_s_and_leaves_its_terminal_s()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            Settle();
+            Pasture.SheepButton Sheep() => window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
+            Sheep().ShowCard();
+            Settle();
+            var card = Sheep().Card!;
+            card.GetLogicalDescendants().OfType<TextBox>().Single().Text = "Dolly";
+            card.GetLogicalDescendants().OfType<Button>().Single(b => (string?)b.Content == Tr.Common_Save)
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+
+            var t1 = _terminals.Find("t1")!.Terminal;
+            Assert.Equal("Dolly", _flock.Document.Sheep[Pasture.FlockDocument.SheepIdOf(t1)!].Name);
+            Assert.Null(Sheep().Card); // saved: the card closed
+            var shown = (Pasture.SheepViewModel)Sheep().DataContext!;
+            Assert.Equal(("Dolly", "Dolly"), (shown.SheepName, shown.DisplayName));
+            Assert.StartsWith("Dolly, ", AutomationProperties.GetName(Sheep()));
+            Assert.Equal("shell", _terminals.Find("t1")!.Title); // the terminal keeps its own name
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task Ended_agents_rest_in_the_barn_and_the_house_holds_the_pasture_s_settings(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var now = _terminals.Items.ToDictionary(i => i.Address, i => i.Terminal);
+        now["t1"] = now["t1"] with { State = TerminalStates.Finished };
+        _terminals.Sync(now);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 560);
+        try
+        {
+            Settle();
+            Capture(window, $"pasture-barn-{theme}");
+
+            // t1 ended: in the barn, not in its paddock; the barn and the house are named for a screen reader.
+            var barn = window.GetVisualDescendants().OfType<Pasture.BarnView>().Single();
+            Assert.Equal(["t1"], barn.GetVisualDescendants().OfType<Pasture.SheepButton>().Select(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Pasture.PaddockView>().SelectMany(p => p.GetVisualDescendants().OfType<Pasture.SheepButton>()),
+                b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
+            var spoken = Spoken(window).Select(s => s.Line).ToList();
+            Assert.Contains(spoken, l => l.Contains(Tr.Pasture_House, StringComparison.Ordinal));
+            Assert.Contains(spoken, l => l.Contains(Fmt(Tr.Pasture_BarnOne, 1), StringComparison.Ordinal));
+
+            // The house: bells on, as Settings › Pasture would, at once and kept.
+            var house = window.GetVisualDescendants().OfType<Pasture.HouseButton>().Single();
+            house.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            var card = house.Card!;
+            CaptureControl(card.GetVisualAncestors().OfType<FlyoutPresenter>().First(), $"pasture-house-{theme}");
+            card.GetLogicalDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == Tr.Settings_PastureBells).IsChecked = true;
+            Settle();
+            Assert.True(Pasture.PastureLooks.Bells);
+            Assert.True(_settings.Current.PastureBells);
+            Assert.Null(_settings.Current.PastureAtStart); // nothing else changed
+            AssertNoProblems();
+        }
+        finally
+        {
+            Pasture.PastureLooks.Apply(new AppSettings());
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_fleece_picked_on_the_card_dresses_the_sheep_and_a_shirt_picked_in_the_house_the_shepherd()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 1000);
+        try
+        {
+            Settle();
+            _vm.Pasture.Watch(null, mainActive: false); // the shepherd at the house door
+            Settle();
+            Pasture.SheepButton Sheep() => window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3"); // done: lying still, so only its fleece changes its picture
+            var view = (Pasture.SpriteSheepView)Sheep().Content!;
+
+            // The house first (an open card takes the shepherd to its sheep): a red shirt for the shepherd at its door,
+            // kept in this device's settings.
+            var house = window.GetVisualDescendants().OfType<Pasture.HouseButton>().Single();
+            Assert.True(house.Picture.ShowsShepherd);
+            var undyed = Pixels(house.Picture);
+            house.ShowCard();
+            Settle();
+            var shirt = house.Card!.GetLogicalDescendants().OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == Tr.Settings_PastureShirt);
+            shirt.SelectedItem = ((IEnumerable<ShirtChoice>)shirt.ItemsSource!).Single(c => c.Value == "red");
+            Settle();
+            Assert.Equal("red", _settings.Current.PastureShirt);
+            Assert.Equal("red", Pasture.PastureLooks.Shirt?.Key);
+            Assert.NotEqual(undyed, Pixels(house.Picture));
+
+            // The card: black, stored in the flock at once, the card left open; the sheep is drawn black, said the same.
+            _vm.Pasture.Watch(null, mainActive: true); // back at Peguwire: the card brings the shepherd to the sheep
+            Sheep().ShowCard();
+            Settle();
+            Assert.True(((Pasture.SheepViewModel)Sheep().DataContext!).HasShepherd);
+            var (white, name) = (Pixels(view), AutomationProperties.GetName(Sheep())); // the shepherd beside it, as after
+            var fleece = Sheep().Card!.GetLogicalDescendants().OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == Tr.Pasture_Fleece);
+            fleece.SelectedItem = ((IEnumerable<Pasture.SheepCard.FleeceChoice>)fleece.ItemsSource!).Single(c => c.Key == "black");
+            Settle();
+            var t3 = _terminals.Find("t3")!.Terminal;
+            Assert.Equal("black", _flock.Document.Sheep[Pasture.FlockDocument.SheepIdOf(t3)!].Look);
+            Assert.NotNull(Sheep().Card);
+            Assert.Equal("black", ((Pasture.SheepViewModel)Sheep().DataContext!).Fleece);
+            Assert.NotEqual(white, Pixels(view));
+            Assert.Equal(name, AutomationProperties.GetName(Sheep())); // a look: nothing new to hear
+            Capture(window, "pasture-black-sheep");
+
+            // Its breed, the same way: black-faced, then curly, each drawn and kept.
+            var black = Pixels(view);
+            var breed = Sheep().Card!.GetLogicalDescendants().OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == Tr.Pasture_Breed);
+            var breeds = ((IEnumerable<Pasture.SheepCard.FleeceChoice>)breed.ItemsSource!).ToList();
+            breed.SelectedItem = breeds.Single(c => c.Key == Pasture.PastureDyes.BlackFaced);
+            Settle();
+            Assert.Equal("blackface", _flock.Document.Sheep[Pasture.FlockDocument.SheepIdOf(t3)!].Breed);
+            var blackFaced = Pixels(view);
+            Assert.NotEqual(black, blackFaced);
+            breed.SelectedItem = breeds.Single(c => c.Key == Pasture.PastureDyes.Curly);
+            Settle();
+            Assert.Equal("curly", ((Pasture.SheepViewModel)Sheep().DataContext!).Breed);
+            Assert.NotEqual(black, Pixels(view));
+            Assert.NotEqual(blackFaced, Pixels(view));
+
+            AssertNoProblems();
+        }
+        finally
+        {
+            Pasture.PastureLooks.Apply(new AppSettings());
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_workspace_s_quest_board_lists_the_person_s_quests_and_a_sheep_s_card_gives_it_one()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 1000);
+        try
+        {
+            Settle();
+            var paddocks = window.GetVisualDescendants().OfType<Pasture.PaddockView>().ToList();
+            var workspace = paddocks.Single(p => p.Board is not null);
+            Assert.Contains(paddocks, p => p.Board is null); // the hillside belongs to no workspace: no board
+            var board = workspace.Board!;
+            Assert.Equal(Pasture.PastureSprites.BoardBare, board.Picture.Building);
+
+            // Two quests added on the board's card: kept in the flock, the board says so and pins notes.
+            board.ShowCard();
+            Settle();
+            var card = board.Card!;
+            Capture(window, "pasture-quests-empty");
+            async Task Add(string words)
+            {
+                card.GetLogicalDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == Tr.Pasture_NewQuest).Text = words;
+                card.GetLogicalDescendants().OfType<Button>().Single(b => b.Content as string == Tr.Pasture_AddQuest)
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                await Task.Yield();
+                Settle();
+            }
+            await Add("Ship the release notes");
+            await Add("Fix the flaky test");
+            var ws = _store.Document.Workspaces[0].Id;
+            Assert.Equal(["Ship the release notes", "Fix the flaky test"], _flock.Document.QuestsOf(ws).Select(q => q.Quest.Text));
+            Assert.Equal(Fmt(Tr.Pasture_QuestsMany, 2), AutomationProperties.GetName(board)!.Split(", ")[0]);
+            Assert.Equal(Pasture.PastureSprites.BoardNotes, board.Picture.Building);
+            Assert.Equal("", card.GetLogicalDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == Tr.Pasture_NewQuest).Text);
+            CaptureControl(card.GetVisualAncestors().OfType<FlyoutPresenter>().First(), "pasture-quests");
+
+            // Ticked done: one open, one note.
+            card.GetLogicalDescendants().OfType<CheckBox>().First(c => AutomationProperties.GetName(c) == "Ship the release notes").IsChecked = true;
+            Settle();
+            await Task.Yield();
+            Settle();
+            Assert.NotNull(_flock.Document.QuestsOf(ws).Single(q => q.Quest.Text == "Ship the release notes").Quest.Done);
+            Assert.Equal(Pasture.PastureSprites.BoardNote, board.Picture.Building);
+
+            // A sheep's card gives it the open quest: said in its name and on its card.
+            Pasture.SheepButton Sheep() => workspace.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t2");
+            Sheep().ShowCard();
+            Settle();
+            var pick = Sheep().Card!.GetLogicalDescendants().OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == Tr.Pasture_Quest);
+            var choices = ((IEnumerable<Pasture.SheepCard.QuestChoice>)pick.ItemsSource!).ToList();
+            Assert.Equal([Tr.Pasture_NoQuest, "Fix the flaky test"], choices.Select(c => c.Name)); // open quests only
+            pick.SelectedItem = choices[1];
+            Settle();
+            await Task.Yield();
+            Settle();
+            var t2 = _terminals.Find("t2")!.Terminal;
+            Assert.Equal("Fix the flaky test", _flock.Document.QuestOfSheep(Pasture.FlockDocument.SheepIdOf(t2)!)?.Quest.Text);
+            Assert.Contains(Fmt(Tr.Pasture_OnQuest, "Fix the flaky test"), AutomationProperties.GetName(Sheep()));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>The main window's host, but its computer's shell answers as <c>gh</c> would, and says what it was asked.</summary>
+    sealed class GhHost(Pasture.MainPastureHost main, string issues, string merged = "[]", string releases = "[]", string runs = "[]") : Pasture.IPastureHost
+    {
+        public readonly List<string> Lines = [];
+
+        public Task<(int Code, string Output)?> ShellAsync(Machine? owner, string line)
+        {
+            Lines.Add(line);
+            var printed = line.StartsWith("gh pr list", StringComparison.Ordinal) ? merged
+                : line.StartsWith("gh release list", StringComparison.Ordinal) ? releases
+                : line.StartsWith("gh run list", StringComparison.Ordinal) ? runs
+                : issues;
+            return Task.FromResult<(int, string)?>((0, printed));
+        }
+
+        public void Open(TerminalItemViewModel item) => main.Open(item);
+        public string? PaneRefOf(TerminalItemViewModel item) => main.PaneRefOf(item);
+        public string? DropTarget(string pane, Pasture.PaddockViewModel paddock) => main.DropTarget(pane, paddock);
+        public Task DropAsync(string pane, Pasture.PaddockViewModel paddock) => main.DropAsync(pane, paddock);
+        public Task StartAgainAsync(TerminalItemViewModel item) => main.StartAgainAsync(item);
+        public Task<bool> RenameSheepAsync(TerminalItemViewModel item, string? name) => main.RenameSheepAsync(item, name);
+        public Task<bool> SetFleeceAsync(TerminalItemViewModel item, string? fleece) => main.SetFleeceAsync(item, fleece);
+        public Pasture.FlockDocument? FlockOf(Machine? owner) => main.FlockOf(owner);
+        public Task<bool> EditFlockAsync(Machine? owner, Func<Pasture.FlockDocument, Pasture.FlockDocument> edit) => main.EditFlockAsync(owner, edit);
+        public AppSettings Settings => main.Settings;
+        public void ChangePastureSettings(Func<AppSettings, AppSettings> change) => main.ChangePastureSettings(change);
+    }
+
+    [AvaloniaFact]
+    public async Task A_workspace_follows_a_github_repository_and_its_issues_are_quests_done_as_github_says()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        // One pull request merged long before the workspace follows the repository, one long after (in the future): only
+        // the second is a keepsake.
+        var host = new GhHost(new Pasture.MainPastureHost(_vm),
+            """[{"number":12,"title":"Crash on start","state":"OPEN"},{"number":4,"title":"Typo in About","state":"CLOSED"}]""",
+            """[{"mergedAt":"2099-01-01T00:00:00Z","number":20,"title":"Fix the crash"},{"mergedAt":"2020-01-01T00:00:00Z","number":2,"title":"Old work"}]""",
+            """[{"publishedAt":"2099-01-02T00:00:00Z","tagName":"v2.0"}]""",
+            """[{"createdAt":"2099-01-02T00:00:00Z","databaseId":7,"headBranch":"v2.0"},{"createdAt":"2099-01-02T00:00:01Z","databaseId":8,"headBranch":"v2.0"},{"createdAt":"2099-01-02T00:00:00Z","databaseId":9,"headBranch":"master"}]""");
+        var window = Show(new Pasture.PastureView(_vm.Pasture, host), 720, 1000);
+        try
+        {
+            Settle();
+            var board = window.GetVisualDescendants().OfType<Pasture.PaddockView>().Single(p => p.Board is not null).Board!;
+            board.ShowCard();
+            Settle();
+            var card = board.Card!;
+            TextBox Source() => card.GetLogicalDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == Tr.Pasture_QuestSource);
+            Button Labelled(string words) => card.GetLogicalDescendants().OfType<Button>().Single(b => b.Content as string == words);
+            async Task Press(string words)
+            {
+                Labelled(words).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+                await card.Reading;
+                Settle();
+            }
+
+            // Not owner/name: refused before anything runs.
+            Source().Text = "owner/name; calc";
+            await Press(Tr.Pasture_QuestSourceFollow);
+            Assert.Empty(host.Lines);
+            Assert.Null(_flock.Document.QuestSourceOf(_store.Document.Workspaces[0].Id));
+
+            // Followed: kept in the flock, read with gh on the workspace's computer, open first, the closed one done.
+            Source().Text = "FiliArrochada/peguwire";
+            await Press(Tr.Pasture_QuestSourceFollow);
+            var ws = _store.Document.Workspaces[0].Id;
+            Assert.Equal("FiliArrochada/peguwire", _flock.Document.QuestSourceOf(ws)?.Where);
+            Assert.Equal(["gh issue list --repo FiliArrochada/peguwire --state all --limit 30 --json number,title,state",
+                "gh pr list --repo FiliArrochada/peguwire --state merged --limit 30 --json number,title,mergedAt",
+                "gh release list --repo FiliArrochada/peguwire --limit 30 --json tagName,publishedAt",
+                "gh run list --repo FiliArrochada/peguwire --event push --status success --limit 100 --json databaseId,headBranch,createdAt"], host.Lines);
+            // Only what happened after following: the later pull request, and the release whose tag's CI passed (once, for
+            // two green runs); a branch's green run is no keepsake.
+            Assert.Equal(["github:FiliArrochada/peguwire#pr20", "github:FiliArrochada/peguwire#tag:v2.0"], _flock.Document.Keepsakes!.Keys.Order());
+            Assert.Equal(2, _vm.Pasture.Paddocks.Single(p => p.WorkspaceId == ws).Keepsakes);
+            var rows = card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.Contains(Fmt(Tr.Pasture_FromTracker, "GitHub", "FiliArrochada/peguwire"), rows);
+            var open = rows.IndexOf("#12 Crash on start");
+            var closed = rows.IndexOf($"#4 Typo in About ({Fmt(Tr.Pasture_TrackerDone, "GitHub")})");
+            Assert.True(open >= 0 && closed > open, string.Join(" | ", rows));
+            Assert.Equal(Fmt(Tr.Pasture_QuestsOne, 1), AutomationProperties.GetName(board)!.Split(", ")[0]); // its open issue counts
+            Assert.Equal(Fmt(Tr.Pasture_KeepsakesMany, 2), AutomationProperties.GetName(board)!.Split(", ")[1]); // and its keepsakes
+
+            // Read again: the same pull request earns nothing twice.
+            Labelled(Tr.Pasture_QuestSourceFollow).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            await card.Reading;
+            Settle();
+            Assert.Equal(2, _flock.Document.Keepsakes!.Count);
+            CaptureControl(card.GetVisualAncestors().OfType<FlyoutPresenter>().First(), "pasture-quests-github");
+
+            // Another tracker: GitLab, with a subgroup, read with glab.
+            var kind = card.GetLogicalDescendants().OfType<ComboBox>().Single(c => AutomationProperties.GetName(c) == Tr.Pasture_Tracker);
+            kind.SelectedItem = Pasture.QuestSources.Of(Pasture.GitLabQuestSource.Name);
+            Source().Text = "group/sub/project";
+            await Press(Tr.Pasture_QuestSourceFollow);
+            Assert.Equal(("gitlab", "group/sub/project"), (_flock.Document.QuestSourceOf(ws)!.Kind, _flock.Document.QuestSourceOf(ws)!.Where));
+            Assert.StartsWith("glab issue list --repo group/sub/project ", host.Lines[^2]);
+            Assert.StartsWith("glab mr list --repo group/sub/project --merged ", host.Lines[^1]); // its keepsakes
+            Assert.Contains(Fmt(Tr.Pasture_FromTracker, "GitLab", "group/sub/project"), card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
+
+            // Stopped: nothing kept, nothing shown, nothing counted.
+            await Press(Tr.Pasture_QuestSourceStop);
+            Assert.Null(_flock.Document.QuestSourceOf(ws));
+            Assert.DoesNotContain("#12 Crash on start", card.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.Equal(Tr.Pasture_Quests, AutomationProperties.GetName(board)!.Split(", ")[0]);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_dyed_sheet_keeps_every_outline_and_clear_pixel_where_it_was()
+    {
+        foreach (var (sheet, dye) in new[] { (Pasture.PastureSprites.Sheep, Pasture.PastureDyes.Fleeces[1]), (Pasture.PastureSprites.SheepPoses, Pasture.PastureDyes.Fleeces[0]), (Pasture.PastureSprites.Shepherd, Pasture.PastureDyes.Shirts[0]) })
+        {
+            var (plain, dyed) = (Bytes(Pasture.PastureScene.Sheet(sheet)), Bytes(Pasture.PastureScene.Sheet(sheet, dye)));
+            Assert.Equal(plain.Length, dyed.Length);
+            var changed = 0;
+            for (var i = 0; i < plain.Length; i += 4)
+            {
+                var same = plain.AsSpan(i, 4).SequenceEqual(dyed.AsSpan(i, 4));
+                if (plain[i + 3] == 0 || (plain[i] == plain[i + 1] && plain[i + 1] == plain[i + 2] && plain[i] < 30))
+                    Assert.True(same, $"{sheet.Path}: an outline or clear pixel changed at {i / 4}");
+                else if (!same)
+                    changed++;
+            }
+            Assert.True(changed > 20, $"{sheet.Path}: only {changed} pixels dyed");
+
+            // A colour the dye swaps comes out as exactly the dye's colour, in the bitmap's own byte order.
+            var (from, to) = dye.Swaps.First();
+            var dyedSheet = Pasture.PastureScene.Sheet(sheet, dye);
+            var rgba = dyedSheet.Format == Avalonia.Platform.PixelFormats.Rgba8888;
+            var plainSheet = Pasture.PastureScene.Sheet(sheet);
+            var plainRgba = plainSheet.Format == Avalonia.Platform.PixelFormats.Rgba8888;
+            var at = Enumerable.Range(0, plain.Length / 4).Select(i => i * 4).First(i => plain[i + 3] == 255
+                && (plainRgba ? (plain[i], plain[i + 2]) : (plain[i + 2], plain[i])) == (from.R, from.B) && plain[i + 1] == from.G);
+            Assert.Equal(rgba ? new[] { to.R, to.G, to.B } : [to.B, to.G, to.R], dyed.AsSpan(at, 3).ToArray());
+        }
+
+        static byte[] Bytes(Avalonia.Media.Imaging.Bitmap bitmap)
+        {
+            var bytes = new byte[bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4];
+            var handle = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                bitmap.CopyPixels(new PixelRect(bitmap.PixelSize), handle.AddrOfPinnedObject(), bytes.Length, bitmap.PixelSize.Width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+            return bytes;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task An_ended_sheep_s_card_offers_to_start_it_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var now = _terminals.Items.ToDictionary(i => i.Address, i => i.Terminal);
+        now["t1"] = now["t1"] with { State = TerminalStates.Finished };
+        _terminals.Sync(now);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            Settle();
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
+            sheep.ShowCard();
+            Settle();
+
+            Assert.Equal([Tr.Pasture_OpenTerminal, Tr.Menu_StartAgain, Tr.Common_Save], ButtonsOf(sheep.Card!));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_sheepdog_and_the_gate_stand_by_the_sheep_waiting_on_you(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        // t2 asks to be allowed something: it waits at the gate, and as the only one waiting, the dog sits by it.
+        var now = _terminals.Items.ToDictionary(i => i.Address, i => i.Terminal);
+        now["t2"] = now["t2"] with { Status = now["t2"].Status! with { Kind = Pasture.SheepViewModel.PermissionKind } };
+        _terminals.Sync(now);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            Settle();
+            Capture(window, $"pasture-dog-{theme}");
+
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>().Select(b => (Pasture.SheepViewModel)b.DataContext!).ToList();
+            Assert.Equal(["t2"], sheep.Where(s => s.HasDog).Select(s => s.Item.Address));
+            Assert.Equal(["t2"], sheep.Where(s => s.AtGate).Select(s => s.Item.Address));
+            Assert.Single(Spoken(window), s => s.Line.Contains(Fili.Peguwire.Localization.Texts.Tr.Pasture_DogBeside, StringComparison.Ordinal));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task Bells_and_seasons_dress_the_pasture_and_take_nothing_away(string theme)
@@ -919,9 +1450,16 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Capture(window, $"pasture-looks-{theme}");
 
-            // The grass takes the season's wash; what a screen reader hears is unchanged: looks add no information.
-            Assert.All(window.GetVisualDescendants().OfType<Pasture.PaddockView>(),
-                p => Assert.NotEqual(Avalonia.Media.Colors.Transparent, ((Avalonia.Media.ISolidColorBrush)p.Background!).Color));
+            // The grass takes the season's (the code-drawn Pasture's wash in High Contrast, the season's sprite ground in
+            // the others); what a screen reader hears is unchanged: looks add no information.
+            if (theme == Themes.HighContrast)
+                Assert.All(window.GetVisualDescendants().OfType<Pasture.PaddockView>(),
+                    p => Assert.NotEqual(Avalonia.Media.Colors.Transparent, ((Avalonia.Media.ISolidColorBrush)p.Background!).Color));
+            else
+            {
+                Assert.NotEmpty(window.GetVisualDescendants().OfType<Pasture.PaddockField>());
+                Assert.NotEqual(Pasture.PastureSprites.GrassTiles, Pasture.PaddockField.Ground);
+            }
             Assert.Equal(plain, Spoken(window).Select(s => s.Line));
             AssertNoProblems();
         }
@@ -933,7 +1471,7 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
-    public async Task On_a_phone_the_pasture_fills_the_view_and_a_tapped_sheep_opens_its_terminal_and_closes_it()
+    public async Task On_a_phone_the_pasture_fills_the_view_and_a_tapped_sheep_opens_its_card_then_its_terminal_and_closes_it()
     {
         App.ApplyTheme(Themes.Dark);
         await FillAsync();
@@ -949,8 +1487,13 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(pasture.Bounds.Width >= 360, $"{pasture.Bounds.Width} wide"); // the phone's width, near enough
             Capture(window, "pasture-phone-dark");
 
-            window.GetVisualDescendants().OfType<Pasture.SheepButton>()
-                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3")
+            // A tap opens the sheep's card; its first action opens the terminal.
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3");
+            sheep.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.NotEmpty(window.GetVisualDescendants().OfType<Pasture.PastureView>()); // the card, not the terminal yet
+            sheep.Card!.GetLogicalDescendants().OfType<Button>().First()
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
 
@@ -978,7 +1521,8 @@ public sealed class ViewTests : IAsyncDisposable
             ["t2"] = T("t2", status: "blocked") with { Labels = In(b) },
             ["t3"] = T("t3", status: "done", turn: 1),
         });
-        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 640);
+        // Tall enough for every paddock to be on screen, so each drop lands on the one named.
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 1000);
         try
         {
             Pasture.PaddockView PaddockOf(string? id) => window.GetVisualDescendants().OfType<Pasture.PaddockView>()
@@ -1061,21 +1605,400 @@ public sealed class ViewTests : IAsyncDisposable
                 Assert.Equal(s.AccessibleName, ControlAutomationPeer.CreatePeerForElement(button).GetName());
                 Assert.Contains(s.Item.StateText, s.AccessibleName);
             }
+            // Sprites in every theme but High Contrast, which keeps the code-drawn Pasture; the buildings' pictures with them.
+            var sprites = theme != Themes.HighContrast;
+            Assert.All(sheep, b => Assert.Equal(sprites, b.Content is Pasture.SpriteSheepView));
+            Assert.Equal(sprites, window.GetVisualDescendants().OfType<Pasture.PaddockField>().Any());
+            Assert.Equal(!sprites, window.GetVisualDescendants().OfType<Pasture.FenceView>().Any());
+            Assert.All(window.GetVisualDescendants().OfType<Pasture.BuildingPicture>(), p => Assert.Equal(sprites, p.IsVisible));
             var nameless = spoken.Where(s => s.Peer.GetAutomationControlType() is AutomationControlType.Button or AutomationControlType.Image or AutomationControlType.List
                                              && s.Peer.IsControlElement() && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
                 .Select(s => s.Line.Trim()).ToList();
             Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
 
-            // A click opens its terminal in the main view, as its sidebar row would.
-            sheep.Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            // A click opens its card; the card's first action opens its terminal in the main view, as its sidebar row would.
+            var t3 = sheep.Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t3");
+            t3.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.DoesNotContain(_vm.Slots, s => s.Address == "t3");
+            t3.Card!.GetLogicalDescendants().OfType<Button>().First().RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             Assert.Contains(_vm.Slots, s => s.Address == "t3");
+            Assert.Null(t3.Card); // the card closed behind it
             AssertNoProblems();
         }
         finally
         {
             await DoneAsync(window);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task A_sheep_with_nothing_to_report_ambles_in_its_spot_and_a_fact_stands_it_at_home()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "idle") with { Labels = member },
+            ["t2"] = T("t2", status: "working") with { Labels = member },
+        });
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        var motion = Icons.PixelMotion.Enabled;
+        try
+        {
+            Settle();
+            Pasture.SpriteSheepView View(string address) => (Pasture.SpriteSheepView)window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == address).Content!;
+            var (idle, working) = (View("t1"), View("t2"));
+            var home = (Pasture.SheepLife.HomeX, Pasture.SheepLife.HomeY);
+            void Tick(int times)
+            {
+                for (var i = 0; i < times; i++)
+                {
+                    ((Icons.IPixelStepper)idle).Step();
+                    ((Icons.IPixelStepper)working).Step();
+                }
+            }
+
+            // Idle: nothing to show but itself, so it ambles about its spot. Working: a fact, it stays home, grazing.
+            Icons.PixelMotion.Enabled = true;
+            var places = new HashSet<(int, int)>();
+            for (var i = 0; i < 300; i++)
+            {
+                Tick(1);
+                places.Add((idle.Life.X, idle.Life.Y));
+            }
+            Assert.True(places.Count > 3, $"{places.Count} places");
+            Assert.True(idle.Ambles);
+            Assert.False(working.Ambles);
+            Assert.Equal(home, (working.Life.X, working.Life.Y));
+
+            // A fact arrives (it starts working): home at once, no walk to wait for.
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1", status: "working") with { Labels = member },
+                ["t2"] = T("t2", status: "working") with { Labels = member },
+            });
+            Settle();
+            Assert.False(idle.Ambles);
+            Assert.Equal(home, (idle.Life.X, idle.Life.Y));
+
+            // Idle again, with motion off: life rests where it is.
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1", status: "idle") with { Labels = member },
+                ["t2"] = T("t2", status: "working") with { Labels = member },
+            });
+            Settle();
+            Icons.PixelMotion.Enabled = false;
+            Tick(300);
+            Assert.Equal(home, (idle.Life.X, idle.Life.Y));
+
+            // Quiet, motion on: a sheep out on a walk goes home at once and stays there.
+            Icons.PixelMotion.Enabled = true;
+            for (var i = 0; i < 600 && !(idle.Life.Walking && (idle.Life.X, idle.Life.Y) != home); i++)
+                Tick(1);
+            Assert.True(idle.Life.Walking && (idle.Life.X, idle.Life.Y) != home, "out on a walk");
+            try
+            {
+                Pasture.PastureLooks.Apply(new AppSettings { PastureQuiet = true });
+                Assert.False(idle.Ambles);
+                Assert.Equal(home, (idle.Life.X, idle.Life.Y));
+                Tick(300);
+                Assert.Equal(home, (idle.Life.X, idle.Life.Y));
+            }
+            finally
+            {
+                Pasture.PastureLooks.Apply(new AppSettings());
+            }
+            Icons.PixelMotion.Enabled = false;
+
+            // High Contrast: the same sheep, code-drawn.
+            App.ApplyTheme(Themes.HighContrast);
+            Settle();
+            Assert.All(window.GetVisualDescendants().OfType<Pasture.SheepButton>(), b => Assert.IsType<Pasture.SheepView>(b.Content));
+            Assert.Empty(window.GetVisualDescendants().OfType<Pasture.PaddockField>());
+            AssertNoProblems();
+        }
+        finally
+        {
+            Icons.PixelMotion.Enabled = motion;
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Opening_a_sheeps_card_brings_the_shepherd_from_the_house_and_the_sheep_waits_for_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "idle") with { Labels = member },
+            ["t2"] = T("t2", status: "blocked") with { Labels = member, Status = new TerminalStatus { State = "blocked", Kind = Pasture.SheepViewModel.PermissionKind } },
+        });
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 1000);
+        try
+        {
+            Settle();
+            _vm.Pasture.Watch(null, mainActive: true); // looking at no sheep
+            Settle();
+            var house = window.GetVisualDescendants().OfType<Pasture.HouseButton>().Single();
+            Pasture.SheepButton Button(string address) => window.GetVisualDescendants().OfType<Pasture.SheepButton>()
+                .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == address);
+            var idle = Button("t1");
+            Assert.True(house.Picture.ShowsShepherd);
+            Assert.True(((Pasture.SpriteSheepView)idle.Content!).Ambles);
+            Capture(window, "shepherd-home");
+
+            // Its card opens: the shepherd leaves the house for that sheep, which stops ambling and waits at home.
+            idle.ShowCard();
+            Settle();
+            var sheep = (Pasture.SheepViewModel)idle.DataContext!;
+            Assert.True(sheep.HasShepherd);
+            Assert.False(house.Picture.ShowsShepherd);
+            var view = (Pasture.SpriteSheepView)idle.Content!;
+            Assert.False(view.Ambles);
+            Assert.Equal((Pasture.SheepLife.HomeX, Pasture.SheepLife.HomeY), (view.Life.X, view.Life.Y));
+
+            // Closed: back to the house, and the sheep may amble again.
+            idle.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent)); // a click on the sheep closes its open card
+            Settle();
+            Assert.False(sheep.HasShepherd);
+            Assert.True(house.Picture.ShowsShepherd);
+            Assert.True(view.Ambles);
+
+            // The one waiting to be allowed something, in the focused pane: the shepherd leans on its gate.
+            _vm.Pasture.Watch(((Pasture.SheepViewModel)Button("t2").DataContext!).Item, mainActive: true);
+            Settle();
+            Assert.True(((Pasture.SheepViewModel)Button("t2").DataContext!).HasShepherd);
+            Capture(window, "shepherd-at-gate");
+            _vm.Pasture.Watch(sheep.Item, mainActive: true);
+            Capture(window, "shepherd-beside");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>A control drawn on its own, as BGRA bytes: to tell whether something was drawn, not how it looks.</summary>
+    static byte[] Pixels(Control control)
+    {
+        var size = new PixelSize((int)control.Bounds.Width, (int)control.Bounds.Height);
+        using var bitmap = new Avalonia.Media.Imaging.RenderTargetBitmap(size);
+        bitmap.Render(control);
+        var bytes = new byte[size.Width * size.Height * 4];
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            bitmap.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), bytes.Length, size.Width * 4);
+        }
+        finally
+        {
+            handle.Free();
+        }
+        return bytes;
+    }
+
+    [AvaloniaFact]
+    public async Task A_sheep_s_fleece_grows_with_its_context_is_shorn_once_when_compacted_and_a_trough_stands_by_it_when_limited()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        void Report(double percent, int compactions, bool limited)
+        {
+            var now = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            var stop = limited ? $",\"rateLimitedAt\":{now - 60_000},\"limits\":[{{\"name\":\"5h\",\"minutes\":300,\"pct\":100,\"resetsAt\":{now + 3_600_000}}}]" : "";
+            var json = $"{{\"v\":1,\"agent\":\"claude\",\"compactions\":{compactions},\"ctx\":{{\"pct\":{percent}}}{stop}}}";
+            var labels = new Dictionary<string, string>(member) { [AgentReport.Label] = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json)) };
+            _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "done") with { Labels = labels } }); // lying still
+            Settle();
+        }
+        Report(10, compactions: 1, limited: false);
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        var motion = Icons.PixelMotion.Enabled;
+        try
+        {
+            Settle();
+            var view = window.GetVisualDescendants().OfType<Pasture.SpriteSheepView>().Single();
+            var shortFleece = Pixels(view);
+
+            // Nine tenths full: the fullest fleece, the same words as its row's ("context 90 % full").
+            Report(90, compactions: 1, limited: false);
+            var full = Pixels(view);
+            Assert.NotEqual(shortFleece, full);
+            Capture(window, "pasture-fleece-full");
+
+            // Rate limited: a dry trough beside it; nothing else about it changes.
+            Report(90, compactions: 1, limited: true);
+            Assert.NotEqual(full, Pixels(view));
+            Capture(window, "pasture-trough");
+
+            // Compacted: one shorn frame, then short again; with motion off, no frame at all.
+            Icons.PixelMotion.Enabled = true;
+            Report(10, compactions: 2, limited: false);
+            Assert.True(view.Shorn);
+            var shorn = Pixels(view);
+            Assert.NotEqual(shortFleece, shorn);
+            for (var i = 0; i < Pasture.SpriteSheepView.ShornSteps + 1; i++)
+                Icons.PixelMotion.Advance();
+            Assert.False(view.Shorn);
+            Assert.Equal(shortFleece, Pixels(view));
+            Icons.PixelMotion.Enabled = false;
+            Report(10, compactions: 3, limited: false);
+            Assert.False(view.Shorn);
+            AssertNoProblems();
+        }
+        finally
+        {
+            Icons.PixelMotion.Enabled = motion;
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Night_darkens_the_field_but_never_a_sheep_and_day_comes_back_with_the_clock()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "done") with { Labels = member } });
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 1000);
+        var clock = Pasture.PastureLooks.Clock;
+        try
+        {
+            Pasture.PastureLooks.Clock = () => new DateTime(2026, 12, 1, 23, 0, 0);
+            Settle();
+            var field = window.GetVisualDescendants().OfType<Pasture.PaddockField>().Single();
+            var sheep = window.GetVisualDescendants().OfType<Pasture.SpriteSheepView>().Single();
+            var button = window.GetVisualDescendants().OfType<Pasture.SheepButton>().Single();
+            var (dayField, daySheep, spoken) = (Pixels(field), Pixels(sheep), Avalonia.Automation.AutomationProperties.GetName(button));
+
+            // Chosen in the house: night falls at once over the grass; the sheep and its picture are drawn as by day.
+            var house = window.GetVisualDescendants().OfType<Pasture.HouseButton>().Single();
+            house.ShowCard();
+            Settle();
+            house.Card!.GetLogicalDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == Tr.Settings_PastureDayNight).IsChecked = true;
+            Settle();
+            Assert.True(_settings.Current.PastureDayNight);
+            Assert.Equal(Pasture.DayLight.Night, Pasture.PastureLooks.Light);
+            Assert.NotEqual(dayField, Pixels(field));
+            Assert.Equal(daySheep, Pixels(sheep));
+            Assert.Equal(spoken, Avalonia.Automation.AutomationProperties.GetName(button)); // a look: nothing new to hear
+            Capture(window, "pasture-night");
+
+            // Morning comes: the clock's check redraws once, bringing the day back without anything else happening; a
+            // check while the light holds redraws nothing.
+            var redraws = 0;
+            void Count() => redraws++;
+            Pasture.PastureLooks.Changed += Count;
+            Pasture.PastureLooks.CheckLight();
+            Assert.Equal(0, redraws);
+            Pasture.PastureLooks.Clock = () => new DateTime(2026, 12, 2, 9, 0, 0);
+            Pasture.PastureLooks.CheckLight();
+            Pasture.PastureLooks.CheckLight();
+            Pasture.PastureLooks.Changed -= Count;
+            Assert.Equal(1, redraws);
+            Settle();
+            Assert.Equal(dayField, Pixels(field));
+            AssertNoProblems();
+        }
+        finally
+        {
+            Pasture.PastureLooks.Clock = clock;
+            Pasture.PastureLooks.Apply(new AppSettings());
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_terminal_an_agent_started_runs_as_a_lamb_at_its_sheeps_feet_until_it_ends()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        Dictionary<string, Terminal> Flock(bool lambRuns) => new()
+        {
+            ["t1"] = T("t1", status: "done") with { Labels = member }, // still: its picture changes only with its lambs
+            ["t2"] = T("t2") with { Parent = "t1", State = lambRuns ? TerminalStates.Live : TerminalStates.Finished },
+        };
+        _terminals.Sync(Flock(lambRuns: false));
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 720, 480);
+        try
+        {
+            Settle();
+            var button = window.GetVisualDescendants().OfType<Pasture.SheepButton>().Single();
+            var sheep = (Pasture.SheepViewModel)button.DataContext!;
+            var view = (Pasture.SpriteSheepView)button.Content!;
+            Assert.Equal(0, sheep.Lambs);
+            var without = Pixels(view);
+
+            _terminals.Sync(Flock(lambRuns: true));
+            Settle();
+            Assert.Equal(1, sheep.Lambs);
+            Assert.Contains(Localization.Texts.Fmt(Localization.Texts.Tr.Pasture_LambOne, 1, _terminals.Find("t2")!.Title), Avalonia.Automation.AutomationProperties.GetName(button));
+            Assert.NotEqual(without, Pixels(view)); // drawn at its feet
+            Capture(window, "lamb");
+
+            // It ends: the lamb goes, and the picture is as before.
+            _terminals.Sync(Flock(lambRuns: false));
+            Settle();
+            Assert.Equal(0, sheep.Lambs);
+            Assert.Equal(without, Pixels(view));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_big_idle_flock_walks_a_few_at_a_time_and_takes_turns()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+        _terminals.Sync(Enumerable.Range(1, 30).ToDictionary(i => $"t{i}", i => T($"t{i}", status: "idle") with { Labels = member }));
+        var window = Show(new Pasture.PastureView(_vm.Pasture, new Pasture.MainPastureHost(_vm)), 1280, 1600);
+        var motion = Icons.PixelMotion.Enabled;
+        try
+        {
+            Settle();
+            Icons.PixelMotion.Enabled = true;
+            var flock = window.GetVisualDescendants().OfType<Pasture.SheepButton>().Select(b => b.Content).OfType<Pasture.SpriteSheepView>().ToList();
+            Assert.Equal(30, flock.Count);
+            Assert.All(flock, s => Assert.True(s.Ambles));
+
+            var most = 0;
+            var walked = new HashSet<Pasture.SpriteSheepView>();
+            for (var tick = 0; tick < 1500; tick++)
+            {
+                foreach (var sheep in flock)
+                    ((Icons.IPixelStepper)sheep).Step();
+                var walking = flock.Where(s => s.Life.Walking).ToList();
+                Assert.True(walking.Count <= Pasture.SpriteSheepView.MostWalking, $"{walking.Count} walking at tick {tick}");
+                most = Math.Max(most, walking.Count);
+                walked.UnionWith(walking);
+            }
+
+            // The cap is reached, and the turns go round: far more sheep walked than may walk at once.
+            Assert.Equal(Pasture.SpriteSheepView.MostWalking, most);
+            Assert.True(walked.Count >= 25, $"only {walked.Count} sheep ever walked");
+            AssertNoProblems();
+        }
+        finally
+        {
+            Icons.PixelMotion.Enabled = motion;
+            await DoneAsync(window);
+        }
+        Assert.Equal(0, Pasture.SpriteSheepView.WalkingNow);
     }
 
     [AvaloniaFact]

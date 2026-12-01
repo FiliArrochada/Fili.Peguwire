@@ -83,6 +83,71 @@ public class PastureLooksTests
         Assert.Equal(PastureLooks.South, new SettingsViewModel(saved[0], _ => { }, mac: false).PastureSeasons.Value);
     }
 
+    [Theory]
+    [InlineData(4, 59, DayLight.Night)]
+    [InlineData(5, 0, DayLight.Dawn)]
+    [InlineData(6, 59, DayLight.Dawn)]
+    [InlineData(7, 0, DayLight.Day)]
+    [InlineData(17, 59, DayLight.Day)]
+    [InlineData(18, 0, DayLight.Dusk)]
+    [InlineData(19, 59, DayLight.Dusk)]
+    [InlineData(20, 0, DayLight.Night)]
+    [InlineData(0, 0, DayLight.Night)]
+    public void The_light_follows_the_hour_of_the_clock(int hour, int minute, DayLight expected) =>
+        Assert.Equal(expected, PastureLooks.LightAt(new DateTime(2026, 12, 1, hour, minute, 0)));
+
+    [Fact]
+    public void Only_dawn_dusk_and_night_wash_the_field_and_night_darkens_it_most()
+    {
+        Assert.Null(PastureLooks.Wash(DayLight.Day));
+        var (dawn, dusk, night) = (PastureLooks.Wash(DayLight.Dawn)!.Value, PastureLooks.Wash(DayLight.Dusk)!.Value, PastureLooks.Wash(DayLight.Night)!.Value);
+        Assert.True(night.A > dusk.A && dusk.A >= dawn.A);
+        Assert.True(night.R + night.G + night.B < dusk.R + dusk.G + dusk.B); // a dark wash, not a coloured one
+    }
+
+    [Fact]
+    public void Day_and_night_is_off_until_chosen_and_kept_when_saved()
+    {
+        var saved = new List<AppSettings>();
+        var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: false);
+        Assert.False(vm.PastureDayNight);
+
+        vm.PastureDayNight = true;
+        vm.SaveCommand.Execute(null);
+
+        Assert.True(Assert.Single(saved).PastureDayNight);
+        Assert.True(new SettingsViewModel(saved[0], _ => { }, mac: false).PastureDayNight);
+    }
+
+    [Fact]
+    public void The_shepherds_shirt_is_undyed_until_chosen_and_kept_when_saved()
+    {
+        var saved = new List<AppSettings>();
+        var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: false);
+        Assert.Null(vm.PastureShirt.Value);
+        Assert.Equal([null, "blue", "red", "green", "brown"], vm.ShirtChoices.Select(c => c.Value));
+        Assert.All(vm.ShirtChoices.Skip(1), c => Assert.NotNull(PastureDyes.ShirtOf(c.Value))); // each choice has its dye
+
+        vm.PastureShirt = vm.ShirtChoices.Single(c => c.Value == "green");
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("green", Assert.Single(saved).PastureShirt);
+        Assert.Equal("green", new SettingsViewModel(saved[0], _ => { }, mac: false).PastureShirt.Value);
+        Assert.Null(new SettingsViewModel(new AppSettings { PastureShirt = "tartan" }, _ => { }, mac: false).PastureShirt.Value);
+    }
+
+    [Fact]
+    public void A_dye_swaps_only_wool_or_cloth_never_the_outline_face_or_eyes()
+    {
+        Color[] untouched = [Color.FromRgb(15, 15, 15), Color.FromRgb(23, 23, 23), Color.FromRgb(235, 204, 162), Color.FromRgb(14, 19, 0), Color.FromRgb(255, 165, 169), Color.FromRgb(211, 160, 97)];
+        foreach (var dye in PastureDyes.Fleeces.Concat(PastureDyes.Shirts))
+        {
+            Assert.Equal(5, dye.Swaps.Count);
+            Assert.DoesNotContain(dye.Swaps.Keys, untouched.Contains);
+            Assert.DoesNotContain(dye.Swaps.Values, untouched.Contains);
+        }
+    }
+
     [Fact]
     public void An_unknown_seasons_word_in_the_file_reads_as_no_seasons()
     {

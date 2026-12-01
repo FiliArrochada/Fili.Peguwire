@@ -82,6 +82,15 @@ public partial interface IMessages
     string Settings_SeasonsOff { get; }
     string Settings_SeasonsNorth { get; }
     string Settings_SeasonsSouth { get; }
+    string Settings_PastureDayNight { get; }
+    string Settings_PastureBleat { get; }
+    string Settings_PastureQuiet { get; }
+    string Settings_PastureShirt { get; }
+    string Settings_ShirtUndyed { get; }
+    string Settings_ShirtBlue { get; }
+    string Settings_ShirtRed { get; }
+    string Settings_ShirtGreen { get; }
+    string Settings_ShirtBrown { get; }
     /// <summary>The badge box's label (a computer's short name).</summary>
     string Settings_Badge { get; }
     /// <summary>The badge colour picker's name.</summary>

@@ -22,6 +22,62 @@ public partial interface IMessages
     string Pasture_Title { get; }
     string Pasture_Empty { get; }
     string Pasture_NoAgents { get; }
+    string Pasture_DogBeside { get; }
+    string Pasture_Card { get; }
+    string Pasture_InPaddock { get; }
+    string Pasture_LiveGroup { get; }
+    string Pasture_LooksGroup { get; }
+    string Pasture_OpenTerminal { get; }
+    string Pasture_SheepName { get; }
+    string Pasture_NameHint { get; }
+    string Pasture_RenameFailed { get; }
+    string Pasture_Barn { get; }
+    string Pasture_BarnOne { get; }
+    string Pasture_BarnMany { get; }
+    string Pasture_BarnEmpty { get; }
+    string Pasture_LambOne { get; }
+    string Pasture_LambMany { get; }
+    string Pasture_Fleece { get; }
+    string Pasture_FleeceWhite { get; }
+    string Pasture_FleeceBrown { get; }
+    string Pasture_FleeceBlack { get; }
+    string Pasture_FleeceFailed { get; }
+    string Pasture_Breed { get; }
+    string Pasture_BreedPlain { get; }
+    string Pasture_BreedCurly { get; }
+    string Pasture_BreedBlackFaced { get; }
+    string Pasture_BreedFailed { get; }
+    string Pasture_Quests { get; }
+    string Pasture_QuestsOne { get; }
+    string Pasture_QuestsMany { get; }
+    string Pasture_QuestsIn { get; }
+    string Pasture_QuestsNote { get; }
+    string Pasture_NewQuest { get; }
+    string Pasture_AddQuest { get; }
+    string Pasture_RemoveQuest { get; }
+    string Pasture_QuestsEmpty { get; }
+    string Pasture_Quest { get; }
+    string Pasture_NoQuest { get; }
+    string Pasture_OnQuest { get; }
+    string Pasture_QuestFailed { get; }
+    string Pasture_QuestGivenTo { get; }
+    string Pasture_QuestSource { get; }
+    string Pasture_QuestSourceHint { get; }
+    string Pasture_QuestSourceFollow { get; }
+    string Pasture_QuestSourceStop { get; }
+    string Pasture_QuestSourceInvalid { get; }
+    string Pasture_FromTracker { get; }
+    string Pasture_Tracker { get; }
+    string Pasture_KeepsakesOne { get; }
+    string Pasture_KeepsakesMany { get; }
+    string Pasture_KeepsakesNone { get; }
+    string Pasture_KeepsakesNote { get; }
+    string Pasture_TrackerDone { get; }
+    string Pasture_TrackerReading { get; }
+    string Pasture_TrackerEmpty { get; }
+    string Pasture_TrackerUnread { get; }
+    string Pasture_House { get; }
+    string Pasture_HouseNote { get; }
     string Palette_NewTerminal { get; }
     string Palette_NextNeedsYou { get; }
     string Palette_Pasture { get; }

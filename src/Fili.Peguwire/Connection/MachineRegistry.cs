@@ -13,9 +13,10 @@ namespace Fili.Peguwire.Connection;
 public sealed class Machine
 {
     public Machine(string key, ActiveConnection active, ConnectionSupervisor supervisor, ConnectionViewModel connection,
-        TerminalListViewModel terminals, WorkspaceStore store, MachinesViewModel joined, ITerminalActions actions)
+        TerminalListViewModel terminals, WorkspaceStore store, MachinesViewModel joined, ITerminalActions actions,
+        Pasture.FlockStore? flock = null)
     {
-        (Key, Active, Supervisor, Connection, Terminals, Store, Joined, Actions) = (key, active, supervisor, connection, terminals, store, joined, actions);
+        (Key, Active, Supervisor, Connection, Terminals, Store, Joined, Actions, Flock) = (key, active, supervisor, connection, terminals, store, joined, actions, flock);
         // Its rows and groups know whose they are: actions on a terminal go to its own core.
         terminals.Owner = this;
         Tree = new WorkspaceTreeViewModel(this);
@@ -30,6 +31,9 @@ public sealed class Machine
     public WorkspaceStore Store { get; }
     public MachinesViewModel Joined { get; }
     public ITerminalActions Actions { get; }
+
+    /// <summary>Its core's flock (<c>peguwire.flock</c>, kept in step with its terminals); null where none is kept (tests).</summary>
+    public Pasture.FlockStore? Flock { get; }
 
     /// <summary>Its workspaces and terminals in the sidebar (each computer keeps its own groups and their state).</summary>
     public WorkspaceTreeViewModel Tree { get; }

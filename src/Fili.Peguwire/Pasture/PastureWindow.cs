@@ -55,7 +55,14 @@ public sealed class PastureWindow : Window
             if (WindowState == WindowState.Normal)
                 savePlace?.Invoke(new WindowPlace { X = Position.X, Y = Position.Y, Width = Width, Height = Height });
         };
-        Closed += (_, _) => pasture.PropertyChanged -= OnPastureChanged;
+        // The shepherd stays out while either Peguwire window is active (design 23 G15).
+        Activated += (_, _) => pasture.PastureWindowActive(true);
+        Deactivated += (_, _) => pasture.PastureWindowActive(false);
+        Closed += (_, _) =>
+        {
+            pasture.PropertyChanged -= OnPastureChanged;
+            pasture.PastureWindowActive(false);
+        };
     }
 
     /// <summary>Whether enough of <paramref name="rect"/> lies on a screen to grab its title bar.</summary>

@@ -144,6 +144,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// </summary>
     public string LineageText { get; private set; } = "";
 
+    /// <summary>The listed terminals it started (Herdr Core's <c>parent</c>), by number; the Pasture draws the live ones as its lambs.</summary>
+    public IReadOnlyList<TerminalItemViewModel> Started { get; internal set; } = [];
+
     /// <summary>
     /// Says which terminal started this one (<paramref name="parent"/>, null: none listed) and which
     /// it started; the list calls it after every sync, as a title may have changed on either side.

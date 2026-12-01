@@ -156,6 +156,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
         {
             var place = _lineage.GetValueOrDefault(row.Address);
             row.SetLineage(place?.Parent is { } parent ? Title(parent) : null, place is null ? [] : [.. place.Children.Select(Title)]);
+            row.Started = place is null ? [] : [.. place.Children.Select(byAddress.GetValueOrDefault).OfType<TerminalItemViewModel>()];
         }
     }
 

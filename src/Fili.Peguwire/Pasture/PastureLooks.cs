@@ -6,6 +6,9 @@ namespace Fili.Peguwire.Pasture;
 /// <summary>A time of year, for the field's colours.</summary>
 public enum Season { Spring, Summer, Autumn, Winter }
 
+/// <summary>A time of day, for the field's light (design 23 G8: the clock only, a look, never a fact).</summary>
+public enum DayLight { Day, Dawn, Dusk, Night }
+
 /// <summary>
 /// The Pasture's looks (docs/design/20 §3), chosen in Settings › Pasture and kept on this device: bells
 /// on the sheep, and a field that follows the seasons. Both are free and off by default; neither adds
@@ -23,6 +26,21 @@ public static class PastureLooks
     /// <summary>Whose seasons the field follows: <see cref="North"/>, <see cref="South"/>, or null (no seasons).</summary>
     public static string? Hemisphere { get; private set; }
 
+    /// <summary>
+    /// The Pasture is quiet (design 23 G8: "motion off or Quiet stops" the life layer): no sheep ambles and nothing
+    /// bleats. Facts still show, and still change at once.
+    /// </summary>
+    public static bool Quiet { get; private set; }
+
+    /// <summary>A bleat when an agent comes to need the person while no Peguwire window is active (design 20 §3: opt-in).</summary>
+    public static bool Bleat { get; private set; }
+
+    /// <summary>What the shepherd wears (a dye over the farmer's undyed shirt); null: undyed.</summary>
+    public static SpriteDye? Shirt { get; private set; }
+
+    /// <summary>The field's light follows this device's clock (<see cref="LightAt"/>).</summary>
+    public static bool DayNight { get; private set; }
+
     /// <summary>The looks changed: drawn controls redraw.</summary>
     public static event Action? Changed;
 
@@ -30,9 +48,66 @@ public static class PastureLooks
     public static void Apply(AppSettings settings)
     {
         var hemisphere = settings.PastureSeasons is North or South ? settings.PastureSeasons : null;
-        if (Bells == (settings.PastureBells == true) && Hemisphere == hemisphere)
+        var dayNight = settings.PastureDayNight == true;
+        var shirt = PastureDyes.ShirtOf(settings.PastureShirt);
+        var (quiet, bleat) = (settings.PastureQuiet == true, settings.PastureBleat == true);
+        if (Bells == (settings.PastureBells == true) && Hemisphere == hemisphere && DayNight == dayNight && Shirt == shirt && Quiet == quiet && Bleat == bleat)
             return;
-        (Bells, Hemisphere) = (settings.PastureBells == true, hemisphere);
+        (Bells, Hemisphere, DayNight, Shirt, Quiet, Bleat) = (settings.PastureBells == true, hemisphere, dayNight, shirt, quiet, bleat);
+        _lightShown = Light;
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// The light at <paramref name="time"/>, by whole hours of the local clock: dawn 5 to 7, day 7 to 18, dusk 18 to 20,
+    /// night 20 to 5. No sky is read: the same everywhere at the same hour, like the seasons by month.
+    /// </summary>
+    public static DayLight LightAt(DateTime time) => time.Hour switch
+    {
+        5 or 6 => DayLight.Dawn,
+        >= 7 and < 18 => DayLight.Day,
+        18 or 19 => DayLight.Dusk,
+        _ => DayLight.Night,
+    };
+
+    /// <summary>The light now, when the field follows the clock; else always day.</summary>
+    public static DayLight Light => DayNight ? LightAt(Clock()) : DayLight.Day;
+
+    /// <summary>
+    /// What a paddock's grass is washed with for <paramref name="light"/>; null by day. Only the ground and its fence
+    /// take it: the sheep, their state pictures and the buildings are drawn over it unchanged, so a fact reads as
+    /// clearly at night as at noon.
+    /// </summary>
+    public static Color? Wash(DayLight light) => light switch
+    {
+        DayLight.Dawn => Color.FromArgb(0x30, 0xFF, 0xB0, 0x90),
+        DayLight.Dusk => Color.FromArgb(0x40, 0xE8, 0x80, 0x48),
+        DayLight.Night => Color.FromArgb(0x90, 0x10, 0x18, 0x40),
+        _ => null,
+    };
+
+    static DayLight _lightShown;
+    static Avalonia.Threading.DispatcherTimer? _clock;
+
+    /// <summary>
+    /// Watches the clock for the light's next change, once a minute, and redraws when it comes. Started by the first
+    /// field shown (on the UI thread, never before Avalonia starts); a check costs nothing while the light holds.
+    /// </summary>
+    internal static void FollowClock()
+    {
+        if (_clock is not null)
+            return;
+        _clock = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _clock.Tick += (_, _) => CheckLight();
+        _clock.Start();
+    }
+
+    /// <summary>Redraws when the light differs from the one drawn; the clock's minute tick calls it.</summary>
+    internal static void CheckLight()
+    {
+        if (Light == _lightShown)
+            return;
+        _lightShown = Light;
         Changed?.Invoke();
     }
 
@@ -55,7 +130,10 @@ public static class PastureLooks
     }
 
     /// <summary>The season now, as chosen; null when the field keeps its plain colours.</summary>
-    public static Season? Now => SeasonOn(DateTime.Now, Hemisphere);
+    public static Season? Now => SeasonOn(Clock(), Hemisphere);
+
+    /// <summary>This device's local time; tests set another.</summary>
+    internal static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
 
     /// <summary>A season's hue: spring grass, summer straw, autumn bracken, winter frost.</summary>
     public static Color Hue(Season season) => season switch

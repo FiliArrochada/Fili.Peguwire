@@ -70,6 +70,15 @@ public partial class Portuguese
     public string Settings_SeasonsOff => "Sem estações";
     public string Settings_SeasonsNorth => "Estações do hemisfério norte";
     public string Settings_SeasonsSouth => "Estações do hemisfério sul";
+    public string Settings_PastureDayNight => "O dia e a noite seguem o relógio";
+    public string Settings_PastureBleat => "Um balido quando um agente precisa de si e o Peguwire não está à vista";
+    public string Settings_PastureQuiet => "Sossego: as ovelhas ficam quietas e nada bale";
+    public string Settings_PastureShirt => "A camisa do pastor";
+    public string Settings_ShirtUndyed => "Sem tingir";
+    public string Settings_ShirtBlue => "Azul";
+    public string Settings_ShirtRed => "Vermelha";
+    public string Settings_ShirtGreen => "Verde";
+    public string Settings_ShirtBrown => "Castanha";
     public string Settings_Badge => "distintivo";
     public string Settings_BadgeColour => "Cor do distintivo";
     public string Settings_ComputerName => "Nome deste computador";

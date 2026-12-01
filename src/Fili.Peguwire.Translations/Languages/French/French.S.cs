@@ -70,6 +70,15 @@ public partial class French
     public string Settings_SeasonsOff => "Pas de saisons";
     public string Settings_SeasonsNorth => "Saisons de l’hémisphère nord";
     public string Settings_SeasonsSouth => "Saisons de l’hémisphère sud";
+    public string Settings_PastureDayNight => "Le jour et la nuit suivent l’horloge";
+    public string Settings_PastureBleat => "Un bêlement quand un agent a besoin de vous et que Peguwire n’est pas au premier plan";
+    public string Settings_PastureQuiet => "Calme : les moutons restent immobiles et rien ne bêle";
+    public string Settings_PastureShirt => "La chemise du berger";
+    public string Settings_ShirtUndyed => "Écrue";
+    public string Settings_ShirtBlue => "Bleue";
+    public string Settings_ShirtRed => "Rouge";
+    public string Settings_ShirtGreen => "Verte";
+    public string Settings_ShirtBrown => "Brune";
     public string Settings_Badge => "badge";
     public string Settings_BadgeColour => "Couleur du badge";
     public string Settings_ComputerName => "Nom de cet ordinateur";
