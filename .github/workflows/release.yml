@@ -14,7 +14,9 @@ name: release
 # AppImage from Windows), each carrying the peguwire reporter for every system (built natively by the
 # reporters job), and publishes one GitHub release holding both channels' packages and update
 # feeds, deltas made against the previous release. Installed copies update from those releases,
-# which for a private repository they cannot read: publish from a public one.
+# which for a private repository they cannot read: publish from a public one. The Android APK is built
+# after that and attached to the same release, signed with the release key from the repository's
+# secrets (the android job; without them it attaches nothing and says so).
 #
 # A pushed tag is permanent once published: installed copies follow it. A failed release is fixed
 # by the next version, never by moving the tag.
@@ -26,6 +28,10 @@ name: release
 #     and deployment tags `v*`. The publish job waits there for a reviewer's approval, so a pushed
 #     tag alone never publishes. Without the environment GitHub creates it on the first run with no
 #     rules, and the job runs unattended.
+#   - for the Android APK: this repository -> Settings -> Secrets and variables -> Actions, repository
+#     secrets PEGUWIRE_ANDROID_KEYSTORE (the keystore, base64), PEGUWIRE_ANDROID_KEYSTORE_PASSWORD,
+#     PEGUWIRE_ANDROID_KEY_ALIAS and PEGUWIRE_ANDROID_KEY_PASSWORD. Keep the keystore somewhere safe
+#     too: a phone only takes an update signed with the key its copy was signed with.
 #   - after the first release: the organisation's Packages -> peguwire-relay -> Package settings ->
 #     visibility Public (a new package starts private), so anyone can pull the relay's image.
 #
@@ -291,6 +297,92 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -qx RELEASES; then
             gh release delete-asset "$GITHUB_REF_NAME" RELEASES --yes
           fi
+
+  # The Android APK, after the approved publish, attached to the same release as
+  # Peguwire-android-arm64.apk; the notes are then rendered again with its Download row. An update must
+  # be signed with the same key as the copy it replaces, so it is signed with the release key from four
+  # repository secrets (base64 keystore, store password, key alias, key password). Until they are set the
+  # job only warns and attaches nothing, so the desktop release is unaffected. The APK's versionCode
+  # comes from <Version> (Fili.Peguwire.Android.csproj).
+  android:
+    name: Android APK
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write   # attach to the release
+    defaults:
+      run:
+        shell: bash
+        working-directory: peguwire
+    env:
+      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
+      KEYSTORE_BASE64: ${{ secrets.PEGUWIRE_ANDROID_KEYSTORE }}
+      KEYSTORE_PASSWORD: ${{ secrets.PEGUWIRE_ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.PEGUWIRE_ANDROID_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.PEGUWIRE_ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: peguwire
+
+      - name: Check the signing key is set
+        id: key
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::warning::No Android signing key in the repository secrets (PEGUWIRE_ANDROID_KEYSTORE and its password, alias and key password): no APK attached."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.set == 'true'
+        with:
+          repository: ${{ env.TERMINAL_REPOSITORY }}
+          ref: ${{ env.TERMINAL_COMMIT }}
+          path: devolutions-terminal
+
+      - name: Set up .NET
+        if: steps.key.outputs.set == 'true'
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: peguwire/global.json
+
+      - name: Cache NuGet packages
+        if: steps.key.outputs.set == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('peguwire/Directory.Packages.props', 'peguwire/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install the Android workload
+        if: steps.key.outputs.set == 'true'
+        run: dotnet workload install android
+
+      # The passwords reach the build through the environment (env:NAME), never the command line; the
+      # keystore lives only in the runner's temporary folder.
+      - name: Build the APK
+        if: steps.key.outputs.set == 'true'
+        run: |
+          keystore="$RUNNER_TEMP/peguwire-release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          dotnet publish src/Fili.Peguwire.Android --configuration Release --runtime android-arm64 \
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$keystore" -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
+            -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEY_PASSWORD
+          rm -f "$keystore"
+          cp src/Fili.Peguwire.Android/bin/Release/net10.0-android/android-arm64/publish/com.filiarrochada.peguwire-Signed.apk \
+            "$RUNNER_TEMP/Peguwire-android-arm64.apk"
+
+      - name: Attach the APK and list it in the notes
+        if: steps.key.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Peguwire-android-arm64.apk"
+          dotnet run build/release-notes.cs -- --tag "$GITHUB_REF_NAME" --out artifacts/release-notes.md --android true
+          gh release edit "$GITHUB_REF_NAME" --notes-file artifacts/release-notes.md
 
   # The relay's container image, after the approved publish: the same Dockerfile build.yml builds on
   # every push, now tagged and pushed. Only this job may write packages.

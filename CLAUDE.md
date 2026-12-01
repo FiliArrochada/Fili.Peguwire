@@ -416,7 +416,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Windows and Linux on a Windows runner and publishes one release with both channels' feeds (`vpk
   upload github`, Linux merged in), then writes the notes (`build/release-notes.cs`: the tagged
   commit's version page, then which file to download; the test job checks the page before approval)
-  and deletes `RELEASES`, the legacy Squirrel feed vpk uploads too. The `.nupkg` and
+  and deletes `RELEASES`, the legacy Squirrel feed vpk uploads too. After it, the `android` job attaches
+  `Peguwire-android-arm64.apk`, signed with the release key from four repository secrets
+  (`PEGUWIRE_ANDROID_*`; without them it warns and attaches nothing), and renders the notes again with
+  its Download row (`release-notes.cs --android true`). The APK's `versionCode` is made from `<Version>`
+  (major × 10000 + minor × 100 + patch): never set it by hand, and never sign a release with another key,
+  or installed phones cannot update. The `.nupkg` and
   `releases.<os>.json` files must stay: installed copies update from them. Both build the patched control cloned at `TERMINAL_COMMIT`
   (the same in both files: move them together when the fork's branch moves). Every action is pinned
   to a commit, its release in a comment. The tag is the human's to push; never move or reuse a

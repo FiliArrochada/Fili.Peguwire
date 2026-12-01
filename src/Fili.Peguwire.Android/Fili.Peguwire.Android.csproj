@@ -13,8 +13,11 @@
     <!-- The same identity on every head. Permanent once published: a store will not let it change. -->
     <ApplicationId>com.filiarrochada.peguwire</ApplicationId>
     <ApplicationTitle>Peguwire</ApplicationTitle>
-    <!-- versionCode: a whole number the store will not let you lower or reuse, raised by hand. -->
-    <ApplicationVersion>1</ApplicationVersion>
+    <!-- versionCode: a whole number Android will not let an update lower, made from <Version> so it rises
+         with every release: major × 10000 + minor × 100 + patch (0.3.0 is 300). A pre-release shares its
+         version's number. Minor and patch stay under 100. -->
+    <_VersionCore>$([System.Text.RegularExpressions.Regex]::Replace($(Version), '^(\d+\.\d+\.\d+).*$', '$1'))</_VersionCore>
+    <ApplicationVersion>$([MSBuild]::Add($([MSBuild]::Add($([MSBuild]::Multiply($(_VersionCore.Split('.')[0]), 10000)), $([MSBuild]::Multiply($(_VersionCore.Split('.')[1]), 100)))), $(_VersionCore.Split('.')[2])))</ApplicationVersion>
     <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
 

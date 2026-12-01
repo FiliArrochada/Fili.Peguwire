@@ -19,6 +19,8 @@
 //                        the page's version; links point at it (default: v<version>)
 //   --out <file>         write the GitHub release's notes
 //   --package-out <file> write the notes packed into the update
+//   --android <true>     with --out: the Download table lists the Android APK (release.yml's android job
+//                        renders the notes again with it once the APK is attached)
 //   --promote <v>        with --version unreleased and --page-out: write the page as version <v>'s,
 //                        comments and empty sections dropped (build/bump.cs)
 //   --page-out <file>    where --promote writes
@@ -36,7 +38,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-var options = Args.Parse(args, ["version", "tag", "out", "package-out", "promote", "page-out", "changed", "messages", "exempt", "repository", "root"]);
+var options = Args.Parse(args, ["version", "tag", "out", "package-out", "promote", "page-out", "changed", "messages", "exempt", "repository", "root", "android"]);
 var root = Path.GetFullPath(options.GetValueOrDefault("root") ?? Path.Combine(Path.GetDirectoryName(Here())!, ".."));
 var versions = Path.Combine(root, "docs", "versions");
 var repository = (options.GetValueOrDefault("repository") ?? "https://github.com/FiliArrochada/Fili.Peguwire").TrimEnd('/');
@@ -82,7 +84,7 @@ int Release()
     if (options.GetValueOrDefault("package-out") is { } packageOut)
         Write(packageOut, notes);
     if (options.GetValueOrDefault("out") is { } output)
-        Write(output, notes + "\n" + Downloads);
+        Write(output, notes + "\n" + (options.GetValueOrDefault("android") == "true" ? WithAndroid(Downloads) : Downloads));
     Console.WriteLine($"docs/versions/{Path.GetFileName(file)}: notes for {(unreleased ? "the next version" : version)} are in order.");
     return 0;
 }
@@ -189,6 +191,17 @@ static string Here([CallerFilePath] string path = "") => path;
 // already has its file.
 partial class Program
 {
+    // Only on a release the android job attached an APK to (it needs the signing key's secrets): its row
+    // goes under the Linux one.
+    const string AndroidRow = "| Android 7 or later, ARM64 | **Peguwire-android-arm64.apk**: open it on the phone and allow installing from that source. To update, install the next one over it; Android keeps your computers. |";
+
+    static string WithAndroid(string downloads)
+    {
+        var linux = downloads.IndexOf("| Linux, x64 |", StringComparison.Ordinal);
+        var end = downloads.IndexOf('\n', linux);
+        return downloads.Insert(end + 1, AndroidRow + "\n");
+    }
+
     const string Downloads = """
         ## Download
 
