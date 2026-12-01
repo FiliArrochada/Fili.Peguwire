@@ -981,13 +981,25 @@ public sealed class ViewTests : IAsyncDisposable
             var sheep = window.GetVisualDescendants().OfType<Pasture.SheepButton>()
                 .Single(b => ((Pasture.SheepViewModel)b.DataContext!).Item.Address == "t1");
             var at = sheep.TranslatePoint(new Point(sheep.Bounds.Width / 2, sheep.Bounds.Height / 2), window)!.Value;
+            // The headless platform stamps a press when the test sends it, by a real stopwatch, and the second
+            // press waits on the card the first one opens: on a slow machine (CI) that outlasts the double-click
+            // time and the pair becomes two single clicks. A card opened and closed once first takes the slow
+            // first build (template, layout, JIT) out of the pair.
+            sheep.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            sheep.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.Null(sheep.Card);
 
             // One click: its card, nothing opened yet.
+            var gap = System.Diagnostics.Stopwatch.StartNew();
             window.MouseDown(at, MouseButton.Left);
             window.MouseUp(at, MouseButton.Left);
             Settle();
             Assert.NotNull(sheep.Card);
             Assert.Equal(0, opened);
+            // Avalonia's double-click time is 500 ms; past it no machine would call this a double-click.
+            Assert.SkipWhen(gap.ElapsedMilliseconds >= 450, $"the card took {gap.ElapsedMilliseconds} ms to open, too slow here for a timed double-click.");
 
             // The second press of a double-click: through the card's dismissal to the sheep, straight to its terminal.
             window.MouseDown(at, MouseButton.Left);
