@@ -24,6 +24,9 @@ do first. The rules are in README.md. -->
 - **Start fresh shows exactly what it will type.** Its confirmation now quotes, word for word, the
   request it types into the agent, the command it starts in the new terminal, and the request to
   read the handoff, and does exactly that once you confirm.
+- **Each agent that needs you gets a notification of its own.** Several at once no longer share one
+  that the next would replace, a click opens that agent's terminal, and once you answer it (here or
+  on another device) its notification goes away.
 - **The sidebar remembers what you folded.** A folded list of computers or workspaces, or a folded
   agents list, stays folded the next time Peguwire opens on that device.
 
@@ -44,6 +47,9 @@ do first. The rules are in README.md. -->
   refused with a message, and nothing is started.
 - **Backups of an agent's settings stay private and few.** On Linux and macOS they are readable by
   you alone, and only the newest three per agent are kept.
+- **System notifications come back after a failure.** On Windows and Linux, one notification the
+  system refused (its notification service restarting, say) turned them off until Peguwire was
+  restarted, while Settings still showed them on; Peguwire now tries again a few minutes later.
 - **The device's history keeps a resumed session beside its earlier copy** instead of replacing the
   fuller one.
 

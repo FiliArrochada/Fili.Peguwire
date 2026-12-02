@@ -62,7 +62,6 @@ public partial class Portuguese
     public string Agent_FullAt => "cheio ≈ {0}";
     public string Agent_FullTip => "A este ritmo, a janela de {0} enche por volta das {1}, antes de ser reposta.";
     public string Agent_AlertLine => "{0}: {1}";
-    public string Agent_AndMore => "e mais {0}";
     public string Agent_ChannelName => "Agentes";
     public string Agent_BackgroundChannel => "Em segundo plano";
     public string Agent_BackgroundText => "A acompanhar os seus agentes";

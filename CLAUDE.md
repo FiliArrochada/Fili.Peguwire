@@ -268,9 +268,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   whose reset time passed, each said once and only when seen happening (a terminal first seen
   needing you, or a stop first seen after its reset, is not announced: opening the app or a computer
   coming back announces nothing). `AgentAlertWatch.Route` puts a reset in the
-  window's notice, and everything into one system notification only while the window is not in
+  window's notice, and each alert into a system notification of its own (keyed by terminal and
+  kind, `AgentAlertWatch.SystemKey`) only while the window is not in
   front (`MainViewModel.WindowActive`, the phone's background through `IActivatableLifetime`) and
   notifications are on: **off by default on a computer, on on a phone** (`ISystemNotifications.OnByDefault`).
+  A terminal seen to stop needing the person (`AgentAlertWatch.Answered`) has its notification
+  withdrawn (`ISystemNotifications.Withdraw`); one merely gone from view is not. A head whose
+  service fails tries again after `RetryGate.Wait`, never giving up for the run.
   A click opens the terminal it names through `NotificationLink` (scheme `filiarrochada-peguwire`,
   frozen once published): anyone can open such a link, so it may only bring the window forward and
   open a terminal already listed, and the desktop takes `--open <link>` only as its whole command line.

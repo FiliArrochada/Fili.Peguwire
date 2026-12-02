@@ -15,8 +15,9 @@ namespace Fili.Peguwire.Desktop;
 /// user model id the shell knows: Peguwire registers <see cref="AppId"/> under
 /// <c>HKCU\Software\Classes\AppUserModelId</c> when it shows its first notification, so someone who
 /// never turns them on gets no key. Windows keeps the person's own choices for it (Settings › System ›
-/// Notifications) under that id. Called on the UI thread, which is STA. A failure is logged once and
-/// notifications stay off for the run; it never stops the app.
+/// Notifications) under that id. Called on the UI thread, which is STA. A failure is logged and tried
+/// again only after <see cref="RetryGate.Wait"/>; it never stops the app. One answered is taken back from
+/// the notification centre by its tag and group (<see cref="Withdraw"/>; proved by a spike, 2026-12-02).
 /// <para>
 /// A click brings the window forward and opens the terminal it names (<see cref="NotificationClick"/>):
 /// the toast opens its <see cref="NotificationLink"/>, registered beside the id to start this program
@@ -47,19 +48,27 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
     static readonly Guid XmlDocumentIid = new("F7F3A506-1E87-42D6-BCFB-B8C809FA5494");
     static readonly Guid ToastFactoryIid = new("04124B20-82C6-4229-B109-FD9ED4662B53");
     static readonly Guid Toast2Iid = new("9DFB9FD1-143A-490E-90BF-B9FBA7132DE7");
+    static readonly Guid ManagerStatics2Iid = new("7AB93C52-0E48-4750-BA9D-1A4113981847");
 
     // Vtable slots after IInspectable's six: IToastNotificationManagerStatics.CreateToastNotifierWithId 7,
     // IXmlDocumentIO.LoadXml 6, IToastNotificationFactory.CreateToastNotification 6,
-    // IToastNotifier.Show 6, IToastNotification2.put_Tag 6 and put_Group 8.
-    const int CreateNotifierWithIdSlot = 7, LoadXmlSlot = 6, CreateToastSlot = 6, ShowSlot = 6, PutTagSlot = 6, PutGroupSlot = 8;
+    // IToastNotifier.Show 6, IToastNotification2.put_Tag 6 and put_Group 8,
+    // IToastNotificationManagerStatics2.get_History 6, IToastNotificationHistory.RemoveGroupedTagWithId 8.
+    const int CreateNotifierWithIdSlot = 7, LoadXmlSlot = 6, CreateToastSlot = 6, ShowSlot = 6, PutTagSlot = 6, PutGroupSlot = 8,
+        GetHistorySlot = 6, RemoveGroupedTagWithIdSlot = 8;
+
+    /// <summary>The group every agent notification is shown in, and taken back from.</summary>
+    const string Group = "agents";
 
     delegate int StringOutFn(IntPtr self, IntPtr text, out IntPtr result);
     delegate int StringFn(IntPtr self, IntPtr text);
     delegate int PointerOutFn(IntPtr self, IntPtr argument, out IntPtr result);
     delegate int PointerFn(IntPtr self, IntPtr argument);
+    delegate int OutFn(IntPtr self, out IntPtr result);
+    delegate int ThreeStringsFn(IntPtr self, IntPtr a, IntPtr b, IntPtr c);
 
+    readonly RetryGate _retry = new();
     IntPtr _notifier;
-    bool _failed;
 
     public bool OnByDefault => false;
 
@@ -71,7 +80,7 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
 
     public void Show(string key, string title, string body, string? open)
     {
-        if (_failed)
+        if (!_retry.Open)
             return;
         using var made = new Scope();
         try
@@ -93,14 +102,37 @@ public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, Noti
             {
                 made.Com(toast2);
                 Slot<StringFn>(toast2, PutTagSlot)(toast2, Text(Tag(key), made));
-                Slot<StringFn>(toast2, PutGroupSlot)(toast2, Text("agents", made));
+                Slot<StringFn>(toast2, PutGroupSlot)(toast2, Text(Group, made));
             }
             Check(Slot<PointerFn>(_notifier, ShowSlot)(_notifier, toast), "Show");
         }
         catch (Exception e) when (e is COMException or InvalidOperationException or UnauthorizedAccessException or IOException or SecurityException)
         {
-            _failed = true;
-            log.LogWarning("System notifications unavailable: {Error}", e.Message);
+            _retry.Failed();
+            log.LogWarning("System notifications unavailable, tried again in {Minutes} min: {Error}", RetryGate.Wait.TotalMinutes, e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Takes the notification for <paramref name="key"/> out of the notification centre:
+    /// <c>ToastNotificationManager.History.Remove(tag, group, appId)</c>. Only once this run has shown one
+    /// (before that the app's id may not be registered); nothing when it is already gone.
+    /// </summary>
+    public void Withdraw(string key)
+    {
+        if (_notifier == IntPtr.Zero)
+            return;
+        using var made = new Scope();
+        try
+        {
+            var statics2 = Factory("Windows.UI.Notifications.ToastNotificationManager", ManagerStatics2Iid, made);
+            Check(Slot<OutFn>(statics2, GetHistorySlot)(statics2, out var history), "get_History");
+            made.Com(history);
+            Check(Slot<ThreeStringsFn>(history, RemoveGroupedTagWithIdSlot)(history, Text(Tag(key), made), Text(Group, made), Text(AppId, made)), "RemoveGroupedTagWithId");
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            log.LogDebug("Notification not withdrawn: {Error}", e.Message);
         }
     }
 

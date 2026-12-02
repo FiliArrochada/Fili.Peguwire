@@ -58,6 +58,19 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
         }
     }
 
+    /// <summary>Takes back the notification for <paramref name="key"/> (its id: <see cref="Id"/>); nothing when it is gone already (design 22d step 5).</summary>
+    public void Withdraw(string key)
+    {
+        try
+        {
+            NotificationManager.FromContext(context)!.Cancel(Id(key));
+        }
+        catch (Java.Lang.Exception e)
+        {
+            log.LogDebug("Notification not withdrawn: {Error}", e.Message);
+        }
+    }
+
     /// <summary>What the last call asked for; null before the first (the app's start).</summary>
     bool? _keptRunning;
 

@@ -53,16 +53,23 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
     string? Look(IEnumerable<AlertSubject> subjects, bool inFront)
     {
         IReadOnlyList<AgentAlert> alerts;
+        IReadOnlyList<string> answered;
         lock (_gate)
+        {
             alerts = _watch.Next(subjects);
+            answered = _watch.Answered;
+        }
+        // Answered, here or elsewhere: a notification saying it needs you is no longer so (22d step 5).
+        foreach (var key in answered)
+            notifications()?.Withdraw(AgentAlertWatch.SystemKey(AgentAlertKind.NeedsYou, key));
         if (alerts.Count == 0)
             return null;
         var on = systemOn();
         var (notice, toSystem) = AgentAlertWatch.Route(alerts, inFront, on);
         // Counts and flags only, never names (the logging rule).
         _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, hidden {Hidden}, system notifications {SystemOn}, sent {Sent}",
-            alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem is not null);
-        if (toSystem is { } s)
+            alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem.Count);
+        foreach (var s in toSystem)
             notifications()?.Show(s.Key, s.Title, s.Body, s.Open);
         return notice;
     }

@@ -80,7 +80,6 @@ public partial interface IMessages
     string Agent_FullAt { get; }
     string Agent_FullTip { get; }
     string Agent_AlertLine { get; }
-    string Agent_AndMore { get; }
     string Agent_ChannelName { get; }
     string Agent_BackgroundChannel { get; }
     string Agent_BackgroundText { get; }

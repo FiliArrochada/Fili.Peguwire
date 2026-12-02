@@ -15,6 +15,9 @@ public enum AgentAlertKind
 /// <param name="Text">What happened: the state word ("needs you: permission"), or "usage limit reset at 15:00".</param>
 public sealed record AgentAlert(AgentAlertKind Kind, string Key, string Name, string Text);
 
+/// <summary>One system notification: its key (<see cref="AgentAlertWatch.SystemKey"/>), title, body and the terminal a click opens (none: only brings the app forward).</summary>
+public sealed record SystemNote(string Key, string Title, string Body, string? Open);
+
 /// <summary>A terminal as the watch sees it: its key, name, state, state word and report.</summary>
 /// <param name="OffersFresh">Its pane offers to start it fresh (the "↻ ≈" cue): a reset notice names it.</param>
 public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false);
@@ -34,11 +37,19 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
     /// <summary>Stops seen while their reset was still to come: each is said when it passes, then dropped.</summary>
     readonly HashSet<(string Key, DateTimeOffset At)> _waiting = [];
 
+    /// <summary>
+    /// The terminals the last <see cref="Next"/> saw stop needing the person (answered, here or on another
+    /// device): a notification saying they need you is no longer so. A terminal no longer listed is not
+    /// among them: its computer may only be out of reach, and it may still be waiting.
+    /// </summary>
+    public IReadOnlyList<string> Answered { get; private set; } = [];
+
     /// <summary>The alerts since the last call, in <paramref name="subjects"/>' order; none on the first.</summary>
     public IReadOnlyList<AgentAlert> Next(IEnumerable<AlertSubject> subjects)
     {
         var now = _clock.GetUtcNow();
         var alerts = new List<AgentAlert>();
+        var answered = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var all = subjects.ToList();
         foreach (var s in all)
@@ -46,8 +57,11 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
             if (!seen.Add(s.Key))
                 continue;
             // Only a change seen happening: a terminal first seen already needing you is not announced.
-            if (_states.TryGetValue(s.Key, out var before) && before != TerminalDisplayState.NeedsYou && s.State == TerminalDisplayState.NeedsYou)
+            var known = _states.TryGetValue(s.Key, out var before);
+            if (known && before != TerminalDisplayState.NeedsYou && s.State == TerminalDisplayState.NeedsYou)
                 alerts.Add(new AgentAlert(AgentAlertKind.NeedsYou, s.Key, s.Name, s.StateText));
+            else if (known && before == TerminalDisplayState.NeedsYou && s.State != TerminalDisplayState.NeedsYou)
+                answered.Add(s.Key);
             _states[s.Key] = s.State;
 
             if (s.Report is { RateLimitedAt: { } at, RateLimitedUntil: { } until })
@@ -62,6 +76,7 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
             _states.Remove(gone);
         // A stop no longer reported (its next turn cleared it, the terminal left) waits for nothing.
         _waiting.RemoveWhere(w => !all.Any(s => s.Key == w.Key && s.Report?.RateLimitedAt == w.At));
+        Answered = answered;
         return alerts;
     }
 
@@ -80,39 +95,29 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
     }
 
     /// <summary>
-    /// A notification's title and body for <paramref name="alerts"/> seen at once: one alert names its
-    /// terminal; several are one notification, a line each (at most <paramref name="lines"/>, then how many more).
-    /// </summary>
-    public static (string Title, string Body) Words(IReadOnlyList<AgentAlert> alerts, int lines = 3)
-    {
-        if (alerts.Count == 1)
-            return (alerts[0].Name, alerts[0].Text);
-        var shown = alerts.Take(lines).Select(Line).ToList();
-        if (alerts.Count > lines)
-            shown.Add(Fmt(Tr.Agent_AndMore, alerts.Count - lines));
-        return ("Peguwire", string.Join("\n", shown)); // the wordmark, never translated
-    }
-
-    /// <summary>
     /// Where <paramref name="alerts"/> go (docs/design/22 step 4, D15): a usage limit that reset is a
     /// notice in the window, which shows nothing else about it (the reset notice; needing the person
     /// already shows in the sidebar, the title and the badge). While the window is not in front, and
-    /// the person has system notifications on, all of them are one system notification too: keyed by
-    /// the terminal when there is one, so a newer one about it replaces the last. A click on it opens the
-    /// first terminal it says needs the person (all of them came to need you at the same look, so none has
-    /// waited longer); one only about resets opens none.
+    /// the person has system notifications on, each is a system notification of its own (design 22d
+    /// step 5): keyed by its terminal and kind (<see cref="SystemKey"/>), so a newer one replaces only
+    /// the last about the same thing, never another terminal's still unanswered, and it can be taken
+    /// back once answered. A click opens the terminal that needs the person; a reset's opens none.
     /// </summary>
-    public static (string? Notice, (string Key, string Title, string Body, string? Open)? System) Route(
-        IReadOnlyList<AgentAlert> alerts, bool inFront, bool systemOn)
+    public static (string? Notice, IReadOnlyList<SystemNote> System) Route(IReadOnlyList<AgentAlert> alerts, bool inFront, bool systemOn)
     {
         var resets = alerts.Where(a => a.Kind == AgentAlertKind.LimitReset).Select(Line).ToList();
         var notice = resets.Count > 0 ? string.Join(" · ", resets) : null;
         if (alerts.Count == 0 || inFront || !systemOn)
-            return (notice, null);
-        var (title, body) = Words(alerts);
-        var open = alerts.FirstOrDefault(a => a.Kind == AgentAlertKind.NeedsYou)?.Key;
-        return (notice, (alerts.Count == 1 ? alerts[0].Key : "peguwire", title, body, open));
+            return (notice, []);
+        return (notice, [.. alerts.Select(a => new SystemNote(SystemKey(a.Kind, a.Key), a.Name, a.Text, a.Kind == AgentAlertKind.NeedsYou ? a.Key : null))]);
     }
+
+    /// <summary>
+    /// A system notification's key: the terminal's own (computer key and address) for needing the person,
+    /// which <see cref="Answered"/> withdraws, and a key of its own for its usage limit's reset, which
+    /// must not replace it.
+    /// </summary>
+    public static string SystemKey(AgentAlertKind kind, string terminal) => kind == AgentAlertKind.NeedsYou ? terminal : terminal + "#reset";
 
     /// <summary>"claude-review: needs you": one alert on one line (the in-app notice, a line of a notification).</summary>
     public static string Line(AgentAlert a) => Fmt(Tr.Agent_AlertLine, a.Name, a.Text);

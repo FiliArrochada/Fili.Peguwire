@@ -105,6 +105,10 @@ not documented. Repository and commit ids (§2) wait for the owner's decision on
    PowerShell's typographic quotes are doubled; backups private on Unix and the newest three kept.
    Not done: a whole file setup owns (OpenCode's plugin, Copilot's hooks) is still written without
    checking it is unchanged since read (§4 #19's second half).
-5. **Notifications**: withdraw; one per terminal; retry after a failure.
+5. **Notifications** (built 2026-12-02, design 22 §L row "22d step 5"): one per alert, keyed by
+   terminal and kind; withdrawn once the terminal is seen answered; tried again
+   `RetryGate.Wait` (5 min) after a failure. Not done: §5 #23 (a hidden phone's lost connection
+   while *Keep running* says connected) and #25 (looks between coming to the front and
+   `WindowActive`), both inferred, not seen.
 6. **Owner's decisions before MVP+2**: what "workflow" means; that the window shows measured
    comparisons, not causes. Then the *Agents* window on the new fields.

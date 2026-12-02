@@ -62,7 +62,6 @@ public partial class French
     public string Agent_FullAt => "plein ≈ {0}";
     public string Agent_FullTip => "À ce rythme, la fenêtre de {0} est pleine vers {1}, avant sa remise à zéro.";
     public string Agent_AlertLine => "{0} : {1}";
-    public string Agent_AndMore => "et {0} de plus";
     public string Agent_ChannelName => "Agents";
     public string Agent_BackgroundChannel => "En arrière-plan";
     public string Agent_BackgroundText => "Surveille vos agents";

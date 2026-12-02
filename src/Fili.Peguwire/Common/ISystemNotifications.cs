@@ -20,9 +20,18 @@ public interface ISystemNotifications
     /// Shows a notification; one with the same <paramref name="key"/> replaces the last where the system
     /// can. A click brings the app forward and opens terminal <paramref name="open"/> (an alert's key:
     /// computer key and address; <see cref="NotificationLink"/>), or only brings it forward (null).
-    /// Never throws: a system that refuses (notifications off, no notification service) is logged once.
+    /// Never throws: a system that refuses (notifications off, no notification service) is logged, and
+    /// tried again only after <see cref="RetryGate.Wait"/> (design 22d step 5), so one failure does not
+    /// leave notifications off for the rest of the run while Settings says they are on.
     /// </summary>
     void Show(string key, string title, string body, string? open);
+
+    /// <summary>
+    /// Takes back this run's notification with <paramref name="key"/>, if it is still shown: what it said
+    /// is no longer so (the terminal was answered, here or on another device; design 22d step 5).
+    /// Nothing when there is none. Never throws.
+    /// </summary>
+    void Withdraw(string key);
 
     /// <summary>Keeps the app running in the background, or stops doing so (only where <see cref="CanKeepRunning"/>).</summary>
     void KeepRunning(bool on);

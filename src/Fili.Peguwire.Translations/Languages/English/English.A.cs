@@ -62,7 +62,6 @@ public partial class English
     public string Agent_FullAt => "full ≈ {0}";
     public string Agent_FullTip => "At this pace the {0} window is full at about {1}, before it resets.";
     public string Agent_AlertLine => "{0}: {1}";
-    public string Agent_AndMore => "and {0} more";
     public string Agent_ChannelName => "Agents";
     public string Agent_BackgroundChannel => "Running in the background";
     public string Agent_BackgroundText => "Watching your agents";

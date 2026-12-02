@@ -8,8 +8,9 @@ namespace Fili.Peguwire.Desktop;
 /// <summary>
 /// The desktop's notifications on Linux (docs/design/22 step 4): <c>org.freedesktop.Notifications</c> on
 /// the session bus, which every desktop's notification daemon serves (Xfce, GNOME, KDE). A newer
-/// notification about the same terminal replaces its last (the id the daemon gave). No session bus or
-/// no daemon is logged once and notifications stay off for the run; it never stops the app.
+/// notification about the same terminal replaces its last (the id the daemon gave), and one answered is
+/// closed (<c>CloseNotification</c>). No session bus or no daemon is logged and tried again only after
+/// <see cref="RetryGate.Wait"/> (a daemon restarting comes back); it never stops the app.
 /// <para>
 /// A click brings the window forward and opens the terminal the notification named (<paramref name="bringForward"/>,
 /// given that terminal or null): each notification carries the
@@ -34,8 +35,8 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action<s
     /// <summary>What a click on each of this run's notifications opens, by the id the daemon gave it.</summary>
     readonly Dictionary<uint, string?> _opens = [];
     readonly SemaphoreSlim _order = new(1, 1);
+    readonly RetryGate _retry = new();
     DBusConnection? _bus;
-    bool _failed;
 
     public bool OnByDefault => false;
 
@@ -53,7 +54,7 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action<s
         await _order.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_failed)
+            if (!_retry.Open)
                 return;
             if (_bus is null)
             {
@@ -84,8 +85,39 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action<s
         }
         catch (Exception e) when (e is DBusExceptionBase or IOException or InvalidOperationException)
         {
-            _failed = true;
-            log.LogWarning("System notifications unavailable: {Error}", e.Message);
+            _retry.Failed();
+            // The connection may be what broke: the next try makes a new one.
+            _bus?.Dispose();
+            _bus = null;
+            log.LogWarning("System notifications unavailable, tried again in {Minutes} min: {Error}", RetryGate.Wait.TotalMinutes, e.Message);
+        }
+        finally
+        {
+            _order.Release();
+        }
+    }
+
+    public void Withdraw(string key) => _ = WithdrawAsync(key);
+
+    /// <summary><c>CloseNotification(id)</c> for this run's notification with <paramref name="key"/>; nothing when there is none.</summary>
+    async Task WithdrawAsync(string key)
+    {
+        await _order.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            uint id;
+            lock (_gate)
+            {
+                if (_bus is null || !_ids.Remove(key, out id))
+                    return;
+                _opens.Remove(id);
+            }
+            await _bus.CallMethodAsync(Close(_bus, id)).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is DBusExceptionBase or IOException or InvalidOperationException)
+        {
+            // Already gone (closed by the person, expired) or no daemon: nothing to take back.
+            log.LogDebug("Notification not withdrawn: {Error}", e.Message);
         }
         finally
         {
@@ -125,6 +157,15 @@ public sealed class LinuxNotifications(ILogger<LinuxNotifications> log, Action<s
         var hints = writer.WriteDictionaryStart();
         writer.WriteDictionaryEnd(hints);
         writer.WriteInt32(-1);
+        return writer.CreateMessage();
+    }
+
+    /// <summary><c>CloseNotification(id)</c>: the daemon takes the notification down (and says <c>NotificationClosed</c>).</summary>
+    static MessageBuffer Close(DBusConnection bus, uint id)
+    {
+        using var writer = bus.GetMessageWriter();
+        writer.WriteMethodCallHeader(destination: Service, path: ObjectPath, @interface: Service, member: "CloseNotification", signature: "u");
+        writer.WriteUInt32(id);
         return writer.CreateMessage();
     }
 

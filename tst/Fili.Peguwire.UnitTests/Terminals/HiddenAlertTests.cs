@@ -18,8 +18,24 @@ public class HiddenAlertTests
         public List<(string Key, string Title, string Body)> Shown { get; } = [];
         public bool OnByDefault => true;
         public bool CanKeepRunning => true;
+        public List<string> Withdrawn { get; } = [];
         public void Show(string key, string title, string body, string? open) => Shown.Add((key, title, body));
+        public void Withdraw(string key) => Withdrawn.Add(key);
         public void KeepRunning(bool on) { }
+    }
+
+    [Fact]
+    public void A_terminal_answered_elsewhere_takes_its_notification_back()
+    {
+        var (desk, phone) = Desk();
+        desk.Hidden = true;
+        desk.FromHidden([Row("t1", "working")]);
+        desk.FromHidden([Row("t1", "blocked")]);
+        Assert.Single(phone.Shown);
+
+        desk.FromHidden([Row("t1", "working")]); // answered on the computer
+
+        Assert.Equal([phone.Shown[0].Key], phone.Withdrawn);
     }
 
     static AlertSubject Row(string address, string status) =>

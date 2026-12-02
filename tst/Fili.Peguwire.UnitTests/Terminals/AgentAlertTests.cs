@@ -222,7 +222,7 @@ public class AgentAlertTests
         var (notice, system) = AgentAlertWatch.Route([NeedsA, ResetB], inFront: true, systemOn: true);
 
         Assert.Equal("docs: usage limit reset at 3:00 PM", notice);
-        Assert.Null(system);
+        Assert.Empty(system);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class AgentAlertTests
         var (notice, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: false);
 
         Assert.Null(notice); // needing you already shows in the window
-        Assert.Null(system);
+        Assert.Empty(system);
     }
 
     [Fact]
@@ -239,27 +239,59 @@ public class AgentAlertTests
     {
         var (_, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: true);
 
-        Assert.Equal(("pc/t1", "api", "needs you: permission", "pc/t1"), system);
+        Assert.Equal(new SystemNote("pc/t1", "api", "needs you: permission", "pc/t1"), Assert.Single(system));
     }
 
     [Fact]
-    public void A_click_opens_the_first_terminal_that_needs_you_and_a_reset_alone_opens_none()
+    public void Several_at_once_are_each_a_notification_of_their_own_that_opens_its_terminal()
     {
+        // Design 22d step 5: one notification for all, under one key, let the next look's replace an earlier still unanswered.
         var other = NeedsA with { Key = "pc/t3", Name = "web" };
-        Assert.Equal("pc/t1", AgentAlertWatch.Route([ResetB, NeedsA, other], inFront: false, systemOn: true).System?.Open);
-        Assert.Null(AgentAlertWatch.Route([ResetB], inFront: false, systemOn: true).System?.Open);
-        Assert.NotNull(AgentAlertWatch.Route([ResetB], inFront: false, systemOn: true).System);
+
+        var (_, system) = AgentAlertWatch.Route([ResetB, NeedsA, other], inFront: false, systemOn: true);
+
+        Assert.Equal(
+        [
+            new SystemNote("pc/t2#reset", "docs", "usage limit reset at 3:00 PM", null), // a reset opens none
+            new SystemNote("pc/t1", "api", "needs you: permission", "pc/t1"),
+            new SystemNote("pc/t3", "web", "needs you: permission", "pc/t3"),
+        ], system);
     }
 
     [Fact]
-    public void Several_at_once_are_one_notification_a_line_each()
+    public void A_terminals_reset_never_replaces_its_needing_you()
     {
-        var many = Enumerable.Range(1, 5).Select(i => NeedsA with { Key = $"pc/t{i}", Name = $"a{i}" }).ToList();
+        Assert.NotEqual(AgentAlertWatch.SystemKey(AgentAlertKind.NeedsYou, "pc/t1"), AgentAlertWatch.SystemKey(AgentAlertKind.LimitReset, "pc/t1"));
+    }
 
-        var (_, system) = AgentAlertWatch.Route(many, inFront: false, systemOn: true);
+    [Fact]
+    public void A_terminal_seen_no_longer_needing_you_is_answered_and_one_gone_from_view_is_not()
+    {
+        var watch = new AgentAlertWatch(new MovingClock(Now));
+        watch.Next([Subject("a", TerminalDisplayState.NeedsYou), Subject("b", TerminalDisplayState.NeedsYou)]);
+        Assert.Empty(watch.Answered); // the first look: nothing was seen changing
 
-        Assert.Equal(("peguwire", "Peguwire",
-            "a1: needs you: permission\na2: needs you: permission\na3: needs you: permission\nand 2 more", "pc/t1"), system);
+        watch.Next([Subject("a", TerminalDisplayState.Working)]); // a answered; b's computer out of reach
+        Assert.Equal(["a"], watch.Answered);
+
+        watch.Next([Subject("a", TerminalDisplayState.Working)]);
+        Assert.Empty(watch.Answered); // said once
+    }
+
+    [Fact]
+    public void A_service_that_failed_is_left_alone_for_a_while_then_tried_again()
+    {
+        var clock = new MovingClock(Now);
+        var gate = new RetryGate(clock);
+        Assert.True(gate.Open);
+
+        gate.Failed();
+        Assert.False(gate.Open);
+
+        clock.Now = Now + RetryGate.Wait - TimeSpan.FromSeconds(1);
+        Assert.False(gate.Open);
+        clock.Now = Now + RetryGate.Wait;
+        Assert.True(gate.Open);
     }
 
     // ---- Settings ----------------------------------------------------------------------------
@@ -269,6 +301,7 @@ public class AgentAlertTests
         public bool OnByDefault => onByDefault;
         public bool CanKeepRunning => canKeepRunning;
         public void Show(string key, string title, string body, string? open) { }
+        public void Withdraw(string key) { }
         public void KeepRunning(bool on) { }
     }
 
