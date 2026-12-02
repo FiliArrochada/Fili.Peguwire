@@ -77,7 +77,10 @@ public static class WindowsFirewall
         rule.Protocol is 6 or 256
         && Covers(rule.LocalPorts, port)
         && (string.IsNullOrEmpty(rule.Application) || rule.Application == "*"
-            || Path.GetFileName(rule.Application).Equals("sshd.exe", StringComparison.OrdinalIgnoreCase));
+            || ProgramName(rule.Application).Equals("sshd.exe", StringComparison.OrdinalIgnoreCase));
+
+    // A rule's program is a Windows path whatever system judges it: Path.GetFileName splits on '/' alone off Windows.
+    static string ProgramName(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
 
     internal static bool Covers(string ports, int port) =>
         ports is "" or "*" || ports.Split(',').Select(p => p.Trim()).Any(p =>
