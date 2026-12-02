@@ -440,6 +440,36 @@ public static class PairingDialogs
                     Orientation = Orientation.Horizontal, Spacing = 12,
                     Children = { new ProgressBar { IsIndeterminate = true, Width = 48, VerticalAlignment = VerticalAlignment.Center }, waitingText },
                 });
+                // What this computer's server has seen of the device meanwhile (docs/design/26): read off the
+                // UI thread every few seconds while this code is on screen.
+                var serverNote = Caption("");
+                serverNote.IsVisible = false;
+                Avalonia.Automation.AutomationProperties.SetLiveSetting(serverNote, Avalonia.Automation.AutomationLiveSetting.Polite);
+                body.Children.Add(serverNote);
+                var shownAt = DateTimeOffset.Now;
+                var watch = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                var asking = false;
+                watch.Tick += async (_, _) =>
+                {
+                    // The code put away, or the dialog closed: stop reading the server's log.
+                    if (!body.Children.Contains(serverNote) || TopLevel.GetTopLevel(serverNote) is not { IsVisible: true })
+                    {
+                        watch.Stop();
+                        return;
+                    }
+
+                    if (asking)
+                        return;
+                    asking = true;
+                    var note = await Task.Run(() => pairing.ServerNote(shownAt, DateTimeOffset.Now - shownAt));
+                    asking = false;
+                    if (note is null || serverNote.Text == note.Text)
+                        return;
+                    serverNote.Text = note.Text;
+                    serverNote.IsVisible = true;
+                    serverNote.Bind(TextBlock.ForegroundProperty, serverNote.GetResourceObservable(note.Warning ? "FiliErrorTextBrush" : "FiliTextSecondaryBrush"));
+                };
+                watch.Start();
                 resume = () => Wait(offer.Id, deviceName);
                 resume();
             }

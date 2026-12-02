@@ -219,6 +219,15 @@ public partial class English
     public string Pair_AddressElsewhere => "{0} is not an address of this computer. That is fine for a forwarded port, as long as it leads here.";
     public string Pair_Addresses => "This computer's addresses";
     public string Pair_AddressPick => "{0} ({1})";
+    public string Pair_AddressPublicClosed => "{0} is on {1}, which Windows counts as a public network, and Windows Firewall lets no SSH in from there: the device would not get through. Make {1} a private network in Windows' network settings, or choose an address on another network.";
+    public string Pair_AddressPublicOpen => "{0} is on {1}, a public network; Windows Firewall lets SSH in from it.";
+    public string Pair_AddressFirewallClosed => "{0} is on {1}, but Windows Firewall lets no SSH in from that network: the device would not get through. Allow OpenSSH Server through Windows Firewall for this kind of network, or choose an address on another network.";
+    public string Pair_AddressFirewallSome => "{0} is on {1}; Windows Firewall lets SSH in from there only from {2}.";
+    public string Pair_ServerSawNothing => "Nothing has reached this computer's SSH server yet. If the other device is already trying, its connection stops before it gets here: check the address and port, that both devices are on the same network, and Windows Firewall.";
+    public string Pair_ServerSawLetIn => "{0} logged in to this computer's SSH server at {1}; waiting for it to open Herdr Core.";
+    public string Pair_ServerSawRefused => "{0} reached this computer's SSH server at {1}, but its key was not accepted. Make a new code and try again.";
+    public string Pair_ServerSawUnknown => "{0} reached this computer's SSH server at {1}, but asked for an account it does not have: the code may be from another computer.";
+    public string Pair_ServerSawReached => "{0} reached this computer's SSH server at {1}.";
     public string Pair_TryAgain => "Try again";
     public string Pair_SaveAnyway => "Save anyway";
     public string Pair_SaveAnywayNote => "{0} will be saved without connecting, and Peguwire will try to reach it each time it starts.";

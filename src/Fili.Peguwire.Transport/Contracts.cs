@@ -62,6 +62,13 @@ public interface IPairingMethod
     IReadOnlyList<LocalNetwork.LocalAddress> Addresses => [];
 
     /// <summary>
+    /// What this computer's server has seen of other machines since the code was shown at
+    /// <paramref name="since"/> (<paramref name="waited"/> ago), asked again and again while the code
+    /// waits: the latest attempt and how it went, or that none has come; null when nothing is known.
+    /// </summary>
+    AddressNote? ServerNote(DateTimeOffset since, TimeSpan waited) => null;
+
+    /// <summary>
     /// Lets <paramref name="deviceName"/> in and returns the link and its QR code. The code tells the
     /// other device to reach <paramref name="host"/>:<paramref name="port"/>, which may be a VPN name or
     /// a forwarded address rather than this machine's own.

@@ -31,6 +31,12 @@ do first. The rules are in README.md. -->
   public network it warns before you make a code: Windows lets no SSH in from there by default.
   Each of this computer's addresses is a button that fills the box. It also warns when the SSH
   server's settings (DenyUsers, AllowUsers, AllowGroups) would turn your account away.
+- **Pair reads Windows Firewall instead of guessing.** The note under the address says whether
+  the firewall actually lets SSH in from that network, whatever kind it is, and from whom.
+- **While a code waits, Pair says what the SSH server saw.** On Windows it reads the server's
+  own log: the other device reached it and was let in, or its key was refused, or it asked for an
+  account this computer does not have. After 20 seconds with nothing at all, it says the
+  connection stops before it gets here, and what to check.
 - **The reporter on each computer keeps itself up to date.** When Peguwire connects to a computer
   where an agent was set up to report, it replaces its own reporter there with the one it ships,
   if that one is newer. The agent's settings are not touched.

@@ -150,7 +150,59 @@ public sealed class SshPairingMethod : IPairingMethod
 
     public IReadOnlyList<LocalNetwork.LocalAddress> Addresses => LocalNetwork.Addresses();
 
-    public AddressNote? DescribeAddress(string host) => Describe(host, LocalNetwork.Addresses(), Categories());
+    public AddressNote? DescribeAddress(string host) => Describe(host, LocalNetwork.Addresses(), Categories(), Firewall);
+
+    (DateTime At, int Profile, FirewallJudgment Value) _firewall = (DateTime.MinValue, 0, FirewallJudgment.Unknown);
+
+    /// <summary>Windows Firewall's verdict on SSH from a network of <paramref name="category"/>, read again at most every few seconds.</summary>
+    FirewallJudgment Firewall(NetworkCategory category)
+    {
+        if (!OperatingSystem.IsWindows())
+            return FirewallJudgment.Unknown;
+        var profile = WindowsFirewall.ProfileOf(category);
+        if (_firewall.Profile != profile || DateTime.UtcNow - _firewall.At > TimeSpan.FromSeconds(5))
+            _firewall = (DateTime.UtcNow, profile, WindowsFirewall.Read(profile) is { } read
+                ? WindowsFirewall.Judge(read.Profile, read.Rules, profile, DefaultPort)
+                : FirewallJudgment.Unknown);
+        return _firewall.Value;
+    }
+
+    /// <summary>How long a code waits with nothing reaching the server before that is said.</summary>
+    internal static readonly TimeSpan NothingAfter = TimeSpan.FromSeconds(20);
+
+    string? _lastSeen;
+
+    /// <summary>What sshd logged of other machines since the code was shown (Windows): the latest attempt, or that none came.</summary>
+    public AddressNote? ServerNote(DateTimeOffset since, TimeSpan waited)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+        var attempts = SshdEvents.Since(since);
+        if (attempts?.LastOrDefault() is { } last && $"{last.From} {last.Outcome}" is var seen && seen != _lastSeen)
+        {
+            _lastSeen = seen;
+            _logger.LogInformation("The SSH server saw {From}: {Outcome}", last.From, last.Outcome);
+        }
+
+        return Note(attempts, waited);
+    }
+
+    /// <summary>The words for what sshd saw: the latest attempt's address, time and outcome; nothing after <see cref="NothingAfter"/> warns.</summary>
+    internal static AddressNote? Note(IReadOnlyList<SshdAttempt>? attempts, TimeSpan waited)
+    {
+        if (attempts is null)
+            return null;
+        if (attempts.LastOrDefault() is not { } last)
+            return waited >= NothingAfter ? new(Tr.Pair_ServerSawNothing, true) : null;
+        var at = last.At.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.CurrentCulture);
+        return last.Outcome switch
+        {
+            SshdOutcome.LetIn => new(Fmt(Tr.Pair_ServerSawLetIn, last.From, at), false),
+            SshdOutcome.KeyRefused => new(Fmt(Tr.Pair_ServerSawRefused, last.From, at), true),
+            SshdOutcome.UnknownAccount => new(Fmt(Tr.Pair_ServerSawUnknown, last.From, at), true),
+            _ => new(Fmt(Tr.Pair_ServerSawReached, last.From, at), false),
+        };
+    }
 
     (DateTime At, IReadOnlyDictionary<string, NetworkCategory> Value) _categories;
 
@@ -165,17 +217,23 @@ public sealed class SshPairingMethod : IPairingMethod
     }
 
     /// <summary>Where <paramref name="host"/> is, in English for the log: its adapter and network category, or that it is no address here.</summary>
-    internal static string WhereInLog(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories) =>
+    internal static string WhereInLog(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories,
+        Func<NetworkCategory, FirewallJudgment> firewall) =>
         addresses.FirstOrDefault(a => a.Address == host.Trim()) is { } here
-            ? $"on {SafeText.OneLine(here.Adapter, 100)}, {(categories.TryGetValue(here.AdapterId, out var c) ? c.ToString().ToLowerInvariant() : "unknown")} network"
+            ? categories.TryGetValue(here.AdapterId, out var c)
+                ? $"on {SafeText.OneLine(here.Adapter, 100)}, {c.ToString().ToLowerInvariant()} network, firewall {firewall(c).Verdict.ToString().ToLowerInvariant()}"
+                : $"on {SafeText.OneLine(here.Adapter, 100)}, unknown network"
             : "not an address of this computer";
 
     /// <summary>
-    /// What <paramref name="host"/> is here: an address of this machine names its adapter, and a Public
-    /// network warns (OpenSSH's firewall rule lets in Private networks only by default); an address of
-    /// no adapter here may be a forwarded one; a name says nothing (it may resolve anywhere).
+    /// What <paramref name="host"/> is here: an address of this machine names its adapter and its
+    /// network, and warns when Windows Firewall keeps SSH out from there (<paramref name="firewall"/>;
+    /// unknown, a Public network still warns, as OpenSSH's rule lets in Private networks only by
+    /// default). An address of no adapter here may be a forwarded one; a name says nothing (it may
+    /// resolve anywhere).
     /// </summary>
-    internal static AddressNote? Describe(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories)
+    internal static AddressNote? Describe(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories,
+        Func<NetworkCategory, FirewallJudgment> firewall)
     {
         host = host.Trim();
         if (host.Length == 0)
@@ -183,11 +241,23 @@ public sealed class SshPairingMethod : IPairingMethod
         if (addresses.FirstOrDefault(a => a.Address == host) is not { } here)
             return System.Net.IPAddress.TryParse(host, out _) ? new(Fmt(Tr.Pair_AddressElsewhere, host), false) : null;
         var adapter = SafeText.OneLine(here.Adapter, 100);
-        return categories.TryGetValue(here.AdapterId, out var category)
-            ? category == NetworkCategory.Public
+        if (!categories.TryGetValue(here.AdapterId, out var category))
+            return new(Fmt(Tr.Pair_AddressOn, host, adapter), false);
+        var judged = firewall(category);
+        var isPublic = category == NetworkCategory.Public;
+        return judged.Verdict switch
+        {
+            FirewallVerdict.Closed => isPublic
+                ? new(Fmt(Tr.Pair_AddressPublicClosed, host, adapter), true)
+                : new(Fmt(Tr.Pair_AddressFirewallClosed, host, adapter), true),
+            FirewallVerdict.OpenFromSome => new(Fmt(Tr.Pair_AddressFirewallSome, host, adapter, SafeText.OneLine(judged.From, 100)), false),
+            FirewallVerdict.Open or FirewallVerdict.Off => isPublic
+                ? new(Fmt(Tr.Pair_AddressPublicOpen, host, adapter), false)
+                : new(Fmt(Tr.Pair_AddressOnPrivate, host, adapter), false),
+            _ => isPublic
                 ? new(Fmt(Tr.Pair_AddressOnPublic, host, adapter), true)
-                : new(Fmt(Tr.Pair_AddressOnPrivate, host, adapter), false)
-            : new(Fmt(Tr.Pair_AddressOn, host, adapter), false);
+                : new(Fmt(Tr.Pair_AddressOnPrivate, host, adapter), false),
+        };
     }
 
     public PairingOffer Offer(string deviceName, string host, int port)
@@ -200,7 +270,7 @@ public sealed class SshPairingMethod : IPairingMethod
         // port may be a forwarded one that means nothing here.
         var hostKey = ServerKey.Read("127.0.0.1", DefaultPort);
         _logger.LogInformation("Offering SSH at {Host}:{Port} (the server listens on {Local}; {Where}; account {Access})",
-            SafeText.OneLine(host, 253), port, DefaultPort, WhereInLog(host, LocalNetwork.Addresses(), Categories()), SshdConfig.Access());
+            SafeText.OneLine(host, 253), port, DefaultPort, WhereInLog(host, LocalNetwork.Addresses(), Categories(), Firewall), SshdConfig.Access());
         var (privateKey, publicKey) = MakeKey(id);
         var code = new SshCode(_settings.Current.ComputerName, host, port, Environment.UserName, hostKey, privateKey, id);
         var link = code.ToLink();

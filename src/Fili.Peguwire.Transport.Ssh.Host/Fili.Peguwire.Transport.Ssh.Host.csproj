@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- The offer's QR code: desktop only, so the phones and the browser never carry it. -->
     <PackageReference Include="QRCoder" />
+    <!-- What sshd logged about a device's attempts (Windows' OpenSSH/Operational, readable without elevation). -->
+    <PackageReference Include="System.Diagnostics.EventLog" />
   </ItemGroup>
 
 </Project>

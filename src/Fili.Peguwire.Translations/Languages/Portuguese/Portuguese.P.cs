@@ -219,6 +219,15 @@ public partial class Portuguese
     public string Pair_AddressElsewhere => "{0} não é um endereço deste computador. Serve para uma porta reencaminhada, desde que leve até aqui.";
     public string Pair_Addresses => "Endereços deste computador";
     public string Pair_AddressPick => "{0} ({1})";
+    public string Pair_AddressPublicClosed => "{0} está em {1}, que o Windows considera uma rede pública, e a Firewall do Windows não deixa entrar SSH a partir daí: o dispositivo não passaria. Torne {1} uma rede privada nas definições de rede do Windows, ou escolha um endereço noutra rede.";
+    public string Pair_AddressPublicOpen => "{0} está em {1}, uma rede pública; a Firewall do Windows deixa entrar SSH a partir dela.";
+    public string Pair_AddressFirewallClosed => "{0} está em {1}, mas a Firewall do Windows não deixa entrar SSH a partir dessa rede: o dispositivo não passaria. Permita o OpenSSH Server na Firewall do Windows para este tipo de rede, ou escolha um endereço noutra rede.";
+    public string Pair_AddressFirewallSome => "{0} está em {1}; a Firewall do Windows só deixa entrar SSH a partir daí vindo de {2}.";
+    public string Pair_ServerSawNothing => "Ainda nada chegou ao servidor SSH deste computador. Se o outro dispositivo já está a tentar, a ligação para antes de chegar aqui: verifique o endereço e a porta, se os dois dispositivos estão na mesma rede, e a Firewall do Windows.";
+    public string Pair_ServerSawLetIn => "{0} entrou no servidor SSH deste computador às {1}; à espera de que abra o Herdr Core.";
+    public string Pair_ServerSawRefused => "{0} chegou ao servidor SSH deste computador às {1}, mas a chave não foi aceite. Crie um novo código e tente outra vez.";
+    public string Pair_ServerSawUnknown => "{0} chegou ao servidor SSH deste computador às {1}, mas pediu uma conta que não existe aqui: o código pode ser de outro computador.";
+    public string Pair_ServerSawReached => "{0} chegou ao servidor SSH deste computador às {1}.";
     public string Pair_TryAgain => "Tentar de novo";
     public string Pair_SaveAnyway => "Guardar mesmo assim";
     public string Pair_SaveAnywayNote => "{0} fica guardado sem ligação, e o Peguwire tenta chegar a ele sempre que arranca.";

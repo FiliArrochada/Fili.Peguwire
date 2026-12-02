@@ -53,20 +53,38 @@ public class SshAccessTests
         ["{BBB}"] = NetworkCategory.Public,
     };
 
+    /// <summary>The firewall could not be read: nothing is claimed about it.</summary>
+    static FirewallJudgment NotRead(NetworkCategory category) => FirewallJudgment.Unknown;
+
+    [Fact]
+    public void What_the_firewall_says_decides_the_warning_for_either_network()
+    {
+        FirewallJudgment Closed(NetworkCategory c) => new(FirewallVerdict.Closed);
+        FirewallJudgment Open(NetworkCategory c) => new(FirewallVerdict.Open);
+        FirewallJudgment Some(NetworkCategory c) => new(FirewallVerdict.OpenFromSome, "LocalSubnet");
+
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressPublicClosed, "198.51.100.7", "ZeroTier One"), true), SshPairingMethod.Describe("198.51.100.7", Here, Categories, Closed));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressPublicOpen, "198.51.100.7", "ZeroTier One"), false), SshPairingMethod.Describe("198.51.100.7", Here, Categories, Open));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressFirewallClosed, "192.0.2.23", "Wi-Fi"), true), SshPairingMethod.Describe("192.0.2.23", Here, Categories, Closed));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOnPrivate, "192.0.2.23", "Wi-Fi"), false), SshPairingMethod.Describe("192.0.2.23", Here, Categories, Open));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressFirewallSome, "192.0.2.23", "Wi-Fi", "LocalSubnet"), false), SshPairingMethod.Describe("192.0.2.23", Here, Categories, Some));
+        Assert.Equal("on Wi-Fi, private network, firewall closed", SshPairingMethod.WhereInLog("192.0.2.23", Here, Categories, Closed));
+    }
+
     [Fact]
     public void An_address_on_a_public_network_warns_and_a_private_one_only_says_where_it_is()
     {
-        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOnPublic, "198.51.100.7", "ZeroTier One"), true), SshPairingMethod.Describe(" 198.51.100.7 ", Here, Categories));
-        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOnPrivate, "192.0.2.23", "Wi-Fi"), false), SshPairingMethod.Describe("192.0.2.23", Here, Categories));
-        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOn, "172.20.0.1", "vEthernet (WSL)"), false), SshPairingMethod.Describe("172.20.0.1", Here, Categories));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOnPublic, "198.51.100.7", "ZeroTier One"), true), SshPairingMethod.Describe(" 198.51.100.7 ", Here, Categories, NotRead));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOnPrivate, "192.0.2.23", "Wi-Fi"), false), SshPairingMethod.Describe("192.0.2.23", Here, Categories, NotRead));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressOn, "172.20.0.1", "vEthernet (WSL)"), false), SshPairingMethod.Describe("172.20.0.1", Here, Categories, NotRead));
     }
 
     [Fact]
     public void An_address_elsewhere_may_be_forwarded_and_a_name_says_nothing()
     {
-        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressElsewhere, "203.0.113.9"), false), SshPairingMethod.Describe("203.0.113.9", Here, Categories));
-        Assert.Null(SshPairingMethod.Describe("desk.example.org", Here, Categories));
-        Assert.Null(SshPairingMethod.Describe("  ", Here, Categories));
+        Assert.Equal(new AddressNote(Fmt(Tr.Pair_AddressElsewhere, "203.0.113.9"), false), SshPairingMethod.Describe("203.0.113.9", Here, Categories, NotRead));
+        Assert.Null(SshPairingMethod.Describe("desk.example.org", Here, Categories, NotRead));
+        Assert.Null(SshPairingMethod.Describe("  ", Here, Categories, NotRead));
     }
 
     [Fact]
@@ -87,8 +105,8 @@ public class SshAccessTests
     [Fact]
     public void The_offers_log_line_says_where_the_address_is_in_english()
     {
-        Assert.Equal("on ZeroTier One, public network", SshPairingMethod.WhereInLog("198.51.100.7", Here, Categories));
-        Assert.Equal("on vEthernet (WSL), unknown network", SshPairingMethod.WhereInLog("172.20.0.1", Here, Categories));
-        Assert.Equal("not an address of this computer", SshPairingMethod.WhereInLog("desk.example.org", Here, Categories));
+        Assert.Equal("on ZeroTier One, public network, firewall unknown", SshPairingMethod.WhereInLog("198.51.100.7", Here, Categories, NotRead));
+        Assert.Equal("on vEthernet (WSL), unknown network", SshPairingMethod.WhereInLog("172.20.0.1", Here, Categories, NotRead));
+        Assert.Equal("not an address of this computer", SshPairingMethod.WhereInLog("desk.example.org", Here, Categories, NotRead));
     }
 }

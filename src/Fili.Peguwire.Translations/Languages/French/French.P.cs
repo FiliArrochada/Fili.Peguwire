@@ -219,6 +219,15 @@ public partial class French
     public string Pair_AddressElsewhere => "{0} n'est pas une adresse de cet ordinateur. Cela convient pour un port redirigé, pourvu qu'il mène ici.";
     public string Pair_Addresses => "Adresses de cet ordinateur";
     public string Pair_AddressPick => "{0} ({1})";
+    public string Pair_AddressPublicClosed => "{0} est sur {1}, que Windows considère comme un réseau public, et le pare-feu Windows n'y laisse entrer aucune connexion SSH : l'appareil ne passerait pas. Faites de {1} un réseau privé dans les paramètres réseau de Windows, ou choisissez une adresse sur un autre réseau.";
+    public string Pair_AddressPublicOpen => "{0} est sur {1}, un réseau public ; le pare-feu Windows y laisse entrer SSH.";
+    public string Pair_AddressFirewallClosed => "{0} est sur {1}, mais le pare-feu Windows ne laisse entrer aucune connexion SSH depuis ce réseau : l'appareil ne passerait pas. Autorisez OpenSSH Server dans le pare-feu Windows pour ce type de réseau, ou choisissez une adresse sur un autre réseau.";
+    public string Pair_AddressFirewallSome => "{0} est sur {1} ; le pare-feu Windows n'y laisse entrer SSH que depuis {2}.";
+    public string Pair_ServerSawNothing => "Rien n'a encore atteint le serveur SSH de cet ordinateur. Si l'autre appareil essaie déjà, sa connexion s'arrête avant d'arriver ici : vérifiez l'adresse et le port, que les deux appareils sont sur le même réseau, et le pare-feu Windows.";
+    public string Pair_ServerSawLetIn => "{0} s'est connecté au serveur SSH de cet ordinateur à {1} ; en attente de l'ouverture de Herdr Core.";
+    public string Pair_ServerSawRefused => "{0} a atteint le serveur SSH de cet ordinateur à {1}, mais sa clé n'a pas été acceptée. Créez un nouveau code et réessayez.";
+    public string Pair_ServerSawUnknown => "{0} a atteint le serveur SSH de cet ordinateur à {1}, mais a demandé un compte qui n'existe pas ici : le code vient peut-être d'un autre ordinateur.";
+    public string Pair_ServerSawReached => "{0} a atteint le serveur SSH de cet ordinateur à {1}.";
     public string Pair_TryAgain => "Réessayer";
     public string Pair_SaveAnyway => "Enregistrer quand même";
     public string Pair_SaveAnywayNote => "{0} sera enregistré sans connexion, et Peguwire essaiera de l’atteindre à chaque démarrage.";

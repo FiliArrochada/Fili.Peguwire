@@ -40,6 +40,8 @@
     <!-- The pairing QR code, drawn by the desktop (MIT). -->
     <PackageVersion Include="QRCoder" Version="1.8.1" />
     <!-- Windows DPAPI: a desktop keeps a joined computer's key encrypted to the account (MIT). -->
+    <!-- sshd's own log on Windows (OpenSSH/Operational), read while a code waits; the version Hosting brings. -->
+    <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.10" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
   </ItemGroup>
 

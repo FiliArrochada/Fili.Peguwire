@@ -222,6 +222,15 @@ public partial interface IMessages
     string Pair_AddressElsewhere { get; }
     string Pair_Addresses { get; }
     string Pair_AddressPick { get; }
+    string Pair_AddressPublicClosed { get; }
+    string Pair_AddressPublicOpen { get; }
+    string Pair_AddressFirewallClosed { get; }
+    string Pair_AddressFirewallSome { get; }
+    string Pair_ServerSawNothing { get; }
+    string Pair_ServerSawLetIn { get; }
+    string Pair_ServerSawRefused { get; }
+    string Pair_ServerSawUnknown { get; }
+    string Pair_ServerSawReached { get; }
     string Pair_TryAgain { get; }
     string Pair_SaveAnyway { get; }
     string Pair_SaveAnywayNote { get; }

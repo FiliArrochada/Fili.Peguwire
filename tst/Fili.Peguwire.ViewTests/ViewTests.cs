@@ -2686,6 +2686,50 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task While_the_code_waits_it_says_what_the_server_saw_and_stops_asking_once_closed()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var letIn = new OfferingLetIn { Seen = new("198.51.100.7 reached this computer's SSH server at 18:00:46, but its key was not accepted.", true) };
+        var window = Show(Pairing.PairingDialogs.PairDevice([letIn], null, () => { }, arrivals: new FakeArrivals()), 560, 860);
+        var closed = false;
+        try
+        {
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey))
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            TextBlock? Said() => window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == letIn.Seen!.Text && t.IsVisible);
+            for (var i = 0; i < 60 && Said() is null; i++)
+            {
+                await Task.Delay(100);
+                Settle();
+            }
+
+            Assert.NotNull(Said());
+            Capture(window, "pair-code-server-saw");
+            AssertNoProblems();
+
+            window.Close();
+            closed = true;
+            // A question already on its way when it closed may still land; none may start after.
+            await Task.Delay(500);
+            Settle();
+            var asked = Volatile.Read(ref letIn.Asked);
+            for (var i = 0; i < 40; i++)
+            {
+                await Task.Delay(100);
+                Settle();
+            }
+
+            Assert.Equal(asked, Volatile.Read(ref letIn.Asked));
+        }
+        finally
+        {
+            if (!closed)
+                await DoneAsync(window);
+        }
+    }
+
     sealed class FakeArrivals : Pairing.IDeviceArrivals
     {
         readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2789,6 +2833,15 @@ public sealed class ViewTests : IAsyncDisposable
             new("k1", Transport.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
         public IReadOnlyList<Transport.PairedDevice> Devices() => [];
         public bool Refuses { get; set; }
+
+        /// <summary>What the server is said to have seen, and how often it was asked.</summary>
+        public Transport.AddressNote? Seen { get; set; }
+        public int Asked;
+        public Transport.AddressNote? ServerNote(DateTimeOffset since, TimeSpan waited)
+        {
+            Interlocked.Increment(ref Asked);
+            return Seen;
+        }
 
         public void Unpair(string id)
         {
