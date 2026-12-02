@@ -162,15 +162,21 @@ public static class StartFresh
             typed ? Shell.MainViewModel.CommandLine(command, from.Argv.FirstOrDefault()) : null, typed, withPrompt is null ? read : null);
     }
 
-    /// <summary>What the confirmation shows of <paramref name="plan"/>: each text it types and the command it starts, as they will be.</summary>
-    public static string Shown(Plan plan, string title)
+    /// <summary>
+    /// What the confirmation shows of <paramref name="plan"/>: each text it types and the command it starts,
+    /// as they will be, each after a caption saying where it goes. Kept apart so the dialog can set the
+    /// literal text off from its own words.
+    /// </summary>
+    public static IReadOnlyList<(string Caption, string Text)> Shown(Plan plan, string title)
     {
         // A command run as the program has no shell to quote for: shown as a POSIX shell would read it.
         var start = plan.Typed
-            ? Fmt(Tr.Handoff_TypesCommand, plan.Line ?? "")
-            : Fmt(Tr.Handoff_RunsCommand, Shell.MainViewModel.CommandLine(plan.Command, "sh") ?? string.Join(' ', plan.Command));
-        var shown = Fmt(Tr.Handoff_TypesFirst, title, plan.Request) + "\n\n" + start;
-        return plan.ReadLater is { } read ? shown + "\n\n" + Fmt(Tr.Handoff_TypesRead, read) : shown;
+            ? (Tr.Handoff_TypesCommand, plan.Line ?? "")
+            : (Tr.Handoff_RunsCommand, Shell.MainViewModel.CommandLine(plan.Command, "sh") ?? string.Join(' ', plan.Command));
+        List<(string, string)> shown = [(Fmt(Tr.Handoff_TypesFirst, title), plan.Request), start];
+        if (plan.ReadLater is { } read)
+            shown.Add((Tr.Handoff_TypesRead, read));
+        return shown;
     }
 
     /// <summary>

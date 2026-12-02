@@ -2211,11 +2211,17 @@ public sealed class ViewTests : IAsyncDisposable
             // The view's own dialog layer (a desktop window hands it a window host instead).
             var layer = view.FindControl<Panel>("DialogLayer")!;
             Assert.True(layer.IsVisible, "the confirmation is open");
+            Capture(window, "fresh-confirm-dark");
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s && s.StartsWith("Start ") && s.EndsWith(" fresh with a handoff?"));
-            // It shows what it will type and run, word for word (design 22d step 4).
-            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s
-                && s.Contains("first:\nWrite a handoff for a fresh session into the file .peguwire/handoff-")
-                && s.Contains("Then run in the new terminal:\nclaude 'Read the handoff in .peguwire/handoff-"));
+            // It shows what it will type and run, word for word (design 22d step 4), each in the terminal's
+            // font and framed, apart from the dialog's own words, after a caption saying where it goes.
+            var literals = layer.GetVisualDescendants().OfType<SelectableTextBlock>()
+                .Where(t => t.FontFamily.Name == Fili.Peguwire.Common.PlatformDefaults.TerminalFont && t.Parent is Border).Select(t => t.Text).ToList();
+            Assert.Equal(2, literals.Count);
+            Assert.StartsWith("Write a handoff for a fresh session into the file .peguwire/handoff-", literals[0]);
+            Assert.StartsWith("claude 'Read the handoff in .peguwire/handoff-", literals[1]);
+            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Typed into claude first:");
+            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Then run in the new terminal:");
             AssertNoProblems();
         }
         finally

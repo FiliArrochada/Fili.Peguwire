@@ -10,10 +10,10 @@ public partial class Spanish
     public string Handoff_Asking => "Pidiendo a {0} su traspaso…";
     public string Handoff_Request => "Escribe un traspaso para una sesión nueva en el archivo {0} de esta carpeta: cuál es la tarea, qué está hecho, las decisiones tomadas y por qué, qué queda pendiente y los próximos pasos, con los archivos implicados. Escribe solo ese archivo y no empieces ningún otro trabajo.";
     public string Handoff_Read => "Lee el traspaso en {0} y continúa desde donde se quedó.";
-    public string Handoff_TypesFirst => "Primero se escribe en {0}:\n{1}";
-    public string Handoff_TypesCommand => "Después se escribe en el terminal nuevo:\n{0}";
-    public string Handoff_RunsCommand => "Después se ejecuta en el terminal nuevo:\n{0}";
-    public string Handoff_TypesRead => "Después se escribe en el agente nuevo cuando esté listo:\n{0}";
+    public string Handoff_TypesFirst => "Primero se escribe en {0}:";
+    public string Handoff_TypesCommand => "Después se escribe en el terminal nuevo:";
+    public string Handoff_RunsCommand => "Después se ejecuta en el terminal nuevo:";
+    public string Handoff_TypesRead => "Después se escribe en el agente nuevo cuando esté listo:";
     public string Handoff_StillWorking => "{0} sigue escribiendo su traspaso, así que no se inició nada. Vuelve a intentarlo cuando termine.";
     public string Handoff_NotWritten => "{0} no escribió {1}, así que no se inició nada. Su respuesta está en su terminal.";
     public string Handoff_CannotCheck => "Peguwire no pudo comprobar si se escribió {0}, así que no se inició nada.";

@@ -150,7 +150,8 @@ public class StartFreshTests
 
         var typed = core.Calls.Where(c => c.StartsWith("ask ") || c.StartsWith("type ")).Select(c => c[(c.IndexOf(": ", StringComparison.Ordinal) + 2)..]).ToList();
         Assert.Equal(noFirstPrompt ? 3 : 2, typed.Count);
-        Assert.All(typed, t => Assert.Contains(t, shown));
+        // Each is one of the shown texts exactly, not merely somewhere in the dialog's words.
+        Assert.All(typed, t => Assert.Contains(shown, s => s.Text == t));
     }
 
     [Fact]

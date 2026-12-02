@@ -1482,10 +1482,11 @@ public partial class MainView : UserControl
             return;
         }
         // The saving first, when known: opened from "↻ ≈ 51.5k", the dialog says what that number is for.
-        var body = Fmt(Tr.Handoff_Body, terminal.Title, plan.File) + "\n\n" + StartFresh.Shown(plan, terminal.Title);
+        var body = Fmt(Tr.Handoff_Body, terminal.Title, plan.File);
         if (terminal.FreshSaving is { Length: > 0 } saving)
             body = $"{saving}\n\n{body}";
-        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm))
+        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm,
+                literals: StartFresh.Shown(plan, terminal.Title)))
             await vm.StartFreshConfirmedAsync(terminal, plan);
     }
 
@@ -1537,7 +1538,8 @@ public partial class MainView : UserControl
     /// narrow and the heading repeats the question, so <paramref name="windowTitle"/> can name it shorter
     /// there; an overlay, whose card shows the title as its heading, always gets the question.
     /// </summary>
-    async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null)
+    async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null,
+        IReadOnlyList<(string Caption, string Text)>? literals = null)
     {
         var answer = await Dialogs.ShowAsync(Dialogs.ShowsTitle ? title : windowTitle ?? title, close =>
         {
@@ -1546,7 +1548,7 @@ public partial class MainView : UserControl
             cancel.Click += (_, _) => close(false);
             go.Click += (_, _) => close(true);
             FocusWhenShown(cancel);
-            return Message(title, message, cancel, go);
+            return Message(title, message, literals, cancel, go);
         });
         return answer is true;
     }
@@ -1666,12 +1668,34 @@ public partial class MainView : UserControl
     });
 
     /// <summary>A dialog's body: the title as a heading where the host does not show it, the text, the buttons at the right.</summary>
-    Control Message(string title, string message, params Button[] buttons)
+    Control Message(string title, string message, params Button[] buttons) => Message(title, message, null, buttons);
+
+    /// <summary>
+    /// As <see cref="Message(string, string, Button[])"/>, then each of <paramref name="literals"/>: its
+    /// caption, and below it the text itself in the terminal's font, framed and selectable, so what will be
+    /// typed or run stands apart from the dialog's own words.
+    /// </summary>
+    Control Message(string title, string message, IReadOnlyList<(string Caption, string Text)>? literals, params Button[] buttons)
     {
-        var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MaxWidth = 420 };
+        var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MaxWidth = literals is { Count: > 0 } ? 520 : 420 };
         if (!Dialogs.ShowsTitle)
             body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = message, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
+        foreach (var (caption, text) in literals ?? [])
+            body.Children.Add(new StackPanel
+            {
+                Spacing = 6,
+                Children =
+                {
+                    new TextBlock { Text = caption, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap, Foreground = this.FindResource("FiliTextSecondaryBrush") as IBrush },
+                    new Border
+                    {
+                        BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
+                        CornerRadius = new CornerRadius(4), Padding = new Thickness(8),
+                        Child = new SelectableTextBlock { Text = text, FontFamily = new FontFamily(Common.PlatformDefaults.TerminalFont), FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                    },
+                },
+            });
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         row.Children.AddRange(buttons);
         body.Children.Add(row);

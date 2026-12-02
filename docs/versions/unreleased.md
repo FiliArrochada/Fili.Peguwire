@@ -27,7 +27,9 @@ do first. The rules are in README.md. -->
   confirmation say after how many.
 - **Start fresh shows exactly what it will type.** Its confirmation now quotes, word for word, the
   request it types into the agent, the command it starts in the new terminal, and the request to
-  read the handoff, and does exactly that once you confirm.
+  read the handoff, and does exactly that once you confirm. Each is set apart in a framed box in the
+  terminal's font, under a line saying where it goes, so it reads as what is typed rather than as
+  the dialog's own words.
 - **Each agent that needs you gets a notification of its own.** Several at once no longer share one
   that the next would replace, a click opens that agent's terminal, and once you answer it (here or
   on another device) its notification goes away.
