@@ -1004,11 +1004,13 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.NotNull(sheep.Card);
             Assert.Equal(0, opened);
-            // Avalonia's double-click time is 500 ms; past it no machine would call this a double-click.
-            Assert.SkipWhen(gap.ElapsedMilliseconds >= 450, $"the card took {gap.ElapsedMilliseconds} ms to open, too slow here for a timed double-click.");
             var card = sheep.Card!.GetVisualAncestors().OfType<FlyoutPresenter>().FirstOrDefault() is { } presenter
                 ? presenter.TranslatePoint(default, window) is { } corner ? new Rect(corner, presenter.Bounds.Size).ToString() : "?"
                 : "not shown";
+            // Avalonia's double-click time is 500 ms, counted between the presses' stamps: checked last thing
+            // before the second press, with room for the press itself (CI once stamped 502 ms after a check at
+            // under 450), since past it no machine would call this a double-click.
+            Assert.SkipWhen(gap.ElapsedMilliseconds >= 400, $"the card took {gap.ElapsedMilliseconds} ms to open, too slow here for a timed double-click.");
 
             // The second press of a double-click: through the card's dismissal to the sheep, straight to its terminal.
             window.MouseDown(at, MouseButton.Left);
