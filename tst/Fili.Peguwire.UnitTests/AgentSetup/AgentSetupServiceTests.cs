@@ -180,6 +180,40 @@ public class AgentSetupServiceTests
     }
 
     [Fact]
+    public async Task A_file_peguwire_writes_whole_changed_meanwhile_is_not_overwritten_either()
+    {
+        // An earlier setup's hooks file (another reporter path), which setting up again replaces whole.
+        const string hooks = "/home/dev/.copilot-x/hooks/peguwire.json";
+        _pc.Files[hooks] = Encoding.UTF8.GetBytes(SetupPlans.Plan(SetupAgent.Copilot, null, "/old/peguwire").Change!.After);
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        var plan = await service.PlanAsync(places, SetupAgent.Copilot);
+        Assert.True(plan.Change!.OwnFile);
+        // The person points it at their own build meanwhile. (file.edit finds the text read anywhere in the
+        // file, so text only added around it would be kept beside the new content, not caught.)
+        var mine = _pc.Text(hooks)!.Replace("/old/peguwire", "/opt/mine/peguwire");
+        _pc.Files[hooks] = Encoding.UTF8.GetBytes(mine);
+
+        await Assert.ThrowsAsync<HerdrRpcException>(() => service.ApplyAsync(places, SetupAgent.Copilot, plan.Change!));
+
+        Assert.Equal(mine, _pc.Text(hooks));
+    }
+
+    [Fact]
+    public async Task A_file_that_appeared_after_it_was_read_is_not_overwritten()
+    {
+        const string plugin = "/home/dev/.config/opencode/plugin/peguwire.js";
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        var plan = await service.PlanAsync(places, SetupAgent.OpenCode); // not there yet
+        _pc.Files[plugin] = "// the person's own plugin"u8.ToArray();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ApplyAsync(places, SetupAgent.OpenCode, plan.Change!));
+
+        Assert.Equal("// the person's own plugin", _pc.Text(plugin));
+    }
+
+    [Fact]
     public async Task An_agent_whose_folder_is_missing_is_not_found()
     {
         var service = Service;

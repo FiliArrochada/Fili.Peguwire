@@ -137,6 +137,7 @@ public partial interface IMessages
     string Setup_CodexTrust { get; }
     string Setup_StartAgain { get; }
     string Setup_Failed { get; }
+    string Setup_ChangedWhileShown { get; }
     string Setup_AlreadySetUp { get; }
     string Setup_OtherHooks { get; }
     string Setup_NotOurs { get; }

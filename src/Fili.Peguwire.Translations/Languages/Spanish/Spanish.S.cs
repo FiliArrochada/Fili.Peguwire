@@ -113,6 +113,7 @@ public partial class Spanish
     public string Setup_CodexTrust => "Codex le pedirá que revise los nuevos hooks la próxima vez que se inicie: acéptelos allí.";
     public string Setup_StartAgain => "Hecho. Los agentes leen sus ajustes al iniciarse: inicie {0} de nuevo para que informe.";
     public string Setup_Failed => "No funcionó: {0}";
+    public string Setup_ChangedWhileShown => "El archivo cambió después de que Peguwire lo leyera, así que no se escribió nada. Revisa el cambio de nuevo.";
     public string Setup_AlreadySetUp => "El informe ya está configurado en este archivo.";
     public string Setup_OtherHooks => "Este archivo tiene hooks con una forma que Peguwire tendría que reescribir: configúrelos a mano.";
     public string Setup_NotOurs => "Ya hay un archivo que Peguwire no escribió, así que no lo toca.";

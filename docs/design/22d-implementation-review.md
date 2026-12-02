@@ -103,8 +103,10 @@ not documented. Repository and commit ids (§2) wait for the owner's decision on
    types, from the same plan the run follows; a command a shell would read as more than text is
    refused, never escaped by guess (cmd: `"`, `%`, `!`; any shell: control characters), and
    PowerShell's typographic quotes are doubled; backups private on Unix and the newest three kept.
-   Not done: a whole file setup owns (OpenCode's plugin, Copilot's hooks) is still written without
-   checking it is unchanged since read (§4 #19's second half).
+   A whole file setup owns (OpenCode's plugin, Copilot's hooks) goes through the same checked edit
+   since (§4 #19's second half, built the same day), and one missing or empty when read is read
+   again first. Limit: `file.edit` finds the text read anywhere in the file, so text only added
+   around it is kept beside the new content rather than refused.
 5. **Notifications** (built 2026-12-02, design 22 §L row "22d step 5"): one per alert, keyed by
    terminal and kind; withdrawn once the terminal is seen answered; tried again
    `RetryGate.Wait` (5 min) after a failure. Not done: §5 #23 (a hidden phone's lost connection

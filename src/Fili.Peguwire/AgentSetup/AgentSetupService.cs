@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using HerdrNet;
 using HerdrNet.Model;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.AgentSetup;
 
@@ -198,11 +199,18 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
             await PruneBackupsAsync(places, agent, folder).ConfigureAwait(false);
         }
 
-        // The whole file as read is the edit's "old": had anything changed it since, the core finds no match and writes nothing.
-        if (change.Before is { Length: > 0 } read && !change.OwnFile)
+        // The whole file as read is the edit's "old": had anything changed it since, the core finds no match and
+        // writes nothing. A file Peguwire writes whole too (an earlier version of its own; design 22d step 4).
+        if (change.Before is { Length: > 0 } read)
             await files.EditAsync(path, [new FileEdit(read, change.After)]).ConfigureAwait(false);
         else
+        {
+            // Missing or empty when read: one that appeared or filled since is the person's, never written over.
+            // (The core has no create-only write, so this narrows the race rather than closing it.)
+            if ((await files.ReadAsync(path).ConfigureAwait(false) ?? "") != (change.Before ?? ""))
+                throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
             await files.WriteAsync(path, Encoding.UTF8.GetBytes(change.After)).ConfigureAwait(false);
+        }
 
         var record = new SetupRecord(agent, path, change.Before is null, change.OwnFile, change.Undo, backup);
         await files.WriteAsync(places.Record(agent), Serialize(record)).ConfigureAwait(false);

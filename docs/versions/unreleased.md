@@ -47,6 +47,9 @@ do first. The rules are in README.md. -->
   refused with a message, and nothing is started.
 - **Backups of an agent's settings stay private and few.** On Linux and macOS they are readable by
   you alone, and only the newest three per agent are kept.
+- **Setting up reporting again never writes over a file you changed meanwhile.** OpenCode's plugin
+  and Copilot's hooks file, which Peguwire writes whole, are now checked like every other file:
+  changed since Peguwire showed you the change, or there when it was not before, nothing is written.
 - **System notifications come back after a failure.** On Windows and Linux, one notification the
   system refused (its notification service restarting, say) turned them off until Peguwire was
   restarted, while Settings still showed them on; Peguwire now tries again a few minutes later.
