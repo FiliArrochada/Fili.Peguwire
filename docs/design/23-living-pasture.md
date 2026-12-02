@@ -6,7 +6,9 @@ house, and the sprite scene (§Q). §H answered (§M G8–G11; consequences §N)
 beta (`20-pasture.md`, ADR-0021) and leans on agent observability (`22`, accepted MVP, not built).
 **Since 2026-12-01 the Pasture is no window of its own** (owner: "we either use one or the other"): the
 main window shows the panes or the Pasture, switched by a sheep in the app bar (`20`, revised D2). Where
-this page says "the Pasture's window" or "a second screen", read that view.
+this page says "the Pasture's window" or "a second screen", read that view. **Reviewed 2026-12-02**
+in `24-pasture-review.md`: four personas' findings, the deviations from this page and `20`, and a
+suggested order.
 
 The brief ("HERDR — Living Game World") asks for a cozy shepherding game in which real coding agents
 are sheep. It is treated as a hypothesis: much of it is already built, some of it contradicts owner
