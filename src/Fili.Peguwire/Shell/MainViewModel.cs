@@ -2505,6 +2505,19 @@ public sealed partial class MainViewModel : ObservableObject
             _settings.Update(s => s with { SidebarHidden = hidden ? true : null });
     }
 
+    /// <summary>The sidebar's tree folded to its heading; kept per device, as the sidebar's width is.</summary>
+    public bool SidebarTreeFolded => _settings.Current.SidebarTreeFolded == true;
+
+    /// <summary>The sidebar's agents folded to their heading; kept per device.</summary>
+    public bool SidebarAgentsFolded => _settings.Current.SidebarAgentsFolded == true;
+
+    /// <summary>Keeps the sidebar's folds; written only when one changed.</summary>
+    public void SaveSidebarFolds(bool treeFolded, bool agentsFolded)
+    {
+        if (treeFolded != SidebarTreeFolded || agentsFolded != SidebarAgentsFolded)
+            _settings.Update(s => s with { SidebarTreeFolded = treeFolded ? true : null, SidebarAgentsFolded = agentsFolded ? true : null });
+    }
+
     public void SaveSidebarWidth(double width)
     {
         var w = Math.Round(Math.Clamp(width, SidebarWidths.Min, SidebarWidths.Max));

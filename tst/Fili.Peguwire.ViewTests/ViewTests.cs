@@ -396,6 +396,42 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_sidebar_folds_are_kept_on_this_device_and_come_back_at_the_next_start()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        // As an earlier run left them: both folded.
+        _vm.SaveSidebarFolds(treeFolded: true, agentsFolded: true);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var treeFold = view.FindControl<Avalonia.Controls.Primitives.ToggleButton>("TreeFold")!;
+            var agentsFold = view.FindControl<Avalonia.Controls.Primitives.ToggleButton>("AgentsFold")!;
+
+            // Both come back folded, and putting the first back saved nothing over the second.
+            Assert.True(treeFold.IsChecked == true && agentsFold.IsChecked == true);
+            Assert.False(view.FindControl<Panel>("TreeHost")!.IsVisible);
+            Assert.False(view.FindControl<ScrollViewer>("AgentsScroll")!.IsVisible);
+            Assert.True(_settings.Current.SidebarTreeFolded == true && _settings.Current.SidebarAgentsFolded == true);
+
+            // Opening one keeps that, and only that.
+            treeFold.IsChecked = false;
+            Settle();
+            Assert.True(_settings.Current.SidebarTreeFolded is null && _settings.Current.SidebarAgentsFolded == true);
+            agentsFold.IsChecked = false;
+            Settle();
+            Assert.True(_settings.Current.SidebarTreeFolded is null && _settings.Current.SidebarAgentsFolded is null);
+            AssertNoProblems();
+        }
+        finally
+        {
+            _vm.SaveSidebarFolds(false, false);
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
     {
         App.ApplyTheme(Themes.Dark);

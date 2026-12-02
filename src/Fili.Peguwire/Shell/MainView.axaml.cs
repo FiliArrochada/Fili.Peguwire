@@ -311,8 +311,8 @@ public partial class MainView : UserControl
         // The agents list may take up to half the sidebar (less its header), never pushing the tree out;
         // either can be folded by its heading, and the one left open takes the room (ApplyFolds).
         Sidebar.SizeChanged += (_, _) => ApplyFolds();
-        TreeFold.IsCheckedChanged += (_, _) => ApplyFolds();
-        AgentsFold.IsCheckedChanged += (_, _) => ApplyFolds();
+        TreeFold.IsCheckedChanged += (_, _) => FoldChanged();
+        AgentsFold.IsCheckedChanged += (_, _) => FoldChanged();
         // App chords are taken on the way down, before the terminal control sees the key (06 §5). On the
         // window, not this view: with focus nowhere (a screen reader moved it off, or the control that
         // had it went away) keys go to the window alone, and Ctrl+Shift+P did nothing.
@@ -402,6 +402,7 @@ public partial class MainView : UserControl
             _sidebarHidden = vm.SidebarHidden;
             ApplySidebarShown();
             ApplySidebarWidth();
+            RestoreFolds(vm);
             // The language menu has its items before it is ever opened (an empty MenuFlyout does not open, so filling
             // it only as it opens left the button doing nothing), and again whenever the language changes.
             FillLanguageMenu();
@@ -1482,6 +1483,32 @@ public partial class MainView : UserControl
     /// While both are open the tree fills and the agents take up to half the sidebar; with the tree folded
     /// the agents take all the room it gave up, so on a short screen either can have it.
     /// </summary>
+    void FoldChanged()
+    {
+        ApplyFolds();
+        if (!_restoringFolds)
+            ViewModel?.SaveSidebarFolds(TreeFold.IsChecked == true, AgentsFold.IsChecked == true);
+    }
+
+    /// <summary>Set while the folds are put back as this device kept them, so the first one set saves nothing over the second.</summary>
+    bool _restoringFolds;
+
+    /// <summary>The folds as this device kept them (settings, per device).</summary>
+    void RestoreFolds(MainViewModel vm)
+    {
+        _restoringFolds = true;
+        try
+        {
+            TreeFold.IsChecked = vm.SidebarTreeFolded;
+            AgentsFold.IsChecked = vm.SidebarAgentsFolded;
+        }
+        finally
+        {
+            _restoringFolds = false;
+        }
+        ApplyFolds();
+    }
+
     void ApplyFolds()
     {
         var treeOpen = TreeFold.IsChecked != true;

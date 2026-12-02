@@ -11,6 +11,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **The sidebar remembers what you folded.** A folded list of computers or workspaces, or a folded
+  agents list, stays folded the next time Peguwire opens on that device.
+
 ### Fixed
 
 ## Before you update

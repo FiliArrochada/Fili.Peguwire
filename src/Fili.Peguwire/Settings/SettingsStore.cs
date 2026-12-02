@@ -62,6 +62,12 @@ public sealed record AppSettings
     /// <summary>The sidebar hidden on a wide view (its button beside the search; the bar's menu button shows it again).</summary>
     public bool? SidebarHidden { get; init; }
 
+    /// <summary>The sidebar's tree folded to its heading (computers or workspaces); null is open.</summary>
+    public bool? SidebarTreeFolded { get; init; }
+
+    /// <summary>The sidebar's agents folded to their heading; null is open.</summary>
+    public bool? SidebarAgentsFolded { get; init; }
+
     /// <summary>
     /// The window opens on the Pasture rather than the panes (docs/design/20); null is no. A file from an
     /// older build may still hold <c>pastureOnTop</c> and <c>pasturePlace</c>, for the Pasture's own window
