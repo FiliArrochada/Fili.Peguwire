@@ -154,10 +154,10 @@ licence that allows a public repo, if the code-drawn art plateaus. Any third-par
 |---|---|---|
 | Walkable shepherd avatar | Not recommended | Slows every action; the person is the shepherd |
 | Buildings as menus (watchtower, library, workshop) | Not recommended | Duplicates the main window (ADR-0018); "important functions stay directly accessible" makes them decoration |
-| Quests and campaigns | Future | Needs a task source and a verification source; a local quest list would be a small project tool nobody asked for. Revisit with GitHub issues/PRs once the person wants it |
+| Quests and campaigns | Built (quests); campaigns not | First judged a project tool nobody asked for; the owner asked for them, and the local quest list and tracker sources are built (§Q *The local quest list* and *Tracker quests*, G16, G13). Campaigns, chains of quests, are not |
 | Currency, shop, loot | Not recommended | Nothing honest to earn it from yet; invites farming |
-| Weather/day-night | Not recommended (as fact) / optional (as look) | Only as a clearly cosmetic look, like seasons, never meaning failure |
-| Sound | Opt-in bleat for needs-you, silent with focus (as `20`) | Unchanged |
+| Weather/day-night | Day/night built as a look; weather not built | Only as a clearly cosmetic look, like seasons, never meaning failure. Day and night follows the clock, off by default (§Q, G8) |
+| Sound | Built: opt-in bleat for needs-you, silent with focus | §Q *Quiet and the bleat* (G8, `20` §3) |
 | Shared team farms | Future | Every viewer of a core already shares the flock through `peguwire.flock` |
 | Worktree conflict fences | High value, later | `22` §H "two agents in one repo and branch" drawn as two sheep in one paddock corner with a broken fence; needs that detector first |
 | Lineage as lambs | MVP | Free from hc `parent` |
@@ -490,7 +490,7 @@ and card say "on a quest: …". Quests live in the computer's flock (`peguwire.f
 id: `workspace`, `text`, `created`, `sheep`, `done`; frozen once published), so every viewer of that core
 shares them; at most 200 characters each, and the 100 done longest ago go first (open ones never). Only
 the person ticks one done, so it earns nothing (G10). The hillside, belonging to no workspace, has no
-board. Tracker sources (G13) come later behind `IQuestSource`.
+board. Tracker sources (G13) are behind `IQuestSource`: *Tracker quests* below.
 
 **The gate** (refined 2026-12-01): the shut gate gained a farm gate's diagonal brace, so in the paddock's
 rail and before a waiting sheep it reads as a gate, not a stretch of fence (`14` row 162).
