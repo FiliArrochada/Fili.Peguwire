@@ -64,17 +64,23 @@ public class TurnCostTests
     [InlineData("compact", null)]
     public void A_session_seen_from_its_start_is_marked(string source, bool? fromStart)
     {
-        var r = Call.Read(new ClaudeAdapter(), "SessionStart", $$"""{"session_id":"s-1","source":"{{source}}"}""");
+        var store = new FakeStore();
+        new Reporter(new FakeFiles(), store, new FakeLabels(), new FakeStatus())
+            .Report(new ClaudeAdapter(), Call.Of("SessionStart", $$"""{"session_id":"s-1","source":"{{source}}"}"""));
 
-        Assert.Equal(fromStart, r.FromStart);
+        var r = store.Records["scratch-t7"];
+        Assert.Equal((fromStart, source), (r.FromStart, r.Origin));
     }
 
     [Fact]
     public void A_start_seen_after_turns_does_not_make_the_session_fresh()
     {
-        var r = Call.Read(new ClaudeAdapter(), "SessionStart", """{"session_id":"s-1","source":"clear"}""", new AgentRecord { Session = "s-1", Turns = 3 });
+        var store = new FakeStore();
+        store.Records["scratch-t7"] = new AgentRecord { Agent = "claude", Session = "s-1", Turns = 3, Seq = 5 };
+        new Reporter(new FakeFiles(), store, new FakeLabels(), new FakeStatus())
+            .Report(new ClaudeAdapter(), Call.Of("SessionStart", """{"session_id":"s-1","source":"clear"}"""));
 
-        Assert.Null(r.FromStart);
+        Assert.Null(store.Records["scratch-t7"].FromStart);
     }
 
     [Fact]

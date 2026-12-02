@@ -26,10 +26,17 @@ sealed class FakeFiles : IAgentFiles
 sealed class FakeStore : IRecordStore
 {
     public Dictionary<string, AgentRecord> Records { get; } = new();
+    public Dictionary<string, long> Labelled { get; } = new();
 
     public void Update(string key, Func<AgentRecord?, AgentRecord?> update)
     {
         if (update(Records.GetValueOrDefault(key)) is { } next) Records[key] = next;
+    }
+
+    public void Publish(string key, Func<AgentRecord, bool> label)
+    {
+        if (Records.GetValueOrDefault(key) is { } record && record.Seq > Labelled.GetValueOrDefault(key) && label(record))
+            Labelled[key] = record.Seq;
     }
 }
 

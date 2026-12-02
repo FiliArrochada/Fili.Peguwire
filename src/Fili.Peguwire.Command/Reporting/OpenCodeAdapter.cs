@@ -32,6 +32,10 @@ internal sealed class OpenCodeAdapter : IAgentAdapter
         ?? (input.Event == "session.updated" ? Json.Str(input.Json, "properties.info.id") : null)
         ?? Json.Str(input.Json, "properties.info.sessionID");
 
+    /// <summary>Busy is said again through a turn (and on a retry); the reporter keeps only the first since the last turn's end.</summary>
+    public bool StartsTurn(ReportInput input) =>
+        input.Event == "session.status" && Json.Str(input.Json, "properties.status.type") == "busy";
+
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
         var j = input.Json;
@@ -75,7 +79,13 @@ internal sealed class OpenCodeAdapter : IAgentAdapter
                         + (Json.Long(j, "properties.info.tokens.cache.read") ?? 0)
                         + (Json.Long(j, "properties.info.tokens.cache.write") ?? 0);
                     if (used > 0)
-                        r = r with { Ctx = new ContextUse(used, r.Ctx?.Size, Json.Percent(used, r.Ctx?.Size)) };
+                        r = r with
+                        {
+                            Ctx = new ContextUse(used, r.Ctx?.Size, Json.Percent(used, r.Ctx?.Size))
+                            {
+                                CacheRead = Json.Long(j, "properties.info.tokens.cache.read"),
+                            },
+                        };
                 }
                 return new AdapterResult(r);
             default:

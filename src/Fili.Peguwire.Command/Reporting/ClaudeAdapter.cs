@@ -13,6 +13,15 @@ internal sealed class ClaudeAdapter : IAgentAdapter
 
     public string? Session(ReportInput input) => Json.Str(input.Json, "session_id");
 
+    /// <summary>
+    /// A <c>Stop</c> with <c>stop_hook_active</c> is the same turn going on: another Stop hook blocked the
+    /// stop and Claude carried on, so its next <c>Stop</c> is the turn's real end.
+    /// </summary>
+    public bool EndsTurn(ReportInput input) =>
+        TurnEnds.Contains(input.Event) && !(input.Event == "Stop" && Json.Bool(input.Json, "stop_hook_active") == true);
+
+    public bool StartsTurn(ReportInput input) => input.Event == "UserPromptSubmit";
+
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
         var j = input.Json;
@@ -33,7 +42,13 @@ internal sealed class ClaudeAdapter : IAgentAdapter
                 var size = Json.Long(j, "context_window.context_window_size");
                 var pct = Json.Num(j, "context_window.used_percentage");
                 if (used is not null || size is not null || pct is not null)
-                    r = r with { Ctx = new ContextUse(used, size, pct ?? Json.Percent(used, size)) };
+                    r = r with
+                    {
+                        Ctx = new ContextUse(used, size, pct ?? Json.Percent(used, size))
+                        {
+                            CacheRead = Json.Long(j, "context_window.current_usage.cache_read_input_tokens"),
+                        },
+                    };
 
                 var tin = Json.Long(j, "context_window.total_input_tokens");
                 var tout = Json.Long(j, "context_window.total_output_tokens");
@@ -72,11 +87,7 @@ internal sealed class ClaudeAdapter : IAgentAdapter
                 r = r with { RateLimitedAt = null, TurnStartCost = r.Cost ?? 0, TurnCost = 0 };
                 break;
 
-            case "SessionStart" when Json.Str(j, "source") is "startup" or "clear":
-                // Seen from its first moment (a resumed one carries what came before): its first turn is "fresh" (D21).
-                r = r with { RateLimitedAt = null, FromStart = r.Turns == 0 ? true : r.FromStart };
-                break;
-
+            // How the session began (and so whether its first turn is "fresh", D21) is the reporter's, the same for every agent.
             case "Stop" or "SessionStart":
                 r = r with { RateLimitedAt = null };
                 break;

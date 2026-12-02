@@ -47,6 +47,22 @@ public sealed class HistoryArchiveTests : IDisposable
     }
 
     [Fact]
+    public void A_session_the_document_began_again_after_rotating_it_out_never_replaces_the_fuller_copy()
+    {
+        // Rotated out of the document, then resumed: the reporter starts a new entry, later, from nothing.
+        var archived = Entries("""[{"agent":"claude","session":"s","start":10,"end":90,"turns":40,"firstCtx":21000}]""");
+        var rebuilt = Entries("""[{"agent":"claude","session":"s","start":500,"end":520,"turns":2}]""");
+
+        var merged = HistoryArchive.Merge(archived, rebuilt);
+
+        Assert.Equal("s@90/40,s@520/2", Sessions(merged));
+        Assert.Equal(21000, merged[0]!["firstCtx"]!.GetValue<int>());
+        // The rebuilt one goes on updating in place.
+        Assert.Equal("s@90/40,s@700/5", Sessions(HistoryArchive.Merge(merged,
+            Entries("""[{"agent":"claude","session":"s","start":500,"end":700,"turns":5}]"""))));
+    }
+
+    [Fact]
     public void The_same_session_id_of_another_agent_is_another_session_and_entries_without_ids_are_left_out()
     {
         var merged = HistoryArchive.Merge([], Entries("""

@@ -21,7 +21,7 @@ public class HistoryTests
         var e = Assert.Single(doc.Entries);
         Assert.Equal(("claude", "s-1", "opus", 100L, 100L, 1), (e.Agent, e.Session, e.Model, e.Start, e.End, e.Turns));
         Assert.Equal((new TokenCounts(1000, 200, 5000, null), 0.5), (e.Tokens, e.Cost));
-        Assert.Equal("""{"v":1,"entries":[{"agent":"claude","session":"s-1","model":"opus","start":100,"end":100,"turns":1,"tokens":{"in":1000,"out":200,"cacheRead":5000},"cost":0.5,"compactions":0,"limitHits":0}]}""",
+        Assert.Equal("""{"v":1,"entries":[{"agent":"claude","session":"s-1","model":"opus","start":100,"end":100,"turns":1,"tokens":{"in":1000,"out":200,"cacheRead":5000},"cost":0.5,"compactions":0,"limitHits":0,"models":{"opus":1}}]}""",
             JsonSerializer.Serialize(doc, HistoryJson.Default.HistoryDocument));
     }
 
@@ -67,7 +67,7 @@ public class HistoryTests
         // The oldest session ends again now: it is the newest, and stays.
         var budget = History.Size(doc) / 2;
 
-        doc = History.Apply(doc, Claude("s-01"), now: 1000, budget);
+        doc = History.Apply(doc, Claude("s-01"), now: 1000, budget: budget);
 
         Assert.True(History.Size(doc) <= budget);
         Assert.Contains(doc.Entries, e => e.Session == "s-01");
@@ -111,7 +111,12 @@ public class HistoryTests
     sealed class FakeHistory : IHistorySink
     {
         public List<(AgentRecord Record, long Now)> Recorded { get; } = [];
-        public void Record(AgentRecord record, long now) => Recorded.Add((record, now));
+        public List<long?> TurnMs { get; } = [];
+        public void Record(AgentRecord record, long now, long? turnMs = null)
+        {
+            Recorded.Add((record, now));
+            TurnMs.Add(turnMs);
+        }
     }
 
     readonly FakeHistory _history = new();

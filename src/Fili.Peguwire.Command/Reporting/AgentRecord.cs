@@ -58,6 +58,29 @@ internal sealed record AgentRecord
     /// </summary>
     public bool? FromStart { get; init; }
 
+    /// <summary>
+    /// How the session began, when the reporter saw it begin: the agent's own word (<c>startup</c>,
+    /// <c>clear</c>, <c>resume</c>, <c>compact</c>, <c>fork</c>), or <see cref="Origins.Handoff"/> for one
+    /// Peguwire started fresh from another (design 22d). Absent when not seen.
+    /// </summary>
+    public string? Origin { get; init; }
+
+    /// <summary>The session a fresh start replaced, <c>&lt;agent&gt;:&lt;session&gt;</c> (only with <see cref="Origins.Handoff"/>).</summary>
+    public string? From { get; init; }
+
+    /// <summary>When the reporter first saw this session, Unix ms.</summary>
+    public long? Began { get; init; }
+
+    /// <summary>
+    /// Tokens in the context at the session's first request seen, for a session seen from its start
+    /// (<see cref="FromStart"/>): what any request of this agent here sends before work begins, the
+    /// "fresh" size (design 22d). Absent otherwise.
+    /// </summary>
+    public long? BaseCtx { get; init; }
+
+    /// <summary>When the current turn's prompt went in, Unix ms; cleared when the turn ends. Absent for an agent that says no prompt.</summary>
+    public long? TurnStart { get; init; }
+
     /// <summary>Premium requests used in the session (Copilot).</summary>
     public double? Premium { get; init; }
 
@@ -74,7 +97,33 @@ internal sealed record AgentRecord
 }
 
 /// <summary>The context window: tokens in it, its size, and the share the agent reports or that follows from both.</summary>
-internal sealed record ContextUse(long? Used, long? Size, double? Pct);
+internal sealed record ContextUse(long? Used, long? Size, double? Pct)
+{
+    /// <summary>
+    /// Of <see cref="Used"/>, the tokens the last request read from the prompt cache (billed at a fraction
+    /// of fresh input), where the agent says them.
+    /// </summary>
+    public long? CacheRead { get; init; }
+}
+
+/// <summary>The <see cref="AgentRecord.Origin"/> words the reporter keeps; each frozen once published.</summary>
+internal static class Origins
+{
+    /// <summary>Started fresh by Peguwire from another session (<see cref="FromVariable"/>).</summary>
+    public const string Handoff = "handoff";
+
+    /// <summary>What a session-start event's <c>source</c> may say and be kept.</summary>
+    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(["startup", "clear", "resume", "compact", "fork"], StringComparer.Ordinal);
+
+    /// <summary>Origins of a session seen from its very first moment: its first request is a fresh one.</summary>
+    public static bool Fresh(string? origin) => origin is "startup" or "clear" or Handoff;
+
+    /// <summary>
+    /// The variable Peguwire sets on a terminal it starts fresh from another (<c>&lt;agent&gt;:&lt;session&gt;</c>);
+    /// the name is frozen once published.
+    /// </summary>
+    public const string FromVariable = "PEGUWIRE_FROM";
+}
 
 internal sealed record TokenCounts(long? In, long? Out, long? CacheRead, long? CacheWrite);
 
@@ -85,4 +134,5 @@ internal sealed record UsageLimit(string Name, int? Minutes, double? Pct, long? 
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(AgentRecord))]
+[JsonSerializable(typeof(StoredRecord))]
 internal sealed partial class RecordJson : JsonSerializerContext;

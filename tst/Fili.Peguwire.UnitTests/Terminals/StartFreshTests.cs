@@ -30,6 +30,26 @@ public class StartFreshTests
 
     static readonly TerminalProgram Claude = new() { Argv = ["claude", "--resume", "abc-123", "--model", "opus"], Cwd = "C:/src/app/web" };
 
+    [Fact]
+    public void The_fresh_terminal_names_the_session_it_replaces_for_the_reporter()
+    {
+        var env = StartFresh.RunOptions(Agent(), "C:/src/app").Env;
+
+        Assert.Equal(new Dictionary<string, string> { ["PEGUWIRE_FROM"] = "claude:s-1" }, env);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.Origins.FromVariable, StartFresh.FromVariable);
+        // The reporter reads the same name.
+    }
+
+    [Theory]
+    [InlineData(null)]                            // no report
+    [InlineData("""{"v":1,"agent":"claude"}""")] // no session said
+    [InlineData("""{"v":1,"agent":"claude","session":"a:b"}""")]
+    public void Without_a_plain_session_to_name_the_fresh_terminal_names_none(string? report)
+    {
+        var from = Agent() with { Labels = new Dictionary<string, string>() };
+        Assert.Null(StartFresh.RunOptions(WithReport(from, report), "C:/src/app").Env);
+    }
+
     /// <summary>Scripted answers; records every call in order.</summary>
     sealed class Core : ITerminalActions
     {

@@ -9,6 +9,11 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Agent history keeps more about each session.** Every session in the history now says how it
+  began (a new start, a resume, or a fresh start from Peguwire, with the session it replaced), the
+  context of its first request, what its turns carried in total, how long its turns took and which
+  models ran them. Peguwire can later use this to show whether starting fresh saved anything.
+
 ### Improved
 
 - **The sidebar remembers what you folded.** A folded list of computers or workspaces, or a folded
@@ -16,4 +21,19 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **An agent's numbers are no longer lost or reset when two of its updates arrive at once.**
+  The reporter keeps every update, labels the terminal in order, and never leaves a half-written
+  record behind.
+- **Copilot's last turn and a Claude turn that another hook held back each count once.**
+- **The reporter never answers an agent.** A hook call it cannot serve (an agent set up by a newer
+  Peguwire) now exits quietly instead of printing its usage to the agent, and no hook call or
+  wrapped status line can hold the agent for long.
+- **On Linux the reporter keeps its records in your own folder**, no longer in the temporary
+  folder every user shares.
+- **The device's history keeps a resumed session beside its earlier copy** instead of replacing the
+  fuller one.
+
 ## Before you update
+
+- To bring these fixes to an agent already set up to report, open **Settings › Agents** and choose
+  **Remove**, then **Set up** for it again: an agent keeps the reporter it was set up with.

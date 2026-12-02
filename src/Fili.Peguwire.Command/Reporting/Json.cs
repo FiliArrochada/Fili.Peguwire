@@ -25,6 +25,9 @@ internal static class Json
     public static long? Long(JsonElement root, string path) =>
         Num(root, path) is { } d ? (long)Math.Round(d) : null;
 
+    public static bool? Bool(JsonElement root, string path) =>
+        At(root, path) is { ValueKind: JsonValueKind.True or JsonValueKind.False } e ? e.GetBoolean() : null;
+
     public static bool IsObject(JsonElement root, string path) =>
         At(root, path) is { ValueKind: JsonValueKind.Object };
 

@@ -232,9 +232,17 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   ADR-0023, design 22): `peguwire report <agent> [<event>]`, run by an agent's hooks (and
   `--statusline -- <the person's command>` for Claude), puts label `peguwire.agent` (base64 JSON,
   `AgentRecord` v1, names frozen once published) on `HC_TERMINAL_ID` through `hc label`, only when
-  something changed. **Numbers and ids only**: never a prompt, message, title or path (tested). A
-  hook call **always exits 0 and prints nothing** (agents read hook output as instructions, and a
-  failing hook can stop one); the status line form prints the wrapped command's bytes unchanged. It
+  something changed. **Numbers and ids only**: never a prompt, message, title or path (tested); a
+  session or model that is not id-shaped is dropped (`Reporter.Id`). A hook call **always exits 0 and
+  prints nothing**, an agent it does not know included, within `Program.HookDeadline` (agents read
+  hook output as instructions, and a failing or slow hook holds one up); the status line form prints
+  the wrapped command's bytes unchanged and ends a status line that hangs. Each terminal's record is
+  kept by `RecordStore` (on Linux in `$XDG_RUNTIME_DIR` or `~/.cache`, never the shared `/tmp`),
+  written whole through a temporary file under a lock held only for file work; the label goes on
+  after, under a lock of its own, always the newest record (`Publish`), so a failed `hc label` loses
+  no count and is tried again. `Seq` rises across sessions in a terminal. A fresh start passes the
+  session it replaces in `PEGUWIRE_FROM` (`<agent>:<session>`, frozen once published), set on the new
+  terminal through `terminal.run`'s `env` and kept as the history's `origin`/`from`. It
   is **NativeAOT** (a status line runs on every update: +7 ms against +45 ms framework-dependent):
   source-generated JSON, no reflection, and `PublishTrimmed` set back on in its own project. One
   adapter per agent (`IAgentAdapter`); an agent with no 7501 of its own (Gemini, OpenCode) gets its
@@ -276,7 +284,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `History.Budget` (768 KiB, the core refuses over 1 MiB) the sessions that ended longest ago go.
   The app never writes it: `Sessions/HistoryArchive` copies every entry it sees into
   `history/<core id>.json` beside the settings (`SettingsStore.Folder`), so rotation loses nothing a
-  device saw.
+  device saw. The archive keys an entry by agent, session **and start**: a session the document
+  dropped and the reporter began again is a second entry, never written over the first; whoever reads
+  the archive adds a session's entries up.
 - **The app types into an agent only after a confirmation that says what it will type** (design 22
   D11, D19: `Terminals/StartFresh`). The agent writes the handoff itself, into a new file in its own
   folder; Peguwire checks only that the file is there (`ITerminalActions.FileExistsAsync`, which

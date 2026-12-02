@@ -47,46 +47,118 @@ internal static class FileTail
     }
 }
 
-/// <summary>Each terminal's last record in a file of its own under the temp folder, updated under a lock file.</summary>
+/// <summary>
+/// Each terminal's last record in a file of its own, with the <see cref="AgentRecord.Seq"/> already on its
+/// label: written whole to a temporary file and moved over the last, so a reader never sees half of one.
+/// Two lock files per terminal (kept, never deleted on close: on Unix a lock on a file being deleted can be
+/// held twice): the record's, for file work only, and the label's, held across <c>hc label</c>.
+/// </summary>
 internal sealed class RecordStore(string folder) : IRecordStore
 {
-    public static RecordStore Default => new(Path.Combine(Path.GetTempPath(), "peguwire-report"));
+    /// <summary>
+    /// The user's own folder: the temp folder on Windows and macOS (each user's own), and on Linux, where
+    /// <c>/tmp</c> is every user's, <c>$XDG_RUNTIME_DIR</c>, else <c>~/.cache</c>, created for the user alone.
+    /// </summary>
+    public static RecordStore Default => new(Folder(Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR"),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()));
+
+    internal static string Folder(string? runtime, string home, bool tempIsTheUsers) =>
+        tempIsTheUsers
+            ? Path.Combine(Path.GetTempPath(), "peguwire-report")
+            : Path.Combine(runtime is { Length: > 0 } && Path.IsPathRooted(runtime) ? runtime : Path.Combine(home, ".cache"), "peguwire-report");
+
+    /// <summary>How long a call waits for the record's lock: only file work is done under it.</summary>
+    static readonly TimeSpan StateWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long a call waits to label: another call is labelling, and labels the newest record if it can.</summary>
+    static readonly TimeSpan LabelWait = TimeSpan.FromSeconds(1);
 
     public void Update(string key, Func<AgentRecord?, AgentRecord?> update)
     {
-        Directory.CreateDirectory(folder);
-        var safe = string.Concat(key.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
-        var file = Path.Combine(folder, safe + ".json");
-
-        using var gate = Lock(file + ".lock");
-        AgentRecord? stored = null;
-        try
-        {
-            if (File.Exists(file))
-                stored = JsonSerializer.Deserialize(File.ReadAllText(file), RecordJson.Default.AgentRecord);
-        }
-        catch (JsonException) { }
-
+        var file = FileOf(key);
+        using var gate = Lock(file + ".lock", StateWait);
+        if (gate is null)
+            return; // held for seconds by a stuck call: change nothing rather than write without it
+        var (stored, labelled) = Read(file);
         if (update(stored) is { } next)
-            File.WriteAllText(file, JsonSerializer.Serialize(next, RecordJson.Default.AgentRecord));
+            Write(file, next, labelled);
     }
 
-    static FileStream? Lock(string path)
+    public void Publish(string key, Func<AgentRecord, bool> label)
     {
-        for (var i = 0; i < 50; i++)
+        var file = FileOf(key);
+        using var gate = Lock(file + ".label.lock", LabelWait);
+        if (gate is null)
+            return; // another call is labelling: it, or the next, puts the newest on
+        var (record, labelled) = Read(file);
+        if (record is null || record.Seq <= labelled || !label(record))
+            return;
+        using var state = Lock(file + ".lock", StateWait);
+        if (state is null)
+            return;
+        var (now, nowLabelled) = Read(file);
+        if (now is not null && record.Seq > nowLabelled)
+            Write(file, now, record.Seq);
+    }
+
+    string FileOf(string key)
+    {
+        if (OperatingSystem.IsWindows())
+            Directory.CreateDirectory(folder);
+        else
+            Directory.CreateDirectory(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var safe = string.Concat(key.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_'));
+        return Path.Combine(folder, safe + ".json");
+    }
+
+    /// <summary>The stored record and the sequence on its label; a file from an older build (the bare record, stored once labelled) reads as labelled.</summary>
+    internal static (AgentRecord? Record, long Labelled) Read(string file)
+    {
+        try
+        {
+            if (!File.Exists(file))
+                return (null, 0);
+            var text = File.ReadAllText(file);
+            if (JsonSerializer.Deserialize(text, RecordJson.Default.StoredRecord) is { Record: { } record } stored)
+                return (record, stored.Labelled);
+            return JsonSerializer.Deserialize(text, RecordJson.Default.AgentRecord) is { Agent: not null } old ? (old, old.Seq) : (null, 0);
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return (null, 0);
+        }
+    }
+
+    static void Write(string file, AgentRecord record, long labelled)
+    {
+        var temp = $"{file}.{Environment.ProcessId}.tmp";
+        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new StoredRecord(record, labelled), RecordJson.Default.StoredRecord));
+        File.Move(temp, file, overwrite: true);
+    }
+
+    static FileStream? Lock(string path, TimeSpan wait)
+    {
+        var until = DateTime.UtcNow + wait;
+        while (true)
         {
             try
             {
-                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1);
             }
-            catch (IOException)
+            catch (IOException) when (DateTime.UtcNow < until)
             {
                 Thread.Sleep(10);
             }
+            catch (IOException)
+            {
+                return null;
+            }
         }
-        return null; // another call held it half a second: go on unlocked rather than hold the agent
     }
 }
+
+/// <summary>A terminal's record as the store keeps it: the record, and the <see cref="AgentRecord.Seq"/> on its label.</summary>
+internal sealed record StoredRecord(AgentRecord? Record, long Labelled);
 
 /// <summary>Sets labels through <c>hc label</c>, which reaches the core named by the inherited <c>HC_SESSION</c>.</summary>
 internal sealed class HcLabels : ILabelSink

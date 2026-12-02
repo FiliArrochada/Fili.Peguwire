@@ -15,6 +15,8 @@ internal sealed class GeminiAdapter : IAgentAdapter
 
     public string? Session(ReportInput input) => Json.Str(input.Json, "session_id");
 
+    public bool StartsTurn(ReportInput input) => input.Event == "BeforeAgent";
+
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
         var j = input.Json;

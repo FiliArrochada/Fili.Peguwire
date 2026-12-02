@@ -162,17 +162,20 @@ public sealed class HistoryArchive
     }
 
     /// <summary>
-    /// Every session in either, one entry each (by agent and session id): the one that ended later, so
-    /// the archive follows the document; ordered by when each ended. An entry without both ids is left out.
+    /// Every session in either, one entry each per lifetime in the document (by agent, session id and
+    /// start): the one that ended later, so the archive follows the document; ordered by when each ended.
+    /// A session the document dropped (rotation) and the reporter began again (a resume) starts a new
+    /// entry there, with a later start: it is kept beside the first, never over it, so the fuller one is
+    /// not lost (design 22d); readers add a session's entries up. An entry without both ids is left out.
     /// </summary>
     internal static JsonArray Merge(JsonArray archived, JsonArray incoming)
     {
-        var byKey = new Dictionary<(string, string), JsonNode>();
+        var byKey = new Dictionary<(string, string, double), JsonNode>();
         foreach (var entry in archived.Concat(incoming))
         {
             if (entry is not JsonObject o || Text(o, "agent") is not { } agent || Text(o, "session") is not { } session)
                 continue;
-            var key = (agent, session);
+            var key = (agent, session, Number(o, "start"));
             if (!byKey.TryGetValue(key, out var kept) || End(o) >= End((JsonObject)kept))
                 byKey[key] = o;
         }
@@ -182,5 +185,8 @@ public sealed class HistoryArchive
     static string? Text(JsonObject o, string name) =>
         o[name] is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>() is { Length: > 0 } s ? s : null;
 
-    static double End(JsonObject o) => o["end"] is JsonValue v && v.GetValueKind() == JsonValueKind.Number ? v.GetValue<double>() : 0;
+    static double End(JsonObject o) => Number(o, "end");
+
+    static double Number(JsonObject o, string name) =>
+        o[name] is JsonValue v && v.GetValueKind() == JsonValueKind.Number ? v.GetValue<double>() : 0;
 }

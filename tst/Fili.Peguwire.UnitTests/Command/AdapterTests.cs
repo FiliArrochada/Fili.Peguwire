@@ -20,7 +20,7 @@ public class ClaudeAdapterTests
 
         Assert.Equal("s-1", r.Session);
         Assert.Equal("claude-opus-5-5", r.Model);
-        Assert.Equal(new ContextUse(12010, 200000, 6), r.Ctx);
+        Assert.Equal(new ContextUse(12010, 200000, 6) { CacheRead = 10000 }, r.Ctx); // of which the cache read
         Assert.Equal(new TokenCounts(5000, 700, null, null), r.Tokens);
         Assert.Equal(1.25, r.Cost);
         Assert.Equal([new UsageLimit("5h", 300, 11, 1795964198000), new UsageLimit("7d", 10080, 30.5, 1796219798000)], r.Limits!);
@@ -92,7 +92,7 @@ public class CodexAdapterTests
 
         Assert.Equal("c-1", r.Session);
         Assert.Equal("gpt-6-luna", r.Model);
-        Assert.Equal(new ContextUse(12920, 258400, 5), r.Ctx);
+        Assert.Equal(new ContextUse(12920, 258400, 5) { CacheRead = 10624 }, r.Ctx); // of which the cache read
         Assert.Equal(new TokenCounts(13846, 37, 10624, 0), r.Tokens);
         Assert.Equal([new UsageLimit("5h", 300, 12.5, 1798502932000), new UsageLimit("7d", 10080, 3, 1798900000000)], r.Limits!);
         Assert.Null(r.RateLimitedAt);

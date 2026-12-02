@@ -12,8 +12,8 @@ namespace Fili.Peguwire.Command;
 /// peguwire report claude --statusline-tee | { &lt;the person's status line command&gt;; }
 /// </code>
 /// A hook's call never fails the agent and prints nothing (several agents read a hook's output as
-/// instructions): whatever happens, it exits 0. The status line form prints the wrapped command's
-/// output byte for byte and exits with its code.
+/// instructions): whatever happens, it exits 0, within <see cref="HookDeadline"/>. The status line form
+/// prints the wrapped command's output byte for byte and exits with its code.
 /// </summary>
 internal static class Program
 {
@@ -27,18 +27,36 @@ internal static class Program
         Agents: claude, codex, gemini, opencode, copilot.
         """;
 
-    static int Main(string[] args)
+    /// <summary>
+    /// The most a hook's call takes, reading its input included: an agent waits for its hooks. Past it the
+    /// call is given up (the record is written whole or not at all, so nothing is left half done).
+    /// </summary>
+    internal static readonly TimeSpan HookDeadline = TimeSpan.FromSeconds(6);
+
+    /// <summary>The most the wrapped status line may take before it is ended with what it started.</summary>
+    internal static readonly TimeSpan StatusLineDeadline = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a status line's report may run on after the line is printed.</summary>
+    internal static readonly TimeSpan StatusReportGrace = TimeSpan.FromMilliseconds(1500);
+
+    internal static int Main(string[] args)
     {
-        if (args.Length < 2 || args[0] != "report" || !Reporting.Reporter.Adapters.TryGetValue(args[1], out var adapter))
+        if (args.Length == 0 || args[0] != "report")
         {
+            // A person at a prompt, never a hook (every hook line starts with "report").
             Console.Error.WriteLine(Usage);
             return args.Length == 0 || args[0] is "--help" or "-h" ? 0 : 2;
         }
+        // A hook's call, from here on: whatever is wrong with it (an agent this build does not know, set up by
+        // a newer one), it exits 0 and prints nothing, as an agent reads a hook's output and failure as orders.
+        if (args.Length < 2 || !Reporting.Reporter.Adapters.TryGetValue(args[1], out var adapter))
+            return 0;
 
         if (args.Length > 2 && args[2] == "--statusline-tee")
         {
             using var stdout = Console.OpenStandardOutput();
-            Tee(Console.IsInputRedirected ? Console.OpenStandardInput() : Stream.Null, stdout, input => ReportStatusLine(adapter, input));
+            Tee(Console.IsInputRedirected ? Console.OpenStandardInput() : Stream.Null, stdout,
+                input => Within(StatusReportGrace, () => ReportStatusLine(adapter, input)));
             return 0;
         }
 
@@ -46,16 +64,32 @@ internal static class Program
         if (args.Length > 2 && args[2] == "--statusline")
             return dash > 0 && dash < args.Length - 1 ? StatusLine(adapter, args[(dash + 1)..]) : 0;
 
-        try
+        Within(HookDeadline, () =>
         {
             if (ReadCall(args[2..]) is { } input)
                 Reporter().Report(adapter, input);
-        }
-        catch (Exception)
-        {
-            // Never the agent's problem.
-        }
+        });
         return 0;
+    }
+
+    /// <summary>
+    /// Runs <paramref name="work"/> for at most <paramref name="deadline"/>; past it, or failing, it is left
+    /// behind (a background thread, ended with the process). True when it finished in time.
+    /// </summary>
+    internal static bool Within(TimeSpan deadline, Action work)
+    {
+        var task = Task.Run(() =>
+        {
+            try
+            {
+                work();
+            }
+            catch (Exception)
+            {
+                // Never the agent's problem.
+            }
+        });
+        return task.Wait(deadline);
     }
 
     static Reporter Reporter() =>
@@ -117,9 +151,14 @@ internal static class Program
     /// </summary>
     static int StatusLine(IAgentAdapter adapter, string[] command)
     {
-        var stdin = new MemoryStream();
-        if (Console.IsInputRedirected) Console.OpenStandardInput().CopyTo(stdin);
-        var input = stdin.ToArray();
+        // The agent writes its JSON and closes; input that never ends is not waited for past a moment.
+        var read = Task.Run(() =>
+        {
+            var stdin = new MemoryStream();
+            if (Console.IsInputRedirected) Console.OpenStandardInput().CopyTo(stdin);
+            return stdin.ToArray();
+        });
+        var input = read.Wait(TimeSpan.FromSeconds(2)) ? read.Result : [];
 
         Process child;
         try
@@ -158,11 +197,23 @@ internal static class Program
             catch (Exception) { }
         });
 
-        var bytes = output.Result;
-        child.WaitForExit();
+        // A status line that hangs (or leaves a child holding its output open) is ended, its whole tree, so
+        // the agent is not held and nothing is left behind; what it printed by then is printed.
+        var finished = output.Wait(StatusLineDeadline) && child.WaitForExit(StatusLineDeadline);
+        if (!finished)
+        {
+            try
+            {
+                child.Kill(entireProcessTree: true);
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+            {
+            }
+        }
+        var bytes = output.Wait(TimeSpan.FromSeconds(1)) ? output.Result : [];
         using (var o = Console.OpenStandardOutput())
             o.Write(bytes);
-        report.Wait(5000);
-        return child.ExitCode;
+        report.Wait(StatusReportGrace);
+        return finished ? child.ExitCode : 1;
     }
 }

@@ -34,7 +34,13 @@ internal sealed class CodexAdapter : IAgentAdapter
             var size = Json.Long(line, "payload.info.model_context_window");
             var used = Json.Long(line, "payload.info.last_token_usage.total_tokens");
             if (size is not null || used is not null)
-                r = r with { Ctx = new ContextUse(used, size, Json.Percent(used, size)) };
+                r = r with
+                {
+                    Ctx = new ContextUse(used, size, Json.Percent(used, size))
+                    {
+                        CacheRead = Json.Long(line, "payload.info.last_token_usage.cached_input_tokens"),
+                    },
+                };
 
             if (Json.IsObject(line, "payload.info.total_token_usage"))
                 r = r with

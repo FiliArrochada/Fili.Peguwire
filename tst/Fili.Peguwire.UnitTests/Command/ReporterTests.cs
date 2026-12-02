@@ -61,7 +61,7 @@ public class ReporterTests
         var (terminal, key, _) = Assert.Single(_labels.Set);
         Assert.Equal("t7", terminal);
         Assert.Equal("peguwire.agent", key);
-        Assert.Equal("""{"v":1,"seq":1,"at":42,"agent":"claude","session":"s-1","model":"m","ctx":{"size":200000,"pct":6},"turns":0,"compactions":0}""", _labels.LastJson);
+        Assert.Equal("""{"v":1,"seq":1,"at":42,"agent":"claude","session":"s-1","model":"m","ctx":{"size":200000,"pct":6},"turns":0,"began":42,"compactions":0}""", _labels.LastJson);
     }
 
     [Fact]
@@ -83,7 +83,8 @@ public class ReporterTests
         Reporter.Report(new ClaudeAdapter(), Call.Of("statusline", """{"session_id":"s-2","context_window":{"used_percentage":1}}"""));
 
         Assert.Contains("\"compactions\":0", _labels.LastJson);
-        Assert.Contains("\"seq\":1,", _labels.LastJson);
+        Assert.Contains("\"session\":\"s-2\"", _labels.LastJson);
+        Assert.Contains("\"seq\":3,", _labels.LastJson); // the terminal's sequence goes on, so a viewer still orders its values
     }
 
     [Fact]

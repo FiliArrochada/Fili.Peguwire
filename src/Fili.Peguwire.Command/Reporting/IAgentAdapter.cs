@@ -22,6 +22,22 @@ internal interface IAgentAdapter
     /// <summary>The events that end a turn: each updates the session's entry in the history (design 22 step 5).</summary>
     IReadOnlySet<string> TurnEnds { get; }
 
+    /// <summary>Whether this call ends a turn: one of <see cref="TurnEnds"/>, unless the agent says it is the same turn going on.</summary>
+    bool EndsTurn(ReportInput input) => TurnEnds.Contains(input.Event);
+
+    /// <summary>Whether this call is a turn's prompt going in (none: the agent's active time is not known).</summary>
+    bool StartsTurn(ReportInput input) => false;
+
+    /// <summary>
+    /// How the session began, when this call is its start event: the <c>source</c> of a <c>SessionStart</c>
+    /// (<c>sessionStart</c>), kept only when it is one of <see cref="Origins.Sources"/>. Claude documents
+    /// it; for the others it is taken when they send one, and nothing is guessed when they don't.
+    /// </summary>
+    string? StartedBy(ReportInput input) =>
+        input.Event is "SessionStart" or "sessionStart" && Json.Str(input.Json, "source") is { } source && Origins.Sources.Contains(source)
+            ? source
+            : null;
+
     AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files);
 }
 

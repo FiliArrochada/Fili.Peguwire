@@ -12,9 +12,15 @@ internal sealed partial class CopilotAdapter : IAgentAdapter
 {
     public string Agent => "copilot";
 
-    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["agentStop", "sessionEnd"], StringComparer.Ordinal);
+    /// <summary>
+    /// Only <c>agentStop</c>: a session that ends after a turn says <c>agentStop</c> then <c>sessionEnd</c>,
+    /// and counting both counted its last turn twice (design 22d). <c>sessionEnd</c> still reads the usage.
+    /// </summary>
+    public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["agentStop"], StringComparer.Ordinal);
 
     public string? Session(ReportInput input) => Json.Str(input.Json, "sessionId");
+
+    public bool StartsTurn(ReportInput input) => input.Event == "userPromptSubmitted";
 
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
