@@ -63,6 +63,9 @@ do first. The rules are in README.md. -->
 
 - **A computer that cannot be reached says why under its name**, not only in a tooltip, and a screen
   reader says it too. "No route to it" is now told apart from "no answer".
+- **A saved connection whose command fails says why in words.** Instead of ssh's raw output, the
+  banner says the computer turned the key away, its host key changed, its name is unknown, it did not
+  answer, or `hc` was not found there, with what to check, and quotes the command's last line.
 - **SSH pairing offers the port your SSH server really listens on**, read from its settings, instead
   of always 22.
 - **A pairing code whose name or address carries a hidden character or line break is refused**, so

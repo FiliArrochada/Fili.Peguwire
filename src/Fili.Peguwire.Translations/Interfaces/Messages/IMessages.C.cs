@@ -32,6 +32,20 @@ public partial interface IMessages
     string Conn_Lost { get; }
     string Conn_Connecting { get; }
     string Conn_NoAnswer { get; }
+    string Conn_CmdKeyRefused { get; }
+    string Conn_CmdKeyRefusedHint { get; }
+    string Conn_CmdHostKey { get; }
+    string Conn_CmdHostKeyHint { get; }
+    string Conn_CmdNoHc { get; }
+    string Conn_CmdNoHcHint { get; }
+    string Conn_CmdNoAnswer { get; }
+    string Conn_CmdRefused { get; }
+    string Conn_CmdNoRoute { get; }
+    string Conn_CmdNoSuchName { get; }
+    string Conn_CmdNoSuchNameHint { get; }
+    string Conn_CmdEnded { get; }
+    string Conn_CmdNoReply { get; }
+    string Conn_CmdSaid { get; }
     string Conn_CannotReach { get; }
     string Conn_Reconnecting { get; }
     string Conn_ReconnectingNote { get; }

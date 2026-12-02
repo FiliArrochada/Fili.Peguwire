@@ -241,6 +241,15 @@ public sealed partial class ConnectionViewModel : ObservableObject
             if (change.NextAttemptIn is { } after)
                 Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
         }
+        // A saved connection's command that ended before the core answered: why, from its own words.
+        if (change.Error is HerdrCommandException command
+            && change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting or HerdrConnectionState.Disconnected)
+        {
+            Banner = CommandFailure.Explain(command, where);
+            if (change.NextAttemptIn is { } after)
+                Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
+        }
+
         // This computer's core runs elevated and turns this window away: trying again changes nothing, so
         // no countdown; the one thing that helps is restarting it here (ADR-0022).
         IsLockedOut = _lockout is not null && _profile is null && _pairing is null && change.Error is not null
