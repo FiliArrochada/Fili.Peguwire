@@ -63,6 +63,9 @@ public sealed record HistoryEntry
     /// <summary>When the reporter first saw the session, Unix ms (<see cref="Start"/> is its first turn's end).</summary>
     public long? Began { get; set; }
 
+    /// <summary>The project the session worked in, as an id (<see cref="AgentRecord.Project"/>): what the *Agents* window groups a workflow by (D24).</summary>
+    public string? Project { get; set; }
+
     /// <summary>The context at the session's first request, for a session seen from its start (<see cref="AgentRecord.BaseCtx"/>).</summary>
     public long? BaseCtx { get; set; }
 

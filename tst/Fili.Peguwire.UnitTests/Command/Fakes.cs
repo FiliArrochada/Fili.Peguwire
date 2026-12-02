@@ -13,6 +13,11 @@ sealed class FakeFiles : IAgentFiles
 
     public string Home => "/home/dev";
 
+    /// <summary>The project id this call runs in; none unless a test sets one.</summary>
+    public string? ProjectId { get; set; }
+
+    public string? Project() => ProjectId;
+
     public string? Env(string name) => Vars.GetValueOrDefault(name);
 
     public string? LastLine(string path, string marker)

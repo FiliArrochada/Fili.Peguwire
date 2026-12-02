@@ -67,6 +67,9 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
 
     public string Reporter => Join(Peguwire, "bin", Windows ? "peguwire.exe" : "peguwire");
 
+    /// <summary>Beside the reporter: the SHA-256 of the copy installed, so a newer one is told without reading the program back.</summary>
+    public string ReporterStamp => Join(Peguwire, "bin", "peguwire.sha256");
+
     /// <summary>The agent's own folder; it is installed (has run) when that exists.</summary>
     public string AgentDir(SetupAgent agent) => agent switch
     {
@@ -275,7 +278,7 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
     public async Task<string?> BackupOfAsync(ComputerPlaces places, SetupAgent agent) =>
         (await ReadRecordAsync(places, agent).ConfigureAwait(false))?.Backup;
 
-    /// <summary>Copies the reporter there (every setup: an update brings its new one) and makes it runnable.</summary>
+    /// <summary>Copies the reporter there (every setup: an update brings its new one), makes it runnable and stamps it.</summary>
     async Task InstallReporterAsync(ComputerPlaces places)
     {
         var bytes = binaries.For(places.Rid) ?? throw new InvalidOperationException($"no reporter for {places.Rid}");
@@ -283,6 +286,30 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         // A new file arrives without execute permission on Unix (seen: mode 664).
         if (!places.Windows && await files.ShellAsync($"chmod 755 {Sh(places.Reporter)}").ConfigureAwait(false) is null)
             throw new InvalidOperationException("chmod failed");
+        await files.WriteAsync(places.ReporterStamp, Encoding.ASCII.GetBytes(Stamp(bytes))).ConfigureAwait(false);
+    }
+
+    static string Stamp(byte[] reporter) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(reporter));
+
+    /// <summary>
+    /// Replaces the reporter on that computer with this app's when it differs (owner, 2026-12-02, D23:
+    /// silently): an agent set up there keeps running the copy it was set up with, so without this a fix in
+    /// the reporter would reach it only through Remove and Set up. Only Peguwire's own program file and its
+    /// stamp are written, never an agent's settings; and only where an agent was set up (a setup record),
+    /// so a computer that never opted in gets nothing. True when it was replaced. A copy in use refuses the
+    /// write on Windows (a hook running it): it is tried again at the next connection.
+    /// </summary>
+    public async Task<bool> RefreshReporterAsync()
+    {
+        if (await PlacesAsync().ConfigureAwait(false) is not { } places || binaries.For(places.Rid) is not { } bytes)
+            return false;
+        var setUp = false;
+        foreach (var agent in Enum.GetValues<SetupAgent>())
+            setUp |= await ReadRecordAsync(places, agent).ConfigureAwait(false) is not null;
+        if (!setUp || (await files.ReadAsync(places.ReporterStamp).ConfigureAwait(false))?.Trim() == Stamp(bytes))
+            return false;
+        await InstallReporterAsync(places).ConfigureAwait(false);
+        return true;
     }
 
     async Task<bool> ExistsAsync(ComputerPlaces places, string dir) =>

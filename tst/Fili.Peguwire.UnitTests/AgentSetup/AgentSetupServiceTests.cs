@@ -213,6 +213,36 @@ public class AgentSetupServiceTests
         Assert.Equal("// the person's own plugin", _pc.Text(plugin));
     }
 
+    const string Reporter = "/home/dev/.local/share/peguwire/bin/peguwire";
+    const string Stamp = "/home/dev/.local/share/peguwire/bin/peguwire.sha256";
+
+    [Fact]
+    public async Task A_reporter_set_up_by_an_older_app_is_replaced_silently_and_only_once()
+    {
+        // Set up by an older build: its own copy, and no stamp (older builds wrote none).
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        await service.ApplyAsync(places, SetupAgent.Codex, (await service.PlanAsync(places, SetupAgent.Codex)).Change!);
+        _pc.Files[Reporter] = "an older reporter"u8.ToArray();
+        _pc.Files.Remove(Stamp);
+        var settings = _pc.Text("/home/dev/.codex/config.toml");
+
+        Assert.True(await Service.RefreshReporterAsync());
+
+        Assert.Equal("reporter-linux-x64", _pc.Text(Reporter));
+        Assert.Equal(2, _pc.Shell.Count(l => l == $"chmod 755 '{Reporter}'")); // the setup's, then the refresh's
+        Assert.Equal(settings, _pc.Text("/home/dev/.codex/config.toml")); // the agent's own settings untouched
+        Assert.False(await Service.RefreshReporterAsync()); // stamped: the same copy is not written again
+    }
+
+    [Fact]
+    public async Task A_computer_where_nothing_was_set_up_gets_no_reporter()
+    {
+        Assert.False(await Service.RefreshReporterAsync());
+
+        Assert.False(_pc.Files.ContainsKey(Reporter));
+    }
+
     [Fact]
     public async Task An_agent_whose_folder_is_missing_is_not_found()
     {

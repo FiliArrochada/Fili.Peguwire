@@ -13,6 +13,68 @@ internal sealed class AgentFiles : IAgentFiles
     public string? Env(string name) => Environment.GetEnvironmentVariable(name);
 
     public string? LastLine(string path, string marker) => FileTail.LastLine(path, marker);
+
+    /// <summary>The working folder's id, under the salt beside this program (<see cref="ProjectId"/>).</summary>
+    public string? Project()
+    {
+        try
+        {
+            return ProjectId.Salt(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt
+                ? ProjectId.Of(Environment.CurrentDirectory, salt, OperatingSystem.IsWindows())
+                : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+}
+
+/// <summary>
+/// A project's id (design 22 D24): the first 16 hex digits of HMAC-SHA256 of its folder under a salt made
+/// once on that computer and kept beside the reporter, so equal folders give equal ids there and nobody
+/// without the salt can tell, or guess, which folder it is (the label is any core client's to read).
+/// </summary>
+internal static class ProjectId
+{
+    public const string SaltFile = "project.salt";
+    const int SaltBytes = 32;
+
+    public static string Of(string folder, byte[] salt, bool windows) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(Normal(folder, windows))))[..16];
+
+    /// <summary>One spelling per folder: no trailing separator; on Windows one separator and no case.</summary>
+    internal static string Normal(string folder, bool windows)
+    {
+        var f = windows ? folder.Replace('/', '\\').ToLowerInvariant() : folder;
+        var trimmed = f.TrimEnd(windows ? '\\' : '/');
+        return trimmed.Length == 0 || (windows && trimmed.EndsWith(':')) ? f : trimmed; // a root keeps its separator
+    }
+
+    /// <summary>
+    /// The salt in <paramref name="file"/>, made once (random, the person's alone on Unix); a call that loses
+    /// the race to make it reads the winner's. Null when it is not a salt this build wrote.
+    /// </summary>
+    public static byte[]? Salt(string file)
+    {
+        if (!File.Exists(file))
+        {
+            try
+            {
+                var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+                if (!OperatingSystem.IsWindows())
+                    options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                using var made = new FileStream(file, options);
+                made.Write(System.Security.Cryptography.RandomNumberGenerator.GetBytes(SaltBytes));
+            }
+            catch (IOException) when (File.Exists(file))
+            {
+                // Another call made it first.
+            }
+        }
+        var salt = File.ReadAllBytes(file);
+        return salt.Length == SaltBytes ? salt : null;
+    }
 }
 
 /// <summary>Reads a JSONL file from its end, never more than its last 4 MiB.</summary>

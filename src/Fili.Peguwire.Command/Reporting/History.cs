@@ -28,6 +28,7 @@ internal static class History
         entry.Model = record.Model ?? entry.Model;
         entry.Origin ??= record.Origin;
         entry.From ??= record.From;
+        entry.Project ??= record.Project;
         entry.Began = entry.Began is { } began && record.Began is { } seen ? Math.Min(began, seen) : entry.Began ?? record.Began;
         entry.BaseCtx ??= record.BaseCtx;
         if (record.Ctx?.Used is { } ctx)

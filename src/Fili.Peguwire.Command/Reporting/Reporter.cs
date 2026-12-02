@@ -74,6 +74,8 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
                 // Only an id's characters: an agent's free text never reaches the label (design 22d).
                 Session = Id(result.Record.Session), Model = Id(result.Record.Model),
                 Began = previous.Began ?? input.Now,
+                // Once per session: the folder it began in (D24), as an id.
+                Project = previous.Project ?? files.Project(),
             };
             record = Began(record, adapter.StartedBy(input), firstInTerminal: stored is null);
             if (adapter.StartsTurn(input) && record.TurnStart is null)

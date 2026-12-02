@@ -79,6 +79,13 @@ public sealed record AgentRecord
     public long? Began { get; init; }
 
     /// <summary>
+    /// The project the session works in, as an id: 16 hex digits of an HMAC of its folder under a salt kept
+    /// on that computer beside the reporter (owner, 2026-12-02, D24). The same folder gives the same id on
+    /// that computer; the folder cannot be read back or guessed from it. Never the path itself.
+    /// </summary>
+    public string? Project { get; init; }
+
+    /// <summary>
     /// Tokens in the context at the session's first request seen, for a session seen from its start
     /// (<see cref="FromStart"/>): what any request of this agent here sends before work begins, the
     /// "fresh" size (design 22d). Absent otherwise.

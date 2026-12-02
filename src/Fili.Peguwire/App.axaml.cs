@@ -27,15 +27,26 @@ public partial class App : Application
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     Sessions.HistoryArchive? _history;
+    AgentSetup.ReporterRefresh? _reporters;
     Terminals.HiddenAlerts? _hiddenAlerts;
 
-    /// <summary>Copies every computer's agent sessions to this device as they appear (design 22 step 5).</summary>
+    /// <summary>
+    /// Copies every computer's agent sessions to this device as they appear (design 22 step 5), and keeps
+    /// the reporter on each computer as new as this app's where agents report (D23; only a head that ships them).
+    /// </summary>
     void StartHistoryArchive()
     {
-        _history = new Sessions.HistoryArchive(_services!.GetRequiredService<Connection.MachineRegistry>(),
+        var computers = _services!.GetRequiredService<Connection.MachineRegistry>();
+        _history = new Sessions.HistoryArchive(computers,
             _services!.GetRequiredService<SettingsStore>().Folder,
             _services!.GetService<ILoggerFactory>()?.CreateLogger<Sessions.HistoryArchive>());
         _history.Start();
+        var shipped = new AgentSetup.ShippedReporters();
+        if (shipped.Any)
+        {
+            _reporters = new AgentSetup.ReporterRefresh(computers, shipped, _services!.GetService<ILoggerFactory>()?.CreateLogger<AgentSetup.ReporterRefresh>());
+            _reporters.Start();
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()

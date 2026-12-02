@@ -73,6 +73,22 @@ public class SessionDataTests
         Assert.Equal((null, (bool?)null), (Stored.Origin, Stored.FromStart));
     }
 
+    // ---- The project, as an id (D24) ------------------------------------------------------------
+
+    [Fact]
+    public void A_session_keeps_the_project_it_began_in_and_a_new_session_takes_its_own()
+    {
+        _files.ProjectId = "aaaa000011112222";
+        Reporter.Report(new ClaudeAdapter(), Call.Of("SessionStart", """{"session_id":"s-1","source":"startup"}"""));
+        _files.ProjectId = "bbbb000011112222"; // a cd inside the agent: still the same session's project
+        Reporter.Report(new ClaudeAdapter(), Call.Of("Stop", """{"session_id":"s-1"}"""));
+        Assert.Equal("aaaa000011112222", Stored.Project);
+        Assert.Equal("aaaa000011112222", _history.Single().Record.Project);
+
+        Reporter.Report(new ClaudeAdapter(), Call.Of("SessionStart", """{"session_id":"s-2","source":"startup"}"""));
+        Assert.Equal("bbbb000011112222", Stored.Project);
+    }
+
     // ---- The fresh size: the first request's context -------------------------------------------
 
     [Fact]
@@ -184,6 +200,59 @@ public class HistoryFieldTests
         var e = Assert.Single(doc.Entries);
         Assert.Equal((Origins.Handoff, "claude:s-0", 50L, 18_000L), (e.Origin, e.From, e.Began!.Value, e.BaseCtx!.Value));
         Assert.Equal(new Dictionary<string, int> { ["opus"] = 2, ["sonnet"] = 1 }, e.Models);
+    }
+
+    [Fact]
+    public void An_entry_keeps_the_project_its_session_began_in()
+    {
+        var doc = History.Apply(new HistoryDocument(), Turn(1) with { Project = "aaaa000011112222" }, now: 100);
+        doc = History.Apply(doc, Turn(1) with { Project = "bbbb000011112222" }, now: 200);
+
+        Assert.Equal("aaaa000011112222", Assert.Single(doc.Entries).Project);
+    }
+}
+
+/// <summary>A project's id (design 22 D24): one per folder on a computer, never the folder.</summary>
+public sealed class ProjectIdTests : IDisposable
+{
+    readonly string _folder = Path.Combine(Path.GetTempPath(), $"peguwire-salt-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+    }
+
+    static readonly byte[] SaltA = [.. Enumerable.Range(0, 32).Select(i => (byte)i)];
+    static readonly byte[] SaltB = [.. Enumerable.Range(1, 32).Select(i => (byte)i)];
+
+    [Fact]
+    public void One_folder_however_spelt_is_one_id_and_another_folder_or_computer_another()
+    {
+        var id = ProjectId.Of(@"C:\src\App", SaltA, windows: true);
+
+        Assert.Matches("^[0-9a-f]{16}$", id);
+        Assert.Equal(id, ProjectId.Of(@"c:/src/app/", SaltA, windows: true));
+        Assert.NotEqual(id, ProjectId.Of(@"C:\src\Api", SaltA, windows: true));
+        Assert.NotEqual(id, ProjectId.Of(@"C:\src\App", SaltB, windows: true)); // another computer's salt
+        // On Unix the case is the folder's own: two folders.
+        Assert.NotEqual(ProjectId.Of("/src/App", SaltA, windows: false), ProjectId.Of("/src/app", SaltA, windows: false));
+        Assert.Equal(ProjectId.Of("/src/app", SaltA, windows: false), ProjectId.Of("/src/app/", SaltA, windows: false));
+    }
+
+    [Fact]
+    public void The_salt_is_made_once_and_kept()
+    {
+        Directory.CreateDirectory(_folder);
+        var file = Path.Combine(_folder, ProjectId.SaltFile);
+
+        var first = ProjectId.Salt(file)!;
+        Assert.Equal(32, first.Length);
+        Assert.Equal(first, ProjectId.Salt(file));
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
+
+        File.WriteAllBytes(file, [1, 2, 3]); // not one this build wrote
+        Assert.Null(ProjectId.Salt(file));
     }
 }
 

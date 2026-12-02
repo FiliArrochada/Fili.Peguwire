@@ -112,5 +112,7 @@ not documented. Repository and commit ids (§2) wait for the owner's decision on
    `RetryGate.Wait` (5 min) after a failure. Not done: §5 #23 (a hidden phone's lost connection
    while *Keep running* says connected) and #25 (looks between coming to the front and
    `WindowActive`), both inferred, not seen.
-6. **Owner's decisions before MVP+2**: what "workflow" means; that the window shows measured
-   comparisons, not causes. Then the *Agents* window on the new fields.
+6. **Owner's decisions before MVP+2** (decided 2026-12-02, design 22 D23–D25): an installed
+   reporter is refreshed silently (built); a workflow is a project, recorded as an id per folder
+   (built: `project`); the window shows measured comparisons only. Then the *Agents* window on the
+   new fields.

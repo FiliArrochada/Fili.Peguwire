@@ -50,4 +50,7 @@ internal interface IAgentFiles
     string? Env(string name);
 
     string Home { get; }
+
+    /// <summary>The id of the project this call runs in (<see cref="AgentRecord.Project"/>); null when it cannot be made.</summary>
+    string? Project();
 }

@@ -12,7 +12,11 @@ do first. The rules are in README.md. -->
 - **Agent history keeps more about each session.** Every session in the history now says how it
   began (a new start, a resume, or a fresh start from Peguwire, with the session it replaced), the
   context of its first request, what its turns carried in total, how long its turns took and which
-  models ran them. Peguwire can later use this to show whether starting fresh saved anything.
+  models ran them, and which project it worked in, as an id that never names the folder. Peguwire
+  can later use this to show whether starting fresh saved anything.
+- **The reporter on each computer keeps itself up to date.** When Peguwire connects to a computer
+  where an agent was set up to report, it replaces its own reporter there with the one it ships,
+  if that one is newer. The agent's settings are not touched.
 
 ### Improved
 
@@ -55,8 +59,3 @@ do first. The rules are in README.md. -->
   restarted, while Settings still showed them on; Peguwire now tries again a few minutes later.
 - **The device's history keeps a resumed session beside its earlier copy** instead of replacing the
   fuller one.
-
-## Before you update
-
-- To bring these fixes to an agent already set up to report, open **Settings › Agents** and choose
-  **Remove**, then **Set up** for it again: an agent keeps the reporter it was set up with.
