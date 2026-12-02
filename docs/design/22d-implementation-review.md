@@ -93,8 +93,12 @@ not documented. Repository and commit ids (§2) wait for the owner's decision on
 2. **Reporter fixes**: lock taken longer and never written without, label outside it, written
    through a temporary file; turn ends counted once; exit 0 and silence on every path; time limits;
    nothing without `HC_SESSION`; a per-user record folder; archive merged field by field.
-3. **An honest cue**: `fromStart` for every agent; cache reads weighted; shown only when it pays
-   back within a few requests; fresh size by folder and model, handoff starts left out.
+3. **An honest cue** (built 2026-12-02, design 22 §L row "22d step 3"): fresh size from `baseCtx`
+   (never mixed with `firstCtx`); cache reads weighted; shown only when it pays back within
+   `FreshSizes.PaysBackWithin` (20) requests. Not done: by folder (the history keeps no paths, D7)
+   and by model (the window's size differs by model, not the fresh size); handoff starts are kept,
+   as `baseCtx` is taken before the handoff's work. `fromStart` comes from each agent's own start
+   event (`source`): seen live for Claude only.
 4. **Safety**: the confirmation shows what it types; cmd escaping; backups pruned and private.
 5. **Notifications**: withdraw; one per terminal; retry after a failure.
 6. **Owner's decisions before MVP+2**: what "workflow" means; that the window shows measured

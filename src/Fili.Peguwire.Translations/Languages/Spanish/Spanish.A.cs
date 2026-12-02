@@ -47,6 +47,7 @@ public partial class Spanish
     public string Agent_FreshCue => "≈ {0}";
     public string Agent_FreshCueUnmeasured => "empezar de nuevo";
     public string Agent_FreshTip => "Empezar de nuevo con traspaso: cada solicitud envía {0} ahora; de cero, unos {1} tokens.";
+    public string Agent_FreshPayback => "Escribir el traspaso y empezar una caché nueva se amortiza tras unas {0} solicitudes.";
     public string Agent_FreshTipUnmeasured => "Empezar de nuevo con traspaso: cada solicitud vuelve a enviar toda la conversación ({0}); una sesión nueva empieza solo con el traspaso.";
     public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
     public string Agent_UsageLimited => "{0} limitado";

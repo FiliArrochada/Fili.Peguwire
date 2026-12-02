@@ -47,6 +47,7 @@ public partial class English
     public string Agent_FreshCue => "≈ {0}";
     public string Agent_FreshCueUnmeasured => "start fresh";
     public string Agent_FreshTip => "Start fresh with handoff: every request sends {0} now; fresh, about {1} tokens.";
+    public string Agent_FreshPayback => "Writing the handoff and starting a new cache pays back after about {0} requests.";
     public string Agent_FreshTipUnmeasured => "Start fresh with handoff: every request sends the whole conversation again ({0}); a fresh session begins with only the handoff.";
     public string Agent_UsageNear => "{0} {1} {2:0}%";
     public string Agent_UsageLimited => "{0} limited";

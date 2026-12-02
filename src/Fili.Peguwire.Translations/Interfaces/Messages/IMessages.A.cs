@@ -59,6 +59,7 @@ public partial interface IMessages
     string Agent_FreshCueUnmeasured { get; }
     /// <summary>The cue's tooltip: {0} what each turn re-reads now ("171k tokens" or "context 62%"), {1} a fresh session's tokens.</summary>
     string Agent_FreshTip { get; }
+    string Agent_FreshPayback { get; }
     /// <summary>The cue's tooltip when no fresh session was measured: {0} as in <see cref="Agent_FreshTip"/>.</summary>
     string Agent_FreshTipUnmeasured { get; }
     /// <summary>The status bar's warning near a usage limit: {0} the agent, {1} the window (5h), {2} its share used.</summary>

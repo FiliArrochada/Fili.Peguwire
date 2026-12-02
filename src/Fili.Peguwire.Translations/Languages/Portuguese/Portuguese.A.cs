@@ -47,6 +47,7 @@ public partial class Portuguese
     public string Agent_FreshCue => "≈ {0}";
     public string Agent_FreshCueUnmeasured => "recomeçar";
     public string Agent_FreshTip => "Recomeçar com passagem de testemunho: cada pedido envia {0} agora; numa nova sessão, cerca de {1} tokens.";
+    public string Agent_FreshPayback => "Escrever a passagem de testemunho e começar uma cache nova compensa ao fim de cerca de {0} pedidos.";
     public string Agent_FreshTipUnmeasured => "Recomeçar com passagem de testemunho: cada pedido volta a enviar toda a conversa ({0}); uma sessão nova começa só com a passagem de testemunho.";
     public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
     public string Agent_UsageLimited => "{0} limitado";

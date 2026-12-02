@@ -47,6 +47,7 @@ public partial class French
     public string Agent_FreshCue => "≈ {0}";
     public string Agent_FreshCueUnmeasured => "repartir à neuf";
     public string Agent_FreshTip => "Repartir à neuf avec un relais\u00A0: chaque requête envoie {0} maintenant\u00A0; à neuf, environ {1} jetons.";
+    public string Agent_FreshPayback => "Rédiger le relais et repartir d’un cache vide est rentabilisé après environ {0} requêtes.";
     public string Agent_FreshTipUnmeasured => "Repartir à neuf avec un relais\u00A0: chaque requête renvoie toute la conversation ({0})\u00A0; une session neuve ne commence qu'avec le relais.";
     public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
     public string Agent_UsageLimited => "{0} limité";

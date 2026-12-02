@@ -2199,7 +2199,7 @@ public sealed class ViewTests : IAsyncDisposable
 
             var cue = Assert.Single(Cues(view));
             Assert.Equal("≈ 30k", cue.GetVisualDescendants().OfType<TextBlock>().Single().Text);
-            Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; fresh, about 30k tokens.",
+            Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; fresh, about 30k tokens. Writing the handoff and starting a new cache pays back after about 3 requests.",
                 ControlAutomationPeer.CreatePeerForElement(cue).GetName());
             // The terminal's name still comes first.
             var title = cue.GetVisualAncestors().OfType<DockPanel>().First().Children.OfType<TextBlock>().Single();

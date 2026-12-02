@@ -29,6 +29,9 @@ public sealed record AgentReport
     /// <summary>Tokens in the context window now.</summary>
     public long? ContextUsed { get; init; }
 
+    /// <summary>Of <see cref="ContextUsed"/>, the tokens the last request read from the prompt cache, where the agent says them.</summary>
+    public long? ContextCacheRead { get; init; }
+
     /// <summary>The context window's size in tokens.</summary>
     public long? ContextSize { get; init; }
 
@@ -94,6 +97,7 @@ public sealed record AgentReport
         Model = r.Model,
         ContextUsed = r.Ctx?.Used,
         ContextSize = r.Ctx?.Size,
+        ContextCacheRead = r.Ctx?.CacheRead is >= 0 and { } cached ? cached : null,
         // A share outside 0â€“100 is not one (a bad size); left out rather than drawn wrong.
         ContextPercent = Share(r.Ctx?.Pct),
         TokensIn = r.Tokens?.In,

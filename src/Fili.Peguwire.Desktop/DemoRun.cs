@@ -87,7 +87,8 @@ static class DemoRun
             Agent = agent,
             Session = "demo-" + agent,
             Model = model,
-            Ctx = new ContextUse(used, size, Math.Round(100.0 * used / size, 1)),
+            // A warm cache, as between turns: most of each request is read from it (the cue weighs that, 22d step 3).
+            Ctx = new ContextUse(used, size, Math.Round(100.0 * used / size, 1)) { CacheRead = used * 9 / 10 },
             Turns = (int)(used / 4000),
             Compactions = compactions,
             // Only Claude says what a turn cost; it grows with what each turn re-reads (171k: about US$0.09).
@@ -209,8 +210,9 @@ static class DemoRun
 
     /// <summary>
     /// Past Claude sessions in core document <c>peguwire.history</c>, as the reporter writes them, when the
-    /// demo core has none: their first turns' context (51.5k, the median) is what a fresh session here
-    /// measures, so the long Claude session offers "↻ ≈ 51.5k" (design 22 D21).
+    /// demo core has none: their first requests' context (20.6k, the median) is what a fresh session here
+    /// measures, so the long Claude session offers "↻ ≈ 20.6k" (design 22 D21, 22d step 3). Their first
+    /// turns' context, about two and a half times as much, is kept too, as the reporter keeps it.
     /// </summary>
     static void WriteHistory(string hc)
     {
@@ -219,10 +221,13 @@ static class DemoRun
             return;
         var day = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds();
         long[] firsts = [48_200, 52_400, 51_500, 55_100, 50_300];
+        long[] bases = [19_800, 21_400, 20_600, 22_900, 20_100];
         var history = new HistoryDocument
         {
             Entries = [.. firsts.Select((first, i) => new HistoryEntry
             {
+                Origin = "startup",
+                BaseCtx = bases[i],
                 Agent = "claude",
                 Session = $"demo-past-{i + 1}",
                 Model = "opus",

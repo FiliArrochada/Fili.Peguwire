@@ -16,6 +16,11 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **The cue to start fresh is more honest.** "↻ ≈ …" now names what a new session sends with its
+  first request, before any work (until an agent's history has that, it still uses the size after
+  the first turn). It counts what the prompt cache already makes cheap, and shows only when writing
+  the handoff and starting again pays back within about 20 requests; its tooltip and the
+  confirmation say after how many.
 - **The sidebar remembers what you folded.** A folded list of computers or workspaces, or a folded
   agents list, stays folded the next time Peguwire opens on that device.
 

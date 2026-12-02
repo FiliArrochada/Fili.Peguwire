@@ -1,3 +1,4 @@
+using Fili.Peguwire.Sessions;
 using System.Globalization;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -33,22 +34,28 @@ public static class AgentTexts
     /// <summary>
     /// The cue to start fresh (design 22 D21 step 3) and its tooltip, or empty: due from the owner's yellow
     /// band (context <see cref="MidAt"/>%) or once the conversation was compacted, never sooner. With
-    /// <paramref name="fresh"/> (a fresh session's tokens measured on that computer) it says what a turn
-    /// would come down to, "↻ ≈ 52k", and is left out when that is no saving; unmeasured, it only
-    /// says "start fresh". An explained offer, never an action: the person still confirms.
+    /// <paramref name="fresh"/> (a fresh session's tokens measured on that computer) it says what a request
+    /// would come down to, "↻ ≈ 52k", and is left out unless the switch pays back within
+    /// <see cref="FreshSizes.PaysBackWithin"/> requests, the cache counted (22d step 3,
+    /// <see cref="FreshSizes.PaybackRequests"/>); unmeasured, it only says "start fresh". An explained
+    /// offer, never an action: the person still confirms.
     /// </summary>
     public static (string Cue, string Tip) FreshCue(AgentReport r, long? fresh)
     {
         if (!(r.ContextPercent >= MidAt || r.Compactions > 0))
             return ("", "");
-        if (fresh is { } f && r.ContextUsed is { } used && f >= used)
+        var payback = fresh is { } f && r.ContextUsed is { } used ? FreshSizes.PaybackRequests(used, r.ContextCacheRead, f) : null;
+        if (fresh is not null && r.ContextUsed is not null && !(payback <= FreshSizes.PaysBackWithin))
             return ("", "");
         // What is re-read now, as precisely as reported: tokens, else the share, else only that it was compacted.
         var now = r.ContextUsed is { } u ? Fmt(Tr.Agent_ContextUsed, Tokens(u)) : Context(r) is { Length: > 0 } c ? c : Compactions(r);
         return fresh is { } size
-            ? (Fmt(Tr.Agent_FreshCue, Tokens(size)), Fmt(Tr.Agent_FreshTip, now, Tokens(size)))
+            ? (Fmt(Tr.Agent_FreshCue, Tokens(size)), Join(" ", Fmt(Tr.Agent_FreshTip, now, Tokens(size)), Payback(payback)))
             : (Tr.Agent_FreshCueUnmeasured, Fmt(Tr.Agent_FreshTipUnmeasured, now));
     }
+
+    /// <summary>"Writing the handoff and starting a new cache pays back after about 6 requests."; empty when not known.</summary>
+    static string Payback(int? requests) => requests is { } n ? Fmt(Tr.Agent_FreshPayback, n) : "";
 
     /// <summary>
     /// The saving the cue offers, in the *Start fresh* confirmation ("Every request now sends 171k tokens;
@@ -57,7 +64,7 @@ public static class AgentTexts
     /// </summary>
     public static string FreshSaving(AgentReport r, long? fresh) =>
         FreshCue(r, fresh).Cue.Length > 0 && fresh is { } size && r.ContextUsed is { } used
-            ? Fmt(Tr.Handoff_Saving, Tokens(used), Tokens(size))
+            ? Join(" ", Fmt(Tr.Handoff_Saving, Tokens(used), Tokens(size)), Payback(FreshSizes.PaybackRequests(used, r.ContextCacheRead, size)))
             : "";
 
     /// <summary>The pane header's line: context, turns and compactions, else the agent's name, so the details stay one click away.</summary>

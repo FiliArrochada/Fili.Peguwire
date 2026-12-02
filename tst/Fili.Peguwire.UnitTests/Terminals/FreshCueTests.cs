@@ -31,6 +31,40 @@ public class FreshCueTests
     }
 
     [Fact]
+    public void Once_an_agent_has_first_request_sizes_only_those_count_never_mixed_with_first_turns()
+    {
+        var sizes = FreshSizes.Measure(Entries("""
+            [{"agent":"claude","firstCtx":51000},{"agent":"claude","firstCtx":52000,"baseCtx":20000},
+             {"agent":"claude","baseCtx":22000,"origin":"handoff"},
+             {"agent":"codex","firstCtx":30000}]
+            """));
+
+        Assert.Equal(21000, sizes["claude"]); // 20k and 22k; the first turn's 51k and 52k left out
+        Assert.Equal(30000, sizes["codex"]);  // older history: the first turn's size until a first request is known
+    }
+
+    [Theory]
+    // used, cache read, fresh → requests until the switch pays back (one request now and the fresh cache's
+    // write, against the saving per request, cache reads at a tenth).
+    [InlineData(171_000L, 162_450L, 51_500L, 6)]  // 95% cached: still pays back within a turn
+    [InlineData(171_000L, null, 51_500L, 2)]      // cache unknown: nothing counted as cached
+    [InlineData(60_000L, null, 51_500L, 15)]
+    [InlineData(60_000L, 57_000L, 51_500L, 60)]   // the same session, its cache warm: hardly worth it
+    [InlineData(51_500L, null, 51_500L, null)]    // no saving at all
+    public void A_fresh_start_pays_back_after_the_requests_its_switch_costs(long used, long? cached, long fresh, int? requests) =>
+        Assert.Equal(requests, FreshSizes.PaybackRequests(used, cached, fresh));
+
+    [Fact]
+    public void A_saving_the_cache_already_makes_small_is_not_offered()
+    {
+        const string cold = """{"v":1,"agent":"claude","ctx":{"used":60000,"size":200000,"pct":30},"compactions":1}""";
+        const string warm = """{"v":1,"agent":"claude","ctx":{"used":60000,"size":200000,"pct":30,"cacheRead":57000},"compactions":1}""";
+
+        Assert.Equal("≈ 51.5k", AgentTexts.FreshCue(Report(cold), 51500).Cue);
+        Assert.Equal("", AgentTexts.FreshCue(Report(warm), 51500).Cue); // 60 requests to pay back
+    }
+
+    [Fact]
     public void Sizes_are_kept_per_computer_and_said_when_they_change()
     {
         var fresh = new FreshSizes();
@@ -64,7 +98,7 @@ public class FreshCueTests
         var unmeasured = AgentTexts.FreshCue(Report("""{"v":1,"agent":"claude","ctx":{"pct":62}}"""), null);
         var compactedOnly = AgentTexts.FreshCue(Report("""{"v":1,"agent":"gemini","compactions":2}"""), null);
 
-        Assert.Equal("Start fresh with handoff: every request sends 171k tokens now; fresh, about 51.5k tokens.", measured.Tip);
+        Assert.Equal("Start fresh with handoff: every request sends 171k tokens now; fresh, about 51.5k tokens. Writing the handoff and starting a new cache pays back after about 2 requests.", measured.Tip);
         Assert.Equal("Start fresh with handoff: every request sends the whole conversation again (context 62%); a fresh session begins with only the handoff.", unmeasured.Tip);
         Assert.Equal("Start fresh with handoff: every request sends the whole conversation again (compacted 2 times); a fresh session begins with only the handoff.", compactedOnly.Tip);
     }
@@ -78,7 +112,7 @@ public class FreshCueTests
         Assert.Equal("", row.FreshSaving); // unmeasured: the body already says what a fresh start does
 
         row.SetFreshSize(51500);
-        Assert.Equal("Every request now sends 171k tokens; fresh, about 51.5k.", row.FreshSaving);
+        Assert.Equal("Every request now sends 171k tokens; fresh, about 51.5k. Writing the handoff and starting a new cache pays back after about 2 requests.", row.FreshSaving);
 
         row.SetFreshSize(180000); // no saving, no cue: nothing to name
         Assert.Equal("", row.FreshSaving);
