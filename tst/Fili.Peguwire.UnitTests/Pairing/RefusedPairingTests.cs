@@ -102,6 +102,8 @@ public sealed class RefusedPairingTests : IDisposable
         public PairedMachine? Machine => null;
         public IReadOnlyList<PairedMachine> Machines => [];
         public string? Pair(string link) => null;
+        public Task<PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PairingCheckResult(true, null, null, null, ""));
         public void Switch(string id) { }
         public void Forget(string id) { }
         public event Action? Changed { add { } remove { } }
@@ -112,6 +114,7 @@ public sealed class RefusedPairingTests : IDisposable
         public bool Allowed { get; private set; }
         public string Description => "test";
         public void AllowAgain() => Allowed = true;
+        public bool Refusing => !Allowed;
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new PairingRefusedException("refused");
     }
 }

@@ -58,7 +58,7 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
         // A screen reader hears the state as it is now, not as it was when the node was made.
         Row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(ComputerRowViewModel.Detail))
+            if (e.PropertyName is nameof(ComputerRowViewModel.Detail) or nameof(ComputerRowViewModel.Problem))
                 OnPropertyChanged(nameof(AccessibleName));
         };
         machine.Tree.PropertyChanged += (_, e) =>
@@ -104,8 +104,8 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
     /// <summary>The window shows this computer's workspace now.</summary>
     [ObservableProperty] private bool _isCurrent;
 
-    /// <summary>What a screen reader says for the node: its name and state.</summary>
-    public string AccessibleName => $"{Row.Name}, {Row.Detail}" + (ShowsCount ? ", " + CountWords : "");
+    /// <summary>What a screen reader says for the node: its name and state, and why it is not connected.</summary>
+    public string AccessibleName => $"{Row.Name}, {Row.Detail}" + (Row.Problem is { } problem ? ", " + problem : "") + (ShowsCount ? ", " + CountWords : "");
 }
 
 /// <summary>One computer: its name, what its connection is doing, and Reconnect when it waits.</summary>
@@ -132,6 +132,12 @@ public sealed partial class ComputerRowViewModel : ObservableObject
     /// <summary>The row's tooltip: why it is not connected (the banner's words for this computer), else the detail.</summary>
     public string Why => Machine.Connection.Banner is { Length: > 0 } banner ? banner : Detail;
 
+    /// <summary>
+    /// Why it is not connected, shown under its name and said by a screen reader (UX-005): a tooltip
+    /// alone never reaches a finger or a screen reader. Null while connected or with nothing to say.
+    /// </summary>
+    public string? Problem => !Machine.Connection.IsConnected && Machine.Connection.Banner is { Length: > 0 } banner ? banner : null;
+
     public bool IsConnected => Machine.Connection.IsConnected;
 
     /// <summary>Reconnect (or start its core) shows only while it is not connected.</summary>
@@ -141,6 +147,7 @@ public sealed partial class ComputerRowViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(Why));
+        OnPropertyChanged(nameof(Problem));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(CanReconnect));
     }

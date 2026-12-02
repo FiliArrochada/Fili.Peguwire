@@ -787,7 +787,12 @@ public sealed class ViewTests : IAsyncDisposable
     public async Task The_dialogs_build_in_every_theme(string theme)
     {
         App.ApplyTheme(theme);
-        var settings = new SettingsViewModel(new AppSettings { Connections = [new("vm", "ssh vm hc connect")] }, _ => { }, mac: false);
+        // With a log, as on a desktop: its section builds too (nothing is written: the file is never opened).
+        var settings = new SettingsViewModel(new AppSettings { Connections = [new("vm", "ssh vm hc connect")] }, _ => { }, mac: false)
+        {
+            Log = new Fili.Peguwire.Common.RunLog(Path.Combine(Path.GetTempPath(), "peguwire-view-test.log"), detailed: false),
+            Diagnostics = () => "",
+        };
         var newTerminal = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("vm", "vm", false)], computer: "local");
         // A template chosen: its task box, its note and the template buttons show.
@@ -2497,6 +2502,34 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task Giving_access_says_which_network_the_address_is_on_and_warns_before_a_public_one()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var window = Show(Pairing.PairingDialogs.PairDevice([new NetworkLetIn()], null, () => { }), 560, 900);
+        try
+        {
+            TextBlock Shown(string text) => window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == text);
+            Assert.True(Shown(NetworkLetIn.ServerWarning).IsEffectivelyVisible);
+            Assert.True(Shown(NetworkLetIn.PrivateNote).IsEffectivelyVisible);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == NetworkLetIn.PublicNote);
+
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "198.51.100.7 (ZeroTier One)"))
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Capture(window, "pair-give-public-network");
+
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBox>(), b => b.Text == "198.51.100.7");
+            Assert.True(Shown(NetworkLetIn.PublicNote).IsEffectivelyVisible);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == NetworkLetIn.PrivateNote && t.IsVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task One_way_in_is_shown_without_a_choice()
     {
         App.ApplyTheme(Themes.Dark);
@@ -2765,6 +2798,33 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>An SSH way in whose server limits accounts, on a machine with Wi-Fi (Private) and ZeroTier (Public).</summary>
+    sealed class NetworkLetIn : Transport.IPairingMethod
+    {
+        public const string ServerWarning = "The SSH server lets in only some groups.";
+        public const string PrivateNote = "192.168.1.20 is on Wi-Fi, a private network.";
+        public const string PublicNote = "198.51.100.7 is on ZeroTier One, a public network.";
+        public string Kind => "ssh";
+        public string Name => "SSH";
+        public string? Unavailable => null;
+        public string Explain => "Lets a device run hc connect --session main.";
+        public IReadOnlyList<string> Notes => [];
+        public IReadOnlyList<string> Warnings => [ServerWarning];
+        public string DefaultHost => "192.168.1.20";
+        public int DefaultPort => 22;
+        public IReadOnlyList<Transport.LocalNetwork.LocalAddress> Addresses =>
+            [new("192.168.1.20", "Wi-Fi", "{A}"), new("198.51.100.7", "ZeroTier One", "{B}")];
+        public Transport.AddressNote? DescribeAddress(string host) => host switch
+        {
+            "192.168.1.20" => new(PrivateNote, false),
+            "198.51.100.7" => new(PublicNote, true),
+            _ => null,
+        };
+        public Transport.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
+        public IReadOnlyList<Transport.PairedDevice> Devices() => [];
+        public void Unpair(string id) { }
+    }
+
     sealed class FakeLetIn(string name = "SSH", string? unavailable = null) : Transport.IPairingMethod
     {
         public string Kind => "ssh";
@@ -2784,6 +2844,8 @@ public sealed class ViewTests : IAsyncDisposable
         public Transport.PairedMachine? Machine => null;
         public IReadOnlyList<Transport.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
         public string? Pair(string link) => null;
+        public Task<Pairing.PairingCheckResult> CheckAsync(string link, CancellationToken ct = default) =>
+            Task.FromResult(new Pairing.PairingCheckResult(false, null, null, null, ""));
         public void Switch(string id) { }
         public void Forget(string id) { }
 #pragma warning disable CS0067 // never raised: nothing pairs in a view test

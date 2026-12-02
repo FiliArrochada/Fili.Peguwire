@@ -62,7 +62,8 @@ public sealed class SshPairingMethod : IPairingMethod
         ? [Fmt(Tr.Pair_AddsLine, AdminFile), Tr.Pair_AdminNote]
         : [Fmt(Tr.Pair_AddsLine, _ownFile)];
 
-    public int DefaultPort => 22;
+    /// <summary>The port this machine's SSH server listens on (its configuration), which every local check uses too.</summary>
+    public int DefaultPort => SshdConfig.Port();
 
     string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
 
@@ -96,7 +97,7 @@ public sealed class SshPairingMethod : IPairingMethod
     {
         get
         {
-            if (!Answers(22))
+            if (!Answers(DefaultPort))
                 return Tr.PairUnavail_NoServer;
             if (Hc is null)
                 return Tr.PairUnavail_NoHc;
@@ -136,13 +137,70 @@ public sealed class SshPairingMethod : IPairingMethod
 
     public string DefaultHost => LocalNetwork.Address();
 
+    /// <summary>The server turns this account away (sshd_config's user and group lines).</summary>
+    public IReadOnlyList<string> Warnings => WarningsFor(SshdConfig.Access(), Environment.UserName);
+
+    internal static IReadOnlyList<string> WarningsFor(SshdAccess access, string user) => access switch
+    {
+        SshdAccess.DeniedByName => [Fmt(Tr.Pair_SshdDenies, user)],
+        SshdAccess.NotListed => [Fmt(Tr.Pair_SshdNotListed, user)],
+        SshdAccess.LimitedByGroup => [Fmt(Tr.Pair_SshdGroups, user)],
+        _ => [],
+    };
+
+    public IReadOnlyList<LocalNetwork.LocalAddress> Addresses => LocalNetwork.Addresses();
+
+    public AddressNote? DescribeAddress(string host) => Describe(host, LocalNetwork.Addresses(), Categories());
+
+    (DateTime At, IReadOnlyDictionary<string, NetworkCategory> Value) _categories;
+
+    /// <summary>Windows' network categories, read again at most every few seconds (the box asks at each keystroke).</summary>
+    IReadOnlyDictionary<string, NetworkCategory> Categories()
+    {
+        if (!OperatingSystem.IsWindows())
+            return new Dictionary<string, NetworkCategory>();
+        if (DateTime.UtcNow - _categories.At > TimeSpan.FromSeconds(5))
+            _categories = (DateTime.UtcNow, NetworkCategories.ByAdapter());
+        return _categories.Value;
+    }
+
+    /// <summary>Where <paramref name="host"/> is, in English for the log: its adapter and network category, or that it is no address here.</summary>
+    internal static string WhereInLog(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories) =>
+        addresses.FirstOrDefault(a => a.Address == host.Trim()) is { } here
+            ? $"on {SafeText.OneLine(here.Adapter, 100)}, {(categories.TryGetValue(here.AdapterId, out var c) ? c.ToString().ToLowerInvariant() : "unknown")} network"
+            : "not an address of this computer";
+
+    /// <summary>
+    /// What <paramref name="host"/> is here: an address of this machine names its adapter, and a Public
+    /// network warns (OpenSSH's firewall rule lets in Private networks only by default); an address of
+    /// no adapter here may be a forwarded one; a name says nothing (it may resolve anywhere).
+    /// </summary>
+    internal static AddressNote? Describe(string host, IReadOnlyList<LocalNetwork.LocalAddress> addresses, IReadOnlyDictionary<string, NetworkCategory> categories)
+    {
+        host = host.Trim();
+        if (host.Length == 0)
+            return null;
+        if (addresses.FirstOrDefault(a => a.Address == host) is not { } here)
+            return System.Net.IPAddress.TryParse(host, out _) ? new(Fmt(Tr.Pair_AddressElsewhere, host), false) : null;
+        var adapter = SafeText.OneLine(here.Adapter, 100);
+        return categories.TryGetValue(here.AdapterId, out var category)
+            ? category == NetworkCategory.Public
+                ? new(Fmt(Tr.Pair_AddressOnPublic, host, adapter), true)
+                : new(Fmt(Tr.Pair_AddressOnPrivate, host, adapter), false)
+            : new(Fmt(Tr.Pair_AddressOn, host, adapter), false);
+    }
+
     public PairingOffer Offer(string deviceName, string host, int port)
     {
         var name = new string(deviceName.Trim().Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-').ToArray()) is { Length: > 0 } n ? n : "device";
         var id = Guid.NewGuid().ToString("N")[..10];
         // Everything that can fail comes first: the key line is written last, so a failure leaves nothing behind.
         _ = Hc ?? throw new InvalidOperationException("hc was not found.");
-        var hostKey = ServerKey.Read("127.0.0.1", 22); // what the running server shows (its key file is admin-only on Windows)
+        // What the running server shows (its key file is admin-only on Windows), on its own port: the code's
+        // port may be a forwarded one that means nothing here.
+        var hostKey = ServerKey.Read("127.0.0.1", DefaultPort);
+        _logger.LogInformation("Offering SSH at {Host}:{Port} (the server listens on {Local}; {Where}; account {Access})",
+            SafeText.OneLine(host, 253), port, DefaultPort, WhereInLog(host, LocalNetwork.Addresses(), Categories()), SshdConfig.Access());
         var (privateKey, publicKey) = MakeKey(id);
         var code = new SshCode(_settings.Current.ComputerName, host, port, Environment.UserName, hostKey, privateKey, id);
         var link = code.ToLink();

@@ -57,6 +57,9 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         return null;
     }
 
+    public Task<PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+        PairingCheck.RunAsync(_transports, link, logger, cancellationToken);
+
     /// <summary>Nothing to switch: every joined computer is already in the window.</summary>
     public void Switch(string id)
     {
@@ -72,7 +75,7 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         Changed?.Invoke();
     }
 
-    public IHerdrTransport For(PairedMachine machine) => PairingTransports.For(_transports, machine, secrets.Load(machine.Id));
+    public IHerdrTransport For(PairedMachine machine) => PairingTransports.For(_transports, machine, secrets.Load(machine.Id), logger);
 
 
     /// <summary>The computer's name, or with a number when a connection already has it (names are keys).</summary>

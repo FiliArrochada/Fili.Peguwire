@@ -20,6 +20,14 @@ public partial class Portuguese
     public string Settings_Updates => "Atualizações";
     public string Settings_CheckUpdates => "Procurar atualizações ao abrir";
     public string Settings_UpdatesNote => "Atualiza só esta aplicação. O Herdr Core atualiza-se sozinho (hc update).";
+    public string Settings_Log => "Registo";
+    public string Settings_DetailedLog => "Manter um registo detalhado";
+    public string Settings_LogNote => "O Peguwire mantém um pequeno registo dos avisos e de como correram os emparelhamentos e as ligações, durante uma semana. Um registo detalhado guarda mais, nunca o que os seus terminais mostram, as suas chaves ou os seus tokens: ative-o enquanto algo corre mal e depois desative-o.";
+    public string Settings_LogForced => "Esta execução mantém um registo detalhado (--log-level detailed), seja qual for o estado desta caixa.";
+    public string Settings_OpenLogFolder => "Abrir a pasta do registo";
+    public string Settings_CopyDiagnostics => "Copiar diagnóstico";
+    public string Settings_DiagnosticsNote => "Copia a versão, os seus computadores com os endereços e as últimas linhas do registo, para colar onde pedir ajuda. Nenhuma conta, chave ou token.";
+    public string Settings_OpenLogFailed => "Não foi possível abrir a pasta do registo. Está em {0}";
     public string Settings_Rendering => "Renderização";
     public string Settings_Motion => "Animações";
     public string Settings_MotionSystem => "Como o sistema";

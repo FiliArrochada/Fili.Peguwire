@@ -33,6 +33,8 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
 
     public void AllowAgain() => _refused = null;
 
+    public bool Refusing => _refused is not null;
+
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_refused is { } why)
@@ -63,7 +65,7 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
             if (otherCertificate)
             {
                 _refused = () => Fmt(Tr.Pair_ServerKeyChanged, Name);
-                throw new PairingRefusedException(_refused(), e);
+                throw new PairingRefusedException(_refused(), e) { OtherComputer = true };
             }
 
             if (status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
@@ -72,10 +74,11 @@ public sealed class WebCarrier(Uri address, string fingerprint, string? name = n
                 throw new PairingRefusedException(_refused(), e);
             }
 
-            // Not answering, refusing, or an unknown name: said with what to check. Anything else (the
-            // gateway cannot reach its core): the computer is not there for now.
-            throw (Exception?)Unreachable.Explain(e, Name, address.Host, address.Port, Tr.Pair_RefusedWeb)
-                ?? new HerdrCoreUnavailableException(Description, e);
+            // The gateway answered, but not with a socket (it cannot reach its core): the computer is not
+            // there for now. No answer at all: not reached, said with what to check.
+            if (status != 0)
+                throw new HerdrCoreUnavailableException($"{Description} ({(int)status})", e);
+            throw Unreachable.ExplainAny(e, Name, address.Host, address.Port, Tr.Pair_RefusedWeb);
         }
         catch
         {

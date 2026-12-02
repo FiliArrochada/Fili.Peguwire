@@ -37,7 +37,7 @@ public static partial class DeviceArrival
         };
     }
 
-    static async Task MarkAsync(HerdrConnection connection, string name, ILogger logger)
+    internal static async Task MarkAsync(HerdrConnection connection, string name, ILogger logger)
     {
         try
         {

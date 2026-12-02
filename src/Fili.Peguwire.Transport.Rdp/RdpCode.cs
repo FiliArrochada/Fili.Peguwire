@@ -30,6 +30,7 @@ public sealed record RdpCode(string Name, string User, string Computer, string T
         {
             var code = JsonSerializer.Deserialize(body, RdpJson.Default.RdpCode);
             return code is not null && new[] { code.Name, code.Id }.All(s => s is { Length: > 0 }) && code.User is not null
+                   && SafeText.IsPlain(code.Name, 100) && SafeText.IsPlain(code.Id, 64) && (code.User.Length == 0 || SafeText.IsPlain(code.User, 128))
                    && RdpWire.IsComputerId(code.Computer) && code.Token is { Length: >= DeviceTokens.MinLength }
                 ? code
                 : null;

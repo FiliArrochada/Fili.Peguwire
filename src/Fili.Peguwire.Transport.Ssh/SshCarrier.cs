@@ -13,14 +13,20 @@ namespace Fili.Peguwire.Transport.Ssh;
 /// Once refused (either way), it does not dial again until <see cref="AllowAgain"/>: the supervisor
 /// keeps its rhythm, but no failed login reaches the computer every few seconds.
 /// </summary>
-public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport, IRefusingCarrier
+public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerdrTransport, IRefusingCarrier, IDialNotes
 {
     // Which refusal, worded at each attempt: the first can come before the app has its language.
     volatile Func<string>? _refused;
 
-    public string Description => $"ssh {machine.User}@{machine.Host}";
+    // No account name: a description reaches logs (HerdrNet logs it), and the account is the person's.
+    public string Description => $"ssh {machine.Host}:{machine.Port}";
 
     public void AllowAgain() => _refused = null;
+
+    public bool Refusing => _refused is not null;
+
+    /// <summary>What the server said it is (<c>SSH-2.0-OpenSSH_9.5</c>): it answered, whatever came after.</summary>
+    public string? LastNote { get; private set; }
 
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
@@ -58,18 +64,22 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
             e.CanTrust = e.HostKeyName == algorithm && e.HostKey.AsSpan().SequenceEqual(expected);
             hostKeyRefused = !e.CanTrust;
         };
+        LastNote = null;
         try
         {
             await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
+            LastNote = info.ServerVersion;
         }
         catch (Exception e) when (e is Renci.SshNet.Common.SshException or System.Net.Sockets.SocketException or TimeoutException)
         {
+            // Set once the server's banner arrived: it was reached, and what failed came after.
+            LastNote = info.ServerVersion;
             client.Dispose();
             // A refused server key is not "nothing listens": say so in words.
             if (hostKeyRefused)
             {
                 _refused = () => Fmt(Tr.Pair_ServerKeyChanged, machine.Name);
-                throw new PairingRefusedException(_refused());
+                throw new PairingRefusedException(_refused()) { OtherComputer = true };
             }
             // Nor is a key the computer no longer takes (it unpaired this device).
             if (e is Renci.SshNet.Common.SshAuthenticationException)
@@ -77,9 +87,9 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
                 _refused = () => Fmt(Tr.Pair_KeyRefused, machine.Name);
                 throw new PairingRefusedException(_refused(), e);
             }
-            // Not answering, refusing, or an unknown name: said with what to check.
-            throw (Exception?)Unreachable.Explain(e, machine.Name, machine.Host, machine.Port, Tr.Pair_RefusedSsh)
-                ?? new HerdrCoreUnavailableException(Description, e);
+            // Not answering, refusing, or an unknown name: said with what to check. Anything else is still
+            // "not reached", never "the core stopped" (a supervisor would offer to start a core it never saw).
+            throw Unreachable.ExplainAny(e, machine.Name, machine.Host, machine.Port, Tr.Pair_RefusedSsh);
         }
 
         try

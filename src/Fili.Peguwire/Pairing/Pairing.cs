@@ -37,6 +37,12 @@ public interface IComputerPairing
     /// </summary>
     string? Pair(string link);
 
+    /// <summary>
+    /// Tries the code's computer once, keeping nothing (<see cref="PairingCheck"/>): Pair calls this first
+    /// so a code that cannot connect says why in the dialog, not later in a tooltip.
+    /// </summary>
+    Task<PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default);
+
     /// <summary>Uses computer <paramref name="id"/>: leaves the current one and connects to it.</summary>
     void Switch(string id);
 

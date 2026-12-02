@@ -137,8 +137,8 @@ internal static class Program
                 return 0;
         }
 
-        // The defaults would also write warnings to the Windows Event Log; the debugger's output is enough.
-        // Nothing logged ever holds terminal bytes or call parameters.
+        // The defaults would also write warnings to the Windows Event Log; the debugger's output and a file of
+        // our own are enough. Nothing logged ever holds terminal bytes or call parameters.
         builder.Logging.ClearProviders();
         builder.Logging.AddDebug();
         if (builder.Configuration["log"] is { Length: > 0 } logFile)
@@ -146,6 +146,16 @@ internal static class Program
             builder.Logging.SetMinimumLevel(LogLevel.Debug);
             builder.Logging.AddProvider(new FileLoggerProvider(logFile));
             builder.Services.AddSingleton<UiLagMonitor>();
+        }
+        else if (AppLog.Start(DateTime.Now, Environment.ProcessId) is { } runLog)
+        {
+            // Always on, kept small (AppLog, RunLog): warnings, and how pairing and connections went, without
+            // exceptions' messages. Detailed (Settings, at once; or --log-level detailed for one run): everything.
+            var run = new RunLog(runLog, settings.Current.DetailedLog == true, forced: builder.Configuration["log-level"] is "detailed");
+            // Debug reaches the provider, which lets through what the run's switch allows (Settings changes it live).
+            builder.Logging.SetMinimumLevel(LogLevel.Debug);
+            builder.Logging.AddProvider(new FileLoggerProvider(runLog, maxBytes: AppLog.MaxFileBytes, run: run));
+            builder.Services.AddSingleton(run);
         }
 
         builder.Services.AddPeguwire(new PeguwireStart(settings, profile, session, hcPath, builder.Configuration["transport"] switch

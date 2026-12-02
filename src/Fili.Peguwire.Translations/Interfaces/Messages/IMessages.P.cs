@@ -209,4 +209,34 @@ public partial interface IMessages
     string Pair_RefusedWeb { get; }
     string Pair_NoSuchName { get; }
     string Pair_NoSuchNameHint { get; }
+    string Pair_NoRoute { get; }
+    string Pair_NoRouteHint { get; }
+    string Pair_Failed { get; }
+    string Pair_FailedHint { get; }
+    string Pair_SshdDenies { get; }
+    string Pair_SshdNotListed { get; }
+    string Pair_SshdGroups { get; }
+    string Pair_AddressOn { get; }
+    string Pair_AddressOnPrivate { get; }
+    string Pair_AddressOnPublic { get; }
+    string Pair_AddressElsewhere { get; }
+    string Pair_Addresses { get; }
+    string Pair_AddressPick { get; }
+    string Pair_TryAgain { get; }
+    string Pair_SaveAnyway { get; }
+    string Pair_SaveAnywayNote { get; }
+    string Pair_SaveAnywayYes { get; }
+    string Pair_CopyDetails { get; }
+    string Pair_Tried { get; }
+    string Pair_CheckFind { get; }
+    string Pair_CheckReach { get; }
+    string Pair_CheckCheck { get; }
+    string Pair_CheckLetIn { get; }
+    string Pair_CheckOpen { get; }
+    string Pair_CheckLine { get; }
+    string Pair_CheckDone { get; }
+    string Pair_CheckFailed { get; }
+    string Pair_CheckNotTried { get; }
+    string Pair_OpenFailed { get; }
+    string Pair_OpenFailedHint { get; }
 }

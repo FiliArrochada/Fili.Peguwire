@@ -147,7 +147,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         // computer that turned this device away is dialled again.
         if (_profile is { } profile)
             _questions?.Reset(profile.Name);
-        (_options.Carrier as Transport.IRefusingCarrier)?.AllowAgain();
+        Transport.Carriers.Find<Transport.IRefusingCarrier>(_options.Carrier)?.AllowAgain();
         _supervisor.RetryNow(startCore: _mayStart);
     }
 

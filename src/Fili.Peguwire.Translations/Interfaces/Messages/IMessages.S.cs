@@ -20,6 +20,14 @@ public partial interface IMessages
     string Settings_Updates { get; }
     string Settings_CheckUpdates { get; }
     string Settings_UpdatesNote { get; }
+    string Settings_Log { get; }
+    string Settings_DetailedLog { get; }
+    string Settings_LogNote { get; }
+    string Settings_LogForced { get; }
+    string Settings_OpenLogFolder { get; }
+    string Settings_CopyDiagnostics { get; }
+    string Settings_DiagnosticsNote { get; }
+    string Settings_OpenLogFailed { get; }
     string Settings_Rendering { get; }
     /// <summary>Settings section: whether state icons move.</summary>
     string Settings_Motion { get; }

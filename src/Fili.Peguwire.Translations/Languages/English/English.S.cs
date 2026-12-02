@@ -20,6 +20,14 @@ public partial class English
     public string Settings_Updates => "Updates";
     public string Settings_CheckUpdates => "Check for updates at start";
     public string Settings_UpdatesNote => "Updates this app only. Herdr Core updates itself (hc update).";
+    public string Settings_Log => "Log";
+    public string Settings_DetailedLog => "Keep a detailed log";
+    public string Settings_LogNote => "Peguwire keeps a small log of warnings and of how pairing and connections went, for a week. A detailed log records more, never what your terminals show, your keys or your tokens: turn it on while something goes wrong, then off again.";
+    public string Settings_LogForced => "This run keeps a detailed log (--log-level detailed), whatever this box says.";
+    public string Settings_OpenLogFolder => "Open log folder";
+    public string Settings_CopyDiagnostics => "Copy diagnostics";
+    public string Settings_DiagnosticsNote => "Copies the version, your computers with their addresses and the log's last lines, to paste where you ask for help. No account, key or token.";
+    public string Settings_OpenLogFailed => "The log folder could not be opened. It is {0}";
     public string Settings_Rendering => "Rendering";
     public string Settings_Motion => "Motion";
     public string Settings_MotionSystem => "As the system says";

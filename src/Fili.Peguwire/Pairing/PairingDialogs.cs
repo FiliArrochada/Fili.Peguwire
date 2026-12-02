@@ -214,6 +214,9 @@ public static class PairingDialogs
             body.Children.Clear();
             // One line of what this is for; what the way does, and its notes, wait behind More about this.
             body.Children.Add(Text(Tr.Pair_GiveIntro));
+            // What is known to keep a device out whatever the address (the server turns this account away).
+            foreach (var warning in pairing.Warnings)
+                body.Children.Add(Warn(Caption(warning)));
             // No placeholder: the theme floats it above a filled box as a second label.
             var name = new TextBox { Text = deviceName ?? Tr.Pair_DefaultDeviceName };
             FocusSoon(name);
@@ -277,6 +280,32 @@ public static class PairingDialogs
             body.Children.Add(Labelled(Tr.Pair_Where, new StackPanel { Spacing = 2, Children = { here, away } }));
             body.Children.Add(whereNote);
             body.Children.Add(where);
+            // The address's network, as it is typed or picked: a Public one warns (docs/design/26).
+            var addressNote = Caption("");
+            var addressWarning = Warn(Caption(""));
+            Avalonia.Automation.AutomationProperties.SetLiveSetting(addressWarning, Avalonia.Automation.AutomationLiveSetting.Polite);
+            void Describe()
+            {
+                var note = pairing.DescribeAddress(host.Text ?? "");
+                (addressNote.Text, addressNote.IsVisible) = (note is { Warning: false } ? note.Text : "", note is { Warning: false });
+                (addressWarning.Text, addressWarning.IsVisible) = (note is { Warning: true } ? note.Text : "", note is { Warning: true });
+            }
+            host.TextChanged += (_, _) => Describe();
+            Describe();
+            body.Children.Add(addressNote);
+            body.Children.Add(addressWarning);
+            // Several addresses (Wi-Fi and a cable, a VPN): each a button that fills the box, with its adapter.
+            if (pairing.Addresses is { Count: > 1 } addresses)
+            {
+                var picks = new WrapPanel();
+                foreach (var a in addresses)
+                {
+                    var pick = Button(Fmt(Tr.Pair_AddressPick, a.Address, Transport.SafeText.OneLine(a.Adapter, 60)), () => host.Text = a.Address);
+                    pick.Margin = new Thickness(0, 0, 8, 4);
+                    picks.Children.Add(pick);
+                }
+                body.Children.Add(Labelled(Tr.Pair_Addresses, picks));
+            }
             var whereError = Caption("");
             whereError.Bind(TextBlock.ForegroundProperty, whereError.GetResourceObservable("FiliErrorTextBrush"));
             whereError.IsVisible = false;
@@ -500,16 +529,138 @@ public static class PairingDialogs
         body.Children.Add(Labelled(Tr.Pair_CodeLabel, box));
         body.Children.Add(Caption(Tr.Pair_JoinOnlyYourOwn));
         body.Children.Add(error);
-        var buttons = new List<Button> { Button(Tr.Common_Cancel, close) };
-        buttons.Add(Button(Tr.Pair_Pair, () =>
+        // Pair connects once before anything is kept (docs/design/26): a code that cannot connect says why
+        // here, with what was tried, rather than later in a tooltip. One live line says how it goes.
+        var status = Text(Tr.Conn_Connecting);
+        status.IsVisible = false;
+        Avalonia.Automation.AutomationProperties.SetLiveSetting(status, Avalonia.Automation.AutomationLiveSetting.Polite);
+        var hint = Caption("");
+        hint.IsVisible = false;
+        var tried = new StackPanel { Spacing = 2 };
+        var triedSection = new Expander { Header = Tr.Pair_Tried, Content = tried, HorizontalAlignment = HorizontalAlignment.Stretch, IsVisible = false };
+        Avalonia.Automation.AutomationProperties.SetName(triedSection, Tr.Pair_Tried);
+        var saveNote = Caption("");
+        saveNote.IsVisible = false;
+        body.Children.Add(status);
+        body.Children.Add(hint);
+        body.Children.Add(triedSection);
+        body.Children.Add(saveNote);
+
+        var details = "";
+        var copy = Button(Tr.Pair_CopyDetails, () => { });
+        copy.Click += async (_, _) =>
         {
-            if (pairing.Pair(box.Text ?? "") is { } why)
+            if (!await CopyTextAsync(copy, details))
+                (status.Text, status.IsVisible) = (Tr.Pair_CopyFailed, true);
+        };
+        var saveAnyway = Button(Tr.Pair_SaveAnyway, () => { });
+        var pair = Button(Tr.Pair_Pair, () => { }, primary: true);
+        copy.IsVisible = saveAnyway.IsVisible = false;
+
+        void Keep(string text)
+        {
+            if (pairing.Pair(text) is { } why)
                 (error.Text, error.IsVisible) = (why, true);
             else
                 close();
-        }, primary: true));
-        body.Children.Add(Buttons([.. buttons]));
+        }
+
+        // A saved code that cannot connect is tried again at every start: said first, then saved on a second press.
+        var saveAsked = false;
+        saveAnyway.Click += (_, _) =>
+        {
+            if (!saveAsked)
+            {
+                saveAsked = true;
+                saveNote.IsVisible = true;
+                saveAnyway.Content = Tr.Pair_SaveAnywayYes;
+                return;
+            }
+
+            Keep(box.Text ?? "");
+        };
+
+        pair.Click += async (_, _) =>
+        {
+            var text = box.Text ?? "";
+            error.IsVisible = hint.IsVisible = triedSection.IsVisible = saveNote.IsVisible = copy.IsVisible = saveAnyway.IsVisible = false;
+            (saveAsked, saveAnyway.Content) = (false, Tr.Pair_SaveAnyway);
+            (status.Text, status.IsVisible) = (Tr.Conn_Connecting, true);
+            pair.IsEnabled = box.IsEnabled = false;
+            var result = await pairing.CheckAsync(text);
+            pair.IsEnabled = box.IsEnabled = true;
+            status.IsVisible = false;
+            if (result.Connected)
+            {
+                Keep(text);
+                return;
+            }
+
+            if (result.NotACode)
+            {
+                (error.Text, error.IsVisible) = (result.Message, true);
+                return;
+            }
+
+            // What happened and what to check, in the person's words; the steps folded; details to copy.
+            (error.Text, error.IsVisible) = (result.Message, true);
+            (hint.Text, hint.IsVisible) = (result.Hint, result.Hint is { Length: > 0 });
+            tried.Children.Clear();
+            foreach (var (step, words) in StepWords(result))
+                tried.Children.Add(Caption(Fmt(Tr.Pair_CheckLine, words, step)));
+            triedSection.IsVisible = true;
+            saveNote.Text = Fmt(Tr.Pair_SaveAnywayNote, result.Name);
+            details = result.Details;
+            copy.IsVisible = saveAnyway.IsVisible = true;
+            pair.Content = Tr.Pair_TryAgain;
+            // It was disabled while checking, which took focus away: back on Try again for a keyboard and a screen reader.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => pair.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
+        };
+        body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), copy, saveAnyway, pair));
         return body;
+    }
+
+    /// <summary>Each step of a failed check, as "step: done / failed / not tried".</summary>
+    static IEnumerable<(string State, string Step)> StepWords(PairingCheckResult result)
+    {
+        foreach (var step in Enum.GetValues<PairingStep>())
+        {
+            var words = step switch
+            {
+                PairingStep.Find => Fmt(Tr.Pair_CheckFind, result.Name),
+                PairingStep.Reach => Tr.Pair_CheckReach,
+                PairingStep.Check => Tr.Pair_CheckCheck,
+                PairingStep.LetIn => Tr.Pair_CheckLetIn,
+                _ => Tr.Pair_CheckOpen,
+            };
+            var state = step < result.FailedAt ? Tr.Pair_CheckDone : step == result.FailedAt ? Tr.Pair_CheckFailed : Tr.Pair_CheckNotTried;
+            yield return (state, words);
+        }
+    }
+
+    /// <summary>
+    /// Puts plain text on the clipboard (not a secret: history and sync may keep it) and says so on the
+    /// button for a moment; false when there is no clipboard or it stayed busy.
+    /// </summary>
+    internal static async Task<bool> CopyTextAsync(Button button, string text)
+    {
+        if (TopLevel.GetTopLevel(button)?.Clipboard is not { } clipboard)
+            return false;
+        var copied = await Shell.ClipboardAttempts.TryAsync(() =>
+        {
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(text));
+            return clipboard.SetDataAsync(data);
+        });
+        if (copied)
+        {
+            var before = button.Content;
+            button.Content = Tr.Pair_Copied;
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            button.Content = before;
+        }
+
+        return copied;
     }
 
     // Windows' clipboard formats that keep an entry out of clipboard history (Win+V) and cloud sync:
@@ -544,6 +695,13 @@ public static class PairingDialogs
     {
         var caption = new TextBlock { Text = text, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap };
         caption.Bind(TextBlock.ForegroundProperty, caption.GetResourceObservable("FiliTextSecondaryBrush"));
+        return caption;
+    }
+
+    /// <summary>A caption in the theme's error colour: something that will keep a device out.</summary>
+    static TextBlock Warn(TextBlock caption)
+    {
+        caption.Bind(TextBlock.ForegroundProperty, caption.GetResourceObservable("FiliErrorTextBrush"));
         return caption;
     }
 

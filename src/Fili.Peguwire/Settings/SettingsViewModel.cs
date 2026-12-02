@@ -96,6 +96,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Keep running while out of sight (Android).</summary>
     [ObservableProperty] private bool _keepRunning;
 
+    /// <summary>
+    /// This run's always-on log (docs/design/26); null where there is none (a phone, a page, a <c>--log</c>
+    /// run): the Log section is not shown then and the stored choice is kept.
+    /// </summary>
+    public RunLog? Log { get; init; }
+
+    public bool HasLog => Log is not null;
+
+    /// <summary>Builds what *Copy diagnostics* copies; null where there is no log.</summary>
+    public Func<string>? Diagnostics { get; init; }
+
+    /// <summary>A detailed log, from now on (the run's log follows on Save).</summary>
+    [ObservableProperty] private bool _detailedLog;
+
+    /// <summary>What the log holds, or that this run's is detailed whatever the box says.</summary>
+    public string LogNote => Log is { Forced: true } ? Tr.Settings_LogForced : Tr.Settings_LogNote;
+
     /// <param name="mac">macOS shortcut rules and defaults; null: this machine's.</param>
     /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
     /// <param name="notifier">The system's notifications; null where the head has none.</param>
@@ -106,6 +123,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _notifier = notifier;
         _notify = notifier is not null && current.NotificationsOn(notifier.OnByDefault);
         _keepRunning = current.KeepRunning == true;
+        _detailedLog = current.DetailedLog == true;
         _original = current;
         _save = save;
         _mac = mac ?? Common.PlatformDefaults.IsMac;
@@ -361,6 +379,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             // The head's default is stored as no choice, so a later default follows; no notifier keeps what was stored.
             Notifications = _notifier is null ? _original.Notifications : Notify == _notifier.OnByDefault ? null : Notify,
             KeepRunning = CanKeepRunning ? (KeepRunning ? true : null) : _original.KeepRunning,
+            DetailedLog = HasLog ? (DetailedLog ? true : null) : _original.DetailedLog,
             SoftwareRendering = Rendering.Value,
             // A choice made again (Automatic included) checks the computer again at the next start.
             NoGpuFound = Rendering.Value == _original.SoftwareRendering ? _original.NoGpuFound : null,

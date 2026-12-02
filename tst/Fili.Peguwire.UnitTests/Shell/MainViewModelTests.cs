@@ -1090,6 +1090,8 @@ public sealed class MainViewModelTests : IAsyncDisposable
         public Transport.PairedMachine? Machine => null;
         public IReadOnlyList<Transport.PairedMachine> Machines => [];
         public string? Pair(string link) => null;
+        public Task<Pairing.PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new Pairing.PairingCheckResult(true, null, null, null, ""));
         public void Switch(string id) { }
         public void Forget(string id) => Forgotten.Add(id);
         public event Action? Changed { add { } remove { } }
@@ -1113,6 +1115,8 @@ public sealed class MainViewModelTests : IAsyncDisposable
         public Transport.PairedMachine? Machine => _machine;
         public IReadOnlyList<Transport.PairedMachine> Machines => _machine is { } m ? [m] : [];
         public string? Pair(string link) => null;
+        public Task<Pairing.PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new Pairing.PairingCheckResult(true, null, null, null, ""));
         public void Switch(string id) => SwitchTo(id);
         public void Forget(string id) => SwitchTo(null);
         public event Action? Changed;

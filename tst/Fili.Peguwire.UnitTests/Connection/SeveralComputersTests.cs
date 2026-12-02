@@ -56,6 +56,30 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_computer_not_reached_says_why_under_its_name_and_to_a_screen_reader_not_only_in_a_tooltip()
+    {
+        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _box);
+        var silent = Transport.Unreachable.ExplainAny(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
+            "scratch-b", "192.168.1.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
+
+        _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, silent, 3, null));
+
+        Assert.NotNull(node.Row.Problem);
+        Assert.Contains("did not answer at 192.168.1.23", node.Row.Problem, StringComparison.Ordinal);
+        Assert.Contains("did not answer at 192.168.1.23", node.AccessibleName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_connected_computer_has_nothing_to_say_under_its_name()
+    {
+        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
+
+        _here.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connected, null, 0, null));
+
+        Assert.Null(node.Row.Problem);
+    }
+
+    [Fact]
     public void The_tree_has_a_node_per_computer_and_the_agents_mix_them_with_badges()
     {
         Assert.Equal([_here, _box], _vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));

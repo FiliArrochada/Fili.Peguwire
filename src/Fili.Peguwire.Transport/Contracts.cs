@@ -47,6 +47,21 @@ public interface IPairingMethod
     int DefaultPort { get; }
 
     /// <summary>
+    /// What is known to keep a device out this way whatever the address (the server turns this account
+    /// away), each a line; shown as a warning before a code is made, which is still allowed.
+    /// </summary>
+    IReadOnlyList<string> Warnings => [];
+
+    /// <summary>
+    /// What <paramref name="host"/> means here: the adapter and network it is on, and a warning when
+    /// that network is known to keep this way closed; null when there is nothing to say.
+    /// </summary>
+    AddressNote? DescribeAddress(string host) => null;
+
+    /// <summary>This machine's addresses a device could be given, each with its adapter, to pick from.</summary>
+    IReadOnlyList<LocalNetwork.LocalAddress> Addresses => [];
+
+    /// <summary>
     /// Lets <paramref name="deviceName"/> in and returns the link and its QR code. The code tells the
     /// other device to reach <paramref name="host"/>:<paramref name="port"/>, which may be a VPN name or
     /// a forwarded address rather than this machine's own.
@@ -59,6 +74,9 @@ public interface IPairingMethod
     /// <summary>Removes a device's credential: it can no longer connect.</summary>
     void Unpair(string id);
 }
+
+/// <summary>What an address means for a way in (<see cref="IPairingMethod.DescribeAddress"/>): words, and whether they warn.</summary>
+public sealed record AddressNote(string Text, bool Warning);
 
 /// <summary>
 /// A way in that is set up on this computer before it offers anything, and is not reached at an
@@ -136,11 +154,14 @@ public static class PairingTransports
 {
     /// <summary>
     /// The carrier to <paramref name="machine"/>: its kind's transport with <paramref name="secret"/>, or a
-    /// <see cref="NoCarrier"/> saying why not (no secret, or a kind this build cannot carry).
+    /// <see cref="NoCarrier"/> saying why not (no secret, or a kind this build cannot carry). With
+    /// <paramref name="log"/>, every attempt it makes is logged (<see cref="LoggedCarrier"/>): find what
+    /// the carrier can do through <see cref="Carriers.Find{T}"/>, never with <c>is</c>.
     /// </summary>
-    public static HerdrNet.Transport.IHerdrTransport For(IEnumerable<IPairingTransport> transports, PairedMachine machine, string? secret) =>
+    public static HerdrNet.Transport.IHerdrTransport For(IEnumerable<IPairingTransport> transports, PairedMachine machine, string? secret,
+        Microsoft.Extensions.Logging.ILogger? log = null) =>
         secret is not null && transports.FirstOrDefault(t => t.Kind == machine.Kind) is { } transport
-            ? transport.Carrier(machine, secret)
+            ? log is null ? transport.Carrier(machine, secret) : new LoggedCarrier(transport.Carrier(machine, secret), machine, log)
             : new NoCarrier(machine.Name);
 
     /// <summary>

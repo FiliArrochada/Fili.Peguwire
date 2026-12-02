@@ -47,6 +47,7 @@ public sealed record WebCode(string Name, string Host, int Port, string Fingerpr
         {
             var code = JsonSerializer.Deserialize(body, WebJson.Default.WebCode);
             return code is { Port: > 0 and < 65536 } && new[] { code.Name, code.Host, code.Id }.All(s => s is { Length: > 0 })
+                   && SafeText.IsPlain(code.Name, 100) && SafeText.IsHost(code.Host) && SafeText.IsPlain(code.Id, 64)
                    && code.Token is { Length: >= DeviceTokens.MinLength } && ComputerCertificate.IsFingerprint(code.Fingerprint)
                 ? code
                 : null;

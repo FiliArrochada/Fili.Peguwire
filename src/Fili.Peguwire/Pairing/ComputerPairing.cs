@@ -78,6 +78,9 @@ public sealed class ComputerPairing : IComputerPairing
         return null;
     }
 
+    public Task<PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+        PairingCheck.RunAsync(_transports, link, _logger, cancellationToken);
+
     public void Switch(string id)
     {
         if (id == _settings.Current.ActiveComputer && Machine is not null || Machines.All(m => m.Id != id))
@@ -128,9 +131,9 @@ public sealed class ComputerPairing : IComputerPairing
         if (_heard is not null)
             _heard.Unpaired -= OnUnpaired;
         _options.Carrier = Active is { } machine && _secrets.Load(machine.Id) is { } key
-            ? PairingTransports.For(_transports, machine, key)
+            ? PairingTransports.For(_transports, machine, key, _logger)
             : NotPaired.Instance;
-        _heard = _options.Carrier as IUnpairingCarrier;
+        _heard = Carriers.Find<IUnpairingCarrier>(_options.Carrier);
         if (_heard is not null)
             _heard.Unpaired += OnUnpaired;
     }

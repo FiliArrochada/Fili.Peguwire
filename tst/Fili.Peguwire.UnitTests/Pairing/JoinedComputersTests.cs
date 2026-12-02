@@ -104,7 +104,7 @@ public sealed class JoinedComputersTests : IDisposable
         _joins.Pair(Link("a1", "box"));
         var profile = _settings.Current.Connections[0];
 
-        var carrier = Assert.IsType<SshCarrier>(_joins.For(profile.Paired!));
+        var carrier = Assert.IsType<SshCarrier>(Carriers.Find<SshCarrier>(_joins.For(profile.Paired!)));
         // A key SSH cannot read fails as a connection error in words, which the supervisor waits on;
         // SSH.NET's own exception would end its loop and leave the computer "connecting" for good.
         var unreadable = await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await carrier.OpenAsync());
@@ -167,7 +167,7 @@ public sealed class JoinedComputersTests : IDisposable
         Assert.Null(_joins.Pair(Link("a1", "box")));
         var machine = Assert.Single(_joins.Machines);
 
-        Assert.IsType<SshCarrier>(_joins.For(machine));
+        Assert.IsType<SshCarrier>(Carriers.Find<SshCarrier>(_joins.For(machine)));
         Assert.IsType<NoCarrier>(new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance).For(machine));
     }
 }

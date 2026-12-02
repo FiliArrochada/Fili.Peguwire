@@ -40,6 +40,8 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
 
     public void AllowAgain() => _refused = null;
 
+    public bool Refusing => _refused is not null;
+
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_refused is { } why)
@@ -58,6 +60,9 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
         {
             var status = socket.HttpStatusCode;
             socket.Dispose();
+            // The relay itself not reached (no answer, refused, unknown name): said with what to check.
+            if (status == 0 && Unreachable.Explain(e, Name, join.Host, join.Port, Tr.Pair_FailedHint) is { } unreached)
+                throw unreached;
             // 404: nobody waits on the room (the computer is off, or Peguwire is closed there).
             throw new HerdrCoreUnavailableException(status == HttpStatusCode.NotFound ? $"{Description}: {Name} is not waiting on the relay" : Description, e);
         }
@@ -94,7 +99,7 @@ public sealed class RelayCarrier(Uri join, string fingerprint, string token, str
         {
             await CloseAsync(tls, joined).ConfigureAwait(false);
             _refused = () => Fmt(Tr.Pair_ServerKeyChanged, Name);
-            throw new PairingRefusedException(_refused(), e);
+            throw new PairingRefusedException(_refused(), e) { OtherComputer = true };
         }
         catch (Exception e) when (e is AuthenticationException or IOException or WebSocketException or OperationCanceledException
                                       && !cancellationToken.IsCancellationRequested)

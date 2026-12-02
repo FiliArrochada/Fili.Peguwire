@@ -358,6 +358,10 @@
                     </StackPanel>
                     <TextBlock Classes="caption" Text="{Binding Row.Detail}" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    <!-- Why it is not connected, in sight (UX-005): a tooltip never reaches a finger. Two lines; the tooltip has it all. -->
+                    <TextBlock Classes="caption" Text="{Binding Row.Problem}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                               IsVisible="{Binding Row.Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                 </DockPanel>
               </TreeDataTemplate>

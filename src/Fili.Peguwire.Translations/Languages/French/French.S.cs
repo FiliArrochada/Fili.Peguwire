@@ -20,6 +20,14 @@ public partial class French
     public string Settings_Updates => "Mises à jour";
     public string Settings_CheckUpdates => "Chercher les mises à jour au démarrage";
     public string Settings_UpdatesNote => "Met à jour cette application seulement. Herdr Core se met à jour lui-même (hc update).";
+    public string Settings_Log => "Journal";
+    public string Settings_DetailedLog => "Tenir un journal détaillé";
+    public string Settings_LogNote => "Peguwire tient un petit journal des avertissements et du déroulement des appairages et des connexions, pendant une semaine. Un journal détaillé en note davantage, jamais ce qu'affichent vos terminaux, vos clés ou vos jetons : activez-le pendant qu'un problème survient, puis désactivez-le.";
+    public string Settings_LogForced => "Cette exécution tient un journal détaillé (--log-level detailed), quoi qu'indique cette case.";
+    public string Settings_OpenLogFolder => "Ouvrir le dossier du journal";
+    public string Settings_CopyDiagnostics => "Copier le diagnostic";
+    public string Settings_DiagnosticsNote => "Copie la version, vos ordinateurs avec leurs adresses et les dernières lignes du journal, à coller là où vous demandez de l'aide. Aucun compte, aucune clé, aucun jeton.";
+    public string Settings_OpenLogFailed => "Impossible d'ouvrir le dossier du journal. Il se trouve ici : {0}";
     public string Settings_Rendering => "Rendu";
     public string Settings_Motion => "Animations";
     public string Settings_MotionSystem => "Comme le système";

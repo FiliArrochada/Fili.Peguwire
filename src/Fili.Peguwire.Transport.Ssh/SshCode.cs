@@ -40,7 +40,10 @@ public sealed record SshCode(string Name, string Host, int Port, string User, st
         try
         {
             var code = JsonSerializer.Deserialize(body, SshJson.Default.SshCode);
+            // Names and the address are shown and logged: whoever made the code chose them (SafeText).
             return code is { Port: > 0 and < 65536 } && new[] { code.Name, code.Host, code.User, code.HostKey, code.Key, code.Id }.All(s => s is { Length: > 0 })
+                   && SafeText.IsPlain(code.Name, 100) && SafeText.IsHost(code.Host) && SafeText.IsPlain(code.User, 128)
+                   && SafeText.IsPlain(code.Id, 64) && SafeText.IsPlain(code.HostKey, 4096)
                    && code.HostKey.StartsWith("ssh-", StringComparison.Ordinal) && code.Key.Contains("PRIVATE KEY", StringComparison.Ordinal)
                 ? code
                 : null;

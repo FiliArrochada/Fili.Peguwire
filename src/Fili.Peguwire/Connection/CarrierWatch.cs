@@ -29,7 +29,7 @@ public sealed class CarrierWatch
 
     /// <summary>Watches <paramref name="supervisor"/>'s computer when its carrier can be watched; null when it cannot.</summary>
     public static CarrierWatch? For(ConnectionSupervisor supervisor, HerdrNet.Transport.IHerdrTransport? carrier) =>
-        carrier is Transport.IReachableCarrier reachable ? new CarrierWatch(supervisor, reachable) : null;
+        Transport.Carriers.Find<Transport.IReachableCarrier>(carrier) is { } reachable ? new CarrierWatch(supervisor, reachable) : null;
 
     /// <summary>Whether the supervisor waits for the person: no attempt of its own is coming.</summary>
     internal static bool WaitsForPerson(HerdrConnectionStateChange change) =>

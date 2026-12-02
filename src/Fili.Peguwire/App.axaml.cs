@@ -64,6 +64,7 @@ public partial class App : Application
             var store = _services.GetRequiredService<SettingsStore>();
             var desktopMain = _services.GetRequiredService<MainViewModel>();
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
+            desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             StartHistoryArchive();
             var window = new MainWindow
@@ -112,6 +113,7 @@ public partial class App : Application
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
             main.Notifications = _services.GetService<Common.ISystemNotifications>();
+            main.Log = _services.GetService<Common.RunLog>();
             main.ApplyKeepRunning();
             StartHistoryArchive();
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };

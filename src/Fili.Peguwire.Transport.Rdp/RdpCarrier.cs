@@ -43,6 +43,8 @@ public sealed class RdpCarrier(string computerId, string token, string name, Fun
 
     public void AllowAgain() => _refused = null;
 
+    public bool Refusing => _refused is not null;
+
     public async ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
     {
         if (_refused is { } why)

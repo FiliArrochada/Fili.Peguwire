@@ -182,6 +182,24 @@
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{Binding RenderingNote}" />
             </StackPanel>
+
+            <!-- This run's always-on log (docs/design/26): only where there is one, the desktop. -->
+            <StackPanel Classes="section" IsVisible="{Binding HasLog}">
+              <TextBlock Classes="section" Text="{loc:Localize Settings_Log}" />
+              <CheckBox IsChecked="{Binding DetailedLog}" AutomationProperties.Name="{loc:Localize Settings_DetailedLog}">
+                <TextBlock Text="{loc:Localize Settings_DetailedLog}" TextWrapping="Wrap" />
+              </CheckBox>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{Binding LogNote}" />
+              <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <Button x:Name="OpenLogFolder" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_OpenLogFolder}" />
+                <Button x:Name="CopyDiagnostics" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_CopyDiagnostics}" />
+              </WrapPanel>
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Settings_DiagnosticsNote}" />
+              <TextBlock x:Name="LogStatus" Classes="caption" TextWrapping="Wrap" IsVisible="False"
+                         AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

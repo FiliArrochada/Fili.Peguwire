@@ -32,6 +32,7 @@ public sealed record RelayCode(string Name, string Relay, string Room, string Fi
         {
             var code = JsonSerializer.Deserialize(body, RelayJson.Default.RelayCode);
             return code is not null && new[] { code.Name, code.Id }.All(s => s is { Length: > 0 }) && RelayAddress.Parse(code.Relay) is not null
+                   && SafeText.IsPlain(code.Name, 100) && SafeText.IsPlain(code.Id, 64)
                    && RelayAddress.IsRoom(code.Room) && code.Token is { Length: >= DeviceTokens.MinLength }
                    && ComputerCertificate.IsFingerprint(code.Fingerprint)
                 ? code

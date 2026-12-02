@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Fili.Peguwire.Shell;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Settings;
 
@@ -23,6 +24,28 @@ public partial class SettingsView : UserControl
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
                 vm.HcPath = path;
         };
+        OpenLogFolder.Click += async (_, _) =>
+        {
+            if (DataContext is not SettingsViewModel { Log: { } log })
+                return;
+            var opened = false;
+            try
+            {
+                opened = TopLevel.GetTopLevel(this)?.Launcher is { } launcher
+                         && await launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(log.Folder));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+            }
+
+            Say(opened ? null : Fmt(Tr.Settings_OpenLogFailed, log.Folder));
+        };
+        CopyDiagnostics.Click += async (_, _) =>
+        {
+            if (DataContext is not SettingsViewModel { Diagnostics: { } diagnostics })
+                return;
+            Say(await Pairing.PairingDialogs.CopyTextAsync(CopyDiagnostics, diagnostics()) ? null : Tr.Pair_CopyFailed);
+        };
         // Shortcut boxes record the keys pressed, before the box or the window acts on them.
         AddHandler(KeyDownEvent, OnChordKey, RoutingStrategies.Tunnel);
         // The agents' tab asks each computer's core only once it is opened.
@@ -31,6 +54,13 @@ public partial class SettingsView : UserControl
             if (Pages.SelectedItem == AgentsPage && DataContext is SettingsViewModel { AgentSetup: { } agents })
                 _ = agents.LoadOnceAsync();
         };
+    }
+
+    /// <summary>What went wrong with a log button, said under them (and by a screen reader); null hides it.</summary>
+    void Say(string? text)
+    {
+        LogStatus.Text = text ?? "";
+        LogStatus.IsVisible = text is not null;
     }
 
     void OnChordKey(object? sender, KeyEventArgs e)

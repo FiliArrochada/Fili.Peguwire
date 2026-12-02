@@ -27,6 +27,22 @@ public static class LocalNetwork
         return Pick(candidates)?.ToString() ?? Environment.MachineName;
     }
 
+    /// <summary>An IPv4 address of this machine, the adapter it is on (as the system names it) and that adapter's id.</summary>
+    public sealed record LocalAddress(string Address, string Adapter, string AdapterId);
+
+    /// <summary>
+    /// Every IPv4 address of an adapter that is up, loopback and self-assigned (169.254.x.x) ones left
+    /// out: the addresses a device could be given, each with where it is.
+    /// </summary>
+    public static IReadOnlyList<LocalAddress> Addresses() =>
+        [.. NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses
+                .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !IsSelfAssigned(a.Address))
+                .Select(a => new LocalAddress(a.Address.ToString(), n.Name, n.Id)))];
+
+    static bool IsSelfAssigned(IPAddress address) => (ToUInt(address) & 0xFFFF0000) == 0xA9FE0000;   // 169.254.0.0/16
+
     /// <summary>One IPv4 address of an interface that is up, with its prefix and that interface's gateways.</summary>
     internal sealed record Candidate(IPAddress Address, int PrefixLength, IReadOnlyList<IPAddress> Gateways);
 

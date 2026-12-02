@@ -1872,14 +1872,26 @@ public sealed partial class MainViewModel : ObservableObject
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
             PastureAtStart = saved.PastureAtStart, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
             PastureDayNight = saved.PastureDayNight, PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
-            Notifications = saved.Notifications, KeepRunning = saved.KeepRunning,
+            Notifications = saved.Notifications, KeepRunning = saved.KeepRunning, DetailedLog = saved.DetailedLog,
         });
+        // The log follows at once (RunLog): no restart for a detailed log.
+        if (Log is { } log)
+            log.Detailed = saved.DetailedLog == true;
         ApplyKeepRunning();
         ApplySettings(fontChanged: (before.FontFace, before.FontSize) != (saved.FontFace, saved.FontSize));
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
-    }, onComputer: _access.OnComputer, notifier: Notifications) { AgentSetup = AgentSetupForSettings() });
+    }, onComputer: _access.OnComputer, notifier: Notifications) { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
+
+    /// <summary>This run's always-on log (the desktop's); null where there is none (a phone, a page, <c>--log</c>).</summary>
+    public RunLog? Log { get; set; }
+
+    /// <summary>What *Copy diagnostics* copies (docs/design/26): version, system, each computer and how it is reached, the log's end.</summary>
+    public string DiagnosticsText() => Common.Diagnostics.Build(
+        Computers.All.Select(m => new DiagnosticsComputer(m.Name, m.Connection.IsConnected,
+            Common.Diagnostics.Way(m.Active.Profile?.Paired, m.Active.Profile is not null))),
+        Log, DateTimeOffset.Now);
 
     /// <summary>This device's settings as they are now (the Shepherd's house reads the Pasture's from them).</summary>
     public AppSettings CurrentSettings => _settings.Current;

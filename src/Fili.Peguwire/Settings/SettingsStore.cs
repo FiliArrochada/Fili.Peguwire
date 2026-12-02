@@ -56,6 +56,13 @@ public sealed record AppSettings
     /// </summary>
     public bool? NoGpuFound { get; init; }
 
+    /// <summary>
+    /// True: the log keeps everything (Debug, with exceptions' messages), to send to whoever helps;
+    /// null or false: the small everyday log (warnings, and how connections went). Read once, at start
+    /// (<c>AppLog</c>); <c>--log-level detailed</c> does the same for one run.
+    /// </summary>
+    public bool? DetailedLog { get; init; }
+
     /// <summary>The sidebar's width in pixels on a wide view, set by dragging its edge; null: the default (<c>SidebarWidths</c>).</summary>
     public double? SidebarWidth { get; init; }
 
