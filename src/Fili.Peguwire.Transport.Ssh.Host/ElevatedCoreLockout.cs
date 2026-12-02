@@ -55,7 +55,9 @@ public sealed class ElevatedCoreLockout(IOptions<HerdrOptions> options, SshPairi
         logger.LogInformation("Stopped the elevated core of session {Session}", session ?? "default");
 
         // This process is the person's own, unelevated: the core it starts is one this window can reach.
-        var start = new ProcessStartInfo(hc) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        // The core runs on for days, its terminals' holders with it: never in the app's folder.
+        var start = new ProcessStartInfo(hc) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            WorkingDirectory = Common.ChildFolder.Path };
         start.ArgumentList.Add("server");
         start.ArgumentList.Add("start");
         if (session is not null)

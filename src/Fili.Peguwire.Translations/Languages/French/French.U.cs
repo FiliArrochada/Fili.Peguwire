@@ -13,4 +13,6 @@ public partial class French
     public string Updates_NotInstalled => "Pas une copie installée (une version de développement).";
     public string Updates_SetupFailed => "Les mises à jour n’ont pas pu être préparées.";
     public string Updates_Store => "Les mises à jour passent par la boutique de la plateforme.";
+    public string Updates_FolderInUse => "Mise à jour impossible tant que ces programmes travaillent dans le dossier de Peguwire : {0}. Fermez-les (terminer un terminal reste votre choix), puis redémarrez pour mettre à jour.";
+    public string Uninstall_FolderInUse => "Ces programmes travaillent dans le dossier de Peguwire et empêcheront de le supprimer : {0}. Fermez-les d’abord, ou supprimez le dossier à la main une fois qu’ils sont terminés.";
 }

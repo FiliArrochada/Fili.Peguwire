@@ -16,7 +16,7 @@ internal static class Elevated
     {
         var start = new ProcessStartInfo("powershell.exe")
         {
-            UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden,
+            UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Common.ChildFolder.Path,
             Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + AdminKeysScript.Encode(script),
         };
         Process? process;

@@ -277,6 +277,7 @@ static class DemoRun
     {
         var start = new ProcessStartInfo(hc)
         {
+            WorkingDirectory = Common.ChildFolder.Path,
             RedirectStandardOutput = true,
             RedirectStandardInput = input,
             RedirectStandardError = true,

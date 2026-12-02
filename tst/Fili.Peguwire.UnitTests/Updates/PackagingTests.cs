@@ -28,6 +28,10 @@ public sealed class UpdatesViewModelTests : IDisposable
         }
 
         public void ApplyAfterExit(bool restart) => (Applies, Restarted) = (Applies + 1, restart);
+
+        public List<string> Users { get; } = [];
+
+        public IReadOnlyList<string> FolderUsers() => Users;
     }
 
     readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
@@ -100,6 +104,29 @@ public sealed class UpdatesViewModelTests : IDisposable
         await vm.CheckAsync(manual: false);
         vm.Closing();
         Assert.Equal((1, false), (_client.Applies, _client.Restarted));
+    }
+
+    [Fact]
+    public async Task A_process_working_in_the_install_folder_holds_the_update_back_and_is_named()
+    {
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        var restarts = 0;
+        vm.RestartRequested += () => restarts++;
+        await vm.CheckAsync(manual: false);
+        _client.Users.Add("hc.exe (4242)");
+
+        vm.RestartCommand.Execute(null);
+        Assert.Equal((0, 0), (_client.Applies, restarts)); // applying would fail half-way: Access denied on the rename
+        Assert.Contains("hc.exe (4242)", vm.Message);
+        Assert.True(vm.IsReady); // still offered
+
+        vm.Closing(); // nor quietly, where nobody would see it fail
+        Assert.Equal(0, _client.Applies);
+
+        _client.Users.Clear(); // the person closed it: the same button now applies
+        vm.RestartCommand.Execute(null);
+        Assert.Equal((1, 1), (_client.Applies, restarts));
     }
 
     [Fact]

@@ -109,6 +109,7 @@ public static class PlatformDefaults
         {
             using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tool, args)
             {
+                WorkingDirectory = ChildFolder.Path,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,

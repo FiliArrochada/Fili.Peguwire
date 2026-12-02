@@ -124,6 +124,8 @@ internal static class Program
         Process child;
         try
         {
+            // The person's own status line runs in the agent's folder, as it would without this wrapper (it
+            // shows that folder, its git branch): the one child that keeps the folder it was given.
             var start = new ProcessStartInfo(command[0]) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
             foreach (var a in command.Skip(1)) start.ArgumentList.Add(a);
             child = Process.Start(start)!;

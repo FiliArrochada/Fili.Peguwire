@@ -16,7 +16,7 @@ public sealed class ProcessWindowLauncher : IWindowLauncher
     public void Open(ConnectionProfile? profile)
     {
         var host = Environment.ProcessPath ?? throw new InvalidOperationException("This process has no executable path.");
-        var start = new ProcessStartInfo(host) { UseShellExecute = false };
+        var start = new ProcessStartInfo(host) { UseShellExecute = false }.Outside();
         // Run as `dotnet Fili.Peguwire.Desktop.dll`: the host needs the app's assembly first.
         if (Path.GetFileNameWithoutExtension(host).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             start.ArgumentList.Add((Assembly.GetEntryAssembly() ?? typeof(ProcessWindowLauncher).Assembly).Location);

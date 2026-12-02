@@ -117,6 +117,7 @@ static class BridgeCopy
         using var mklink = Process.Start(new ProcessStartInfo("cmd.exe", ["/d", "/c", "mklink", "/J", junction, target])
         {
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+            WorkingDirectory = Common.ChildFolder.Path,
         }) ?? throw new InvalidOperationException("mklink did not start.");
         mklink.WaitForExit(10_000);
         if (!Directory.Exists(junction))

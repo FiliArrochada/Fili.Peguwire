@@ -73,4 +73,25 @@ public sealed class VelopackUpdateClient : IUpdateClient
         if (_manager?.UpdatePendingRestart is { } pending)
             _manager.WaitExitThenApplyUpdates(pending, silent: !restart, restart, Environment.GetCommandLineArgs()[1..]);
     }
+
+    public IReadOnlyList<string> FolderUsers()
+    {
+        if (_manager is null)
+            return [];
+        var users = FolderUsersNow();
+        if (users.Count > 0)
+            _logger.LogWarning("Update held back: {Count} other processes work in the install folder", users.Count);
+        return users.Select(p => $"{p.Name} ({p.Pid})").ToList();
+    }
+
+    /// <summary>
+    /// The processes working in the install folder and run from elsewhere, this one aside; none outside an installed
+    /// build or off Windows (where a folder in use can still be renamed).
+    /// </summary>
+    internal static IReadOnlyList<RunningProcess> FolderUsersNow()
+    {
+        if (!OperatingSystem.IsWindows() || InstallFolderUsers.Root(AppContext.BaseDirectory) is not { } root)
+            return [];
+        return InstallFolderUsers.Within(root, WindowsLocalProcesses.All(), Environment.ProcessId, ignoreCase: true);
+    }
 }

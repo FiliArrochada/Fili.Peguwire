@@ -206,6 +206,7 @@ public sealed class SshPairingMethod : IPairingMethod
             var start = new ProcessStartInfo(FindKeygen() ?? throw new InvalidOperationException("ssh-keygen was not found."))
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                WorkingDirectory = Common.ChildFolder.Path,
             };
             foreach (var a in new[] { "-q", "-t", "ed25519", "-N", "", "-C", $"{Tag}{id}", "-f", file })
                 start.ArgumentList.Add(a);

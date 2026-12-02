@@ -13,4 +13,6 @@ public partial class Spanish
     public string Updates_NotInstalled => "No es una copia instalada (una compilación de desarrollo).";
     public string Updates_SetupFailed => "No se pudieron preparar las actualizaciones.";
     public string Updates_Store => "Las actualizaciones llegan por la tienda de la plataforma.";
+    public string Updates_FolderInUse => "No se puede actualizar mientras estos programas trabajan en la carpeta de Peguwire: {0}. Ciérrelos (terminar un terminal es decisión suya) y reinicie para actualizar.";
+    public string Uninstall_FolderInUse => "Estos programas trabajan en la carpeta de Peguwire e impedirán eliminarla: {0}. Ciérrelos primero, o borre la carpeta a mano cuando hayan terminado.";
 }

@@ -105,6 +105,7 @@ public sealed class SecretToolStore : ISecretStore
     {
         var start = new ProcessStartInfo(Tool)
         {
+            WorkingDirectory = Common.ChildFolder.Path,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
         };
         foreach (var arg in args)

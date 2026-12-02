@@ -64,7 +64,7 @@ public sealed class LinuxPastureSound(ILogger<LinuxPastureSound> logger) : IPast
             {
                 try
                 {
-                    using var started = Process.Start(new ProcessStartInfo(player) { ArgumentList = { _file }, UseShellExecute = false, RedirectStandardError = true });
+                    using var started = Process.Start(new ProcessStartInfo(player) { ArgumentList = { _file }, UseShellExecute = false, RedirectStandardError = true, WorkingDirectory = Common.ChildFolder.Path });
                     if (started is not null)
                         return;
                 }

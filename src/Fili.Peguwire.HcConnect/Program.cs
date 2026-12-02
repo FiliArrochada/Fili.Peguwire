@@ -20,6 +20,20 @@ internal static class Program
     /// <summary>How long <c>hc server start</c> may take before hc connect goes ahead anyway.</summary>
     static readonly TimeSpan StartWait = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// The folder every process this starts works in, never this one's: the core hc starts runs on for
+    /// days, and Windows will not rename or delete a folder a running process works in, which an update
+    /// or an uninstall must do. The person's home, or the temporary folder when there is none.
+    /// </summary>
+    internal static string Folder
+    {
+        get
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            return home.Length > 0 && Directory.Exists(home) ? home : Path.GetTempPath();
+        }
+    }
+
     public static int Main(string[] args)
     {
         var (hcPath, session) = Parse(args);
@@ -76,7 +90,7 @@ internal static class Program
         // Pipes this process owns, relayed to its own: what the shell handed us stays ours to carry.
         var start = new ProcessStartInfo(hc, arguments)
         {
-            UseShellExecute = false, CreateNoWindow = true,
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Folder,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
         };
         return Process.Start(start) is { } process ? new ProcessChild(process) : null;

@@ -76,6 +76,65 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
         }
     }
 
+    /// <summary>
+    /// Every process of this computer, with the folder it works in and its executable where this user may
+    /// read them (another user's or an elevated process gives neither, and a 32-bit one no folder).
+    /// Read-only, as the rest. For <see cref="Updates.InstallFolderUsers"/>.
+    /// </summary>
+    public static IReadOnlyList<Updates.RunningProcess> All()
+    {
+        var found = new List<Updates.RunningProcess>();
+        try
+        {
+            foreach (var entry in Snapshot().Values)
+                found.Add(new Updates.RunningProcess(entry.Pid, entry.Exe, Environment.Is64BitProcess ? Folder(entry.Pid) : null, Image(entry.Pid)));
+        }
+        catch (Exception e) when (e is Win32Exception or ExternalException or InvalidOperationException or OverflowException)
+        {
+        }
+
+        return found;
+    }
+
+    /// <summary>The folder a 64-bit process works in, from its parameters; null when it cannot be read.</summary>
+    static string? Folder(int pid)
+    {
+        var handle = OpenProcess(QueryLimited | VmRead, false, (uint)pid);
+        if (handle == 0)
+            return null;
+        try
+        {
+            if (!IsWow64Process(handle, out var wow64) || wow64)
+                return null;
+            var basic = new ProcessBasicInformation();
+            if (NtQueryInformationProcess(handle, 0, ref basic, Marshal.SizeOf<ProcessBasicInformation>(), out _) != 0 || basic.PebBaseAddress == 0)
+                return null;
+            return Pointer(handle, basic.PebBaseAddress + 0x20) is { } parameters ? Text(handle, parameters + 0x38) : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    /// <summary>A process's executable, full path; null when it cannot be read.</summary>
+    static string? Image(int pid)
+    {
+        var handle = OpenProcess(QueryLimited, false, (uint)pid);
+        if (handle == 0)
+            return null;
+        try
+        {
+            var buffer = new System.Text.StringBuilder(1024);
+            var size = buffer.Capacity;
+            return QueryFullProcessImageNameW(handle, 0, buffer, ref size) ? buffer.ToString(0, size) : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
     sealed record Entry(int Pid, int Parent, string Exe);
 
     static Dictionary<int, Entry> Snapshot()
@@ -272,4 +331,7 @@ public sealed class WindowsLocalProcesses : ILocalProcesses
 
     [DllImport("kernel32.dll")]
     static extern nint LocalFree(nint memory);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool QueryFullProcessImageNameW(nint process, uint flags, System.Text.StringBuilder name, ref int size);
 }

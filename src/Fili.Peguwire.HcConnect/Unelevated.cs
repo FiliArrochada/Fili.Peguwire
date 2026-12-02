@@ -41,7 +41,7 @@ internal static class Unelevated
             Lower(token, identity.User!);
             var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
             var line = new StringBuilder(CommandLine(program, arguments));
-            if (!CreateProcessAsUser(token, program, line, IntPtr.Zero, IntPtr.Zero, false, CreateNoWindow, IntPtr.Zero, null,
+            if (!CreateProcessAsUser(token, program, line, IntPtr.Zero, IntPtr.Zero, false, CreateNoWindow, IntPtr.Zero, Program.Folder,
                     ref startup, out var process))
                 throw new Win32Exception();
             CloseHandle(process.Thread);
@@ -102,7 +102,7 @@ internal static class Unelevated
             };
             var line = new StringBuilder(CommandLine(program, arguments));
             if (!CreateProcessAsUser(token, program, line, IntPtr.Zero, IntPtr.Zero, true, CreateNoWindow | ExtendedStartupInfo,
-                    IntPtr.Zero, null, ref startup, out var process))
+                    IntPtr.Zero, Program.Folder, ref startup, out var process))
                 throw new Win32Exception();
             CloseHandle(process.Thread);
 

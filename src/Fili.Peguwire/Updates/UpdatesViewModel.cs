@@ -101,6 +101,14 @@ public sealed partial class UpdatesViewModel : ObservableObject
     {
         if (!IsReady || _applying)
             return;
+        // A process working in the install folder makes the update fail half-way: say which, and wait
+        // for the person (it may be a terminal in use: never ended here). Restart to update stays offered.
+        if (_client.FolderUsers() is { Count: > 0 } users)
+        {
+            Say(Fmt(Tr.Updates_FolderInUse, string.Join(", ", users)));
+            return;
+        }
+
         _applying = true;
         _client.ApplyAfterExit(restart: true);
         RestartRequested?.Invoke();
@@ -112,6 +120,9 @@ public sealed partial class UpdatesViewModel : ObservableObject
     public void Closing()
     {
         if (!IsReady || _applying)
+            return;
+        // Nobody would see it fail: the download waits for a start when the folder is free.
+        if (_client.FolderUsers() is { Count: > 0 })
             return;
         _applying = true;
         _client.ApplyAfterExit(restart: false);

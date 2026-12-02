@@ -98,6 +98,8 @@ internal sealed class HcLabels : ILabelSink
         var start = new ProcessStartInfo(hc)
         {
             UseShellExecute = false,
+            // hc label may start a core that is not running: never in the folder this was run from.
+            WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) is { Length: > 0 } home && Directory.Exists(home) ? home : Path.GetTempPath(),
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,

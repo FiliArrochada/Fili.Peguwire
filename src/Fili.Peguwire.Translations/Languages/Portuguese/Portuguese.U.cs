@@ -13,4 +13,6 @@ public partial class Portuguese
     public string Updates_NotInstalled => "Não é uma cópia instalada (uma versão de desenvolvimento).";
     public string Updates_SetupFailed => "Não foi possível preparar as atualizações.";
     public string Updates_Store => "As atualizações vêm da loja da plataforma.";
+    public string Updates_FolderInUse => "Não é possível atualizar enquanto estes programas trabalham na pasta do Peguwire: {0}. Feche-os (terminar um terminal é decisão sua) e reinicie para atualizar.";
+    public string Uninstall_FolderInUse => "Estes programas trabalham na pasta do Peguwire e vão impedir que seja removida: {0}. Feche-os primeiro, ou apague a pasta à mão quando terminarem.";
 }

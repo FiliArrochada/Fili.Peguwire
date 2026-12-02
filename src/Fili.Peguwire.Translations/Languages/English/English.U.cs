@@ -13,4 +13,6 @@ public partial class English
     public string Updates_NotInstalled => "Not an installed copy (a development build).";
     public string Updates_SetupFailed => "Updates could not be set up.";
     public string Updates_Store => "Updates come with the platform's own store.";
+    public string Updates_FolderInUse => "Cannot update while these programs work in Peguwire's folder: {0}. Close them (ending a terminal is your choice), then restart to update.";
+    public string Uninstall_FolderInUse => "These programs work in Peguwire's folder and will keep it from being removed: {0}. Close them first, or delete the folder by hand once they have ended.";
 }

@@ -74,7 +74,11 @@ internal static class Program
         // (install, update, uninstall hooks) and expect it to exit. A downloaded update is not applied at
         // start (that would restart the app on its own, without this run's arguments): it applies on
         // Restart to update, or quietly when the window closes (UpdatesViewModel).
-        VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+        var velopack = VelopackApp.Build().SetAutoApplyOnStartup(false);
+        if (OperatingSystem.IsWindows())
+            // Uninstalling: name what would keep the folder locked (its hooks run on Windows only).
+            velopack = velopack.OnBeforeUninstallFastCallback(_ => WarnFolderUsers());
+        velopack.Run();
 
         LeaveInstallFolder();
 
@@ -268,9 +272,28 @@ internal static class Program
 
     const int RestoreCommand = 9; // SW_RESTORE
 
+    /// <summary>
+    /// Before the uninstaller removes the folder: names the processes working in it that its own check
+    /// misses (a core, a terminal's holder or shell started from there), which would leave the folder
+    /// behind, locked. Never ends one: it may be a terminal in use (ADR-0009). Velopack gives this 30 s.
+    /// </summary>
+    static void WarnFolderUsers()
+    {
+        if (!OperatingSystem.IsWindows() || VelopackUpdateClient.FolderUsersNow() is not { Count: > 0 } users)
+            return;
+        MessageBoxW(0, Localization.Texts.Fmt(Localization.Texts.Tr.Uninstall_FolderInUse, Updates.InstallFolderUsers.Describe(users)), "Peguwire",
+            WarningIcon | TopMost);
+    }
+
+    const uint WarningIcon = 0x30; // MB_ICONWARNING
+    const uint TopMost = 0x40000; // MB_TOPMOST
+
     // DllImport, not LibraryImport: that one needs unsafe code in the whole project.
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool ShowWindow(nint window, int command);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int MessageBoxW(nint owner, string text, string caption, uint type);
 
     static AppBuilder BuildAvaloniaApp(IServiceProvider services, bool software)
     {

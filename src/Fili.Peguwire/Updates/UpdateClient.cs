@@ -25,6 +25,13 @@ public interface IUpdateClient
     /// closes the window as usual (panes detach; programs keep running).
     /// </summary>
     void ApplyAfterExit(bool restart);
+
+    /// <summary>
+    /// Other processes working in the install folder, run from elsewhere (<see cref="InstallFolderUsers"/>), as
+    /// <c>name (pid)</c>: while any runs, the update cannot replace the folder. Empty when none, or
+    /// where this cannot be known.
+    /// </summary>
+    IReadOnlyList<string> FolderUsers();
 }
 
 /// <summary>For heads whose updates come from a store or the page itself: nothing to check here.</summary>
@@ -41,4 +48,6 @@ public sealed class NoUpdateClient(string why) : IUpdateClient
     public void ApplyAfterExit(bool restart)
     {
     }
+
+    public IReadOnlyList<string> FolderUsers() => [];
 }
