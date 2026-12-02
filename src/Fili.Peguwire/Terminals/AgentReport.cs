@@ -1,5 +1,4 @@
-using System.Text;
-using System.Text.Json;
+using Fili.Peguwire.Agents;
 using HerdrNet.Model;
 
 namespace Fili.Peguwire.Terminals;
@@ -12,11 +11,8 @@ namespace Fili.Peguwire.Terminals;
 /// </summary>
 public sealed record AgentReport
 {
-    /// <summary>The label the reporter sets.</summary>
-    public const string Label = "peguwire.agent";
-
-    /// <summary>The one record version this app reads; another is ignored, not half-read.</summary>
-    public const int Version = 1;
+    /// <summary>The label the reporter sets (<see cref="AgentRecord.Label"/>).</summary>
+    public const string Label = AgentRecord.Label;
 
     /// <summary>Rises by one each time the label is set.</summary>
     public long Seq { get; init; }
@@ -83,78 +79,41 @@ public sealed record AgentReport
     public static AgentReport? Of(Terminal terminal) =>
         terminal.State != TerminalStates.Finished && terminal.Labels.TryGetValue(Label, out var value) ? Parse(value) : null;
 
-    /// <summary>Reads a label's value; null for anything but a version 1 record that names its agent.</summary>
-    public static AgentReport? Parse(string? value)
+    /// <summary>
+    /// Reads a label's value (<see cref="AgentRecord.FromLabel"/>): null for anything but a version 1 record
+    /// that names its agent. What is out of range is left out rather than shown wrong.
+    /// </summary>
+    public static AgentReport? Parse(string? value) => AgentRecord.FromLabel(value) is { } r ? From(r) : null;
+
+    static AgentReport From(AgentRecord r) => new()
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-        try
-        {
-            using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(value.Trim())));
-            var r = doc.RootElement;
-            if (r.ValueKind != JsonValueKind.Object || Long(r, "v") != Version || Str(r, "agent") is not { Length: > 0 } agent)
-                return null;
-            var ctx = Obj(r, "ctx");
-            var tokens = Obj(r, "tokens");
-            var percent = ctx is { } c ? Num(c, "pct") : null;
-            return new AgentReport
-            {
-                Seq = Long(r, "seq") ?? 0,
-                At = Time(Long(r, "at")),
-                Agent = agent,
-                Session = Str(r, "session"),
-                Model = Str(r, "model"),
-                ContextUsed = ctx is { } u ? Long(u, "used") : null,
-                ContextSize = ctx is { } s ? Long(s, "size") : null,
-                // A share outside 0–100 is not one (a bad size); left out rather than drawn wrong.
-                ContextPercent = percent is >= 0 and <= 100 ? percent : null,
-                TokensIn = tokens is { } ti ? Long(ti, "in") : null,
-                TokensOut = tokens is { } to ? Long(to, "out") : null,
-                TokensCacheRead = tokens is { } tc ? Long(tc, "cacheRead") : null,
-                Cost = Num(r, "cost"),
-                Premium = Num(r, "premium"),
-                Turns = (int)Math.Clamp(Long(r, "turns") ?? 0, 0, int.MaxValue),
-                // A cost below nothing is not one; left out rather than shown.
-                TurnCost = Num(r, "turnCost") is >= 0 and var turnCost ? turnCost : null,
-                Compactions = (int)Math.Clamp(Long(r, "compactions") ?? 0, 0, int.MaxValue),
-                LastCompact = Time(Long(r, "lastCompact")),
-                Limits = ReadLimits(r),
-                RateLimitedAt = Time(Long(r, "rateLimitedAt")),
-            };
-        }
-        catch (Exception e) when (e is FormatException or JsonException or ArgumentException)
-        {
-            return null;
-        }
-    }
+        Seq = r.Seq,
+        At = Time(r.At),
+        Agent = r.Agent!,
+        Session = r.Session,
+        Model = r.Model,
+        ContextUsed = r.Ctx?.Used,
+        ContextSize = r.Ctx?.Size,
+        // A share outside 0â€“100 is not one (a bad size); left out rather than drawn wrong.
+        ContextPercent = Share(r.Ctx?.Pct),
+        TokensIn = r.Tokens?.In,
+        TokensOut = r.Tokens?.Out,
+        TokensCacheRead = r.Tokens?.CacheRead,
+        Cost = Finite(r.Cost),
+        Premium = Finite(r.Premium),
+        Turns = Math.Max(r.Turns, 0),
+        // A cost below nothing is not one; left out rather than shown.
+        TurnCost = Finite(r.TurnCost) is >= 0 and var turnCost ? turnCost : null,
+        Compactions = Math.Max(r.Compactions, 0),
+        LastCompact = Time(r.LastCompact),
+        Limits = [.. (r.Limits ?? []).Where(l => l is { Name.Length: > 0 })
+            .Select(l => new AgentLimit(l.Name, l.Minutes is > 0 ? l.Minutes : null, Share(l.Pct), Time(l.ResetsAt)))],
+        RateLimitedAt = Time(r.RateLimitedAt),
+    };
 
-    static List<AgentLimit> ReadLimits(JsonElement r)
-    {
-        var list = new List<AgentLimit>();
-        if (!r.TryGetProperty("limits", out var limits) || limits.ValueKind != JsonValueKind.Array)
-            return list;
-        foreach (var l in limits.EnumerateArray())
-        {
-            if (l.ValueKind != JsonValueKind.Object || Str(l, "name") is not { Length: > 0 } name)
-                continue;
-            var pct = Num(l, "pct");
-            list.Add(new AgentLimit(name, Long(l, "minutes") is { } m and > 0 and <= int.MaxValue ? (int)m : null,
-                pct is >= 0 and <= 100 ? pct : null, Time(Long(l, "resetsAt"))));
-        }
-        return list;
-    }
+    static double? Share(double? pct) => pct is >= 0 and <= 100 ? pct : null;
 
-    static JsonElement? Obj(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Object ? v : null;
-
-    static string? Str(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-    static double? Num(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d) ? d : null;
-
-    static long? Long(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var n) ? n : null;
+    static double? Finite(double? n) => n is { } d && double.IsFinite(d) ? d : null;
 
     static DateTimeOffset? Time(long? ms) =>
         ms is > 0 and < 253402300800000 ? DateTimeOffset.FromUnixTimeMilliseconds(ms.Value) : null;

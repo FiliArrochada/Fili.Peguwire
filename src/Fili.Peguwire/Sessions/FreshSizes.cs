@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
+using Fili.Peguwire.Agents;
 
 namespace Fili.Peguwire.Sessions;
 
@@ -56,13 +56,11 @@ public sealed class FreshSizes
         var byAgent = new Dictionary<string, List<long>>();
         foreach (var e in entries)
         {
-            if (e is not JsonObject o || o["agent"] is not JsonValue a || a.GetValueKind() != JsonValueKind.String
-                || o["firstCtx"] is not JsonValue f || f.GetValueKind() != JsonValueKind.Number || !f.TryGetValue(out double size) || size < 1)
+            if (HistoryEntry.Read(e) is not { Agent: { } agent, FirstCtx: >= 1 and var size })
                 continue;
-            var agent = a.GetValue<string>();
             if (!byAgent.TryGetValue(agent, out var list))
                 byAgent[agent] = list = [];
-            list.Add((long)size);
+            list.Add(size);
         }
         return byAgent.ToDictionary(p => p.Key, p => Median(p.Value.TakeLast(Sample).Order().ToList()));
     }

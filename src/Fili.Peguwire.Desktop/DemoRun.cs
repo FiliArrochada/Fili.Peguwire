@@ -1,3 +1,4 @@
+using Fili.Peguwire.Agents;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -53,7 +54,7 @@ static class DemoRun
 
     /// <summary>
     /// A demo terminal; <paramref name="Ends"/> for the job meant to show an ending, <paramref name="Report"/>
-    /// what its made-up agent's hooks report (label <c>peguwire.agent</c>, docs/design/22), if anything.
+    /// what its made-up agent's hooks report (label <see cref="AgentRecord.Label"/>, docs/design/22), if anything.
     /// </summary>
     sealed record Planned(string Name, string? Workspace, string[] Argv, bool Ends = false, string? Report = null);
 
@@ -79,31 +80,24 @@ static class DemoRun
     static string Reported(string agent, string model, long used, long size, int compactions, params (int Minutes, double Percent, TimeSpan ResetsIn)[] limits)
     {
         var now = DateTimeOffset.UtcNow;
-        var json = new JsonObject
+        return new AgentRecord
         {
-            ["v"] = 1,
-            ["seq"] = 1,
-            ["at"] = now.ToUnixTimeMilliseconds(),
-            ["agent"] = agent,
-            ["session"] = "demo-" + agent,
-            ["model"] = model,
-            ["ctx"] = new JsonObject { ["used"] = used, ["size"] = size, ["pct"] = Math.Round(100.0 * used / size, 1) },
-            ["turns"] = used / 4000,
-            ["compactions"] = compactions,
-        };
-        // Only Claude says what a turn cost; it grows with what each turn re-reads (171k: about US$0.09).
-        if (agent == "claude")
-            json["turnCost"] = Math.Round(used * 5.3e-7, 4);
-        // Usage windows as the reporter writes them: the limits line's bars and Agent details show these.
-        if (limits.Length > 0)
-            json["limits"] = new JsonArray([.. limits.Select(l => (JsonNode)new JsonObject
-            {
-                ["name"] = l.Minutes % 1440 == 0 ? $"{l.Minutes / 1440}d" : $"{l.Minutes / 60}h",
-                ["minutes"] = l.Minutes,
-                ["pct"] = l.Percent,
-                ["resetsAt"] = (now + l.ResetsIn).ToUnixTimeMilliseconds(),
-            })]);
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(json.ToJsonString()));
+            Seq = 1,
+            At = now.ToUnixTimeMilliseconds(),
+            Agent = agent,
+            Session = "demo-" + agent,
+            Model = model,
+            Ctx = new ContextUse(used, size, Math.Round(100.0 * used / size, 1)),
+            Turns = (int)(used / 4000),
+            Compactions = compactions,
+            // Only Claude says what a turn cost; it grows with what each turn re-reads (171k: about US$0.09).
+            TurnCost = agent == "claude" ? Math.Round(used * 5.3e-7, 4) : null,
+            // Usage windows as the reporter writes them: the limits line's bars and Agent details show these.
+            Limits = limits.Length > 0
+                ? [.. limits.Select(l => new UsageLimit(l.Minutes % 1440 == 0 ? $"{l.Minutes / 1440}d" : $"{l.Minutes / 60}h",
+                    l.Minutes, l.Percent, (now + l.ResetsIn).ToUnixTimeMilliseconds()))]
+                : null,
+        }.ToLabel();
     }
 
     /// <summary>
@@ -138,7 +132,7 @@ static class DemoRun
                 started = true;
                 List<string> args = ["run", "--bg", "--json", "--name", t.Name, "--no-parent", "--cwd", folder];
                 if (t.Report is { } report)
-                    args.AddRange(["--label", Fili.Peguwire.Terminals.AgentReport.Label + "=" + report]);
+                    args.AddRange(["--label", AgentRecord.Label + "=" + report]);
                 // Gone when they end (a stopped core included), so a later run starts them fresh rather
                 // than listing the old ones as ended; the job meant to show an ending stays.
                 if (!t.Ends)
@@ -220,23 +214,26 @@ static class DemoRun
     /// </summary>
     static void WriteHistory(string hc)
     {
-        const string name = "peguwire.history";
+        const string name = HistoryDocument.Name;
         if ((ulong?)Call(hc, "doc.get", new JsonObject { ["name"] = name })?["version"] is not (null or 0))
             return;
         var day = DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds();
         long[] firsts = [48_200, 52_400, 51_500, 55_100, 50_300];
-        var entries = new JsonArray([.. firsts.Select((first, i) => (JsonNode)new JsonObject
+        var history = new HistoryDocument
         {
-            ["agent"] = "claude",
-            ["session"] = $"demo-past-{i + 1}",
-            ["model"] = "opus",
-            ["start"] = day + i * 3_600_000L,
-            ["end"] = day + i * 3_600_000L + 2_400_000L,
-            ["turns"] = 20 + i * 7,
-            ["firstCtx"] = first,
-            ["lastCtx"] = 120_000 + i * 9_000,
-        })]);
-        Call(hc, "doc.set", new JsonObject { ["name"] = name, ["value"] = new JsonObject { ["v"] = 1, ["entries"] = entries }, ["version"] = 0 });
+            Entries = [.. firsts.Select((first, i) => new HistoryEntry
+            {
+                Agent = "claude",
+                Session = $"demo-past-{i + 1}",
+                Model = "opus",
+                Start = day + i * 3_600_000L,
+                End = day + i * 3_600_000L + 2_400_000L,
+                Turns = 20 + i * 7,
+                FirstCtx = first,
+                LastCtx = 120_000 + i * 9_000,
+            })],
+        };
+        Call(hc, "doc.set", new JsonObject { ["name"] = name, ["value"] = JsonSerializer.SerializeToNode(history, AgentJson.Default.HistoryDocument), ["version"] = 0 });
     }
 
     /// <summary>

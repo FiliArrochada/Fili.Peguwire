@@ -1,104 +1,7 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using HerdrNet;
 
 namespace Fili.Peguwire.Command.Reporting;
-
-/// <summary>
-/// One agent session in core document <see cref="History.Document"/> (design 22 step 5, D14): what
-/// it came to, kept with no viewer running so comparisons can be made later. Numbers and ids only;
-/// the names are frozen once published. Fields another build wrote are kept (<see cref="Extra"/>).
-/// </summary>
-internal sealed record HistoryEntry
-{
-    public string? Agent { get; set; }
-
-    /// <summary>The agent's own session id: with <see cref="Agent"/>, the entry's identity.</summary>
-    public string? Session { get; set; }
-
-    public string? Model { get; set; }
-
-    /// <summary>The first turn's end seen, Unix ms.</summary>
-    public long Start { get; set; }
-
-    /// <summary>The last turn's end seen, Unix ms.</summary>
-    public long End { get; set; }
-
-    public int Turns { get; set; }
-
-    /// <summary>The session's tokens as the agent last said them (its own running totals).</summary>
-    public TokenCounts? Tokens { get; set; }
-
-    public double? Cost { get; set; }
-
-    public double? Premium { get; set; }
-
-    public int Compactions { get; set; }
-
-    /// <summary>
-    /// Tokens in the context at the first turn's end (what a request re-read then): this agent's measured
-    /// "fresh" size, against which a long session's context is weighed (design 22 D21).
-    /// </summary>
-    public long? FirstCtx { get; set; }
-
-    /// <summary>Tokens in the context at the last turn's end seen.</summary>
-    public long? LastCtx { get; set; }
-
-    /// <summary>What the last turn seen cost, US dollars, where the agent says its cost.</summary>
-    public double? LastTurnCost { get; set; }
-
-    /// <summary>Times the agent stopped on a usage limit.</summary>
-    public int LimitHits { get; set; }
-
-    /// <summary>The last of those stops, Unix ms: the same stop seen again is not counted twice.</summary>
-    public long? LastLimit { get; set; }
-
-    /// <summary>How the session began (<see cref="AgentRecord.Origin"/>), when seen.</summary>
-    public string? Origin { get; set; }
-
-    /// <summary>The session a fresh start replaced, <c>&lt;agent&gt;:&lt;session&gt;</c>: the pair a before and after is read from.</summary>
-    public string? From { get; set; }
-
-    /// <summary>When the reporter first saw the session, Unix ms (<see cref="Start"/> is its first turn's end).</summary>
-    public long? Began { get; set; }
-
-    /// <summary>The context at the session's first request, for a session seen from its start (<see cref="AgentRecord.BaseCtx"/>).</summary>
-    public long? BaseCtx { get; set; }
-
-    /// <summary>
-    /// The context at each turn's end, summed (and <see cref="CtxTurns"/>, the turns it was known at): what
-    /// the session's requests carried, turn by turn, so a session's average can be weighed against a fresh one's.
-    /// </summary>
-    public long? CtxSum { get; set; }
-
-    public int? CtxTurns { get; set; }
-
-    /// <summary>Milliseconds from each turn's prompt to its end, summed, where the agent says its prompt.</summary>
-    public long? Active { get; set; }
-
-    /// <summary>Turns by the model that ended them: a session that changed model is told apart.</summary>
-    public Dictionary<string, int>? Models { get; set; }
-
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? Extra { get; set; }
-}
-
-/// <summary>The document: a version and the entries, oldest first. Unknown fields are kept.</summary>
-internal sealed record HistoryDocument
-{
-    public int V { get; set; } = 1;
-
-    public List<HistoryEntry> Entries { get; set; } = [];
-
-    [JsonExtensionData]
-    public Dictionary<string, JsonElement>? Extra { get; set; }
-}
-
-[JsonSourceGenerationOptions(
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-[JsonSerializable(typeof(HistoryDocument))]
-internal sealed partial class HistoryJson : JsonSerializerContext;
 
 /// <summary>
 /// The history document's rules: each turn's end updates its session's entry, and the document stays
@@ -107,34 +10,8 @@ internal sealed partial class HistoryJson : JsonSerializerContext;
 /// </summary>
 internal static class History
 {
-    /// <summary>The core document's name, frozen once published.</summary>
-    public const string Document = "peguwire.history";
-
     /// <summary>Well under the core's 1 MiB per document, so one more entry always fits.</summary>
     public const int Budget = 768 * 1024;
-
-    /// <summary>
-    /// The document read (JSON null or absent: empty; another shape: null, left alone), parsed. A newer
-    /// version this build does not know is not written over either.
-    /// </summary>
-    public static HistoryDocument? Read(JsonElement value)
-    {
-        if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
-            return new HistoryDocument();
-        try
-        {
-            var doc = value.Deserialize(HistoryJson.Default.HistoryDocument);
-            if (doc is null || doc.V != 1)
-                return null;
-            doc.Entries ??= [];
-            doc.Entries.RemoveAll(e => e is null);
-            return doc;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
 
     /// <summary>
     /// Updates <paramref name="record"/>'s session entry for a turn that ended at <paramref name="now"/>,
@@ -205,11 +82,11 @@ internal static class History
             doc.Entries.Remove(doc.Entries.Where(e => !ReferenceEquals(e, keep)).MinBy(e => e.End)!);
     }
 
-    public static int Size(HistoryDocument doc) => JsonSerializer.SerializeToUtf8Bytes(doc, HistoryJson.Default.HistoryDocument).Length;
+    public static int Size(HistoryDocument doc) => JsonSerializer.SerializeToUtf8Bytes(doc, AgentJson.Default.HistoryDocument).Length;
 
     static int EntrySize(HistoryEntry e) =>
-        JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument { Entries = [e] }, HistoryJson.Default.HistoryDocument).Length
-        - JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument(), HistoryJson.Default.HistoryDocument).Length;
+        JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument { Entries = [e] }, AgentJson.Default.HistoryDocument).Length
+        - JsonSerializer.SerializeToUtf8Bytes(new HistoryDocument(), AgentJson.Default.HistoryDocument).Length;
 }
 
 /// <summary>Writes a turn's end into the history document.</summary>
@@ -246,13 +123,13 @@ internal sealed class CoreHistory(string? session) : IHistorySink
         await using var core = await HerdrConnection.ConnectAsync(session, cancellationToken: cancel).ConfigureAwait(false);
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            var got = await core.Documents.GetAsync(History.Document, cancel).ConfigureAwait(false);
-            if (History.Read(got.Value) is not { } doc)
+            var got = await core.Documents.GetAsync(HistoryDocument.Name, cancel).ConfigureAwait(false);
+            if (HistoryDocument.Read(got.Value) is not { } doc)
                 return; // not a history this build can write: left alone
             var next = History.Apply(doc, record, now, turnMs);
             try
             {
-                await core.Documents.SetAsync(History.Document, JsonSerializer.SerializeToElement(next, HistoryJson.Default.HistoryDocument), got.Version, cancel)
+                await core.Documents.SetAsync(HistoryDocument.Name, JsonSerializer.SerializeToElement(next, AgentJson.Default.HistoryDocument), got.Version, cancel)
                     .ConfigureAwait(false);
                 return;
             }

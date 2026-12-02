@@ -40,6 +40,8 @@
     <ProjectReference Include="..\Fili.Peguwire.Translations\Fili.Peguwire.Translations.csproj" />
     <!-- The pairing contracts and the code format every way in shares. -->
     <ProjectReference Include="..\Fili.Peguwire.Transport\Fili.Peguwire.Transport.csproj" />
+    <!-- What agents report (label peguwire.agent, document peguwire.history), read through the reporter's own types. -->
+    <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
   </ItemGroup>
 
   <!--

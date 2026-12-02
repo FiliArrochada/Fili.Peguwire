@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What agents report, as it travels (ADR-0023, design 22): label peguwire.agent (AgentRecord),
+       core document peguwire.history (HistoryDocument), the variable PEGUWIRE_FROM and the origin words.
+       Every name here is frozen once published. The reporter writes them and the app reads them, both
+       through these types, so a field is added in one place. References nothing: the reporter is
+       NativeAOT, so this stays reflection-free (source-generated JSON). -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Agents</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Agents</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+</Project>

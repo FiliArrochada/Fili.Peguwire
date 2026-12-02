@@ -255,7 +255,7 @@ public sealed class RecordStoreFileTests : IDisposable
         store.Update("k", _ => R(1));
 
         Assert.Equal(["k.json", "k.json.lock"], Directory.GetFiles(_folder).Select(Path.GetFileName).Order());
-        Assert.Equal(1L, JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(_folder, "k.json")), RecordJson.Default.StoredRecord)!.Record!.Seq);
+        Assert.Equal((1L, 0L), (RecordStore.Read(Path.Combine(_folder, "k.json")).Record!.Seq, RecordStore.Read(Path.Combine(_folder, "k.json")).Labelled));
     }
 
     [Fact]

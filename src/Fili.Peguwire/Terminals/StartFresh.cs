@@ -1,4 +1,5 @@
 using System.Globalization;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
 using static Fili.Peguwire.Localization.Texts;
@@ -12,7 +13,7 @@ namespace Fili.Peguwire.Terminals;
 /// in that folder and is asked to read it. Peguwire never reads, copies or keeps the handoff's text
 /// (D7), and the old terminal is left as it is: nothing ends (ADR-0009).
 /// </summary>
-public static partial class StartFresh
+public static class StartFresh
 {
     /// <summary>How long the agent may take to write its handoff before nothing is started.</summary>
     public static readonly TimeSpan WriteLimit = TimeSpan.FromMinutes(15);
@@ -79,7 +80,7 @@ public static partial class StartFresh
     /// The new terminal: <paramref name="from"/>'s own program (its shell, when the agent was typed into
     /// one) in <paramref name="cwd"/> on its machine, in its workspace. No name (the old one still holds
     /// it), and no other label: its sheep, pin and reports belong to the old terminal. It carries the
-    /// session it replaces in <see cref="FromVariable"/> (design 22d), which the agent's reporter keeps in
+    /// session it replaces in <see cref="Origins.FromVariable"/> (design 22d), which the agent's reporter keeps in
     /// the history, so a fresh start can be weighed against the session before it.
     /// </summary>
     public static TerminalRunOptions RunOptions(Terminal from, string cwd, IReadOnlyList<string>? argv = null)
@@ -91,27 +92,18 @@ public static partial class StartFresh
             Argv = argv ?? (from.Argv.Count > 0 ? from.Argv : null),
             Cwd = cwd.Length > 0 ? cwd : null,
             Labels = workspace is { Length: > 0 } ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace } : null,
-            Env = Replaces(AgentReport.Of(from)) is { } replaced ? new Dictionary<string, string> { [FromVariable] = replaced } : null,
+            Env = Replaces(AgentReport.Of(from)) is { } replaced ? new Dictionary<string, string> { [Origins.FromVariable] = replaced } : null,
             Keep = from.Keep ? true : null,
             On = slash > 0 ? from.Address[..slash] : null,
         };
     }
 
     /// <summary>
-    /// The variable naming the session a fresh start replaces, <c>&lt;agent&gt;:&lt;session&gt;</c>; read by the
-    /// reporter (the same name there), and frozen once published. Herdr Core adds it to the terminal's
-    /// environment, which the agent typed into its shell inherits (proved 2026-12-02 on a scratch core).
+    /// The session <paramref name="report"/> names, as <see cref="Origins.FromVariable"/> carries it
+    /// (<see cref="SessionRef"/>); null unless both are plain ids. Herdr Core adds the variable to the
+    /// terminal's environment, which the agent typed into its shell inherits (proved 2026-12-02 on a scratch core).
     /// </summary>
-    public const string FromVariable = "PEGUWIRE_FROM";
-
-    /// <summary>The session <paramref name="report"/> names, as <see cref="FromVariable"/> carries it; null unless both are plain ids.</summary>
-    internal static string? Replaces(AgentReport? report) =>
-        report is { Agent: { } agent, Session: { } session } && PlainId().IsMatch(agent) && PlainId().IsMatch(session)
-            ? $"{agent}:{session}"
-            : null;
-
-    [System.Text.RegularExpressions.GeneratedRegex("^[A-Za-z0-9._@+-]{1,128}$")]
-    private static partial System.Text.RegularExpressions.Regex PlainId();
+    internal static string? Replaces(AgentReport? report) => SessionRef.Format(report?.Agent, report?.Session);
 
     /// <summary>
     /// <paramref name="argv"/> with <paramref name="prompt"/> as the agent's first prompt in an interactive

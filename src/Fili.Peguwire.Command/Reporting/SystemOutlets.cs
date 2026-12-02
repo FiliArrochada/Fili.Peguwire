@@ -118,10 +118,12 @@ internal sealed class RecordStore(string folder) : IRecordStore
         {
             if (!File.Exists(file))
                 return (null, 0);
-            var text = File.ReadAllText(file);
-            if (JsonSerializer.Deserialize(text, RecordJson.Default.StoredRecord) is { Record: { } record } stored)
-                return (record, stored.Labelled);
-            return JsonSerializer.Deserialize(text, RecordJson.Default.AgentRecord) is { Agent: not null } old ? (old, old.Seq) : (null, 0);
+            using var json = JsonDocument.Parse(File.ReadAllBytes(file));
+            var root = json.RootElement;
+            if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(RecordField, out var stored)
+                && stored.Deserialize(AgentJson.Default.AgentRecord) is { Agent: not null } record)
+                return (record, root.TryGetProperty(LabelledField, out var l) && l.ValueKind == JsonValueKind.Number && l.TryGetInt64(out var n) ? n : 0);
+            return root.Deserialize(AgentJson.Default.AgentRecord) is { Agent: not null } old ? (old, old.Seq) : (null, 0);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
@@ -129,10 +131,21 @@ internal sealed class RecordStore(string folder) : IRecordStore
         }
     }
 
+    /// <summary>The stored file: <c>{"record": &lt;the record as on the label&gt;, "labelled": &lt;seq&gt;}</c>. This computer's alone.</summary>
+    const string RecordField = "record", LabelledField = "labelled";
+
     static void Write(string file, AgentRecord record, long labelled)
     {
         var temp = $"{file}.{Environment.ProcessId}.tmp";
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(new StoredRecord(record, labelled), RecordJson.Default.StoredRecord));
+        using (var stream = File.Create(temp))
+        using (var json = new Utf8JsonWriter(stream))
+        {
+            json.WriteStartObject();
+            json.WritePropertyName(RecordField);
+            JsonSerializer.Serialize(json, record, AgentJson.Default.AgentRecord);
+            json.WriteNumber(LabelledField, labelled);
+            json.WriteEndObject();
+        }
         File.Move(temp, file, overwrite: true);
     }
 
@@ -156,9 +169,6 @@ internal sealed class RecordStore(string folder) : IRecordStore
         }
     }
 }
-
-/// <summary>A terminal's record as the store keeps it: the record, and the <see cref="AgentRecord.Seq"/> on its label.</summary>
-internal sealed record StoredRecord(AgentRecord? Record, long Labelled);
 
 /// <summary>Sets labels through <c>hc label</c>, which reaches the core named by the inherited <c>HC_SESSION</c>.</summary>
 internal sealed class HcLabels : ILabelSink

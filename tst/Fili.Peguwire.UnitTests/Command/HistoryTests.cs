@@ -22,7 +22,7 @@ public class HistoryTests
         Assert.Equal(("claude", "s-1", "opus", 100L, 100L, 1), (e.Agent, e.Session, e.Model, e.Start, e.End, e.Turns));
         Assert.Equal((new TokenCounts(1000, 200, 5000, null), 0.5), (e.Tokens, e.Cost));
         Assert.Equal("""{"v":1,"entries":[{"agent":"claude","session":"s-1","model":"opus","start":100,"end":100,"turns":1,"tokens":{"in":1000,"out":200,"cacheRead":5000},"cost":0.5,"compactions":0,"limitHits":0,"models":{"opus":1}}]}""",
-            JsonSerializer.Serialize(doc, HistoryJson.Default.HistoryDocument));
+            JsonSerializer.Serialize(doc, AgentJson.Default.HistoryDocument));
     }
 
     [Fact]
@@ -84,24 +84,24 @@ public class HistoryTests
     [Fact]
     public void Nothing_written_yet_reads_as_an_empty_history()
     {
-        Assert.Empty(History.Read(default)!.Entries);
-        Assert.Empty(History.Read(JsonDocument.Parse("null").RootElement)!.Entries);
+        Assert.Empty(HistoryDocument.Read(default)!.Entries);
+        Assert.Empty(HistoryDocument.Read(JsonDocument.Parse("null").RootElement)!.Entries);
     }
 
     [Theory]
     [InlineData("""{"v":2,"entries":[]}""")] // a newer build's: never written over
     [InlineData("""[1,2]""")]
     [InlineData("""{"v":1,"entries":"x"}""")]
-    public void A_document_of_another_shape_is_left_alone(string json) => Assert.Null(History.Read(JsonDocument.Parse(json).RootElement));
+    public void A_document_of_another_shape_is_left_alone(string json) => Assert.Null(HistoryDocument.Read(JsonDocument.Parse(json).RootElement));
 
     [Fact]
     public void Fields_another_build_wrote_are_kept()
     {
-        var doc = History.Read(JsonDocument.Parse("""{"v":1,"note":1,"entries":[{"agent":"claude","session":"s-1","start":1,"end":1,"turns":1,"outcome":{"tests":3}}]}""").RootElement)!;
+        var doc = HistoryDocument.Read(JsonDocument.Parse("""{"v":1,"note":1,"entries":[{"agent":"claude","session":"s-1","start":1,"end":1,"turns":1,"outcome":{"tests":3}}]}""").RootElement)!;
 
         doc = History.Apply(doc, Claude(), 100);
 
-        var json = JsonSerializer.Serialize(doc, HistoryJson.Default.HistoryDocument);
+        var json = JsonSerializer.Serialize(doc, AgentJson.Default.HistoryDocument);
         Assert.Contains("\"note\":1", json);
         Assert.Contains("\"outcome\":{\"tests\":3}", json);
     }

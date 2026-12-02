@@ -36,7 +36,6 @@ public class StartFreshTests
         var env = StartFresh.RunOptions(Agent(), "C:/src/app").Env;
 
         Assert.Equal(new Dictionary<string, string> { ["PEGUWIRE_FROM"] = "claude:s-1" }, env);
-        Assert.Equal(Fili.Peguwire.Command.Reporting.Origins.FromVariable, StartFresh.FromVariable);
         // The reporter reads the same name.
     }
 

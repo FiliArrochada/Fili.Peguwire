@@ -1,19 +1,24 @@
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Fili.Peguwire.Command.Reporting;
+namespace Fili.Peguwire.Agents;
 
 /// <summary>
-/// What an agent reported about itself, carried on its terminal as label <c>peguwire.agent</c>
-/// (base64 of this JSON). Version 1; the names are frozen once published, as every viewer, phone and
-/// another computer's included, reads them. Numbers and ids only: never a prompt, a message, a path
-/// or any other text the agent wrote. A field left out means "not reported", never zero.
+/// What an agent reported about itself, carried on its terminal as label <see cref="Label"/> (base64 of
+/// this JSON, <see cref="ToLabel"/>). Version 1; the names are frozen once published, as every viewer,
+/// phone and another computer's included, reads them. Numbers and ids only: never a prompt, a message, a
+/// path or any other text the agent wrote. A field left out means "not reported", never zero.
 /// </summary>
-internal sealed record AgentRecord
+public sealed record AgentRecord
 {
     public const string Label = "peguwire.agent";
 
+    /// <summary>The one record version written and read; another is ignored, not half-read.</summary>
+    public const int Version = 1;
+
     /// <summary>Format version.</summary>
-    public int V { get; init; } = 1;
+    public int V { get; init; } = Version;
 
     /// <summary>Rises by one each time the label is set, so a viewer can tell order.</summary>
     public long Seq { get; init; }
@@ -29,9 +34,11 @@ internal sealed record AgentRecord
 
     public string? Model { get; init; }
 
+    [JsonConverter(typeof(LenientObject<ContextUse>))]
     public ContextUse? Ctx { get; init; }
 
     /// <summary>The session's tokens so far, where the agent says them.</summary>
+    [JsonConverter(typeof(LenientObject<TokenCounts>))]
     public TokenCounts? Tokens { get; init; }
 
     /// <summary>The session's cost in US dollars, where the agent says it.</summary>
@@ -53,8 +60,8 @@ internal sealed record AgentRecord
     public int Turns { get; init; }
 
     /// <summary>
-    /// The reporter saw this session begin (Claude's <c>SessionStart</c> from a start or a clear, not a
-    /// resume): only then is its first turn's context a "fresh" size (D21). Absent otherwise.
+    /// The reporter saw this session begin (from a start, a clear or a handoff, not a resume): only then is
+    /// its first request's context a "fresh" size (D21). Absent otherwise.
     /// </summary>
     public bool? FromStart { get; init; }
 
@@ -65,7 +72,7 @@ internal sealed record AgentRecord
     /// </summary>
     public string? Origin { get; init; }
 
-    /// <summary>The session a fresh start replaced, <c>&lt;agent&gt;:&lt;session&gt;</c> (only with <see cref="Origins.Handoff"/>).</summary>
+    /// <summary>The session a fresh start replaced, as <see cref="SessionRef"/> writes it (only with <see cref="Origins.Handoff"/>).</summary>
     public string? From { get; init; }
 
     /// <summary>When the reporter first saw this session, Unix ms.</summary>
@@ -90,14 +97,37 @@ internal sealed record AgentRecord
     /// <summary>When the last compaction started, Unix ms.</summary>
     public long? LastCompact { get; init; }
 
+    [JsonConverter(typeof(LenientList<UsageLimit>))]
     public IReadOnlyList<UsageLimit>? Limits { get; init; }
 
-    /// <summary>When the agent last stopped on a rate limit, Unix ms; cleared by its next turn.</summary>
+    /// <summary>When the agent last stopped on a usage limit, Unix ms; cleared by its next turn.</summary>
     public long? RateLimitedAt { get; init; }
+
+    /// <summary>The label's value: base64 of the record's JSON.</summary>
+    public string ToLabel() => Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(this, AgentJson.Default.AgentRecord));
+
+    /// <summary>
+    /// A label's value read back; null for anything but a <see cref="Version"/> record that names its agent.
+    /// A field not of its type reads as not reported, the rest still read; the reader checks ranges.
+    /// </summary>
+    public static AgentRecord? FromLabel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        try
+        {
+            var json = Encoding.UTF8.GetString(Convert.FromBase64String(value.Trim()));
+            return JsonSerializer.Deserialize(json, AgentJson.Default.AgentRecord) is { V: Version, Agent.Length: > 0 } record ? record : null;
+        }
+        catch (Exception e) when (e is FormatException or JsonException or ArgumentException)
+        {
+            return null;
+        }
+    }
 }
 
 /// <summary>The context window: tokens in it, its size, and the share the agent reports or that follows from both.</summary>
-internal sealed record ContextUse(long? Used, long? Size, double? Pct)
+public sealed record ContextUse(long? Used, long? Size, double? Pct)
 {
     /// <summary>
     /// Of <see cref="Used"/>, the tokens the last request read from the prompt cache (billed at a fraction
@@ -106,33 +136,7 @@ internal sealed record ContextUse(long? Used, long? Size, double? Pct)
     public long? CacheRead { get; init; }
 }
 
-/// <summary>The <see cref="AgentRecord.Origin"/> words the reporter keeps; each frozen once published.</summary>
-internal static class Origins
-{
-    /// <summary>Started fresh by Peguwire from another session (<see cref="FromVariable"/>).</summary>
-    public const string Handoff = "handoff";
-
-    /// <summary>What a session-start event's <c>source</c> may say and be kept.</summary>
-    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(["startup", "clear", "resume", "compact", "fork"], StringComparer.Ordinal);
-
-    /// <summary>Origins of a session seen from its very first moment: its first request is a fresh one.</summary>
-    public static bool Fresh(string? origin) => origin is "startup" or "clear" or Handoff;
-
-    /// <summary>
-    /// The variable Peguwire sets on a terminal it starts fresh from another (<c>&lt;agent&gt;:&lt;session&gt;</c>);
-    /// the name is frozen once published.
-    /// </summary>
-    public const string FromVariable = "PEGUWIRE_FROM";
-}
-
-internal sealed record TokenCounts(long? In, long? Out, long? CacheRead, long? CacheWrite);
+public sealed record TokenCounts(long? In, long? Out, long? CacheRead, long? CacheWrite);
 
 /// <summary>One usage window of the account: <c>5h</c>, <c>7d</c>, <c>30d</c> (named from its length).</summary>
-internal sealed record UsageLimit(string Name, int? Minutes, double? Pct, long? ResetsAt);
-
-[JsonSourceGenerationOptions(
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
-[JsonSerializable(typeof(AgentRecord))]
-[JsonSerializable(typeof(StoredRecord))]
-internal sealed partial class RecordJson : JsonSerializerContext;
+public sealed record UsageLimit(string Name, int? Minutes, double? Pct, long? ResetsAt);

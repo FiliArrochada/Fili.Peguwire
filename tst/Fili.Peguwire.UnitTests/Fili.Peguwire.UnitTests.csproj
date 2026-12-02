@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Fili.Peguwire.Agents" />
   </ItemGroup>
 
   <ItemGroup>

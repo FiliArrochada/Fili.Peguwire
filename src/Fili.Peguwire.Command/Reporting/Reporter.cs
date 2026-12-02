@@ -95,7 +95,7 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
         });
 
         store.Publish(key, record =>
-            labels.Set(terminal, AgentRecord.Label, Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(record, RecordJson.Default.AgentRecord))));
+            labels.Set(terminal, AgentRecord.Label, record.ToLabel()));
 
         if (state is not null) status.Write(state, kind, adapter.Agent);
 
@@ -123,9 +123,9 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
         return Origins.Fresh(record.Origin) ? record with { FromStart = true } : record;
     }
 
-    /// <summary><c>&lt;agent&gt;:&lt;session&gt;</c> with an id on each side, else null.</summary>
+    /// <summary>A <see cref="SessionRef"/> to an agent this build knows, else null.</summary>
     internal static string? From(string? value) =>
-        value?.Split(':') is [var agent, var session] && Adapters.ContainsKey(agent) && Id(session) is not null ? value : null;
+        SessionRef.Parse(value) is { } from && Adapters.ContainsKey(from.Agent) ? value : null;
 
     /// <summary>A session id or model name as an id: its own characters only, else null (never an agent's prose).</summary>
     internal static string? Id(string? value) => value is not null && IdShape().IsMatch(value) ? value : null;
@@ -135,6 +135,6 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
 
     /// <summary>Equal in everything a viewer shows (the sequence and time aside).</summary>
     internal static bool Same(AgentRecord a, AgentRecord b) =>
-        JsonSerializer.Serialize(a with { Seq = 0, At = 0 }, RecordJson.Default.AgentRecord)
-        == JsonSerializer.Serialize(b with { Seq = 0, At = 0 }, RecordJson.Default.AgentRecord);
+        JsonSerializer.Serialize(a with { Seq = 0, At = 0 }, AgentJson.Default.AgentRecord)
+        == JsonSerializer.Serialize(b with { Seq = 0, At = 0 }, AgentJson.Default.AgentRecord);
 }

@@ -232,7 +232,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   ADR-0023, design 22): `peguwire report <agent> [<event>]`, run by an agent's hooks (and
   `--statusline -- <the person's command>` for Claude), puts label `peguwire.agent` (base64 JSON,
   `AgentRecord` v1, names frozen once published) on `HC_TERMINAL_ID` through `hc label`, only when
-  something changed. **Numbers and ids only**: never a prompt, message, title or path (tested); a
+  something changed. **The formats live in `src/Fili.Peguwire.Agents`** (references nothing,
+  AOT-compatible): `AgentRecord` (`ToLabel`/`FromLabel`), `HistoryDocument`/`HistoryEntry`,
+  `Origins`, `SessionRef`, one source-generated `AgentJson`. The reporter writes and the app reads
+  through these types only; never spell a field name by hand in either. Reading is tolerant per field
+  (`Lenient.cs`: a field not of its type is "not reported", the rest still read), writing is the
+  built-in bytes (pinned by `AgentContractTests`); a field is added there, never renamed or retyped. **Numbers and ids only**: never a prompt, message, title or path (tested); a
   session or model that is not id-shaped is dropped (`Reporter.Id`). A hook call **always exits 0 and
   prints nothing**, an agent it does not know included, within `Program.HookDeadline` (agents read
   hook output as instructions, and a failing or slow hook holds one up); the status line form prints

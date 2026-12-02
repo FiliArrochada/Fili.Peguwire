@@ -26,4 +26,10 @@
     <PackageReference Include="HerdrNet" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The record, the history and their frozen names, which the app reads through the same types. -->
+    <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
+    <Using Include="Fili.Peguwire.Agents" />
+  </ItemGroup>
+
 </Project>
