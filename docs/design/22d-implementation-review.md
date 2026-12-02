@@ -99,7 +99,12 @@ not documented. Repository and commit ids (§2) wait for the owner's decision on
    and by model (the window's size differs by model, not the fresh size); handoff starts are kept,
    as `baseCtx` is taken before the handoff's work. `fromStart` comes from each agent's own start
    event (`source`): seen live for Claude only.
-4. **Safety**: the confirmation shows what it types; cmd escaping; backups pruned and private.
+4. **Safety** (built 2026-12-02, design 22 §L row "22d step 4"): the confirmation shows what it
+   types, from the same plan the run follows; a command a shell would read as more than text is
+   refused, never escaped by guess (cmd: `"`, `%`, `!`; any shell: control characters), and
+   PowerShell's typographic quotes are doubled; backups private on Unix and the newest three kept.
+   Not done: a whole file setup owns (OpenCode's plugin, Copilot's hooks) is still written without
+   checking it is unchanged since read (§4 #19's second half).
 5. **Notifications**: withdraw; one per terminal; retry after a failure.
 6. **Owner's decisions before MVP+2**: what "workflow" means; that the window shows measured
    comparisons, not causes. Then the *Agents* window on the new fields.

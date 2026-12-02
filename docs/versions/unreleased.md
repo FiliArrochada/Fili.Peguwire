@@ -21,6 +21,9 @@ do first. The rules are in README.md. -->
   the first turn). It counts what the prompt cache already makes cheap, and shows only when writing
   the handoff and starting again pays back within about 20 requests; its tooltip and the
   confirmation say after how many.
+- **Start fresh shows exactly what it will type.** Its confirmation now quotes, word for word, the
+  request it types into the agent, the command it starts in the new terminal, and the request to
+  read the handoff, and does exactly that once you confirm.
 - **The sidebar remembers what you folded.** A folded list of computers or workspaces, or a folded
   agents list, stays folded the next time Peguwire opens on that device.
 
@@ -35,6 +38,12 @@ do first. The rules are in README.md. -->
   wrapped status line can hold the agent for long.
 - **On Linux the reporter keeps its records in your own folder**, no longer in the temporary
   folder every user shares.
+- **Start again and Start fresh never type a command a shell could misread.** In Command Prompt a
+  quote, `%` or `!` in an argument could have run something else, and in PowerShell a curly
+  apostrophe (as in the French read request) ended the argument early; such a command is now
+  refused with a message, and nothing is started.
+- **Backups of an agent's settings stay private and few.** On Linux and macOS they are readable by
+  you alone, and only the newest three per agent are kept.
 - **The device's history keeps a resumed session beside its earlier copy** instead of replacing the
   fuller one.
 

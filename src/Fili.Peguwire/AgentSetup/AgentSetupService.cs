@@ -142,7 +142,7 @@ public sealed record SetupRecord(SetupAgent Agent, string Path, bool Created, bo
 /// change is kept there so Remove gives the file back byte for byte. Nothing happens without the
 /// person's yes (the view shows the change first).
 /// </summary>
-public sealed class AgentSetupService(IComputerFiles files, IReporterBinaries binaries, TimeProvider? clock = null)
+public sealed partial class AgentSetupService(IComputerFiles files, IReporterBinaries binaries, TimeProvider? clock = null)
 {
     readonly TimeProvider _clock = clock ?? TimeProvider.System;
     ComputerPlaces? _places;
@@ -185,8 +185,17 @@ public sealed class AgentSetupService(IComputerFiles files, IReporterBinaries bi
         if (change.Before is { Length: > 0 } before)
         {
             var stamp = _clock.GetUtcNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            backup = places.Join(places.Peguwire, "backup", $"{ComputerPlaces.Name(agent)}-{stamp}-{Path.GetFileName(path.Replace('\\', '/'))}");
+            var folder = places.Join(places.Peguwire, "backup");
+            backup = places.Join(folder, $"{ComputerPlaces.Name(agent)}-{stamp}-{Path.GetFileName(path.Replace('\\', '/'))}");
+            // A settings file may hold keys. On Unix a file the core writes comes readable by the group
+            // (seen: 664), so the folder is made the person's alone first, or nothing is written; on
+            // Windows it is under local app data, the person's own.
+            if (!places.Windows && await files.ShellAsync($"mkdir -p -m 700 {Sh(folder)} && chmod 700 {Sh(folder)}").ConfigureAwait(false) is null)
+                throw new InvalidOperationException("the backup folder could not be made private");
             await files.WriteAsync(backup, Encoding.UTF8.GetBytes(before)).ConfigureAwait(false);
+            if (!places.Windows)
+                await files.ShellAsync($"chmod 600 {Sh(backup)}").ConfigureAwait(false);
+            await PruneBackupsAsync(places, agent, folder).ConfigureAwait(false);
         }
 
         // The whole file as read is the edit's "old": had anything changed it since, the core finds no match and writes nothing.
@@ -231,6 +240,28 @@ public sealed class AgentSetupService(IComputerFiles files, IReporterBinaries bi
         await DeleteAsync(places, places.Record(agent)).ConfigureAwait(false);
         return SetupProblem.None;
     }
+
+    /// <summary>How many backups of each agent's settings are kept: the newest, which Remove names, and a few before it.</summary>
+    public const int BackupsKept = 3;
+
+    /// <summary>
+    /// Deletes all but the newest <see cref="BackupsKept"/> of <paramref name="agent"/>'s backups (every
+    /// setup made one, and none was ever deleted). Only Peguwire's own files in its own folder, by the
+    /// names it gives them (<c>&lt;agent&gt;-&lt;yyyyMMdd-HHmmss&gt;-&lt;file&gt;</c>), whose time orders them.
+    /// </summary>
+    async Task PruneBackupsAsync(ComputerPlaces places, SetupAgent agent, string folder)
+    {
+        var listing = await files.ShellAsync(places.Windows ? $"dir /b \"{folder}\"" : $"ls -1 -- {Sh(folder)}").ConfigureAwait(false);
+        var prefix = ComputerPlaces.Name(agent) + "-";
+        var ours = (listing ?? "").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Where(n => n.StartsWith(prefix, StringComparison.Ordinal) && BackupName().IsMatch(n[prefix.Length..]))
+            .Order(StringComparer.Ordinal).ToList();
+        foreach (var old in ours.Take(Math.Max(0, ours.Count - BackupsKept)))
+            await DeleteAsync(places, places.Join(folder, old)).ConfigureAwait(false);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\d{8}-\d{6}-[^\\/]+$")]
+    private static partial System.Text.RegularExpressions.Regex BackupName();
 
     /// <summary>The backup Remove points the person to when it cannot undo by itself.</summary>
     public async Task<string?> BackupOfAsync(ComputerPlaces places, SetupAgent agent) =>

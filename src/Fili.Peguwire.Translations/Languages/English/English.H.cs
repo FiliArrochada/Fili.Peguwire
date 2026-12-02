@@ -10,6 +10,10 @@ public partial class English
     public string Handoff_Asking => "Asking {0} for its handoff…";
     public string Handoff_Request => "Write a handoff for a fresh session into the file {0} in this folder: what the task is, what is done, the decisions made and why, what is open, and the next steps, with the files involved. Write only that file and start no other work.";
     public string Handoff_Read => "Read the handoff in {0} and continue from where it stopped.";
+    public string Handoff_TypesFirst => "Typed into {0} first:\n{1}";
+    public string Handoff_TypesCommand => "Then typed into the new terminal:\n{0}";
+    public string Handoff_RunsCommand => "Then run in the new terminal:\n{0}";
+    public string Handoff_TypesRead => "Then typed into the fresh agent once it is up:\n{0}";
     public string Handoff_StillWorking => "{0} is still working on its handoff, so nothing was started. Try again once it has finished.";
     public string Handoff_NotWritten => "{0} did not write {1}, so nothing was started. Its answer is in its terminal.";
     public string Handoff_CannotCheck => "Peguwire could not check whether {0} was written, so nothing was started.";

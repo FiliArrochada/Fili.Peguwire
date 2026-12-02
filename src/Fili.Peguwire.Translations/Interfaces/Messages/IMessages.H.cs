@@ -17,6 +17,10 @@ public partial interface IMessages
     string Handoff_Request { get; }
     /// <summary>Typed into the fresh agent; {0} the file.</summary>
     string Handoff_Read { get; }
+    string Handoff_TypesFirst { get; }
+    string Handoff_TypesCommand { get; }
+    string Handoff_RunsCommand { get; }
+    string Handoff_TypesRead { get; }
     /// <summary>{0} the terminal.</summary>
     string Handoff_StillWorking { get; }
     /// <summary>{0} the terminal, {1} the file.</summary>

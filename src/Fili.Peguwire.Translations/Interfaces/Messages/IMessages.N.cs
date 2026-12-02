@@ -30,6 +30,7 @@ public partial interface IMessages
     string Notice_Recent { get; }
     string Notice_Dismiss { get; }
     string Notice_NotStarted { get; }
+    string Notice_UnsafeCommand { get; }
     string Notice_EndedNotRemoved { get; }
     string Notice_NothingNeedsYou { get; }
     string Notice_NoNewWindow { get; }

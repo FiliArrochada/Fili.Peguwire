@@ -1465,17 +1465,28 @@ public partial class MainView : UserControl
     /// <summary>A yes/no question whose safe answer is the default (Esc and Enter both cancel).</summary>
     /// <summary>
     /// *Start fresh with handoff* types into the agent and starts another, so it is said and confirmed
-    /// first (D11); Cancel is the default. Nothing ends, so it is not drawn as destructive.
+    /// first (D11), showing each text it types and the command it starts word for word (22d step 4); Cancel
+    /// is the default. Nothing ends, so it is not drawn as destructive. What cannot be typed safely is not asked.
     /// </summary>
     async Task ConfirmStartFreshAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         var now = DateTimeOffset.Now; // the file named here is the one asked for
+        if (vm.PlanStartFresh(terminal, now) is not { } plan)
+        {
+            vm.ShowError(Fmt(Tr.Handoff_NotKnown, terminal.Title));
+            return;
+        }
+        if (plan.Unsafe)
+        {
+            vm.ShowError(Fmt(Tr.Notice_UnsafeCommand, terminal.Title));
+            return;
+        }
         // The saving first, when known: opened from "↻ ≈ 51.5k", the dialog says what that number is for.
-        var body = Fmt(Tr.Handoff_Body, terminal.Title, StartFresh.FileName(now));
+        var body = Fmt(Tr.Handoff_Body, terminal.Title, plan.File) + "\n\n" + StartFresh.Shown(plan, terminal.Title);
         if (terminal.FreshSaving is { Length: > 0 } saving)
             body = $"{saving}\n\n{body}";
         if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm))
-            await vm.StartFreshConfirmedAsync(terminal, now);
+            await vm.StartFreshConfirmedAsync(terminal, plan);
     }
 
     /// <summary>

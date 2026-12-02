@@ -342,7 +342,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Something did not work: shown until dismissed, and kept.</summary>
-    void ShowError(string text) => ShowNotice(text, error: true);
+    internal void ShowError(string text) => ShowNotice(text, error: true);
 
     void ShowNotice(string text, TimeSpan? showFor = null, bool error = false)
     {
@@ -1306,17 +1306,22 @@ public sealed partial class MainViewModel : ObservableObject
     private Task StartAgain(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : StartAgainAsync(item);
 
     /// <summary>
-    /// *Start fresh with handoff* (docs/design/22 D19), only after the person confirmed (<see cref="MainView"/>):
+    /// What *Start fresh* would type and run for <paramref name="item"/> (<see cref="StartFresh.PlanFor"/>),
+    /// for the confirmation to show; null when what runs there is not known.
+    /// </summary>
+    public StartFresh.Plan? PlanStartFresh(TerminalItemViewModel item, DateTimeOffset now) =>
+        StartFresh.PlanFor(item.Terminal, OwnerOf(item).Store.Document.Programs?.GetValueOrDefault(item.Address), now);
+
+    /// <summary>
+    /// *Start fresh with handoff* (docs/design/22 D19), only after the person confirmed <paramref name="plan"/> (<see cref="MainView"/>):
     /// the agent writes its handoff, then the same agent starts fresh beside it and reads it
     /// (<see cref="StartFresh"/>). The old terminal keeps running; nothing ends.
     /// </summary>
-    public async Task StartFreshConfirmedAsync(TerminalItemViewModel item, DateTimeOffset confirmedAt)
+    public async Task StartFreshConfirmedAsync(TerminalItemViewModel item, StartFresh.Plan plan)
     {
         if (!StartFresh.Offered(item))
             return;
-        var owner = OwnerOf(item);
-        var program = owner.Store.Document.Programs?.GetValueOrDefault(item.Address);
-        var outcome = await StartFresh.RunAsync(owner.Actions, item.Terminal, item.Title, program, confirmedAt, text => ShowNotice(text));
+        var outcome = await StartFresh.RunAsync(OwnerOf(item).Actions, item.Terminal, item.Title, plan, text => ShowNotice(text));
         if (outcome.Failed)
             ShowError(outcome.Message);
         else
@@ -1501,21 +1506,34 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// <paramref name="argv"/> as a line to type into <paramref name="shell"/> (the terminal's own program):
     /// PowerShell, cmd or a POSIX shell, each quoting its own way; a word with nothing special stays bare.
+    /// Null when an argument cannot be typed there as plain text (design 22d step 4): a control character
+    /// anywhere (it would end the line early), and for cmd a <c>"</c> (it ends the quotes, so <c>&amp; …</c>
+    /// after it runs) or <c>%</c>/<c>!</c> (expanded even inside quotes). Its arguments may come from the
+    /// shared layout document, which any client of the core can write: refused, never escaped by guess.
     /// </summary>
-    internal static string CommandLine(IReadOnlyList<string> argv, string? shell)
+    internal static string? CommandLine(IReadOnlyList<string> argv, string? shell)
     {
+        if (argv.Count == 0 || argv.Any(a => a.Any(char.IsControl)))
+            return null;
         var kind = ProgramName(shell ?? "").ToLowerInvariant();
         if (kind is "pwsh" or "powershell")
         {
             static bool Bare(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./\\:=+".Contains(c));
-            var line = string.Join(' ', argv.Select(a => Bare(a) ? a : "'" + a.Replace("'", "''") + "'"));
+            // PowerShell takes the typographic quotes ‘ ’ ‚ ‛ as single quotes too: each is doubled like '.
+            static string Quoted(string a) => "'" + string.Concat(a.Select(c => c is '\'' or '‘' or '’' or '‚' or '‛' ? $"{c}{c}" : $"{c}")) + "'";
+            var line = string.Join(' ', argv.Select(a => Bare(a) ? a : Quoted(a)));
             return Bare(argv[0]) ? line : "& " + line; // a quoted program is a string to PowerShell until called with &
         }
 
         if (kind is "cmd")
         {
+            if (argv.Any(a => a.IndexOfAny(['"', '%', '!']) >= 0))
+                return null;
             static bool Bare(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./\\:=+".Contains(c));
-            return string.Join(' ', argv.Select(a => Bare(a) ? a : "\"" + a + "\""));
+            // Inside quotes cmd takes & | < > ^ ( ) as text; the program then reads backslashes before the
+            // closing quote as escaping it, so those are doubled.
+            static string Quoted(string a) => "\"" + a + new string('\\', a.Length - a.TrimEnd('\\').Length) + "\"";
+            return string.Join(' ', argv.Select(a => Bare(a) ? a : Quoted(a)));
         }
 
         static bool Plain(string a) => a.Length > 0 && a.All(c => char.IsLetterOrDigit(c) || "-_./:=+@%,".Contains(c));
@@ -1539,6 +1557,11 @@ public sealed partial class MainViewModel : ObservableObject
         var itself = RunsItself(item.Terminal, program);
         if (itself)
             options = options with { Argv = program!.Argv };
+        // What will be typed is known before anything starts: a line that cannot be typed safely starts nothing.
+        var typed = program is { Argv.Count: > 0 } && !itself;
+        var line = typed ? CommandLine(program!.Argv, item.Terminal.Argv.FirstOrDefault()) : null;
+        if (typed && line is null)
+            return Fmt(Tr.Notice_UnsafeCommand, item.Title);
         var (started, error) = await owner.Actions.RunAsync(options);
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
@@ -1557,9 +1580,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
         // Typed into its shell, as the person did: quitting the agent leaves the shell, as before.
-        var sent = program is { Argv.Count: > 0 } && !itself
-            ? await owner.Actions.SendAsync(started, CommandLine(program.Argv, item.Terminal.Argv.FirstOrDefault()))
-            : null;
+        var sent = line is not null ? await owner.Actions.SendAsync(started, line) : null;
 
         // The ended one is gone from the list: pressing Start again is the person's word for it (owner,
         // 2026-11-28). Only once the new one runs; its program had already finished, so nothing ends.

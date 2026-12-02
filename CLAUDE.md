@@ -293,7 +293,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   dropped and the reporter began again is a second entry, never written over the first; whoever reads
   the archive adds a session's entries up.
 - **The app types into an agent only after a confirmation that says what it will type** (design 22
-  D11, D19: `Terminals/StartFresh`). The agent writes the handoff itself, into a new file in its own
+  D11, D19: `Terminals/StartFresh`): the confirmation shows its `Plan` word for word, and the run
+  follows that plan. A command typed into a shell goes through `MainViewModel.CommandLine`, which
+  refuses an argument the shell would read as more than text (null) rather than escape it by guess. The agent writes the handoff itself, into a new file in its own
   folder; Peguwire checks only that the file is there (`ITerminalActions.FileExistsAsync`, which
   returns no text) and never reads, copies or keeps what it says. Never `force` a send: a program
   asking something is the person's to answer. Success is the file, never the turn's end (an agent may

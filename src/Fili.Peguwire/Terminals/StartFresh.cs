@@ -123,25 +123,83 @@ public static class StartFresh
         };
 
     /// <summary>
-    /// Runs it for <paramref name="from"/>, titled <paramref name="title"/> in messages. <paramref name="program"/>
-    /// is what its agent ran, typed into its shell (<see cref="WorkspaceDocument.Programs"/>); null when the
-    /// terminal's own program is the agent. <paramref name="progress"/> hears what it waits for.
+    /// Everything *Start fresh* will type and run, settled before the person is asked (design 22d step 4):
+    /// the confirmation shows it word for word (<see cref="Shown"/>) and <see cref="RunAsync(ITerminalActions, Terminal, string, Plan, Action{string}?, CancellationToken, Func{TimeSpan, CancellationToken, Task}?)"/>
+    /// does exactly that, so what was confirmed is what happens, even if the layout document changes meanwhile.
     /// </summary>
-    public static async Task<Outcome> RunAsync(ITerminalActions actions, Terminal from, string title, TerminalProgram? program,
+    /// <param name="File">The handoff file, in the agent's folder.</param>
+    /// <param name="Request">Typed into the agent: write the handoff there.</param>
+    /// <param name="Cwd">The agent's folder.</param>
+    /// <param name="Command">The fresh agent's command line, its first prompt included where it takes one.</param>
+    /// <param name="Line">What is typed into the new terminal's shell to start it; null when the command is the terminal's own program.</param>
+    /// <param name="Typed">The agent was typed into a shell, so it is typed into the new one too.</param>
+    /// <param name="ReadLater">Typed into the fresh agent once it is up, for one that takes no first prompt.</param>
+    public sealed record Plan(string File, string Request, string? Cwd, IReadOnlyList<string> Command, string? Line, bool Typed, string? ReadLater)
+    {
+        /// <summary>The command must be typed into a shell that would read part of it as more than text: nothing is done.</summary>
+        public bool Unsafe => Typed && Line is null;
+    }
+
+    /// <summary>
+    /// The plan for <paramref name="from"/>: <paramref name="program"/> is what its agent ran, typed into its
+    /// shell (<see cref="WorkspaceDocument.Programs"/>); null when the terminal's own program is the agent.
+    /// Null when what runs there is not known.
+    /// </summary>
+    public static Plan? PlanFor(Terminal from, TerminalProgram? program, DateTimeOffset now)
+    {
+        var agent = program is { Argv.Count: > 0 } ? program.Argv : from.Argv;
+        if (agent.Count == 0)
+            return null;
+        var file = FileName(now);
+        // Its shell again with the agent typed in, as Start again does; or the agent itself as the program.
+        // Typed only into a shell: an agent that was the terminal's own program is started as the program.
+        // The request to read is the fresh agent's first prompt where its command line takes one.
+        var read = Fmt(Tr.Handoff_Read, file);
+        var withPrompt = WithFirstPrompt(FreshArgv(agent), read);
+        var command = withPrompt ?? FreshArgv(agent);
+        var typed = program is { Argv.Count: > 0 } && !Shell.MainViewModel.RunsItself(from, program);
+        return new Plan(file, Fmt(Tr.Handoff_Request, file), program?.Cwd is { Length: > 0 } where ? where : from.Cwd, command,
+            typed ? Shell.MainViewModel.CommandLine(command, from.Argv.FirstOrDefault()) : null, typed, withPrompt is null ? read : null);
+    }
+
+    /// <summary>What the confirmation shows of <paramref name="plan"/>: each text it types and the command it starts, as they will be.</summary>
+    public static string Shown(Plan plan, string title)
+    {
+        // A command run as the program has no shell to quote for: shown as a POSIX shell would read it.
+        var start = plan.Typed
+            ? Fmt(Tr.Handoff_TypesCommand, plan.Line ?? "")
+            : Fmt(Tr.Handoff_RunsCommand, Shell.MainViewModel.CommandLine(plan.Command, "sh") ?? string.Join(' ', plan.Command));
+        var shown = Fmt(Tr.Handoff_TypesFirst, title, plan.Request) + "\n\n" + start;
+        return plan.ReadLater is { } read ? shown + "\n\n" + Fmt(Tr.Handoff_TypesRead, read) : shown;
+    }
+
+    /// <summary>
+    /// Plans and runs it at once (<see cref="PlanFor"/>), for a caller that showed nothing first.
+    /// </summary>
+    public static Task<Outcome> RunAsync(ITerminalActions actions, Terminal from, string title, TerminalProgram? program,
         DateTimeOffset now, Action<string>? progress = null, CancellationToken cancellationToken = default,
+        Func<TimeSpan, CancellationToken, Task>? delay = null) =>
+        PlanFor(from, program, now) is { } plan
+            ? RunAsync(actions, from, title, plan, progress, cancellationToken, delay)
+            : Task.FromResult(new Outcome(null, Fmt(Tr.Handoff_NotKnown, title), true));
+
+    /// <summary>
+    /// Runs <paramref name="plan"/> for <paramref name="from"/>, titled <paramref name="title"/> in messages;
+    /// <paramref name="progress"/> hears what it waits for. A plan that cannot be typed safely does nothing.
+    /// </summary>
+    public static async Task<Outcome> RunAsync(ITerminalActions actions, Terminal from, string title, Plan plan,
+        Action<string>? progress = null, CancellationToken cancellationToken = default,
         Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
         delay ??= Task.Delay;
-        var agent = program is { Argv.Count: > 0 } ? program.Argv : from.Argv;
-        if (agent.Count == 0)
-            return new(null, Fmt(Tr.Handoff_NotKnown, title), true);
-        var file = FileName(now);
-        var cwd = program?.Cwd is { Length: > 0 } where ? where : from.Cwd;
+        if (plan.Unsafe)
+            return new(null, Fmt(Tr.Notice_UnsafeCommand, title), true);
+        var (file, cwd) = (plan.File, plan.Cwd);
         var slash = from.Address.IndexOf('/');
         var on = slash > 0 ? from.Address[..slash] : null;
 
         progress?.Invoke(Fmt(Tr.Handoff_Asking, title));
-        var (ended, error) = await actions.SendAndWaitAsync(from.Address, Fmt(Tr.Handoff_Request, file), WriteLimit, cancellationToken).ConfigureAwait(false);
+        var (ended, error) = await actions.SendAndWaitAsync(from.Address, plan.Request, WriteLimit, cancellationToken).ConfigureAwait(false);
         if (error is not null)
             return new(null, error, true);
         if (!ended)
@@ -156,19 +214,12 @@ public static class StartFresh
                 return new(null, Fmt(Tr.Handoff_CannotCheck, file), true);
         }
 
-        // Its shell again with the agent typed in, as Start again does; or the agent itself as the program.
-        // Typed only into a shell: an agent that was the terminal's own program is started as the program.
-        // The request to read is the fresh agent's first prompt where its command line takes one.
-        var read = Fmt(Tr.Handoff_Read, file);
-        var withPrompt = WithFirstPrompt(FreshArgv(agent), read);
-        var command = withPrompt ?? FreshArgv(agent);
-        var typed = program is { Argv.Count: > 0 } && !Shell.MainViewModel.RunsItself(from, program);
-        var (started, runError) = await actions.RunAsync(RunOptions(from, cwd, typed ? null : command)).ConfigureAwait(false);
+        var (started, runError) = await actions.RunAsync(RunOptions(from, cwd ?? "", plan.Typed ? null : plan.Command)).ConfigureAwait(false);
         if (started is null)
             return new(null, runError ?? Tr.Notice_NotStarted, true);
-        if (typed && await actions.SendAsync(started, Shell.MainViewModel.CommandLine(command, from.Argv.FirstOrDefault())) is { } sendError)
+        if (plan.Line is { } line && await actions.SendAsync(started, line) is { } sendError)
             return new(started, sendError, true);
-        if (withPrompt is not null)
+        if (plan.ReadLater is not { } read)
             return new(started, Fmt(Tr.Handoff_Started, started), false);
 
         // Another program takes no first prompt: the request to read goes in once the agent is up and

@@ -2189,7 +2189,7 @@ public sealed class ViewTests : IAsyncDisposable
             var labels = _terminals.Find("t1")!.Terminal.Labels;
             _terminals.Sync(new Dictionary<string, Terminal>
             {
-                ["t1"] = T("t1", status: "done", turn: 1) with { Labels = labels },
+                ["t1"] = T("t1", status: "done", turn: 1) with { Labels = labels, Argv = ["claude"] }, // its own program: what runs is known
                 ["t2"] = _terminals.Find("t2")!.Terminal, ["t3"] = _terminals.Find("t3")!.Terminal,
                 ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
             });
@@ -2212,6 +2212,10 @@ public sealed class ViewTests : IAsyncDisposable
             var layer = view.FindControl<Panel>("DialogLayer")!;
             Assert.True(layer.IsVisible, "the confirmation is open");
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s && s.StartsWith("Start ") && s.EndsWith(" fresh with a handoff?"));
+            // It shows what it will type and run, word for word (design 22d step 4).
+            Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text is { } s
+                && s.Contains("first:\nWrite a handoff for a fresh session into the file .peguwire/handoff-")
+                && s.Contains("Then run in the new terminal:\nclaude 'Read the handoff in .peguwire/handoff-"));
             AssertNoProblems();
         }
         finally

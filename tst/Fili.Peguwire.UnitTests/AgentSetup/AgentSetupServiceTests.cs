@@ -88,6 +88,48 @@ public class AgentSetupServiceTests
         Assert.Equal(SetupState.NotSetUp, await service.StateAsync(places, SetupAgent.Claude));
     }
 
+    const string Backups = "/home/dev/.local/share/peguwire/backup/";
+
+    [Fact]
+    public async Task A_backup_is_kept_in_a_folder_of_the_persons_own_and_only_the_newest_three_stay()
+    {
+        _pc.Files["/home/dev/.claude/settings.json"] = Encoding.UTF8.GetBytes("{\"env\":{\"KEY\":\"secret\"}}\n");
+        _pc.Dirs.Add("/home/dev/.claude");
+        foreach (var name in new[] { "claude-20261101-090000-settings.json", "claude-20261120-090000-settings.json",
+                     "claude-20261110-090000-settings.json", "claude-20261125-090000-settings.json",
+                     "gemini-20261101-090000-settings.json", "notes.txt" })
+            _pc.Files[Backups + name] = "old"u8.ToArray();
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+
+        await service.ApplyAsync(places, SetupAgent.Claude, (await service.PlanAsync(places, SetupAgent.Claude)).Change!);
+
+        // The folder is the person's alone before anything is written in it, and the file too.
+        Assert.Contains("mkdir -p -m 700 '/home/dev/.local/share/peguwire/backup' && chmod 700 '/home/dev/.local/share/peguwire/backup'", _pc.Shell);
+        Assert.Contains($"chmod 600 '{Backups}claude-20261129-140000-settings.json'", _pc.Shell);
+        // Claude's newest three (today's and the two before); another agent's and anything not Peguwire's stay.
+        Assert.Equal(
+            ["claude-20261120-090000-settings.json", "claude-20261125-090000-settings.json", "claude-20261129-140000-settings.json",
+             "gemini-20261101-090000-settings.json", "notes.txt"],
+            _pc.Files.Keys.Where(k => k.StartsWith(Backups, StringComparison.Ordinal)).Select(k => k[Backups.Length..]).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Without_a_private_folder_for_the_backup_nothing_is_changed()
+    {
+        var before = Encoding.UTF8.GetBytes("{\"env\":{\"KEY\":\"secret\"}}\n");
+        _pc.Files["/home/dev/.claude/settings.json"] = before;
+        _pc.Fails = line => line.StartsWith("mkdir", StringComparison.Ordinal);
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await service.ApplyAsync(places, SetupAgent.Claude, (await service.PlanAsync(places, SetupAgent.Claude)).Change!));
+
+        Assert.Equal(before, _pc.Files["/home/dev/.claude/settings.json"]);
+        Assert.DoesNotContain(_pc.Files.Keys, k => k.StartsWith(Backups, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(SetupAgent.Claude, "/home/dev/.claude/settings.json")]
     [InlineData(SetupAgent.Codex, "/home/dev/.codex/config.toml")]

@@ -26,6 +26,7 @@ public partial class Portuguese
     public string Notice_Recent => "Mensagens recentes";
     public string Notice_Dismiss => "Fechar";
     public string Notice_NotStarted => "O Herdr Core não iniciou o terminal.";
+    public string Notice_UnsafeCommand => "O Peguwire não consegue escrever com segurança na shell o comando que inicia {0}: um argumento tem um carácter que essa shell leria como mais do que texto. Nada foi escrito nem iniciado.";
     public string Notice_EndedNotRemoved => "{0} foi terminado mas ainda não acabou, por isso continua na lista. Remova-o quando acabar.";
     public string Notice_NothingNeedsYou => "Nada requer ação.";
     public string Notice_NoNewWindow => "Não foi possível abrir uma janela nova: {0}";

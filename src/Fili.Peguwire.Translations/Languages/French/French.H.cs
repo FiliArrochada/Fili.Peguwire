@@ -10,6 +10,10 @@ public partial class French
     public string Handoff_Asking => "{0} écrit son relais…";
     public string Handoff_Request => "Écris un relais pour une nouvelle session dans le fichier {0} de ce dossier : la tâche, ce qui est fait, les décisions prises et pourquoi, ce qui reste ouvert et les prochaines étapes, avec les fichiers concernés. N’écris que ce fichier et ne commence aucun autre travail.";
     public string Handoff_Read => "Lis le relais dans {0} et reprends là où il s’est arrêté.";
+    public string Handoff_TypesFirst => "Tapé d’abord dans {0}\u00A0:\n{1}";
+    public string Handoff_TypesCommand => "Puis tapé dans le nouveau terminal\u00A0:\n{0}";
+    public string Handoff_RunsCommand => "Puis lancé dans le nouveau terminal\u00A0:\n{0}";
+    public string Handoff_TypesRead => "Puis tapé dans le nouvel agent une fois prêt\u00A0:\n{0}";
     public string Handoff_StillWorking => "{0} travaille encore à son relais : rien n’a été lancé. Réessayez quand il aura fini.";
     public string Handoff_NotWritten => "{0} n’a pas écrit {1} : rien n’a été lancé. Sa réponse est dans son terminal.";
     public string Handoff_CannotCheck => "Peguwire n’a pas pu vérifier si {0} a été écrit : rien n’a été lancé.";

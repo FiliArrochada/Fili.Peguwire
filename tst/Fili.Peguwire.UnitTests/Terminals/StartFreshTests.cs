@@ -137,6 +137,36 @@ public class StartFreshTests
 
     static readonly string Read = $"Read the handoff in {File} and continue from where it stopped.";
 
+    [Theory]
+    [InlineData(false)] // the read request is the fresh agent's first prompt
+    [InlineData(true)]  // an agent that takes none: it is typed once the agent is up
+    public void The_confirmation_shows_word_for_word_everything_that_is_then_typed(bool noFirstPrompt)
+    {
+        var core = new Core();
+        var plan = StartFresh.PlanFor(Agent(), noFirstPrompt ? Aider : Claude, At)!;
+        var shown = StartFresh.Shown(plan, "api");
+
+        StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause).Wait();
+
+        var typed = core.Calls.Where(c => c.StartsWith("ask ") || c.StartsWith("type ")).Select(c => c[(c.IndexOf(": ", StringComparison.Ordinal) + 2)..]).ToList();
+        Assert.Equal(noFirstPrompt ? 3 : 2, typed.Count);
+        Assert.All(typed, t => Assert.Contains(t, shown));
+    }
+
+    [Fact]
+    public void A_plan_whose_command_cannot_be_typed_safely_does_nothing_at_all()
+    {
+        var core = new Core();
+        var forged = new TerminalProgram { Argv = ["claude", "a\rcalc"], Cwd = "C:/src/app/web" };
+        var plan = StartFresh.PlanFor(Agent(), forged, At)!;
+
+        var outcome = StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause).Result;
+
+        Assert.True(plan.Unsafe);
+        Assert.True(outcome.Failed);
+        Assert.Empty(core.Calls); // not even the request to write the handoff
+    }
+
     static readonly TerminalProgram Aider = new() { Argv = ["aider", "--model", "x"], Cwd = "C:/src/app/web" };
 
     [Fact]

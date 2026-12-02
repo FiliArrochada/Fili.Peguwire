@@ -16,9 +16,19 @@ public sealed class FakeComputer(bool windows = false) : IComputerFiles
 
     public string? Text(string path) => Files.TryGetValue(path, out var b) ? Encoding.UTF8.GetString(b) : null;
 
+    /// <summary>Shell lines that fail (the core's call gives no output).</summary>
+    public Func<string, bool> Fails = _ => false;
+
     public Task<string?> ShellAsync(string line)
     {
         Shell.Add(line);
+        if (Fails(line))
+            return Task.FromResult<string?>(null);
+        // A folder's files by name, as ls -1 and dir /b list them.
+        if (Regex.Match(line, @"^ls -1 -- '(.*)'$") is { Success: true } ls)
+            return Task.FromResult<string?>(string.Join("\n", Names(ls.Groups[1].Value + "/")) + "\n");
+        if (Regex.Match(line, @"^dir /b ""(.*)""$") is { Success: true } dir)
+            return Task.FromResult<string?>(string.Join("\r\n", Names(dir.Groups[1].Value + "\\")) + "\r\n");
         if (line == ComputerPlaces.WindowsLine)
             return Task.FromResult<string?>(Windows ? @"C:\Users\zoe|C:\Users\zoe\AppData\Local|AMD64|%CLAUDE_CONFIG_DIR%|%CODEX_HOME%|%COPILOT_HOME%|%XDG_CONFIG_HOME%" + "\r\n" : null);
         if (line == ComputerPlaces.UnixLine)
@@ -33,6 +43,9 @@ public sealed class FakeComputer(bool windows = false) : IComputerFiles
             Files.Remove(del.Groups[1].Value);
         return Task.FromResult<string?>("");
     }
+
+    IEnumerable<string> Names(string folder) =>
+        Files.Keys.Where(k => k.StartsWith(folder, StringComparison.Ordinal) && k.IndexOfAny(['/', '\\'], folder.Length) < 0).Select(k => k[folder.Length..]);
 
     public Task<string?> ReadAsync(string path) => Task.FromResult(Text(path));
 

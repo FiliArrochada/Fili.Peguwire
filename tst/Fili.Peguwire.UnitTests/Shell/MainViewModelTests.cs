@@ -705,6 +705,46 @@ public sealed class MainViewModelTests : IAsyncDisposable
             new[] { @"C:\x\pwsh.exe", "/usr/bin/bash", "claude", ".bashrc" }.Select(MainViewModel.ProgramName));
     }
 
+    [Theory]
+    // cmd: a quote ends the quoting (what follows runs), % and ! expand even inside quotes.
+    [InlineData("cmd.exe", "x\" & calc & \"")]
+    [InlineData("cmd.exe", "%USERPROFILE%")]
+    [InlineData("cmd.exe", "now!")]
+    // Any shell: a control character ends the line early.
+    [InlineData("pwsh.exe", "a\rcalc")]
+    [InlineData("/bin/bash", "a\ncalc")]
+    public void An_argument_a_shell_would_read_as_more_than_text_is_not_typed(string shell, string argument) =>
+        Assert.Null(MainViewModel.CommandLine(["claude", argument], shell));
+
+    [Fact]
+    public void Quotes_hold_whatever_each_shell_could_mistake_for_their_end()
+    {
+        // PowerShell ends a single-quoted string at a typographic quote too (the French read request has one).
+        Assert.Equal("claude 'là où il s’’est arrêté'", MainViewModel.CommandLine(["claude", "là où il s’est arrêté"], "pwsh.exe"));
+        // cmd hands the program a backslash before the closing quote as escaping it: doubled.
+        Assert.Equal("x.exe \"C:\\a b\\\\\" -p", MainViewModel.CommandLine(["x.exe", @"C:\a b\", "-p"], "cmd.exe"));
+        Assert.Equal("claude \"a & b | c\"", MainViewModel.CommandLine(["claude", "a & b | c"], "cmd.exe"));
+    }
+
+    [Fact]
+    public async Task A_command_that_cannot_be_typed_safely_starts_nothing_and_says_why()
+    {
+        // The recorded program comes from the layout document, which any client of the core can write.
+        await _store.UpdateAsync(d => d.WithProgram("t1", new TerminalProgram { Argv = ["claude", "x\" & calc & \""], Cwd = @"D:\work" }));
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", state: TerminalStates.Finished) with { Reported = true, Argv = [@"C:\Windows\System32\cmd.exe"] },
+        });
+        _actions.Starts = "t9";
+
+        await _vm.StartAgainAsync(Row("t1"));
+
+        Assert.Empty(_actions.Runs);
+        Assert.Empty(_actions.Sent);
+        Assert.True(_vm.HasNotice);
+        Assert.NotNull(Row("t1")); // the ended one stays
+    }
+
     [Fact]
     public async Task A_shell_started_as_administrator_has_sudo_typed_into_it_once_it_is_known()
     {
