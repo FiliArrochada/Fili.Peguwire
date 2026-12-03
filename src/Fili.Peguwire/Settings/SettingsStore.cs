@@ -133,6 +133,13 @@ public sealed record AppSettings
     public Dictionary<string, string> CoreIds { get; init; } = [];
 
     /// <summary>
+    /// The *Agents* window's project names, by <c>&lt;core id&gt;/&lt;project id&gt;</c> (design 25 Q1): a
+    /// folder's last name where this computer's salt told which folder an id is, else what the person
+    /// named it. Per device, as the ids are known here only; never a path.
+    /// </summary>
+    public Dictionary<string, string> ProjectNames { get; init; } = [];
+
+    /// <summary>
     /// How the sidebar lists workspaces when the window shows several computers (docs/design/16):
     /// <see cref="SidebarLooks.ByComputer"/> (null) or <see cref="SidebarLooks.OneList"/>.
     /// </summary>
@@ -374,7 +381,7 @@ public sealed class SettingsStore
                 return new AppSettings();
             // A file from an older build lacks newer keys, which then read as null, not as their defaults.
             if (JsonSerializer.Deserialize(text, SettingsJsonContext.Default.AppSettings) is { } read)
-                return read with { LastViewByCore = read.LastViewByCore ?? [], Chords = read.Chords ?? [], Connections = read.Connections ?? [], CoreIds = read.CoreIds ?? [] };
+                return read with { LastViewByCore = read.LastViewByCore ?? [], Chords = read.Chords ?? [], Connections = read.Connections ?? [], CoreIds = read.CoreIds ?? [], ProjectNames = read.ProjectNames ?? [] };
         }
         catch (JsonException)
         {

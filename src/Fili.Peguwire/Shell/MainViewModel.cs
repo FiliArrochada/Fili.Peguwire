@@ -1857,6 +1857,53 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(LanguageTip));
     }
 
+    /// <summary>Raised to open the *Agents* window (design 25): the archived sessions compared.</summary>
+    public event Action<Sessions.CompareViewModel>? CompareRequested;
+
+    /// <summary>
+    /// Opens the *Agents* window on the sessions this device archived, as they are now. Folders worked in on
+    /// this computer name their projects first (design 25 Q1).
+    /// </summary>
+    [RelayCommand]
+    private void OpenCompare()
+    {
+        LearnProjectNames();
+        var computers = Computers.All.Where(m => m.KnownCoreId is { Length: > 0 }).Select(m => (CoreId: m.KnownCoreId!, m.Name)).ToList();
+        var entries = Sessions.HistoryArchive.ReadAll(_settings.Folder, computers.Select(c => c.CoreId));
+        CompareRequested?.Invoke(new Sessions.CompareViewModel(entries, computers, _settings.Current.ProjectNames, SaveProjectName, DateTimeOffset.Now));
+    }
+
+    /// <summary>Keeps a project's name on this device; null takes it away.</summary>
+    void SaveProjectName(string key, string? name) => _settings.Update(s =>
+    {
+        var names = new Dictionary<string, string>(s.ProjectNames);
+        if (name is null)
+            names.Remove(key);
+        else
+            names[key] = name;
+        return s with { ProjectNames = names };
+    });
+
+    /// <summary>
+    /// Names the projects of the folders this computer's terminals work in, with the reporter's salt beside
+    /// it (design 25 Q1): only this computer's, only the folder's last name, never over a name already kept.
+    /// Kept, so a folder named once stays named after its terminals are gone.
+    /// </summary>
+    void LearnProjectNames()
+    {
+        var local = Computers.All.FirstOrDefault(m => m.Key == Machine.LocalKey && !m.Active.IsRemote);
+        if (local?.KnownCoreId is not { Length: > 0 } core)
+            return;
+        var windows = OperatingSystem.IsWindows();
+        if (Fili.Peguwire.Agents.ProjectId.ReadSalt(Sessions.ProjectNames.LocalSaltFile(windows, Environment.GetEnvironmentVariable)) is not { } salt)
+            return;
+        var folders = local.Terminals.Items.Select(i => i.Terminal.Cwd)
+            .Concat(local.Store.Document.Programs?.Values.Select(p => p.Cwd) ?? []);
+        var learnt = Sessions.ProjectNames.Learn(core, salt, folders, windows, _settings.Current.ProjectNames);
+        if (learnt.Count > 0)
+            _settings.Update(s => s with { ProjectNames = new(s.ProjectNames.Concat(learnt.Where(l => !s.ProjectNames.ContainsKey(l.Key)))) });
+    }
+
     [RelayCommand]
     private void OpenSettings() => SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved =>
     {
@@ -2201,6 +2248,7 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_CopyOneLine, null, () => CopyFocusedAsync(oneLine: true)),
             new(Tr.Palette_Paste, Chords.Gesture(ChordMap.Paste), PasteFocusedAsync),
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
+            new(Tr.Compare_Open, null, () => { OpenCompareCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
         };

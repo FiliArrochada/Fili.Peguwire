@@ -9,6 +9,15 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Compare your agents.** A new window, opened from the chart button beside the sidebar's *Agents*
+  heading or from the command palette (*Compare agents*), compares the agent sessions this device has
+  kept: what each request carried before and after a fresh start, and turns, time, tokens,
+  compactions, limit stops and cost by agent, by model and by project, over the last 7, 30 or 90 days
+  or all time. Each number is the median of the sessions it counts, with that count; with fewer than
+  five sessions it says so, and an X marks what an agent does not report. It shows measured numbers
+  only, never a saving or a cause. Projects on this computer take their folder's name; any project
+  can be renamed on this device.
+
 ### Improved
 
 ### Fixed

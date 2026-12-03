@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:sessions="using:Fili.Peguwire.Sessions"
+             x:Class="Fili.Peguwire.Sessions.CompareView"
+             x:DataType="sessions:CompareViewModel">
+
+  <UserControl.Styles>
+    <!-- A heading sorts its column: it reads as a heading, not as a button. -->
+    <Style Selector="Button.heading">
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="4,6" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- The Agents window (design 25): measured comparisons only, each with the sessions it comes from (D25). -->
+  <DockPanel Margin="{DynamicResource PeguDialogPadding}">
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="CloseButton" Classes="filled primary" Content="{loc:Localize Common_Ok}" IsDefault="True" IsCancel="True" />
+    </StackPanel>
+
+    <StackPanel DockPanel.Dock="Top" Spacing="12">
+      <WrapPanel Orientation="Horizontal">
+        <ComboBox ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" MinWidth="200" Margin="0,0,12,8"
+                  AutomationProperties.Name="{loc:Localize Compare_Computer}" ToolTip.Tip="{loc:Localize Compare_Computer}" />
+        <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" MinWidth="160" Margin="0,0,0,8"
+                  AutomationProperties.Name="{loc:Localize Compare_Period}" ToolTip.Tip="{loc:Localize Compare_Period}" />
+      </WrapPanel>
+      <TabStrip x:Name="Tabs" SelectedIndex="{Binding Tab}">
+        <TabStripItem Content="{loc:Localize Compare_TabFresh}" />
+        <TabStripItem Content="{loc:Localize Compare_TabAgents}" />
+        <TabStripItem Content="{loc:Localize Compare_TabModels}" />
+        <TabStripItem Content="{loc:Localize Compare_TabProjects}" />
+      </TabStrip>
+      <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap"
+                 IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+
+    <TextBlock DockPanel.Dock="Bottom" Classes="caption" Text="{loc:Localize Compare_Note}" TextWrapping="Wrap" Margin="0,12,0,0"
+               Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+      <Grid x:Name="Table" ColumnSpacing="8" />
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

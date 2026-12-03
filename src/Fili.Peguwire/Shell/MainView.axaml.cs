@@ -436,6 +436,17 @@ public partial class MainView : UserControl
                 dialog.Closed += () => close(null);
                 return new SettingsView { DataContext = dialog };
             }, DialogSize.Form);
+            vm.CompareRequested += compare => _ = Dialogs.ShowAsync(Tr.Compare_Title, close =>
+            {
+                var view = new Sessions.CompareView { DataContext = compare };
+                view.Closed += () => close(null);
+                view.RenameRequested += async row =>
+                {
+                    if (await Prompt(Tr.Compare_RenameTitle, row.Name) is { } name)
+                        compare.Rename(row, name);
+                };
+                return view;
+            }, DialogSize.Large);
             vm.SettingsApplied += settings =>
             {
                 App.ApplyTheme(settings.Theme);

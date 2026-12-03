@@ -73,4 +73,55 @@ public partial interface IMessages
     string Chord_NextTab { get; }
     string Chord_PreviousTab { get; }
     string Chord_FocusSidebar { get; }
+    string Compare_Title { get; }
+    string Compare_Open { get; }
+    string Compare_TabFresh { get; }
+    string Compare_TabAgents { get; }
+    string Compare_TabModels { get; }
+    string Compare_TabProjects { get; }
+    string Compare_Computer { get; }
+    string Compare_AllComputers { get; }
+    string Compare_Period { get; }
+    string Compare_Days { get; }
+    string Compare_AllTime { get; }
+    string Compare_ColAgent { get; }
+    string Compare_ColModel { get; }
+    string Compare_ColProject { get; }
+    string Compare_ColSessions { get; }
+    string Compare_ColPairs { get; }
+    string Compare_MTurns { get; }
+    string Compare_MActive { get; }
+    string Compare_MCtx { get; }
+    string Compare_MCompactions { get; }
+    string Compare_MLimits { get; }
+    string Compare_MCost { get; }
+    string Compare_MPremium { get; }
+    string Compare_MBefore { get; }
+    string Compare_MAfter { get; }
+    string Compare_MFreshTurns { get; }
+    string Compare_MFirstRequest { get; }
+    string Compare_NTurns { get; }
+    string Compare_NActive { get; }
+    string Compare_NCtx { get; }
+    string Compare_NCompactions { get; }
+    string Compare_NLimits { get; }
+    string Compare_NCost { get; }
+    string Compare_NPremium { get; }
+    string Compare_NBefore { get; }
+    string Compare_NAfter { get; }
+    string Compare_NFreshTurns { get; }
+    string Compare_NFirstRequest { get; }
+    string Compare_TooFew { get; }
+    string Compare_NotReported { get; }
+    string Compare_CellTip { get; }
+    string Compare_TooFewTip { get; }
+    string Compare_Mixed { get; }
+    string Compare_ProjectNumber { get; }
+    string Compare_Rename { get; }
+    string Compare_RenameTitle { get; }
+    string Compare_Empty { get; }
+    string Compare_FreshCount { get; }
+    string Compare_Note { get; }
+    string Compare_Seconds { get; }
+    string Compare_CostPerTurn { get; }
 }

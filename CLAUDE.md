@@ -236,7 +236,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `AgentRecord` v1, names frozen once published) on `HC_TERMINAL_ID` through `hc label`, only when
   something changed. **The formats live in `src/Fili.Peguwire.Agents`** (references nothing,
   AOT-compatible): `AgentRecord` (`ToLabel`/`FromLabel`), `HistoryDocument`/`HistoryEntry`,
-  `Origins`, `SessionRef`, one source-generated `AgentJson`. The reporter writes and the app reads
+  `Origins`, `SessionRef`, `ProjectId` (the reporter makes the salt; the app only reads it, to name
+  this computer's projects in the *Agents* window, design 25), one source-generated `AgentJson`. The reporter writes and the app reads
   through these types only; never spell a field name by hand in either. Reading is tolerant per field
   (`Lenient.cs`: a field not of its type is "not reported", the rest still read), writing is the
   built-in bytes (pinned by `AgentContractTests`); a field is added there, never renamed or retyped. **Numbers and ids only**: never a prompt, message, title or path (tested); a

@@ -17,6 +17,21 @@ public sealed class HistoryArchiveTests : IDisposable
         string.Join(",", entries.Select(e => $"{e!["session"]}@{e["end"]}/{e["turns"]}"));
 
     [Fact]
+    public void Every_archived_session_is_read_back_with_its_computer_and_a_file_that_cannot_be_read_is_skipped()
+    {
+        // A core id with characters a file name cannot hold is still told by its own id.
+        HistoryArchive.Save(Path.Combine(_dir, "history", "core_a.json"), Entries("""[{"agent":"claude","session":"a","end":10}]"""));
+        HistoryArchive.Save(Path.Combine(_dir, "history", "core-b.json"), Entries("""[{"agent":"codex","session":"b","end":20},{"agent":7}]"""));
+        File.WriteAllText(Path.Combine(_dir, "history", "broken.json"), "{not json");
+
+        var read = HistoryArchive.ReadAll(_dir, ["core:a"]);
+
+        Assert.Equal(["core-b/codex/b", "core:a/claude/a"], read.Select(e => $"{e.CoreId}/{e.Entry.Agent}/{e.Entry.Session}").Order(StringComparer.Ordinal));
+        Assert.Empty(HistoryArchive.ReadAll(Path.Combine(_dir, "none"), []));
+        Assert.Empty(HistoryArchive.ReadAll(null, []));
+    }
+
+    [Fact]
     public void Sessions_rotated_out_of_the_document_stay_in_the_archive()
     {
         var archived = Entries("""[{"agent":"claude","session":"old","end":10,"turns":3}]""");

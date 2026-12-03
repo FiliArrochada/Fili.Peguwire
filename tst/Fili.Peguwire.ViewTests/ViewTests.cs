@@ -782,6 +782,80 @@ public sealed class ViewTests : IAsyncDisposable
         Settle();
     }
 
+    /// <summary>Archived sessions for the Agents window: enough of each to be shown, and some too few or not reported.</summary>
+    static IReadOnlyList<Fili.Peguwire.Sessions.ArchivedEntry> CompareEntries(DateTimeOffset now)
+    {
+        var end = now.AddDays(-2).ToUnixTimeMilliseconds();
+        Fili.Peguwire.Agents.HistoryEntry S(string agent, string session, int turns, long ctx, string project, string model, double? cost = null, long? active = null,
+            string? origin = null, string? from = null, long? lastCtx = null, long? baseCtx = null) => new()
+        {
+            Agent = agent, Session = session, Turns = turns, Start = end - 3_600_000, End = end, CtxSum = ctx * turns, CtxTurns = turns, Project = project,
+            Models = new() { [model] = turns }, Cost = cost, Active = active ?? turns * 40_000L, Compactions = turns / 20, Origin = origin, From = from,
+            LastCtx = lastCtx, BaseCtx = baseCtx,
+        };
+        var all = new List<Fili.Peguwire.Agents.HistoryEntry>();
+        for (var i = 0; i < 8; i++)
+        {
+            all.Add(S("claude", $"c{i}", 20 + 3 * i, 60_000 + 4_000 * i, i % 2 == 0 ? "p-api" : "p-web", i < 6 ? "opus" : "sonnet", cost: 1.2 + i * 0.3,
+                lastCtx: 90_000 + 5_000 * i));
+            all.Add(S("claude", $"f{i}", 6 + i, 28_000 + 1_000 * i, "p-api", "opus", cost: 0.3, origin: "handoff", from: $"claude:c{i}", baseCtx: 14_000 + 500 * i));
+            all.Add(S("codex", $"x{i}", 12 + i, 70_000 + 2_000 * i, "p-web", "gpt-5.5"));
+        }
+        all.AddRange(Enumerable.Range(0, 3).Select(i => S("gemini", $"g{i}", 9, 40_000, "p-api", "gemini-3-pro")));
+        return [.. all.Select(e => new Fili.Peguwire.Sessions.ArchivedEntry("core-1", e))];
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_agents_window_shows_measured_numbers_an_x_where_none_were_reported_and_sorts_by_a_heading(string theme)
+    {
+        App.ApplyTheme(theme);
+        var now = DateTimeOffset.UtcNow;
+        var compare = new Fili.Peguwire.Sessions.CompareViewModel(CompareEntries(now), [("core-1", "This computer")],
+            new Dictionary<string, string> { ["core-1/p-api"] = "api" }, null, now);
+        var view = new Fili.Peguwire.Sessions.CompareView { DataContext = compare };
+        var window = Show(view, 1100, 640);
+        try
+        {
+            AssertNoProblems();
+            Capture(window, $"compare-fresh-{theme}");
+            compare.Tab = (int)Fili.Peguwire.Sessions.CompareViewModel.Tabs.Agents;
+            Settle();
+            AssertNoProblems();
+            Capture(window, $"compare-agents-{theme}");
+
+            // Gemini says no cost: an X, heard as "Not reported", never 0.
+            var marks = view.GetVisualDescendants().OfType<PathIcon>().Where(p => AutomationProperties.GetName(p) == "Not reported").ToList();
+            Assert.NotEmpty(marks);
+            // Three Gemini sessions are too few for a value.
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "too few (3)");
+            // Every value is drawn in a colour: none left without one (an explicit null hides the text).
+            Assert.All(view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("cell")), t => Assert.NotNull(t.Foreground));
+            // A value is heard in full.
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => AutomationProperties.GetName(t) is { } n && n.StartsWith("Median ") && n.EndsWith("from 8 sessions"));
+
+            // A heading sorts its column: turns per session, longest first on the second click.
+            var turns = view.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b)?.StartsWith("Turns per session.") == true);
+            turns.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            view.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b)?.StartsWith("Turns per session.") == true)
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.Equal(["claude", "codex", "gemini"], compare.Table.Rows.Select(r => r.Cells[0].Text));
+
+            compare.Tab = (int)Fili.Peguwire.Sessions.CompareViewModel.Tabs.Projects;
+            Settle();
+            AssertNoProblems();
+            Capture(window, $"compare-projects-{theme}");
+            // Each project can be renamed; the one named on this device is shown by its name.
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetName(b) == "Rename api");
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_dialogs_build_in_every_theme(string theme)

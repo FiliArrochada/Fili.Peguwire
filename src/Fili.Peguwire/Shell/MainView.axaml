@@ -453,7 +453,13 @@
             <DockPanel>
               <!-- The heading folds the list (MainView.ApplyFolds): on a short screen the tree and the agents
                    take each other's room, so either can be put away. Its icon (filled open, outlined folded) and the toggle's state say it. -->
-              <ToggleButton x:Name="AgentsFold" DockPanel.Dock="Top" Classes="sectionFold" Margin="8,0,8,4"
+              <!-- Beside the heading: the Agents window, the archived sessions compared (design 25). -->
+              <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4">
+              <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding OpenCompareCommand}" VerticalAlignment="Center"
+                      ToolTip.Tip="{loc:Localize Compare_Open}" AutomationProperties.Name="{loc:Localize Compare_Open}">
+                <PathIcon Data="{icons:PeguIcon ChartBoxOutline}" />
+              </Button>
+              <ToggleButton x:Name="AgentsFold" Classes="sectionFold"
                             AutomationProperties.Name="{loc:Localize Main_Agents}" ToolTip.Tip="{loc:Localize Main_FoldSection}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon Robot}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
@@ -461,6 +467,7 @@
                   <TextBlock Classes="section" Text="{loc:Localize Main_Agents}" VerticalAlignment="Center" />
                 </StackPanel>
               </ToggleButton>
+              </DockPanel>
               <!-- Up to half the sidebar (set as it resizes), as in Herdr; the tree keeps the rest. All of it while the tree is folded. -->
               <ScrollViewer x:Name="AgentsScroll" MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding Agents.Groups}" AutomationProperties.Name="{loc:Localize Main_AgentsByState}">

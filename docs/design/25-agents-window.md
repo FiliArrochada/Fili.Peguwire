@@ -1,11 +1,11 @@
 # The *Agents* window: measures for the owner's review
 
-Date: 2026-12-02. Status: **proposal**, for the owner's review of the measures before MVP+2 is built
-(design 22 §L, "Owner's review of the measures first"). Builds on D12 (comparisons by agent, model
+Date: 2026-12-02. Status: **decided and built** (2026-12-03, design 22 D26): the owner's answers
+are in §4, what was built in §6. Builds on D12 (comparisons by agent, model
 and workflow, in a separate view, local only), D24 (workflow = project, as an id per folder) and D25
 (measured comparisons only, each with how many sessions it comes from; never a saving or a cause).
 
-Nothing here is built. Each measure says which history fields it reads (`HistoryEntry`,
+Each measure says which history fields it reads (`HistoryEntry`,
 `src/Fili.Peguwire.Agents/HistoryDocument.cs`) and which agents report them.
 
 ## 1. What the window answers
@@ -72,24 +72,44 @@ one row per agent in each project. **The id names no folder**, so the window nee
 
 - A window of its own (D12: never the Pasture), opened from the sidebar's *Agents* heading and the
   command palette. Tabs: *Fresh starts* (A, first), *Agents*, *Models*, *Projects*.
-- Filters: computer, period (7 / 30 / 90 days, all), agent.
+- Filters: computer, period (7 / 30 / 90 days, all). No agent filter: every table is already one row per agent.
 - A table, one row per group and one column per measure, each cell `median (IQR) · n`. No bars that
   rank, no colours that say better or worse, no sort by "best"; sorted by name, the person can sort
   any column.
 - Each heading has a note on what the number is and where it comes from, as the *Details* dialog does.
 - Numbers and ids only, as everywhere in design 22; nothing an agent said.
 
-## 4. Open questions for the owner
+## 4. Questions, and the owner's answers (2026-12-03)
 
-| # | Question | Proposal |
-|---|---|---|
-| Q1 | How is a project named, when only its id is recorded? | The app works out the id of every folder it has seen a terminal in on **this** computer (the salt sits beside the reporter here) and shows that folder's last name; elsewhere "Project 1, 2 …", which the person can rename (kept per device, as display names are). The id is never reversed, only matched |
-| Q2 | `MinSessions`: 5? | 5, as the fresh-size median |
-| Q3 | Outcomes from tests and commits (D12) | **Later**: nothing records them. Recording a commit count needs the reporter to run `git` in the project folder (numbers only, at session end); tests have no common signal across agents. Ship A–D first |
-| Q4 | Gemini and Copilot report no context: leave them out of A and of token columns, or show "not reported"? | Show them, "not reported" |
-| Q5 | Before data: how long to wait? | Build when the archive holds ≥ 20 fresh-start pairs with `from` and `baseCtx` on this computer; until then the *Fresh starts* tab says how many it has |
+| # | Question | Proposal | Owner |
+|---|---|---|---|
+| Q1 | How is a project named, when only its id is recorded? | The app works out the id of every folder it has seen a terminal in on **this** computer (the salt sits beside the reporter here) and shows that folder's last name; elsewhere "Project 1, 2 …", which the person can rename (kept per device, as display names are). The id is never reversed, only matched | As proposed |
+| Q2 | `MinSessions`: 5? | 5, as the fresh-size median | 5 |
+| Q3 | Outcomes from tests and commits (D12) | **Later**: nothing records them. Recording a commit count needs the reporter to run `git` in the project folder (numbers only, at session end); tests have no common signal across agents. Ship A–D first | Later, as proposed |
+| Q4 | Gemini and Copilot report no context: leave them out of A and of token columns, or show "not reported"? | Show them, "not reported" | Show them, as an X icon (named "Not reported" for a screen reader) |
+| Q5 | Before data: how long to wait? | Build when the archive holds ≥ 20 fresh-start pairs with `from` and `baseCtx` on this computer; until then the *Fresh starts* tab says how many it has | Build now, on demo history; the *Fresh starts* tab says how many it has |
 
 ## 5. Not in this window
 
 Savings or "you would have saved"; causes ("this model is cheaper"); rankings or a "best" agent;
 anything in the Pasture; anything sent off the device; prompts, titles or paths.
+
+## 6. As built
+
+- `Sessions/AgentStats.cs`: the measures, pure (a session's archived entries added up first; a session
+  counts once no turn has ended for an hour). `Sessions/CompareViewModel.cs`, `CompareView.axaml`:
+  the window, opened by `MainViewModel.OpenCompare` (palette *Compare agents*, the chart button beside
+  the sidebar's *Agents* heading). It reads the archive when opened (`HistoryArchive.ReadAll`) and
+  shows it as it was then.
+- Project names (Q1): `ProjectId` moved to `Fili.Peguwire.Agents`, so the app computes the reporter's
+  id byte for byte; the app only reads `project.salt` (`ProjectId.ReadSalt`), never makes one. Each
+  time the window opens, the folders of this computer's terminals and recorded programs name their
+  projects (`ProjectNames.Learn`), kept per device in settings `ProjectNames` by `<core id>/<id>`, only
+  the folder's last name; a name the person gave is never replaced. Unnamed projects are numbered by
+  when their first session began.
+- Cells: the median, with the middle half and the session count in the tooltip and the accessible
+  name; "too few (n)" below 5; an X where the agent does not report the measure. Compactions count as
+  reported for Claude, Codex, Copilot and OpenCode, limit stops for Claude and Codex: elsewhere the
+  history's 0 means "not counted".
+- Rows are in name order; a heading sorts its column (ascending, descending, back), with cells that
+  have no value always last.
