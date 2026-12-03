@@ -76,6 +76,8 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
                 Began = previous.Began ?? input.Now,
                 // Once per session: the folder it began in (D24), as an id.
                 Project = previous.Project ?? files.Project(),
+                // Its working tree too (design 26), once, as the project is.
+                Tree = previous.Tree ?? (previous.Project is null ? files.Tree() : null),
             };
             record = Began(record, adapter.StartedBy(input), firstInTerminal: stored is null);
             if (adapter.StartsTurn(input) && record.TurnStart is null)

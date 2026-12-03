@@ -18,6 +18,11 @@ sealed class FakeFiles : IAgentFiles
 
     public string? Project() => ProjectId;
 
+    /// <summary>The working tree's id this call runs in; none unless a test sets one.</summary>
+    public string? TreeId { get; set; }
+
+    public string? Tree() => TreeId;
+
     public string? Env(string name) => Vars.GetValueOrDefault(name);
 
     public string? LastLine(string path, string marker)

@@ -252,7 +252,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   session it replaces in `PEGUWIRE_FROM` (`<agent>:<session>`, frozen once published), set on the new
   terminal through `terminal.run`'s `env` and kept as the history's `origin`/`from`. A session's
   `project` is an id, never a path (`ProjectId`: HMAC of its folder under `project.salt` beside the
-  reporter, D24). Peguwire replaces its own reporter copy on a computer where an agent was set up
+  reporter, D24), and so is its `tree` (the same of the working tree's root, found by looking for
+  `.git` upwards, never running `git`; on the label only), which marks agents sharing a tree (design 26). Peguwire replaces its own reporter copy on a computer where an agent was set up
   whenever it connects and the stamp beside it (`peguwire.sha256`) differs (`ReporterRefresh`,
   silently, D23); never an agent's settings, and nothing where no agent was set up. It
   is **NativeAOT** (a status line runs on every update: +7 ms against +45 ms framework-dependent):

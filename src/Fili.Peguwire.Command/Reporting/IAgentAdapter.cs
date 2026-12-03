@@ -53,4 +53,7 @@ internal interface IAgentFiles
 
     /// <summary>The id of the project this call runs in (<see cref="AgentRecord.Project"/>); null when it cannot be made.</summary>
     string? Project();
+
+    /// <summary>The id of the working tree this call runs in (<see cref="AgentRecord.Tree"/>); null outside a repository.</summary>
+    string? Tree();
 }

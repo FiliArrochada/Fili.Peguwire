@@ -15,18 +15,48 @@ internal sealed class AgentFiles : IAgentFiles
     public string? LastLine(string path, string marker) => FileTail.LastLine(path, marker);
 
     /// <summary>The working folder's id, under the salt beside this program (<see cref="ProjectId"/>).</summary>
-    public string? Project()
+    public string? Project() => IdOf(Environment.CurrentDirectory);
+
+    /// <summary>The working tree's id (<see cref="AgentRecord.Tree"/>): the root <see cref="WorkingTree.Root"/> finds, under the same salt.</summary>
+    public string? Tree() => WorkingTree.Root(Environment.CurrentDirectory) is { } root ? IdOf(root) : null;
+
+    static string? IdOf(string folder)
     {
         try
         {
             return ProjectSalt.Get(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt
-                ? ProjectId.Of(Environment.CurrentDirectory, salt, OperatingSystem.IsWindows())
+                ? ProjectId.Of(folder, salt, OperatingSystem.IsWindows())
                 : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             return null;
         }
+    }
+}
+
+/// <summary>Where a folder's working tree begins (design 26), found from files alone: a hook never runs <c>git</c>.</summary>
+internal static class WorkingTree
+{
+    /// <summary>
+    /// The nearest folder from <paramref name="folder"/> up that holds <c>.git</c> (a folder in a clone, a
+    /// file in a worktree or submodule), or null when none does up to the root or it cannot be read.
+    /// </summary>
+    public static string? Root(string folder)
+    {
+        try
+        {
+            for (var at = new DirectoryInfo(folder); at is not null; at = at.Parent)
+            {
+                var git = Path.Combine(at.FullName, ".git");
+                if (Directory.Exists(git) || File.Exists(git))
+                    return at.FullName;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or System.Security.SecurityException)
+        {
+        }
+        return null;
     }
 }
 

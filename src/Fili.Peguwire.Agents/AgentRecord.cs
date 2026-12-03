@@ -110,6 +110,14 @@ public sealed record AgentRecord
     /// <summary>When the agent last stopped on a usage limit, Unix ms; cleared by its next turn.</summary>
     public long? RateLimitedAt { get; init; }
 
+    /// <summary>
+    /// The working tree the session works in, as an id (design 26, D27): <see cref="ProjectId"/> of the
+    /// nearest folder up from <see cref="Project"/>'s that holds <c>.git</c>, so an agent in <c>repo/src</c>
+    /// and one in <c>repo</c> share it. Absent outside a repository, and from reporters older than it, whose
+    /// <see cref="Project"/> a viewer compares instead. Live only: not kept in the history.
+    /// </summary>
+    public string? Tree { get; init; }
+
     /// <summary>The label's value: base64 of the record's JSON.</summary>
     public string ToLabel() => Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(this, AgentJson.Default.AgentRecord));
 

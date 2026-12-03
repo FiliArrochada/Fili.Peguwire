@@ -90,6 +90,22 @@ public class SessionDataTests
         Assert.Equal("bbbb000011112222", Stored.Project);
     }
 
+    // ---- The working tree, as an id (design 26) -------------------------------------------------
+
+    [Fact]
+    public void A_session_keeps_the_working_tree_it_began_in_and_a_new_session_takes_its_own()
+    {
+        (_files.ProjectId, _files.TreeId) = ("aaaa000011112222", "eeee000011112222");
+        Reporter.Report(new ClaudeAdapter(), Call.Of("SessionStart", """{"session_id":"s-1","source":"startup"}"""));
+        (_files.ProjectId, _files.TreeId) = ("bbbb000011112222", "ffff000011112222");
+        Reporter.Report(new ClaudeAdapter(), Call.Of("Stop", """{"session_id":"s-1"}"""));
+        Assert.Equal("eeee000011112222", Stored.Tree);
+        Assert.Equal("eeee000011112222", AgentRecord.FromLabel(_labels.Set[^1].Value)!.Tree); // on the label, for every viewer
+
+        Reporter.Report(new ClaudeAdapter(), Call.Of("SessionStart", """{"session_id":"s-2","source":"startup"}"""));
+        Assert.Equal("ffff000011112222", Stored.Tree);
+    }
+
     // ---- The fresh size: the first request's context -------------------------------------------
 
     [Fact]
@@ -238,6 +254,24 @@ public sealed class ProjectIdTests : IDisposable
         // On Unix the case is the folder's own: two folders.
         Assert.NotEqual(ProjectId.Of("/src/App", SaltA, windows: false), ProjectId.Of("/src/app", SaltA, windows: false));
         Assert.Equal(ProjectId.Of("/src/app", SaltA, windows: false), ProjectId.Of("/src/app/", SaltA, windows: false));
+    }
+
+    [Fact]
+    public void A_working_tree_begins_at_the_nearest_folder_holding_git_whether_a_clone_s_folder_or_a_worktree_s_file()
+    {
+        var repo = Directory.CreateDirectory(Path.Combine(_folder, "repo")).FullName;
+        Directory.CreateDirectory(Path.Combine(repo, ".git"));
+        var deep = Directory.CreateDirectory(Path.Combine(repo, "src", "app")).FullName;
+        var worktree = Directory.CreateDirectory(Path.Combine(repo, "wt")).FullName; // a worktree inside the clone: its own tree
+        File.WriteAllText(Path.Combine(worktree, ".git"), "gitdir: ../.git/worktrees/wt");
+        var plain = Directory.CreateDirectory(Path.Combine(_folder, "plain")).FullName;
+
+        Assert.Equal(repo, WorkingTree.Root(repo));
+        Assert.Equal(repo, WorkingTree.Root(deep));
+        Assert.Equal(worktree, WorkingTree.Root(Directory.CreateDirectory(Path.Combine(worktree, "docs")).FullName));
+        // Outside a repository: what its parents say (none, unless the test's own temp folder is in one).
+        Assert.Equal(WorkingTree.Root(_folder), WorkingTree.Root(plain));
+        Assert.NotEqual(repo, WorkingTree.Root(plain));
     }
 
     [Fact]
