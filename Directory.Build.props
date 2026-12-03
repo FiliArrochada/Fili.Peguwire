@@ -27,7 +27,7 @@
 
   <!-- Single source of truth for the release version. -->
   <PropertyGroup>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Product>Peguwire</Product>
     <Company>FiliArrochada</Company>
     <Authors>FiliArrochada</Authors>
