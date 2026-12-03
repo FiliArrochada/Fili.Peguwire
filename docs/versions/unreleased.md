@@ -27,8 +27,9 @@ do first. The rules are in README.md. -->
 - **An agent that may be stuck.** When a working agent's same tool call fails three times or more in
   one turn (the same command, the same file), its row and pane header show a quiet mark that says how
   many times, and the window says so once. It says "may": a retry can be right. Peguwire never sees
-  which call it was, only that it repeated. It works for Claude Code and Gemini CLI; Codex does not
-  say when a call failed.
+  which call it was, only that it repeated. It works for Claude Code; for Gemini CLI only when a tool
+  itself fails (a file not found), as Gemini does not say when a command failed; Codex does not say
+  when a call failed at all.
 - **Update reporting.** Settings › Agents offers *Update…* where reporting was set up by an earlier
   version that added less than this one: the change is shown first, as for setting up, and *Remove*
   still gives the file back exactly as it was.

@@ -19,13 +19,15 @@ internal sealed class GeminiAdapter : IAgentAdapter
 
     /// <summary>
     /// <c>AfterTool</c> fires after every call; its <c>tool_response</c> holds an optional <c>error</c>
-    /// (the hooks reference), which alone says it failed. Nothing is read from the call's output.
+    /// (<c>{message, type}</c>, seen with 0.71.1 for a missing file), which alone says it failed. A shell
+    /// command's non-zero exit sets none (its code is only in the output text, never read), so such a
+    /// failure is not counted. A command's <c>description</c> is the model's own wording, new each call.
     /// </summary>
     public string? FailedCall(ReportInput input) =>
         input.Event == "AfterTool" && Json.At(input.Json, "tool_response.error") is { } error
             && !(error.ValueKind == System.Text.Json.JsonValueKind.String && error.GetString()!.Length == 0)
             && error.ValueKind != System.Text.Json.JsonValueKind.False
-            ? Json.Call(input.Json, "tool_name", "tool_input")
+            ? Json.Call(input.Json, "tool_name", "tool_input", "description")
             : null;
 
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)

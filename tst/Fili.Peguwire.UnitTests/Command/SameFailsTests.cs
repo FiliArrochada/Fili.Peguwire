@@ -134,6 +134,18 @@ public class SameFailsTests
     }
 
     [Fact]
+    public void Gemini_s_same_call_counts_as_one_however_the_model_described_it()
+    {
+        // As 0.71.1 sends a failing call (field names seen live on the test machine; values made up).
+        string Failed(string description) =>
+            """{"session_id":"g","hook_event_name":"AfterTool","timestamp":"2026-12-03T20:00:00Z","tool_name":"run_shell_command","tool_input":{"command":"ls missing","description":"WORDS"},"tool_response":{"llmContent":"x","returnDisplay":"x","error":{"message":"m","type":"t"}}}"""
+                .Replace("WORDS", description);
+        var a = new GeminiAdapter();
+
+        Assert.Equal(a.FailedCall(Call.Of("AfterTool", Failed("List it"))), a.FailedCall(Call.Of("AfterTool", Failed("Try listing again"))));
+    }
+
+    [Fact]
     public void Codex_states_no_failure_so_none_is_counted()
     {
         var call = Call.Of("PostToolUse", """{"session_id":"c","tool_name":"Bash","tool_input":{"command":"false"},"tool_response":"exit 1"}""");

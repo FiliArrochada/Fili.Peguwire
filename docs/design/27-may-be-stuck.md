@@ -131,12 +131,17 @@ Proved first (2026-12-03), as §7 asked:
   non-zero exit and a missing file both fire `PostToolUseFailure` with `error` (string),
   `is_interrupt` (false) and `duration_ms`; a success fires only `PostToolUse`. Bash's `tool_input`
   carries `description`, Claude's own words for the command, new each call: the key leaves it out.
-- **Gemini** and **Codex** are not installed here, so from their hooks references: Gemini's
-  `AfterTool` `tool_response` has an optional `error`, the only failure it states, and that is what
-  counts (an `error` of null, false or "" does not). **Codex's `PostToolUse` states no failure** (no
-  exit code, error or status; it runs after a failed Bash too, with the output as text), so Codex
-  counts nothing and set-up adds no hook for it: the rule (Q5) was "only from a failure its own
-  payload states". Gemini's is unverified live.
+- **Gemini**, live on the Linux test machine (0.71.1, model `gemini-3.5-flash-lite`, a trusted
+  scratch folder, names and types logged): `AfterTool` fires after every call; a missing file's
+  `tool_response` carries `error` (`{message, type}`), a success's none. **A shell command's non-zero
+  exit carries no `error` either**: its code is only in the output text, which is never read. So for
+  Gemini a failing command (a test run failing again) is not counted, only a tool's own errors (a file
+  not found, a bad edit). Its shell `tool_input` carries a `description` too, the model's own words:
+  the key leaves it out (caught by this run; a test now pins it).
+- **Codex** is not installed anywhere here; from its hooks reference, **`PostToolUse` states no
+  failure** (no exit code, error or status; it runs after a failed Bash too, with the output as text),
+  so Codex counts nothing and set-up adds no hook for it: the rule (Q5) was "only from a failure its
+  own payload states".
 - **Cost of a hook on every call** (Gemini), the NativeAOT reporter on this Windows computer, a real
   scratch core: a succeeding `AfterTool` took 36–42 ms, the same as the reporter starting with nothing
   to do (36–39 ms), and wrote nothing (no record write, no `hc label`). Three failures of one call put

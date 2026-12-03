@@ -255,7 +255,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   reporter, D24), and so is its `tree` (the same of the working tree's root, found by looking for
   `.git` upwards, never running `git`; on the label only), which marks agents sharing a tree (design 26). A failed tool call (`IAgentAdapter.FailedCall`, only
   from a failure the agent's payload states: Claude's `PostToolUseFailure`, Gemini's
-  `tool_response.error`, never Codex's or output text) is counted per turn under a key
+  `tool_response.error`, which a command's non-zero exit does not set; never Codex's or output text;
+  the agent's own `description` of a call is left out of its key) is counted per turn under a key
   (`IAgentFiles.KeyOf`, HMAC under the same salt) kept beside the record in the store file, never on the
   label; the label carries only `sameFails`, the highest count (design 27). Peguwire replaces its own reporter copy on a computer where an agent was set up
   whenever it connects and the stamp beside it (`peguwire.sha256`) differs (`ReporterRefresh`,
