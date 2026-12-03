@@ -195,7 +195,7 @@ internal static class Program
         builder.Services.AddSingleton<ICommandEnvironment>(p => p.GetRequiredService<SshAskpass>());
         // The ways other devices reach this machine's core (Pair, Give access): its SSH server, with a key each.
         // An administrator's key on Windows runs the hc connect helper beside this app, by a path updates never break (ADR-0022).
-        builder.Services.AddSingleton(new HcConnectHelper(Path.Combine(Path.GetDirectoryName(BridgeCopy.StableExecutable)!, BridgeCopy.HcConnectHelper)));
+        builder.Services.AddSingleton(new HcConnectHelper(BridgeCopy.HelperExecutable));
         builder.Services.AddSingleton<SshPairingMethod>();
         builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<SshPairingMethod>());
         // This computer's core started elevated turns the window away: the banner offers to restart it here.

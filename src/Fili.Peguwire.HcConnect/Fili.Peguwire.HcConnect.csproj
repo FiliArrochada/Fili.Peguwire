@@ -4,8 +4,10 @@
        hc connect: it starts a missing Herdr Core without the administrator's rights, then relays
        hc connect. A console program of its own because sshd runs the key's command through the
        account's shell (cmd or PowerShell), and PowerShell neither waits for a GUI program like the
-       app nor gives it the session's input and output. The desktop app references it, so it ships
-       beside the app's executable (and in its bridge copy, a path updates never break). -->
+       app nor gives it the session's input and output. The desktop app references it, so a
+       development build runs it from beside the app; build/pack.cs also publishes it as one NativeAOT
+       file, which the installed app keeps at a fixed path with no junction in it. Keep it free of
+       reflection: no trim or AOT warnings. -->
   <PropertyGroup>
     <RootNamespace>Fili.Peguwire.HcConnect</RootNamespace>
     <AssemblyName>Fili.Peguwire.HcConnect</AssemblyName>

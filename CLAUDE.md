@@ -168,8 +168,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `IComputerJoining`/`JoinedComputers` on the desktop). The key line Peguwire writes is
   `restrict,command="<hc> connect --session <s>"`, written last (after every step that can fail),
   tagged `peguwire-device:<id>:<name>`; never touch a line without that tag. **An administrator's
-  line on Windows runs the helper instead** (ADR-0022): `restrict,command="<bridge copy>\Fili.Peguwire.HcConnect.exe
-  --hc <hc> --session <s>"`, a console program (`src/Fili.Peguwire.HcConnect`, referenced by the
+  line on Windows runs the helper instead** (ADR-0022): `restrict,command="<local app data>\PeguwireBridge\Fili.Peguwire.HcConnect.exe
+  --hc <hc> --session <s>"` (never through the `current` junction, which sshd's elevated login may
+  not follow: `BridgeCopy.HelperExecutable`, put there from `hcconnect/`, where `pack.cs` builds it as
+  one NativeAOT file), a console program (`src/Fili.Peguwire.HcConnect`, referenced by the
   desktop so it ships beside it) that starts a missing core on an unelevated copy of sshd's elevated
   token, then relays `hc connect` started on such a token too (`Unelevated.Start`: pipes it owns,
   only those three handles inherited); only the relay itself stays elevated. A core started

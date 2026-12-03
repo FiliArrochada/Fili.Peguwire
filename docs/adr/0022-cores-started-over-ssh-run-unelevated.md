@@ -20,8 +20,9 @@ exactly the case after a restart.
 
 - **An administrator's key runs a helper, not `hc connect`.** On Windows, when the key line goes to
   `administrators_authorized_keys`, it is `restrict,command="<helper> --hc <hc> --session <s>"`, where
-  the helper is `Fili.Peguwire.HcConnect.exe`, a console program beside the app (in its bridge copy
-  when installed, a path updates never break or lock). Elsewhere, and for a user who is not an
+  the helper is `Fili.Peguwire.HcConnect.exe`, a console program beside the app (when installed, one
+  NativeAOT file kept at `<local app data>\PeguwireBridge\Fili.Peguwire.HcConnect.exe`, a path updates
+  never break or lock; see the amendment of 2026-12-03). Elsewhere, and for a user who is not an
   administrator, the line stays a bare `hc connect`: those logins are never elevated.
 - **The helper starts a missing core unelevated, then relays `hc connect`, unelevated too.** Run
   elevated, it first starts `hc server start` (which leaves a running core as it is) on a restricted
@@ -52,6 +53,18 @@ a throwaway key in `administrators_authorized_keys` ran the dev build's helper o
 with no core; over that elevated login both the core it started and `hc connect` ran in session 0
 at Medium, not elevated, while the helper itself stayed elevated; `rpc.discover` came back through
 the relay, and a normal desktop `hc` reached the core.
+
+**Amendment, 2026-12-03: the helper's path has no junction in it.** At first a key line ran the
+helper from the app's bridge copy through the `PeguwireBridge\current` junction. On a managed
+Windows 11 a paired device then got "not recognized": over sshd's elevated login (High integrity,
+network logon) the junction and the copy behind it were both there, and the helper read straight
+from the copy, but the helper through the junction was not found. Windows' protection against
+following a junction made at a lower integrity was on there (the test VM had it off). The helper is
+now built as one NativeAOT file (`build/pack.cs`, into `hcconnect/` beside the app), and the app puts
+it at `PeguwireBridge\Fili.Peguwire.HcConnect.exe` itself whenever it differs (`BridgeCopy`,
+`FileSwap`): Windows refuses to delete a running program but lets it be renamed, so one a device is
+running is moved aside and removed later. Lines written before this are not rewritten (nothing is
+released as 1.0 yet): those devices are paired again.
 
 **Consequences.** A phone may connect first after a restart and the desktop still reaches the core.
 A core that does run elevated (started from an elevated terminal) now turns a device away as it

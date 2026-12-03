@@ -5,7 +5,8 @@
 //   2. Writes the third-party notices for that build (build/notices.cs) into its output; for
 //      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy. Publishes the
 //      browser head into its browser/ folder, which the web gateway serves (ADR-0019); on Windows,
-//      mstsc's Remote Desktop plug-in (NativeAOT, needs Visual Studio's C++ build tools) into rdp/.
+//      mstsc's Remote Desktop plug-in into rdp/ and the hc connect helper as one file into hcconnect/
+//      (both NativeAOT, which needs Visual Studio's C++ build tools).
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
 //      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
 //      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload. The
@@ -116,6 +117,18 @@ if (os == "win")
         return Fail("Remote Desktop plug-in publish failed (it needs Visual Studio's C++ build tools)");
     Directory.CreateDirectory(Path.Combine(publish, "rdp"));
     File.Copy(Path.Combine(rdpPublish, "PeguwireRdp.dll"), Path.Combine(publish, "rdp", "PeguwireRdp.dll"));
+
+    // The hc connect helper an administrator's paired keys run (ADR-0022), as one native file in
+    // hcconnect/: the app puts it straight under PeguwireBridge, a path with no junction in it, which
+    // sshd's elevated login may not follow.
+    var helperPublish = Path.Combine(repo, "artifacts", "publish", "hcconnect");
+    if (Directory.Exists(helperPublish)) Directory.Delete(helperPublish, recursive: true);
+    if (Run.Inherit("dotnet", ["publish", "src/Fili.Peguwire.HcConnect/Fili.Peguwire.HcConnect.csproj", "-c", "Release", "-r", "win-x64",
+            "-p:PublishAot=true", "-p:PublishTrimmed=true", "-o", helperPublish, $"-p:Version={version}", "-v", "q", "-nologo"], repo,
+            environment: new() { ["PATH"] = installer + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH") }) != 0)
+        return Fail("hc connect helper publish failed (it needs Visual Studio's C++ build tools)");
+    Directory.CreateDirectory(Path.Combine(publish, "hcconnect"));
+    File.Copy(Path.Combine(helperPublish, "Fili.Peguwire.HcConnect.exe"), Path.Combine(publish, "hcconnect", "Fili.Peguwire.HcConnect.exe"));
 }
 
 if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");

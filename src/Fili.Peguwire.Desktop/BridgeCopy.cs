@@ -21,11 +21,29 @@ static class BridgeCopy
     /// <summary>The junction's name: the stable path's folder.</summary>
     public const string Current = "current";
 
-    /// <summary>The hc connect helper's executable beside the app's (ADR-0022): paired keys run it from the copy too.</summary>
+    /// <summary>The hc connect helper's executable (ADR-0022), beside a development build's.</summary>
     public const string HcConnectHelper = "Fili.Peguwire.HcConnect.exe";
 
+    /// <summary>
+    /// Where a packed app keeps the helper built as one native file (<c>build/pack.cs</c>), which
+    /// <see cref="Ensure"/> puts at <see cref="HelperExecutable"/>.
+    /// </summary>
+    const string HelperFolder = "hcconnect";
+
     /// <summary>Folders of the app the bridge never needs.</summary>
-    static readonly string[] Left = ["browser"];
+    static readonly string[] Left = ["browser", HelperFolder];
+
+    /// <summary>
+    /// The path for an administrator's paired keys to run the helper by: directly in
+    /// <see cref="FolderName"/>, never through the junction. sshd's elevated login cannot follow a
+    /// junction this app made unelevated where Windows' redirection protection is on (seen on a managed
+    /// Windows 11: the junction was there, the helper through it was not). A development build's
+    /// helper is the one beside it.
+    /// </summary>
+    public static string HelperExecutable =>
+        OperatingSystem.IsWindows() && Installed(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName, HcConnectHelper)
+            : Path.Combine(AppContext.BaseDirectory, HcConnectHelper);
 
     /// <summary>The path to give hc: the app's executable through the junction.</summary>
     public static string Executable =>
@@ -55,14 +73,29 @@ static class BridgeCopy
                 return;
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
             Directory.CreateDirectory(root);
+
+            // First, as paired keys need it whether or not a copy can be made this time.
+            var helper = Path.Combine(app, HelperFolder, HcConnectHelper);
+            if (File.Exists(helper))
+            {
+                Common.FileSwap.Put(helper, HelperExecutable);
+                Common.FileSwap.RemoveAside(HelperExecutable);
+            }
+
             var copy = Path.Combine(root, BuildId(app));
             if (!Directory.Exists(copy))
             {
                 var part = copy + ".part";
                 if (Directory.Exists(part))
                     Directory.Delete(part, recursive: true);
-                CopyFolder(app, part, top: true);
+                Common.FolderCopy.FillMissing(app, part, Left);
                 Directory.Move(part, copy);
+            }
+            else
+            {
+                // There already, but perhaps half removed (RemoveOld deletes the executables first, and the
+                // folder may then be in use): what is missing comes back, or the bridge runs nothing.
+                Common.FolderCopy.FillMissing(app, copy, Left);
             }
 
             PointAt(Path.Combine(root, Current), copy);
@@ -81,20 +114,6 @@ static class BridgeCopy
         var version = FileVersionInfo.GetVersionInfo(exe.FullName).ProductVersion ?? "";
         var key = $"{version}|{exe.Length}|{exe.LastWriteTimeUtc.Ticks}";
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];
-    }
-
-    static void CopyFolder(string from, string to, bool top)
-    {
-        Directory.CreateDirectory(to);
-        foreach (var file in Directory.EnumerateFiles(from))
-            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
-        foreach (var folder in Directory.EnumerateDirectories(from))
-        {
-            var name = Path.GetFileName(folder);
-            if (top && Left.Contains(name, StringComparer.OrdinalIgnoreCase))
-                continue;
-            CopyFolder(folder, Path.Combine(to, name), top: false);
-        }
     }
 
     /// <summary>
@@ -140,9 +159,7 @@ static class BridgeCopy
                 continue;
             try
             {
-                // A paired device's helper runs from a copy as long as its connection lasts: tried first too.
                 File.Delete(Path.Combine(folder, exe));
-                File.Delete(Path.Combine(folder, HcConnectHelper));
                 Directory.Delete(folder, recursive: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
