@@ -110,10 +110,13 @@ public partial class Portuguese
     public string Setup_NotFound => "não encontrado neste computador";
     public string Setup_NotSetUp => "não reporta";
     public string Setup_SetUp => "a reportar";
+    public string Setup_UpdateAction => "Atualizar…";
+    public string Setup_Outdated => "a reportar; uma atualização acrescenta mais";
     public string Setup_Changed => "alterado desde a configuração";
     public string Setup_SetUpAction => "Configurar…";
     public string Setup_Action => "Configurar";
     public string Setup_ConfirmTitle => "Configurar o relato para {0}";
+    public string Setup_UpdateTitle => "Atualizar o relato para {0}";
     public string Setup_ConfirmBody => "O Peguwire copia o seu relator para {0} e faz esta alteração em {1}:";
     public string Setup_ConfirmBackup => "O ficheiro tal como está é copiado primeiro para {0}.";
     public string Setup_ConfirmNewFile => "Isto cria o ficheiro; Remover apaga-o de novo.";

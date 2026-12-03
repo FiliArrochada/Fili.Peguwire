@@ -12,6 +12,7 @@ public partial class French
     public string Terminal_Kept => "conservé";
     public string Terminal_StartedBy => "lancé par {0}";
     public string Terminal_SharesTree => "Partage son arbre de travail avec {0} : leurs modifications peuvent s’écraser.";
+    public string Terminal_MayBeStuck => "Peut-être bloqué\u00A0: le même appel d’outil a échoué {0} fois dans ce tour.";
     public string Terminal_SharesTreeWorking => "Travaille en même temps que {0}, dans le même arbre de travail : leurs modifications peuvent s’écraser.";
     public string Terminal_Started => "a lancé {0}";
     public string Theme_System => "Système";

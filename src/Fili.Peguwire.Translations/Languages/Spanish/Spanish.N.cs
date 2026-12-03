@@ -30,6 +30,7 @@ public partial class Spanish
     public string Notice_EndedNotRemoved => "{0} se finalizó pero aún no ha terminado, así que sigue en la lista. Quítalo cuando termine.";
     public string Notice_NothingNeedsYou => "Nada requiere acción.";
     public string Notice_SharedTree => "Trabajando a la vez en el mismo árbol de trabajo: {0}. Sus ediciones pueden sobrescribirse.";
+    public string Notice_MayBeStuck => "{0} puede estar atascado: la misma llamada de herramienta sigue fallando.";
     public string Notice_NoNewWindow => "No se pudo abrir una ventana nueva: {0}";
     public string Notice_MaxPanes => "Un espacio de trabajo muestra como máximo {0} paneles.";
     public string NewTerminal_NameError => "1 a 32 de a-z 0-9 - _ .";

@@ -121,6 +121,9 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
     [ObservableProperty] private bool _canSetUp;
     [ObservableProperty] private bool _canRemove;
 
+    /// <summary>Set up by an older build: *Update…* adds what this one sets up (design 27, Q4).</summary>
+    [ObservableProperty] private bool _canUpdate;
+
     /// <summary>"Claude Code, reporting" and its file: what a screen reader hears for the row.</summary>
     [ObservableProperty] private string _accessibleName = "";
 
@@ -134,10 +137,12 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
             SetupState.NotSetUp => Tr.Setup_NotSetUp,
             SetupState.SetUp => Tr.Setup_SetUp,
             SetupState.Changed => Tr.Setup_Changed,
+            SetupState.Outdated => Tr.Setup_Outdated,
             _ => Tr.Setup_NotFound,
         };
         CanSetUp = State == SetupState.NotSetUp && !IsBusy;
-        CanRemove = State is SetupState.SetUp or SetupState.Changed && !IsBusy;
+        CanUpdate = State == SetupState.Outdated && !IsBusy;
+        CanRemove = State is SetupState.SetUp or SetupState.Changed or SetupState.Outdated && !IsBusy;
         AccessibleName = $"{Title}, {StateText}";
     }
 
@@ -148,7 +153,16 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    async Task SetUpAsync()
+    Task SetUpAsync() => ChangeAsync(update: false);
+
+    /// <summary>
+    /// Adds what this build sets up to a setup an older one made: shown and confirmed as a setup is, the
+    /// change taken from the file as it is now (<see cref="AgentSetupService.PlanUpdateAsync"/>).
+    /// </summary>
+    [RelayCommand]
+    Task UpdateAsync() => ChangeAsync(update: true);
+
+    async Task ChangeAsync(bool update)
     {
         if (_computer.Places is not { } places || IsBusy)
             return;
@@ -156,25 +170,30 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         Say("");
         try
         {
-            var plan = await _computer.Service.PlanAsync(places, Agent);
+            var plan = update ? await _computer.Service.PlanUpdateAsync(places, Agent) : await _computer.Service.PlanAsync(places, Agent);
             if (plan.Change is not { } change)
             {
                 Say(Problem(plan.Problem, null));
                 return;
             }
             var notes = new List<string>();
-            notes.Add(change.Before is { Length: > 0 }
-                ? Fmt(Tr.Setup_ConfirmBackup, places.Join(places.Peguwire, "backup"))
-                : Tr.Setup_ConfirmNewFile);
+            // An update keeps the first setup's backup of the person's own file, and makes none.
+            if (!update)
+                notes.Add(change.Before is { Length: > 0 }
+                    ? Fmt(Tr.Setup_ConfirmBackup, places.Join(places.Peguwire, "backup"))
+                    : Tr.Setup_ConfirmNewFile);
             if (Agent == SetupAgent.Claude && change.Before?.Contains("\"statusLine\"", StringComparison.Ordinal) == true)
                 notes.Add(Tr.Setup_StatusLineKept);
             if (Agent == SetupAgent.Codex)
                 notes.Add(Tr.Setup_CodexTrust);
-            var preview = new SetupPreview(Fmt(Tr.Setup_ConfirmTitle, Title),
+            var preview = new SetupPreview(Fmt(update ? Tr.Setup_UpdateTitle : Tr.Setup_ConfirmTitle, Title),
                 Fmt(Tr.Setup_ConfirmBody, places.Reporter, Path), TextDiff.Lines(change.Before, change.After), notes);
             if (!await _computer.Confirm(preview))
                 return;
-            await _computer.Service.ApplyAsync(places, Agent, change);
+            if (update)
+                await _computer.Service.ApplyUpdateAsync(places, Agent, change);
+            else
+                await _computer.Service.ApplyAsync(places, Agent, change);
             Say(Fmt(Tr.Setup_StartAgain, Title));
         }
         catch (Exception e) when (e is HerdrException or InvalidOperationException)

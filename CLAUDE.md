@@ -253,7 +253,11 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   terminal through `terminal.run`'s `env` and kept as the history's `origin`/`from`. A session's
   `project` is an id, never a path (`ProjectId`: HMAC of its folder under `project.salt` beside the
   reporter, D24), and so is its `tree` (the same of the working tree's root, found by looking for
-  `.git` upwards, never running `git`; on the label only), which marks agents sharing a tree (design 26). Peguwire replaces its own reporter copy on a computer where an agent was set up
+  `.git` upwards, never running `git`; on the label only), which marks agents sharing a tree (design 26). A failed tool call (`IAgentAdapter.FailedCall`, only
+  from a failure the agent's payload states: Claude's `PostToolUseFailure`, Gemini's
+  `tool_response.error`, never Codex's or output text) is counted per turn under a key
+  (`IAgentFiles.KeyOf`, HMAC under the same salt) kept beside the record in the store file, never on the
+  label; the label carries only `sameFails`, the highest count (design 27). Peguwire replaces its own reporter copy on a computer where an agent was set up
   whenever it connects and the stamp beside it (`peguwire.sha256`) differs (`ReporterRefresh`,
   silently, D23); never an agent's settings, and nothing where no agent was set up. It
   is **NativeAOT** (a status line runs on every update: +7 ms against +45 ms framework-dependent):
@@ -265,7 +269,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   Settings › Agents, design 22 step 3, D9/D18): never a rewrite or a reformat, so Remove undoes
   each insertion (`Undo`, recorded on that computer in Peguwire's folder) and the file comes back
   byte for byte. A file in a shape that would need rewriting is refused, and the person sets it up by
-  hand. A file it writes whole (OpenCode's plugin, Copilot's hooks file) says so in its opening
+  hand. A setup an older build made (`SetupState.Outdated`) is updated by taking Peguwire's pieces out
+  and planning afresh on the person's file (`AgentSetupService.UpdateOf`), never by inserting into an
+  older piece, whose undo would then fail; the first backup is kept. A file it writes whole (OpenCode's plugin, Copilot's hooks file) says so in its opening
   lines and is deleted only if it still does. The change is shown and confirmed first; the edit
   carries the whole file as read, so a file changed since is not overwritten. Everything goes
   through that computer's core (`file.*`, `machine.exec`), the reporter included: NativeAOT builds

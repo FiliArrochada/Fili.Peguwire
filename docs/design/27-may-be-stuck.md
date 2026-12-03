@@ -1,7 +1,8 @@
 # An agent that may be stuck: a proposal
 
-Date: 2026-12-03. Status: **decided** (2026-12-03, design 22 D28): the owner's answers are in §6;
-Q5 widens §2 to Codex and Gemini now. From design 22 §H's
+Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D28): the owner's answers are
+in §6; Q5 widens §2 to Codex and Gemini now (§7); what was built, and why Codex counts nothing, in §8.
+From design 22 §H's
 *Later* row "May be stuck from repeated identical failing tool calls" (loops waste tokens; the
 best-supported indicator, §D) and §E's "loop detection: identical tool calls … from `PostToolUse`
 hooks".
@@ -121,4 +122,45 @@ things the riskiest part, to be proved first, live, before anything else is buil
    noticeably to a turn, the adapter is left out and the owner is told, rather than shipped slow.
 
 Set-up adds the event to each agent's plan, and existing set-ups of all three get the *Update* (Q4).
+
+## 8. As built
+
+Proved first (2026-12-03), as §7 asked:
+
+- **Claude**, live (2.1.335, a scratch folder, field names and types logged, never values): a command's
+  non-zero exit and a missing file both fire `PostToolUseFailure` with `error` (string),
+  `is_interrupt` (false) and `duration_ms`; a success fires only `PostToolUse`. Bash's `tool_input`
+  carries `description`, Claude's own words for the command, new each call: the key leaves it out.
+- **Gemini** and **Codex** are not installed here, so from their hooks references: Gemini's
+  `AfterTool` `tool_response` has an optional `error`, the only failure it states, and that is what
+  counts (an `error` of null, false or "" does not). **Codex's `PostToolUse` states no failure** (no
+  exit code, error or status; it runs after a failed Bash too, with the output as text), so Codex
+  counts nothing and set-up adds no hook for it: the rule (Q5) was "only from a failure its own
+  payload states". Gemini's is unverified live.
+- **Cost of a hook on every call** (Gemini), the NativeAOT reporter on this Windows computer, a real
+  scratch core: a succeeding `AfterTool` took 36–42 ms, the same as the reporter starting with nothing
+  to do (36–39 ms), and wrote nothing (no record write, no `hc label`). Three failures of one call put
+  `"sameFails":3` on the label.
+
+What was built:
+
+- Reporter: `AgentRecord.SameFails` (label only, not the history). `IAgentAdapter.FailedCall` gives
+  the call as text (`Json.Call`: tool name, input members in name order, the agent's own wording left
+  out); `IAgentFiles.KeyOf` makes it a key (HMAC under `project.salt`, 16 hex). The record store keeps
+  the turn's keys and counts beside the record in the terminal's file (`fails`, `Kept`), never on the
+  label, at most `Reporter.MaxFails` (64) different calls; a turn's start or another session clears
+  them. A first failure is kept without relabelling.
+- Set-up: `PostToolUseFailure` in `ClaudeEvents`, `AfterTool` in `GeminiEvents`. `SetupState.Outdated`
+  when this build would set up more; *Update…* (`PlanUpdateAsync`, `ApplyUpdateAsync`) takes
+  Peguwire's pieces out (the person's own file), plans this build's setup on that and writes it over
+  the file as read, keeping the first setup's backup and whether Peguwire made the file, so Remove
+  still gives every byte back. It also offers OpenCode's and Copilot's own files when this build's
+  differ.
+- App: `AgentReport.SameFails`, `MayBeStuck(working)` from `StuckAfter` (3); the row's `MayBeStuck`
+  and `StuckText` (tooltip and spoken name); `StuckWatch` (from `MainViewModel.CheckAlerts`) says it
+  once in the window's notice when seen starting. `PathIcon.mayBeStuck` (`SyncAlert`, secondary text
+  colour) on the tree's row, the *Agents* list's row and the pane header. The notice has no *Show*
+  button: the window's notices carry none (design 26's neither).
+- Texts: `Terminal_MayBeStuck`, `Notice_MayBeStuck`, `Setup_Outdated`, `Setup_UpdateAction`,
+  `Setup_UpdateTitle`.
 

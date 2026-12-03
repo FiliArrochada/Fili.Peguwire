@@ -2416,6 +2416,57 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task An_agent_whose_same_call_keeps_failing_is_marked_quietly_and_said_once(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            // t1 (claude) works, and the same tool call failed twice, then a third time.
+            void Sync(int sameFails) => _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = _terminals.Find("t1")!.Terminal with
+                {
+                    Name = "api",
+                    Labels = new Dictionary<string, string>(_terminals.Find("t1")!.Terminal.Labels)
+                    {
+                        [AgentReport.Label] = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+                            $$"""{"v":1,"agent":"claude","sameFails":{{sameFails}}}""")),
+                    },
+                    Status = new TerminalStatus { State = "working" }, Reported = true,
+                },
+                ["t2"] = _terminals.Find("t2")!.Terminal, ["t3"] = _terminals.Find("t3")!.Terminal,
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            List<PathIcon> Marks() => [.. view.GetVisualDescendants().OfType<PathIcon>().Where(p => p.Classes.Contains("mayBeStuck") && p.IsEffectivelyVisible)];
+
+            Sync(2);
+            _vm.CheckAlerts();
+            Settle();
+            Assert.Empty(Marks()); // twice may be a retry
+
+            Sync(3);
+            _vm.CheckAlerts();
+            Settle();
+            Capture(window, $"may-be-stuck-{theme}");
+            var marks = Marks();
+            Assert.True(marks.Count >= 2, $"marked on the tree's row and the agents list's ({marks.Count})");
+            Assert.Contains(marks, p => p.FindAncestorOfType<TreeView>()?.Name == "Tree"); // the tree's row itself
+            Assert.All(marks, p => Assert.Same(window.FindResource("FiliTextSecondaryBrush"), p.Foreground));
+            Assert.All(marks, p => Assert.Equal("May be stuck: the same tool call failed 3 times this turn.", ToolTip.GetTip(p) as string));
+            Assert.Equal("api may be stuck: the same tool call keeps failing.", _vm.Notice);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task The_agents_tab_lists_each_computers_agents_and_shows_a_change_before_making_it()
     {

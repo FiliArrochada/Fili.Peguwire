@@ -12,6 +12,7 @@ public partial class Portuguese
     public string Terminal_Kept => "mantido";
     public string Terminal_StartedBy => "iniciado por {0}";
     public string Terminal_SharesTree => "Partilha a pasta de trabalho com {0}: as edições de um podem sobrescrever as do outro.";
+    public string Terminal_MayBeStuck => "Pode estar preso: a mesma chamada de ferramenta falhou {0} vezes neste turno.";
     public string Terminal_SharesTreeWorking => "A trabalhar ao mesmo tempo que {0}, na mesma pasta de trabalho: as edições de um podem sobrescrever as do outro.";
     public string Terminal_Started => "iniciou {0}";
     public string Theme_System => "Sistema";

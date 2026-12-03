@@ -110,10 +110,13 @@ public partial class Spanish
     public string Setup_NotFound => "no está en este equipo";
     public string Setup_NotSetUp => "no informa";
     public string Setup_SetUp => "informando";
+    public string Setup_UpdateAction => "Actualizar…";
+    public string Setup_Outdated => "informando; una actualización añade más";
     public string Setup_Changed => "cambiado desde que se configuró";
     public string Setup_SetUpAction => "Configurar…";
     public string Setup_Action => "Configurar";
     public string Setup_ConfirmTitle => "Configurar el informe para {0}";
+    public string Setup_UpdateTitle => "Actualizar el informe para {0}";
     public string Setup_ConfirmBody => "Peguwire copia su informador en {0} y hace este cambio en {1}:";
     public string Setup_ConfirmBackup => "El archivo tal como está se copia primero en {0}.";
     public string Setup_ConfirmNewFile => "Esto crea el archivo; Quitar lo borra de nuevo.";

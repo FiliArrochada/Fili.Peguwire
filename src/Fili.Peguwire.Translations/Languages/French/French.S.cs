@@ -110,10 +110,13 @@ public partial class French
     public string Setup_NotFound => "absent de cet ordinateur";
     public string Setup_NotSetUp => "ne rapporte pas";
     public string Setup_SetUp => "rapporte";
+    public string Setup_UpdateAction => "Mettre à jour…";
+    public string Setup_Outdated => "rapporte\u00A0; une mise à jour ajoute davantage";
     public string Setup_Changed => "modifié depuis la configuration";
     public string Setup_SetUpAction => "Configurer…";
     public string Setup_Action => "Configurer";
     public string Setup_ConfirmTitle => "Configurer le rapport pour {0}";
+    public string Setup_UpdateTitle => "Mettre à jour le rapport pour {0}";
     public string Setup_ConfirmBody => "Peguwire copie son rapporteur dans {0} et apporte cette modification à {1}\u00A0:";
     public string Setup_ConfirmBackup => "Le fichier tel qu’il est est d’abord copié dans {0}.";
     public string Setup_ConfirmNewFile => "Cela crée le fichier\u00A0; Supprimer l’efface.";

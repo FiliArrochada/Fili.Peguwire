@@ -2044,9 +2044,13 @@ public sealed partial class MainViewModel : ObservableObject
         // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
         foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
             ShowNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))));
+        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3).
+        foreach (var (_, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => ($"{i.Owner?.Key}/{i.Address}", i.Title))))
+            ShowNotice(Fmt(Tr.Notice_MayBeStuck, title));
     }
 
     readonly SharedTreeWatch _sharedTrees = new();
+    readonly StuckWatch _stuck = new();
 
     /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>
     public void ApplyKeepRunning()

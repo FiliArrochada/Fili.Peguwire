@@ -48,11 +48,17 @@ public enum SetupProblem
 /// </summary>
 public static class SetupPlans
 {
-    /// <summary>Claude's hooks (the status line gives context and limits).</summary>
-    public static readonly string[] ClaudeEvents = ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure", "PreCompact"];
+    /// <summary>
+    /// Claude's hooks (the status line gives context and limits). <c>PostToolUseFailure</c> runs only when a
+    /// tool call fails: the same one failing again is "may be stuck" (design 27).
+    /// </summary>
+    public static readonly string[] ClaudeEvents = ["SessionStart", "UserPromptSubmit", "Stop", "StopFailure", "PreCompact", "PostToolUseFailure"];
 
-    /// <summary>Gemini's hooks: its state comes from them (it reports none itself). Not PreCompress: it fires every turn.</summary>
-    public static readonly string[] GeminiEvents = ["SessionStart", "BeforeAgent", "AfterModel", "AfterAgent", "Notification"];
+    /// <summary>
+    /// Gemini's hooks: its state comes from them (it reports none itself). Not PreCompress: it fires every turn.
+    /// <c>AfterTool</c> runs after every tool call, for the failed ones (design 27).
+    /// </summary>
+    public static readonly string[] GeminiEvents = ["SessionStart", "BeforeAgent", "AfterModel", "AfterAgent", "Notification", "AfterTool"];
 
     /// <summary>Codex's hooks: the rollout file they point at gives context and limits.</summary>
     public static readonly string[] CodexEvents = ["SessionStart", "PostModelRequest", "Stop", "PreCompact"];

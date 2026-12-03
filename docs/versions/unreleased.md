@@ -24,9 +24,20 @@ do first. The rules are in README.md. -->
   as their edits can overwrite each other. Agents in separate worktrees or clones are not marked.
   The reporter learns where a working tree begins when Peguwire next refreshes it; agents already
   running are compared by the exact folder they started in.
+- **An agent that may be stuck.** When a working agent's same tool call fails three times or more in
+  one turn (the same command, the same file), its row and pane header show a quiet mark that says how
+  many times, and the window says so once. It says "may": a retry can be right. Peguwire never sees
+  which call it was, only that it repeated. It works for Claude Code and Gemini CLI; Codex does not
+  say when a call failed.
+- **Update reporting.** Settings › Agents offers *Update…* where reporting was set up by an earlier
+  version that added less than this one: the change is shown first, as for setting up, and *Remove*
+  still gives the file back exactly as it was.
 
 ### Improved
 
 ### Fixed
 
 ## Before you update
+
+- **To see when an agent may be stuck**, open Settings › Agents after updating and choose *Update…*
+  for Claude Code and Gemini CLI, then start those agents again.

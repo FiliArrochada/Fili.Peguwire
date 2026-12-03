@@ -429,6 +429,8 @@
                     <!-- Its agent shares its working tree with another (design 26); the row's name says with whom. -->
                     <PathIcon Classes="sharedTree" Classes.working="{Binding SharesTreeWorking}" IsVisible="{Binding SharesTree}"
                               ToolTip.Tip="{Binding SharedTreeText}" />
+                    <!-- Its agent may be stuck (design 27); the row's name says it in words. -->
+                    <PathIcon Classes="mayBeStuck" IsVisible="{Binding MayBeStuck}" ToolTip.Tip="{Binding StuckText}" />
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StateTag}" VerticalAlignment="Center" />
                     <!-- Unread: a turn ended after the last one a person looked at. Not colour alone: the row's name says it. -->
                     <Ellipse Width="8" Height="8" Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}"
@@ -524,6 +526,9 @@
                                     <!-- Shares its working tree with another agent (design 26); the button's name says with whom. -->
                                     <PathIcon Classes="sharedTree" Classes.working="{Binding SharesTreeWorking}" IsVisible="{Binding SharesTree}"
                                               ToolTip.Tip="{Binding SharedTreeText}" AutomationProperties.AccessibilityView="Raw" />
+                                    <!-- May be stuck (design 27); the button's name says it. -->
+                                    <PathIcon Classes="mayBeStuck" IsVisible="{Binding MayBeStuck}"
+                                              ToolTip.Tip="{Binding StuckText}" AutomationProperties.AccessibilityView="Raw" />
                                     <TextBlock Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" VerticalAlignment="Center"
                                                Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   </StackPanel>
@@ -903,6 +908,11 @@
                                   IsVisible="{Binding Item.SharesTree, FallbackValue=False}"
                                   ToolTip.Tip="{Binding Item.SharedTreeText, FallbackValue={x:Null}}"
                                   AutomationProperties.Name="{Binding Item.SharedTreeText, FallbackValue={x:Null}}" />
+                        <!-- Its agent may be stuck (design 27): in words when pointed at or read. -->
+                        <PathIcon DockPanel.Dock="Right" Classes="mayBeStuck" Margin="0,0,8,0"
+                                  IsVisible="{Binding Item.MayBeStuck, FallbackValue=False}"
+                                  ToolTip.Tip="{Binding Item.StuckText, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding Item.StuckText, FallbackValue={x:Null}}" />
                         <!-- The offer to start fresh (design 22 D21): from context 50% or a compaction, with what a
                              fresh session here began at; a click asks first, as the row menu's entry does. -->
                         <Button DockPanel.Dock="Right" Classes="text freshCue" Padding="6,0" Height="24" MinWidth="0" Margin="0,0,6,0" VerticalAlignment="Center"

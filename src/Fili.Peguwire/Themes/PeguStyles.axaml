@@ -50,6 +50,16 @@
     <Setter Property="Foreground" Value="{DynamicResource FiliWarningTextBrush}" />
   </Style>
 
+  <!-- An agent that may be stuck (design 27): the same call failing again this turn. Quiet, never a status
+       colour: it says "may", and the words are its tooltip and the row's name. -->
+  <Style Selector="PathIcon.mayBeStuck">
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Data" Value="{icons:PeguIcon SyncAlert}" />
+    <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
+  </Style>
+
   <!-- A usage window's bar, cell by cell as a status line draws it (docs/design/22 §J), in Agent details
        (its own window on the desktop, hence here): the share used in the
        colour of the context bar's fill, the rest as the track. The number beside it says it too. -->

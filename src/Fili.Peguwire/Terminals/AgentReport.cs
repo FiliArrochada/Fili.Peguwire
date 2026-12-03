@@ -71,6 +71,21 @@ public sealed record AgentReport
     public string? Workplace { get; init; }
 
     /// <summary>
+    /// How many times the call failing most often in the current turn failed (<see cref="AgentRecord.SameFails"/>,
+    /// design 27); 0 when not said. Never which call.
+    /// </summary>
+    public int SameFails { get; init; }
+
+    /// <summary>The same call failing this often in a turn may mean a loop (OpenHands' "same action with errors 3+ times", design 27 Q2).</summary>
+    public const int StuckAfter = 3;
+
+    /// <summary>
+    /// The agent may be stuck: the same call failed <see cref="StuckAfter"/> times or more this turn. Only while
+    /// it works (<paramref name="working"/>): a turn that ended is over, and the next prompt clears the count.
+    /// </summary>
+    public bool MayBeStuck(bool working) => working && SameFails >= StuckAfter;
+
+    /// <summary>
     /// When the agent can go on after stopping on a usage limit (docs/design/22 step 4): the reset of
     /// the usage window that ran out, which is the fullest one resetting after the stop (the latest of
     /// those equally full). Only from the agent's own numbers: null when it is not rate limited or none
@@ -122,6 +137,7 @@ public sealed record AgentReport
             .Select(l => new AgentLimit(l.Name, l.Minutes is > 0 ? l.Minutes : null, Share(l.Pct), Time(l.ResetsAt)))],
         RateLimitedAt = Time(r.RateLimitedAt),
         Workplace = Hex(r.Tree) ?? Hex(r.Project),
+        SameFails = r.SameFails is > 0 and var fails ? fails : 0,
     };
 
     /// <summary>An id as <see cref="ProjectId"/> writes it (16 lowercase hex digits), else null.</summary>

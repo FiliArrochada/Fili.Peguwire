@@ -13,6 +13,7 @@ public partial interface IMessages
     string Terminal_Kept { get; }
     string Terminal_StartedBy { get; }
     string Terminal_SharesTree { get; }
+    string Terminal_MayBeStuck { get; }
     string Terminal_SharesTreeWorking { get; }
     string Terminal_Started { get; }
     string Theme_System { get; }

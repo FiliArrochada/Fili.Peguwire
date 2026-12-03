@@ -30,6 +30,7 @@ public partial class English
     public string Notice_EndedNotRemoved => "{0} was ended but has not finished yet, so it is still listed. Remove it once it has.";
     public string Notice_NothingNeedsYou => "Nothing needs action.";
     public string Notice_SharedTree => "Working at once in the same working tree: {0}. Their edits can overwrite each other.";
+    public string Notice_MayBeStuck => "{0} may be stuck: the same tool call keeps failing.";
     public string Notice_NoNewWindow => "Could not open a new window: {0}";
     public string Notice_MaxPanes => "A workspace shows at most {0} panes.";
     public string NewTerminal_NameError => "1-32 of a-z 0-9 - _ .";

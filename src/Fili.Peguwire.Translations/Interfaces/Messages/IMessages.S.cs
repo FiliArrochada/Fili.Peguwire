@@ -134,10 +134,13 @@ public partial interface IMessages
     string Setup_NotFound { get; }
     string Setup_NotSetUp { get; }
     string Setup_SetUp { get; }
+    string Setup_UpdateAction { get; }
+    string Setup_Outdated { get; }
     string Setup_Changed { get; }
     string Setup_SetUpAction { get; }
     string Setup_Action { get; }
     string Setup_ConfirmTitle { get; }
+    string Setup_UpdateTitle { get; }
     string Setup_ConfirmBody { get; }
     string Setup_ConfirmBackup { get; }
     string Setup_ConfirmNewFile { get; }

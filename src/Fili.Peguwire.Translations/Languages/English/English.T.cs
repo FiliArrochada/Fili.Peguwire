@@ -12,6 +12,7 @@ public partial class English
     public string Terminal_Kept => "kept";
     public string Terminal_StartedBy => "started by {0}";
     public string Terminal_SharesTree => "Shares its working tree with {0}: their edits can overwrite each other.";
+    public string Terminal_MayBeStuck => "May be stuck: the same tool call failed {0} times this turn.";
     public string Terminal_SharesTreeWorking => "Working at the same time as {0}, in the same working tree: their edits can overwrite each other.";
     public string Terminal_Started => "started {0}";
     public string Theme_System => "System";

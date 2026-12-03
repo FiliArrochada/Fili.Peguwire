@@ -300,6 +300,8 @@
                               </StackPanel>
                               <Button Grid.Column="1" Classes="outlined" Content="{loc:Localize Setup_SetUpAction}" Margin="8,0,0,0" VerticalAlignment="Center"
                                       Command="{Binding SetUpCommand}" IsVisible="{Binding CanSetUp}" />
+                              <Button Grid.Column="1" Classes="outlined" Content="{loc:Localize Setup_UpdateAction}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Command="{Binding UpdateCommand}" IsVisible="{Binding CanUpdate}" />
                               <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Remove}" Margin="8,0,0,0" VerticalAlignment="Center"
                                       Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
                             </Grid>

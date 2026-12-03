@@ -135,6 +135,11 @@ public enum SetupState
     SetUp,
     /// <summary>Set up by Peguwire, but what it added was changed since: Remove would have to guess.</summary>
     Changed,
+    /// <summary>
+    /// Set up, by an older build that added less than this one would (design 27: the hook for a failed tool
+    /// call): reporting works, and an *Update* adds the rest.
+    /// </summary>
+    Outdated,
 }
 
 /// <summary>What Peguwire did to one agent's settings: kept on that computer, so Remove works from any viewer.</summary>
@@ -165,9 +170,10 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         if (await ReadRecordAsync(places, agent).ConfigureAwait(false) is { } record)
         {
             var text = await files.ReadAsync(record.Path).ConfigureAwait(false);
-            if (record.OwnFile)
-                return text is not null && SetupPlans.IsOurs(text) ? SetupState.SetUp : SetupState.Changed;
-            return text is not null && SetupPlans.StillThere(text, record.Undo) ? SetupState.SetUp : SetupState.Changed;
+            var there = text is not null && (record.OwnFile ? SetupPlans.IsOurs(text) : SetupPlans.StillThere(text, record.Undo));
+            if (!there)
+                return SetupState.Changed;
+            return UpdateOf(record, text!, places.Reporter) is null ? SetupState.SetUp : SetupState.Outdated;
         }
         return await ExistsAsync(places, places.AgentDir(agent)).ConfigureAwait(false) ? SetupState.NotSetUp : SetupState.NotFound;
     }
@@ -177,16 +183,62 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         SetupPlans.Plan(agent, await files.ReadAsync(places.SettingsFile(agent)).ConfigureAwait(false), places.Reporter);
 
     /// <summary>
+    /// The change an *Update* would make (<see cref="SetupState.Outdated"/>), from the file as it is now; a
+    /// refusal when there is none to make or what Peguwire added was changed since.
+    /// </summary>
+    public async Task<SetupPlan> PlanUpdateAsync(ComputerPlaces places, SetupAgent agent)
+    {
+        if (await ReadRecordAsync(places, agent).ConfigureAwait(false) is not { } record)
+            return SetupPlan.Refuse(SetupProblem.Changed);
+        var text = await files.ReadAsync(record.Path).ConfigureAwait(false);
+        if (text is null || !(record.OwnFile ? SetupPlans.IsOurs(text) : SetupPlans.StillThere(text, record.Undo)))
+            return SetupPlan.Refuse(SetupProblem.Changed);
+        return UpdateOf(record, text, places.Reporter) is { } change ? new SetupPlan(change) : SetupPlan.Refuse(SetupProblem.AlreadySetUp);
+    }
+
+    /// <summary>Makes an *Update* planned by <see cref="PlanUpdateAsync"/> (and shown): as a setup, keeping whether Peguwire made the file.</summary>
+    public async Task ApplyUpdateAsync(ComputerPlaces places, SetupAgent agent, SettingsChange change)
+    {
+        var record = await ReadRecordAsync(places, agent).ConfigureAwait(false) ?? throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
+        await ApplyAsync(places, agent, change, record.Created, record).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// What setting up afresh would change in <paramref name="text"/>, a file Peguwire set up (its pieces all
+    /// there): null when nothing. Never an insertion into what an older build inserted (that piece's undo
+    /// would no longer match): Peguwire's pieces are taken out, which gives back the person's own file as it
+    /// is now, and this build's setup is planned on that. Its undo is again from the person's file, so Remove
+    /// still gives it back byte for byte. A file Peguwire writes whole is simply this build's version.
+    /// </summary>
+    internal static SettingsChange? UpdateOf(SetupRecord record, string text, string reporter)
+    {
+        if (record.OwnFile)
+            return SetupPlans.Plan(record.Agent, text, reporter).Change is { } own ? own : null;
+        if (SetupPlans.Undo(text, record.Undo) is not { } theirs)
+            return null;
+        var plan = SetupPlans.Plan(record.Agent, record.Created && theirs.Length == 0 ? null : theirs, reporter);
+        return plan.Change is { } fresh && fresh.After != text ? fresh with { Before = text } : null;
+    }
+
+    /// <summary>
     /// Makes <paramref name="change"/> (planned by <see cref="PlanAsync"/> and shown to the person):
     /// copies the reporter, backs the file up, writes. If the file changed since it was read, the core
     /// refuses the edit and nothing is written (<see cref="HerdrException"/>).
     /// </summary>
-    public async Task ApplyAsync(ComputerPlaces places, SetupAgent agent, SettingsChange change)
+    public async Task ApplyAsync(ComputerPlaces places, SetupAgent agent, SettingsChange change) =>
+        await ApplyAsync(places, agent, change, change.Before is null, updating: null).ConfigureAwait(false);
+
+    /// <summary>
+    /// As <see cref="ApplyAsync(ComputerPlaces, SetupAgent, SettingsChange)"/>. <paramref name="created"/>: Peguwire
+    /// made the file (Remove deletes it). <paramref name="updating"/>: the setup an *Update* replaces, whose backup
+    /// of the person's own file is kept (a new one would hold Peguwire's older pieces).
+    /// </summary>
+    async Task ApplyAsync(ComputerPlaces places, SetupAgent agent, SettingsChange change, bool created, SetupRecord? updating)
     {
         await InstallReporterAsync(places).ConfigureAwait(false);
         var path = places.SettingsFile(agent);
-        string? backup = null;
-        if (change.Before is { Length: > 0 } before)
+        var backup = updating?.Backup;
+        if (updating is null && change.Before is { Length: > 0 } before)
         {
             var stamp = _clock.GetUtcNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
             var folder = places.Join(places.Peguwire, "backup");
@@ -215,7 +267,7 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
             await files.WriteAsync(path, Encoding.UTF8.GetBytes(change.After)).ConfigureAwait(false);
         }
 
-        var record = new SetupRecord(agent, path, change.Before is null, change.OwnFile, change.Undo, backup);
+        var record = new SetupRecord(agent, path, created, change.OwnFile, change.Undo, backup);
         await files.WriteAsync(places.Record(agent), Serialize(record)).ConfigureAwait(false);
     }
 

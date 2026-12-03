@@ -164,6 +164,79 @@ public class AgentSetupServiceTests
         Assert.Equal("/home/dev/.local/share/peguwire/backup/gemini-20261129-140000-settings.json", await service.BackupOfAsync(places, SetupAgent.Gemini));
     }
 
+    /// <summary>
+    /// Makes the file and record as the build before design 27 left them: <paramref name="ev"/>'s hook (its
+    /// entry in each piece Peguwire inserted) was not part of a setup then.
+    /// </summary>
+    async Task AsAnOlderBuildSetItUp(ComputerPlaces places, SetupAgent agent, string path, string ev)
+    {
+        string Without(string text) => Regex.Replace(text, $@",\s*""{ev}"": \[\{{""hooks"": \[\{{[^\]]*\]\}}\]", "");
+        var record = AgentSetupService.Deserialize(_pc.Text(places.Record(agent))!)!;
+        var older = Without(_pc.Text(path)!);
+        Assert.NotEqual(_pc.Text(path), older); // the entry was there to take out
+        _pc.Files[path] = Encoding.UTF8.GetBytes(older);
+        _pc.Files[places.Record(agent)] = AgentSetupService.Serialize(record with { Undo = [.. record.Undo.Select(u => u with { Find = Without(u.Find) })] });
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task A_setup_by_an_older_build_is_updated_by_insertion_and_remove_still_gives_every_byte_back()
+    {
+        const string path = "/home/dev/.claude/settings.json";
+        var before = "﻿{\r\n  \"model\": \"opus\"\r\n}\r\n";
+        _pc.Files[path] = Encoding.UTF8.GetBytes(before);
+        _pc.Dirs.Add("/home/dev/.claude");
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        var current = (await service.PlanAsync(places, SetupAgent.Claude)).Change!.After;
+        await service.ApplyAsync(places, SetupAgent.Claude, (await service.PlanAsync(places, SetupAgent.Claude)).Change!);
+        await AsAnOlderBuildSetItUp(places, SetupAgent.Claude, path, "PostToolUseFailure");
+        var older = _pc.Text(path);
+        Assert.Equal(SetupState.Outdated, await service.StateAsync(places, SetupAgent.Claude));
+
+        var update = (await service.PlanUpdateAsync(places, SetupAgent.Claude)).Change!;
+        Assert.Equal((older, current), (update.Before, update.After));
+        await service.ApplyUpdateAsync(places, SetupAgent.Claude, update);
+
+        Assert.Equal(current, _pc.Text(path));
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Claude));
+        // The backup is still the person's own file: an update makes none over it.
+        Assert.Equal(Encoding.UTF8.GetBytes(before), _pc.Files[Backups + "claude-20261129-140000-settings.json"]);
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, SetupAgent.Claude));
+        Assert.Equal(Encoding.UTF8.GetBytes(before), _pc.Files[path]);
+    }
+
+    [Fact]
+    public async Task A_file_an_older_build_made_is_updated_and_still_deleted_by_remove()
+    {
+        const string path = "/home/dev/.gemini/settings.json";
+        _pc.Dirs.Add("/home/dev/.gemini");
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        await service.ApplyAsync(places, SetupAgent.Gemini, (await service.PlanAsync(places, SetupAgent.Gemini)).Change!);
+        await AsAnOlderBuildSetItUp(places, SetupAgent.Gemini, path, "AfterTool");
+        Assert.Equal(SetupState.Outdated, await service.StateAsync(places, SetupAgent.Gemini));
+
+        await service.ApplyUpdateAsync(places, SetupAgent.Gemini, (await service.PlanUpdateAsync(places, SetupAgent.Gemini)).Change!);
+        Assert.Contains("report gemini AfterTool", _pc.Text(path));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, SetupAgent.Gemini));
+        Assert.False(_pc.Files.ContainsKey(path));
+    }
+
+    [Fact]
+    public async Task A_setup_this_build_made_needs_no_update()
+    {
+        _pc.Files["/home/dev/.claude/settings.json"] = "{\"model\": \"opus\", \"hooks\": {\"Stop\": [{\"hooks\": []}]}}"u8.ToArray();
+        _pc.Dirs.Add("/home/dev/.claude");
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        await service.ApplyAsync(places, SetupAgent.Claude, (await service.PlanAsync(places, SetupAgent.Claude)).Change!);
+
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Claude));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanUpdateAsync(places, SetupAgent.Claude)).Problem);
+    }
+
     [Fact]
     public async Task A_file_changed_between_showing_the_change_and_the_yes_is_not_overwritten()
     {

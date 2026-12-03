@@ -240,7 +240,7 @@ Asked in chat on 2026-11-28; answers are recorded in §M when given.
 | *Start fresh with handoff* (confirmed) | Restart without losing the thread | Evidence favours briefs over long histories, weakly | M | MVP+1 |
 | Lineage view from `parent` | Which agent started which | Free from hc | S | MVP+1 |
 | Conflicting agents: two live agents in the same repo and branch | Silent edit collisions | `cwd` + `git` on that machine; no study, clear harm | M | **Built** as design 26 (D27): a shared working tree |
-| "May be stuck" from repeated identical failing tool calls | Loops waste tokens | Best-supported indicator (§D) | M | **Decided** as design 27 (D28) |
+| "May be stuck" from repeated identical failing tool calls | Loops waste tokens | Best-supported indicator (§D) | M | **Built** as design 27 (D28) |
 | Burn-rate quota forecast | Plan before the limit | Monitors do it; arithmetic only | S | **Built** with step 4 (`AgentTexts.FullAt`) |
 | Local intervention log | Lets the app test its own advice | Brief §9; 22b §(c) | M | Later |
 | Codex and OpenCode adapters | Other agents | 22a | M each | **Built** (with Gemini and Copilot) |
@@ -358,7 +358,7 @@ Revised for D10 (several agents), D12 (comparisons), D14 (history document), D15
 | MVP+1 next (plan) | *Start fresh with handoff*, from the row menu and Agent details, for an agent that reports and is not working or blocked; confirmed (D11), saying it will type one request into the agent. 1) `SendAsync` the request naming a new file `.peguwire/handoff-<yyyyMMdd-HHmmss>.md` in the terminal's folder (a new name each time, so "there afterwards" means "written now"; nothing of the person's is ever deleted), `wait: true`, re-waiting through check-ins; 2) check the file as S4 does; absent: say the agent did not write it and stop; 3) start the same agent (its *Start again* command without `--resume`) in that folder, in the same workspace, and when it first reports idle `SendAsync` "Read <file> and continue from where it stopped". The old terminal is left as it is (ADR-0009). Uniform across agents: no per-agent prompt flags | Live on Claude (Windows), then Codex on the VM |
 | MVP+1 (plan) | Handoff at `PreCompact`, *Start fresh with handoff* (confirmed, D11), lineage | Owner's review |
 | MVP+2 | *Agents* window: comparisons by agent, model and workflow from the history, outcomes from tests/commits, local only (D12) | **Built** 2026-12-03 as design 25 (D26); outcomes from tests/commits later |
-| Later | Stuck detection (repeated failing tool calls, 22b), intervention log; burn rate **built** with step 4 (`AgentTexts.FullAt`, "full ≈ 15:40") | Per item |
+| Later | Stuck detection (repeated failing tool calls, 22b) **built** as design 27 (D28), intervention log; burn rate **built** with step 4 (`AgentTexts.FullAt`, "full ≈ 15:40") | Per item |
 
 ## M. Decision register
 
@@ -391,7 +391,7 @@ Revised for D10 (several agents), D12 (comparisons), D14 (history document), D15
 | D25 | **The *Agents* window shows measured comparisons only**: numbers side by side with how many sessions they come from, never a saving or a cause claimed (nothing controls for task size). Over "also estimate savings" (22d step 6) | Owner, 2026-12-02 | **Decided**, built |
 | D26 | **The *Agents* window's measures as design 25 proposed them**: projects named by matching this computer's folders against their ids with the local salt (the id is never reversed; elsewhere numbered, renamable per device); outcomes from tests and commits later (D12's outcomes deferred); a value needs 5 sessions, and a measure an agent does not report is an X, never 0; built at once, on demo history, before real history accumulates (design 25 Q1–Q5) | Owner, 2026-12-03 | **Decided**, built |
 | D27 | **Conflicting agents means a shared working tree**, not "same repo and branch": the reporter records `tree` (the HMAC of the working tree's root, found by walking up to `.git`, no `git` run; older reporters fall back to `project`); every live pair on one computer is marked quietly, louder (warning colour, a notice) only while both work at once; no system notification; no fix offered yet (design 26 Q1–Q5) | Owner, 2026-12-03 | **Decided**, built |
-| D28 | **"May be stuck" is the same tool call failing 3+ times in one turn**, counted by the reporter under a local key (an HMAC of the call, never on the label), shown as `sameFails`; a quiet mark and one window notice, no system notification; existing Claude set-ups are offered an *Update*; Claude, Codex and Gemini now, each only from a failure its own payload states (design 27 Q1–Q5) | Owner, 2026-12-03 | **Decided** |
+| D28 | **"May be stuck" is the same tool call failing 3+ times in one turn**, counted by the reporter under a local key (an HMAC of the call, never on the label), shown as `sameFails`; a quiet mark and one window notice, no system notification; existing Claude set-ups are offered an *Update*; Claude, Codex and Gemini now, each only from a failure its own payload states (design 27 Q1–Q5); Codex's states none, so it counts nothing (design 27 §8) | Owner, 2026-12-03 | **Decided**, built |
 
 ## N. Feasibility validation
 

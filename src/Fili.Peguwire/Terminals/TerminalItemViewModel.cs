@@ -189,6 +189,15 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         Compose();
     }
 
+    /// <summary>
+    /// Its agent may be stuck (design 27): working, and the same call failed <see cref="AgentReport.StuckAfter"/>
+    /// times or more this turn. The row and the pane header show a mark, its words in <see cref="StuckText"/>.
+    /// </summary>
+    [ObservableProperty] private bool _mayBeStuck;
+
+    /// <summary>"May be stuck: the same call failed 4 times this turn."; empty when not.</summary>
+    [ObservableProperty] private string _stuckText = "";
+
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
 
@@ -258,6 +267,8 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         var contextBand = AgentTexts.Band(ContextPercent);
         (ContextMid, ContextHigh) = (contextBand == QuotaBand.Mid, contextBand == QuotaBand.High);
         AgentSummary = Agent is { } a ? AgentTexts.Summary(a) : "";
+        MayBeStuck = Agent?.MayBeStuck(State == TerminalDisplayState.Working) == true;
+        StuckText = MayBeStuck ? Fmt(Tr.Terminal_MayBeStuck, Agent!.SameFails) : "";
         SayFresh();
         RefreshAge();
         Compose();
@@ -266,14 +277,14 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>The row's tooltip and spoken name from what it shows now.</summary>
     void Compose()
     {
-        var tip = string.Join("\n", new[] { SharedTreeText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        var tip = string.Join("\n", new[] { StuckText, SharedTreeText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
         RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in
         // words after it, as the row shows it.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, StateText, SharedTreeText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
+            Title, StateText, StuckText, SharedTreeText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
             Detail.Replace(" · ", ", "), LineageText.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }

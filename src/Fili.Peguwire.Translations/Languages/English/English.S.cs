@@ -110,10 +110,13 @@ public partial class English
     public string Setup_NotFound => "not found on this computer";
     public string Setup_NotSetUp => "not reporting";
     public string Setup_SetUp => "reporting";
+    public string Setup_UpdateAction => "Update…";
+    public string Setup_Outdated => "reporting; an update adds more";
     public string Setup_Changed => "changed since it was set up";
     public string Setup_SetUpAction => "Set up…";
     public string Setup_Action => "Set up";
     public string Setup_ConfirmTitle => "Set up reporting for {0}";
+    public string Setup_UpdateTitle => "Update reporting for {0}";
     public string Setup_ConfirmBody => "Peguwire copies its reporter to {0} and makes this change to {1}:";
     public string Setup_ConfirmBackup => "The file as it is now is copied to {0} first.";
     public string Setup_ConfirmNewFile => "This creates the file; Remove deletes it again.";
