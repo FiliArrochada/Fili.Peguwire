@@ -1,7 +1,8 @@
 # A log of Peguwire's own advice: a proposal
 
-Date: 2026-12-03. Status: **decided** (2026-12-03, design 22 D29): every proposal in §7 accepted;
-Q5 (keeping) taken as proposed. From design 22 §H's
+Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D29): every proposal in §7
+accepted; Q5 (keeping) taken as proposed; what was built, and where it settles what §2 left open, in
+§8. From design 22 §H's
 *Later* row "Local intervention log: lets the app test its own advice" (brief §9; 22b §(c)), and
 G6/D12: "a local, opt-in intervention log first, and no comparisons until it has data". Design 27 Q2
 left its threshold to be "revisited with the intervention log's data".
@@ -97,3 +98,45 @@ Answered 2026-12-03 (design 22 D29).
 | Q3 | Shown where? | A tab in the *Agents* window (§4); nothing in the main window | As proposed |
 | Q4 | A randomised experiment later (hide one piece of advice for some sessions)? | Not now: hiding advice from the person without asking is a choice of theirs to make; revisit once the log has months of data | Not now |
 | Q5 | Keep how long? | 180 days or 2 000 entries | Not asked; as proposed |
+
+## 8. As built
+
+The riskiest part was settled first: when a cue counts as *shown*, since *Start fresh* is offered only
+between turns and so comes and goes every turn. Logged per showing, one session would give dozens of
+entries; logged once per session, its numbers mean "this session was offered it". Built as below, each
+rule pinned by a test that went red on a planted bug.
+
+- **When an entry begins** (`AdviceWatch`, run from `MainViewModel.CheckAlerts` beside `StuckWatch` and
+  `SharedTreeWatch`): when a cue is seen starting on a live terminal whose agent reports. What shows at
+  the first look (opening the app) was not seen starting and is not logged, as the notices do.
+  - *Start fresh*: **one entry per session**. It stays open while the session lasts, so a later
+    fresh start still counts as acting on it. `cleared` is the first time the cue went (usually
+    `working`: a prompt was sent).
+  - *May be stuck* and *shared tree*: one entry each time they show. Each closes when it stops
+    showing, so a stuck turn later in the same session is a new entry.
+  - Another session in the terminal (`newSession`) or the terminal ending (`sessionEnded`) closes
+    every entry of the terminal; the new session's own cue starts a new one.
+- **What followed** (`after`): the first `turnEnded`, `sessionEnded`, `newSession` and, for a shared
+  tree, `apart`, each with its time. `cleared.why` is one of those, or `working` (*Start fresh* went
+  as a turn began) or `gone` (the numbers it fired on changed).
+- **Acted** (`acted`): `opened` when the focused pane comes to hold that terminal (focus returning to
+  the same terminal is not an opening); `startedFresh` once *Start fresh* has started the fresh agent,
+  so its handoff arrived. A fresh start applies only to the *Start fresh* entry, and replaces an
+  earlier `opened`.
+- **Facts**: `ctx` (rounded %), `compactions`, `sameFails`, `shared` and `bothWorking`, plus the
+  session's `turns` and `cost` so far. What came *after* is the archived session's totals minus these,
+  read once the session is over (`AgentStats.Over`) and never below zero. Compactions after are an X
+  for an agent that does not count them, as on the other tabs.
+- **Storage** (`AdviceLog`): `advice/<core id>.json` beside `history/`, `{"v":1,"entries":[…]}`,
+  merged under an exclusive open by entry identity (advice, agent, session, `at`). It is pruned to
+  180 days, then to the newest 2 000 entries. A file that cannot be read is moved aside, never written
+  over. Entries are filed by the computer's known core id; a terminal on a computer never reached is
+  not logged.
+- **The *Advice* tab** (`AdviceStats`, `CompareViewModel.Tabs.Advice`): rows for each advice, acted on
+  and not acted on. Columns: times shown, how long it showed, then turns, cost and compactions after
+  (medians, five needed, "too few (n)" below that). A cell's tip counts *times shown*, not sessions.
+  The line above says the two groups are not comparable, and how many *may be stuck* turns not acted
+  on ended within 5 minutes.
+- **Settings › Agents**: a line saying the log exists and what it holds, and *Clear the advice log*.
+  Clearing deletes the files and forgets open entries, so the advice showing now is not written again.
+  It is offered only where the settings live in a folder.

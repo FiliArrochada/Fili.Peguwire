@@ -46,9 +46,10 @@ public sealed record PeriodChoice(int? Days)
 public sealed partial class CompareViewModel : ObservableObject
 {
     /// <summary>The tabs, in order.</summary>
-    public enum Tabs { Fresh, Agents, Models, Projects }
+    public enum Tabs { Fresh, Agents, Models, Projects, Advice }
 
     readonly IReadOnlyList<ArchivedEntry> _entries;
+    readonly IReadOnlyList<(string CoreId, AdviceEntry Entry)> _advice;
     readonly DateTimeOffset _now;
     readonly Dictionary<string, string> _names;
     readonly Action<string, string?>? _saveName;
@@ -58,10 +59,13 @@ public sealed partial class CompareViewModel : ObservableObject
     /// <param name="computers">The computers known, by core id, named as the window names them.</param>
     /// <param name="names">Project names kept on this device, by <see cref="ProjectNames.Key"/>.</param>
     /// <param name="saveName">Keeps a project's name (null or blank takes it away).</param>
+    /// <param name="advice">The advice this device logged (<see cref="AdviceLog.ReadAll"/>, design 28).</param>
     public CompareViewModel(IReadOnlyList<ArchivedEntry> entries, IEnumerable<(string CoreId, string Name)> computers,
-        IReadOnlyDictionary<string, string> names, Action<string, string?>? saveName, DateTimeOffset now)
+        IReadOnlyDictionary<string, string> names, Action<string, string?>? saveName, DateTimeOffset now,
+        IReadOnlyList<(string CoreId, AdviceEntry Entry)>? advice = null)
     {
         _entries = entries;
+        _advice = advice ?? [];
         _now = now;
         _names = new(names, StringComparer.Ordinal);
         _saveName = saveName;
@@ -143,6 +147,11 @@ public sealed partial class CompareViewModel : ObservableObject
     {
         var period = Period.Days is { } d ? TimeSpan.FromDays(d) : (TimeSpan?)null;
         var core = Computer.CoreId;
+        if ((Tabs)Tab == Tabs.Advice)
+        {
+            RebuildAdvice(period, core);
+            return;
+        }
         var (headers, rows, measures) = (Tabs)Tab switch
         {
             Tabs.Fresh => (Head(Tr.Compare_ColAgent, Tr.Compare_ColPairs), AgentStats.FreshStarts(_entries, _now, period, core), AgentStats.FreshMeasures),
@@ -154,17 +163,7 @@ public sealed partial class CompareViewModel : ObservableObject
         };
         headers.AddRange(measures.Select(m => new CompareHeader(Heading(m), Note(m), true)));
         var shown = rows.Select(r => new CompareRow([.. Labels(r), Count(r.Sessions), .. r.Cells.Select((c, i) => Cell(c, measures[i]))], r)).ToList();
-        if (Sorted is { } s && s.Column < headers.Count)
-        {
-            var key = (CompareRow r) => r.Cells[s.Column];
-            // Words sort by their text; numbers by value, and a cell with none always last.
-            shown = headers[s.Column].Numeric
-                ? [.. shown.Where(r => key(r).SortKey is not null).OrderBy(r => key(r).SortKey!.Value * (s.Descending ? -1 : 1)),
-                    .. shown.Where(r => key(r).SortKey is null)]
-                : s.Descending
-                    ? [.. shown.OrderByDescending(r => key(r).Text, StringComparer.CurrentCultureIgnoreCase)]
-                    : [.. shown.OrderBy(r => key(r).Text, StringComparer.CurrentCultureIgnoreCase)];
-        }
+        shown = SortRows(shown, headers);
         Table = new(headers, shown);
         Notice = (Tabs)Tab == Tabs.Fresh
             ? Fmt(Tr.Compare_FreshCount, rows.Sum(r => r.Sessions), AgentStats.MinSessions)
@@ -178,6 +177,48 @@ public sealed partial class CompareViewModel : ObservableObject
             Tabs.Projects => [Word(r.Name), AgentWord(r.Agent)],
             _ => [AgentWord(r.Agent)],
         };
+    }
+
+    /// <summary>
+    /// The *Advice* tab (design 28 §4): each advice, acted on and not, with the times shown and the numbers after;
+    /// above it, that the two are not comparable groups, and how many *may be stuck* turns ended soon on their own.
+    /// </summary>
+    void RebuildAdvice(TimeSpan? period, string? core)
+    {
+        var rows = AdviceStats.Rows(_advice, _entries, _now, period, core);
+        List<CompareHeader> headers = [new(Tr.Compare_ColAdvice, null, false), new(Tr.Compare_ColActed, null, false), new(Tr.Compare_ColShown, Tr.Compare_NShown, true),
+            .. AdviceStats.Measures.Select(m => new CompareHeader(Heading(m), Note(m), true))];
+        var shown = rows.Select(r => new CompareRow(
+            [Word(AdviceWord(r.Advice)), Word(r.Acted ? Tr.Compare_Acted : Tr.Compare_NotActed), Count(r.Shown),
+                .. r.Cells.Select((c, i) => Cell(c, AdviceStats.Measures[i], shown: true))],
+            new StatRow(r.Advice, "", r.Shown, r.Cells))).ToList();
+        Table = new(headers, SortRows(shown, headers));
+        var (quick, notActed) = AdviceStats.StuckEndedSoon(_advice, _now, period, core);
+        Notice = rows.Count == 0 ? Tr.Compare_AdviceEmpty
+            : notActed > 0 ? string.Join(" ", Tr.Compare_AdviceNote, Fmt(Tr.Compare_StuckSoon, quick, notActed, (int)AdviceStats.Quick.TotalMinutes))
+            : Tr.Compare_AdviceNote;
+    }
+
+    static string AdviceWord(string advice) => advice switch
+    {
+        AdviceKinds.Fresh => Tr.Compare_AdviceFresh,
+        AdviceKinds.Stuck => Tr.Compare_AdviceStuck,
+        AdviceKinds.SharedTree => Tr.Compare_AdviceSharedTree,
+        _ => advice,
+    };
+
+    /// <summary>The rows in the order chosen (<see cref="Sorted"/>): words by their text; numbers by value, a cell with none always last.</summary>
+    List<CompareRow> SortRows(List<CompareRow> shown, IReadOnlyList<CompareHeader> headers)
+    {
+        if (Sorted is not { } s || s.Column >= headers.Count)
+            return shown;
+        var key = (CompareRow r) => r.Cells[s.Column];
+        return headers[s.Column].Numeric
+                ? [.. shown.Where(r => key(r).SortKey is not null).OrderBy(r => key(r).SortKey!.Value * (s.Descending ? -1 : 1)),
+                    .. shown.Where(r => key(r).SortKey is null)]
+                : s.Descending
+                    ? [.. shown.OrderByDescending(r => key(r).Text, StringComparer.CurrentCultureIgnoreCase)]
+                    : [.. shown.OrderBy(r => key(r).Text, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     static CompareCell Word(string text) => new(text, StatKind.Value, text);
@@ -209,11 +250,13 @@ public sealed partial class CompareViewModel : ObservableObject
     }
 
     /// <summary>A measured cell: its median, or "too few (n)", or nothing reported (D25, design 25 Q2/Q4).</summary>
-    internal static CompareCell Cell(Stat s, Measure m) => s.Kind switch
+    /// <param name="shown">The values are of times advice was shown (the *Advice* tab), not of sessions: the tip says so.</param>
+    internal static CompareCell Cell(Stat s, Measure m, bool shown = false) => s.Kind switch
     {
         StatKind.Value => new(Value(m, s.Median), StatKind.Value,
-            Fmt(Tr.Compare_CellTip, Value(m, s.Median), Value(m, s.Low), Value(m, s.High), s.Sessions), s.Median),
-        StatKind.TooFew => new(Fmt(Tr.Compare_TooFew, s.Sessions), StatKind.TooFew, Fmt(Tr.Compare_TooFewTip, s.Sessions, AgentStats.MinSessions)),
+            Fmt(shown ? Tr.Compare_CellTipShown : Tr.Compare_CellTip, Value(m, s.Median), Value(m, s.Low), Value(m, s.High), s.Sessions), s.Median),
+        StatKind.TooFew => new(Fmt(Tr.Compare_TooFew, s.Sessions), StatKind.TooFew,
+            Fmt(shown ? Tr.Compare_TooFewTipShown : Tr.Compare_TooFewTip, s.Sessions, AgentStats.MinSessions)),
         _ => new("", StatKind.NotReported, Tr.Compare_NotReported),
     };
 
@@ -221,8 +264,8 @@ public sealed partial class CompareViewModel : ObservableObject
     internal static string Value(Measure m, double v) => m switch
     {
         Measure.CtxPerRequest or Measure.Before or Measure.After or Measure.FirstRequest => AgentTexts.Tokens((long)Math.Round(v)),
-        Measure.ActivePerTurn => Time(TimeSpan.FromMilliseconds(v)),
-        Measure.CostPerTurn => Fmt(Tr.Compare_CostPerTurn, v),
+        Measure.ActivePerTurn or Measure.Showed => Time(TimeSpan.FromMilliseconds(v)),
+        Measure.CostPerTurn or Measure.CostAfter => Fmt(Tr.Compare_CostPerTurn, v),
         Measure.PremiumPerTurn => Fmt("{0:0.##}", v),
         _ => Fmt("{0:0.#}", v),
     };
@@ -246,6 +289,10 @@ public sealed partial class CompareViewModel : ObservableObject
         Measure.Before => Tr.Compare_MBefore,
         Measure.After => Tr.Compare_MAfter,
         Measure.FreshTurns => Tr.Compare_MFreshTurns,
+        Measure.Showed => Tr.Compare_MShowed,
+        Measure.TurnsAfter => Tr.Compare_MTurnsAfter,
+        Measure.CostAfter => Tr.Compare_MCostAfter,
+        Measure.CompactionsAfter => Tr.Compare_MCompactionsAfter,
         _ => Tr.Compare_MFirstRequest,
     };
 
@@ -261,6 +308,10 @@ public sealed partial class CompareViewModel : ObservableObject
         Measure.Before => Tr.Compare_NBefore,
         Measure.After => Tr.Compare_NAfter,
         Measure.FreshTurns => Tr.Compare_NFreshTurns,
+        Measure.Showed => Tr.Compare_NShowed,
+        Measure.TurnsAfter => Tr.Compare_NTurnsAfter,
+        Measure.CostAfter => Tr.Compare_NCostAfter,
+        Measure.CompactionsAfter => Tr.Compare_NCompactionsAfter,
         _ => Tr.Compare_NFirstRequest,
     };
 }

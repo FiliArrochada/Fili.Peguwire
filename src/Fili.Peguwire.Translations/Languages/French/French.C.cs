@@ -124,4 +124,27 @@ public partial class French
     public string Compare_Note => "Uniquement des nombres mesurés, chacun la médiane des sessions comptées. Ils ne disent pas pourquoi\u00A0: les sessions ont fait un travail différent.";
     public string Compare_Seconds => "{0}\u00A0s";
     public string Compare_CostPerTurn => "{0:0.000}\u00A0$\u00A0US";
+    public string Compare_TabAdvice => "Conseils";
+    public string Compare_ColAdvice => "Conseil";
+    public string Compare_ColActed => "Suivi";
+    public string Compare_ColShown => "Fois affiché";
+    public string Compare_NShown => "Fois que cet appareil l’a affiché, chacune comptée quand il est apparu sur un terminal.";
+    public string Compare_Acted => "suivi";
+    public string Compare_NotActed => "non suivi";
+    public string Compare_AdviceFresh => "Repartir à neuf";
+    public string Compare_AdviceStuck => "Peut-être bloqué";
+    public string Compare_AdviceSharedTree => "Arbre de travail partagé";
+    public string Compare_MShowed => "Affiché pendant";
+    public string Compare_NShowed => "Combien de temps il est resté affiché avant de disparaître la première fois.";
+    public string Compare_MTurnsAfter => "Tours après";
+    public string Compare_NTurnsAfter => "Tours de sa session après son affichage, une fois la session terminée.";
+    public string Compare_MCostAfter => "Coût après";
+    public string Compare_NCostAfter => "Ce que sa session a coûté après son affichage, là où l’agent dit son coût.";
+    public string Compare_MCompactionsAfter => "Compactages après";
+    public string Compare_NCompactionsAfter => "Fois où sa session a compacté son contexte après son affichage.";
+    public string Compare_AdviceNote => "Suivi et non suivi ne sont pas des groupes comparables : chacun choisit quand agir.";
+    public string Compare_StuckSoon => "Sur {1} tours « peut-être bloqué » non suivis, {0} se sont terminés en moins de {2} minutes.";
+    public string Compare_AdviceEmpty => "Aucun conseil affiché sur cet appareil pendant cette période.";
+    public string Compare_CellTipShown => "Médiane {0} ; moitié centrale de {1} à {2} ; sur {3} affichages";
+    public string Compare_TooFewTipShown => "Seuls {0} affichages ont cette valeur ; il en faut {1}.";
 }

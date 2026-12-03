@@ -15,8 +15,25 @@ public sealed record SetupPreview(string Title, string Body, IReadOnlyList<DiffL
 /// These act at once on that computer, not on Save.
 /// </summary>
 public sealed partial class AgentSetupViewModel(
-    IEnumerable<(string Name, IComputerFiles Files)> computers, IReporterBinaries binaries, Func<SetupPreview, Task<bool>> confirm)
+    IEnumerable<(string Name, IComputerFiles Files)> computers, IReporterBinaries binaries, Func<SetupPreview, Task<bool>> confirm) : ObservableObject
 {
+    /// <summary>Deletes this device's advice log (design 28 Â§3); null: none is kept here, and nothing is offered.</summary>
+    public Func<Task>? ClearAdvice { get; init; }
+
+    public bool CanClearAdvice => ClearAdvice is not null;
+
+    /// <summary>"The advice log is cleared." once it is; empty before.</summary>
+    [ObservableProperty] private string _adviceMessage = "";
+
+    [RelayCommand]
+    private async Task ClearAdviceLogAsync()
+    {
+        if (ClearAdvice is null)
+            return;
+        await ClearAdvice();
+        AdviceMessage = Tr.Setup_AdviceCleared;
+    }
+
     public ObservableCollection<ComputerSetupViewModel> Computers { get; } =
         new(computers.Select(c => new ComputerSetupViewModel(c.Name, new AgentSetupService(c.Files, binaries), confirm)));
 

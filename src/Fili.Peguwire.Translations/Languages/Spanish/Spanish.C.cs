@@ -124,4 +124,27 @@ public partial class Spanish
     public string Compare_Note => "Solo números medidos, cada uno la mediana de las sesiones que cuenta. No dicen por qué: las sesiones hicieron trabajos distintos.";
     public string Compare_Seconds => "{0}s";
     public string Compare_CostPerTurn => "US${0:0.000}";
+    public string Compare_TabAdvice => "Consejos";
+    public string Compare_ColAdvice => "Consejo";
+    public string Compare_ColActed => "Seguido";
+    public string Compare_ColShown => "Veces mostrado";
+    public string Compare_NShown => "Veces que este dispositivo lo mostró, cada una contada cuando apareció en una terminal.";
+    public string Compare_Acted => "seguido";
+    public string Compare_NotActed => "no seguido";
+    public string Compare_AdviceFresh => "Empezar de nuevo";
+    public string Compare_AdviceStuck => "Quizá atascado";
+    public string Compare_AdviceSharedTree => "Árbol de trabajo compartido";
+    public string Compare_MShowed => "Mostrado durante";
+    public string Compare_NShowed => "Cuánto tiempo se mostró antes de desaparecer por primera vez.";
+    public string Compare_MTurnsAfter => "Turnos después";
+    public string Compare_NTurnsAfter => "Turnos de su sesión después de mostrarse, una vez terminada la sesión.";
+    public string Compare_MCostAfter => "Coste después";
+    public string Compare_NCostAfter => "Lo que costó su sesión después de mostrarse, donde el agente dice su coste.";
+    public string Compare_MCompactionsAfter => "Compactaciones después";
+    public string Compare_NCompactionsAfter => "Veces que su sesión compactó su contexto después de mostrarse.";
+    public string Compare_AdviceNote => "Seguido y no seguido no son grupos comparables: cada persona elige cuándo actuar.";
+    public string Compare_StuckSoon => "De {1} turnos «quizá atascado» no seguidos, {0} terminaron en menos de {2} minutos.";
+    public string Compare_AdviceEmpty => "Aún no se ha mostrado ningún consejo en este dispositivo en este periodo.";
+    public string Compare_CellTipShown => "Mediana {0}; mitad central de {1} a {2}; de {3} veces mostrado";
+    public string Compare_TooFewTipShown => "Solo {0} de las veces mostrado tienen esto; un valor necesita {1}.";
 }

@@ -1029,6 +1029,7 @@ public sealed partial class MainViewModel : ObservableObject
             slot.IsFocused = slot.Index == index;
         NotifyPaneSwitcher();
         SyncTreeSelection();
+        NoteOpened();
         if (Slots.FirstOrDefault(s => s.Index == index)?.Pane is { } pane)
             pane.RequestFocus();
     }
@@ -1067,6 +1068,7 @@ public sealed partial class MainViewModel : ObservableObject
             s.IsFocused = ReferenceEquals(s, slot);
         NotifyPaneSwitcher();
         SyncTreeSelection();
+        NoteOpened();
     }
 
     // ---- Workspaces -------------------------------------------------------------------------
@@ -1322,6 +1324,9 @@ public sealed partial class MainViewModel : ObservableObject
         if (!StartFresh.Offered(item))
             return;
         var outcome = await StartFresh.RunAsync(OwnerOf(item).Actions, item.Terminal, item.Title, plan, text => ShowNotice(text));
+        // Its handoff arrived and the fresh agent started: the *Start fresh* advice was acted on (design 28).
+        if (outcome.Started is not null)
+            AdviceActed(item, Sessions.AdviceEvents.StartedFresh);
         if (outcome.Failed)
             ShowError(outcome.Message);
         else
@@ -1870,7 +1875,8 @@ public sealed partial class MainViewModel : ObservableObject
         LearnProjectNames();
         var computers = Computers.All.Where(m => m.KnownCoreId is { Length: > 0 }).Select(m => (CoreId: m.KnownCoreId!, m.Name)).ToList();
         var entries = Sessions.HistoryArchive.ReadAll(_settings.Folder, computers.Select(c => c.CoreId));
-        CompareRequested?.Invoke(new Sessions.CompareViewModel(entries, computers, _settings.Current.ProjectNames, SaveProjectName, DateTimeOffset.Now));
+        var advice = Sessions.AdviceLog.ReadAll(_settings.Folder, computers.Select(c => c.CoreId));
+        CompareRequested?.Invoke(new Sessions.CompareViewModel(entries, computers, _settings.Current.ProjectNames, SaveProjectName, DateTimeOffset.Now, advice));
     }
 
     /// <summary>Keeps a project's name on this device; null takes it away.</summary>
@@ -1970,6 +1976,9 @@ public sealed partial class MainViewModel : ObservableObject
             && (reporters is not AgentSetup.ShippedReporters shipped || shipped.Any)
             ? new AgentSetup.AgentSetupViewModel(
                 Computers.All.Select(m => (m.Name, (AgentSetup.IComputerFiles)new AgentSetup.CoreComputerFiles(m.Supervisor))), reporters, confirm)
+            {
+                ClearAdvice = _settings.Folder is null ? null : ClearAdviceLogAsync,
+            }
             : null;
 
     /// <summary>
@@ -2047,10 +2056,65 @@ public sealed partial class MainViewModel : ObservableObject
         // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3).
         foreach (var (_, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => ($"{i.Owner?.Key}/{i.Address}", i.Title))))
             ShowNotice(Fmt(Tr.Notice_MayBeStuck, title));
+        // The advice log (design 28): what was shown and what followed, on this device only; it changes nothing shown.
+        NoteOpened();
+        var shares = SharedTrees.Of(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>());
+        LogAdvice(_advice.Look(live.Where(i => OwnerOf(i).KnownCoreId is { Length: > 0 }).Select(i =>
+        {
+            var key = AdviceKey(i);
+            return new AdviceWatch.Seen(key, OwnerOf(i).KnownCoreId!, i.Agent, i.State == TerminalDisplayState.Working,
+                i.HasFreshCue, i.MayBeStuck, shares.GetValueOrDefault(key));
+        })));
     }
 
     readonly SharedTreeWatch _sharedTrees = new();
     readonly StuckWatch _stuck = new();
+
+    // ---- The advice log (design 28, D29) ---------------------------------------------------------
+
+    readonly AdviceWatch _advice = new();
+    Sessions.AdviceLog? _adviceLog;
+
+    Sessions.AdviceLog AdviceLog => _adviceLog ??= new Sessions.AdviceLog(_settings.Folder, _logger);
+
+    /// <summary>A terminal's key in the watches: its computer and address.</summary>
+    static string AdviceKey(TerminalItemViewModel item) => $"{item.Owner?.Key}/{item.Address}";
+
+    void LogAdvice(IReadOnlyList<(string CoreId, Sessions.AdviceEntry Entry)> changed)
+    {
+        if (changed.Count > 0)
+            _ = AdviceLog.SaveAsync(changed, DateTimeOffset.Now);
+    }
+
+    /// <summary>The person acted through Peguwire on <paramref name="item"/> while it showed advice (<see cref="Sessions.AdviceEvents"/>).</summary>
+    void AdviceActed(TerminalItemViewModel? item, string how)
+    {
+        if (item is not null)
+            LogAdvice(_advice.Acted(AdviceKey(item), how));
+    }
+
+    string? _openedKey;
+
+    /// <summary>
+    /// The focused pane came to hold another terminal (the person opened it, from wherever): advice showing on
+    /// it was acted on, *opened*. Focus coming back to the same terminal is not an opening.
+    /// </summary>
+    void NoteOpened()
+    {
+        var focused = FocusedTerminal;
+        var key = focused is null ? null : AdviceKey(focused);
+        if (key == _openedKey)
+            return;
+        _openedKey = key;
+        AdviceActed(focused, Sessions.AdviceEvents.Opened);
+    }
+
+    /// <summary>Deletes this device's advice log (*Settings › Agents*); advice showing now is not written again.</summary>
+    public async Task ClearAdviceLogAsync()
+    {
+        _advice.Forget();
+        await AdviceLog.ClearAsync();
+    }
 
     /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>
     public void ApplyKeepRunning()

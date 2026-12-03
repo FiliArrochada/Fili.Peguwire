@@ -117,6 +117,9 @@ public partial class English
     public string Setup_Action => "Set up";
     public string Setup_ConfirmTitle => "Set up reporting for {0}";
     public string Setup_UpdateTitle => "Update reporting for {0}";
+    public string Setup_AdviceLog => "Peguwire keeps a log of the advice it shows (start fresh, may be stuck, a shared working tree) and what followed, on this device only, for the Agents window’s Advice tab. It holds numbers and ids, never a prompt, a path or a name.";
+    public string Setup_ClearAdvice => "Clear the advice log";
+    public string Setup_AdviceCleared => "The advice log is cleared.";
     public string Setup_ConfirmBody => "Peguwire copies its reporter to {0} and makes this change to {1}:";
     public string Setup_ConfirmBackup => "The file as it is now is copied to {0} first.";
     public string Setup_ConfirmNewFile => "This creates the file; Remove deletes it again.";

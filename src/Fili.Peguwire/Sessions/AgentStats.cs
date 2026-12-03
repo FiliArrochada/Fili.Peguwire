@@ -37,6 +37,18 @@ public enum Measure
 
     /// <summary>Tokens in the fresh session's first request.</summary>
     FirstRequest,
+
+    /// <summary>Milliseconds a piece of advice showed before it first went (design 28).</summary>
+    Showed,
+
+    /// <summary>Turns its session ran after the advice was shown.</summary>
+    TurnsAfter,
+
+    /// <summary>US dollars its session cost after the advice was shown.</summary>
+    CostAfter,
+
+    /// <summary>Compactions in its session after the advice was shown.</summary>
+    CompactionsAfter,
 }
 
 /// <summary>How a cell reads: a measured value, too few sessions to say one, or nothing reported.</summary>
@@ -92,7 +104,7 @@ public static class AgentStats
     /// The agents whose reporter counts compactions, and stops on a usage limit: elsewhere the history's 0
     /// means "not counted", never "none" (Gemini has no compaction hook; only Claude and Codex say a limit stop).
     /// </summary>
-    static readonly HashSet<string> CountsCompactions = ["claude", "codex", "copilot", "opencode"];
+    internal static readonly HashSet<string> CountsCompactions =["claude", "codex", "copilot", "opencode"];
     static readonly HashSet<string> CountsLimits = ["claude", "codex"];
 
     /// <summary>One agent session, its archived entries added up (a session begun again after rotation has two).</summary>

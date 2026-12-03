@@ -117,6 +117,9 @@ public partial class French
     public string Setup_Action => "Configurer";
     public string Setup_ConfirmTitle => "Configurer le rapport pour {0}";
     public string Setup_UpdateTitle => "Mettre à jour le rapport pour {0}";
+    public string Setup_AdviceLog => "Peguwire tient un journal des conseils qu’il affiche (repartir à neuf, peut-être bloqué, un arbre de travail partagé) et de ce qui a suivi, sur cet appareil seulement, pour l’onglet Conseils de la fenêtre Agents. Il ne contient que des nombres et des identifiants, jamais une invite, un chemin ou un nom.";
+    public string Setup_ClearAdvice => "Effacer le journal des conseils";
+    public string Setup_AdviceCleared => "Le journal des conseils est effacé.";
     public string Setup_ConfirmBody => "Peguwire copie son rapporteur dans {0} et apporte cette modification à {1}\u00A0:";
     public string Setup_ConfirmBackup => "Le fichier tel qu’il est est d’abord copié dans {0}.";
     public string Setup_ConfirmNewFile => "Cela crée le fichier\u00A0; Supprimer l’efface.";

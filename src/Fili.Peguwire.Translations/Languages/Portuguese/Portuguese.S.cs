@@ -117,6 +117,9 @@ public partial class Portuguese
     public string Setup_Action => "Configurar";
     public string Setup_ConfirmTitle => "Configurar o relato para {0}";
     public string Setup_UpdateTitle => "Atualizar o relato para {0}";
+    public string Setup_AdviceLog => "O Peguwire guarda um registo dos conselhos que mostra (recomeçar, talvez preso, uma árvore de trabalho partilhada) e do que se seguiu, só neste dispositivo, para o separador Conselhos da janela Agentes. Guarda números e identificadores, nunca um pedido, um caminho ou um nome.";
+    public string Setup_ClearAdvice => "Limpar o registo de conselhos";
+    public string Setup_AdviceCleared => "O registo de conselhos foi limpo.";
     public string Setup_ConfirmBody => "O Peguwire copia o seu relator para {0} e faz esta alteração em {1}:";
     public string Setup_ConfirmBackup => "O ficheiro tal como está é copiado primeiro para {0}.";
     public string Setup_ConfirmNewFile => "Isto cria o ficheiro; Remover apaga-o de novo.";

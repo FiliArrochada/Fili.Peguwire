@@ -124,4 +124,27 @@ public partial interface IMessages
     string Compare_Note { get; }
     string Compare_Seconds { get; }
     string Compare_CostPerTurn { get; }
+    string Compare_TabAdvice { get; }
+    string Compare_ColAdvice { get; }
+    string Compare_ColActed { get; }
+    string Compare_ColShown { get; }
+    string Compare_NShown { get; }
+    string Compare_Acted { get; }
+    string Compare_NotActed { get; }
+    string Compare_AdviceFresh { get; }
+    string Compare_AdviceStuck { get; }
+    string Compare_AdviceSharedTree { get; }
+    string Compare_MShowed { get; }
+    string Compare_NShowed { get; }
+    string Compare_MTurnsAfter { get; }
+    string Compare_NTurnsAfter { get; }
+    string Compare_MCostAfter { get; }
+    string Compare_NCostAfter { get; }
+    string Compare_MCompactionsAfter { get; }
+    string Compare_NCompactionsAfter { get; }
+    string Compare_AdviceNote { get; }
+    string Compare_StuckSoon { get; }
+    string Compare_AdviceEmpty { get; }
+    string Compare_CellTipShown { get; }
+    string Compare_TooFewTipShown { get; }
 }

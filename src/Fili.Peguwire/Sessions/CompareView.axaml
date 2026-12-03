@@ -37,6 +37,7 @@
         <TabStripItem Content="{loc:Localize Compare_TabAgents}" />
         <TabStripItem Content="{loc:Localize Compare_TabModels}" />
         <TabStripItem Content="{loc:Localize Compare_TabProjects}" />
+        <TabStripItem Content="{loc:Localize Compare_TabAdvice}" />
       </TabStrip>
       <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap"
                  IsVisible="{Binding Notice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

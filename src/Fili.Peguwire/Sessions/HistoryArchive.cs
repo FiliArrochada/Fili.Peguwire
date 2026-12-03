@@ -111,7 +111,7 @@ public sealed class HistoryArchive
 
     string FileFor(string coreId) => Path.Combine(_folder!, FileName(coreId));
 
-    static string FileName(string coreId) => string.Concat(coreId.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')) + ".json";
+    internal static string FileName(string coreId) => string.Concat(coreId.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')) + ".json";
 
     /// <summary>
     /// Every archived session on this device, each with its computer's core id, from the files under

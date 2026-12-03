@@ -311,6 +311,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   device saw. The archive keys an entry by agent, session **and start**: a session the document
   dropped and the reporter began again is a second entry, never written over the first; whoever reads
   the archive adds a session's entries up.
+- **Peguwire logs its own advice, on this device only** (design 28, D29): `Terminals/AdviceWatch` (run
+  from `CheckAlerts`) sees *start fresh*, *may be stuck* and *shared tree* start and stop, and
+  `Sessions/AdviceLog` keeps them in `advice/<core id>.json` beside the archive, numbers and ids only.
+  It only records; never let it change what any advice does. New advice is logged by adding a kind
+  to `AdviceKinds` and a flag to `AdviceWatch.Seen`; the *Advice* tab joins outcomes from the archive
+  and never calls acted and not acted comparable.
 - **The app types into an agent only after a confirmation that says what it will type** (design 22
   D11, D19: `Terminals/StartFresh`): the confirmation shows its `Plan` word for word, and the run
   follows that plan. A command typed into a shell goes through `MainViewModel.CommandLine`, which

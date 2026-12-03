@@ -141,6 +141,9 @@ public partial interface IMessages
     string Setup_Action { get; }
     string Setup_ConfirmTitle { get; }
     string Setup_UpdateTitle { get; }
+    string Setup_AdviceLog { get; }
+    string Setup_ClearAdvice { get; }
+    string Setup_AdviceCleared { get; }
     string Setup_ConfirmBody { get; }
     string Setup_ConfirmBackup { get; }
     string Setup_ConfirmNewFile { get; }

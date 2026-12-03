@@ -124,4 +124,27 @@ public partial class Portuguese
     public string Compare_Note => "Só números medidos, cada um a mediana das sessões que conta. Não dizem porquê: as sessões fizeram trabalho diferente.";
     public string Compare_Seconds => "{0}s";
     public string Compare_CostPerTurn => "US${0:0.000}";
+    public string Compare_TabAdvice => "Conselhos";
+    public string Compare_ColAdvice => "Conselho";
+    public string Compare_ColActed => "Seguido";
+    public string Compare_ColShown => "Vezes mostrado";
+    public string Compare_NShown => "Vezes que este dispositivo o mostrou, cada uma contada quando apareceu num terminal.";
+    public string Compare_Acted => "seguido";
+    public string Compare_NotActed => "não seguido";
+    public string Compare_AdviceFresh => "Recomeçar";
+    public string Compare_AdviceStuck => "Talvez preso";
+    public string Compare_AdviceSharedTree => "Árvore de trabalho partilhada";
+    public string Compare_MShowed => "Mostrado durante";
+    public string Compare_NShowed => "Quanto tempo ficou à vista antes de desaparecer pela primeira vez.";
+    public string Compare_MTurnsAfter => "Turnos depois";
+    public string Compare_NTurnsAfter => "Turnos da sua sessão depois de ser mostrado, quando a sessão terminou.";
+    public string Compare_MCostAfter => "Custo depois";
+    public string Compare_NCostAfter => "O que a sua sessão custou depois de ser mostrado, onde o agente diz o custo.";
+    public string Compare_MCompactionsAfter => "Compactações depois";
+    public string Compare_NCompactionsAfter => "Vezes que a sua sessão compactou o contexto depois de ser mostrado.";
+    public string Compare_AdviceNote => "Seguido e não seguido não são grupos comparáveis: cada pessoa escolhe quando agir.";
+    public string Compare_StuckSoon => "De {1} turnos «talvez preso» não seguidos, {0} terminaram em menos de {2} minutos.";
+    public string Compare_AdviceEmpty => "Ainda nenhum conselho mostrado neste dispositivo neste período.";
+    public string Compare_CellTipShown => "Mediana {0}; metade central de {1} a {2}; de {3} vezes mostrado";
+    public string Compare_TooFewTipShown => "Só {0} das vezes mostrado têm isto; um valor precisa de {1}.";
 }

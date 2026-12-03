@@ -805,6 +805,28 @@ public sealed class ViewTests : IAsyncDisposable
         return [.. all.Select(e => new Fili.Peguwire.Sessions.ArchivedEntry("core-1", e))];
     }
 
+    /// <summary>Advice shown on this device, against <see cref="CompareEntries"/>' sessions: fresh starts taken and not, stuck turns, a shared tree.</summary>
+    static IReadOnlyList<(string, Fili.Peguwire.Sessions.AdviceEntry)> AdviceEntries(DateTimeOffset now)
+    {
+        var at = now.AddDays(-2).AddHours(-2).ToUnixTimeMilliseconds();
+        Fili.Peguwire.Sessions.AdviceEntry A(string advice, string session, int turns, string? acted = null, int minutes = 3) => new()
+        {
+            Advice = advice, At = at, Agent = "claude", Session = session,
+            Facts = new Fili.Peguwire.Sessions.AdviceFacts { Context = 55, Turns = turns, Cost = 0.4, SameFails = advice == "stuck" ? 3 : 0 },
+            Acted = acted, ActedAt = acted is null ? null : at + 60_000,
+            Cleared = "turnEnded", ClearedAt = at + minutes * 60_000L,
+            After = new Dictionary<string, long> { ["turnEnded"] = at + minutes * 60_000L },
+        };
+        var all = new List<(string, Fili.Peguwire.Sessions.AdviceEntry)>();
+        for (var i = 0; i < 8; i++)
+        {
+            all.Add(("core-1", A("fresh", $"c{i}", 10 + i, acted: i < 6 ? "startedFresh" : null, minutes: 2 + i)));
+            all.Add(("core-1", A("stuck", $"c{i}", 5 + i, minutes: 1 + i)));
+        }
+        all.Add(("core-1", A("sharedTree", "x1", 4, acted: "opened")));
+        return all;
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_agents_window_shows_measured_numbers_an_x_where_none_were_reported_and_sorts_by_a_heading(string theme)
@@ -812,7 +834,7 @@ public sealed class ViewTests : IAsyncDisposable
         App.ApplyTheme(theme);
         var now = DateTimeOffset.UtcNow;
         var compare = new Fili.Peguwire.Sessions.CompareViewModel(CompareEntries(now), [("core-1", "This computer")],
-            new Dictionary<string, string> { ["core-1/p-api"] = "api" }, null, now);
+            new Dictionary<string, string> { ["core-1/p-api"] = "api" }, null, now, AdviceEntries(now));
         var view = new Fili.Peguwire.Sessions.CompareView { DataContext = compare };
         var window = Show(view, 1100, 640);
         try
@@ -854,6 +876,14 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, $"compare-projects-{theme}");
             // Each project can be renamed; the one named on this device is shown by its name.
             Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetName(b) == "Rename api");
+
+            // The advice this device showed (design 28 Â§4), acted on and not, and that the two are not comparable.
+            compare.Tab = (int)Fili.Peguwire.Sessions.CompareViewModel.Tabs.Advice;
+            Settle();
+            AssertNoProblems();
+            Capture(window, $"compare-advice-{theme}");
+            Assert.Equal(["Start fresh", "Start fresh", "May be stuck", "Shared working tree"], compare.Table.Rows.Select(r => r.Cells[0].Text));
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.StartsWith("Acted on and not acted on are not comparable groups") == true);
         }
         finally
         {
@@ -2278,6 +2308,8 @@ public sealed class ViewTests : IAsyncDisposable
                 ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
             });
             _terminals.Find("t1")!.SetFreshSize(30_000);
+            _vm.Computers.All.Single().KnownCoreId = "core-1"; // the advice log files by it
+            _vm.CheckAlerts();
             Settle();
             Capture(window, "fresh-cue-dark");
 
@@ -2306,6 +2338,15 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.StartsWith("claude 'Read the handoff in .peguwire/handoff-", literals[1]);
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Typed into claude first:");
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Then run in the new terminal:");
+
+            // Started fresh, its handoff written: the cue's entry in the advice log was acted on (design 28).
+            _actions.FreshStarts = true;
+            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Start fresh").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            for (var i = 0; i < 100 && (await AdviceLoggedAsync()).FirstOrDefault().Entry?.Acted is null; i++)
+                await Task.Delay(20);
+            var entry = Assert.Single(await AdviceLoggedAsync()).Entry;
+            Assert.Equal((Fili.Peguwire.Sessions.AdviceKinds.Fresh, Fili.Peguwire.Sessions.AdviceEvents.StartedFresh), (entry.Advice, entry.Acted));
             AssertNoProblems();
         }
         finally
@@ -2443,6 +2484,7 @@ public sealed class ViewTests : IAsyncDisposable
                 ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
             });
             List<PathIcon> Marks() => [.. view.GetVisualDescendants().OfType<PathIcon>().Where(p => p.Classes.Contains("mayBeStuck") && p.IsEffectivelyVisible)];
+            _vm.Computers.All.Single().KnownCoreId = "core-1"; // as when its core was last reached: the advice log files by it
 
             Sync(2);
             _vm.CheckAlerts();
@@ -2459,12 +2501,38 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.All(marks, p => Assert.Same(window.FindResource("FiliTextSecondaryBrush"), p.Foreground));
             Assert.All(marks, p => Assert.Equal("May be stuck: the same tool call failed 3 times this turn.", ToolTip.GetTip(p) as string));
             Assert.Equal("api may be stuck: the same tool call keeps failing.", _vm.Notice);
+            // Logged on this device as shown (design 28): what it fired on, never the terminal's name.
+            var logged = await AdviceLoggedAsync();
+            var entry = Assert.Single(logged).Entry;
+            Assert.Equal((Fili.Peguwire.Sessions.AdviceKinds.Stuck, 3), (entry.Advice, entry.Facts.SameFails));
+            Assert.DoesNotContain("api", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(_dir, "advice")).Single()));
+            Assert.Null(entry.Acted);
+
+            // The person opens api: the advice was acted on, opened.
+            _vm.SelectedNode = _terminals.Find("t1");
+            Settle();
+            _vm.CheckAlerts();
+            for (var i = 0; i < 100 && (await AdviceLoggedAsync()).Single().Entry.Acted is null; i++)
+                await Task.Delay(20);
+            Assert.Equal(Fili.Peguwire.Sessions.AdviceEvents.Opened, (await AdviceLoggedAsync()).Single().Entry.Acted);
             AssertNoProblems();
         }
         finally
         {
             await DoneAsync(window);
         }
+    }
+
+    /// <summary>The advice this device logged, once a write has landed (it is written off the UI thread).</summary>
+    async Task<IReadOnlyList<(string CoreId, Fili.Peguwire.Sessions.AdviceEntry Entry)>> AdviceLoggedAsync()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            if (Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir, []) is { Count: > 0 } logged)
+                return logged;
+            await Task.Delay(20);
+        }
+        return [];
     }
 
     [AvaloniaFact]
@@ -2480,8 +2548,11 @@ public sealed class ViewTests : IAsyncDisposable
         var settings = new SettingsViewModel(new AppSettings(), _ => { }, mac: false)
         {
             AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)],
-                new LinuxReporter(), _vm.ConfirmSetup!),
+                new LinuxReporter(), _vm.ConfirmSetup!) { ClearAdvice = _vm.ClearAdviceLogAsync },
         };
+        // A log of advice shown, to clear (design 28 Â§3).
+        Directory.CreateDirectory(Path.Combine(_dir, "advice"));
+        File.WriteAllText(Path.Combine(_dir, "advice", "core-1.json"), """{"v":1,"entries":[{"advice":"stuck","at":5}]}""");
         var view = new SettingsView { DataContext = settings };
         var settingsWindow = Show(view, 720, 640);
         try
@@ -2515,6 +2586,18 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains("report claude Stop", pc.Text("/home/dev/.claude/settings.json"));
             Assert.Equal("Claude Code, reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
             Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Remove").IsEnabled);
+
+            // The advice log is said to exist, and Clear deletes it.
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.StartsWith("Peguwire keeps a log of the advice it shows") == true);
+            var clear = view.FindControl<Button>("ClearAdviceButton")!;
+            Assert.True(clear.IsEffectivelyVisible);
+            clear.Command!.Execute(null);
+            for (var i = 0; i < 100 && settings.AgentSetup!.AdviceMessage.Length == 0; i++)
+                await Task.Delay(20);
+            Settle();
+            Assert.Empty(Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir, []));
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "The advice log is cleared.");
+            Capture(settingsWindow, "settings-agents-advice-cleared-dark");
             AssertNoProblems();
         }
         finally
@@ -3161,12 +3244,22 @@ public sealed class ViewTests : IAsyncDisposable
         public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
         public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
         public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "not here"));
         public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
         public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
         public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
         public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
         public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
+
+        /// <summary>A fresh start goes through: the agent ends its turn, its handoff is there, and the new terminal starts.</summary>
+        public bool FreshStarts { get; set; }
+
+        public Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult(FreshStarts ? (true, (string?)null) : (false, (string?)"not here"));
+
+        public Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult<bool?>(FreshStarts ? true : null);
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) =>
+            Task.FromResult<(string?, string?)>(FreshStarts ? ("t9", null) : (null, "not here"));
     }
 
     sealed class NoMachines : IMachineSource

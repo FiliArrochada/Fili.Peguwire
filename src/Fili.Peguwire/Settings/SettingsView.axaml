@@ -314,6 +314,15 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- The advice log (design 28 Â§3): said it exists, with a way to delete it. -->
+            <StackPanel Classes="section" Spacing="6" IsVisible="{Binding AgentSetup.CanClearAdvice, FallbackValue=False}">
+              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                         Text="{loc:Localize Setup_AdviceLog}" />
+              <Button x:Name="ClearAdviceButton" Classes="outlined" HorizontalAlignment="Left" Content="{loc:Localize Setup_ClearAdvice}"
+                      Command="{Binding AgentSetup.ClearAdviceLogCommand, FallbackValue={x:Null}}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding AgentSetup.AdviceMessage, FallbackValue={x:Null}}"
+                         IsVisible="{Binding AgentSetup.AdviceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

@@ -124,4 +124,27 @@ public partial class English
     public string Compare_Note => "Measured numbers only, each the median of the sessions it counts. They do not say why: the sessions did different work.";
     public string Compare_Seconds => "{0}s";
     public string Compare_CostPerTurn => "US${0:0.000}";
+    public string Compare_TabAdvice => "Advice";
+    public string Compare_ColAdvice => "Advice";
+    public string Compare_ColActed => "Acted on";
+    public string Compare_ColShown => "Times shown";
+    public string Compare_NShown => "Times this device showed it, each counted once when it first showed on a terminal.";
+    public string Compare_Acted => "acted on";
+    public string Compare_NotActed => "not acted on";
+    public string Compare_AdviceFresh => "Start fresh";
+    public string Compare_AdviceStuck => "May be stuck";
+    public string Compare_AdviceSharedTree => "Shared working tree";
+    public string Compare_MShowed => "Showed for";
+    public string Compare_NShowed => "How long it showed before it first went.";
+    public string Compare_MTurnsAfter => "Turns after";
+    public string Compare_NTurnsAfter => "Turns its session ran after it showed, once the session was over.";
+    public string Compare_MCostAfter => "Cost after";
+    public string Compare_NCostAfter => "What its session cost after it showed, where the agent says its cost.";
+    public string Compare_MCompactionsAfter => "Compactions after";
+    public string Compare_NCompactionsAfter => "Times its session compacted its context after it showed.";
+    public string Compare_AdviceNote => "Acted on and not acted on are not comparable groups: people choose when to act.";
+    public string Compare_StuckSoon => "Of {1} “may be stuck” turns not acted on, {0} ended within {2} minutes.";
+    public string Compare_AdviceEmpty => "No advice shown on this device in this period yet.";
+    public string Compare_CellTipShown => "Median {0}; middle half {1} to {2}; from {3} times shown";
+    public string Compare_TooFewTipShown => "Only {0} of the times shown have this; a value needs {1}.";
 }

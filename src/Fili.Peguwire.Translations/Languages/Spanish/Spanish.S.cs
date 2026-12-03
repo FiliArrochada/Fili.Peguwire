@@ -117,6 +117,9 @@ public partial class Spanish
     public string Setup_Action => "Configurar";
     public string Setup_ConfirmTitle => "Configurar el informe para {0}";
     public string Setup_UpdateTitle => "Actualizar el informe para {0}";
+    public string Setup_AdviceLog => "Peguwire guarda un registro de los consejos que muestra (empezar de nuevo, quizá atascado, un árbol de trabajo compartido) y de lo que siguió, solo en este dispositivo, para la pestaña Consejos de la ventana Agentes. Guarda números e identificadores, nunca una petición, una ruta o un nombre.";
+    public string Setup_ClearAdvice => "Borrar el registro de consejos";
+    public string Setup_AdviceCleared => "El registro de consejos está borrado.";
     public string Setup_ConfirmBody => "Peguwire copia su informador en {0} y hace este cambio en {1}:";
     public string Setup_ConfirmBackup => "El archivo tal como está se copia primero en {0}.";
     public string Setup_ConfirmNewFile => "Esto crea el archivo; Quitar lo borra de nuevo.";

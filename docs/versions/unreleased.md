@@ -30,6 +30,12 @@ do first. The rules are in README.md. -->
   which call it was, only that it repeated. It works for Claude Code; for Gemini CLI only when a tool
   itself fails (a file not found), as Gemini does not say when a command failed; Codex does not say
   when a call failed at all.
+- **How Peguwire's own advice went.** The *Agents* window has an *Advice* tab. For *start fresh*,
+  *may be stuck* and two agents in one working tree, it shows how often each was shown and how often you
+  acted on it (opened that terminal, or started fresh), how long it showed, and how the session went
+  afterwards. It is shown as measured numbers, acted on beside not acted on, and the tab says these are
+  not comparable groups: you chose when to act. The log stays on this device and holds numbers and ids
+  only; Settings › Agents can clear it.
 - **Update reporting.** Settings › Agents offers *Update…* where reporting was set up by an earlier
   version that added less than this one: the change is shown first, as for setting up, and *Remove*
   still gives the file back exactly as it was.
