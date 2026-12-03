@@ -11,6 +11,8 @@ public partial class Spanish
     public string Terminal_Unread => "sin leer";
     public string Terminal_Kept => "conservado";
     public string Terminal_StartedBy => "iniciado por {0}";
+    public string Terminal_SharesTree => "Comparte su árbol de trabajo con {0}: sus ediciones pueden sobrescribirse.";
+    public string Terminal_SharesTreeWorking => "Trabaja a la vez que {0}, en el mismo árbol de trabajo: sus ediciones pueden sobrescribirse.";
     public string Terminal_Started => "inició {0}";
     public string Theme_System => "Sistema";
     public string Theme_Light => "Claro";

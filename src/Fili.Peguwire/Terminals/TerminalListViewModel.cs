@@ -122,6 +122,8 @@ public sealed partial class TerminalListViewModel : ObservableObject
                 {
                     if (e.PropertyName == nameof(TerminalItemViewModel.Title) && _lineage.ContainsKey(added.Address))
                         SayLineage();
+                    if (e.PropertyName == nameof(TerminalItemViewModel.Title) && added.SharesTree)
+                        SayShared();
                 };
                 Items.Add(added);
             }
@@ -129,6 +131,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
 
         _lineage = TerminalLineage.Of(terminals);
         SayLineage();
+        SayShared();
         SayFresh();
 
         // Insertion sort by moves: the list is nearly sorted after an update, and Move keeps
@@ -158,6 +161,14 @@ public sealed partial class TerminalListViewModel : ObservableObject
             row.SetLineage(place?.Parent is { } parent ? Title(parent) : null, place is null ? [] : [.. place.Children.Select(Title)]);
             row.Started = place is null ? [] : [.. place.Children.Select(byAddress.GetValueOrDefault).OfType<TerminalItemViewModel>()];
         }
+    }
+
+    /// <summary>Tells every row whose agent shares its working tree with another here (design 26); the rest, nobody.</summary>
+    void SayShared()
+    {
+        var shares = SharedTrees.Of(Items.Select(i => SharedTrees.MemberOf(i, "")).OfType<SharedTrees.Member>());
+        foreach (var row in Items)
+            row.SetSharedTree(shares.GetValueOrDefault($"/{row.Address}"));
     }
 
     /// <summary>The computer these terminals are on (docs/design/16); set by <see cref="Connection.Machine"/>, null in tests.</summary>

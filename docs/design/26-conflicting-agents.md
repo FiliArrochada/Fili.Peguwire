@@ -1,7 +1,7 @@
 # Two agents in one working tree: a proposal
 
-Date: 2026-12-03. Status: **decided** (2026-12-03, design 22 D27), not built; the owner's answers
-are in §5. From design 22 §L's *Later* row
+Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D27): the owner's answers
+are in §5, what was built in §7. From design 22 §L's *Later* row
 "Conflicting agents: two live agents in the same repo and branch" (silent edit collisions; `cwd` +
 `git` on that machine; no study, clear harm).
 
@@ -92,3 +92,23 @@ Answered 2026-12-03 (design 22 D27): every proposal accepted.
 Reporter: one field, the walk-up, tests (a folder, a subfolder, a worktree's `.git` file, none).
 App: `SharedTrees`, the icon on rows and header, one notice, 3–4 texts in four languages, view tests
 with captures. About the size of the fresh-start cue.
+
+## 7. As built
+
+- Reporter: `AgentRecord.Tree` (label only, not the history), set once per session as `project` is;
+  `WorkingTree.Root` (`SystemOutlets.cs`) walks up to the first folder holding `.git`, a folder or a
+  file, with `Directory`/`File.Exists` alone. A session already running when its reporter is updated
+  keeps no tree, and is compared by its `project`.
+- App: `AgentReport.Workplace` is the tree's id, else the project's (16 lowercase hex digits, or
+  nothing). `Terminals/SharedTrees`: `Of` groups live members by computer and workplace, `MemberOf`
+  takes a row; `TerminalListViewModel.SayShared` runs after every sync (and on a title change), and
+  `TerminalItemViewModel.SetSharedTree` gives the row `SharesTree`, `SharesTreeWorking` and
+  `SharedTreeText`, which joins the row's tooltip and spoken name. `SharedTreeWatch` (from
+  `MainViewModel.CheckAlerts`) says in the window's notice when a group begins working at once, seen
+  happening, once per group.
+- View: `PathIcon.sharedTree` (`FolderMultipleOutline`, `PeguStyles.axaml`), secondary text colour,
+  `.working` the warning text colour; on the tree's row, the *Agents* list's row and the pane header
+  (named there, as the header has no row name). Texts `Terminal_SharesTree`,
+  `Terminal_SharesTreeWorking`, `Notice_SharedTree`.
+- Known limits: a home folder that is itself a repository makes every folder under it one tree (it
+  is one); agents without a set-up reporter are not seen.

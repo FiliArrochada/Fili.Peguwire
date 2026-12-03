@@ -29,6 +29,7 @@ public partial class French
     public string Notice_UnsafeCommand => "Peguwire ne peut pas taper sans risque dans son shell la commande qui lance {0}\u00A0: un argument contient un caractère que ce shell lirait comme autre chose que du texte. Rien n’a été tapé ni lancé.";
     public string Notice_EndedNotRemoved => "{0} a été arrêté mais n’est pas encore fini, il reste donc dans la liste. Retirez-le une fois fini.";
     public string Notice_NothingNeedsYou => "Rien ne requiert d’action.";
+    public string Notice_SharedTree => "Au travail en même temps dans le même arbre de travail : {0}. Leurs modifications peuvent s’écraser.";
     public string Notice_NoNewWindow => "Impossible d’ouvrir une nouvelle fenêtre\u00A0: {0}";
     public string Notice_MaxPanes => "Un espace de travail affiche au plus {0} volets.";
     public string NewTerminal_NameError => "1 à 32 parmi a-z 0-9 - _ .";

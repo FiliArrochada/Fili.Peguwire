@@ -2038,9 +2038,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     void CheckAlerts(IEnumerable<TerminalItemViewModel> items)
     {
-        if (Alerts.FromWindow(items.Where(i => !i.IsEnded).Select(AlertDesk.Of), _inFront) is { } notice)
+        var live = items.Where(i => !i.IsEnded).ToList();
+        if (Alerts.FromWindow(live.Select(AlertDesk.Of), _inFront) is { } notice)
             ShowNotice(notice);
+        // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
+        foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
+            ShowNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))));
     }
+
+    readonly SharedTreeWatch _sharedTrees = new();
 
     /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>
     public void ApplyKeepRunning()

@@ -2365,6 +2365,57 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task Agents_in_one_working_tree_are_marked_quietly_and_in_the_warning_colour_while_both_work(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            // t1 (claude) and t3 (codex) report the same working tree; t1 works, t3 waits.
+            string Label(string agent) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
+                $$"""{"v":1,"agent":"{{agent}}","tree":"aaaa000011112222"}"""));
+            Terminal With(string address, string agent, string status) => _terminals.Find(address)!.Terminal with
+            {
+                Name = address == "t1" ? "api" : "api review",
+                Labels = new Dictionary<string, string>(_terminals.Find(address)!.Terminal.Labels) { [AgentReport.Label] = Label(agent) },
+                Status = new TerminalStatus { State = status }, Reported = true,
+            };
+            void Sync(string t3Status) => _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = With("t1", "claude", "working"), ["t2"] = _terminals.Find("t2")!.Terminal,
+                ["t3"] = With("t3", "codex", t3Status),
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            Sync("idle");
+            _vm.CheckAlerts();
+            Settle();
+            Capture(window, $"shared-tree-quiet-{theme}");
+
+            List<PathIcon> Marks() => [.. view.GetVisualDescendants().OfType<PathIcon>().Where(p => p.Classes.Contains("sharedTree") && p.IsEffectivelyVisible)];
+            var quiet = Marks();
+            Assert.True(quiet.Count >= 4, $"marked on both agents' rows, tree and list ({quiet.Count})");
+            Assert.All(quiet, p => Assert.Same(window.FindResource("FiliTextSecondaryBrush"), p.Foreground));
+            Assert.All(quiet, p => Assert.Contains("working tree with", ToolTip.GetTip(p) as string));
+
+            // Both working: the warning colour, and once, a notice naming both.
+            Sync("working");
+            _vm.CheckAlerts();
+            Settle();
+            Capture(window, $"shared-tree-working-{theme}");
+            Assert.All(Marks(), p => Assert.Same(window.FindResource("FiliWarningTextBrush"), p.Foreground));
+            Assert.Equal("Working at once in the same working tree: api, api review. Their edits can overwrite each other.", _vm.Notice);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task The_agents_tab_lists_each_computers_agents_and_shows_a_change_before_making_it()
     {

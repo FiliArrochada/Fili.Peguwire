@@ -164,6 +164,31 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         Compose();
     }
 
+    /// <summary>
+    /// Its agent shares its working tree with another live one on this computer (design 26): the row and the
+    /// pane header show a mark, its words in <see cref="SharedTreeText"/>.
+    /// </summary>
+    [ObservableProperty] private bool _sharesTree;
+
+    /// <summary>It and one it shares the tree with are working at once: the mark takes the warning colour.</summary>
+    [ObservableProperty] private bool _sharesTreeWorking;
+
+    /// <summary>"Shares its working tree with api 2 (codex): …"; empty when it shares none.</summary>
+    [ObservableProperty] private string _sharedTreeText = "";
+
+    /// <summary>Says whom its agent shares its working tree with (<see cref="SharedTrees"/>); null: nobody.</summary>
+    public void SetSharedTree(SharedTrees.Share? share)
+    {
+        var text = share is null ? ""
+            : Fmt(share.BothWorking ? Tr.Terminal_SharesTreeWorking : Tr.Terminal_SharesTree,
+                string.Join(", ", share.Others.Select(o => $"{o.Title} ({o.Agent})")));
+        (SharesTree, SharesTreeWorking) = (share is not null, share?.BothWorking == true);
+        if (text == SharedTreeText)
+            return;
+        SharedTreeText = text;
+        Compose();
+    }
+
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
 
@@ -241,14 +266,14 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>The row's tooltip and spoken name from what it shows now.</summary>
     void Compose()
     {
-        var tip = string.Join("\n", new[] { LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        var tip = string.Join("\n", new[] { SharedTreeText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
         RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in
         // words after it, as the row shows it.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, StateText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
+            Title, StateText, SharedTreeText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
             Detail.Replace(" · ", ", "), LineageText.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }

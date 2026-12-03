@@ -18,6 +18,12 @@ do first. The rules are in README.md. -->
   only, never a saving or a cause. Each agent has its own colour dot, the same in every tab, so it is
   easy to follow. Projects on this computer take their folder's name; any project can be renamed on
   this device.
+- **Two agents in one folder.** When two agents on a computer work in the same working tree (the same
+  repository folder, wherever in it they started), their rows and pane headers show a folder mark that
+  says with whom; while both work at once it takes the warning colour and the window says so once,
+  as their edits can overwrite each other. Agents in separate worktrees or clones are not marked.
+  The reporter learns where a working tree begins when Peguwire next refreshes it; agents already
+  running are compared by the exact folder they started in.
 
 ### Improved
 

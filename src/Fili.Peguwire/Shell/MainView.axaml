@@ -426,6 +426,9 @@
                     <!-- Pinned: a pin, its word in the tooltip and in the row's accessible name. -->
                     <PathIcon Width="12" Height="12" Data="{icons:PeguIcon PinOutline}" IsVisible="{Binding IsPinned}" VerticalAlignment="Center"
                                      Foreground="{DynamicResource FiliTextSecondaryBrush}" ToolTip.Tip="{loc:Localize Main_Pinned}" />
+                    <!-- Its agent shares its working tree with another (design 26); the row's name says with whom. -->
+                    <PathIcon Classes="sharedTree" Classes.working="{Binding SharesTreeWorking}" IsVisible="{Binding SharesTree}"
+                              ToolTip.Tip="{Binding SharedTreeText}" />
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StateTag}" VerticalAlignment="Center" />
                     <!-- Unread: a turn ended after the last one a person looked at. Not colour alone: the row's name says it. -->
                     <Ellipse Width="8" Height="8" Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}"
@@ -517,8 +520,13 @@
                                          Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   </TextBlock>
                                   <!-- How long it has been in this state: from the core's status_ms, never guessed. -->
-                                  <TextBlock Grid.Column="3" Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" Margin="8,0,0,0" VerticalAlignment="Center"
-                                             Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <!-- Shares its working tree with another agent (design 26); the button's name says with whom. -->
+                                    <PathIcon Classes="sharedTree" Classes.working="{Binding SharesTreeWorking}" IsVisible="{Binding SharesTree}"
+                                              ToolTip.Tip="{Binding SharedTreeText}" AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                  </StackPanel>
                                   <Ellipse Grid.Column="4" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center"
                                                    Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}" />
                                   <!-- How full its context is, as its own hooks reported it (docs/design/22 §J):
@@ -889,6 +897,12 @@
                       <DockPanel IsVisible="{Binding ShowsTitle}">
                         <ContentControl DockPanel.Dock="Right" Margin="0,0,8,0" Content="{Binding Item, FallbackValue={x:Null}}"
                                         ContentTemplate="{StaticResource StateTagWord}" IsVisible="{Binding Item.HasState, FallbackValue=False}" />
+                        <!-- Its agent shares its working tree with another (design 26): in words when pointed at or read. -->
+                        <PathIcon DockPanel.Dock="Right" Classes="sharedTree" Margin="0,0,8,0"
+                                  Classes.working="{Binding Item.SharesTreeWorking, FallbackValue=False}"
+                                  IsVisible="{Binding Item.SharesTree, FallbackValue=False}"
+                                  ToolTip.Tip="{Binding Item.SharedTreeText, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding Item.SharedTreeText, FallbackValue={x:Null}}" />
                         <!-- The offer to start fresh (design 22 D21): from context 50% or a compaction, with what a
                              fresh session here began at; a click asks first, as the row menu's entry does. -->
                         <Button DockPanel.Dock="Right" Classes="text freshCue" Padding="6,0" Height="24" MinWidth="0" Margin="0,0,6,0" VerticalAlignment="Center"

@@ -63,6 +63,14 @@ public sealed record AgentReport
     public DateTimeOffset? RateLimitedAt { get; init; }
 
     /// <summary>
+    /// Where its edits land, as an id (design 26): the working tree's (<see cref="AgentRecord.Tree"/>), or,
+    /// from a reporter older than that or outside a repository, its folder's (<see cref="AgentRecord.Project"/>).
+    /// Both are the same HMAC of a folder, so a tree's root and a folder there agree. Null when neither was
+    /// reported. Comparable only on one computer: each has its own salt.
+    /// </summary>
+    public string? Workplace { get; init; }
+
+    /// <summary>
     /// When the agent can go on after stopping on a usage limit (docs/design/22 step 4): the reset of
     /// the usage window that ran out, which is the fullest one resetting after the stop (the latest of
     /// those equally full). Only from the agent's own numbers: null when it is not rate limited or none
@@ -113,7 +121,11 @@ public sealed record AgentReport
         Limits = [.. (r.Limits ?? []).Where(l => l is { Name.Length: > 0 })
             .Select(l => new AgentLimit(l.Name, l.Minutes is > 0 ? l.Minutes : null, Share(l.Pct), Time(l.ResetsAt)))],
         RateLimitedAt = Time(r.RateLimitedAt),
+        Workplace = Hex(r.Tree) ?? Hex(r.Project),
     };
+
+    /// <summary>An id as <see cref="ProjectId"/> writes it (16 lowercase hex digits), else null.</summary>
+    static string? Hex(string? id) => id is { Length: 16 } && id.All(char.IsAsciiHexDigitLower) ? id : null;
 
     static double? Share(double? pct) => pct is >= 0 and <= 100 ? pct : null;
 
