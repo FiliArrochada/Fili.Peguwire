@@ -8,7 +8,7 @@ Peguwire's **web gateway** on the computer, which runs while Peguwire is open th
 1. On the computer, choose *Pair › Give access*, then *Connect through › Web*. The gateway listens on
    port 8822 unless you change it. The system's firewall may ask to let it through.
 2. Choose *Add key and show code*. The steps say which address to open, such as
-   `https://192.168.1.20:8822`.
+   `https://192.0.2.20:8822`.
 3. In the browser, open that address. The browser warns about the certificate once: accept it. The
    certificate is your computer's own, made by Peguwire.
 4. Copy the code on the computer and paste it in *Get access* on the page.

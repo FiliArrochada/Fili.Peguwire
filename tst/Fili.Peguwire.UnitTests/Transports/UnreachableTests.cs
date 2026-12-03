@@ -49,13 +49,13 @@ public class UnreachableTests
     [Fact]
     public void The_words_name_the_computer_its_address_and_what_to_check()
     {
-        var silent = Unreachable.Explain(new SocketException((int)SocketError.TimedOut), "desk", "10.147.17.63", 22, Tr.Pair_RefusedSsh)!;
-        var refused = Unreachable.Explain(new SocketException((int)SocketError.ConnectionRefused), "desk", "10.147.17.63", 22, Tr.Pair_RefusedSsh)!;
+        var silent = Unreachable.Explain(new SocketException((int)SocketError.TimedOut), "desk", "198.51.100.63", 22, Tr.Pair_RefusedSsh)!;
+        var refused = Unreachable.Explain(new SocketException((int)SocketError.ConnectionRefused), "desk", "198.51.100.63", 22, Tr.Pair_RefusedSsh)!;
         var unknown = Unreachable.Explain(new SocketException((int)SocketError.HostNotFound), "desk", "desk.local", 22, Tr.Pair_RefusedSsh)!;
 
-        Assert.Equal(Fmt(Tr.Pair_NoAnswer, "desk", "10.147.17.63"), silent.Message);
+        Assert.Equal(Fmt(Tr.Pair_NoAnswer, "desk", "198.51.100.63"), silent.Message);
         Assert.Equal(Tr.Pair_NoAnswerHint, silent.Hint);
-        Assert.Equal(Fmt(Tr.Pair_Refused, "desk", "10.147.17.63", 22), refused.Message);
+        Assert.Equal(Fmt(Tr.Pair_Refused, "desk", "198.51.100.63", 22), refused.Message);
         Assert.Equal(Tr.Pair_RefusedSsh, refused.Hint);
         Assert.Equal(Fmt(Tr.Pair_NoSuchName, "desk.local"), unknown.Message);
         Assert.Equal(Tr.Pair_NoSuchNameHint, unknown.Hint);
@@ -64,9 +64,9 @@ public class UnreachableTests
     [Fact]
     public void No_route_says_this_device_has_no_way_there_and_what_to_check()
     {
-        var noRoute = Unreachable.Explain(new SocketException((int)SocketError.HostUnreachable), "desk", "192.168.1.23", 22, Tr.Pair_RefusedSsh)!;
+        var noRoute = Unreachable.Explain(new SocketException((int)SocketError.HostUnreachable), "desk", "192.0.2.23", 22, Tr.Pair_RefusedSsh)!;
 
-        Assert.Equal(Fmt(Tr.Pair_NoRoute, "desk", "192.168.1.23"), noRoute.Message);
+        Assert.Equal(Fmt(Tr.Pair_NoRoute, "desk", "192.0.2.23"), noRoute.Message);
         Assert.Equal(Tr.Pair_NoRouteHint, noRoute.Hint);
     }
 

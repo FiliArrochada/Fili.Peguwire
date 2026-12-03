@@ -5,7 +5,7 @@ namespace Fili.Peguwire.UnitTests;
 
 public class PairingTests
 {
-    static SshCode Code() => new("desk", "192.168.1.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample",
+    static SshCode Code() => new("desk", "192.0.2.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample",
         "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----\n", "p-4f2a");
 
     [Fact]
@@ -50,7 +50,7 @@ public class PairingTests
     {
         var machine = Code().ToMachine();
 
-        Assert.Equal(new PairedMachine("desk", "192.168.1.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample", "p-4f2a", SshCode.Kind), machine);
+        Assert.Equal(new PairedMachine("desk", "192.0.2.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample", "p-4f2a", SshCode.Kind), machine);
         Assert.DoesNotContain("PRIVATE", System.Text.Json.JsonSerializer.Serialize(machine));
     }
 

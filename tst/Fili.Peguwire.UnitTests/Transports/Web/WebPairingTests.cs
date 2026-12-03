@@ -47,7 +47,7 @@ public sealed class WebPairingTests : IAsyncDisposable
     [Fact]
     public void A_web_code_reads_back_and_a_short_token_is_refused()
     {
-        var code = new WebCode("desk", "192.168.1.20", 8822, Fingerprint, new string('t', 43), "w1");
+        var code = new WebCode("desk", "192.0.2.20", 8822, Fingerprint, new string('t', 43), "w1");
 
         Assert.StartsWith("peguwire-pair:1:web:", code.ToLink());
         Assert.Equal(code, WebCode.Parse(code.ToLink()));

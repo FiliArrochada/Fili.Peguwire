@@ -60,13 +60,13 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     {
         var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _box);
         var silent = Transport.Unreachable.ExplainAny(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
-            "scratch-b", "192.168.1.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
+            "scratch-b", "192.0.2.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
 
         _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, silent, 3, null));
 
         Assert.NotNull(node.Row.Problem);
-        Assert.Contains("did not answer at 192.168.1.23", node.Row.Problem, StringComparison.Ordinal);
-        Assert.Contains("did not answer at 192.168.1.23", node.AccessibleName, StringComparison.Ordinal);
+        Assert.Contains("did not answer at 192.0.2.23", node.Row.Problem, StringComparison.Ordinal);
+        Assert.Contains("did not answer at 192.0.2.23", node.AccessibleName, StringComparison.Ordinal);
     }
 
     [Fact]

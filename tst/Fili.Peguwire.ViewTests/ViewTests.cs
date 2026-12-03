@@ -2642,7 +2642,7 @@ public sealed class ViewTests : IAsyncDisposable
     {
         App.ApplyTheme(Themes.Dark);
         var before = Pairing.PairingDialogs.Networks;
-        Pairing.PairingDialogs.Networks = () => [new Transport.LocalNetwork.VirtualNetwork("ZeroTier", "10.147.17.63")];
+        Pairing.PairingDialogs.Networks = () => [new Transport.LocalNetwork.VirtualNetwork("ZeroTier", "198.51.100.63")];
         var window = Show(Pairing.PairingDialogs.PairDevice([new OfferingLetIn()], null, () => { }), 560, 760);
         try
         {
@@ -2652,17 +2652,17 @@ public sealed class ViewTests : IAsyncDisposable
 
             // On this network by default, with this network's address.
             Assert.True(Choice(Localization.Texts.Tr.Pair_WhereHere).IsChecked);
-            Assert.Equal("192.168.1.20", Address().Text);
+            Assert.Equal("192.0.2.20", Address().Text);
 
             Choice(Localization.Texts.Tr.Pair_WhereAway).IsChecked = true;
             Settle();
-            Assert.Equal("10.147.17.63", Address().Text);
+            Assert.Equal("198.51.100.63", Address().Text);
             Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_WhereVpnNote, "ZeroTier")));
             Capture(window, "pair-away-dark");
 
             Choice(Localization.Texts.Tr.Pair_WhereHere).IsChecked = true;
             Settle();
-            Assert.Equal("192.168.1.20", Address().Text);
+            Assert.Equal("192.0.2.20", Address().Text);
 
             // No VPN: away keeps the address and says what is needed.
             Pairing.PairingDialogs.Networks = () => [];
@@ -2827,7 +2827,7 @@ public sealed class ViewTests : IAsyncDisposable
         public string? Unavailable => null;
         public string Explain => "Lets a device run hc connect --session main.";
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
-        public string DefaultHost => "192.168.1.20";
+        public string DefaultHost => "192.0.2.20";
         public int DefaultPort => 22;
         public Transport.PairingOffer Offer(string deviceName, string host, int port) =>
             new("k1", Transport.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
@@ -2855,7 +2855,7 @@ public sealed class ViewTests : IAsyncDisposable
     sealed class NetworkLetIn : Transport.IPairingMethod
     {
         public const string ServerWarning = "The SSH server lets in only some groups.";
-        public const string PrivateNote = "192.168.1.20 is on Wi-Fi, a private network.";
+        public const string PrivateNote = "192.0.2.20 is on Wi-Fi, a private network.";
         public const string PublicNote = "198.51.100.7 is on ZeroTier One, a public network.";
         public string Kind => "ssh";
         public string Name => "SSH";
@@ -2863,13 +2863,13 @@ public sealed class ViewTests : IAsyncDisposable
         public string Explain => "Lets a device run hc connect --session main.";
         public IReadOnlyList<string> Notes => [];
         public IReadOnlyList<string> Warnings => [ServerWarning];
-        public string DefaultHost => "192.168.1.20";
+        public string DefaultHost => "192.0.2.20";
         public int DefaultPort => 22;
         public IReadOnlyList<Transport.LocalNetwork.LocalAddress> Addresses =>
-            [new("192.168.1.20", "Wi-Fi", "{A}"), new("198.51.100.7", "ZeroTier One", "{B}")];
+            [new("192.0.2.20", "Wi-Fi", "{A}"), new("198.51.100.7", "ZeroTier One", "{B}")];
         public Transport.AddressNote? DescribeAddress(string host) => host switch
         {
-            "192.168.1.20" => new(PrivateNote, false),
+            "192.0.2.20" => new(PrivateNote, false),
             "198.51.100.7" => new(PublicNote, true),
             _ => null,
         };
@@ -2885,7 +2885,7 @@ public sealed class ViewTests : IAsyncDisposable
         public string? Unavailable => unavailable;
         public string Explain => "Lets a device run hc connect --session main.";
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
-        public string DefaultHost => "192.168.1.20";
+        public string DefaultHost => "192.0.2.20";
         public int DefaultPort => 22;
         public Transport.PairingOffer Offer(string deviceName, string host, int port) => throw new NotSupportedException();
         public IReadOnlyList<Transport.PairedDevice> Devices() => [new("p1", "Pixel 8")];
@@ -2895,7 +2895,7 @@ public sealed class ViewTests : IAsyncDisposable
     sealed class FakeJoin : Pairing.IComputerJoining
     {
         public Transport.PairedMachine? Machine => null;
-        public IReadOnlyList<Transport.PairedMachine> Machines => [new("desk", "192.168.1.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
+        public IReadOnlyList<Transport.PairedMachine> Machines => [new("desk", "192.0.2.30", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh")];
         public string? Pair(string link) => null;
         public Task<Pairing.PairingCheckResult> CheckAsync(string link, CancellationToken ct = default) =>
             Task.FromResult(new Pairing.PairingCheckResult(false, null, null, null, ""));
