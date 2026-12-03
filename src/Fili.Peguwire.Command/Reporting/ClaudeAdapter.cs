@@ -22,6 +22,16 @@ internal sealed class ClaudeAdapter : IAgentAdapter
 
     public bool StartsTurn(ReportInput input) => input.Event == "UserPromptSubmit";
 
+    /// <summary>
+    /// <c>PostToolUseFailure</c> fires only for a call that failed (seen with 2.1.335: a command's non-zero
+    /// exit, a missing file), with <c>error</c>; one that reached Claude as an abort says <c>is_interrupt</c>.
+    /// A command's <c>description</c> is Claude's own wording, new each call.
+    /// </summary>
+    public string? FailedCall(ReportInput input) =>
+        input.Event == "PostToolUseFailure" && Json.Bool(input.Json, "is_interrupt") != true
+            ? Json.Call(input.Json, "tool_name", "tool_input", "description")
+            : null;
+
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
         var j = input.Json;

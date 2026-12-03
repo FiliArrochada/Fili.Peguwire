@@ -118,6 +118,14 @@ public sealed record AgentRecord
     /// </summary>
     public string? Tree { get; init; }
 
+    /// <summary>
+    /// How many times the call failing most often in the current turn has failed (design 27, D28): the same
+    /// tool with the same input, counted by the reporter under a key that never leaves the computer. Absent
+    /// below 2, and cleared when a turn begins. A viewer reads 3 or more, while the agent works, as "may be
+    /// stuck"; never which call it was.
+    /// </summary>
+    public int? SameFails { get; init; }
+
     /// <summary>The label's value: base64 of the record's JSON.</summary>
     public string ToLabel() => Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(this, AgentJson.Default.AgentRecord));
 

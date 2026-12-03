@@ -20,13 +20,20 @@ internal sealed class AgentFiles : IAgentFiles
     /// <summary>The working tree's id (<see cref="AgentRecord.Tree"/>): the root <see cref="WorkingTree.Root"/> finds, under the same salt.</summary>
     public string? Tree() => WorkingTree.Root(Environment.CurrentDirectory) is { } root ? IdOf(root) : null;
 
-    static string? IdOf(string folder)
+    /// <summary>
+    /// A failed call's key (design 27): an HMAC under the same salt, of the call apart from any folder's
+    /// spelling, so a command or path in it cannot be read back or guessed from the record store.
+    /// </summary>
+    public string? KeyOf(string call) => Salted(salt =>
+        Convert.ToHexStringLower(System.Security.Cryptography.HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes("call\n" + call)))[..16]);
+
+    static string? IdOf(string folder) => Salted(salt => ProjectId.Of(folder, salt, OperatingSystem.IsWindows()));
+
+    static string? Salted(Func<byte[], string> id)
     {
         try
         {
-            return ProjectSalt.Get(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt
-                ? ProjectId.Of(folder, salt, OperatingSystem.IsWindows())
-                : null;
+            return ProjectSalt.Get(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt ? id(salt) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -147,15 +154,15 @@ internal sealed class RecordStore(string folder) : IRecordStore
     /// <summary>How long a call waits to label: another call is labelling, and labels the newest record if it can.</summary>
     static readonly TimeSpan LabelWait = TimeSpan.FromSeconds(1);
 
-    public void Update(string key, Func<AgentRecord?, AgentRecord?> update)
+    public void Update(string key, Func<Kept?, Kept?> update)
     {
         var file = FileOf(key);
         using var gate = Lock(file + ".lock", StateWait);
         if (gate is null)
             return; // held for seconds by a stuck call: change nothing rather than write without it
-        var (stored, labelled) = Read(file);
-        if (update(stored) is { } next)
-            Write(file, next, labelled);
+        var (stored, labelled, fails) = ReadKept(file);
+        if (update(stored is null ? null : new Kept(stored, fails)) is { } next)
+            Write(file, next.Record, labelled, next.Fails);
     }
 
     public void Publish(string key, Func<AgentRecord, bool> label)
@@ -170,9 +177,9 @@ internal sealed class RecordStore(string folder) : IRecordStore
         using var state = Lock(file + ".lock", StateWait);
         if (state is null)
             return;
-        var (now, nowLabelled) = Read(file);
+        var (now, nowLabelled, fails) = ReadKept(file);
         if (now is not null && record.Seq > nowLabelled)
-            Write(file, now, record.Seq);
+            Write(file, now, record.Seq, fails);
     }
 
     string FileOf(string key)
@@ -188,27 +195,49 @@ internal sealed class RecordStore(string folder) : IRecordStore
     /// <summary>The stored record and the sequence on its label; a file from an older build (the bare record, stored once labelled) reads as labelled.</summary>
     internal static (AgentRecord? Record, long Labelled) Read(string file)
     {
+        var (record, labelled, _) = ReadKept(file);
+        return (record, labelled);
+    }
+
+    /// <summary>As <see cref="Read"/>, with the turn's failed calls (none from an older build's file, or one not of its shape).</summary>
+    internal static (AgentRecord? Record, long Labelled, IReadOnlyDictionary<string, int>? Fails) ReadKept(string file)
+    {
         try
         {
             if (!File.Exists(file))
-                return (null, 0);
+                return (null, 0, null);
             using var json = JsonDocument.Parse(File.ReadAllBytes(file));
             var root = json.RootElement;
             if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty(RecordField, out var stored)
                 && stored.Deserialize(AgentJson.Default.AgentRecord) is { Agent: not null } record)
-                return (record, root.TryGetProperty(LabelledField, out var l) && l.ValueKind == JsonValueKind.Number && l.TryGetInt64(out var n) ? n : 0);
-            return root.Deserialize(AgentJson.Default.AgentRecord) is { Agent: not null } old ? (old, old.Seq) : (null, 0);
+                return (record, root.TryGetProperty(LabelledField, out var l) && l.ValueKind == JsonValueKind.Number && l.TryGetInt64(out var n) ? n : 0,
+                    FailsOf(root));
+            return root.Deserialize(AgentJson.Default.AgentRecord) is { Agent: not null } old ? (old, old.Seq, null) : (null, 0, null);
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            return (null, 0);
+            return (null, 0, null);
         }
     }
 
-    /// <summary>The stored file: <c>{"record": &lt;the record as on the label&gt;, "labelled": &lt;seq&gt;}</c>. This computer's alone.</summary>
-    const string RecordField = "record", LabelledField = "labelled";
+    static IReadOnlyDictionary<string, int>? FailsOf(JsonElement root)
+    {
+        if (!root.TryGetProperty(FailsField, out var f) || f.ValueKind != JsonValueKind.Object)
+            return null;
+        var fails = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var p in f.EnumerateObject())
+            if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt32(out var n) && n > 0)
+                fails[p.Name] = n;
+        return fails.Count > 0 ? fails : null;
+    }
 
-    static void Write(string file, AgentRecord record, long labelled)
+    /// <summary>
+    /// The stored file: <c>{"record": &lt;the record as on the label&gt;, "labelled": &lt;seq&gt;, "fails": {&lt;key&gt;: &lt;count&gt;}}</c>,
+    /// <c>fails</c> only while a call failed this turn (design 27). This computer's alone.
+    /// </summary>
+    const string RecordField = "record", LabelledField = "labelled", FailsField = "fails";
+
+    static void Write(string file, AgentRecord record, long labelled, IReadOnlyDictionary<string, int>? fails = null)
     {
         var temp = $"{file}.{Environment.ProcessId}.tmp";
         using (var stream = File.Create(temp))
@@ -218,6 +247,13 @@ internal sealed class RecordStore(string folder) : IRecordStore
             json.WritePropertyName(RecordField);
             JsonSerializer.Serialize(json, record, AgentJson.Default.AgentRecord);
             json.WriteNumber(LabelledField, labelled);
+            if (fails is { Count: > 0 })
+            {
+                json.WriteStartObject(FailsField);
+                foreach (var (k, n) in fails)
+                    json.WriteNumber(k, n);
+                json.WriteEndObject();
+            }
             json.WriteEndObject();
         }
         File.Move(temp, file, overwrite: true);

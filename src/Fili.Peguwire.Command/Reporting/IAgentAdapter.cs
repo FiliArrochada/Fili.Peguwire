@@ -39,6 +39,13 @@ internal interface IAgentAdapter
             : null;
 
     AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files);
+
+    /// <summary>
+    /// When this call says a tool call failed (design 27), that call as text to be keyed (<see cref="IAgentFiles.KeyOf"/>):
+    /// the tool and its input, without what the agent words anew each time. Never kept or labelled as it is.
+    /// Null for anything else, an interrupt included, and for an agent whose payload states no failure (Codex).
+    /// </summary>
+    string? FailedCall(ReportInput input) => null;
 }
 
 /// <summary>The agent's own files and environment, behind a seam for tests.</summary>
@@ -56,4 +63,7 @@ internal interface IAgentFiles
 
     /// <summary>The id of the working tree this call runs in (<see cref="AgentRecord.Tree"/>); null outside a repository.</summary>
     string? Tree();
+
+    /// <summary>A key for a failed call's text (<see cref="IAgentAdapter.FailedCall"/>): an id it cannot be read back from; null when none can be made.</summary>
+    string? KeyOf(string call);
 }

@@ -23,11 +23,11 @@ public class AgentContractTests
             Ctx = new ContextUse(18_000, 200_000, 9.0) { CacheRead = 16_000 },
             Tokens = new TokenCounts(1, 2, 3, 4), Cost = 0.25, TurnStartCost = 0.1, TurnCost = 0.15, Turns = 2,
             FromStart = true, Origin = Origins.Handoff, From = "claude:s-0", Began = 1_000, Project = "0123456789abcdef", BaseCtx = 18_000, TurnStart = 1_500,
-            Premium = 1.5, Compactions = 1, LastCompact = 1_200, Limits = [new UsageLimit("5h", 300, 62.5, 9_000)], RateLimitedAt = 1_600, Tree = "fedcba9876543210",
+            Premium = 1.5, Compactions = 1, LastCompact = 1_200, Limits = [new UsageLimit("5h", 300, 62.5, 9_000)], RateLimitedAt = 1_600, Tree = "fedcba9876543210", SameFails = 3,
         };
 
         Assert.Equal(
-            """{"v":1,"seq":3,"at":1700,"agent":"claude","session":"s-1","model":"opus","ctx":{"used":18000,"size":200000,"pct":9,"cacheRead":16000},"tokens":{"in":1,"out":2,"cacheRead":3,"cacheWrite":4},"cost":0.25,"turnStartCost":0.1,"turnCost":0.15,"turns":2,"fromStart":true,"origin":"handoff","from":"claude:s-0","began":1000,"project":"0123456789abcdef","baseCtx":18000,"turnStart":1500,"premium":1.5,"compactions":1,"lastCompact":1200,"limits":[{"name":"5h","minutes":300,"pct":62.5,"resetsAt":9000}],"rateLimitedAt":1600,"tree":"fedcba9876543210"}""",
+            """{"v":1,"seq":3,"at":1700,"agent":"claude","session":"s-1","model":"opus","ctx":{"used":18000,"size":200000,"pct":9,"cacheRead":16000},"tokens":{"in":1,"out":2,"cacheRead":3,"cacheWrite":4},"cost":0.25,"turnStartCost":0.1,"turnCost":0.15,"turns":2,"fromStart":true,"origin":"handoff","from":"claude:s-0","began":1000,"project":"0123456789abcdef","baseCtx":18000,"turnStart":1500,"premium":1.5,"compactions":1,"lastCompact":1200,"limits":[{"name":"5h","minutes":300,"pct":62.5,"resetsAt":9000}],"rateLimitedAt":1600,"tree":"fedcba9876543210","sameFails":3}""",
             Encoding.UTF8.GetString(Convert.FromBase64String(record.ToLabel())));
     }
 

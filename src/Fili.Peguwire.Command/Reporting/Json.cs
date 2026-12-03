@@ -31,6 +31,37 @@ internal static class Json
     public static bool IsObject(JsonElement root, string path) =>
         At(root, path) is { ValueKind: JsonValueKind.Object };
 
+    /// <summary>
+    /// A failed tool call as one text to key (design 27): the tool's name and its input with members in
+    /// name order, leaving out <paramref name="worded"/> (what the agent words anew each call, such as
+    /// Claude's <c>description</c> of a command), so the same call is the same text however it was written.
+    /// Null without a tool name.
+    /// </summary>
+    public static string? Call(JsonElement root, string tool, string input, params string[] worded)
+    {
+        if (Str(root, tool) is not { Length: > 0 } name)
+            return null;
+        using var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            if (At(root, input) is { ValueKind: JsonValueKind.Object } o)
+            {
+                w.WriteStartObject();
+                foreach (var p in o.EnumerateObject().Where(p => !worded.Contains(p.Name)).OrderBy(p => p.Name, StringComparer.Ordinal))
+                {
+                    w.WritePropertyName(p.Name);
+                    p.Value.WriteTo(w);
+                }
+                w.WriteEndObject();
+            }
+            else if (At(root, input) is { } other)
+                other.WriteTo(w);
+            else
+                w.WriteNullValue();
+        }
+        return name + "\n" + System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
     /// <summary>Parses one line of a JSONL file; null when it is not JSON.</summary>
     public static JsonElement? Parse(string? text)
     {

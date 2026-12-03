@@ -190,11 +190,11 @@ public class RecordStoreTests : IDisposable
     public void Keeps_the_last_record_per_key()
     {
         var store = new RecordStore(_folder);
-        store.Update("scratch-t7", _ => new AgentRecord { Agent = "codex", Seq = 3, Compactions = 2 });
-        store.Update("scratch-t8", _ => new AgentRecord { Agent = "gemini" });
+        store.Update("scratch-t7", _ => new Kept(new AgentRecord { Agent = "codex", Seq = 3, Compactions = 2 }));
+        store.Update("scratch-t8", _ => new Kept(new AgentRecord { Agent = "gemini" }));
 
         AgentRecord? seen = null;
-        store.Update("scratch-t7", r => { seen = r; return null; });
+        store.Update("scratch-t7", r => { seen = r?.Record; return null; });
 
         Assert.Equal(3, seen!.Seq);
         Assert.Equal(2, seen.Compactions);

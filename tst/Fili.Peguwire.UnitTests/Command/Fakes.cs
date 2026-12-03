@@ -23,6 +23,16 @@ sealed class FakeFiles : IAgentFiles
 
     public string? Tree() => TreeId;
 
+    /// <summary>The calls keyed, as given: a test can look for them where they must not be.</summary>
+    public List<string> Keyed { get; } = new();
+
+    /// <summary>A stand-in key: "k" and the call's length and hash, so the same call keys the same.</summary>
+    public string? KeyOf(string call)
+    {
+        Keyed.Add(call);
+        return $"k{call.Length}x{StringComparer.Ordinal.GetHashCode(call) & 0xffff:x4}";
+    }
+
     public string? Env(string name) => Vars.GetValueOrDefault(name);
 
     public string? LastLine(string path, string marker)
@@ -36,11 +46,18 @@ sealed class FakeFiles : IAgentFiles
 sealed class FakeStore : IRecordStore
 {
     public Dictionary<string, AgentRecord> Records { get; } = new();
+    public Dictionary<string, IReadOnlyDictionary<string, int>?> Fails { get; } = new();
     public Dictionary<string, long> Labelled { get; } = new();
+    public int Writes { get; private set; }
 
-    public void Update(string key, Func<AgentRecord?, AgentRecord?> update)
+    public void Update(string key, Func<Kept?, Kept?> update)
     {
-        if (update(Records.GetValueOrDefault(key)) is { } next) Records[key] = next;
+        var kept = Records.TryGetValue(key, out var r) ? new Kept(r, Fails.GetValueOrDefault(key)) : null;
+        if (update(kept) is { } next)
+        {
+            (Records[key], Fails[key]) = (next.Record, next.Fails);
+            Writes++;
+        }
     }
 
     public void Publish(string key, Func<AgentRecord, bool> label)

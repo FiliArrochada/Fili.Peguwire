@@ -10,11 +10,11 @@ namespace Fili.Peguwire.Command.Reporting;
 internal interface IRecordStore
 {
     /// <summary>
-    /// Runs <paramref name="update"/> on the stored record (null when none) under a lock; a non-null result
+    /// Runs <paramref name="update"/> on what is stored (null when nothing) under a lock; a non-null result
     /// is stored. Only file work is done under it, so another call waits milliseconds; one that cannot
     /// have it soon changes nothing rather than write without it.
     /// </summary>
-    void Update(string key, Func<AgentRecord?, AgentRecord?> update);
+    void Update(string key, Func<Kept?, Kept?> update);
 
     /// <summary>
     /// Puts the newest stored record on the label through <paramref name="label"/> unless it is there
@@ -22,6 +22,17 @@ internal interface IRecordStore
     /// <see cref="Update"/>); one that failed is tried again by the next call.
     /// </summary>
     void Publish(string key, Func<AgentRecord, bool> label);
+}
+
+/// <summary>
+/// What the reporter keeps for a terminal between calls: the record (as on the label) and, never
+/// labelled, the keys of the calls that failed in the current turn with how often each did (design 27).
+/// </summary>
+internal sealed record Kept(AgentRecord Record, IReadOnlyDictionary<string, int>? Fails = null)
+{
+    /// <summary>The same failed calls, as many times each.</summary>
+    public static bool SameFails(IReadOnlyDictionary<string, int>? a, IReadOnlyDictionary<string, int>? b) =>
+        (a?.Count ?? 0) == (b?.Count ?? 0) && (a is null || a.All(p => b!.TryGetValue(p.Key, out var n) && n == p.Value));
 }
 
 /// <summary>Sets a label on a terminal; true when it was set.</summary>
@@ -58,12 +69,17 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
         long? turnMs = null;
         var endsTurn = adapter.EndsTurn(input);
         var key = $"{files.Env("HC_SESSION") ?? "default"}-{terminal}";
-        store.Update(key, stored =>
+        // Keyed before the lock: the key reads the salt, and the lock is for the record's file work alone.
+        var failed = adapter.FailedCall(input) is { } call ? files.KeyOf(call) : null;
+        store.Update(key, kept =>
         {
+            var stored = kept?.Record;
             var session = Id(adapter.Session(input));
             var same = stored is not null && stored.Agent == adapter.Agent
                        && (session is null || stored.Session is null || stored.Session == session);
             var previous = same ? stored! : new AgentRecord { Agent = adapter.Agent };
+            // This turn's failed calls (design 27): another session's, or a turn that began, start none.
+            var fails = Fails(same && !adapter.StartsTurn(input) ? kept!.Fails : null, failed);
 
             var result = adapter.Read(input, previous, files);
             (state, kind) = (result.State, result.Kind);
@@ -78,6 +94,7 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
                 Project = previous.Project ?? files.Project(),
                 // Its working tree too (design 26), once, as the project is.
                 Tree = previous.Tree ?? (previous.Project is null ? files.Tree() : null),
+                SameFails = fails?.Values.Max() is >= 2 and var most ? most : null,
             };
             record = Began(record, adapter.StartedBy(input), firstInTerminal: stored is null);
             if (adapter.StartsTurn(input) && record.TurnStart is null)
@@ -93,9 +110,11 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
                 record = record with { Turns = previous.Turns + 1, TurnStart = null };
                 ended = record;
             }
-            if (stored is not null && Same(record, stored)) return null;
+            if (stored is not null && Same(record, stored))
+                // Nothing a viewer sees changed; a first failure of a call is still kept, unlabelled.
+                return Kept.SameFails(fails, kept!.Fails) ? null : kept with { Fails = fails };
             // The sequence goes on across sessions in the terminal: it orders the label's values for a viewer.
-            return record with { Seq = (stored?.Seq ?? 0) + 1, At = input.Now };
+            return new Kept(record with { Seq = (stored?.Seq ?? 0) + 1, At = input.Now }, fails);
         });
 
         store.Publish(key, record =>
@@ -125,6 +144,22 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
         else
             return record;
         return Origins.Fresh(record.Origin) ? record with { FromStart = true } : record;
+    }
+
+    /// <summary>The most different calls a turn keeps count of: a turn failing more different ones is not repeating one.</summary>
+    internal const int MaxFails = 64;
+
+    /// <summary>
+    /// <paramref name="fails"/> with <paramref name="failed"/> counted once more (null: no failure in this
+    /// call); null when none failed. Past <see cref="MaxFails"/> different calls a new one is not counted.
+    /// </summary>
+    static IReadOnlyDictionary<string, int>? Fails(IReadOnlyDictionary<string, int>? fails, string? failed)
+    {
+        if (failed is null || (fails is { Count: >= MaxFails } && !fails.ContainsKey(failed)))
+            return fails;
+        var next = fails is null ? new Dictionary<string, int>(StringComparer.Ordinal) : new Dictionary<string, int>(fails, StringComparer.Ordinal);
+        next[failed] = next.GetValueOrDefault(failed) + 1;
+        return next;
     }
 
     /// <summary>A <see cref="SessionRef"/> to an agent this build knows, else null.</summary>

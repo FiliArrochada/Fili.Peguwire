@@ -325,7 +325,7 @@ public sealed class RecordStoreFileTests : IDisposable
     {
         var store = new RecordStore(_folder);
         var labelled = new List<long>();
-        store.Update("k", _ => R(1));
+        store.Update("k", _ => new Kept(R(1)));
         store.Publish("k", r => { labelled.Add(r.Seq); return false; }); // hc failed
         store.Publish("k", r => { labelled.Add(r.Seq); return true; });
         store.Publish("k", r => { labelled.Add(r.Seq); return true; }); // on already: nothing
@@ -337,11 +337,11 @@ public sealed class RecordStoreFileTests : IDisposable
     public void A_record_is_kept_even_when_its_label_fails_so_no_count_is_lost()
     {
         var store = new RecordStore(_folder);
-        store.Update("k", _ => R(1) with { Turns = 1 });
+        store.Update("k", _ => new Kept(R(1) with { Turns = 1 }));
         store.Publish("k", _ => false);
 
         AgentRecord? seen = null;
-        store.Update("k", r => { seen = r; return null; });
+        store.Update("k", r => { seen = r?.Record; return null; });
         Assert.Equal(1, seen!.Turns);
     }
 
@@ -360,12 +360,12 @@ public sealed class RecordStoreFileTests : IDisposable
     public void A_held_lock_is_waited_for_and_then_nothing_is_written_without_it()
     {
         var store = new RecordStore(_folder);
-        store.Update("k", _ => R(1));
+        store.Update("k", _ => new Kept(R(1)));
         using (new FileStream(Path.Combine(_folder, "k.json.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
-            store.Update("k", _ => R(2));
+            store.Update("k", _ => new Kept(R(2)));
 
         AgentRecord? seen = null;
-        store.Update("k", r => { seen = r; return null; });
+        store.Update("k", r => { seen = r?.Record; return null; });
         Assert.Equal(1L, seen!.Seq);
     }
 
@@ -373,7 +373,7 @@ public sealed class RecordStoreFileTests : IDisposable
     public void A_record_is_written_through_a_temporary_file_so_none_is_left_half_written()
     {
         var store = new RecordStore(_folder);
-        store.Update("k", _ => R(1));
+        store.Update("k", _ => new Kept(R(1)));
 
         Assert.Equal(["k.json", "k.json.lock"], Directory.GetFiles(_folder).Select(Path.GetFileName).Order());
         Assert.Equal((1L, 0L), (RecordStore.Read(Path.Combine(_folder, "k.json")).Record!.Seq, RecordStore.Read(Path.Combine(_folder, "k.json")).Labelled));

@@ -17,6 +17,17 @@ internal sealed class GeminiAdapter : IAgentAdapter
 
     public bool StartsTurn(ReportInput input) => input.Event == "BeforeAgent";
 
+    /// <summary>
+    /// <c>AfterTool</c> fires after every call; its <c>tool_response</c> holds an optional <c>error</c>
+    /// (the hooks reference), which alone says it failed. Nothing is read from the call's output.
+    /// </summary>
+    public string? FailedCall(ReportInput input) =>
+        input.Event == "AfterTool" && Json.At(input.Json, "tool_response.error") is { } error
+            && !(error.ValueKind == System.Text.Json.JsonValueKind.String && error.GetString()!.Length == 0)
+            && error.ValueKind != System.Text.Json.JsonValueKind.False
+            ? Json.Call(input.Json, "tool_name", "tool_input")
+            : null;
+
     public AdapterResult Read(ReportInput input, AgentRecord previous, IAgentFiles files)
     {
         var j = input.Json;
