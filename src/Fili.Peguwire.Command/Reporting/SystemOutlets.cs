@@ -19,7 +19,7 @@ internal sealed class AgentFiles : IAgentFiles
     {
         try
         {
-            return ProjectId.Salt(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt
+            return ProjectSalt.Get(Path.Combine(AppContext.BaseDirectory, ProjectId.SaltFile)) is { } salt
                 ? ProjectId.Of(Environment.CurrentDirectory, salt, OperatingSystem.IsWindows())
                 : null;
         }
@@ -30,32 +30,14 @@ internal sealed class AgentFiles : IAgentFiles
     }
 }
 
-/// <summary>
-/// A project's id (design 22 D24): the first 16 hex digits of HMAC-SHA256 of its folder under a salt made
-/// once on that computer and kept beside the reporter, so equal folders give equal ids there and nobody
-/// without the salt can tell, or guess, which folder it is (the label is any core client's to read).
-/// </summary>
-internal static class ProjectId
+/// <summary>The salt of <see cref="ProjectId"/>: the reporter makes it; the app only reads it.</summary>
+internal static class ProjectSalt
 {
-    public const string SaltFile = "project.salt";
-    const int SaltBytes = 32;
-
-    public static string Of(string folder, byte[] salt, bool windows) =>
-        Convert.ToHexStringLower(System.Security.Cryptography.HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(Normal(folder, windows))))[..16];
-
-    /// <summary>One spelling per folder: no trailing separator; on Windows one separator and no case.</summary>
-    internal static string Normal(string folder, bool windows)
-    {
-        var f = windows ? folder.Replace('/', '\\').ToLowerInvariant() : folder;
-        var trimmed = f.TrimEnd(windows ? '\\' : '/');
-        return trimmed.Length == 0 || (windows && trimmed.EndsWith(':')) ? f : trimmed; // a root keeps its separator
-    }
-
     /// <summary>
     /// The salt in <paramref name="file"/>, made once (random, the person's alone on Unix); a call that loses
     /// the race to make it reads the winner's. Null when it is not a salt this build wrote.
     /// </summary>
-    public static byte[]? Salt(string file)
+    public static byte[]? Get(string file)
     {
         if (!File.Exists(file))
         {
@@ -65,7 +47,7 @@ internal static class ProjectId
                 if (!OperatingSystem.IsWindows())
                     options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
                 using var made = new FileStream(file, options);
-                made.Write(System.Security.Cryptography.RandomNumberGenerator.GetBytes(SaltBytes));
+                made.Write(System.Security.Cryptography.RandomNumberGenerator.GetBytes(ProjectId.SaltBytes));
             }
             catch (IOException) when (File.Exists(file))
             {
@@ -73,7 +55,7 @@ internal static class ProjectId
             }
         }
         var salt = File.ReadAllBytes(file);
-        return salt.Length == SaltBytes ? salt : null;
+        return salt.Length == ProjectId.SaltBytes ? salt : null;
     }
 }
 

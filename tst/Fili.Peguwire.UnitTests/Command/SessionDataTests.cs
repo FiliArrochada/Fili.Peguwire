@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Command.Reporting;
 
 namespace Fili.Peguwire.UnitTests.Command;
@@ -245,14 +246,31 @@ public sealed class ProjectIdTests : IDisposable
         Directory.CreateDirectory(_folder);
         var file = Path.Combine(_folder, ProjectId.SaltFile);
 
-        var first = ProjectId.Salt(file)!;
+        var first = ProjectSalt.Get(file)!;
         Assert.Equal(32, first.Length);
-        Assert.Equal(first, ProjectId.Salt(file));
+        Assert.Equal(first, ProjectSalt.Get(file));
         if (!OperatingSystem.IsWindows())
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(file));
 
         File.WriteAllBytes(file, [1, 2, 3]); // not one this build wrote
-        Assert.Null(ProjectId.Salt(file));
+        Assert.Null(ProjectSalt.Get(file));
+    }
+
+    [Fact]
+    public void The_app_reads_the_reporter_s_salt_without_ever_making_one_and_gets_the_same_ids()
+    {
+        Directory.CreateDirectory(_folder);
+        var file = Path.Combine(_folder, ProjectId.SaltFile);
+
+        Assert.Null(ProjectId.ReadSalt(file));
+        Assert.False(File.Exists(file)); // reading never makes one: only the reporter does
+
+        var made = ProjectSalt.Get(file)!;
+        var read = ProjectId.ReadSalt(file)!;
+        Assert.Equal(ProjectId.Of(@"C:\src\App", made, windows: true), ProjectId.Of(@"C:\src\App", read, windows: true));
+
+        File.WriteAllBytes(file, [1, 2, 3]);
+        Assert.Null(ProjectId.ReadSalt(file));
     }
 }
 
