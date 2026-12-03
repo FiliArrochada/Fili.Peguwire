@@ -12,7 +12,11 @@ public sealed record CompareHeader(string Text, string? Note, bool Numeric);
 /// A cell as shown: its words (empty when <see cref="Kind"/> is not reported: the view draws an X), what it
 /// means in full (its tooltip and accessible name), and the key a column sorts by.
 /// </summary>
-public sealed record CompareCell(string Text, StatKind Kind, string Tip, double? SortKey = null);
+public sealed record CompareCell(string Text, StatKind Kind, string Tip, double? SortKey = null)
+{
+    /// <summary>For an agent's name: its identity colour (<see cref="CompareViewModel.AgentAccent"/>), drawn as a dot beside it.</summary>
+    public int? Accent { get; init; }
+}
 
 /// <summary>A row as shown; <see cref="Source"/> is the measured row, for renaming a project.</summary>
 public sealed record CompareRow(IReadOnlyList<CompareCell> Cells, StatRow Source);
@@ -170,13 +174,33 @@ public sealed partial class CompareViewModel : ObservableObject
 
         IEnumerable<CompareCell> Labels(StatRow r) => (Tabs)Tab switch
         {
-            Tabs.Models => [Word(r.Agent), Word(r.Name)],
-            Tabs.Projects => [Word(r.Name), Word(r.Agent)],
-            _ => [Word(r.Agent)],
+            Tabs.Models => [AgentWord(r.Agent), Word(r.Name)],
+            Tabs.Projects => [Word(r.Name), AgentWord(r.Agent)],
+            _ => [AgentWord(r.Agent)],
         };
     }
 
     static CompareCell Word(string text) => new(text, StatKind.Value, text);
+
+    static CompareCell AgentWord(string agent) => Word(agent) with { Accent = AgentAccent(agent) };
+
+    /// <summary>
+    /// An agent's identity colour (<see cref="Shell.IdentityPalette"/>), the same in every tab and every
+    /// window, so an agent is followed by eye across rows. Identity only, never a judgement (D25): the
+    /// palette holds no status colour, and no value is ever coloured. Each agent Peguwire knows has its own;
+    /// another takes one from its name, the same every time. The three most used take the hues furthest
+    /// apart in both themes (mauve, teal, olive); the palette's brown and blue grey, near each other on
+    /// the dark theme, go to the two seen least.
+    /// </summary>
+    public static int AgentAccent(string agent) => agent switch
+    {
+        "claude" => 5,
+        "codex" => 0,
+        "gemini" => 4,
+        "copilot" => 1,
+        "opencode" => 3,
+        _ => agent.Aggregate(5, (sum, c) => (sum * 31 + c) % 6),
+    };
 
     static CompareCell Count(int n)
     {

@@ -113,3 +113,7 @@ anything in the Pasture; anything sent off the device; prompts, titles or paths.
   history's 0 means "not counted".
 - Rows are in name order; a heading sorts its column (ascending, descending, back), with cells that
   have no value always last.
+- Each agent's name has a dot in its own identity colour (owner, 2026-12-03), the same in every tab:
+  the workspace and computer palette, which holds no status colour, so it tells agents apart and
+  never says better or worse; no value is ever coloured. Claude, Codex and Gemini take its hues
+  furthest apart in both themes; the dot is drawn only, the name says who it is.

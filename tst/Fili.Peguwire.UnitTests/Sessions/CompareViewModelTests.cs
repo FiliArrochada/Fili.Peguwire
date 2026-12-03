@@ -91,6 +91,24 @@ public sealed class CompareViewModelTests
     }
 
     [Fact]
+    public void Each_agent_has_its_own_colour_in_every_tab_and_only_an_agent_s_name_has_one()
+    {
+        string[] known = ["claude", "codex", "gemini", "opencode", "copilot"];
+        Assert.Equal(known.Length, known.Select(CompareViewModel.AgentAccent).Distinct().Count());
+        Assert.Equal(CompareViewModel.AgentAccent("aider"), CompareViewModel.AgentAccent("aider")); // the same every time
+        Assert.InRange(CompareViewModel.AgentAccent("aider"), 0, 5);
+
+        var vm = Vm([.. Five("codex", 10, "p"), .. Five("claude", 10, "p")]);
+        int? AccentOf(string agent) => vm.Table.Rows.SelectMany(r => r.Cells).Single(c => c.Text == agent).Accent;
+        var onAgents = (AccentOf("claude"), AccentOf("codex"));
+        vm.Tab = (int)CompareViewModel.Tabs.Projects;
+        Assert.Equal(onAgents, (AccentOf("claude"), AccentOf("codex")));
+        Assert.Equal((CompareViewModel.AgentAccent("claude"), CompareViewModel.AgentAccent("codex")), onAgents);
+        // A project's name and every number stay uncoloured.
+        Assert.All(vm.Table.Rows, r => Assert.Equal(1, r.Cells.Count(c => c.Accent is not null)));
+    }
+
+    [Fact]
     public void The_fresh_starts_tab_says_how_many_it_has_and_another_tab_says_when_there_is_nothing()
     {
         var vm = Vm([]);

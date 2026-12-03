@@ -15,8 +15,9 @@ do first. The rules are in README.md. -->
   compactions, limit stops and cost by agent, by model and by project, over the last 7, 30 or 90 days
   or all time. Each number is the median of the sessions it counts, with that count; with fewer than
   five sessions it says so, and an X marks what an agent does not report. It shows measured numbers
-  only, never a saving or a cause. Projects on this computer take their folder's name; any project
-  can be renamed on this device.
+  only, never a saving or a cause. Each agent has its own colour dot, the same in every tab, so it is
+  easy to follow. Projects on this computer take their folder's name; any project can be renamed on
+  this device.
 
 ### Improved
 

@@ -829,6 +829,11 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.NotEmpty(marks);
             // Three Gemini sessions are too few for a value.
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "too few (3)");
+            // Each agent's name has its dot, in its own colour; the dots are drawn only, never heard.
+            var dots = view.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Where(e => e.Classes.Contains("agentDot")).ToList();
+            Assert.Equal(3, dots.Count);
+            Assert.Equal(3, dots.Select(d => ((Avalonia.Media.ISolidColorBrush)d.Fill!).Color).Distinct().Count());
+            Assert.All(dots, d => Assert.Equal(AccessibilityView.Raw, AutomationProperties.GetAccessibilityView(d)));
             // Every value is drawn in a colour: none left without one (an explicit null hides the text).
             Assert.All(view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("cell")), t => Assert.NotNull(t.Foreground));
             // A value is heard in full.

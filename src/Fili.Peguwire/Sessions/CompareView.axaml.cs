@@ -119,6 +119,18 @@ public partial class CompareView : UserControl
             if (cell.Kind == StatKind.TooFew && quiet is not null)
                 text.Foreground = quiet;
             shown = text;
+            if (cell.Accent is { } accent)
+            {
+                // An agent's own colour beside its name; drawn only, the name says who it is.
+                var dot = new Avalonia.Controls.Shapes.Ellipse
+                {
+                    Width = 10, Height = 10, Fill = Shell.IdentityPalette.Fill(accent), VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(4, 0, 0, 0), Classes = { "agentDot" },
+                };
+                AutomationProperties.SetAccessibilityView(dot, AccessibilityView.Raw);
+                text.Margin = new Thickness(6, 6, 4, 6);
+                shown = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, text } };
+            }
         }
         shown.HorizontalAlignment = numeric ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         shown.VerticalAlignment = VerticalAlignment.Center;
