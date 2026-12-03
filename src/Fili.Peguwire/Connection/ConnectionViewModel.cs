@@ -241,11 +241,11 @@ public sealed partial class ConnectionViewModel : ObservableObject
             if (change.NextAttemptIn is { } after)
                 Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
         }
-        // A saved connection's command that ended before the core answered: why, from its own words.
-        if (change.Error is HerdrCommandException command
+        // A command that ended there (a saved connection's, or hc connect on a paired computer): why, from its own words.
+        if (CommandFailure.In(change.Error) is { } command
             && change.State is HerdrConnectionState.Connecting or HerdrConnectionState.Reconnecting or HerdrConnectionState.Disconnected)
         {
-            Banner = CommandFailure.Explain(command, where);
+            Banner = CommandFailure.Explain(command, where, paired: _profile is null || _profile.Paired is not null);
             if (change.NextAttemptIn is { } after)
                 Banner += " " + Fmt(Tr.Conn_NextTryAlone, after.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName)));
         }

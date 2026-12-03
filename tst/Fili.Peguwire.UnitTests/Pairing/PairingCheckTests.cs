@@ -100,6 +100,20 @@ public class PairingCheckTests
     }
 
     [Fact]
+    public async Task A_command_that_ends_there_says_why_and_its_details_carry_only_the_code()
+    {
+        const string said = "'C:\\Users\\zoe\\AppData\\Local\\PeguwireBridge\\Fili.Peguwire.HcConnect.exe' is not recognized as the name of a cmdlet";
+        var failure = new HerdrCommandException("hc connect ended with exit code 1.", said, 1);
+
+        var result = await Check(() => new StreamTransport(new ThrowsOnRead(failure)));
+
+        Assert.Equal(PairingStep.Open, result.FailedAt);
+        Assert.Equal(Connection.CommandFailure.Explain(failure, "desk", paired: true), result.Message);
+        Assert.Contains("Result: no-helper, exit 1 [", result.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("zoe", result.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_details_hold_where_and_why_but_never_the_account_or_the_secret()
     {
         var result = await Check(Throwing(new SocketException((int)SocketError.TimedOut)));
@@ -126,6 +140,23 @@ public class PairingCheckTests
     {
         public string Description => "test";
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw e;
+    }
+
+    /// <summary>A command's output that ends with a failure before any byte, as <c>SshCarrier</c>'s does.</summary>
+    sealed class ThrowsOnRead(Exception e) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanWrite => true;
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => throw e;
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => ValueTask.FromException<int>(e);
+        public override void Write(byte[] buffer, int offset, int count) { }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) => ValueTask.CompletedTask;
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     /// <summary>A core that answers hello (framed, generation 1) and then ends the connection.</summary>

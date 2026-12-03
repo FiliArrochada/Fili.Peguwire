@@ -38,6 +38,9 @@ public partial interface IMessages
     string Conn_CmdHostKeyHint { get; }
     string Conn_CmdNoHc { get; }
     string Conn_CmdNoHcHint { get; }
+    string Conn_CmdNoHcPairedHint { get; }
+    string Conn_CmdNoHelper { get; }
+    string Conn_CmdNoHelperHint { get; }
     string Conn_CmdNoAnswer { get; }
     string Conn_CmdRefused { get; }
     string Conn_CmdNoRoute { get; }

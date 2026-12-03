@@ -38,12 +38,15 @@ public partial class English
     public string Conn_CmdHostKeyHint => "If it was reinstalled, remove its old line with ssh-keygen -R and the host name; if not, find out why before you connect.";
     public string Conn_CmdNoHc => "The command reached {0}, but hc was not found there.";
     public string Conn_CmdNoHcHint => "Name hc by its path in the command (.local/bin/hc connect): a login that runs a command does not read the profile that puts it on the PATH.";
+    public string Conn_CmdNoHcPairedHint => "Is Herdr Core still installed there, where it was when this device was paired? If it moved, pair this device again from that computer.";
+    public string Conn_CmdNoHelper => "The command reached {0}, but Peguwire’s helper was not found there.";
+    public string Conn_CmdNoHelperHint => "Update Peguwire on that computer and open it once, then pair this device again from it.";
     public string Conn_CmdNoAnswer => "{0} did not answer.";
     public string Conn_CmdRefused => "{0} answered, but nothing took the connection on its SSH port.";
     public string Conn_CmdNoRoute => "This computer has no way to {0}.";
     public string Conn_CmdNoSuchName => "The host name in {0}'s command is not known here.";
     public string Conn_CmdNoSuchNameHint => "Check the name in the command, or use the computer's IP address.";
-    public string Conn_CmdEnded => "The command for {0} ended with exit code {1} before Herdr Core answered.";
+    public string Conn_CmdEnded => "On {0}, hc connect ended with exit code {1} before Herdr Core answered.";
     public string Conn_CmdNoReply => "The command for {0} gave no answer in time.";
     public string Conn_CmdSaid => "The command said: “{0}”";
     public string Conn_CannotReach => "Cannot reach Herdr Core: {0}{1}";

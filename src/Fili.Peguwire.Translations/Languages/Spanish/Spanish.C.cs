@@ -38,12 +38,15 @@ public partial class Spanish
     public string Conn_CmdHostKeyHint => "Si se reinstaló, elimine su línea antigua con ssh-keygen -R y el nombre del host; si no, averigüe por qué antes de conectarse.";
     public string Conn_CmdNoHc => "El comando llegó a {0}, pero allí no se encontró hc.";
     public string Conn_CmdNoHcHint => "Indique hc por su ruta en el comando (.local/bin/hc connect): un inicio de sesión que ejecuta un comando no lee el perfil que lo pone en el PATH.";
+    public string Conn_CmdNoHcPairedHint => "¿Sigue Herdr Core instalado allí, donde estaba cuando se vinculó este dispositivo? Si se movió, vuelva a vincular este dispositivo desde ese ordenador.";
+    public string Conn_CmdNoHelper => "El comando llegó a {0}, pero allí no se encontró el asistente de Peguwire.";
+    public string Conn_CmdNoHelperHint => "Actualice Peguwire en ese ordenador y ábralo una vez; después, vuelva a vincular este dispositivo desde él.";
     public string Conn_CmdNoAnswer => "{0} no respondió.";
     public string Conn_CmdRefused => "{0} respondió, pero nada aceptó la conexión en su puerto SSH.";
     public string Conn_CmdNoRoute => "Este ordenador no tiene forma de llegar a {0}.";
     public string Conn_CmdNoSuchName => "El nombre de host del comando de {0} no se conoce aquí.";
     public string Conn_CmdNoSuchNameHint => "Compruebe el nombre en el comando, o use la dirección IP del ordenador.";
-    public string Conn_CmdEnded => "El comando de {0} terminó con el código de salida {1} antes de que Herdr Core respondiera.";
+    public string Conn_CmdEnded => "En {0}, hc connect terminó con el código de salida {1} antes de que Herdr Core respondiera.";
     public string Conn_CmdNoReply => "El comando de {0} no respondió a tiempo.";
     public string Conn_CmdSaid => "El comando dijo: «{0}»";
     public string Conn_CannotReach => "No se puede llegar a Herdr Core: {0}{1}";

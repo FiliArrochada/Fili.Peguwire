@@ -105,8 +105,14 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
         }
     }
 
-    /// <summary>The command's output to read and its input to write, as one stream; disposing it ends the SSH session.</summary>
-    sealed class ChannelStream(SshClient client, SshCommand command, Stream output, Stream input, IAsyncResult running) : Stream
+    /// <summary>
+    /// The command's output to read and its input to write, as one stream; disposing it ends the SSH session.
+    /// When the output ends because the command failed there, reading throws <see cref="HerdrCommandException"/>
+    /// with what it last wrote to stderr and its exit status: the only account of why the computer's
+    /// command (hc connect, or the helper an administrator's key runs) stopped.
+    /// </summary>
+    internal sealed class ChannelStream(SshClient? client, SshCommand? command, Stream output, Stream input, IAsyncResult? running,
+        Func<(int? ExitStatus, string Stderr)>? ended = null) : Stream
     {
         public override bool CanRead => true;
         public override bool CanWrite => true;
@@ -114,13 +120,29 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
-        public override int Read(byte[] buffer, int offset, int count) => output.Read(buffer, offset, count);
+        public override int Read(byte[] buffer, int offset, int count) => Checked(output.Read(buffer, offset, count));
 
-        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            output.ReadAsync(buffer, offset, count, cancellationToken);
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Checked(await output.ReadAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false));
 
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            output.ReadAsync(buffer, cancellationToken);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Checked(await output.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+
+        // The end of the output: a clean exit stays an end; a failure says why, in the command's own words.
+        int Checked(int read)
+        {
+            if (read > 0)
+                return read;
+            var (status, stderr) = ended is not null ? ended() : Ended();
+            if (status is null or 0 && stderr.Length == 0)
+                return read;
+            var tail = string.Join(Environment.NewLine, stderr.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Trim().Length > 0).TakeLast(20));
+            // The message names no host or account (it reaches logs); the words go in Output, for the screen.
+            throw new HerdrCommandException(status is { } code ? $"hc connect ended with exit code {code}." : "hc connect ended.", tail, status);
+        }
+
+        (int?, string) Ended() =>
+            running is { IsCompleted: true } && command is not null ? (command.ExitStatus, command.Error) : (null, "");
 
         public override void Write(byte[] buffer, int offset, int count) => input.Write(buffer, offset, count);
 
@@ -144,10 +166,10 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
             {
                 // Closing stdin is hc connect's end of input; then the session goes.
                 input.Dispose();
-                if (!running.IsCompleted)
-                    command.CancelAsync();
-                command.Dispose();
-                client.Dispose();
+                if (running is { IsCompleted: false })
+                    command?.CancelAsync();
+                command?.Dispose();
+                client?.Dispose();
             }
 
             base.Dispose(disposing);

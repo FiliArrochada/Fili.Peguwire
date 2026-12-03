@@ -74,7 +74,9 @@ public static class PairingCheck
             var (step, message, hint) = Explain(e, machine, carrier.Opened);
             var cause = e is PairingRefusedException refused
                 ? (refused.OtherComputer ? "other-computer" : "key-refused") + " [" + Unreachable.Chain(e) + "]"
-                : e is OperationCanceledException ? $"timed-out after {Timeout.TotalSeconds:0} s" : Unreachable.Code(e);
+                : e is OperationCanceledException ? $"timed-out after {Timeout.TotalSeconds:0} s"
+                : Connection.CommandFailure.In(e) is { } command ? Connection.CommandFailure.Code(command) + " [" + Unreachable.Chain(e) + "]"
+                : Unreachable.Code(e);
             logger.LogWarning("Pairing check {Id}: stopped at {Step} after {Ms} ms: {Cause}", machine.Id, step, clock.ElapsedMilliseconds, cause);
             return new(false, step, message, hint, Details(machine, step, cause, clock.ElapsedMilliseconds, carrier), machine.Name);
         }
@@ -86,6 +88,9 @@ public static class PairingCheck
         var name = machine.Name;
         if (e is PairingRefusedException refused)
             return (refused.OtherComputer ? PairingStep.Check : PairingStep.LetIn, refused.Message, Tr.Pair_FailedHint);
+        // The command ran there and ended: why, in words, with what it said last (shown, never logged).
+        if (Connection.CommandFailure.In(e) is { } command)
+            return (PairingStep.Open, Connection.CommandFailure.Explain(command, name, paired: true), "");
         if (opened)
             return (PairingStep.Open, Fmt(Tr.Pair_OpenFailed, name), Fmt(Tr.Pair_OpenFailedHint, name));
         // Not reached at all: the carriers say why in words (Unreachable); a time limit is no answer.

@@ -3,6 +3,7 @@ using Fili.Peguwire.Settings;
 using HerdrNet;
 using Microsoft.Extensions.Options;
 using Xunit;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.UnitTests;
 
@@ -55,9 +56,41 @@ public sealed class CommandFailureTests
     }
 
     [Fact]
+    public void A_missing_helper_is_found_through_powershells_wrapping_and_coded_without_its_path()
+    {
+        // As PowerShell writes it over SSH: wrapped at the console's width, mid-word.
+        const string error = "C:\\Users\\zoe\\AppData\\Local\\PeguwireBridge\\current\\Fili.Peguwire.HcCo\r\n"
+            + "nnect.exe : The term 'C:\\Users\\zoe\\AppData\\Local\\PeguwireBridge\\current\\Fili.Peguwire.HcC\r\n"
+            + "onnect.exe' is not recognized as the name of a cmdlet, function, script file, or operable\r\n"
+            + "program.\r\n"
+            + "    + CategoryInfo          : ObjectNotFound: (C:\\Users\\zoe\\...ire.HcConnect.exe:String) [], CommandNotFoundException\r\n"
+            + "    + FullyQualifiedErrorId : CommandNotFoundException\r\n";
+        var failure = Failed(error, 1);
+
+        Assert.Equal(CommandFailure.Cause.NoHelper, CommandFailure.CauseOf(failure));
+        Assert.StartsWith(Fmt(Tr.Conn_CmdNoHelper, "box") + " " + Tr.Conn_CmdNoHelperHint, CommandFailure.Explain(failure, "box", paired: true));
+        Assert.Equal("no-helper, exit 1", CommandFailure.Code(failure));
+        Assert.Equal("command-ended", CommandFailure.Code(Failed("", null)));
+    }
+
+    [Fact]
+    public void A_powershell_error_is_quoted_by_what_went_wrong_not_its_category_lines()
+    {
+        const string error = "C:\\Tools\\thing.exe : The term 'C:\\Tools\\thing.exe' is not recognized as the name of a cmdlet, function, script file, or operable program.\r\n"
+            + "At line:1 char:1\r\n"
+            + "+ C:\\Tools\\thing.exe --session default\r\n"
+            + "+ ~~~~~~~~~~~~~~~~~~\r\n"
+            + "    + CategoryInfo          : ObjectNotFound: (C:\\Tools\\thing.exe:String) [], CommandNotFoundException\r\n"
+            + "    + FullyQualifiedErrorId : CommandNotFoundException\r\n";
+
+        Assert.EndsWith("The command said: \u201cC:\\Tools\\thing.exe : The term 'C:\\Tools\\thing.exe' is not recognized as the name of a cmdlet, "
+            + "function, script file, or operable program.\u201d", CommandFailure.Explain(Failed(error, 1), "box"));
+    }
+
+    [Fact]
     public void A_command_with_no_known_cause_gives_its_exit_code_or_says_it_did_not_answer()
     {
-        Assert.Equal("The command for box ended with exit code 1 before Herdr Core answered.", CommandFailure.Explain(Failed("", 1), "box"));
+        Assert.Equal("On box, hc connect ended with exit code 1 before Herdr Core answered.", CommandFailure.Explain(Failed("", 1), "box"));
         Assert.Equal("The command for box gave no answer in time. The command said: “Enter passphrase for key:”",
             CommandFailure.Explain(Failed("Enter passphrase for key:", null), "box"));
     }
