@@ -1,7 +1,11 @@
 # 0019 — Pairing offers several ways in, each a transport project of its own
 
-**Status:** accepted (2026-11-17, owner); **all four ways built and shipped in 0.1.2.** How it got
-there: step 1 below (SSH in its own projects, the
+**Status:** accepted (2026-11-17); built in 0.1.2.
+
+Decided by the owner. Amends [0013](0013-platform-heads-gated.md) (no head is gated: the browser
+reaches a core through a gateway or relay) and [0014](0014-phones-pair-over-ssh.md) (SSH is one way
+in of several; codes and key-line tags name their kind). **All four ways built and shipped in 0.1.2.**
+How it got there: step 1 below (SSH in its own projects, the
 transport-neutral seam, SSH the only way), and step 2 up to pairing: the gateway joining a
 WebSocket to `hc connect`, the carrier reading it as a stream, and *Web* as a second way in on the
 desktop (a token per device, `peguwire-pair:1:web:…`), joinable from the desktop and the phones,
@@ -129,7 +133,7 @@ Peguwire on the client with the pairing seeded, which registered the plug-in by 
 
 **Consequences.** The gateway and the relay mean Peguwire itself has a network-facing endpoint,
 which ADR-0014's SSH design avoided and the design scorecard's security row ("no TCP listener")
-assumes: by the owner's decision, with the rules that come with it (nothing listens until switched
+assumes (the scorecard page is retired; git history keeps it as `docs/design/13-scorecard.md`): by the owner's decision, with the rules that come with it (nothing listens until switched
 on, no anonymous access, only `hc connect` is ever run, no secrets or terminal bytes in logs).
 ADR-0013's "the browser head cannot reach a core" ends with the gateway: the page is served without
 a token (it holds no secret), and everything past it still needs one. A browser's check of the

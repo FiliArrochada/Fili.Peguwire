@@ -1,6 +1,11 @@
 # 0014 — A phone pairs with a computer and reaches its core over SSH
 
-**Status:** accepted (2026-11-09), with the owner's answers: pairing by QR code, the key always
+**Status:** accepted, amended by [0019](0019-pairing-transports.md) and
+[0022](0022-cores-started-over-ssh-run-unelevated.md) (2026-11-09); built in 0.1.0.
+
+Amends [0013](0013-platform-heads-gated.md) (phones reach a core). [0019](0019-pairing-transports.md)
+makes SSH one way in of several (below); [0022](0022-cores-started-over-ssh-run-unelevated.md) changes
+an administrator's key line on Windows (it runs a helper, since 0.3.0). Accepted with the owner's answers: pairing by QR code, the key always
 encrypted, the server's identity checked. Checked so far: the desktop's *Pair a phone* dialog says
 what it will change before it changes anything; the Android build opens a `peguwire-pair:` link into
 the pairing dialog, filled in; pairing codes read back exactly and malformed ones are refused (unit
@@ -43,6 +48,9 @@ machine, so such a key is accepted for any of them, still only for `hc connect`;
 (Amended 2026-11-09: first written as "an administrator account cannot be paired this way"; the
 owner decided being an administrator must not block pairing.) The QR code on screen is a
 credential until the phone is unpaired: the dialog says so too. iOS now declares non-exempt encryption (SSH).
+2026-12-04: since 0.3.0 a line in `administrators_authorized_keys` runs Peguwire's helper
+(`Fili.Peguwire.HcConnect.exe`), not `hc connect` itself, so a core it starts runs unelevated
+(ADR-0022).
 
 **Amended 2026-11-09 (owner): a phone keeps a list of computers.** Pairing adds a computer (the
 same computer and account paired again replaces its old key) and switches to it; the sidebar lists

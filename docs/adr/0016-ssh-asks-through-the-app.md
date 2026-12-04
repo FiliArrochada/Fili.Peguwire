@@ -1,6 +1,8 @@
 # 0016 — ssh asks its questions through the app
 
-**Status:** accepted (2026-11-12). Amends ADR-0011, whose connections had to log in without asking.
+**Status:** accepted (2026-11-12); built in 0.1.0.
+
+Amends [0011](0011-remote-cores-one-per-window.md), whose connections had to log in without asking.
 Proven from Windows (the system's OpenSSH for Windows 9.5; 10.0 with a stand-in helper) and from
 Debian 13 (OpenSSH 10.0) against the Debian VM's sshd: a new host key, then a password, answered in
 the app's dialogs, in a one-computer `--profile` run and in the window showing every computer;

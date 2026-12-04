@@ -1,7 +1,11 @@
 # 0022 — a core started over SSH runs without the administrator's rights
 
-**Status:** accepted (2026-11-28). Amends ADR-0014 (the key line a paired device gets) and applies
-ADR-0009 to restarting a core. Proven on Windows 11 (OpenSSH for Windows, its DefaultShell
+**Status:** accepted (2026-11-28); built in 0.3.0.
+
+Amends [0014](0014-phones-pair-over-ssh.md) (the key line a paired device gets) and applies
+[0009](0009-viewers-never-end-programs.md) to restarting a core. `hc connect` unelevated too
+(amendment of 2026-11-29) shipped in 0.3.0; the helper's path without a junction (amendment of
+2026-12-03) in 0.4.1. Proven on Windows 11 (OpenSSH for Windows, its DefaultShell
 PowerShell, hc 0.1.21) with a test key in `administrators_authorized_keys`: over an elevated SSH
 login the helper started a scratch core unelevated, `hello` came back through it, and after the
 login ended the core answered an ordinary desktop shell and ran a terminal.

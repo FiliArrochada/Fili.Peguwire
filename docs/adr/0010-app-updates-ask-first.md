@@ -1,6 +1,8 @@
 # 0010 — The app updates itself only when the person restarts or closes it
 
-**Status:** accepted (2026-11-08). Proven in a portable copy against a local feed: 0.1.0 found and
+**Status:** accepted (2026-11-08); built in 0.1.0.
+
+Proven in a portable copy against a local feed: 0.1.0 found and
 downloaded 0.1.1, *Restart to update* detached both panes, the new version started with the same
 arguments and reattached; 0.1.1 then found 0.1.2, the window was closed, and 0.1.2 was in place
 afterwards with nothing relaunched. No terminal ended in either case.
@@ -24,6 +26,9 @@ on another core: found before the first live restart). Herdr Core updates itself
 
 **Consequences.** An update can wait until the person is ready; closing the app is enough to take
 it. The updater's progress window shows only on a requested restart.
+2026-12-04: this is the desktop's (Velopack). The other heads have no self-update (`IUpdateClient`'s
+stand-in): Android takes the signed APK attached to each release since 0.3.1, and the browser page
+is whatever the gateway or relay serving it carries.
 
 **Alternatives.** Velopack's apply-at-start (an unasked restart, and a lost `--session`); applying
 at once after download (a restart in the middle of work).

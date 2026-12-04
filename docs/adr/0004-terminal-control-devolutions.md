@@ -1,7 +1,8 @@
 # 0004 — Devolutions.Terminal.Control with an input-source patch
 
-**Status:** accepted (2026-11-08); hands-on checklist passed 2026-11-15 with the fixes in #73 (IME
-and Codex still to try). Evidence: the M1 bake-off page, retired 2026-12-04 (in git history as
+**Status:** accepted (2026-11-08); built in 0.1.0.
+
+Hands-on checklist passed 2026-11-15 with the fixes in #73 (IME and Codex still to try). Evidence: the M1 bake-off page, retired 2026-12-04 (in git history as
 `docs/design/03-m1-terminal-bakeoff.md`).
 
 **Context.** The terminal view decides the product. M1 compared Iciclecreek (XTerm.NET),
@@ -26,6 +27,9 @@ Alt+Shift+letter.
 selection, IME, accessibility) for a patch instead of a renderer. Accepted costs: its engine
 clusters graphemes where the core (libghostty-vt) does not, so rare emoji sequences can drift; a
 single active maintainer; a 12 MB assembly.
+2026-12-04: CI and releases still build the patched control, the fork's branch pinned to a commit
+(`TERMINAL_COMMIT` in both workflows), and `DevolutionsTerminalView.FeedAsync` yields to the UI
+thread every 64 KiB (`FrameBudget`).
 
 **Alternatives.** Our own view over libghostty-vt, as herdr-app does (same engine as the core,
 no drift; months of renderer work) — **the fallback** if the patch is refused or drift matters.

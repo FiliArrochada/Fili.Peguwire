@@ -1,6 +1,6 @@
 # 0002 — One SDK package, hand-written models checked against the schema
 
-**Status:** accepted (2026-11-08).
+**Status:** accepted (2026-11-08); built in 0.1.0.
 
 **Context.** herdr-core publishes an OpenRPC document per release, and its API only grows within a
 protocol generation. The SDK must be strongly typed, UI-free and usable by other .NET clients.
@@ -14,6 +14,8 @@ No agent entity: the core has none.
 
 **Consequences.** Readable models with docs and sensible defaults; drift caught by tests, not by
 users. New methods are a small hand-written step; until then `RawCallAsync` reaches them.
+2026-12-04: the package and `SchemaContractTests` live in their own repository; this repo only
+references `HerdrNet` from nuget.org (its version in `Directory.Packages.props`).
 
 **Alternatives.** Code generation from OpenRPC (no mature .NET generator; generated names and
 nullability would leak into the app); several packages (Abstractions/Core/DI) with no consumer

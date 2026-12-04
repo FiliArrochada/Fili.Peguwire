@@ -1,6 +1,6 @@
 # 0005 — Route input by source
 
-**Status:** accepted (2026-11-08).
+**Status:** accepted (2026-11-08); built in 0.1.0.
 
 **Context.** herdr-core's attach contract: keys as DATA (win32-input-mode encoded when the first
 paint said `?9001h`); focus as a FOCUS frame (the core reports it to the program if asked);

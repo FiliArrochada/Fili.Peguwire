@@ -1,6 +1,8 @@
 # 0015 — The desktop window shows every computer
 
-**Status:** accepted (2026-11-10). Replaces ADR-0011's "one core per window" on the desktop; the rest
+**Status:** accepted (2026-11-10); built in 0.1.0.
+
+Amends [0011](0011-remote-cores-one-per-window.md): replaces its "one core per window" on the desktop; the rest
 of ADR-0011 (profiles, the command run without a shell, a remote coming back only on request,
 machines shown and not managed) stands. Built in phases A–E of `docs/design/16-multi-machine.md`,
 each checked live on scratch cores (a second hc session through `hc connect`, and a host that does

@@ -1,6 +1,8 @@
 # 0020 — Terminal tabs in a pane
 
-**Status:** accepted (2026-11-20, owner). Amends [0018](0018-a-workspace-is-one-layout.md) (a pane, not a
+**Status:** accepted (2026-11-20); built in 0.1.2.
+
+Decided by the owner. Amends [0018](0018-a-workspace-is-one-layout.md) (a pane, not a
 workspace, may hold several terminals), [0012](0012-free-layout-split-tree.md) (a leaf holds a stack)
 and [0008](0008-attach-visible-at-real-size.md) (a stack's hidden terminals are not attached).
 

@@ -1,7 +1,10 @@
 # 0023 — agents reach Peguwire through a command, not an MCP server first
 
-**Status:** accepted for the program and its name (built and shipped in 0.3.0, with `report` only,
-design 22); the layout verbs, the skill and linking computers are proposed and not built (2026-11-28). Design in `docs/design/21-agent-control.md`. Keeps ADR-0006 (the
+**Status:** accepted (2026-11-28); built in 0.3.0 (`report` only).
+
+The program and its name are built and shipped (with `report` only, design 22); the layout verbs,
+`peguwire --skill`, *Teach agents Peguwire* and linking computers are proposed and not built. Design
+in [design 21](../design/21-agent-control.md). Keeps ADR-0006 (the
 layout is core document `peguwire`), ADR-0009 (nothing ends a program on its own) and ADR-0017
 (unread).
 
@@ -29,6 +32,9 @@ from `hc --skill`. They cannot arrange Peguwire's layout or ask the person to lo
 The layout code moves to its own project. A new core document (`peguwire.asks`) holds open requests
 to look; its name is frozen once published. A console program joins each package (the desktop app
 cannot serve a shell on Windows).
+2026-12-04: only the console program is built, as the reporter (`src/Fili.Peguwire.Command`, built
+per system by `build/reporters.cs`). The layout code has not moved to a project of its own, and
+`peguwire.asks` does not exist yet.
 
 **Amended 2026-11-30 (owner): the command is `peguwire`, and agents are taught it through
 *Teach agents Peguwire*** (design 21 §10).

@@ -1,8 +1,12 @@
 # 0011 — Remote cores: one per window, reached by a command, reconnected only on request
 
-**Status:** accepted (2026-11-08). **One core per window is replaced by ADR-0015** (2026-11-10):
-the desktop window shows every computer; profiles, reaching a core by a command and reconnecting
-only on request stand. Proven from Windows against hc 0.1.18 in a Debian VM over
+**Status:** accepted, amended by [0015](0015-every-computer-in-one-window.md) and
+[0016](0016-ssh-asks-through-the-app.md) (2026-11-08); built in 0.1.0.
+
+**One core per window is replaced by [0015](0015-every-computer-in-one-window.md)** (2026-11-10): the
+desktop window shows every computer; profiles, reaching a core by a command and reconnecting only on
+request stand. [0016](0016-ssh-asks-through-the-app.md) (2026-11-12) lets ssh ask its questions
+through the app. The Remote Desktop exception below shipped in 0.1.2. Proven from Windows against hc 0.1.18 in a Debian VM over
 `ssh … hc connect --session …`: list, attach, typing, the layout document made by the Linux app
 shown here, a cut line held in *Disconnected* with no new `ssh` for 20 s, *Reconnect* reattaching;
 the core's own machine (`loop/t1`) listed, attached, shown unreachable and dialled again on request.

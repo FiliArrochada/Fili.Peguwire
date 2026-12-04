@@ -1,6 +1,8 @@
 # 0024 — The Pasture becomes a game
 
-**Status:** accepted (owner, 2026-11-29); built in 0.3.0. As built, grazing is the *working* fact,
+**Status:** accepted (2026-11-29); built in 0.3.0.
+
+Decided by the owner. As built, grazing is the *working* fact,
 the shepherd and the dog never walk, wildlife is not built, and the bleat sounds a needs-you fact
 (design 24 PR-20). Amends [ADR-0021](0021-pixel-art-for-the-pasture.md) and design
 `20` §3 (*Cut*) and §6. Design and decisions: `docs/design/23-living-pasture.md` (§M G8–G16).
@@ -39,6 +41,11 @@ art from an asset pack. The 2026-11-26 cut list excluded all of these.
 **Consequences.** Sprite sheets beside the code-drawn art, one catalogue for both; the repo carries
 CC0 PNGs (CI and releases build them as any resource). Pictures the pack lacks are ours to draw and
 keep in its style. CPU budget for the life layer (design 23 §G).
+2026-12-04: since 0.3.0 (owner, 2026-12-01) the Pasture is not a window: it shows in the main
+window in place of the panes, on every head (design 20, D2). The "later" items came with it: a
+workspace's quests can follow a tracker (GitHub, GitLab, Gitea, Jira or Azure DevOps, read with the person's own
+command-line tool on that computer, `QuestSources`), and keepsakes are earned from GitHub's and
+GitLab's verified events (`IKeepsakeSource`).
 
 **Alternatives.** Extend the Pasture inside the 2026-11-26 rules (recommended in discovery, not
 chosen). Code-drawn art only (no licence risk, plainer look). A walkable, steerable shepherd (slows

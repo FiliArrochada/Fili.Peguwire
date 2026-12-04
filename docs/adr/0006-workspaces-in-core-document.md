@@ -1,6 +1,10 @@
 # 0006 — Workspaces in core document `peguwire`, membership by label
 
-**Status:** accepted (2026-11-08). Built in M4 (2026-11-08); format in `Workspaces/WorkspaceDocument.cs` (with ADR-0012, 0018, 0020).
+**Status:** accepted, amended by [0018](0018-a-workspace-is-one-layout.md) (2026-11-08); built in 0.1.0.
+
+Built in M4 (2026-11-08); format in `Workspaces/WorkspaceDocument.cs` (with ADR-0012, 0018, 0020).
+[0018](0018-a-workspace-is-one-layout.md) reads a workspace's layout from the first entry of its
+`tabs` only.
 
 **Context.** herdr-core has no workspace concept. It offers versioned opaque documents (`doc.get`,
 `doc.set`, ≤ 1 MiB, stale writes fail with `conflict`) and free-form terminal labels. herdr-app

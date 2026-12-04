@@ -1,6 +1,12 @@
 # 0008 — Attach only visible panes, at their real size
 
-**Status:** accepted (2026-11-08); the reattach latency target (< 150 ms) is measured in the MVP.
+**Status:** accepted, amended by [0018](0018-a-workspace-is-one-layout.md) and
+[0020](0020-terminal-tabs-in-a-pane.md) (2026-11-08); built in 0.1.0.
+
+The reattach target (< 150 ms) was met in M1: reattach to a drawn first paint p50 2.8–6.8 ms, max
+15 ms ([design 04](../design/04-final-architecture.md)). [0018](0018-a-workspace-is-one-layout.md):
+only the shown workspace's layout is attached (there are no tabs); [0020](0020-terminal-tabs-in-a-pane.md):
+only the shown terminal of a pane's stack.
 
 **Context.** Each attach holds up to 256 KiB of credit and a parser, and the last active viewer
 sets the terminal's size. M0: the core sizes an unviewed terminal to 200×120. M1: attaching at a

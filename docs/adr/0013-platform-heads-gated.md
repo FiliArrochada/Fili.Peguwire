@@ -1,6 +1,9 @@
 # 0013 — One shared app, a head per platform; heads that cannot reach a core say so
 
-**Status:** accepted (2026-11-09), asked for by the owner. Checked: the desktop head runs as before
+**Status:** accepted, amended by [0014](0014-phones-pair-over-ssh.md) and
+[0019](0019-pairing-transports.md) (2026-11-09); built in 0.1.0.
+
+Asked for by the owner. Checked: the desktop head runs as before
 against a scratch core (title bar `WM_NCHITTEST` 10 of 10, dialogs as windows); the browser head,
 published and served on localhost, shows the app with the banner below and opens Settings and New
 terminal as in-view cards (headless Edge); the Android and iOS heads build (an APK; iOS compiles,

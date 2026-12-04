@@ -1,6 +1,8 @@
 # 0017 — Unread clears on a second of focus, not on attach
 
-**Status:** accepted (2026-11-15), recording what the app has done since M5 (2026-11-08). Amends
+**Status:** accepted (2026-11-15); built in 0.1.0.
+
+Records what the app has done since M5 (2026-11-08). Amends
 [0007](0007-status-only-from-reports.md), whose "viewing a terminal sets `herdr.seen`" it makes
 precise.
 

@@ -1,6 +1,10 @@
 # 0012 — Free layouts are a split tree beside the pane list, at most eight panes
 
-**Status:** accepted (2026-11-09). Live against a scratch core: a two-stacked tab drawn as before;
+**Status:** accepted, amended by [0018](0018-a-workspace-is-one-layout.md) and
+[0020](0020-terminal-tabs-in-a-pane.md) (2026-11-09); built in 0.1.0.
+
+[0018](0018-a-workspace-is-one-layout.md) leaves one layout per workspace (the "tab" below);
+[0020](0020-terminal-tabs-in-a-pane.md) lets a leaf hold a stack of terminals. Live against a scratch core: a two-stacked tab drawn as before;
 its top pane split right into a layout no preset had; closing a pane detached only its terminal
 while the others kept their attach (log); a workspace's colours set from another client reattached
 only what it showed.
@@ -37,6 +41,9 @@ real cost. A pane's slot holds its terminal view, and the view has no detach han
 **Consequences.** Layouts are no longer limited to the presets, and the document stays readable to
 earlier builds. Indices are only identities; anything shown to a person reads the tree. Dropping
 onto a full tab only rearranges (a pane moved out frees a place).
+2026-12-04: since 0.1.1 a dragged divider moves the panes live (`MainViewModel.PreviewRatio`) and
+is still stored once, on release; since 0.1.2 a sidebar row dropped on a pane's header joins that
+pane's tabs, full layout or not (ADR-0020).
 
 **Alternatives.** A docking library (tabs inside panes, floating windows: more than a terminal
 viewer needs, and its model would not live in the core's document); a grid with spans (cannot say

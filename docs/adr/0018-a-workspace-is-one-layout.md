@@ -1,6 +1,9 @@
 # 0018 — A workspace is one layout: no tabs
 
-**Status:** accepted (2026-11-16, owner). Amends [0006](0006-workspaces-in-core-document.md) (how the layout
+**Status:** accepted, amended by [0020](0020-terminal-tabs-in-a-pane.md) (2026-11-16); built in 0.1.0.
+
+Decided by the owner. [0020](0020-terminal-tabs-in-a-pane.md) brings tabs back inside a pane, not
+over the workspace. Amends [0006](0006-workspaces-in-core-document.md) (how the layout
 document is read) and [0008](0008-attach-visible-at-real-size.md) (only the shown layout is attached,
 which was "only the visible tab").
 

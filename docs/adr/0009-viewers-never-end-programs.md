@@ -1,7 +1,10 @@
 # 0009 — The app never ends programs or the core on its own
 
-**Status:** accepted (2026-11-08). Proven so far: the probe's terminal survives a client restart
-(M0); the M1 window exits cleanly on close with its terminal still live.
+**Status:** accepted (2026-11-08); built in 0.1.0.
+
+Proven so far: the probe's terminal survives a client restart (M0); the M1 window exits cleanly on
+close with its terminal still live. [0022](0022-cores-started-over-ssh-run-unelevated.md) applies
+this record to restarting a locked-out core (confirmed, *Restart Herdr Core here*).
 
 **Context.** The product promise: closing or crashing Peguwire never kills a session. herdr-core
 keeps every program in a holder independent of viewers; a viewer leaves by sending CLOSE.
@@ -19,6 +22,9 @@ endpoint only. Found live: before this, a `hc server stop` was undone 2.5 s late
 
 **Consequences.** A crash is harmless to the work in progress. "Close terminal" in the UI means
 detach; ending a program is a separate, deliberate command.
+2026-12-04: one exception since 0.3.0 (owner, 2026-11-28): once *Start again*'s new terminal runs,
+it removes the ended record it replaced (`StartAgainCoreAsync`: rm only, never kill; a failed start
+leaves it).
 
 **Alternatives.** Offer stop/restart behind a setting (one mistaken click away from killing every
 agent the user runs, including those started from the CLI).
