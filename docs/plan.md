@@ -13,8 +13,10 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 ## Next release
 
 `master` holds what [unreleased.md](versions/unreleased.md) lists: *Agent comparisons* (the Agents
-window), the shared working tree, *may be stuck* with *Update…*, and the advice log; also the build
-now uses the published terminal control instead of the fork (ADR-0004). The next version
+window), the shared working tree, *may be stuck* with *Update…*, the advice log, Claude's prompt cache
+and last request in *Agent details*, a fresh-start offer that weighs that cache, and *Start fresh*
+replacing the old agent in its pane; also the build now uses the published terminal control instead
+of the fork (ADR-0004). The next version
 is likely 0.5.0 (new features). Cutting it is `build/bump.cs` and a tag pushed by the owner.
 
 ## Planned work
