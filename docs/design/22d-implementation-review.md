@@ -1,5 +1,8 @@
 # Agent observability: review of the implementation
 
+> **Status: steps 1–6 built (2026-12-02).** Still open: #5, #6 and outcomes (§2), in
+> [plan.md](../plan.md#agents), and #14, #23, #25 ([open bugs](../plan.md#agents-1)). The verdict below is as of the review.
+
 Review date: 2026-12-02, at commit `8887242`. Scope: what design 22 built (steps 1–5, MVP+1, D21),
 read against the owner's goal since D21: **per session, tell when a session would be cheaper started
 fresh, to lower token consumption**, and later show whether it was (MVP+2, D12).

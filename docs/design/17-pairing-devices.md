@@ -1,5 +1,11 @@
 # 17 — Pairing devices, not phones
 
+> **Since 2026-11-17** ([ADR-0019](../adr/0019-pairing-transports.md)) pairing has four ways in
+> (SSH, the web gateway, a relay, Remote Desktop), codes name their kind (`peguwire-pair:1:<kind>:…`),
+> the key tag is `peguwire-device:` and the SSH projects are `Fili.Peguwire.Transport.Ssh` and
+> `.Ssh.Host`. The app's words are *Pair*, *Give access* and *Get access*. What is built is in
+> [built.md](../built.md#pairing-give-access--get-access-four-ways).
+
 Status: done (2026-11-11). Extends [ADR-0014](../adr/0014-phones-pair-over-ssh.md) and
 [ADR-0015](../adr/0015-every-computer-in-one-window.md).
 

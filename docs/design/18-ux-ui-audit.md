@@ -4,6 +4,12 @@ A critical review of Peguwire's interface by three roles (UX architect, UI/desig
 Avalonia cross-platform architect), against Material Design 3 and the MudBlazor visual language
 that the theme package `Fili.MudAvalonia.Theme` transcribes.
 
+> **Status (2026-12-04): fixed, but for the medium-width rail (parked) and two leftovers below.** UX-003 was
+> tried on BlueStacks and an Android phone (keyboard fixes in 0.1.2), UX-008 is *Recent messages*,
+> UX-009 is Settings' pages, UI-016 and UI-017 were done in `14` passes 22–24. Leftovers: two literal
+> radii (UI-012) and Settings › Shortcuts still shown on phones (UX-009). The evidence below is as of
+> 2026-11-12.
+
 ## Decisions and status (2026-11-13)
 
 The owner chose: phone use first; identity colours apart from status colours (hues picked here:
@@ -18,7 +24,7 @@ sections), UI-016, UI-017, the medium-width rail, and every "not seen" in pass 2
 Read for this audit: `Shell/MainView.axaml` and `.axaml.cs`, `Settings/SettingsView.axaml`,
 `NewTerminal/NewTerminalView.axaml`, `Shell/DialogHost.cs`, `Shell/ShellConverters.cs`,
 `App.axaml(.cs)`, `MainWindow.axaml`, the theme's geometry, typography and focus-ring tokens, and
-this folder's `06`, `14` (19 refinement passes with screenshots) and `15`.
+this folder's `06` (since retired), `14` (19 refinement passes with screenshots) and `15`.
 
 **No new screenshots were taken.** Desktop findings lean on `14`'s verified passes plus the code.
 Mobile findings come from the code alone: `15` records that the Android head has never been tapped

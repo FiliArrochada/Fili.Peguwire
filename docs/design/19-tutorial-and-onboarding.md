@@ -1,4 +1,8 @@
-# 19 — Tutorial and onboarding (plan)
+# 19 — Tutorial and onboarding
+
+> **Status: partly built.** B (guided pairing) shipped in 0.2.0; E (the guide, English) was written
+> on 2026-11-26. A (the checklist), C (short empty states with *Learn more*), D (tips) and the guide's
+> translations are not started. §1 describes the app as of 2026-11-21, before B and E.
 
 Status: **plan** (2026-11-21). The owner chose the pairing flow first and the guide in the repo
 (`docs/guide/`). Built: B's "both screens confirm" (2026-11-21, `DeviceArrival`) and B's steps (numbered steps

@@ -1,5 +1,13 @@
 # 20 — The Pasture: the agents as a flock
 
+> **Status: built, then revised by [23](23-living-pasture.md) and
+> [ADR-0024](../adr/0024-the-pasture-becomes-a-game.md)** (shipped 0.2.0, sprite scene in place of the
+> panes in 0.3.0). Where this page and the app differ, the app is right, and
+> [24](24-pasture-review.md) lists the gaps: ambling, the shepherd, day and night and sound were
+> brought back by ADR-0024; a click opens the card and a double-click the terminal; touch targets are
+> 24 px; a needs-you sheep can scroll out of sight and is not announced in the window; quests, names
+> and looks exist only in the Pasture; the day's tally is not built; §7's file table is out of date.
+
 Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
 [ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: everything in §3's v1 and §7, seen
 live on the demo session: the palette entry and Ctrl+Shift+H, Settings › Pasture, the

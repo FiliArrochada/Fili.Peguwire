@@ -1,5 +1,13 @@
 # 23 — The living Pasture: discovery for a game world
 
+> **Status: built**, shipped in 0.3.0; reviewed in [24](24-pasture-review.md), whose findings
+> PR-01…PR-29 are open. G1–G6 are as built; G13's trackers are built (GitHub checked live, the other
+> four from their docs only); §O's questions were answered by G12–G16; the sprite scene (G17, G18)
+> replaced §E's drawing in code; ADR-0024 was written (G8; `20` §3/§6 not amended). Not built: Gitea
+> keepsakes, weather, wildlife, the dog's and the shepherd's walk, a sheep journal. Agent observability
+> (`22`) and system notifications are built. Left for the owner: a week of use and a listen to the
+> bleat.
+
 Status: **building** (2026-11-29). Built: sheep identity, sheepdog and gate, sheep card, barn and
 house, and the sprite scene (§Q). §H answered (§M G8–G11; consequences §N); batch 2 in §O; batch 3
 (G19–G21) in §M. Extends the Pasture

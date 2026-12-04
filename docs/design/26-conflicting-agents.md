@@ -111,4 +111,5 @@ with captures. About the size of the fresh-start cue.
   (named there, as the header has no row name). Texts `Terminal_SharesTree`,
   `Terminal_SharesTreeWorking`, `Notice_SharedTree`.
 - Known limits: a home folder that is itself a repository makes every folder under it one tree (it
-  is one); agents without a set-up reporter are not seen.
+  is one); agents without a set-up reporter are not seen. The notice has no *Show both* (§3.3): the
+  window's notices carry no buttons.

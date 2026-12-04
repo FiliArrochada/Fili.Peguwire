@@ -1,6 +1,7 @@
 # 0023 — agents reach Peguwire through a command, not an MCP server first
 
-**Status:** proposed (2026-11-28). Design in `docs/design/21-agent-control.md`. Keeps ADR-0006 (the
+**Status:** accepted for the program and its name (built and shipped in 0.3.0, with `report` only,
+design 22); the layout verbs, the skill and linking computers are proposed and not built (2026-11-28). Design in `docs/design/21-agent-control.md`. Keeps ADR-0006 (the
 layout is core document `peguwire`), ADR-0009 (nothing ends a program on its own) and ADR-0017
 (unread).
 

@@ -1,6 +1,8 @@
 # 0024 — The Pasture becomes a game
 
-**Status:** accepted (owner, 2026-11-29). Amends [ADR-0021](0021-pixel-art-for-the-pasture.md) and design
+**Status:** accepted (owner, 2026-11-29); built in 0.3.0. As built, grazing is the *working* fact,
+the shepherd and the dog never walk, wildlife is not built, and the bleat sounds a needs-you fact
+(design 24 PR-20). Amends [ADR-0021](0021-pixel-art-for-the-pasture.md) and design
 `20` §3 (*Cut*) and §6. Design and decisions: `docs/design/23-living-pasture.md` (§M G8–G16).
 
 **Context.** The Pasture (design 20) is an ambient window where every picture is a state. The owner

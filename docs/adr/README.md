@@ -27,5 +27,5 @@ marked with what replaced it.
 | [0020](0020-terminal-tabs-in-a-pane.md) | Terminal tabs in a pane | accepted |
 | [0021](0021-pixel-art-for-the-pasture.md) | Pixel art for the Pasture | accepted |
 | [0022](0022-cores-started-over-ssh-run-unelevated.md) | A core started over SSH runs without the administrator's rights; a locked-out core is offered a restart | accepted; amended 2026-11-29: `hc connect` unelevated too |
-| [0023](0023-agents-reach-peguwire-through-a-command.md) | Agents reach Peguwire through a command and its skill, which also links computers over any transport; MCP later, as a wrapper | proposed; amended 2026-11-30: command `peguwire`, skills installed by *Teach agents Peguwire* |
+| [0023](0023-agents-reach-peguwire-through-a-command.md) | Agents reach Peguwire through a command and its skill, which also links computers over any transport; MCP later, as a wrapper | accepted for the program (built, 0.3.0, `report` only); verbs, skill and linking proposed; amended 2026-11-30: command `peguwire`, skills installed by *Teach agents Peguwire* |
 | [0024](0024-the-pasture-becomes-a-game.md) | The Pasture becomes a game: a fact layer and a life layer, sheep as logical agents, free (CC0) art only, Barn and Shepherd's house, local quests, no XP | accepted |

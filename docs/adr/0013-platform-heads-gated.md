@@ -32,5 +32,6 @@ accepts. The core has no TCP or WebSocket endpoint.
   relay, a new server, which is not part of this work.
 
 **Consequences.** The installed desktop executable is `Fili.Peguwire.Desktop` (nothing was published
-before). Building the solution needs the android, ios and wasm-tools workloads. Settings show
-desktop-only fields (hc executable, connections) on every head until they are made platform-aware.
+before). Building the solution needs the android, ios and wasm-tools workloads. Settings showed
+desktop-only fields (hc executable, connections) on every head until they were made platform-aware
+(now hidden where there is no core of their own, `SettingsViewModel.OnComputer`).

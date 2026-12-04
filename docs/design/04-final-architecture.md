@@ -1,5 +1,12 @@
 # 04 — Final architecture (Deliverable 4)
 
+> **Status: built.** The layers stand; the detail is as of M3: window "tabs" became workspaces
+> with one layout each (ADR-0018) and terminal tabs in a pane (ADR-0020), the app is a library with
+> a head per platform (ADR-0013), ended terminals can be started again, and the "sized by another
+> viewer" hint was replaced by refitting when you type. Current map: the repo's `CLAUDE.md` and
+> [built.md](../built.md). The pages cited below as `02`, `03` and `05` were retired on 2026-12-04
+> (git history keeps them).
+
 Status: **accepted for the MVP (2026-11-08)**, built on the baseline (`02`), proven by M0 (protocol,
 `02` §9) and M1 (terminal control, `03`). The hands-on M1 checklist passed on the chosen control
 with the upstream PR's fixes (2026-11-15, `03`); IME and Codex are still to try. Decisions are

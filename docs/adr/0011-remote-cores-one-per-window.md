@@ -34,7 +34,9 @@ says so).
   core among them, still waits for *Reconnect*. Peguwire usually starts before the Remote Desktop
   window; without this, its first tries were spent and the person had to ask. Checked live with
   mstsc to a Windows VM: started after Peguwire had given up, and closed then opened again; both
-  times the computer came back with nothing pressed.
+  times the computer came back with nothing pressed. **A second exception** (owner, 2026-11-30,
+  shipped 0.3.0): a phone whose connection was lost while Peguwire was in the background dials each
+  waiting computer once when it comes back to the front (`ResumeReconnect`).
 - **Machines** a core added are shown, not managed: a sidebar section from `machine.list` (read on
   connect and every 10 s: no event announces machine changes), with *Reconnect*
   (`machine.connect`) on an unreachable one. Adding, renaming, logging in and removing stay with

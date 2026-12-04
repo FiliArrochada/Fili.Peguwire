@@ -1,6 +1,9 @@
 # 24 — The Pasture under review (2026-12-02)
 
-A critical review of the Pasture as released in 0.3.1 (`20-pasture.md`, `23-living-pasture.md`,
+> **Status (2026-12-04): every finding open.** No Pasture code has changed since this review. The
+> order to fix them in is in [plan.md](../plan.md#the-pasture-design-24-findings).
+
+A critical review of the Pasture as released in 0.3.0 and unchanged in 0.3.1 (`20-pasture.md`, `23-living-pasture.md`,
 ADR-0021, ADR-0024, `src/Fili.Peguwire/Pasture/`, the switch in `Shell/`), by four invented roles,
 each reading the documents and the code on their own:
 

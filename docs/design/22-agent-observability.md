@@ -1,4 +1,14 @@
-# 22 — Agent observability and session continuity: discovery
+# 22 — Agent observability and session continuity
+
+> **Status (2026-12-04): built.** MVP steps 1–5, MVP+1 (lineage, *Start fresh*), the D21 cue, the 22d
+> review's steps 1–6 and MVP+2 (designs 25–28) are built. Shipped: 0.3.0 (reporter, set-up, context
+> and limits, notifications, history, lineage, *Start fresh*), 0.4.0 (22d fixes, history fields,
+> reporter refresh); next release: the Agents window, shared tree, *may be stuck*, the advice log and
+> *Update…*. §A describes Peguwire as it was on 2026-11-28. Superseded in the text below: a handoff at
+> `PreCompact` (§H, MVP+1 plan; D19: nothing at compaction), a uniform first prompt by `SendAsync`
+> (built per agent on the command line), the quota strip and detail flyout of §J (a dialog, D21 step
+> 4), and "history not supported" in §F (D14). Step 4 on an Android phone was met on 2026-11-30. What
+> is still open is in [plan.md](../plan.md#agents).
 
 Status: **discovery** (2026-11-29). Nothing built. All §G questions answered (§M D9–D16). Codex,
 Gemini, OpenCode and Copilot verified signed in on the Linux test machine (§C, *VM
@@ -24,7 +34,7 @@ restarts, recovery, productivity measurement). §G Q1 asks for the rest.
 
 ## A. The existing application
 
-What matters for this work (full picture: `04-final-architecture.md`, `09`, the repo's `CLAUDE.md`):
+What matters for this work (full picture: `04-final-architecture.md`, the repo's `CLAUDE.md`):
 
 | Area | What exists | Reuse |
 |---|---|---|

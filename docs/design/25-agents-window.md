@@ -34,7 +34,7 @@ Pairs: an entry whose `origin` is a fresh start and whose `from` names an entry 
 
 | Measure | From | Agents |
 |---|---|---|
-| Tokens per request, the replaced session's last turns | `lastCtx` | Claude, Codex, OpenCode (Gemini, Copilot: no context) |
+| Tokens per request, the replaced session's last turns | `lastCtx` | Claude, Codex, OpenCode (Gemini, Copilot: tokens per request, no window size) |
 | Tokens per request, the fresh session's average | `ctxSum / ctxTurns` | as above |
 | Turns the fresh session ran | `turns` | all |
 | Its first request's size | `baseCtx` | Claude (`fromStart`) |

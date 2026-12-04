@@ -1,6 +1,7 @@
 # 0021 — Pixel art for the Pasture
 
-**Status:** accepted (2026-11-26, owner). Amends the 2026-11-16 rule "pixel art is for states only"
+**Status:** accepted (2026-11-26, owner); **amended by [ADR-0024](0024-the-pasture-becomes-a-game.md)**
+(2026-11-29: sprite sheets, buildings, a life layer, day and night). Amends the 2026-11-16 rule "pixel art is for states only"
 (`14`, pass 25). Since 2026-12-01 (owner) the Pasture is no window of its own but shown in the main
 window in place of the panes (`docs/design/20`, D2); the decision below is unchanged by that.
 

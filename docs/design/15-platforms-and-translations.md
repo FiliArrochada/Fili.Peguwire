@@ -1,5 +1,11 @@
 # 15 — Platform heads and translations
 
+> **Status: built**, except macOS and iOS (no Mac). The desktop (Windows, Linux), Android and the
+> browser all ship; the browser and phones reach a core through the web gateway or a relay as well as
+> SSH (ADR-0019); a phone has paired on BlueStacks (2026-11-13) and an Android phone was used from
+> 0.1.2 on. Translations in four languages are done. Since written, the build scripts are C# file
+> apps (`build/pack.cs`, `notices.cs`, `icon.cs`) and the setting `AdminPhones` is `AdminDevices`.
+
 Asked by the owner (2026-11-09): split the app into a shared base with one project per platform
 (desktop, Android, iOS, browser), and add a translation project. Decisions taken with the owner:
 

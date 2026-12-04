@@ -79,7 +79,8 @@ agent is wrong; a model retrying a flaky test three times may be right to.
 
 ## 4. Honest limits
 
-- Only Claude, and only sessions set up again after this ships.
+- Only Claude, and only sessions set up again after this ships. (As built, §8: Claude, and Gemini
+  for tool errors.)
 - A loop of *different* failing calls (editing, then the same test failing) is not caught: the test
   call is the same key and is caught; a loop that changes its command each time is not. That is
   OpenHands' "ping-pong", which needs every call (§2) and is left out.

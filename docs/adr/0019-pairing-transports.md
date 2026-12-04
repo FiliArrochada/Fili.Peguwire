@@ -1,6 +1,7 @@
 # 0019 — Pairing offers several ways in, each a transport project of its own
 
-**Status:** accepted (2026-11-17, owner). Built so far: step 1 below (SSH in its own projects, the
+**Status:** accepted (2026-11-17, owner); **all four ways built and shipped in 0.1.2.** How it got
+there: step 1 below (SSH in its own projects, the
 transport-neutral seam, SSH the only way), and step 2 up to pairing: the gateway joining a
 WebSocket to `hc connect`, the carrier reading it as a stream, and *Web* as a second way in on the
 desktop (a token per device, `peguwire-pair:1:web:…`), joinable from the desktop and the phones,
