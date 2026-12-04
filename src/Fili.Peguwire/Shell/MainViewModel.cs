@@ -1197,7 +1197,7 @@ public sealed partial class MainViewModel : ObservableObject
             ShowError(error);
     }
 
-    // ---- Terminal actions (06 §4, P8, P13) -------------------------------------------------
+    // ---- Terminal actions (P8, P13) ---------------------------------------------------------
 
     /// <summary>Sets <c>herdr.seen</c> to the terminal's turn (P8). Explicit, or after focus held for a second.</summary>
     public Task MarkReadAsync(TerminalItemViewModel item) =>
@@ -1627,7 +1627,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Renames a terminal in its own computer's layout (names live with the terminal's core).</summary>
     public Task RenameTerminalAsync(TerminalItemViewModel item, string name) => StoreOf(item).UpdateAsync(d => d.WithName(item.Address, name));
 
-    // ---- Clipboard (06 §5) ---------------------------------------------------------------------
+    // ---- Clipboard ---------------------------------------------------------------------------
 
     /// <summary>Asks before a paste of several lines, or a large one (address, lines, characters); true to paste. Set by the window.</summary>
     public Func<string, int, int, Task<bool>>? ConfirmPaste { get; set; }
@@ -2277,7 +2277,7 @@ public sealed partial class MainViewModel : ObservableObject
         path.Contains('\\') || path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (path.Length > 1 && path[1] == ':')
         || ProgramName(path).ToLowerInvariant() is "pwsh" or "powershell" or "cmd";
 
-    // ---- Navigation and the palette (06 §5) -------------------------------------------------
+    // ---- Navigation and the palette -------------------------------------------------------
 
     /// <summary>Moves pane focus to the pane left/right/up/down of the focused one, by where they are on screen.</summary>
     public void FocusPaneBy(int columns, int rows)

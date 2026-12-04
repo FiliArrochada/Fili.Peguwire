@@ -1,6 +1,6 @@
 # M1 spike — terminal control bake-off
 
-Throwaway code. Results and conclusions: `../../docs/design/03-m1-terminal-bakeoff.md`.
+Throwaway code. The conclusion is ADR-0004 (`../../docs/adr/0004-terminal-control-devolutions.md`).
 Both projects take the HerdrNet package and expect a herdr-core session to talk to
 (default `herdrnet-probe`; start it with `HC_SESSION=herdrnet-probe hc ls`).
 

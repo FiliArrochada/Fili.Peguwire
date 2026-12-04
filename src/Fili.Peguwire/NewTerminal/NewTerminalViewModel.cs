@@ -40,7 +40,7 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
 public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null, bool AsAdministrator = false);
 
 /// <summary>
-/// The new-terminal dialog (P5, `06` §4.2): program (shell, template and its task, or command), folder, name,
+/// The new-terminal dialog (P5): program (shell, template and its task, or command), folder, name,
 /// workspace and where to open it. Start runs it through the given callback; an error from the core
 /// (a name already taken, a folder that doesn't exist) stays in the dialog.
 /// </summary>

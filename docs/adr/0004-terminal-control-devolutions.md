@@ -1,7 +1,8 @@
 # 0004 — Devolutions.Terminal.Control with an input-source patch
 
 **Status:** accepted (2026-11-08); hands-on checklist passed 2026-11-15 with the fixes in #73 (IME
-and Codex still to try). Evidence: `../design/03-m1-terminal-bakeoff.md`.
+and Codex still to try). Evidence: the M1 bake-off page, retired 2026-12-04 (in git history as
+`docs/design/03-m1-terminal-bakeoff.md`).
 
 **Context.** The terminal view decides the product. M1 compared Iciclecreek (XTerm.NET),
 Devolutions, RoyalTerminal (managed and libghostty-vt) and a bare libghostty-vt binding: every

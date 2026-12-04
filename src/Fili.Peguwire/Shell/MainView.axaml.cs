@@ -313,7 +313,7 @@ public partial class MainView : UserControl
         Sidebar.SizeChanged += (_, _) => ApplyFolds();
         TreeFold.IsCheckedChanged += (_, _) => FoldChanged();
         AgentsFold.IsCheckedChanged += (_, _) => FoldChanged();
-        // App chords are taken on the way down, before the terminal control sees the key (06 §5). On the
+        // App chords are taken on the way down, before the terminal control sees the key. On the
         // window, not this view: with focus nowhere (a screen reader moved it off, or the control that
         // had it went away) keys go to the window alone, and Ctrl+Shift+P did nothing.
         TopLevel? chordsOn = null;

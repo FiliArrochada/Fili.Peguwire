@@ -8,7 +8,7 @@ afterwards with nothing relaunched. No terminal ended in either case.
 **Context.** Peguwire ships with Velopack (installer, deltas, self-update). Velopack's default is
 to apply a downloaded update at the next start, which restarts the app during its own start-up,
 and its restart drops the command line unless it is passed back (a `--session` run then came back
-on another core: found before the first live restart, see `07` §2.3). Herdr Core updates itself
+on another core: found before the first live restart). Herdr Core updates itself
 (`hc update`) and is never Peguwire's to update (ADR-0003).
 
 **Decision.**

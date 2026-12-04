@@ -7,7 +7,7 @@ which was "only the visible tab").
 **Context.** The window had three levels above a terminal: a workspace in the sidebar, tabs in the
 bar over the panes, and the split layout of the visible tab. The sidebar lists every terminal and
 opening one puts it in the focused pane, so the tab strip mostly showed one tab named after what was
-in it, and a tab that was hidden kept its *needs action* out of sight (`06`, U8). The owner's rule
+in it, and a tab that was hidden kept its *needs action* out of sight. The owner's rule
 for the main window: everything in it must have a purpose. Tabs had none that workspaces did not
 already serve.
 
