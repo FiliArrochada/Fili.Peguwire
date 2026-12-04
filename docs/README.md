@@ -33,7 +33,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [22](design/22-agent-observability.md) | Agent observability (with 22a–22d) | built |
 | [23](design/23-living-pasture.md) | The living Pasture | built |
 | [24](design/24-pasture-review.md) | Review of the Pasture | findings open |
-| [25](design/25-agents-window.md) | The Agents window | built |
+| [25](design/25-agents-window.md) | *Agent comparisons* (the Agents window) | built |
 | [26](design/26-conflicting-agents.md) | Agents sharing a working tree | built |
 | [27](design/27-may-be-stuck.md) | May be stuck | built |
 | [28](design/28-advice-log.md) | The advice log | built |

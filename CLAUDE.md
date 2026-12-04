@@ -11,7 +11,7 @@ area by area, is `docs/built.md`; what is left is `docs/plan.md`; `docs/README.m
 `docs/design/04-final-architecture.md`; the early research, roadmap and MVP pages were retired once
 built (git history keeps them).
 
-**Shape** (`docs/design/15`, in progress): `src/Fili.Peguwire` is the shared app, a library, and
+**Shape** (`docs/design/15`; macOS and iOS wait for a Mac): `src/Fili.Peguwire` is the shared app, a library, and
 `AddPeguwire` registers what every head shares, with stand-ins for platform services
 (`IWindowLauncher`, `IUpdateClient`). `src/Fili.Peguwire.Desktop` is the desktop head: `Program`
 (arguments, host), `VelopackUpdateClient`, `ProcessWindowLauncher`, the manifest and the licence
@@ -35,14 +35,16 @@ takes the clipboard, file pickers and launcher from `TopLevel.GetTopLevel(this)`
 ```powershell
 dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # without it: the published control package
 dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json); UnitTests + ViewTests
-dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>]
+dotnet test --project tst/Fili.Peguwire.UnitTests                            # as CI does: no workloads needed (also tst/Fili.Peguwire.ViewTests)
+dotnet test --project tst/Fili.Peguwire.UnitTests -- --filter-class "*ChordMapTests"   # one class (--filter-method for one test)
+dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>] [--hc <path>] [--log-level detailed]
 dotnet build src/Fili.Peguwire.Android     # also .iOS (compiles on Windows; running needs a Mac) and .Browser
-dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot (a loopback WebGateway, to reach a core; it needs WebGL: no --disable-gpu)
+dotnet publish src/Fili.Peguwire.Browser -o <scratch>   # then serve <scratch>/wwwroot through a loopback WebGateway to reach a core (no ready command: see the gateway rule's *Live* note; it needs WebGL: no --disable-gpu)
 dotnet run build/pack.cs -- [--runtime win-x64|linux-x64] [--update-url <feed>] [--terminal-src <clone>]   # artifacts/ (gitignored); osx-* only on a Mac
 dotnet run build/notices.cs -- [--head Desktop|Browser|Android|iOS]           # all four after any dependency change
 dotnet run --project src/Fili.Peguwire.Transport.Relay.Server --launch-profile "Local relay"   # a relay on 127.0.0.1:8080 with a development key (IDE: the Local relay profile)
-dotnet run build/relay.cs -- [--version <v>]                                  # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI)
-dotnet run build/reporters.cs -- [--runtime <rid>]                            # the peguwire reporter for THIS system, artifacts/reporters/<rid> (the desktop ships every one there)
+dotnet run build/relay.cs -- [--version <v>] [--site none]                    # the relay's binaries, artifacts/relay (the image: its Dockerfile, built by CI); --site none skips the browser page and its wasm-tools workload
+dotnet run build/reporters.cs -- [--runtime <rid>]                            # the peguwire reporter for THIS system, artifacts/reporters/<rid> (the desktop ships every one there); run once before trying Settings › Agents in a dev build, which offers no set-up without it
 dotnet run build/release-notes.cs -- --version unreleased                    # check docs/versions/unreleased.md (--tag v<v> --out/--package-out: render)
 dotnet run build/bump.cs -- --version <v>                                     # the next version: its notes page, its row, <Version>, a fresh unreleased.md
 dotnet run build/icon.cs                                                      # the old placeholder icons from build/icon/peguwire.svg (needs Edge); the approved icon is placed by hand
@@ -53,6 +55,31 @@ HC_SESSION=peguwire-demo hc server stop                                     # st
 Try a packed build from its portable zip unpacked in a scratch folder: it behaves as installed
 (updates included) without touching the machine. Test updates with `--update-url` set to the
 `artifacts/releases` folder and two versions packed (`--version`).
+
+## How to
+
+- **Add a translation key:** the property in `Interfaces/Messages/IMessages.<initial>.cs`
+  (`Area_Thing`), then in `Languages/{English,Portuguese,Spanish,French}/<Language>.<initial>.cs`
+  (the build fails until all four have it). Use it as `Tr.Area_Thing` or `{loc:Localize Area_Thing}`.
+- **Add a setting:** a nullable `init` property on `AppSettings` (null = default, so older files
+  read), the field in `SettingsViewModel` (read from `current`, written in the saved record) and
+  `SettingsView.axaml`, and list it in `MainViewModel.OpenSettings`'s `with { … }`, or the Settings
+  window drops it. A collection needs a fill-in in `SettingsStore` for files that lack it.
+- **Add a view test:** an `[AvaloniaFact]` in `tst/Fili.Peguwire.ViewTests/ViewTests.cs`, a theme
+  through `App.ApplyTheme`, the view built as its neighbours do; `PEGUWIRE_CAPTURE=<folder>` shows it.
+- **Add an agent adapter:** `src/Fili.Peguwire.Command/Reporting/<Agent>Adapter.cs` (`IAgentAdapter`:
+  numbers and ids only; `FailedCall` only from a stated failure), listed in `Reporter.Adapters`; its
+  insert-only plan in `AgentSetup/SetupPlans.cs` (it must deliver `TurnEnds`); then its name wherever
+  the app lists agents (find an existing one, e.g. `OpenCode`). Tests beside `ClaudeAdapterTests` and
+  in `SetupPlansTests`; update `docs/built.md`'s *What each agent reports*.
+- **Add a pairing way in:** project `Fili.Peguwire.Transport.<Type>` (referencing only
+  `Fili.Peguwire.Transport`: its code kind, carrier, `IPairingTransport`), the giving side in
+  `.<Type>.Host` (`IPairingMethod`); register the method in the desktop's `Program.cs` and the
+  transport in every head that can run it; both in the solution's `transports` folder.
+- **Cut a release:** `dotnet run build/release-notes.cs -- --version unreleased` (check the notes),
+  `dotnet run build/bump.cs -- --version <v>`, commit on master; the owner pushes tag `v<v>` and
+  approves environment `release` if it asks. A failed release is fixed by the next version, never by
+  moving the tag.
 
 ## Rules
 
@@ -472,7 +499,8 @@ the front (`Connection/ResumeReconnect`). The last view is restored
   the same commit, under `### Added`, `### Improved` or `### Fixed` (a bold headline, then what it
   means for the person), and anything a person must do first under `## Before you update` (Herdr
   Core needed, codes or devices that stop working, the relay). A change nobody using Peguwire would
-  notice carries a line `no-release-note` in its commit message instead; build.yml's *Release note*
+  notice carries a line `no-release-note` in its commit message (or the `no-release-note` label on
+  its pull request) instead; build.yml's *Release note*
   job checks one or the other. Markdown only, no HTML: the notes are shown as Markdown, and Velopack's
   `NotesHTML` copy is not sanitised, so the app must only ever show `NotesMarkdown`. Only
   `build/release-notes.cs` reads a page; it renders the GitHub release's notes and, through
@@ -526,7 +554,11 @@ the front (`Connection/ResumeReconnect`). The last view is restored
 - **PSReadLine redraws from a stale row** in a terminal whose size changed while nobody viewed it
   (the core sets 200×120 when unviewed). It is the shell's screen, not the viewer's: check with
   `hc read` before blaming the control.
-- Settings live in `%AppData%\Peguwire\settings.json` (folder name frozen once published); in the
+- **Every desktop run keeps a small log** even without `--log`: `%LocalAppData%\Peguwire\logs`
+  (`~/.local/share/Peguwire/logs` on Linux), `peguwire-<start>-<process>.log`, kept 7 days
+  (`Common/AppLog.cs`). Look there first when a run misbehaved.
+- Settings live in `%AppData%\Peguwire\settings.json` (`~/.config/Peguwire/settings.json` on Linux;
+  folder name frozen once published); in the
   browser, in `localStorage` key `Peguwire.settings` (`SiteStorageMedium`; the page's file system is
   in memory). A file from an older build reads missing collections as null: `SettingsStore.Load`
   fills them in.

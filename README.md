@@ -41,12 +41,15 @@ Peguwire needs Herdr Core installed (it never bundles, starts, stops or updates 
 dotnet run --project src/Fili.Peguwire.Desktop                                  # your default hc session
 dotnet run --project src/Fili.Peguwire.Desktop -- --session scratch             # another session, this run only
 dotnet run --project src/Fili.Peguwire.Desktop -- --log peguwire.log            # debug log: attaches, input sizes, UI lag
-dotnet run --project src/Fili.Peguwire.Desktop -- --transport hc-connect        # auto (default), direct or hc-connect
+dotnet run --project src/Fili.Peguwire.Desktop -- --transport hc-connect        # direct, hc-connect, or (default) direct then hc connect
+dotnet run --project src/Fili.Peguwire.Desktop -- --settings scratch.json      # another settings file, this run only
+dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo            # debug builds: a demo core with an agent in every state
 dotnet run --project src/Fili.Peguwire.Desktop -- --profile box                 # one saved connection alone (Settings → Connections)
 dotnet run --project src/Fili.Peguwire.Desktop -- --local                       # this machine's core alone
 ```
 
-Closing the window only detaches; every program keeps running in the core.
+Closing the window only detaches; every program keeps running in the core. Every run also keeps a
+small log of its own (Settings › General › *Open log folder*; *Copy diagnostics* for a bug report).
 
 **Layouts**: split any pane right or down (toolbar, `Alt+Shift+Plus`/`Minus`, the command palette),
 up to eight per workspace; drag a terminal from the sidebar or a pane's title onto a pane (its middle
@@ -81,6 +84,11 @@ dotnet build Fili.Peguwire.sln
 dotnet test --solution Fili.Peguwire.sln
 ```
 
+The solution builds every head, so it needs the `android`, `ios` and `wasm-tools` workloads
+(`dotnet workload install android ios wasm-tools`). Without them, test as CI does:
+`dotnet test --project tst/Fili.Peguwire.UnitTests` and `dotnet test --project tst/Fili.Peguwire.ViewTests`
+(each builds the desktop app and everything it references).
+
 The terminal control is Devolutions.Terminal.Control. Its published package works, but for input
 routed by source (the control's own replies and focus kept apart from typing, ADR-0004) build
 against a clone of `devolutions-terminal` carrying the input-source hooks:
@@ -89,7 +97,9 @@ against a clone of `devolutions-terminal` carrying the input-source hooks:
 dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<path to the clone>
 ```
 
-or set `DevolutionsTerminalSrc` in the environment. The build prints which one it used.
+or set `DevolutionsTerminalSrc` in the environment. The build prints which one it used. The fork
+and commit CI uses are `TERMINAL_REPOSITORY` and `TERMINAL_COMMIT` in `.github/workflows/build.yml`.
+Clone it beside this repo, not inside it, or its projects pick up this repo's `Directory.Build.props`.
 
 HerdrNet, the protocol library, comes from nuget.org like every other package.
 
@@ -101,19 +111,22 @@ The build scripts are C# file apps (.NET 10, `dotnet run <file>`; `-- --help` li
 dotnet run build/pack.cs -- --update-url <GitHub repository URL or Velopack feed>   # --terminal-src <clone> for the patched control
 dotnet run build/pack.cs -- --runtime linux-x64 --update-url <same>                  # AppImage, made from Windows too
 dotnet run build/notices.cs                                                          # THIRD-PARTY-NOTICES.md only
-dotnet run build/relay.cs                                                            # the relay's binaries (docs/relay.md)
-dotnet run build/reporters.cs                                                        # the agents' reporter for this system
+dotnet run build/relay.cs                                                            # the relay's binaries (docs/relay.md); -- --site none skips the browser page (no wasm-tools)
+dotnet run build/reporters.cs                                                        # the agents' reporter for this system (a dev build offers no agent set-up without it)
 ```
 
-**Releases are made by GitHub.** `.github/workflows/build.yml` tests every push and pull request
-on Windows and Linux. **What changed is written in [docs/versions/](docs/versions/README.md)** as
+On Windows, `pack.cs` needs Visual Studio's C++ build tools: the Remote Desktop plug-in and the
+`hc connect` helper are NativeAOT.
+
+**Releases are made by GitHub.** `.github/workflows/build.yml` tests every push to master and every
+pull request on Windows and Linux. **What changed is written in [docs/versions/](docs/versions/README.md)** as
 each change lands: a change to `src/` adds its line to `unreleased.md` (build.yml checks it), or
-says `no-release-note`. `dotnet run build/bump.cs -- --version <version>` makes that page the
+carries `no-release-note` in its commit message (or as its pull request's label). `dotnet run build/bump.cs -- --version <version>` makes that page the
 version's and moves `<Version>` in `Directory.Build.props`. Pushing a tag `v<Version>` (on master,
 matching `<Version>`, with its page, or the release refuses) runs `release.yml`: the tests again,
 then, once approved in the `release` environment, it packs Windows and Linux with `build/pack.cs`
 and publishes both, with the update feeds and delta packages against the previous release, as that
-tag's GitHub release. The version's page is that release's notes and, packed into the update, the
+tag's GitHub release; then it attaches the signed Android APK and pushes the relay's image. The version's page is that release's notes and, packed into the update, the
 notes installed copies read. Installed copies update from those releases. One-time setup is in the
 header of `release.yml`.
 
@@ -135,7 +148,7 @@ certificate is set up (`vpk pack --signParams`).
 
 | Path | What |
 |---|---|
-| `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Templates/`, `Pairing/`, `AgentSetup/`, `Sessions/`, `Pasture/`, `Settings/`, `Updates/`, `Icons/`, `Themes/`, `Common/`; `PeguwireServices` registers what every head shares |
+| `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Templates/`, `Pairing/`, `AgentSetup/`, `Sessions/`, `Pasture/`, `Settings/`, `Updates/`, `Icons/`, `Themes/`, `Localization/`, `Common/`; `PeguwireServices` registers what every head shares |
 | `src/Fili.Peguwire.Translations` | every user-facing string, in four languages |
 | `src/Fili.Peguwire.Transport` | what every way to pair shares (ADR-0019), no UI: the contracts, the code format, the computer's certificate, device tokens; `.Ssh`, `.Web`, `.Relay`, `.Rdp` each reach a computer one way (their `.Host` lets devices in, `Relay.Server` is the relay a person deploys: [docs/relay.md](docs/relay.md); `Relay.Browser` is a page's TLS through it; `Rdp.Plugin` is mstsc's plug-in) |
 | `src/Fili.Peguwire.Site` | the browser head's files as the web gateway and the relay serve them |
@@ -147,7 +160,7 @@ certificate is set up (`vpk pack --signParams`).
 | `tst/Fili.Peguwire.UnitTests` | everything below the views: view models, documents, transports, the reporter |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant |
 | `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version), `relay.cs` (the relay), `reporters.cs` (the reporter per system), `icon.cs` (the old placeholder icons) |
-| `.github/workflows/` | `build.yml` tests every push and pull request; `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
+| `.github/workflows/` | `build.yml` tests every push to master and every pull request; `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
 | `docs/` | [README.md](docs/README.md) maps them: [built.md](docs/built.md), [plan.md](docs/plan.md), the guide, designs, decisions, release notes |
 | `spikes/` | throwaway M0/M1 code, still to delete |
 
