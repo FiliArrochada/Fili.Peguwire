@@ -1,6 +1,6 @@
 # 26 — Two agents in one working tree
 
-> **Status:** built (2026-12-03, design 22 D27; on `master`, in the next release). §7 is the record of
+> **Status:** built (2026-12-03, design 22 D27; shipped in 0.5.0). §7 is the record of
 > what was built; the owner's answers are in §5. Built differently from §3.3: the notice has no *Show
 > both* button. No live run is recorded. Open: *Show both*, and a fix offered (§5 Q5, not now), in
 > [plan.md](../plan.md#agents).

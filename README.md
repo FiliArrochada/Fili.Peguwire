@@ -29,7 +29,7 @@ close the app, open it again, and the same programs are still there, mid-task.
 **Using Peguwire:** the [guide](docs/guide/README.md) covers installing, terminals, agents, layouts,
 pairing a phone, reaching a computer from anywhere, shortcuts and troubleshooting.
 
-**Status:** released and in use (latest [0.4.1](docs/versions/0.4.1.md)) on Windows and Linux,
+**Status:** released and in use (latest [0.5.0](docs/versions/0.5.0.md)) on Windows and Linux,
 Android and in a browser; iOS and macOS are not run yet. What it does today, area by area, is
 [docs/built.md](docs/built.md); what is left is [docs/plan.md](docs/plan.md).
 

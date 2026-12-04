@@ -1,6 +1,6 @@
 # 27 — An agent that may be stuck
 
-> **Status:** built (2026-12-03, design 22 D28; on `master`, in the next release). §8 is the record of
+> **Status:** built (2026-12-03, design 22 D28; shipped in 0.5.0). §8 is the record of
 > what was built; the owner's answers are in §6. Built differently from §2–§3: Claude and Gemini
 > count (Gemini only a tool's own errors, not a failing shell command), Codex counts nothing, and the
 > notice has no *Show* button. Existing Claude and Gemini set-ups need *Update…*. No live end-to-end

@@ -3,7 +3,7 @@
 > **Status:** built (2026-12-04). MVP steps 1–5, MVP+1 (lineage, *Start fresh*), the D21 cue, the 22d
 > review's steps 1–6 and MVP+2 (designs 25–28) are built: 0.3.0 shipped the reporter, set-up,
 > context and limits, notifications, history, lineage and *Start fresh*; 0.4.0 the 22d fixes, history
-> fields and reporter refresh; the next release adds the Agents window, shared tree, *may be stuck*,
+> fields and reporter refresh; 0.5.0 added the Agents window, shared tree, *may be stuck*,
 > the advice log and *Update…*. Built differently from the text: nothing happens at `PreCompact`
 > (D19); the fresh agent gets its first prompt on its command line, not typed by `SendAsync`; §J's
 > quota strip became status-bar warnings and its flyout a dialog (D21 step 4); §F's "history not

@@ -15,8 +15,6 @@ screen, so a program that does not report has no state.
 
 A dot after a terminal means **unread**: it changed since you last looked.
 
-Items marked *(next release)* are in Peguwire's next version, not yet in the one you can download.
-
 ## Where states show
 
 - **The *Agents* list** at the foot of the sidebar groups every agent, from every computer, by state.
@@ -49,7 +47,7 @@ adds a few hooks to the agent's own settings. Do it once per computer, on a comp
 you to review the new hooks the next time it starts: accept them there. If a file is in a shape
 Peguwire would have to rewrite, it refuses and says so; set the hooks up by hand then.
 
-*(next release)* An agent set up by an older Peguwire shows *reporting; an update adds more* and an
+An agent set up by an older Peguwire shows *reporting; an update adds more* and an
 *Update…* button. It shows the change first, as setting up does, and *Remove* still gives the file
 back exactly as it was. After updating, choose *Update…* for Claude Code and Gemini CLI, then start
 them again, to see when one [may be stuck](#may-be-stuck-next-release).
@@ -116,7 +114,7 @@ From 50 % context, or after a compaction, the pane's title may offer the same as
 *↻ ≈ 20.6k*: about what a fresh session's first request would send. It shows only when starting fresh
 pays back within about 20 requests; its tooltip says after how many.
 
-## Agent comparisons (next release)
+## Agent comparisons
 
 The chart button beside the sidebar's *Agents* heading, or *Compare agents* in the command palette,
 opens **Agent comparisons**. It compares the agent sessions this device has seen, over the last 7, 30
@@ -132,21 +130,21 @@ marks something an agent does not report. Projects on this computer take their f
 any project on this device with its pencil. The numbers say what was measured, never why. A browser
 page keeps no history between visits, so open it on a computer or a phone.
 
-## Two agents in one folder (next release)
+## Two agents in one folder
 
 When two agents on one computer work in the same working tree (the same repository folder, wherever
 in it they started), their rows and pane titles show a folder mark. Point at it: *Shares its working
 tree with …: their edits can overwrite each other.* While both work at once the mark takes the
 warning colour, and the window says so once. Agents in separate worktrees or clones are not marked.
 
-## May be stuck (next release)
+## May be stuck
 
 When a working agent's same tool call (the same command, the same file) fails three times or more in
 one turn, its row and pane title show a quiet mark: *May be stuck: the same tool call failed 4 times
 this turn.* The window says so once. It says "may": a retry can be right. This works for Claude Code,
 and for Gemini CLI only when a tool itself fails; both need *Update…* in *Settings › Agents* first.
 
-## Peguwire's advice log (next release)
+## Peguwire's advice log
 
 For *start fresh*, *may be stuck* and two agents in one folder, Peguwire notes on this device how
 often each showed, whether you acted on it (opened that terminal, or started fresh) and how the

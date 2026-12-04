@@ -1,6 +1,6 @@
 # 25 — The *Agents* window
 
-> **Status:** built (2026-12-03, design 22 D26; on `master`, in the next release). §6 is the record of
+> **Status:** built (2026-12-03, design 22 D26; shipped in 0.5.0). §6 is the record of
 > what was built; the owner's answers are in §4. Since then design 28 added a fifth tab, *Advice*.
 > It was checked on demo history only, and it shows the archive as it was when opened. Open: outcomes
 > from tests and commits (§4 Q3), in [plan.md](../plan.md#agents).

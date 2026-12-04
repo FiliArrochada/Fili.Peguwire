@@ -1,6 +1,6 @@
 # What Peguwire does today
 
-Every feature that is built, as of 2026-12-04 (`master`, after v0.4.1). For each: what it does for
+Every feature that is built, as of 2026-12-04 (`master`, v0.5.0). For each: what it does for
 the person, where it lives, how we know it works, which docs describe it, which release shipped it and
 what it does not do. What is left to build is in [plan.md](plan.md); how the docs fit together is in
 [README.md](README.md).
@@ -358,7 +358,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   `OpenCodeAdapterTests`, `SessionDataTests`, `ProjectIdTests`, `TurnCostTests`, `HistoryTests`,
   `SameFailsTests`, `AgentContractTests`.
 - **Docs:** design 22 §I, §L; 22d; ADR-0023 (the name).
-- **Shipped:** 0.3.0; reliability fixes 0.4.0; `tree` and `sameFails` next.
+- **Shipped:** 0.3.0; reliability fixes 0.4.0; `tree` and `sameFails` 0.5.0.
 - **Limits:** `report` is its only verb (design 21's verbs are not built). Without `HC_SESSION` it reports
   to the default core. No macOS build.
 
@@ -390,7 +390,7 @@ have no adapter.
   Tests: `SetupPlansTests`, `AgentSetupServiceTests` (with the refresh's stamp), `AgentSetupViewModelTests`,
   a view test.
 - **Docs:** design 22 §L step 3, D9, D18, D23; design 27 §8; guide 03.
-- **Shipped:** 0.3.0; private backups and reporter refresh 0.4.0; *Update…* next.
+- **Shipped:** 0.3.0; private backups and reporter refresh 0.4.0; *Update…* 0.5.0.
 - **Limits:** a file needing a rewrite is refused (set it up by hand). Codex asks the person to trust the
   hooks itself. Reporters exist for win-x64, linux-x64, linux-arm64 only. A development build offers no
   set-up until `build/reporters.cs` has been run.
@@ -471,7 +471,7 @@ have no adapter.
 - **Code:** `Sessions/AgentStats.cs`, `CompareViewModel.cs`, `CompareView.axaml`, `ProjectNames.cs`.
   Tests: `AgentStatsTests`, `CompareViewModelTests`, `ProjectNamesTests`, a view test.
 - **Docs:** design 25, D25, D26; guide 03.
-- **Shipped:** next.
+- **Shipped:** 0.5.0.
 - **Limits:** checked on demo history only; never recorded open in the running app. Outcomes (tests,
   commits) not recorded. No live update while open. Opens on every head (an overlay card on phones and
   pages), but a page keeps no archive, so it has little to show there.
@@ -482,7 +482,7 @@ have no adapter.
   when that starts.
 - **Code:** `Terminals/SharedTrees.cs`; reporter `WorkingTree`. Tests: `SharedTreesTests`, a view test.
 - **Docs:** design 26, D27; guide 03.
-- **Shipped:** next.
+- **Shipped:** 0.5.0.
 - **Limits:** only agents with reporting set up. A home folder that is a repo makes everything one tree.
   No *Show both* on the notice. No live run recorded.
 
@@ -492,7 +492,7 @@ have no adapter.
 - **Code:** reporter `IAgentAdapter.FailedCall`; `Terminals/StuckWatch.cs`. Tests: `SameFailsTests`,
   `MayBeStuckTests`, a view test.
 - **Docs:** design 27, D28; guide 03.
-- **Shipped:** next (Claude and Gemini set-ups need *Update…*).
+- **Shipped:** 0.5.0 (Claude and Gemini set-ups need *Update…*).
 - **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. No live run recorded.
 
 ### Advice log
@@ -502,7 +502,7 @@ have no adapter.
 - **Code:** `Terminals/AdviceWatch.cs`, `Sessions/AdviceLog.cs`, `AdviceStats.cs`. Tests: `AdviceWatchTests`,
   `AdviceLogTests`, `AdviceStatsTests`, view tests.
 - **Docs:** design 28, D29; guide 03.
-- **Shipped:** next.
+- **Shipped:** 0.5.0.
 - **Limits:** kept 180 days / 2,000 entries. Not on a browser page. No live run recorded.
 
 ## The Pasture
@@ -647,7 +647,7 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
 - **Code:** `build/*.cs` (`pack`, `notices`, `release-notes`, `bump`, `relay`, `reporters`, `icon`),
   `.github/workflows/build.yml`, `release.yml`. Tests: `ReleaseNotesTests`.
 - **Docs:** [versions/README.md](versions/README.md); repo `CLAUDE.md` (CI and notes rules).
-- **Shipped:** v0.1.0 (2026-11-17) to v0.4.1 (2026-12-03): ten tagged releases. The approved icon 0.3.0;
+- **Shipped:** v0.1.0 (2026-11-17) to v0.5.0 (2026-12-04): eleven tagged releases. The approved icon 0.3.0;
   the Android APK 0.3.1 (both marked `no-release-note`). 0.2.3 has a notes page but was never tagged;
   its changes first shipped in 0.3.0, whose notes do not list them.
 - **Limits:** unsigned. Never installed on a clean Windows machine. The approved app icon is placed by
@@ -661,7 +661,7 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
 - **Code:** `Directory.Packages.props`; `Fili.Peguwire.csproj` (`DevolutionsTerminalSrc`, only to build
   the control from a local clone while working on it). Tests: the reply view test above.
 - **Docs:** ADR-0004.
-- **Shipped:** the same code as a fork build from 0.1.0 to 0.4.1; the package from the next release.
+- **Shipped:** the same code as a fork build from 0.1.0 to 0.4.1; the package from 0.5.0.
 
 ## The user guide
 

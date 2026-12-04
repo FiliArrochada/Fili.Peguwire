@@ -1,6 +1,6 @@
 # 28 — A log of Peguwire's own advice
 
-> **Status:** built (2026-12-03, design 22 D29; on `master`, in the next release). Every proposal in
+> **Status:** built (2026-12-03, design 22 D29; shipped in 0.5.0). Every proposal in
 > §7 was accepted; §8 is the record of what was built and settles what §2 left open. No live
 > end-to-end run is recorded. Open: a randomised check of the advice (§7 Q4, not now), in
 > [plan.md](../plan.md#agents).
