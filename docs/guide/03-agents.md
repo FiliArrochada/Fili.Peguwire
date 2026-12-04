@@ -126,7 +126,8 @@ or 90 days or all time, for one computer or all of them. Its tabs:
 
 Each number is the median of the sessions it counts. With fewer than five it says *too few*, and an X
 marks something an agent does not report. Projects on this computer take their folder's name; rename
-any project on this device with its pencil. The numbers say what was measured, never why.
+any project on this device with its pencil. The numbers say what was measured, never why. A browser
+page keeps no history between visits, so open it on a computer or a phone.
 
 ## Two agents in one folder (next release)
 

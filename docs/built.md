@@ -466,7 +466,8 @@ have no adapter.
 - **Docs:** design 25, D25, D26; guide 03.
 - **Shipped:** next.
 - **Limits:** checked on demo history only; never recorded open in the running app. Outcomes (tests,
-  commits) not recorded. No live update while open.
+  commits) not recorded. No live update while open. Opens on every head (an overlay card on phones and
+  pages), but a page keeps no archive, so it has little to show there.
 
 ### Shared working tree
 - **Does:** two live agents on one computer in the same working tree get a folder mark on their rows and
@@ -652,7 +653,9 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
   pinned fork commit (`TERMINAL_REPOSITORY`, `TERMINAL_COMMIT` in the workflows).
 - **Code:** `release.yml`, `build.yml`, `Fili.Peguwire.csproj` (`DevolutionsTerminalSrc`).
 - **Docs:** ADR-0004.
-- **Limits:** the upstream pull request was not merged as of 2026-11-15.
+- **Limits:** the input-source, flood, dead-key and Alt+letter fixes were merged upstream (2026-11-29)
+  and are in the published package 2026.3.8, but Peguwire still pins 2026.3.6 and builds the fork,
+  whose touch-screen fixes (finger scrolling, selection, suggestions, the magnifier) are not upstream.
 
 ## The user guide
 

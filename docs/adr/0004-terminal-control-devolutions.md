@@ -30,6 +30,10 @@ single active maintainer; a 12 MB assembly.
 2026-12-04: CI and releases still build the patched control, the fork's branch pinned to a commit
 (`TERMINAL_COMMIT` in both workflows), and `DevolutionsTerminalView.FeedAsync` yields to the UI
 thread every 64 KiB (`FrameBudget`).
+2026-12-04: Devolutions merged #73 on 2026-11-29, and the package `2026.3.8` (2026-12-02) carries it;
+Peguwire's input-source code compiles against that package with `DEVOLUTIONS_INPUT_SOURCES` set (a
+throwaway build, not run). The fork still carries two touch-screen changes upstream does not have
+(scrolling, selection and suggestions by finger, and the selection magnifier), never offered upstream.
 
 **Alternatives.** Our own view over libghostty-vt, as herdr-app does (same engine as the core,
 no drift; months of renderer work) — **the fallback** if the patch is refused or drift matters.

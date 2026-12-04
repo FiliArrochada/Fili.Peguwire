@@ -60,7 +60,7 @@ What matters for this work (full picture: `04-final-architecture.md`, the repo's
 | Persistence | Core documents (`peguwire`, shared by every viewer, ≤1 MiB, versioned), labels, local `settings.json` | Core documents/labels for shared state; nothing new |
 | Remote | Every computer in one window (ADR-0015), pairing over SSH / gateway / relay / RDP; phones and pages view only | Telemetry carried by the core reaches all of these with no extra work |
 | Background | None: the app is a viewer; the core owns the processes (ADR-0003) | See §I: the core already persists the latest state |
-| Agent control | Proposed, not built: console program `peguwire` + `peguwire --skill`, `peguwire bridge` (design 21, ADR-0023) | **Yes**: the reporter in §I is a subcommand of the same program |
+| Agent control | Proposed, not built: console program `peguwire` + `peguwire --skill`, `peguwire bridge` (design 21, ADR-0023). Since then: the desktop's own `bridge` shipped in 0.2.2; the verbs and `--skill` are still not built | **Yes**: the reporter in §I is a subcommand of the same program |
 | Diagnostics | File logger, never terminal bytes or parameters; `UiLagMonitor` | Same rules apply to telemetry (no prompts, no notes logged) |
 | Tests | xUnit on Microsoft.Testing.Platform: 331 unit, view tests on the headless platform, live runs on scratch sessions and a Linux VM | Same; telemetry tests use scripted 7501 reports as today |
 | Constraints | ADR-0009 (the app never ends a program unasked), ADR-0018 (nothing in the main window without a purpose), owner's Pasture cut list (no leaderboards, no "answer time", no stat leaves the device) | Bound the scope in §F/§L |
