@@ -5,15 +5,11 @@ Guidance for Claude Code in this repo. The workspace `CLAUDE.md` one level up st
 ## What this is
 
 Peguwire, an Avalonia 12 desktop viewer for Herdr Core, over the `HerdrNet` package (nuget.org,
-its version in `Directory.Packages.props`). Design and decisions:
-`docs/design/` (read `04-final-architecture.md` and `09-implementation-blueprint.md` first) and
-`docs/adr/`. Vertical slice 1, M4 (workspaces, tabs, splits) and M5 (mark read, pin, confirmed
-end/remove, new-terminal dialog, palette, chords, copy/paste, renaming, keep, settings) are built,
-and M6's code (pack script, self-update, hc install guidance, notices); left in M6: clean-VM
-install, signing, the real icon (a placeholder is in), release feed. M7 runs on Linux (Debian 13, X11); M8 (remote cores through
-connection profiles, the core's machines in the sidebar) and M9 (free split layouts, drag and drop,
-workspace colours, accessibility) are built. The roadmap is `docs/design/08-roadmap.md`, live results per
-milestone in `07` §2.
+its version in `Directory.Packages.props`). What is built,
+area by area, is `docs/built.md`; what is left is `docs/plan.md`; `docs/README.md` maps the rest
+(`docs/design/`, `docs/adr/`, the guide, the release notes). The architecture is
+`docs/design/04-final-architecture.md`; the early research, roadmap and MVP pages were retired once
+built (git history keeps them).
 
 **Shape** (`docs/design/15`, in progress): `src/Fili.Peguwire` is the shared app, a library, and
 `AddPeguwire` registers what every head shares, with stand-ins for platform services
@@ -49,7 +45,7 @@ dotnet run build/relay.cs -- [--version <v>]                                  # 
 dotnet run build/reporters.cs -- [--runtime <rid>]                            # the peguwire reporter for THIS system, artifacts/reporters/<rid> (the desktop ships every one there)
 dotnet run build/release-notes.cs -- --version unreleased                    # check docs/versions/unreleased.md (--tag v<v> --out/--package-out: render)
 dotnet run build/bump.cs -- --version <v>                                     # the next version: its notes page, its row, <Version>, a fresh unreleased.md
-dotnet run build/icon.cs                                                      # every head's icon from build/icon/peguwire.svg (needs Edge)
+dotnet run build/icon.cs                                                      # the old placeholder icons from build/icon/peguwire.svg (needs Edge); the approved icon is placed by hand
 dotnet run --project src/Fili.Peguwire.Desktop --launch-profile Demo   # the app on demo core "peguwire-demo", filled first (IDE: the Demo profile)
 HC_SESSION=peguwire-demo hc server stop                                     # start the demo afresh next time (its agents remove themselves)
 ```
@@ -198,7 +194,7 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   status, terminal names, its errors), commands and paths. No placeholder on a field that is
   usually filled: the theme floats it as a label.
 - **App chords are taken in a tunnel `KeyDown` on the main view** (`MainView.OnChord`), marked
-  handled so the program never sees them (`06` §5). Everything else goes to the terminal. The
+  handled so the program never sees them. Everything else goes to the terminal. The
   bindings are `ChordMap` (defaults plus `settings.json` overrides); every one needs Ctrl or Alt,
   and ending or removing a terminal is never an action there.
 - **What differs per OS lives in `PlatformDefaults`** (terminal font, macOS): on macOS the
@@ -208,7 +204,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   what it is lives in core document `peguwire.flock` (`FlockDocument`, `FlockStore`, one per
   `Machine`); both names are frozen once published. A new id is derived from the terminal (address
   and start time), so every viewer agrees and none races; *Start again* carries the label
-  (`AgainOptions`). A sheep with no terminal is retired, never deleted. Numbers, ids and the person's
+  (`AgainOptions`). A sheep with no terminal is retired, not deleted at once: the newest
+`FlockDocument.RetiredKept` (100) are kept. Numbers, ids and the person's
   own words only (a sheep's name and look, the workspace's quests, G16; a keepsake keeps an event id,
   never its title); never anything an agent said or may have written.
   Every field and look word in it is frozen once published.
@@ -377,10 +374,10 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   replied bytes.
 - **Credit follows the screen.** `TerminalSession` calls `AdvanceTo` only after `FeedAsync`
   returns, and `DevolutionsTerminalView.FeedAsync` yields to the UI thread every 64 KiB: the
-  control's redraw drain would otherwise starve the UI under a flood (`docs/design/03`).
+  control's redraw drain would otherwise starve the UI under a flood (ADR-0004).
 - Mirror changes arrive off the UI thread; view models only mark dirty and sync once per UI turn
   (`TerminalListViewModel`).
-- **The layout is core document `peguwire`, and the screen follows it** (ADR-0006, `09` §3.5).
+- **The layout is core document `peguwire`, and the screen follows it** (ADR-0006, 0012, 0018, 0020; `WorkspaceDocument`).
   Every layout action is a `WorkspaceStore.UpdateAsync` edit (a pure function of the document: it is
   re-applied after a conflict); `MainViewModel.Refresh` then makes tree and panes match. Keep
   unknown fields (`Extra`) on every record. Membership is label `peguwire.workspace`, never the
@@ -430,7 +427,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   (`Transport.IReachableCarrier`; `RdpCarrier` lists the pipes, never opens one, which would take the
   channel) gets a `CarrierWatch` (`MachineFactory`), which dials once more when the computer goes from
   unreachable to reachable while the supervisor waits for the person; reachable all along and still
-  failing, it waits for *Reconnect* like any other. The last view is restored
+  failing, it waits for *Reconnect* like any other. **A second exception** (owner, 2026-11-30): a phone
+whose connection was lost in the background dials each waiting computer once when it comes back to
+the front (`Connection/ResumeReconnect`). The last view is restored
   per core id. **A pane may show another computer's terminal** as `@<coreId>:<address>` in the shown
   computer's document (`PaneRef`); resolve pane values through `MainViewModel.Resolve`/`ItemOf`, never
   `Terminals.Find` on the current computer. A computer's badge (Settings: `LocalBadge`/`LocalAccent`,

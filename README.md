@@ -11,7 +11,7 @@
 [![Herdr Core 0.1.21](https://img.shields.io/badge/Herdr_Core-0.1.21-2e7d32.svg?style=for-the-badge)](https://github.com/herdrdev/herdr-core)
 [![Platforms: Windows, Linux, Android, browser](https://img.shields.io/badge/Platforms-Windows_%7C_Linux_%7C_Android_%7C_browser-0078d4.svg?style=for-the-badge)](#layout)
 [![Testing: xUnit](https://img.shields.io/badge/Testing-xUnit-ad1457.svg?style=for-the-badge)](https://xunit.net/)
-[![Status: pre-alpha](https://img.shields.io/badge/Status-pre--alpha-bf4b00.svg?style=for-the-badge)](#run)
+[![Status: released](https://img.shields.io/badge/Status-released-2e7d32.svg?style=for-the-badge)](docs/built.md)
 
 [Run](#run) · [Build and test](#build-and-test) · [Package](#package) · [Layout](#layout) · [Licence](#licence)
 
@@ -29,8 +29,9 @@ close the app, open it again, and the same programs are still there, mid-task.
 **Using Peguwire:** the [guide](docs/guide/README.md) covers installing, terminals, agents, layouts,
 pairing a phone, reaching a computer from anywhere, shortcuts and troubleshooting.
 
-**Status:** pre-alpha. Vertical slice 1 works against hc 0.1.18 on Windows and on Linux (Debian 13,
-X11): connect, list, select, show, type, close, reopen and reattach (`docs/design/07-mvp-scope.md`).
+**Status:** released and in use (latest [0.4.1](docs/versions/0.4.1.md)) on Windows and Linux,
+Android and in a browser; iOS and macOS are not run yet. What it does today, area by area, is
+[docs/built.md](docs/built.md); what is left is [docs/plan.md](docs/plan.md).
 
 ## Run
 
@@ -48,9 +49,9 @@ dotnet run --project src/Fili.Peguwire.Desktop -- --local                       
 Closing the window only detaches; every program keeps running in the core.
 
 **Layouts**: split any pane right or down (toolbar, `Alt+Shift+Plus`/`Minus`, the command palette),
-up to eight per tab; drag a terminal from the sidebar or a pane's title onto a pane (its middle swaps,
-an edge splits), drag the dividers, close a pane with its ×. The layout lives in the core, so another
-Peguwire on the same core shows the same tabs. A workspace's menu sets its terminal colours.
+up to eight per workspace; drag a terminal from the sidebar or a pane's title onto a pane (its middle
+swaps, an edge splits), drag the dividers, close a pane with its ×. A pane can hold several terminals
+as tabs. The layout lives in the core, so another Peguwire on the same core shows the same layout. A workspace's menu sets its terminal colours.
 
 **Another machine's core**: pair it, or add a connection. *Pair* (the + beside
 *Computers*, or the palette) has two sides. On the machine to be reached, *Give access* makes a
@@ -66,7 +67,7 @@ words and keeps no copy of the answer; with a key or an agent nothing is asked. 
 computers show in the same window, connected
 at start: each computer in the sidebar with its workspaces under it (or every workspace in one list,
 a Settings choice), one *Agents* list for all, and a badge (short name and colour, set in Settings)
-on whatever comes from which computer. A tab may hold terminals from several computers side by side.
+on whatever comes from which computer. A workspace's panes may show terminals from several computers side by side.
 A computer that does not answer at start is tried three times, then waits. After that, or if the
 line drops, Peguwire waits for *Reconnect*: from
 here a dropped line and a stopped core look the same, and reconnecting starts Herdr Core there.
@@ -100,7 +101,8 @@ The build scripts are C# file apps (.NET 10, `dotnet run <file>`; `-- --help` li
 dotnet run build/pack.cs -- --update-url <GitHub repository URL or Velopack feed>   # --terminal-src <clone> for the patched control
 dotnet run build/pack.cs -- --runtime linux-x64 --update-url <same>                  # AppImage, made from Windows too
 dotnet run build/notices.cs                                                          # THIRD-PARTY-NOTICES.md only
-dotnet run build/icon.cs                                                             # every head's icon from build/icon/peguwire.svg
+dotnet run build/relay.cs                                                            # the relay's binaries (docs/relay.md)
+dotnet run build/reporters.cs                                                        # the agents' reporter for this system
 ```
 
 **Releases are made by GitHub.** `.github/workflows/build.yml` tests every push and pull request
@@ -133,19 +135,21 @@ certificate is set up (`vpk pack --signParams`).
 
 | Path | What |
 |---|---|
-| `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Settings/`, `Updates/`, `Common/`; `PeguwireServices` registers what every head shares |
-| `src/Fili.Peguwire.Transport` | what every way to pair shares (ADR-0019), no UI: the contracts, the code format, the computer's certificate, device tokens; `.Ssh`, `.Web`, `.Relay` each reach a computer one way (their `.Host` lets devices in, `Relay.Server` is the relay a person deploys: [docs/relay.md](docs/relay.md); `Relay.Browser` is a page's TLS through it) |
+| `src/Fili.Peguwire` | the shared app (library): `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `NewTerminal/`, `Templates/`, `Pairing/`, `AgentSetup/`, `Sessions/`, `Pasture/`, `Settings/`, `Updates/`, `Icons/`, `Themes/`, `Common/`; `PeguwireServices` registers what every head shares |
+| `src/Fili.Peguwire.Translations` | every user-facing string, in four languages |
+| `src/Fili.Peguwire.Transport` | what every way to pair shares (ADR-0019), no UI: the contracts, the code format, the computer's certificate, device tokens; `.Ssh`, `.Web`, `.Relay`, `.Rdp` each reach a computer one way (their `.Host` lets devices in, `Relay.Server` is the relay a person deploys: [docs/relay.md](docs/relay.md); `Relay.Browser` is a page's TLS through it; `Rdp.Plugin` is mstsc's plug-in) |
 | `src/Fili.Peguwire.Site` | the browser head's files as the web gateway and the relay serve them |
-| `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, other cores in new windows |
-| `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014; not yet tried on a real phone); the browser is served by a computer's web gateway and reaches its core through it (ADR-0019) |
-| `tst/Fili.Peguwire.UnitTests` | view models, layout document, settings, shortcuts, updates |
-| `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant; a drop on the sidebar |
-| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `icon.cs` (app icons), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version) |
-| `.github/workflows/` | `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
-| `docs/design/` | research, architecture, SDK API, UX, MVP scope, roadmap, blueprint, scorecard |
-| `docs/adr/` | decisions |
-| `docs/versions/` | what changed in each version: the release notes |
-| `spikes/` | throwaway M0/M1 code; deleted before the first release |
+| `src/Fili.Peguwire.Command` | `peguwire`, the reporter agents' hooks run (NativeAOT, design 22) |
+| `src/Fili.Peguwire.Agents` | the formats the reporter writes and the app reads |
+| `src/Fili.Peguwire.HcConnect` | the console helper an administrator's SSH key runs on Windows (ADR-0022) |
+| `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, notifications, `bridge` |
+| `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014); the browser is served by a computer's web gateway or the person's relay and reaches its core through it (ADR-0019) |
+| `tst/Fili.Peguwire.UnitTests` | everything below the views: view models, documents, transports, the reporter |
+| `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant |
+| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version), `relay.cs` (the relay), `reporters.cs` (the reporter per system), `icon.cs` (the old placeholder icons) |
+| `.github/workflows/` | `build.yml` tests every push and pull request; `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
+| `docs/` | [README.md](docs/README.md) maps them: [built.md](docs/built.md), [plan.md](docs/plan.md), the guide, designs, decisions, release notes |
+| `spikes/` | throwaway M0/M1 code, still to delete |
 
 ## Licence
 

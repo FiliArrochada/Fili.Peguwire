@@ -1,0 +1,552 @@
+# What Peguwire does today
+
+Every feature that is built, as of 2026-12-04 (`master`, after v0.4.1). For each: what it does for
+the person, where it lives, which docs describe it, which release shipped it and what it does not do.
+What is left to build is in [plan.md](plan.md); how the docs fit together is in [README.md](README.md).
+
+*Shipped* names the first release that carried a feature (pages in [versions/](versions/README.md));
+**next** means on `master` and listed in [unreleased.md](versions/unreleased.md). Paths are under
+`src/Fili.Peguwire/` unless they name another project. Tests are in `tst/Fili.Peguwire.UnitTests`
+unless marked *view test* (`tst/Fili.Peguwire.ViewTests`).
+
+**Contents:** [Herdr Core and the connection](#herdr-core-and-the-connection) ·
+[Terminals, panes and workspaces](#terminals-panes-and-workspaces) ·
+[Look, accessibility and input](#look-accessibility-and-input) ·
+[Several computers and pairing](#several-computers-and-pairing) · [Agents](#agents) ·
+[The Pasture](#the-pasture) · [Platforms](#platforms) ·
+[Settings, updates and releases](#settings-updates-and-releases) · [The user guide](#the-user-guide)
+
+---
+
+## Herdr Core and the connection
+
+### Connecting to Herdr Core
+- **Does:** finds this computer's core (its pipe or socket, else `hc connect`), shows its state in a
+  banner (connecting, connected, reconnecting, stopped, not installed, incompatible) and reconnects
+  after a loss. It never starts a core someone stopped unless the person presses *Start Herdr Core*.
+  With no `hc`: *Install instructions*, *Choose hc…*, *Retry*. A line silent for 45 s counts as lost.
+  A failed command says why in words.
+- **Code:** the `HerdrNet` package (`ConnectionSupervisor`, `TerminalMirror`); `Connection/ConnectionViewModel.cs`,
+  `MachineFactory.cs`, `CommandFailure.cs`. Tests: `RemoteTests`, `CommandFailureTests`, `ChooseHcTests`.
+- **Docs:** design 04 §2, §4; ADR-0001, 0002, 0003, 0009.
+- **Shipped:** 0.1.0; failures in words 0.4.0.
+- **Limits:** a cut under 45 s goes unnoticed (by design). A chosen `hc` is checked by name and
+  existence only. Never tried over a real WAN (only `tc netem` in a VM).
+
+## Terminals, panes and workspaces
+
+### Terminal list and states
+- **Does:** the sidebar lists every terminal with the state its program reported (working, needs you,
+  done, idle, no status, ended), progress, unread mark and pin. Ended ones are struck through. Status
+  comes only from OSC 7501 reports and the `herdr.seen`/`herdr.pinned` labels, never guessed.
+- **Code:** `Terminals/TerminalListViewModel.cs`, `TerminalItemViewModel.cs`, `TerminalDisplayRules.cs`,
+  `NeedsYouOrder.cs`. Tests: `TerminalDisplayRulesTests`, `TerminalListViewModelTests`.
+- **Docs:** ADR-0007; guide 02.
+- **Shipped:** 0.1.0; struck-through names and counts per group 0.1.2.
+
+### Panes: showing and typing into a terminal
+- **Does:** a pane attaches at its measured size, shows the earlier screen and sends keys, the
+  control's replies, focus and size as separate frames. Floods stay responsive. Closing a pane, the
+  window or switching workspace only detaches. A terminal another viewer resized fits again once you
+  type or click in it.
+- **Code:** `TerminalPane/TerminalSession.cs`, `DevolutionsTerminalView.cs`, `TerminalPaneViewModel.cs`.
+  Tests: mostly indirect (fake views in `MainViewModelTests`); `LastScreenBytes` in
+  `TerminalListViewModelTests`.
+- **Docs:** design 04 §3; ADR-0004, 0005, 0008.
+- **Shipped:** 0.1.0; refit-on-type 0.1.2.
+- **Limits:** without the patched control (`DevolutionsTerminalSrc`) replies go as typed input and the
+  dead-key, Alt+letter and flood fixes are missing. IME never tried. Emoji width can drift. No test
+  asserts frame kinds or credit after feed.
+
+### Workspaces and split layouts
+- **Does:** workspaces group terminals in the sidebar; each has one split layout stored in core
+  document `peguwire`, so every viewer of that core sees the same layout. Split any pane right or down,
+  up to 8 panes; drag dividers live (double-click resets); drag a terminal from the sidebar or a pane
+  title onto a pane (middle swaps, an edge splits) or onto the sidebar (moves it between workspaces).
+  Opening a terminal splits the focused pane rather than replacing one. A terminal in no workspace
+  opens on its own. Each workspace can have its own terminal colours. Which workspace shows is per device.
+- **Code:** `Workspaces/` (`WorkspaceDocument`, `WorkspaceStore`, `LayoutPlanner`, `SplitLayout`,
+  `WorkspaceTreeViewModel`, `PaneRef`), `Shell/UnitPanel.cs`, `PaneSlotViewModel.cs`, `MainViewModel`.
+  Tests: `WorkspaceDocumentTests`, `WorkspaceStoreTests`, `LayoutPlannerTests`, `SplitLayoutTests`.
+- **Docs:** ADR-0006, 0012, 0018; guide 04.
+- **Shipped:** 0.1.0; live divider drag and split-instead-of-replace 0.1.1.
+- **Limits:** a second workspace tab saved by a build older than ADR-0018 is kept but never shown.
+  Drags were never tried by a person with a screen reader.
+
+### Terminal tabs in a pane
+- **Does:** a pane can hold several terminals as tabs; a hidden tab still shows its state and unread
+  mark. Drop a row on a pane's title or use *Open as tab*; Ctrl+PageDown/PageUp and Alt+1–9 switch. At
+  8 panes new terminals stack on the focused pane.
+- **Code:** `WorkspaceDocument` (`stacks`, `StackAt`, `AddToPane`, `ShowInPane`, `CloseInPane`).
+  Tests: `PaneTabsTests`.
+- **Docs:** ADR-0020; guide 04.
+- **Shipped:** 0.1.2.
+- **Limits:** a single tab cannot be dragged to another pane.
+
+### Names, pin, keep, read and unread
+- **Does:** rename a terminal (blank restores), pin it to the top, *Keep after loss*, mark read at once
+  (Ctrl+Shift+R) or after 1 s of keyboard focus in the active window. A pane merely visible stays unread.
+- **Code:** `Terminals/SeenTracker.cs`; names in the layout document's `names`. Tests: `SeenTrackerTests`,
+  `RenameAndKeepTests`.
+- **Docs:** ADR-0007, 0017.
+- **Shipped:** 0.1.0.
+- **Limits:** names are Peguwire's only: the core cannot rename, so other clients don't see them.
+
+### End, remove, Start again
+- **Does:** *End terminal…*, *Remove from list…* and *End and remove* only through a confirmation.
+  *Start again* restarts an ended terminal's command in the same folder, name, workspace and pane,
+  resumes a Claude conversation by id, and removes the ended record once the new one runs. A
+  workspace's menu restarts all its ended terminals.
+- **Code:** `Terminals/TerminalActions.cs`, `MainViewModel` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
+  `StartAgainCoreAsync`), `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
+  `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`.
+- **Docs:** ADR-0009; design 22 §A, D22; no design page of its own.
+- **Shipped:** end/remove 0.1.0; Start again 0.1.2; the right Claude conversation and tidy-up 0.3.0;
+  unsafe command lines refused 0.4.0.
+- **Limits:** only Claude gets a resume id. On another computer the command falls back to the reporting
+  agent's name in the shell's folder.
+
+### New terminal and templates
+- **Does:** start a shell, a command or a Herdr Core template, with folder (always sent), name,
+  workspace and an optional task as the agent's first message, on any computer. *Run as administrator*
+  types `sudo`. **+** and the pencil make and edit templates on the computer the terminal starts on.
+- **Code:** `NewTerminal/`, `Templates/` (`TemplateEditorViewModel`, `TemplateDocument`, `CoreTemplateFiles`).
+  Tests: `NewTerminalViewModelTests`, `TemplateDocumentTests`, `TemplateFolderTests`, `TemplateEditorTests`.
+- **Docs:** none beyond the release notes.
+- **Shipped:** dialog 0.1.0; run as administrator 0.1.2; template editor and task box 0.2.0.
+- **Limits:** Windows' `sudo` must be switched on (*Inline*) and asks on that computer's own screen.
+
+### Palette, shortcuts, copy and paste
+- **Does:** Ctrl+Shift+P palette over every action; app chords are taken before the terminal sees them,
+  each needs Ctrl or Alt, and are rebindable in Settings (Cmd on macOS). *Next needing you*
+  (Ctrl+Shift+N) goes to the longest wait first. Ctrl+Shift+C/V copy and paste through the control;
+  a multi-line or large paste asks first; *Copy selection as one line*.
+- **Code:** `Shell/ChordMap.cs`, `CommandPaletteViewModel.cs`, `ClipboardAttempts.cs`. Tests:
+  `ChordMapTests`, `CommandPaletteTests`, `ClipboardAttemptsTests`.
+- **Docs:** guide 08.
+- **Shipped:** 0.1.0; next-needing-you order and one-line copy 0.3.0.
+- **Limits:** a system-wide hotkey elsewhere can take Ctrl+Shift+P (rebind it). Linux clipboard never
+  checked by hand.
+
+## Look, accessibility and input
+
+### Themes and tokens
+- **Does:** Dark, Light, High Contrast and *system*, switched from the bar or Settings at once. One calm
+  surface with pane cards; colour means a state or an identity only. Sizes, radii and the scrim are tokens.
+- **Code:** `Themes/Tokens.axaml`, `Themes/PeguStyles.axaml`, `App.axaml`. Tests: every view test runs
+  in three themes and fails on any Avalonia error.
+- **Docs:** design 14 (passes 20, 24, 31), 18 §E.
+- **Shipped:** 0.1.0.
+- **Limits:** terminals stay dark in Light (owner's choice). *System* following the OS never seen live.
+  Two literal radii left (`Settings/SettingsView.axaml`, `Shell/MainView.axaml`, drop preview).
+
+### Identity colours
+- **Does:** workspace tiles and computer badges use six identity hues, never a status colour.
+- **Code:** `Shell/IdentityPalette.cs`, `MachineBadge`. Tests: `TouchAndIdentityTests` (4.5:1 contrast).
+- **Docs:** design 14, 18 UI-010.
+- **Shipped:** 0.1.0.
+
+### State pictures and motion
+- **Does:** each state is a 12-pixel picture with its own shape, drawn on whole screen pixels. The word
+  is always the tooltip and the accessible name, and beside the picture in the pane header. Only working
+  and needs-you move, under three changes a second. Settings › Motion: as the system says / on / off.
+- **Code:** `Icons/StateArt.cs`, `PixelIcon.cs`, `PixelMotion.cs`, `Common/PlatformDefaults.cs`
+  (Windows and Linux motion settings). Every other icon is a Material `PathIcon`. Tests:
+  `PixelArtTests`, `IconTests`.
+- **Docs:** design 14 (passes 25–29).
+- **Shipped:** 0.1.0.
+- **Limits:** macOS, Android and iOS motion settings are not read (motion on there).
+
+### Screen readers
+- **Does:** every button, picture, field, menu item, tree row and list has a name in words; rows say
+  their state after the title; notices, the banner and pairing steps are live regions.
+- **Code:** `AutomationProperties` in the views; `TerminalPaneViewModel.SetAccessibleName`. Tests: view
+  tests fail on a nameless element (`PEGUWIRE_CAPTURE` writes `spoken-main.txt`).
+- **Docs:** design 14 (passes 29–30).
+- **Shipped:** 0.1.0.
+- **Limits:** Narrator was run once (pass 30); its three fixes were never heard again. Orca never run.
+  The terminal control itself gives a screen reader no text.
+
+### Keyboard and focus
+- **Does:** dialogs and the drawer take focus, cycle Tab and give it back; Esc closes them; first
+  focus goes to the first field.
+- **Code:** `Shell/DialogHost.cs` (`DialogFocus`), `DrawerHost`. Tests: view tests.
+- **Docs:** design 14 (passes 20–23, 30).
+- **Shipped:** 0.1.0.
+- **Limits:** the palette's arrows, Enter and Escape were never checked by hand.
+
+### Narrow screens and touch
+- **Does:** under 760 px the sidebar is a drawer and one pane shows at a time (‹ n of m ›), without
+  editing the shared layout. A finger press (or a phone) turns on touch density: 44 px buttons, 48 px
+  rows, row ⋮ menus always shown, no drag from a touch press, long press opens the menu. On touch, a key
+  row (Esc, Tab, ⇧Tab, Ctrl, Alt, arrows) sits above the on-screen keyboard; tapping the terminal brings
+  the keyboard back; finger scrolling and long-press selection work in the terminal.
+- **Code:** `Shell/MainView.axaml(.cs)` (`SetCompact`, `SetTouch`, `KeyRow`), `MainViewModel.OnePane`,
+  `Shell/TouchKeys.cs`. Tests: `MainViewModelTests`, `TouchAndIdentityTests`, view tests.
+- **Docs:** design 14 (passes 19–22), 18 D1, UX-003/004/005/007.
+- **Shipped:** 0.1.0; keyboard and in-terminal touch fixes 0.1.2.
+- **Limits:** no medium-width rail (760–1000 px). Settings › Shortcuts still shows on phones. Alt and
+  ⇧Tab never seen on a device. Never run on iOS.
+
+### Dialogs and notices
+- **Does:** dialogs are windows on the desktop (never larger than the screen, not minimisable) and
+  overlay cards on phones and pages (full screen under 600 px); Android Back closes the topmost one.
+  Errors stay until dismissed, other notices clear; the last ten are under *Recent messages*.
+- **Code:** `Shell/DialogHost.cs` (`WindowDialogHost`, `OverlayDialogHost`). Tests: view and unit tests.
+- **Docs:** design 14, 15 phase 2, 18 UX-008.
+- **Shipped:** 0.1.0; dialogs not minimisable 0.3.0.
+
+### Four languages
+- **Does:** every user-facing string in English, Portuguese (Portugal), Spanish and French; follows the
+  system (the browser's language on the page) or a choice in Settings or the bar's flag, switched live.
+- **Code:** `src/Fili.Peguwire.Translations` (`IMessages.<letter>.cs`, `Languages/`, `Localizer`, `Texts`).
+  Tests: `LocalizationTests`, `LanguageSwitchTests`.
+- **Docs:** design 15 phases 5a–5b.
+- **Shipped:** 0.1.0; flag button and live switch 0.1.2.
+- **Limits:** left in English: the settings-file problem notice, logs, command-line errors, Herdr Core's
+  and ssh's own words. No native speaker has reviewed Spanish or French.
+
+## Several computers and pairing
+
+### Every computer in one window
+- **Does:** the desktop shows this computer's core and every saved or paired computer at once, each a
+  sidebar node with its state, *Reconnect* and + for a workspace. Agents form one list across them; a
+  badge marks each terminal's computer; a pane can show another computer's terminal; *New terminal*
+  asks which computer.
+- **Code:** `Connection/` (`Machine`, `MachineRegistry`, `MachineFactory`, `ComputersViewModel`),
+  `Workspaces/PaneRef.cs`, `MainViewModel.Resolve`. Tests: `SeveralComputersTests`, `MachineRegistryTests`.
+- **Docs:** design 16; ADR-0011, 0015; guide 04.
+- **Shipped:** 0.1.0.
+- **Limits:** a remote is dialled at most 3 times before its first connection, then (and after any loss)
+  waits for *Reconnect*. Two exceptions redial by themselves: Remote Desktop when its window opens
+  (`CarrierWatch`), and a phone coming back to the front (`ResumeReconnect`). A phone holds one computer
+  at a time and switches.
+
+### Saved connections, with ssh asking through the app
+- **Does:** Settings › Connections takes a name and a command (`ssh box hc connect --session s`). When
+  ssh needs a password, passphrase or new host key, Peguwire asks in its own dialog and keeps no answer.
+  A failing command says why (key turned away, host key changed, unknown name, no answer, `hc` not found).
+- **Code:** `Connection/MachineFactory.AskThrough`, `SshQuestions`, `CommandFailure`;
+  `Fili.Peguwire.Transport.Ssh.Host` (`SshAskpass`, `ParentProcess`). Tests: `SshQuestionsTests`,
+  `CommandFailureTests`.
+- **Docs:** ADR-0011, 0016; guide 06.
+- **Shipped:** 0.1.0; failures in words 0.4.0.
+- **Limits:** needs OpenSSH 8.4+. A changed host key is refused with no question: fix `known_hosts` by hand.
+
+### Pairing: Give access / Get access, four ways
+- **Does:** *Pair* (the + beside *Computers*, or the palette) has two sides. *Give access* makes a code
+  (QR, text, *Copy the code*) and lists *Paired devices* with *Unpair*. *Get access* reads a code
+  (pasted, or a `peguwire-pair:` link from the camera) and lists joined computers with *Forget*. Each
+  side shows numbered steps for the other device; the computer shows *Waiting for X…* then *X is
+  paired*. *Away from home* fills in a VPN address (Tailscale, ZeroTier, WireGuard, NetBird, Nebula,
+  Hamachi). *Pair* connects once before saving and names the step that failed, with *Copy details for
+  help* and *Save anyway*.
+- **Ways in** (desktop offers SSH, Web, Relay everywhere and RDP on Windows; phones join SSH, Web,
+  Relay; the browser joins Web and Relay):
+  - **SSH:** an ed25519 key whose line may only run `hc connect`, tagged `peguwire-device:`; the device
+    checks the server key in the code. Windows administrators get the line in
+    `administrators_authorized_keys` after one UAC prompt. The address shows the sshd port, network and
+    firewall notes, and sshd's log while the code waits (Windows).
+  - **Web gateway:** TLS on port 8822 with a pinned self-signed certificate, only while the app runs and
+    a device uses it; it also serves the browser page. Unpairing closes that device's sockets, and a phone or
+    page forgets the computer (a desktop joined this way does not yet).
+  - **Relay:** both ends dial out to a relay the person runs ([relay.md](relay.md)); TLS runs through
+    it, pinned, so the relay sees only ciphertext. It also serves the browser page without a warning.
+  - **Remote Desktop:** a virtual channel inside an open mstsc session (Windows both ends), no port and
+    no server; the device redials when a Remote Desktop window to that computer opens.
+- **Code:** `Pairing/` (`PairingDialogs`, `ComputerPairing`, `JoinedComputers`, `DeviceArrival`,
+  `PairingCheck`); `src/Fili.Peguwire.Transport*` (one project per way, `.Host` for the giving side,
+  `.Relay.Server` for the relay). Tests: `ComputerPairingTests`, `JoinedComputersTests`, `PairingCheckTests`,
+  `Transports/*`, view tests of both sides.
+- **Docs:** design 17, 19 §4 B; ADR-0014, 0019; guide 05, 06, 07; [relay.md](relay.md).
+- **Shipped:** SSH 0.1.0; Web, Relay, RDP and the `peguwire-pair:1:<kind>:` codes 0.1.2; steps, arrival,
+  away from home, named failures 0.2.0; check before saving 0.4.0.
+- **Limits:** a desktop can join only where it can keep keys (Windows DPAPI, Linux `secret-tool`; not
+  macOS). Relay and RDP send no "unpaired" signal to a device connected at that moment. A device on an
+  older build never says it arrived (*Done* by hand). A browser trusts the certificate the person
+  accepted. The relay and gateway work only while Peguwire is open on the computer. RDP needs an
+  installed build (a development build has no plug-in).
+
+### Cores started over SSH run unelevated (Windows administrators)
+- **Does:** an administrator's key runs `Fili.Peguwire.HcConnect.exe`, which starts a missing core and
+  runs `hc connect` without the administrator's rights, so a phone connecting after a restart does not
+  lock the desktop out. If a core does run elevated, the banner offers *Restart Herdr Core here* (one
+  UAC step, which also rewrites the device lines).
+- **Code:** `src/Fili.Peguwire.HcConnect`; `Transport.Ssh.Host` (`HcConnectHelper`, `ElevatedCoreLockout`,
+  `AdminKeysScript`). Tests: `HcConnectTests`, `CoreLockoutTests`, `AdminKeysScriptTests`.
+- **Docs:** ADR-0022; [upstream/herdr-core-elevated-ssh-autostart.md](upstream/herdr-core-elevated-ssh-autostart.md).
+- **Shipped:** core start 0.2.3 (first released in 0.3.0); `hc connect` 0.3.0; helper path without the
+  junction 0.4.1 (devices paired before must pair again).
+- **Limits:** the core runs with no network credentials. Uninstalling the app breaks such devices. The
+  installed (NativeAOT) helper was never tried over a real elevated login.
+
+### Herdr Core through Peguwire (`bridge`)
+- **Does:** `hc machine add --via "<…>\PeguwireBridge\current\Fili.Peguwire.Desktop.exe bridge desk"`
+  lets `hc read/send/run --on desk` reach a paired computer through whichever way the desktop paired.
+  The bridge refuses anything but `hc connect`.
+- **Code:** `Pairing/ComputerBridge.cs`, Desktop `BridgeCommand`, `BridgeCopy`. Tests: `ComputerBridgeTests`.
+- **Docs:** 0.2.2 notes; design 21 §9 (how agents would use it). No guide page.
+- **Shipped:** 0.2.2.
+- **Limits:** Windows only; needs hc 0.1.21+. `hc machine update` cannot copy hc this way.
+
+## Agents
+
+### The `peguwire report` reporter
+- **Does:** an agent's hooks (and Claude's status line) run `peguwire report <agent> [<event>]`. It keeps
+  numbers and ids only and puts them on the terminal as label `peguwire.agent`, only when something
+  changed. A hook call always exits 0, prints nothing and ends within 6 s; the status line form prints
+  the person's own status line unchanged.
+- **Code:** `src/Fili.Peguwire.Command` (assembly `peguwire`, NativeAOT; one adapter per agent); formats
+  in `src/Fili.Peguwire.Agents`. Built per system by `build/reporters.cs`; the desktop ships them in
+  `reporters/<rid>`. Tests: `ReporterTests`, `AdapterTests`, `HistoryTests`, `SameFailsTests`,
+  `AgentContractTests`.
+- **Docs:** design 22 §I, §L; 22d; ADR-0023 (the name).
+- **Shipped:** 0.3.0; reliability fixes 0.4.0; `tree` and `sameFails` next.
+- **Limits:** `report` is its only verb (design 21's verbs are not built). Without `HC_SESSION` it reports
+  to the default core. No macOS build.
+
+#### What each agent reports
+
+| | Claude Code | Codex | Gemini CLI | Copilot CLI | OpenCode |
+|---|---|---|---|---|---|
+| State | its own | its own | from hooks | its own | from plugin events |
+| Context | used, size, % | used, size, % | used only | used only | used only |
+| Tokens | in/out | in/out/cache | none | none | in/out/cache |
+| Cost | yes, per turn too | none | none | premium requests | yes |
+| Usage limits | 5 h and 7 d | primary/secondary | none | none | none |
+| Compactions | yes | yes (not seen live) | not counted | yes | yes |
+| Same call failing | yes | never | tool errors only | never | never |
+
+Set up and *Start fresh* were each run live for all five (Claude on Windows and Linux, the rest on the
+Linux VM). Qwen Code, Antigravity, Cursor and Aider have no adapter.
+
+### Set up reporting (Settings › Agents)
+- **Does:** per computer and agent, shows the change line by line, backs the file up, inserts Peguwire's
+  hooks (Claude's status line is chained), copies the reporter there through that computer's core.
+  *Remove* gives the file back byte for byte. *Update…* re-plans a set-up an older build made. On each
+  connection Peguwire silently replaces its own reporter copy when it changed.
+- **Code:** `AgentSetup/` (`SetupPlans`, `AgentSetupService`, `ReporterRefresh`, `AgentSetupViewModel`).
+  Tests: `SetupPlansTests`, `AgentSetupServiceTests`, `AgentSetupViewModelTests`, a view test.
+- **Docs:** design 22 §L step 3, D9, D18, D23; design 27 §8.
+- **Shipped:** 0.3.0; private backups and reporter refresh 0.4.0; *Update…* next.
+- **Limits:** a file needing a rewrite is refused (set it up by hand). Codex asks the person to trust the
+  hooks itself. Reporters exist for win-x64, linux-x64, linux-arm64 only.
+
+### Context, tokens, cost and usage limits
+- **Does:** a thin context bar on the agent row; the pane header says "context 42% · 84k tokens per
+  request · last turn US$0.09 · compacted 2 times"; a click opens *Agent details* (model, tokens, cost,
+  each usage window with its reset). The status bar warns only at 80 %+, when a window will fill before
+  its reset ("full ≈ 15:00"), or when stopped on a limit. A rate-limited agent shows "until 15:00".
+- **Code:** `Terminals/AgentReport.cs`, `AgentTexts.cs`. Tests: `AgentReportTests`, view tests.
+- **Docs:** design 22 §L steps 2 and 4, D21.
+- **Shipped:** 0.3.0.
+- **Limits:** usage is per agent, not per account. The "full at" forecast is poor for 7-day windows. No
+  label means no data, never zero. Only Claude and Codex report limits.
+
+### Alerts and system notifications
+- **Does:** a usage limit's reset is said in the window's notice; an agent coming to need you shows in
+  the sidebar, the title and the badge. While the window is not in front, each also gets a system
+  notification of its own (off by default on a computer, on on a phone), withdrawn once answered; a
+  click opens that terminal. The reset notice names that
+  agent's sessions worth a fresh start. Android offers *Keep running in the background*. The Windows
+  taskbar badge counts agents needing you and done.
+- **Code:** `Terminals/AgentAlerts.cs` (`AgentAlertWatch`), `AlertDesk.cs`, `Common/NotificationLink.cs`;
+  Desktop `WindowsNotifications`, `LinuxNotifications`, `WindowsTaskbarBadge`; Android
+  `AndroidNotifications`, `KeepRunningService`. Tests: `AgentAlertTests`, `HiddenAlertTests`,
+  `NotificationLinkTests`.
+- **Docs:** design 22 §L step 4, D15.
+- **Shipped:** badge 0.2.0; notifications 0.3.0; one per agent, withdrawn when answered 0.4.0.
+- **Limits:** none on macOS, iOS or the browser. Seen live on Windows, Linux (Xfce) and an Android phone.
+
+### Start fresh with a handoff
+- **Does:** for a reporting agent between turns, confirms first (showing word for word what it will
+  type), asks the agent to write `.peguwire/handoff-<time>.md`, checks the file exists without reading
+  it, then starts the same agent fresh in a new terminal with "read the handoff" as its first prompt.
+  The pane header offers "↻ ≈ 20.6k" from 50 % context or a compaction, only if it pays back within 20
+  requests.
+- **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`. Tests: `StartFreshTests`, `FreshCueTests`,
+  a view test.
+- **Docs:** design 22 §L, D11, D19, D21.
+- **Shipped:** 0.3.0; measured cue with payback 0.4.0.
+- **Limits:** a measured fresh size needs history (seen live for Claude only). Payback uses list prices.
+
+### Started by (lineage)
+- **Does:** a terminal started from another through `hc run` says "started by lead"; the parent lists
+  what it started.
+- **Code:** `Terminals/TerminalLineage.cs`. Tests: `TerminalLineageTests`.
+- **Docs:** design 22 §L, D20.
+- **Shipped:** 0.3.0.
+
+### Session history
+- **Does:** the reporter keeps one entry per agent session in core document `peguwire.history` (turns,
+  tokens, cost, compactions, limit hits, context sizes, active time, models, project id), rotated under
+  768 KiB. The app copies every entry it sees to `history/<core id>.json` beside its settings, so
+  rotation loses nothing it saw.
+- **Code:** `src/Fili.Peguwire.Command/Reporting/History.cs`, `src/Fili.Peguwire.Agents/HistoryDocument.cs`,
+  `Sessions/HistoryArchive.cs`. Tests: `HistoryTests`, `HistoryArchiveTests`.
+- **Docs:** design 22 §L step 5, D14.
+- **Shipped:** 0.3.0 (no release note said so); more fields 0.4.0.
+- **Limits:** a browser page keeps no archive. Gemini and Copilot record no token totals.
+
+### The Agents window
+- **Does:** from the chart button beside *Agents* or the palette; tabs *Fresh starts*, *Agents*,
+  *Models*, *Projects*, *Advice*. Medians with session counts, "too few (n)" under 5, an X where an
+  agent doesn't report a measure; 7/30/90 days or all; projects named from this computer's folders.
+- **Code:** `Sessions/AgentStats.cs`, `CompareViewModel.cs`, `CompareView.axaml`, `ProjectNames.cs`.
+  Tests: `AgentStatsTests`, `CompareViewModelTests`, a view test.
+- **Docs:** design 25, D25, D26.
+- **Shipped:** next.
+- **Limits:** checked on demo history only. Outcomes (tests, commits) not recorded. No live update while open.
+
+### Shared working tree
+- **Does:** two live agents on one computer in the same working tree get a folder mark on their rows and
+  pane headers ("shares its working tree with …"), in the warning colour while both work, and one notice
+  when that starts.
+- **Code:** `Terminals/SharedTrees.cs`; reporter `WorkingTree`. Tests: `SharedTreesTests`, a view test.
+- **Docs:** design 26, D27.
+- **Shipped:** next.
+- **Limits:** only agents with reporting set up. A home folder that is a repo makes everything one tree.
+  No live run recorded.
+
+### May be stuck
+- **Does:** while an agent works, the same tool call failing 3+ times in one turn shows a quiet mark ("may
+  be stuck: the same call failed 4 times") and one notice.
+- **Code:** reporter `IAgentAdapter.FailedCall`; `Terminals/StuckWatch.cs`. Tests: `SameFailsTests`,
+  `MayBeStuckTests`, a view test.
+- **Docs:** design 27, D28.
+- **Shipped:** next (Claude and Gemini set-ups need *Update…*).
+- **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use.
+
+### Advice log
+- **Does:** on this device, logs each *start fresh*, *may be stuck* and *shared tree* cue, what the person
+  did (opened it, started fresh) and what followed; the *Advice* tab shows acted beside not acted and says
+  they are not comparable. *Clear the advice log* in Settings › Agents.
+- **Code:** `Terminals/AdviceWatch.cs`, `Sessions/AdviceLog.cs`, `AdviceStats.cs`. Tests: `AdviceWatchTests`,
+  `AdviceLogTests`, `AdviceStatsTests`, view tests.
+- **Docs:** design 28, D29.
+- **Shipped:** next.
+- **Limits:** kept 180 days / 2,000 entries. Not on a browser page. No live run recorded.
+
+## The Pasture
+
+### The Pasture view
+- **Does:** shows every agent as a sheep in a pixel farm, in place of the panes. The app bar's sheep, the
+  palette and Ctrl+Shift+H switch; Escape (Back on a phone) goes back; opening any terminal brings the
+  panes back. One fenced paddock per workspace, a hillside for terminals in no workspace, a barn per
+  computer for ended agents, the Shepherd's house for the Pasture's settings. Working sheep graze,
+  needs-you calls, done lies down, with the state picture on a bubble. Over 40 sheep it collapses to
+  state pictures.
+- **Code:** `Pasture/` (`PastureView`, `PastureViewModel`, `PastureScene`, `PastureBuildings`,
+  `PastureSprites`), `Shell/MainView.axaml(.cs)` (`ShowPastureOrPanes`). Tests: `PastureViewModelTests`,
+  `PastureSpritesTests`, view tests.
+- **Docs:** design 20, 23; ADR-0021, 0024.
+- **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0.
+- **Limits:** see the open findings of design 24 in [plan.md](plan.md#the-pasture-design-24-findings).
+
+### Sheep, card, dog and gate
+- **Does:** a sheep is a logical agent: it keeps its name and looks across *Start again* and core
+  restarts, the same for every viewer (core document `peguwire.flock`). A click or Enter opens its card
+  (name, state, report, *Open terminal*, *Start again* when ended, name, fleece and breed); a
+  double-click opens the terminal. The dog sits by the sheep that has needed you longest; a sheep asking
+  permission stands behind a shut gate. Drag a sheep to another paddock to move its terminal.
+- **Code:** `Pasture/FlockDocument.cs`, `FlockStore.cs`, `SheepCard.cs`, `Terminals/NeedsYouOrder.cs`.
+  Tests: `FlockTests`, view tests.
+- **Docs:** design 23 §P, §I, G4, G21.
+- **Shipped:** drag 0.2.0; the rest 0.3.0.
+- **Limits:** retired sheep are capped at 100. The dog never walks. Touch targets are 24 px.
+
+### Life and looks
+- **Does:** idle sheep amble in their spot (six at most at once); the shepherd stands by the sheep you
+  opened; lambs are terminals an agent started. Fleece grows with context, is shorn at a compaction, and a
+  dry trough stands by a rate-limited sheep. Cosmetic only, never spoken: bells, seasons, day and night,
+  fleece colour, breed, shirt. *Quiet* stops ambling and the bleat; an opt-in bleat sounds when a sheep
+  comes to need you while no window is active (desktop).
+- **Code:** `Pasture/SheepLife.cs`, `PastureWool.cs`, `PastureDyes.cs`, `PastureLooks.cs`,
+  `PastureBleat.cs`, Desktop `DesktopPastureSound.cs`. Tests: `SheepLifeTests`, `PastureWoolTests`,
+  `PastureLooksTests`, `PastureBleatTests`.
+- **Docs:** design 23 §Q.
+- **Shipped:** bells and seasons 0.2.0; the rest 0.3.0.
+- **Limits:** the bleat has never been heard by a person; no phone or browser sound.
+
+### Quests and keepsakes
+- **Does:** each workspace paddock has a quest board: a local list (add, tick, remove, give to a sheep),
+  or a project followed in GitHub, GitLab, Gitea, Jira or Azure DevOps through that tool on the
+  workspace's computer. Keepsakes count merged PRs/MRs (GitHub, GitLab) and green release tags (GitHub).
+- **Code:** `Pasture/PastureQuests.cs`, `QuestSources.cs`. Tests: `QuestSourcesTests`, view tests.
+- **Docs:** design 23 §Q, G10, G13, G16.
+- **Shipped:** 0.3.0.
+- **Limits:** only GitHub was run for real. No Gitea keepsakes.
+
+### Art
+- **Does:** CC0 sheets (Mini World, Kenney, monogram) plus art drawn for Peguwire, catalogued and credited.
+  High Contrast uses code-drawn art.
+- **Code:** `Assets/Pasture/`, `Pasture/PastureSprites.cs`, `PastureArt.cs`; credits in
+  [ASSET_CREDITS.md](../ASSET_CREDITS.md). Tests: `PastureSpritesTests`, `PastureArtTests`.
+- **Shipped:** 0.3.0.
+- **Limits:** much of the catalogued art is not drawn yet (see ASSET_CREDITS).
+
+## Platforms
+
+| Head | State | Notes |
+|---|---|---|
+| Windows desktop | Shipped since 0.1.0 | Installer, portable zip, self-update; unsigned (SmartScreen); notifications, taskbar badge, RDP pairing |
+| Linux desktop | Shipped since 0.1.0 | AppImage (needs `fuse3`/`libfuse2`); run on Debian 13 / X11 and Xfce; draws on the processor without a GPU; notifications over D-Bus. Wayland, IME and aarch64 untried |
+| Android | Usable since 0.1.0 | Joins a computer by SSH, web gateway or relay; touch density, key row, notifications, *Keep running in the background*. Tried on BlueStacks and an Android phone. Signed APK attached to releases since 0.3.1 when the signing secrets are set; not in a store; Android 7.0+ |
+| Browser | Since 0.1.2 | Served by a computer's web gateway (certificate warning once) or the person's relay; settings in `localStorage`; needs WebGL; no notifications, no core of its own |
+| iOS | Compiles, never run | Needs a Mac and a device; no notifications service |
+| macOS desktop | Not built | Cmd chords and fonts exist; no package, notifications, joining or reporter |
+
+Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; design 15.
+
+## Settings, updates and releases
+
+### Settings
+- **Does:** theme, language, terminal font and size, per-workspace terminal colours, `hc` path, shortcuts,
+  rendering (Automatic/GPU/processor), motion, notifications, update check, sidebar width; computers'
+  badges and connections; agents' set-up; the log and *Copy diagnostics*. Desktop-only sections are
+  hidden on phones and pages. Several windows share one `settings.json` safely.
+- **Code:** `Settings/` (`SettingsStore`, `SettingsViewModel`, `SettingsView.axaml`, `Rendering`).
+  Tests: `SettingsStoreTests`, `SettingsViewModelTests`, `RenderingTests`.
+- **Shipped:** 0.1.0, in pages (General, Connections, Shortcuts); Agents page 0.3.0; log and
+  diagnostics 0.4.0.
+
+### Self-update
+- **Does:** checks 20 s after start and on request, downloads in the background, offers *Restart to
+  update* or applies quietly after the window closes; never restarts unasked; refuses, naming the
+  program, when something still runs from the install folder.
+- **Code:** `Updates/UpdatesViewModel.cs`, `InstallFolderUsers.cs`; Desktop `VelopackUpdateClient.cs`.
+  Tests: `UpdatesViewModelTests`, `InstallFolderTests`.
+- **Docs:** ADR-0010.
+- **Shipped:** 0.1.0; locked-folder check 0.3.1.
+- **Limits:** release notes are packed into the update but the app never shows them. Updating an
+  AppImage was never tried.
+
+### Packaging and releases
+- **Does:** Windows per-user installer and portable zip, Linux AppImage, delta updates. GitHub Actions
+  tests every push on Windows and Linux; a pushed tag `v<Version>` packs and publishes after approval,
+  with notes from [versions/](versions/README.md), the relay's binaries and image, the reporters per
+  system, and the signed Android APK. Third-party notices are generated per head and shown in *About*. A
+  second start brings the open window forward.
+- **Code:** `build/*.cs` (`pack`, `notices`, `release-notes`, `bump`, `relay`, `reporters`, `icon`),
+  `.github/workflows/build.yml`, `release.yml`. Tests: `ReleaseNotesTests`, `AboutTests`,
+  `SingleInstanceTests`.
+- **Docs:** [versions/README.md](versions/README.md); repo `CLAUDE.md` (CI and notes rules).
+- **Shipped:** v0.1.0 (2026-11-17) to v0.4.1 (2026-12-03): ten tagged releases. 0.2.3 has a notes page
+  but was never tagged; its changes first shipped in 0.3.0.
+- **Limits:** unsigned. Never installed on a clean Windows machine. The approved app icon (0.3.0) is
+  placed by hand; `build/icon.cs` makes only the old placeholder.
+
+### The terminal control
+- **Does:** the Devolutions terminal control with Peguwire's input-source patch (replies and focus as
+  their own frames), the flood fix and the dead-key and Alt+letter fixes. Releases build it from a
+  pinned fork commit.
+- **Code:** `release.yml` (`TERMINAL_REPOSITORY`, `TERMINAL_COMMIT`), `Fili.Peguwire.csproj`.
+- **Docs:** ADR-0004.
+- **Limits:** the upstream pull request was not merged as of 2026-11-15.
+
+## The user guide
+
+Nine task pages in [guide/](guide/README.md): install, first terminal, agents, workspaces and panes,
+pairing a phone, from anywhere, browser and Remote Desktop, shortcuts, troubleshooting. English only;
+pictures (dark) come from view-test captures and date from 2026-11-26. Not linked from the app. The
+pages behind the app are listed in [plan.md](plan.md#docs-to-bring-up-to-date).

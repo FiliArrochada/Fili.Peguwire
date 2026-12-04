@@ -1,0 +1,43 @@
+# Peguwire's documentation
+
+Start with the first two pages; the rest is detail behind them.
+
+| Page | What it says |
+|---|---|
+| [built.md](built.md) | **What Peguwire does today**, area by area: what each feature does, its code, its docs, the release that shipped it, its limits |
+| [plan.md](plan.md) | **What is left**: planned work, open bugs, what waits on the owner or hardware, docs to bring up to date |
+| [guide/](guide/README.md) | The user guide: task pages for people using Peguwire |
+| [versions/](versions/README.md) | Release notes, one page per version; [unreleased.md](versions/unreleased.md) is what `master` adds |
+| [relay.md](relay.md) | Running the relay |
+| [adr/](adr/README.md) | Architecture decisions: one per file, with the alternatives weighed |
+| [design/](#design-pages) | Research, designs and reviews, below |
+| [upstream/](upstream/herdr-core-elevated-ssh-autostart.md) | Issues raised with projects Peguwire depends on |
+
+The repo's own rules for working on the code are in [`CLAUDE.md`](../CLAUDE.md).
+
+## Design pages
+
+Each page opens with its status; what is built is in [built.md](built.md), whatever a design says.
+
+| Page | Topic | Status |
+|---|---|---|
+| [04](design/04-final-architecture.md) | Final architecture | built; detail as of M3 |
+| [14](design/14-ui-refinement.md) | UI refinement log (passes 1–34) | living log |
+| [15](design/15-platforms-and-translations.md) | Platforms and translations | built except macOS and iOS |
+| [16](design/16-multi-machine.md) | Every computer in one window | built |
+| [17](design/17-pairing-devices.md) | Pairing devices | built |
+| [18](design/18-ux-ui-audit.md) | UX/UI audit | fixed but the medium-width rail, two literal radii and Shortcuts on phones |
+| [19](design/19-tutorial-and-onboarding.md) | Tutorial and onboarding | partly built |
+| [20](design/20-pasture.md) | The Pasture (first version) | built; revised by 23 |
+| [21](design/21-agent-control.md) | Agent control (`peguwire` verbs, skill, linking) | proposed, not built |
+| [22](design/22-agent-observability.md) | Agent observability (with 22a–22d) | built |
+| [23](design/23-living-pasture.md) | The living Pasture | built |
+| [24](design/24-pasture-review.md) | Review of the Pasture | findings open |
+| [25](design/25-agents-window.md) | The Agents window | built |
+| [26](design/26-conflicting-agents.md) | Agents sharing a working tree | built |
+| [27](design/27-may-be-stuck.md) | May be stuck | built |
+| [28](design/28-advice-log.md) | The advice log | built |
+
+Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
+terminal bake-off, SDK API, wireframes, MVP scope, roadmap, blueprint, scorecard) were retired on
+2026-12-04 once built; git history keeps them, and their decisions live on in the ADRs.
