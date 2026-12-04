@@ -14,7 +14,8 @@ namespace Fili.Peguwire.Desktop;
 /// missing or names terminals that were started again. The agents are the system's shell printing what
 /// <see cref="Agent"/> builds, in the gitignored <c>artifacts/demo/agents</c>; each reports context and
 /// compactions as the <c>peguwire</c> reporter would (<see cref="Reported"/>), and the done and idle ones
-/// answer what is typed into them, so <i>Start fresh with handoff</i> runs through. Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
+/// answer what is typed into them, so <i>Start fresh with handoff</i> runs through; the long Claude session
+/// reports only some seconds into each run, so its offer appears in view (<see cref="OfferFreshLater"/>). Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
 /// so a theme or language tried there never touches the person's own. The desktop's <i>Demo</i> launch
 /// profile passes <c>--demo</c>; <c>HC_SESSION=peguwire-demo hc server stop</c> clears the core.
 /// </summary>
@@ -77,7 +78,10 @@ static class DemoRun
     /// base64: the row's context bar, the pane header and <i>Agent details</i> show it, and it is what offers
     /// <i>Start fresh with handoff</i>.
     /// </summary>
-    static string Reported(string agent, string model, long used, long size, int compactions, params (int Minutes, double Percent, TimeSpan ResetsIn)[] limits)
+    static string Reported(string agent, string model, long used, long size, int compactions, params (int Minutes, double Percent, TimeSpan ResetsIn)[] limits) =>
+        Reported(agent, model, used, size, compactions, null, limits);
+
+    static string Reported(string agent, string model, long used, long size, int compactions, PromptCache? cache, params (int Minutes, double Percent, TimeSpan ResetsIn)[] limits)
     {
         var now = DateTimeOffset.UtcNow;
         return new AgentRecord
@@ -91,6 +95,7 @@ static class DemoRun
             Ctx = new ContextUse(used, size, Math.Round(100.0 * used / size, 1)) { CacheRead = used * 9 / 10 },
             Turns = (int)(used / 4000),
             Compactions = compactions,
+            Cache = cache,
             // Only Claude says what a turn cost; it grows with what each turn re-reads (171k: about US$0.09).
             TurnCost = agent == "claude" ? Math.Round(used * 5.3e-7, 4) : null,
             // Usage windows as the reporter writes them: the limits line's bars and Agent details show these.
@@ -151,12 +156,53 @@ static class DemoRun
             // The done agent shows done only while unread, and looking at it once marked it read for good
             // (the core keeps it between runs): each run marks it unread again, so the demo always has one.
             if (Terminals(hc).GetValueOrDefault("build-watch") is ({ } address, true))
+            {
                 Hc(hc, ["label", address, Fili.Peguwire.Terminals.TerminalDisplayRules.SeenLabel + "="]);
+                OfferFreshLater(hc, address);
+            }
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or JsonException or System.ComponentModel.Win32Exception)
         {
             Debug.WriteLine($"The demo core could not be filled: {e.Message}");
         }
+    }
+
+    /// <summary>How long after filling the long Claude session reports, so its fresh-start offer appears in view.</summary>
+    static readonly TimeSpan OfferAfter = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// The long Claude session (<paramref name="address"/>, <c>build-watch</c>) reports nothing at first, then,
+    /// <see cref="OfferAfter"/> on, 171k of 200k after two compactions with its prompt cache gone cold: the
+    /// fresh-start offer appears while the window is open (the homelab workspace shows it), so its line is
+    /// seen running round it, and its tooltip and confirmation say the cache is cold. Every demo run.
+    /// </summary>
+    static void OfferFreshLater(string hc, string address)
+    {
+        Hc(hc, ["label", address, AgentRecord.Label + "="]);
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(OfferAfter).ConfigureAwait(false);
+            try
+            {
+                var now = DateTimeOffset.UtcNow;
+                var cache = new PromptCache
+                {
+                    Warm = false,
+                    Ttl = 5,
+                    ExpiresAt = (now - TimeSpan.FromMinutes(12)).ToUnixTimeMilliseconds(),
+                    Requests = 43,
+                    Misses = 4,
+                    HitRatio = 0.86,
+                    Writes = 610_000,
+                    Recache = 171_000,
+                };
+                Hc(hc, ["label", address, AgentRecord.Label + "=" + Reported("claude", "sonnet", 171_000, 200_000, 2, cache, ClaudeLimits)]);
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                Debug.WriteLine($"The demo's fresh-start offer could not be reported: {e.Message}");
+            }
+        });
     }
 
     /// <summary>Every terminal of the demo core by name, finished ones too; a live one wins over a finished one of that name.</summary>
