@@ -33,25 +33,25 @@ Files taken from the archive (renamed folder: `User Interface` → `UserInterfac
 | File | Used for |
 |---|---|
 | `MiniWorld/Animals/Sheep.png` | Sheep: walk in four directions; also drawn brown or black, black-faced or curly by swapping some of its colours when the app runs (CC0 allows modification) |
-| `MiniWorld/Animals/HornedSheep.png` | Ram (a breed look) |
+| `MiniWorld/Animals/HornedSheep.png` | Ram (a breed look); catalogued, not drawn yet |
 | `MiniWorld/Characters/Workers/FarmerTemplate.png` | The shepherd; its undyed shirt is given the colour picked in the house by swapping its greys when the app runs |
 | `MiniWorld/Ground/Grass.png` | Pasture ground |
 | `MiniWorld/Ground/TexturedGrass.png` | Pasture ground, variety |
 | `MiniWorld/Ground/DeadGrass.png` | Autumn look (seasons) |
 | `MiniWorld/Ground/Winter.png` | Winter look (seasons) |
-| `MiniWorld/Ground/Shore.png` | Ponds and streams |
-| `MiniWorld/Ground/Cliff-Water.png` | Pond and river edges |
+| `MiniWorld/Ground/Shore.png` | Ponds and streams; catalogued, not drawn yet |
+| `MiniWorld/Ground/Cliff-Water.png` | Pond and river edges; catalogued, not drawn yet |
 | `MiniWorld/Nature/Trees.png` | Trees |
-| `MiniWorld/Nature/PineTrees.png` | Trees |
-| `MiniWorld/Nature/WinterTrees.png` | Winter look |
-| `MiniWorld/Nature/Rocks.png` | Rocks |
+| `MiniWorld/Nature/PineTrees.png` | Trees; catalogued, not drawn yet |
+| `MiniWorld/Nature/WinterTrees.png` | Winter look; catalogued, not drawn yet |
+| `MiniWorld/Nature/Rocks.png` | Rocks; catalogued, not drawn yet |
 | `MiniWorld/Buildings/Wood/Huts.png` | The Barn |
 | `MiniWorld/Buildings/Wood/Houses.png` | The Shepherd's house |
-| `MiniWorld/Miscellaneous/Well.png` | Decoration |
-| `MiniWorld/Miscellaneous/Bridge.png` | Paths over streams |
+| `MiniWorld/Miscellaneous/Well.png` | Decoration; catalogued, not drawn yet |
+| `MiniWorld/Miscellaneous/Bridge.png` | Paths over streams; catalogued, not drawn yet |
 | `MiniWorld/Miscellaneous/Signs.png` | Paddock signs |
 | `MiniWorld/Miscellaneous/QuestBoard.png` | The quest board (local quests, G16) |
-| `MiniWorld/UserInterface/BoxSelector.png` | Keyboard focus on a sheep |
+| `MiniWorld/UserInterface/BoxSelector.png` | Keyboard focus on a sheep; catalogued, not drawn yet |
 
 ### Tiny Farm and Tiny Town (Kenney)
 
@@ -98,7 +98,7 @@ the two in one paddock.
 |---|---|
 | Author, pricing, terms | As Tiny Farm above: Kenney, optional donation, CC0 (each archive's `License.txt`) |
 | Download | `kenney_interface-sounds.zip`, 834,536 bytes, SHA-256 `f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232` (100 OGG); `kenney_rpg-audio.zip`, 964,837 bytes, SHA-256 `6dbeaf8544da958d8f2adcb4a4a4b76c1ade34a05f8ab9edccd327da7375f38b` (52 OGG; footsteps, doors, cloth, creaks), 2026-11-29 |
-| Integration | **Verified, not embedded**: Peguwire has no audio playback (Avalonia has none; playing sound needs a new dependency, to be decided first). The files are added, with their entries here, when the Pasture plays sound |
+| Integration | **Verified, not embedded**. The Pasture's one sound, the bleat, is made in code (`PastureBleat`) and played by the desktop through the system (`DesktopPastureSound`); these files are added, with their entries here, if the Pasture plays recorded sound |
 
 ## Drawn for Peguwire
 
@@ -110,7 +110,7 @@ like the app. Under `src/Fili.Peguwire/Assets/Pasture/Peguwire/`:
 |---|---|
 | `Sheepdog.png` | Border collie: walk in four directions; sitting (2 frames) |
 | `FencesGatesTrough.png` | Fence across, fence down, post, gate shut (braced, so it reads as a gate), gate open, trough full, trough dry |
-| `StoneWalls.png` | Drystone wall across, down, end |
+| `StoneWalls.png` | Drystone wall across, down, end; not drawn yet |
 | `SheepPoses.png` | The sheep's fact poses Mini World has no frames for: grazing right and left (head down, jaw working), lying right and left, calling (mouth shut, open), and a lamb facing right and left (drawn small in the sheep's own palette and outline). **Made from Mini World's own sheep** (`MiniWorld/Animals/Sheep.png`, CC0 1.0, which allows modification), not drawn from scratch: its pixels moved and recoloured |
 
 ## Gaps (no eligible free asset found yet)
@@ -118,8 +118,6 @@ like the app. Under `src/Fili.Peguwire/Assets/Pasture/Peguwire/`:
 | Need | State |
 |---|---|
 | Sound effects, ambience | Kenney's packs are verified (above) but wait for audio playback; no ambience (wind, birds, sheep) yet |
-| Lambs | In no pack: to be drawn (a smaller sheep) |
-
 ## Checked and rejected
 
 | Asset | Reason |

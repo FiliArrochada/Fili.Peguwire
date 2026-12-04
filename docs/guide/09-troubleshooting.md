@@ -36,7 +36,8 @@ Check the device itself: if it shows the computer's terminals, it is paired. Cho
 
 ## Connecting from a phone or another device
 
-Peguwire says why it cannot reach the computer, and tries again by itself:
+Peguwire says why it cannot reach the computer, then waits for you to choose *Reconnect* (a phone
+also tries once more when you open Peguwire again):
 
 **"… did not answer at …"** The device cannot reach the computer at that address. Is it on a network
 that reaches the computer (the same Wi-Fi, or the same VPN, running)? Is the computer on and awake,

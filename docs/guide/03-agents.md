@@ -25,7 +25,7 @@ A dot after a terminal means **unread**: it changed since you last looked.
 
 ## Get to the one that needs you
 
-`Ctrl+Shift+N` (*Jump to next that needs action*) shows the next agent waiting for you. If none is,
+`Ctrl+Shift+N` (*Jump to next that needs action*) shows the agent that has waited for you longest. If none is,
 Peguwire says *Nothing needs action*. `Ctrl+Shift+R` (*Mark read*) clears the unread dot.
 
 Working agents circle and the ones that need action hop. To keep every icon still, set

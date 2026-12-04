@@ -5,7 +5,7 @@
 `Ctrl+Shift+P` (`Cmd+Shift+P` on a Mac) opens the **command palette**: every command and every
 terminal. Type a few letters of either and press Enter. The status bar shows its shortcut as a
 reminder. Things you only find in the palette include *Pair…*, *Recent messages…*, *Check for
-updates*, *Open this machine's core in a new window* and resizing a pane.
+updates* and resizing a pane.
 
 ## Shortcuts
 
@@ -13,7 +13,7 @@ updates*, *Open this machine's core in a new window* and resizing a pane.
 |---|---|---|
 | Command palette | `Ctrl+Shift+P` | `Cmd+Shift+P` |
 | New terminal | `Ctrl+Shift+T` | `Cmd+Shift+T` |
-| Jump to next that needs action | `Ctrl+Shift+N` | `Cmd+Shift+N` |
+| Jump to the agent waiting longest | `Ctrl+Shift+N` | `Cmd+Shift+N` |
 | Mark read | `Ctrl+Shift+R` | `Cmd+Shift+R` |
 | Copy selection | `Ctrl+Shift+C` | `Cmd+C` |
 | Paste | `Ctrl+Shift+V` | `Cmd+V` |
@@ -24,6 +24,7 @@ updates*, *Open this machine's core in a new window* and resizing a pane.
 | Next, previous tab in the pane | `Ctrl+PageDown`, `Ctrl+PageUp` | `Cmd+Shift+]`, `Cmd+Shift+[` |
 | The pane's first to ninth tab | `Alt+1` to `Alt+9` | `Alt+1` to `Alt+9` |
 | Go to the sidebar (Esc goes back) | `Ctrl+Shift+E` | `Cmd+Shift+E` |
+| The Pasture or the panes | `Ctrl+Shift+H` | `Cmd+Shift+H` |
 
 Change any of them in *Settings › Shortcuts*: click a box and press the keys. Each needs Ctrl or Alt
 (or Cmd on a Mac), and those keys never reach the terminal. Backspace turns one off.

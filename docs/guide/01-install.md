@@ -21,7 +21,8 @@ with no administrator prompt. A portable zip is there too.
 **Linux.** Download the AppImage from the release, make it executable and run it. It needs FUSE:
 `fuse3` (on every full desktop) and `libfuse2` (`libfuse2t64` on Debian 13 and Ubuntu 24.04).
 
-**Android.** The app is not in a store yet. Install the APK you were given, then
+**Android.** The app is not in a store yet. Download `Peguwire-android-arm64.apk` from the
+[release](https://github.com/FiliArrochada/Fili.Peguwire/releases) and install it, then
 [pair the phone](05-pair-a-phone.md) with your computer.
 
 **A web browser** needs nothing installed. See [A web browser](07-browser-and-remote-desktop.md).
