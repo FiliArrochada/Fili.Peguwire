@@ -37,7 +37,10 @@ public sealed record AgentRecord
     [JsonConverter(typeof(LenientObject<ContextUse>))]
     public ContextUse? Ctx { get; init; }
 
-    /// <summary>The session's tokens so far, where the agent says them.</summary>
+    /// <summary>
+    /// The session's tokens so far, where the agent says them. Claude says none: its status line's
+    /// <c>total_input_tokens</c> is the last request's (<see cref="Ctx"/> holds it).
+    /// </summary>
     [JsonConverter(typeof(LenientObject<TokenCounts>))]
     public TokenCounts? Tokens { get; init; }
 
@@ -126,6 +129,10 @@ public sealed record AgentRecord
     /// </summary>
     public int? SameFails { get; init; }
 
+    /// <summary>The session's prompt cache, where the agent says it (Claude). Live only: not kept in the history.</summary>
+    [JsonConverter(typeof(LenientObject<PromptCache>))]
+    public PromptCache? Cache { get; init; }
+
     /// <summary>The label's value: base64 of the record's JSON.</summary>
     public string ToLabel() => Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(this, AgentJson.Default.AgentRecord));
 
@@ -157,6 +164,49 @@ public sealed record ContextUse(long? Used, long? Size, double? Pct)
     /// of fresh input), where the agent says them.
     /// </summary>
     public long? CacheRead { get; init; }
+
+    /// <summary>Of <see cref="Used"/>, the tokens the last request wrote to the prompt cache, where the agent says them.</summary>
+    public long? CacheWrite { get; init; }
+
+    /// <summary>The tokens the last response put out, where the agent says them.</summary>
+    public long? Out { get; init; }
+
+    /// <summary>
+    /// The last request and its response together came to more than 200k tokens, as the agent says it (Claude's
+    /// <c>exceeds_200k_tokens</c>: a fixed line, whatever the window's size).
+    /// </summary>
+    public bool? Over200k { get; init; }
+}
+
+/// <summary>
+/// The prompt cache of the session's main conversation, as the agent says it (Claude's <c>prompt_cache</c>):
+/// whether continuing still reads the conversation from the cache, or must write it all again. Live only.
+/// </summary>
+public sealed record PromptCache
+{
+    /// <summary>The cached conversation was still within its lifetime at the last response.</summary>
+    public bool? Warm { get; init; }
+
+    /// <summary>The cache's lifetime in minutes (5 or 60).</summary>
+    public int? Ttl { get; init; }
+
+    /// <summary>When the cached conversation goes cold if no request comes first, Unix ms.</summary>
+    public long? ExpiresAt { get; init; }
+
+    /// <summary>Requests of the main conversation this session.</summary>
+    public int? Requests { get; init; }
+
+    /// <summary>Of those, the ones that wrote again what the cache already held, with no compaction to explain it.</summary>
+    public int? Misses { get; init; }
+
+    /// <summary>Of all input tokens this session, the share read from the cache, 0–1.</summary>
+    public double? HitRatio { get; init; }
+
+    /// <summary>Tokens written to the cache this session.</summary>
+    public long? Writes { get; init; }
+
+    /// <summary>Tokens the next request writes again if the cache has gone cold by then.</summary>
+    public long? Recache { get; init; }
 }
 
 public sealed record TokenCounts(long? In, long? Out, long? CacheRead, long? CacheWrite);

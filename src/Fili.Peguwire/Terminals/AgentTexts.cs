@@ -97,6 +97,15 @@ public static class AgentTexts
             rows.Add(new(Tr.Agent_Cost, Fmt(Tr.Agent_CostValue, cost)));
         if (r.ContextUsed is { } perRequest and > 0)
             rows.Add(new(Tr.Agent_PerRequest, Fmt(Tr.Agent_PerRequestValue, Tokens(perRequest))));
+        if (LastRequestLine(r) is { Length: > 0 } request)
+            rows.Add(new(Tr.Agent_LastRequest, request));
+        if (r.Cache is { } cache)
+        {
+            if (CacheState(cache, clock) is { Length: > 0 } state)
+                rows.Add(new(Tr.Agent_PromptCache, state));
+            if (CacheSession(cache) is { Length: > 0 } fared)
+                rows.Add(new(Tr.Agent_CacheSession, fared));
+        }
         if (Join(" · ", r.Turns > 0 ? Fmt("{0}", r.Turns) : "", LastTurn(r)) is { Length: > 0 } turns)
             rows.Add(new(Tr.Agent_Turns, turns));
         if (r.Premium is { } premium)
@@ -250,13 +259,68 @@ public static class AgentTexts
     public static string ShortTime(DateTimeOffset local, CultureInfo culture) =>
         local.ToString("t", culture).Replace((char)0x202F, ' ');
 
-    static string ContextLine(AgentReport r) => (r.ContextUsed, r.ContextSize, r.ContextPercent) switch
+    static string ContextLine(AgentReport r) => Join(" · ", (r.ContextUsed, r.ContextSize, r.ContextPercent) switch
     {
         ({ } used, { } size, { } pct) => Fmt(Tr.Agent_ContextOf, Tokens(used), Tokens(size), pct),
         ({ } used, _, _) => Fmt(Tr.Agent_ContextUsed, Tokens(used)),
         (_, _, { } pct) => Fmt(Tr.Agent_Context, pct),
         _ => "",
-    };
+    }, r.Over200k ? Tr.Agent_Over200k : "");
+
+    /// <summary>
+    /// The last request split as the status line splits it, "1.2k new · 130k from cache · 0 written to cache ·
+    /// 330 out"; empty unless the agent said the cache write or the output (else the <c>Each request</c> row
+    /// already says it all). The new input is what is left of the context once the cache's parts are taken out.
+    /// </summary>
+    static string LastRequestLine(AgentReport r)
+    {
+        if (r.ContextCacheWrite is null && r.LastOut is null)
+            return "";
+        var fresh = r is { ContextUsed: { } used, ContextCacheRead: { } read, ContextCacheWrite: { } write } && used - read - write >= 0
+            ? used - read - write
+            : (long?)null;
+        return Join(" · ",
+            fresh is { } n ? Fmt(Tr.Agent_RequestNew, Tokens(n)) : "",
+            r.ContextCacheRead is { } c ? Fmt(Tr.Agent_TokensCached, Tokens(c)) : "",
+            r.ContextCacheWrite is { } w ? Fmt(Tr.Agent_RequestCacheWrite, Tokens(w)) : "",
+            r.LastOut is { } o ? Fmt(Tr.Agent_RequestOut, Tokens(o)) : "");
+    }
+
+    /// <summary>
+    /// Whether going on reads the conversation from the cache, "warm until 15:40 · 1h lifetime · 131k to write
+    /// again once cold", or must write it all again, "cold since 15:40 · the next request writes 131k again".
+    /// Cold follows the expiry time when said, with no new report needed.
+    /// </summary>
+    static string CacheState(AgentCache c, TimeProvider clock)
+    {
+        var warm = c.WarmAt(clock.GetUtcNow());
+        if (warm is null)
+            return "";
+        var state = (warm.Value, c.ExpiresAt) switch
+        {
+            (true, { } at) => Fmt(Tr.Agent_CacheWarmUntil, When(at, clock)),
+            (false, { } at) => Fmt(Tr.Agent_CacheColdSince, When(at, clock)),
+            (true, null) => Tr.Agent_CacheWarm,
+            (false, null) => Tr.Agent_CacheCold,
+        };
+        var ttl = c.TtlMinutes switch
+        {
+            { } m when m % 60 == 0 => Fmt(Tr.Agent_CacheTtl, Fmt(Tr.Agent_WindowHours, m / 60)),
+            { } m => Fmt(Tr.Agent_CacheTtl, Fmt(Tr.Agent_LeftMinutes, m)),
+            null => "",
+        };
+        var recache = c.Recache is { } n and > 0
+            ? Fmt(warm.Value ? Tr.Agent_CacheRecacheIfCold : Tr.Agent_CacheRecacheNext, Tokens(n))
+            : "";
+        return Join(" · ", state, warm.Value ? ttl : "", recache);
+    }
+
+    /// <summary>"91% read from cache · 352k written · 2 misses · 14 requests"; empty when none is said.</summary>
+    static string CacheSession(AgentCache c) => Join(" · ",
+        c.HitPercent is { } hits ? Fmt(Tr.Agent_CacheHits, hits) : "",
+        c.Writes is { } w and > 0 ? Fmt(Tr.Agent_CacheWritten, Tokens(w)) : "",
+        c.Misses is { } m ? Count(m, Tr.Agent_CacheMissOnce, Tr.Agent_CacheMissMany) : "",
+        c.Requests is { } q and > 0 ? Count(q, Tr.Agent_CacheRequestOnce, Tr.Agent_CacheRequestMany) : "");
 
     static string TokenLine(AgentReport r)
     {

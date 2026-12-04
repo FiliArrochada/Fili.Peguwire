@@ -83,4 +83,42 @@ public partial interface IMessages
     string Agent_ChannelName { get; }
     string Agent_BackgroundChannel { get; }
     string Agent_BackgroundText { get; }
+    /// <summary>Added to the context row when the last request and its response came to more than 200k tokens.</summary>
+    string Agent_Over200k { get; }
+    /// <summary>Agent details' row of the last request's tokens, split.</summary>
+    string Agent_LastRequest { get; }
+    /// <summary>Its fresh input: {0} tokens, short.</summary>
+    string Agent_RequestNew { get; }
+    /// <summary>Its tokens written to the prompt cache: {0} tokens, short.</summary>
+    string Agent_RequestCacheWrite { get; }
+    /// <summary>The response's tokens: {0}, short.</summary>
+    string Agent_RequestOut { get; }
+    /// <summary>Agent details' row of the prompt cache's state.</summary>
+    string Agent_PromptCache { get; }
+    /// <summary>The cache still holds the conversation: {0} the time it goes cold.</summary>
+    string Agent_CacheWarmUntil { get; }
+    /// <summary>The cache no longer holds it: {0} the time it went cold.</summary>
+    string Agent_CacheColdSince { get; }
+    /// <summary>Warm, with no time said.</summary>
+    string Agent_CacheWarm { get; }
+    /// <summary>Cold, with no time said.</summary>
+    string Agent_CacheCold { get; }
+    /// <summary>The cache's lifetime: {0} as Agent_WindowHours or Agent_LeftMinutes.</summary>
+    string Agent_CacheTtl { get; }
+    /// <summary>While warm: {0} tokens the next request writes again if it comes after the cache went cold.</summary>
+    string Agent_CacheRecacheIfCold { get; }
+    /// <summary>While cold: {0} tokens the next request writes again.</summary>
+    string Agent_CacheRecacheNext { get; }
+    /// <summary>Agent details' row of how the cache fared this session.</summary>
+    string Agent_CacheSession { get; }
+    /// <summary>The share of the session's input read from the cache: {0} a percentage.</summary>
+    string Agent_CacheHits { get; }
+    /// <summary>Tokens written to the cache this session: {0}, short.</summary>
+    string Agent_CacheWritten { get; }
+    /// <summary>One request that wrote again what the cache held.</summary>
+    string Agent_CacheMissOnce { get; }
+    string Agent_CacheMissMany { get; }
+    /// <summary>The main conversation's requests this session.</summary>
+    string Agent_CacheRequestOnce { get; }
+    string Agent_CacheRequestMany { get; }
 }

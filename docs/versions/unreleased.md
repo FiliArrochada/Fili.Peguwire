@@ -39,10 +39,21 @@ do first. The rules are in README.md. -->
 - **Update reporting.** Settings › Agents offers *Update…* where reporting was set up by an earlier
   version that added less than this one: the change is shown first, as for setting up, and *Remove*
   still gives the file back exactly as it was.
+- **Claude's prompt cache and last request in Agent details.** For Claude Code, the details show the
+  last request split as Claude's own status line splits it (new input, read from the cache, written to
+  the cache, and output), whether the prompt cache is still warm and until when, how much the next
+  request would write again once it has gone cold, and how the cache did this session (share read
+  from it, tokens written, misses). The context row says when a request went over 200k tokens. A cache
+  that goes cold shows as cold at its expiry time without waiting for a new report. These are the facts
+  that tell whether going on or starting fresh is cheaper.
 
 ### Improved
 
 ### Fixed
+
+- **Claude's token counts.** Agent details showed Claude's last request as the session's tokens in and
+  out. Claude does not report session totals, so that row is gone for Claude; the last request is now
+  shown as what it is.
 
 ## Before you update
 

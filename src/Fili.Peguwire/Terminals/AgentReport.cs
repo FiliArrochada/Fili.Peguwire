@@ -38,6 +38,18 @@ public sealed record AgentReport
     /// <summary>How full the context window is, 0–100, as reported or as follows from used and size.</summary>
     public double? ContextPercent { get; init; }
 
+    /// <summary>Of <see cref="ContextUsed"/>, the tokens the last request wrote to the prompt cache.</summary>
+    public long? ContextCacheWrite { get; init; }
+
+    /// <summary>The tokens the last response put out.</summary>
+    public long? LastOut { get; init; }
+
+    /// <summary>The last request and its response came to more than 200k tokens, as the agent says it.</summary>
+    public bool Over200k { get; init; }
+
+    /// <summary>The session's prompt cache, where the agent says it (Claude); null otherwise.</summary>
+    public AgentCache? Cache { get; init; }
+
     public long? TokensIn { get; init; }
     public long? TokensOut { get; init; }
     public long? TokensCacheRead { get; init; }
@@ -123,6 +135,12 @@ public sealed record AgentReport
         ContextCacheRead = r.Ctx?.CacheRead is >= 0 and { } cached ? cached : null,
         // A share outside 0–100 is not one (a bad size); left out rather than drawn wrong.
         ContextPercent = Share(r.Ctx?.Pct),
+        ContextCacheWrite = Count(r.Ctx?.CacheWrite),
+        LastOut = Count(r.Ctx?.Out),
+        Over200k = r.Ctx?.Over200k == true,
+        Cache = r.Cache is { } c ? new AgentCache(c.Warm, c.Ttl is > 0 ? c.Ttl : null, Time(c.ExpiresAt),
+            c.Requests is >= 0 ? c.Requests : null, c.Misses is >= 0 ? c.Misses : null,
+            Finite(c.HitRatio) is >= 0 and <= 1 and { } hits ? hits * 100 : null, Count(c.Writes), Count(c.Recache)) : null,
         TokensIn = r.Tokens?.In,
         TokensOut = r.Tokens?.Out,
         TokensCacheRead = r.Tokens?.CacheRead,
@@ -145,6 +163,8 @@ public sealed record AgentReport
 
     static double? Share(double? pct) => pct is >= 0 and <= 100 ? pct : null;
 
+    static long? Count(long? n) => n is >= 0 ? n : null;
+
     static double? Finite(double? n) => n is { } d && double.IsFinite(d) ? d : null;
 
     static DateTimeOffset? Time(long? ms) =>
@@ -153,3 +173,17 @@ public sealed record AgentReport
 
 /// <summary>One usage window of the agent's account (5 hours, 7 days, 30 days): how much is used and when it resets.</summary>
 public sealed record AgentLimit(string Name, int? Minutes, double? Percent, DateTimeOffset? ResetsAt);
+
+/// <summary>
+/// The session's prompt cache (<see cref="PromptCache"/>): whether going on reads the conversation from the
+/// cache or writes it all again, and how the cache fared this session. Each part null where not said.
+/// </summary>
+public sealed record AgentCache(bool? Warm, int? TtlMinutes, DateTimeOffset? ExpiresAt, int? Requests, int? Misses,
+    double? HitPercent, long? Writes, long? Recache)
+{
+    /// <summary>
+    /// Whether the cached conversation is still warm at <paramref name="now"/>: by its expiry time when said (it
+    /// goes cold then with no new report), else as last reported; null when neither is known.
+    /// </summary>
+    public bool? WarmAt(DateTimeOffset now) => ExpiresAt is { } at ? now < at : Warm;
+}

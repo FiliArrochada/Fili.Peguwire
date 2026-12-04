@@ -10,6 +10,9 @@ public class ClaudeAdapterTests
          "cost":{"total_cost_usd":1.25},
          "context_window":{"total_input_tokens":5000,"total_output_tokens":700,"context_window_size":200000,"used_percentage":6,
            "current_usage":{"input_tokens":10,"cache_creation_input_tokens":2000,"cache_read_input_tokens":10000,"output_tokens":50}},
+         "exceeds_200k_tokens":false,
+         "prompt_cache":{"warm":true,"caching_observed":true,"ttl":"1h","expires_at":1738429200,"requests":14,"misses":2,"expected_rebuilds":1,
+           "hit_ratio":0.91,"cache_write_tokens":352000,"miss_recache_tokens":310200,"recache_tokens_if_cold":45000},
          "rate_limits":{"five_hour":{"used_percentage":11,"resets_at":1795964198},"seven_day":{"used_percentage":30.5,"resets_at":1796219798}}}
         """;
 
@@ -20,10 +23,39 @@ public class ClaudeAdapterTests
 
         Assert.Equal("s-1", r.Session);
         Assert.Equal("claude-opus-5-5", r.Model);
-        Assert.Equal(new ContextUse(12010, 200000, 6) { CacheRead = 10000 }, r.Ctx); // of which the cache read
-        Assert.Equal(new TokenCounts(5000, 700, null, null), r.Tokens);
+        // The last request, split: of the context, what was read from and written to the cache; then its response.
+        Assert.Equal(new ContextUse(12010, 200000, 6) { CacheRead = 10000, CacheWrite = 2000, Out = 50, Over200k = false }, r.Ctx);
         Assert.Equal(1.25, r.Cost);
         Assert.Equal([new UsageLimit("5h", 300, 11, 1795964198000), new UsageLimit("7d", 10080, 30.5, 1796219798000)], r.Limits!);
+    }
+
+    [Fact]
+    public void Status_line_gives_the_prompt_cache()
+    {
+        var r = Call.Read(new ClaudeAdapter(), "statusline", StatusLine);
+
+        Assert.Equal(new PromptCache
+        {
+            Warm = true, Ttl = 60, ExpiresAt = 1738429200000, Requests = 14, Misses = 2, HitRatio = 0.91, Writes = 352000, Recache = 45000,
+        }, r.Cache);
+    }
+
+    [Fact]
+    public void Its_total_input_tokens_are_the_last_requests_so_never_the_sessions()
+    {
+        // The docs: "tokens currently in the context window, from the most recent API response". A record an
+        // older reporter wrote carries them as the session's; they go.
+        var older = new AgentRecord { Agent = "claude", Tokens = new TokenCounts(5000, 700, null, null) };
+
+        Assert.Null(Call.Read(new ClaudeAdapter(), "statusline", StatusLine, older).Tokens);
+    }
+
+    [Fact]
+    public void A_prompt_cache_not_said_yet_keeps_what_was_known()
+    {
+        var known = new AgentRecord { Agent = "claude", Cache = new PromptCache { Warm = true, Recache = 9 } };
+
+        Assert.Same(known.Cache, Call.Read(new ClaudeAdapter(), "statusline", """{"session_id":"s-1"}""", known).Cache);
     }
 
     [Fact]

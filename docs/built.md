@@ -367,8 +367,10 @@ platform). *Seen live* records where a person or a live run saw it work.
 | | Claude Code | Codex | Gemini CLI | Copilot CLI | OpenCode |
 |---|---|---|---|---|---|
 | State | its own | its own | from hooks | its own | from plugin events |
-| Context | used, size, % | used, size, % | used only | used only | used only |
-| Tokens | in/out | in/out/cache | none | none | in/out/cache |
+| Context | used, size, %, over 200k | used, size, % | used only | used only | used only |
+| Last request | new, cache read, cache write, out | cache read | none | none | none |
+| Session tokens | none (its `total_input_tokens` is the last request's) | in/out/cache | none | none | in/out/cache |
+| Prompt cache | warm or cold, expiry, lifetime, share read, written, misses, re-cache size | none | none | none | none |
 | Cost | yes, per turn too | none | none | premium requests | yes |
 | Usage limits | 5 h and 7 d | primary/secondary | none | none | none |
 | Compactions | yes | yes (not seen live) | not counted | yes | yes |

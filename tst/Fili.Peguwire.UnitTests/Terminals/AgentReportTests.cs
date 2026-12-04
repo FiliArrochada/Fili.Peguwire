@@ -206,6 +206,47 @@ public class AgentReportTests
         Assert.Equal([("Agent", "opencode"), ("Rate limited", "since 1:30 PM")], AgentTexts.Details(r, new UtcClock(Now)));
     }
 
+    // A Claude session as its status line says it now: the last request split, and the prompt cache.
+    static string Cached(DateTimeOffset expires) => $$$"""
+        {"v":1,"agent":"claude","ctx":{"used":131329,"size":1000000,"pct":13,"cacheRead":130000,"cacheWrite":900,"out":330,"over200k":false},
+         "cache":{"warm":true,"ttl":60,"expiresAt":{{{Ms(expires)}}},"requests":14,"misses":2,"hitRatio":0.91,"writes":352000,"recache":131000}}
+        """;
+
+    [Fact]
+    public void The_details_split_the_last_request_and_say_the_prompt_cache()
+    {
+        var details = AgentTexts.Details(AgentReport.Parse(Label(Cached(Now.AddMinutes(40))))!, new UtcClock(Now));
+
+        Assert.Contains(("Last request", "429 new · 130k from cache · 900 written to cache · 330 out"), details);
+        Assert.Contains(("Prompt cache", "warm until 2:40 PM · 1h lifetime · 131k to write again once cold"), details);
+        Assert.Contains(("Cache this session", "91% read from cache · 352k written · 2 misses · 14 requests"), details);
+        Assert.Contains(("Context", "131.3k of 1M tokens (13%)"), details);
+    }
+
+    [Fact]
+    public void The_cache_goes_cold_at_its_expiry_with_no_new_report()
+    {
+        var r = AgentReport.Parse(Label(Cached(Now.AddMinutes(40))))!;
+
+        Assert.Contains(("Prompt cache", "cold since 2:40 PM · the next request writes 131k again"), AgentTexts.Details(r, new UtcClock(Now.AddHours(1))));
+    }
+
+    [Fact]
+    public void A_request_over_200k_is_said_beside_the_context()
+    {
+        var r = AgentReport.Parse(Label("""{"v":1,"agent":"claude","ctx":{"used":250000,"size":1000000,"pct":25,"over200k":true}}"""))!;
+
+        Assert.Contains(("Context", "250k of 1M tokens (25%) · over 200k"), AgentTexts.Details(r, new UtcClock(Now)));
+    }
+
+    [Fact]
+    public void A_cache_figure_out_of_range_is_left_out_not_shown()
+    {
+        var r = AgentReport.Parse(Label("""{"v":1,"agent":"claude","cache":{"warm":false,"hitRatio":1.5,"misses":-1,"writes":-5}}"""))!;
+
+        Assert.Equal([("Agent", "claude"), ("Prompt cache", "cold")], AgentTexts.Details(r, new UtcClock(Now)));
+    }
+
     [Theory]
     [InlineData(300, "5h", "5h")]
     [InlineData(10080, "7d", "7d")]

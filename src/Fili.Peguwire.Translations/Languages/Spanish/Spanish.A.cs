@@ -65,4 +65,24 @@ public partial class Spanish
     public string Agent_ChannelName => "Agentes";
     public string Agent_BackgroundChannel => "En segundo plano";
     public string Agent_BackgroundText => "Vigilando tus agentes";
+    public string Agent_Over200k => "más de 200k";
+    public string Agent_LastRequest => "Última solicitud";
+    public string Agent_RequestNew => "{0} nuevos";
+    public string Agent_RequestCacheWrite => "{0} escritos en caché";
+    public string Agent_RequestOut => "{0} de salida";
+    public string Agent_PromptCache => "Caché del prompt";
+    public string Agent_CacheWarmUntil => "válida hasta las {0}";
+    public string Agent_CacheColdSince => "caducada desde las {0}";
+    public string Agent_CacheWarm => "válida";
+    public string Agent_CacheCold => "caducada";
+    public string Agent_CacheTtl => "validez de {0}";
+    public string Agent_CacheRecacheIfCold => "{0} que reescribir cuando caduque";
+    public string Agent_CacheRecacheNext => "la próxima solicitud reescribe {0}";
+    public string Agent_CacheSession => "Caché en esta sesión";
+    public string Agent_CacheHits => "{0:0}\u00A0% leído de caché";
+    public string Agent_CacheWritten => "{0} escritos";
+    public string Agent_CacheMissOnce => "{0} fallo";
+    public string Agent_CacheMissMany => "{0} fallos";
+    public string Agent_CacheRequestOnce => "{0} solicitud";
+    public string Agent_CacheRequestMany => "{0} solicitudes";
 }

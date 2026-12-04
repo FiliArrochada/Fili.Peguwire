@@ -1,7 +1,8 @@
 namespace Fili.Peguwire.Command.Reporting;
 
 /// <summary>
-/// Claude Code: its status line gives context, tokens, cost and the 5-hour and 7-day limits;
+/// Claude Code: its status line gives context (the last request's split), cost, the prompt cache and the
+/// 5-hour and 7-day limits;
 /// hooks give compactions (<c>PreCompact</c>) and a stop on a rate limit (<c>StopFailure</c>).
 /// It reports its own state through OSC 7501, so none is reported for it.
 /// </summary>
@@ -57,13 +58,32 @@ internal sealed class ClaudeAdapter : IAgentAdapter
                         Ctx = new ContextUse(used, size, pct ?? Json.Percent(used, size))
                         {
                             CacheRead = Json.Long(j, "context_window.current_usage.cache_read_input_tokens"),
+                            CacheWrite = Json.Long(j, "context_window.current_usage.cache_creation_input_tokens"),
+                            Out = Json.Long(j, "context_window.current_usage.output_tokens"),
+                            Over200k = Json.Bool(j, "exceeds_200k_tokens"),
                         },
                     };
 
-                var tin = Json.Long(j, "context_window.total_input_tokens");
-                var tout = Json.Long(j, "context_window.total_output_tokens");
-                if (tin is not null || tout is not null)
-                    r = r with { Tokens = new TokenCounts(tin, tout, null, null) };
+                // Claude says no session totals: its total_input_tokens is the last request's, in Ctx above.
+                // A record from an older reporter carried it as one; it goes.
+                r = r with { Tokens = null };
+
+                // Absent before the main conversation's first response: keep what was known.
+                if (Json.IsObject(j, "prompt_cache"))
+                    r = r with
+                    {
+                        Cache = new PromptCache
+                        {
+                            Warm = Json.Bool(j, "prompt_cache.warm"),
+                            Ttl = Json.Str(j, "prompt_cache.ttl") switch { "5m" => 5, "1h" => 60, _ => null },
+                            ExpiresAt = Json.EpochMs(Json.Num(j, "prompt_cache.expires_at")),
+                            Requests = (int?)Json.Long(j, "prompt_cache.requests"),
+                            Misses = (int?)Json.Long(j, "prompt_cache.misses"),
+                            HitRatio = Json.Num(j, "prompt_cache.hit_ratio"),
+                            Writes = Json.Long(j, "prompt_cache.cache_write_tokens"),
+                            Recache = Json.Long(j, "prompt_cache.recache_tokens_if_cold"),
+                        },
+                    };
 
                 r = r with { Cost = Json.Num(j, "cost.total_cost_usd") ?? r.Cost };
                 // The turn so far (D21): its prompt's cost was kept (a new session gets a new record, so

@@ -65,4 +65,24 @@ public partial class English
     public string Agent_ChannelName => "Agents";
     public string Agent_BackgroundChannel => "Running in the background";
     public string Agent_BackgroundText => "Watching your agents";
+    public string Agent_Over200k => "over 200k";
+    public string Agent_LastRequest => "Last request";
+    public string Agent_RequestNew => "{0} new";
+    public string Agent_RequestCacheWrite => "{0} written to cache";
+    public string Agent_RequestOut => "{0} out";
+    public string Agent_PromptCache => "Prompt cache";
+    public string Agent_CacheWarmUntil => "warm until {0}";
+    public string Agent_CacheColdSince => "cold since {0}";
+    public string Agent_CacheWarm => "warm";
+    public string Agent_CacheCold => "cold";
+    public string Agent_CacheTtl => "{0} lifetime";
+    public string Agent_CacheRecacheIfCold => "{0} to write again once cold";
+    public string Agent_CacheRecacheNext => "the next request writes {0} again";
+    public string Agent_CacheSession => "Cache this session";
+    public string Agent_CacheHits => "{0:0}% read from cache";
+    public string Agent_CacheWritten => "{0} written";
+    public string Agent_CacheMissOnce => "{0} miss";
+    public string Agent_CacheMissMany => "{0} misses";
+    public string Agent_CacheRequestOnce => "{0} request";
+    public string Agent_CacheRequestMany => "{0} requests";
 }
