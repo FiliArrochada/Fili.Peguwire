@@ -1,16 +1,24 @@
-# 04 — Final architecture (Deliverable 4)
+# 04 — Final architecture
 
-> **Status: built.** The layers stand; the detail is as of M3: window "tabs" became workspaces
-> with one layout each (ADR-0018) and terminal tabs in a pane (ADR-0020), the app is a library with
-> a head per platform (ADR-0013), ended terminals can be started again, and the "sized by another
-> viewer" hint was replaced by refitting when you type. Current map: the repo's `CLAUDE.md` and
-> [built.md](../built.md). The pages cited below as `02`, `03` and `05` were retired on 2026-12-04
-> (git history keeps them).
+> **Status:** built (2026-12-04). The layers and the three rules below stand; the detail is as of
+> M3 and the notes marked "as built" say where the app now differs (workspaces with one layout and
+> terminal tabs in a pane, a head per platform, *Start again*, refit on typing). The current map is
+> the repo's `CLAUDE.md` and [built.md](../built.md); open items are in [plan.md](../plan.md). The
+> pages cited below as `02`, `03` and `05` were retired on 2026-12-04 (git history keeps them).
 
-Status: **accepted for the MVP (2026-11-08)**, built on the baseline (`02`), proven by M0 (protocol,
-`02` §9) and M1 (terminal control, `03`). The hands-on M1 checklist passed on the chosen control
-with the upstream PR's fixes (2026-11-15, `03`); IME and Codex are still to try. Decisions are
-recorded as ADRs in `../adr/`.
+## As built
+
+- **SDK:** the `HerdrNet` package (nuget.org, its version in `Directory.Packages.props`), as §2.
+- **App:** `src/Fili.Peguwire`, a library shared by every head, with more feature folders than §3
+  lists: `Shell/`, `Connection/`, `Terminals/`, `TerminalPane/`, `Workspaces/`, `Settings/`, plus
+  `NewTerminal/`, `Templates/`, `Pairing/`, `AgentSetup/`, `Sessions/`, `Pasture/`, `Icons/`,
+  `Themes/`, `Updates/`, `Common/`. `PeguwireServices` registers what the heads share.
+- **Heads:** `src/Fili.Peguwire.Desktop` (Windows, Linux), `.Android`, `.iOS`, `.Browser`
+  (ADR-0013, design 15).
+- **Beside them:** the pairing transports (`src/Fili.Peguwire.Transport*`, ADR-0019), the agents'
+  reporter (`src/Fili.Peguwire.Command`, ADR-0023) and its formats (`src/Fili.Peguwire.Agents`), the
+  translations (`src/Fili.Peguwire.Translations`).
+- Decisions are recorded as ADRs in `../adr/`.
 
 ## 1. Shape in one picture
 
@@ -72,6 +80,9 @@ One app project, feature folders (baseline D2):
 | `Workspaces/` | document `peguwire` (versioned; retry on `conflict`), membership by label `peguwire.workspace=<id>` |
 | `Settings/` | local: fonts, theme, window bounds, keybindings, hc path, in `%AppData%\Peguwire` |
 
+(As built: the app is a library with a head per platform, and the folder list is longer; see
+*As built* above.)
+
 ### 3.1 The terminal seam
 
 ```csharp
@@ -89,6 +100,9 @@ interface ITerminalView
     event Action<ushort, ushort>? Resized;               //                      -> RESIZE
 }
 ```
+
+(As built: `MeasureAsync`, `StartAsync` before the first bytes (the control draws nothing until
+then), `FeedAsync`, plus `Focus`, `CopyAsync` and `PasteAsync`; `TerminalPane/ITerminalView.cs`.)
 
 `TerminalSession` owns the loop for one pane: attach with the measured size and `history`, read
 `Output` and feed the view, call `AdvanceTo` after `Feed` returns so credit follows what the view
@@ -112,6 +126,10 @@ is ever typed), `Resize` → `Resized`.
   RESIZE (`resize_notifications`, in the SDK since 2026-11-08: `Resized` is raised in order with
   the output, which closes `02` S16).
 
+(As built: window tabs are gone (ADR-0018); in a pane only the shown terminal tab is attached
+(ADR-0020). There is no "sized by another viewer" hint: a terminal another viewer resized fits again
+once you type or click in it.)
+
 ### 3.3 Threads
 
 Reader loop (SDK, background) → per-channel pipes. `TerminalSession` reads on a background task
@@ -127,7 +145,8 @@ a sustained flood** (dispatcher lag grew to ~2 s at 1.4–3.4 MiB/s, back to 0 w
 control's redraw drain re-runs at Render priority for as long as output keeps arriving. Mitigation
 in `DevolutionsTerminalView`: pace `Feed` to the frame (at most one feed batch per rendered frame,
 holding `AdvanceTo` meanwhile), which moves the backlog into the core's credit; and report the drain
-loop upstream.
+loop upstream. (As built: `DevolutionsTerminalView.FeedAsync` yields to the UI thread every 64 KiB,
+`FrameBudget`, and `TerminalSession` calls `AdvanceTo` after it returns.)
 
 ## 4. Lifecycles
 
@@ -139,6 +158,8 @@ reattach after the reconnect (with `resumed: true`, which keeps the size until t
 Pane: *Measuring → Attaching → Live → (Detached | Ended: exited/killed/lost)*. *Ended* keeps the
 last screen. A kept terminal that lost its program waits for the shell the core starts in its place
 (*WaitingForShell*); core 0.1.18 has no method to restart an ended one, so the app offers none.
+(As built: *Start again* runs an ended terminal's command again in a new terminal, in the same
+folder, workspace and pane, and removes the ended record once it runs; see built.md.)
 
 App start restores the layout from the `peguwire` document and attaches only visible panes; app
 exit disposes streams (CLOSE), never more. Proven so far by the probe (terminal survives a client
@@ -150,6 +171,9 @@ restart, M0) and by the M1 window (close → exit 0, terminal live).
   install guidance when missing; never bundle while core self-updates.
 - **Devolutions.Terminal.Control** from a patched build until the input-source hooks are merged
   upstream (ADR-0004); the app references the package, the patch ships as a pinned private build.
+  (As built: releases build the control from a pinned fork commit, `TERMINAL_COMMIT` in
+  `build.yml` and `release.yml`; a local build without `DevolutionsTerminalSrc` uses the published
+  package, without the patch.)
 - Licences: the app is all rights reserved; HerdrNet MIT; Devolutions MIT; herdr-core Apache-2.0
   (not shipped). No copyleft code.
 
@@ -161,6 +185,6 @@ restart, M0) and by the M1 window (close → exit 0, terminal live).
 | Emoji width drift between Devolutions and the core (grapheme clustering, M1) | rare, cosmetic; the core's repaints position explicitly; revisit if agents use ZWJ/skin-tone emoji in their UI |
 | Single maintainer of the control | same fallback |
 | Keyboard fixes live only in the patched build (dead keys, Alt+letter; checklist 2026-11-15, `03`) | in Devolutions/devolutions-terminal#73 with the input-source patch; the pinned private build carries them until merged |
-| IME and Codex not tried by hand | both need installing on the test machine; the IME path is the control's own |
+| IME and Codex not tried by hand | both need installing on the test machine; the IME path is the control's own (as built: Codex has run in Herdr Core terminals on the Linux test machine and reported through Peguwire's reporter, design 22, but neither Codex in a pane by hand nor an IME is recorded) |
 | PSReadLine redraw after size churn | attach-at-real-size rule; nothing more the viewer can do |
 | UI thread saturated by the control's redraw drain under a flood (measured, §3.3) | fixed upstream in #73 (issue #72); frame-paced feeding in the adapter meanwhile; Ctrl+C got through a flood by hand (2026-11-15) |

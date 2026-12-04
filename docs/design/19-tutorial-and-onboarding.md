@@ -1,19 +1,24 @@
 # 19 — Tutorial and onboarding
 
-> **Status: partly built.** B (guided pairing) shipped in 0.2.0; E (the guide, English) was written
-> on 2026-11-26. A (the checklist), C (short empty states with *Learn more*), D (tips) and the guide's
-> translations are not started. §1 describes the app as of 2026-11-21, before B and E.
+> **Status:** partly built (2026-12-04). B (guided pairing) shipped in 0.2.0, and E (the guide's
+> nine pages, English) is in `docs/guide/`. Not started: A (the checklist, waiting on §6 question 2),
+> C (short empty states with *Learn more*, waiting on a public address for the guide), D (tips) and
+> the guide's translations; all four are in [plan.md](../plan.md#onboarding-design-19). §1 describes
+> the app as of 2026-11-21, before B and E.
 
-Status: **plan** (2026-11-21). The owner chose the pairing flow first and the guide in the repo
-(`docs/guide/`). Built: B's "both screens confirm" (2026-11-21, `DeviceArrival`) and B's steps (numbered steps
-for the other device from `PairingOffer.Steps`, explanations under *More about this*, the
-own-computer line on both sides), and the recommended way by place (*Where is the other device?*:
-this network, or away from home through a VPN found by name, `LocalNetwork.VirtualNetworks`), and
-failures named with their fix (`Unreachable`, SSH and the web gateway; the relay and Remote Desktop
-keep their own words). **B is done.** E's nine pages are written in English (2026-11-22,
-`docs/guide/`, pictures from `ViewTests`); the app's *Learn more* links wait for a public address for
-the guide, and its translations for later. The owner asked for a tutorial on how to use Peguwire
-and how to pair, intuitive, after looking at how the best apps of this kind teach.
+The owner asked for a tutorial on how to use Peguwire and how to pair, intuitive, after looking at
+how the best apps of this kind teach; they chose the pairing flow first and the guide in the repo.
+
+## As built
+
+- **B, pairing as a guided flow** (0.2.0): numbered steps for the other device
+  (`PairingOffer.Steps`), explanations under *More about this*, the own-computer line on both sides
+  (`Pair_OnlyYourOwn`, `Pair_JoinOnlyYourOwn`); *Where is the other device?* (this network, or away
+  from home through a VPN found by name, `LocalNetwork.VirtualNetworks`); both screens confirm
+  (`Pairing/DeviceArrival.cs`: *Waiting for X…*, then *X is paired*); failures named with their fix
+  (`Unreachable`, for SSH and the web gateway; the relay and Remote Desktop keep their own words).
+- **E, the guide:** nine task pages in `docs/guide/`, pictures from `ViewTests` captures (dark,
+  2026-11-26). Not linked from the app yet.
 
 ## 1. What Peguwire has today
 
@@ -162,3 +167,7 @@ Each phase adds its lines to the release notes and keeps every string in the fou
 2. **Checklist step 3**: keep it (needs an agent) or replace it with the demo's states.
 3. **A recommended way to pair** when away from home: a VPN, or the relay first.
 4. **Phase order**: guide first (cheap, useful at once) or pairing flow first (the hardest part today).
+
+(The owner answered 1 and 4 on 2026-11-21: the guide in the repo, `docs/guide/`, and the pairing
+flow first. Question 3 was settled by what was built: a VPN found by name (*Away from home*).
+Question 2 is still the owner's.)

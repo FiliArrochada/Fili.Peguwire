@@ -1,8 +1,11 @@
-# A log of Peguwire's own advice: a proposal
+# 28 — A log of Peguwire's own advice
 
-Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D29): every proposal in §7
-accepted; Q5 (keeping) taken as proposed; what was built, and where it settles what §2 left open, in
-§8. From design 22 §H's
+> **Status:** built (2026-12-03, design 22 D29; on `master`, in the next release). Every proposal in
+> §7 was accepted; §8 is the record of what was built and settles what §2 left open. No live
+> end-to-end run is recorded. Open: a randomised check of the advice (§7 Q4, not now), in
+> [plan.md](../plan.md#agents).
+
+Written 2026-12-03, from design 22 §H's
 *Later* row "Local intervention log: lets the app test its own advice" (brief §9; 22b §(c)), and
 G6/D12: "a local, opt-in intervention log first, and no comparisons until it has data". Design 27 Q2
 left its threshold to be "revisited with the intervention log's data".

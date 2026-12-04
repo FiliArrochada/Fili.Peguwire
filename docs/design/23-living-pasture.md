@@ -1,22 +1,37 @@
-# 23 — The living Pasture: discovery for a game world
+# 23 — The living Pasture
 
-> **Status: built**, shipped in 0.3.0; reviewed in [24](24-pasture-review.md), whose findings
-> PR-01…PR-29 are open. G1–G6 are as built; G13's trackers are built (GitHub checked live, the other
-> four from their docs only); §O's questions were answered by G12–G16; the sprite scene (G17, G18)
-> replaced §E's drawing in code; ADR-0024 was written (G8; `20` §3/§6 not amended). Not built: Gitea
-> keepsakes, weather, wildlife, the dog's and the shepherd's walk, a sheep journal. Agent observability
-> (`22`) and system notifications are built. Left for the owner: a week of use and a listen to the
-> bleat.
+> **Status:** built (2026-12-04; shipped in 0.3.0). It extends design 20 (ADR-0021) into a game, by
+> ADR-0024; §Q is the record of what was built. Built differently from the text: the art is CC0
+> sprite sheets, not code (G17, G18, so §E's recommendation was overtaken); the dog and the shepherd
+> never walk; there is no journal, wildlife or weather; a sheep's card cannot rename its terminal.
+> Since 2026-12-01 the Pasture shows in place of the panes, not in a window: read "the Pasture's
+> window" below as that view. Reviewed in [24](24-pasture-review.md), whose findings PR-01…PR-29 are
+> open; those and the rest left (Gitea keepsakes, weather, a week of use, a listen to the bleat) are
+> in [plan.md](../plan.md#the-pasture).
 
-Status: **building** (2026-11-29). Built: sheep identity, sheepdog and gate, sheep card, barn and
-house, and the sprite scene (§Q). §H answered (§M G8–G11; consequences §N); batch 2 in §O; batch 3
-(G19–G21) in §M. Extends the Pasture
-beta (`20-pasture.md`, ADR-0021) and leans on agent observability (`22`, accepted MVP, not built).
-**Since 2026-12-01 the Pasture is no window of its own** (owner: "we either use one or the other"): the
-main window shows the panes or the Pasture, switched by a sheep in the app bar (`20`, revised D2). Where
-this page says "the Pasture's window" or "a second screen", read that view. **Reviewed 2026-12-02**
-in `24-pasture-review.md`: four personas' findings, the deviations from this page and `20`, and a
-suggested order.
+## As built
+
+- **Sheep identity** (§P): label `peguwire.sheep` on the terminal, core document `peguwire.flock`
+  (`Pasture/FlockDocument.cs`, `FlockStore.cs`, one per computer, `Machine.Flock`); *Start again*
+  carries the label; retired sheep kept, at most 100.
+- **Scene** (§Q): `Pasture/PastureScene.cs` (`SpriteSheepView`, `PaddockField`, `BuildingPicture`;
+  at most six walkers at once), sheets catalogued in `PastureSprites.cs` and credited in
+  `ASSET_CREDITS.md`; looks and fleece by palette swap (`PastureDyes.cs`, `PastureWool.cs`); life in
+  `SheepLife.cs`; High Contrast keeps the code-drawn art (`PastureArt.cs`).
+- **Dog, gate, shepherd, lambs:** the dog sits by the sheep that has needed you longest
+  (`Terminals/NeedsYouOrder.cs`, shared with *Next needing you*); a sheep asking permission stands
+  behind a shut gate; the shepherd is drawn where the person's focus is
+  (`PastureViewModel.PlaceShepherd`); lambs are terminals a sheep's terminal started.
+- **Card and buildings:** `Pasture/SheepCard.cs` (click or Enter; double-click opens the terminal,
+  G21); a barn per computer for ended agents; the Shepherd's house for the Pasture's settings
+  (`PastureBuildings.cs`).
+- **Quests and keepsakes:** `Pasture/PastureQuests.cs`, `QuestSources.cs` (`IQuestSource`: GitHub,
+  GitLab, Gitea, Jira, Azure DevOps; `IKeepsakeSource`: GitHub and GitLab); only GitHub was run for
+  real.
+- **Sound:** `PastureBleat.cs`; Desktop `DesktopPastureSound.cs` (`WindowsPastureSound`,
+  `LinuxPastureSound`).
+- **Tests:** `FlockTests`, `SheepLifeTests`, `PastureWoolTests`, `PastureLooksTests`,
+  `PastureBleatTests`, `QuestSourcesTests`, `PastureSpritesTests`, view tests.
 
 The brief ("HERDR — Living Game World") asks for a cozy shepherding game in which real coding agents
 are sheep. It is treated as a hypothesis: much of it is already built, some of it contradicts owner
@@ -123,6 +138,9 @@ go; they are not persisted.
 | Record missing / stale | Fleece at default, no trough; never zero | no |
 | Longest-waiting needs-you | Sheepdog sits beside it (motion off: appears there) | one walk per change |
 
+(As built: the dog never walks, it is drawn at once beside that sheep; fleece has three stages, not
+four (§I step 4); there is no journal.)
+
 **Sheep card** (click or Enter): name, agent app, model, state word and since, context, compactions,
 limits, workspace, computer. Actions: *Open terminal* (one action, as today), *Start again* (existing
 confirmation), *Rename*, *Looks*. Live-development actions and cosmetic ones are in separate groups,
@@ -157,6 +175,10 @@ fleece stages, lambs and accessories, about 15 more drawings, same palette roles
 *references for proportions only*, never traced. Optional later: commission a paid sprite set with a
 licence that allows a public repo, if the code-drawn art plateaus. Any third-party art goes in
 `THIRD-PARTY-NOTICES.md` through `build/notices.cs`, not a second registry.
+
+(As built: overtaken by G17 and G18. The scene draws CC0 sheets (Mini World, Kenney, monogram) kept
+in `Assets/Pasture` and listed in `ASSET_CREDITS.md`, with what they lack drawn for Peguwire; the
+code-drawn art stays for High Contrast.)
 
 ## F. Rejected or deferred
 
@@ -224,6 +246,10 @@ Then the owner's week using it, as `20` §8.
 | Click dog | Open the sheep it sits by | UI |
 | Hover | Tooltip; never marks read (ADR-0017) | UI |
 
+(As built: renaming a sheep never renames its terminal, as there is no *also rename the terminal*
+option; double-clicking a sheep opens its terminal (G21); the dog is drawn inside its sheep's spot,
+so clicking it is clicking that sheep.)
+
 ## M. Decision register
 
 | # | Decision | Basis | State |
@@ -235,7 +261,7 @@ Then the owner's week using it, as `20` §8.
 | G5 | Logical sheep in core document `peguwire.flock` | §D | Recommended |
 | G6 | Brand stays Peguwire; Herdr only descriptively | Herdr licence | Repo evidence |
 | G7 | ~~Art stays code-drawn~~ | §E | Superseded by G9 |
-| G8 | **Full game per the brief**: the 2026-11-26 cut list (`20` §3 *Cut*: shepherd/dog sprites, wandering, day/night, sound) no longer binds the Pasture. Honesty rules stay (the brief's own §12, §21, §33): facts and decoration told apart, nothing speculative shown as fact | Owner, 2026-11-29 (Q1) | **Decided**; needs a new ADR amending 0021 and `20` §3/§6 |
+| G8 | **Full game per the brief**: the 2026-11-26 cut list (`20` §3 *Cut*: shepherd/dog sprites, wandering, day/night, sound) no longer binds the Pasture. Honesty rules stay (the brief's own §12, §21, §33): facts and decoration told apart, nothing speculative shown as fact | Owner, 2026-11-29 (Q1) | **Decided**; ADR-0024 written; `20` §3/§6 carry "as built" notes |
 | G9 | ~~Fellwatch, kept out of git~~ | Owner, 2026-11-29 (Q2) | **Superseded by G17** |
 | G17 | **Only assets explicitly distributed for free**: no name-your-own-price, pay-what-you-want, paid tiers, trials, non-commercial or unclear licences; €0 in total; and no copyleft (app is all rights reserved). Where nothing eligible exists, draw it in the chosen style. Credits and the verification report in `ASSET_CREDITS.md` | Owner, 2026-11-29 ("non-negotiable") | **Decided** |
 | G18 | Primary pack: **Free 16x16 Mini World Sprites** (CC0, plain download): sheep, ram, shepherd, ground, water, trees, rocks, huts/houses, well, bridge, signs, quest board, selector. Drawn for Peguwire: sheepdog, fences, gates, trough, drystone walls (a wolf, drawn too, was removed 2026-12-01: no fact for it to show, owner). All in `Assets/Pasture`, catalogued in `PastureSprites` (tested). §N's G9 consequences no longer apply | Asset search, 2026-11-29 | **Done**; drawn by the Pasture since §Q |
@@ -294,7 +320,7 @@ redistribution "alone or inside another pack"; no use "to train or evaluate AI m
 | # | Decision | State |
 |---|---|---|
 | G12 | Working buildings in the first release: **Barn** (ended terminals kept for *Start again*; resting sheep) and **Shepherd's house** (Pasture settings, looks, customisation). Every other building is decoration | **Decided**; **built** 2026-11-29: a barn per computer after the paddocks holds its ended agents' sheep, lying down, their spots freed, each opening its card (*Start again*); the house at the top opens the Pasture's settings (open at start, on top, bells, seasons; day and night since 2026-12-01), applied as they change. Each sheep's looks wait for the sprite renderer, which they need |
-| G13 | Quests are **tracker-neutral**: GitHub, GitLab, Gitea, Jira, Azure DevOps and others. An `IQuestSource` per tracker, chosen per workspace; a local list in `peguwire.flock` as the baseline that works everywhere. Verified completion = the tracker's own closed/merged/done state, mapped per source (Jira's "done" is a status category, not a name) | **Decided**; first adapter open |
+| G13 | Quests are **tracker-neutral**: GitHub, GitLab, Gitea, Jira, Azure DevOps and others. An `IQuestSource` per tracker, chosen per workspace; a local list in `peguwire.flock` as the baseline that works everywhere. Verified completion = the tracker's own closed/merged/done state, mapped per source (Jira's "done" is a status category, not a name) | **Decided**; built 2026-12-01 (§Q *Tracker quests*: five sources, only GitHub run for real) |
 | G14 | Repo **public later**: treat it as public now; Fellwatch files never reach git or any public store | **Decided** |
 
 ### What the shepherd does (asked in batch 2)
@@ -568,6 +594,9 @@ request is unknown here).
 using it (`20` §8).
 
 ## O. Next questions (batch 2)
+
+(Answered by G12–G16 in §M: no steering, the barn and the house do real work, a local list first and
+tracker sources after, the repo treated as public.)
 
 1. Shepherd control: click-to-walk only, or also keyboard (WASD) movement?
 2. Buildings: which do real work (proposed: Barn = ended terminals; Watchtower = agent observability

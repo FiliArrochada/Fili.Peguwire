@@ -1,21 +1,34 @@
 # 22 — Agent observability and session continuity
 
-> **Status (2026-12-04): built.** MVP steps 1–5, MVP+1 (lineage, *Start fresh*), the D21 cue, the 22d
-> review's steps 1–6 and MVP+2 (designs 25–28) are built. Shipped: 0.3.0 (reporter, set-up, context
-> and limits, notifications, history, lineage, *Start fresh*), 0.4.0 (22d fixes, history fields,
-> reporter refresh); next release: the Agents window, shared tree, *may be stuck*, the advice log and
-> *Update…*. §A describes Peguwire as it was on 2026-11-28. Superseded in the text below: a handoff at
-> `PreCompact` (§H, MVP+1 plan; D19: nothing at compaction), a uniform first prompt by `SendAsync`
-> (built per agent on the command line), the quota strip and detail flyout of §J (a dialog, D21 step
-> 4), and "history not supported" in §F (D14). Step 4 on an Android phone was met on 2026-11-30. What
-> is still open is in [plan.md](../plan.md#agents).
+> **Status:** built (2026-12-04). MVP steps 1–5, MVP+1 (lineage, *Start fresh*), the D21 cue, the 22d
+> review's steps 1–6 and MVP+2 (designs 25–28) are built: 0.3.0 shipped the reporter, set-up,
+> context and limits, notifications, history, lineage and *Start fresh*; 0.4.0 the 22d fixes, history
+> fields and reporter refresh; the next release adds the Agents window, shared tree, *may be stuck*,
+> the advice log and *Update…*. Built differently from the text: nothing happens at `PreCompact`
+> (D19); the fresh agent gets its first prompt on its command line, not typed by `SendAsync`; §J's
+> quota strip became status-bar warnings and its flyout a dialog (D21 step 4); §F's "history not
+> supported" became D14. §A is Peguwire as it was on 2026-11-28. Open items, including Qwen Code,
+> are in [plan.md](../plan.md#agents).
 
-Status: **discovery** (2026-11-29). Nothing built. All §G questions answered (§M D9–D16). Codex,
-Gemini, OpenCode and Copilot verified signed in on the Linux test machine (§C, *VM
-verification*); Qwen (its free model withdrawn) waits on the owner. §C/§L revised. The owner
-accepted the MVP as planned in §L ("ok for now", 2026-11-29, D17). S2 done; **steps 1–3 built**
-(`src/Fili.Peguwire.Command`; the app's `AgentReport`; `AgentSetup`, §L; packaging settled by D18).
-Next: step 4 (rate-limited state, notifications). Evidence lives beside this file:
+## As built
+
+- **Reporter** `src/Fili.Peguwire.Command` (assembly `peguwire`, NativeAOT): `peguwire report <agent>
+  [<event>]` from each agent's hooks (and Claude's status line), one adapter per agent (Claude Code,
+  Codex, Gemini CLI, Copilot CLI, OpenCode); label `peguwire.agent`; history in core document
+  `peguwire.history` (`Reporting/History.cs`). Formats in `src/Fili.Peguwire.Agents` (`AgentRecord`,
+  `HistoryDocument`, `ProjectId`). Built per system by `build/reporters.cs`.
+- **Set up reporting** (Settings › Agents): `AgentSetup/` (`SetupPlans`, `AgentSetupService`,
+  `ReporterRefresh`, `AgentSetupViewModel`), insertions only, *Remove* and *Update…*.
+- **In the app:** `Terminals/AgentReport.cs` and `AgentTexts.cs` (context bar, pane header line,
+  *Agent details*, usage warnings); `Terminals/AgentAlerts.cs` and `AlertDesk.cs` (alerts and system
+  notifications, with the desktop and Android heads' services); `Terminals/StartFresh.cs` and
+  `Sessions/FreshSizes.cs` (*Start fresh* and its cue); `Terminals/TerminalLineage.cs`;
+  `Sessions/HistoryArchive.cs` (the local archive).
+- **After the MVP:** the *Agents* window (design 25), the shared working tree (26), *may be stuck*
+  (27), the advice log (28).
+- What each agent reports, area by area, is in [built.md](../built.md#agents).
+
+Evidence lives beside this file:
 
 - [22a — agent capability matrix](22a-agent-capabilities.md) (Claude Code, Codex, Gemini, Copilot,
   OpenCode, Cursor, Aider and eight minor agents; every cell tagged documented / verified / inferred / unknown)
@@ -311,6 +324,10 @@ No new page in the MVP: the agent views exist and ADR-0018 asks every element to
 - **Later:** an *Agents* window (like the Pasture) for a table of every agent across computers, if the
   sidebar proves too small.
 
+(As built: *Agent details* is a dialog, not a flyout; there is no quota strip, only status-bar
+warnings near or at a limit (D21 step 4); notifications are one per alert and withdrawn when
+answered (22d step 5); the *Agents* window compares sessions (design 25).)
+
 ## K. Risks
 
 | Risk | Mitigation |
@@ -365,7 +382,7 @@ Revised for D10 (several agents), D12 (comparisons), D14 (history document), D15
 | 22d step 5 **built** 2026-12-02 | Notifications (review §5 #21, #22, #24). **One per alert** (`AgentAlertWatch.Route` gives a `SystemNote` each): keyed by terminal for needing the person and terminal + `#reset` for a usage limit's reset (`SystemKey`), so a later look's notification replaces only the last about the same thing, never another terminal's still unanswered (before, several at once were one notification under key `peguwire`, which the next replaced); a click opens that alert's own terminal, a reset's none. The combined notification and its "and N more" text are gone. **Withdrawn**: `AgentAlertWatch.Answered` lists the terminals a look saw go from needing the person to anything else (answered here or on another device); `AlertDesk` withdraws their notifications (`ISystemNotifications.Withdraw`): Windows takes the toast out of the notification centre by tag and group (`ToastNotificationManager.History.RemoveGroupedTagWithId` through COM, vtable slots proved first by a spike [V]: a scratch app id's history counted 1, then 0 after the call; the scratch id removed), Linux closes it (`CloseNotification` with the daemon's id), Android cancels its id. A terminal merely gone from view (its computer out of reach) keeps its notification. **Retry** (`RetryGate`): Windows and Linux no longer turn notifications off for the run after one failure while Settings shows them on; they try again after 5 minutes (Linux also drops the bus, which may be what broke). Not done: #23 and #25 ([I], not seen); Linux's `CloseNotification` and Android's cancel not tried live. Tests: 5 new, 3 rewritten; 8 planted bugs each turned one red. Suite 1334 green | Owner's review |
 | 22d step 4, owned files, 2026-12-02 | Review §4 #19's second half. `AgentSetupService.ApplyAsync` wrote a file it owns whole (OpenCode's plugin, Copilot's hooks file) without checking it was unchanged since read; now every file that was there goes through the same edit with the whole text read as its old text, so a change made meanwhile is refused by the core and nothing is written. One missing or empty when read is read again just before writing, and refused (`Setup_ChangedWhileShown`, four languages) if it appeared or filled meanwhile; the core has no create-only write, so that narrows the race rather than closing it. **Found**: `file.edit` finds the old text anywhere in the file, so text only added before or after it is not refused but kept beside the new content (and *Remove* of an owned file would then delete it with the file); a change inside the text is refused. Tests: 2 new; 2 planted bugs each turned one red. Suite 1336 green | Owner's review |
 | 22d step 6, D23 and D24 **built** 2026-12-02 | The owner's decisions before MVP+2 (D23–D25). **D23** `AgentSetupService.RefreshReporterAsync`: where any agent has a setup record and this app ships a reporter for that computer's system, the copy there is replaced when the stamp beside it (`bin/peguwire.sha256`, written by every install) differs from this app's, chmod 755 on Unix; nothing on a computer that never opted in. `ReporterRefresh` (started in `App` beside the archive, only where reporters ship) runs it on every connection; a failure (a copy in use on Windows) waits for the next. **D24** `project` on the record and the history entry (once per session, the first seen kept): `ProjectId.Of`, HMAC-SHA256 of the hook's working folder (one spelling: no trailing separator; on Windows one separator and no case) under `project.salt` beside the reporter (32 random bytes, made once, 600 on Unix, a race lost reads the winner's). Per computer, as the fresh size is. Tests: 2 for D23 (3 planted bugs red), 4 for D24 (5 planted bugs red; the Unix file mode only checked off Windows). **Live** [V]: the NativeAOT reporter (6.5 MB, no warnings) run from two scratch folders on a scratch core: one folder gave the same id twice, the other its own, all calls exit 0 and print nothing, one 32-byte salt made. Suite 1342 green | Owner's review |
-| MVP+1 next (plan) | *Start fresh with handoff*, from the row menu and Agent details, for an agent that reports and is not working or blocked; confirmed (D11), saying it will type one request into the agent. 1) `SendAsync` the request naming a new file `.peguwire/handoff-<yyyyMMdd-HHmmss>.md` in the terminal's folder (a new name each time, so "there afterwards" means "written now"; nothing of the person's is ever deleted), `wait: true`, re-waiting through check-ins; 2) check the file as S4 does; absent: say the agent did not write it and stop; 3) start the same agent (its *Start again* command without `--resume`) in that folder, in the same workspace, and when it first reports idle `SendAsync` "Read <file> and continue from where it stopped". The old terminal is left as it is (ADR-0009). Uniform across agents: no per-agent prompt flags | Live on Claude (Windows), then Codex on the VM |
+| MVP+1 next (plan) | *Start fresh with handoff*, from the row menu and Agent details, for an agent that reports and is not working or blocked; confirmed (D11), saying it will type one request into the agent. 1) `SendAsync` the request naming a new file `.peguwire/handoff-<yyyyMMdd-HHmmss>.md` in the terminal's folder (a new name each time, so "there afterwards" means "written now"; nothing of the person's is ever deleted), `wait: true`, re-waiting through check-ins; 2) check the file as S4 does; absent: say the agent did not write it and stop; 3) start the same agent (its *Start again* command without `--resume`) in that folder, in the same workspace, and when it first reports idle `SendAsync` "Read <file> and continue from where it stopped". The old terminal is left as it is (ADR-0009). Uniform across agents: no per-agent prompt flags (as built: the read request is the fresh agent's first prompt on its command line, per agent, `StartFresh.WithFirstPrompt`; see the VM row above) | Live on Claude (Windows), then Codex on the VM |
 | MVP+1 (plan) | Handoff at `PreCompact`, *Start fresh with handoff* (confirmed, D11), lineage | Owner's review |
 | MVP+2 | *Agents* window: comparisons by agent, model and workflow from the history, outcomes from tests/commits, local only (D12) | **Built** 2026-12-03 as design 25 (D26); outcomes from tests/commits later |
 | Later | Stuck detection (repeated failing tool calls, 22b) **built** as design 27 (D28), intervention log; burn rate **built** with step 4 (`AgentTexts.FullAt`, "full ≈ 15:40") | Per item |

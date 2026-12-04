@@ -1,5 +1,10 @@
 # Terminal coding agents: observability capability matrix
 
+> **Status:** research (2026-11-28), evidence for design [22](22-agent-observability.md), which is
+> built. The cells are as researched then; what Peguwire reads from each agent today is in
+> [built.md](../built.md#what-each-agent-reports). Adapters not built (Qwen Code, Antigravity, Cursor,
+> Aider) are in [plan.md](../plan.md#agents).
+
 Research date: 2026-11-28. Purpose: what a desktop app (Peguwire) that watches agents running inside
 Herdr Core (`hc`) terminals can learn about each agent, and at what cost (passive, launch-time, or
 user config change).

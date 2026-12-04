@@ -1,7 +1,27 @@
 # 16 — Several machines in one desktop window
 
-Status: built (2026-11-10), phases A–E. Replaces ADR-0011's "one core per window" on the desktop
-([ADR-0015](../adr/0015-every-computer-in-one-window.md)). Phones keep one computer at a time (`ComputerPairing`, ADR-0014).
+> **Status:** built (2026-11-10, phases A–E; shipped in 0.1.0). It replaces ADR-0011's "one core per
+> window" on the desktop ([ADR-0015](../adr/0015-every-computer-in-one-window.md)); phones keep one
+> computer at a time (`ComputerPairing`, ADR-0014). Built differently from §Identity: there is no
+> `TerminalRef` type (note there). Since then a computer can also be joined by pairing (design 17),
+> and two kinds of computer redial by themselves (Remote Desktop, a phone coming back to the front).
+> Nothing here is open.
+
+## As built
+
+- `Connection/MachineRegistry.cs`: `Machine` (one computer: supervisor, terminals, layout store,
+  flock, badge, `KnownCoreId`) and `MachineRegistry` (`All`, `Primary`, `Find`, `FindByCore`,
+  `Reconcile`). `Connection/MachineFactory.cs` makes a remote's machine (`FirstAttempts` 3, then it
+  waits for *Reconnect*); `CarrierWatch` and `ResumeReconnect` are the two exceptions.
+- Sidebar: `Connection/ComputersViewModel.cs` (`ComputerNodeViewModel`, a node per computer with
+  badge, state and *Reconnect*), one list or by computer (Settings › *Sidebar*). `MachineBadge`
+  (initials or the person's badge, an `IdentityPalette` colour) on agent rows, pane titles and palette
+  rows when more than one computer shows.
+- Panes: `Workspaces/PaneRef.cs` (`@<coreId>:<address>` for another core's terminal);
+  `MainViewModel.Resolve`/`ItemOf` find a pane's terminal on any computer. Settings `CoreIds` keeps
+  each computer's core id while it is away.
+- New terminal: *Computer* choice when more than one is connected (`NewTerminalRequest.Computer`).
+- Tests: `MachineRegistryTests`, `SeveralComputersTests`, `MainViewModelTests`.
 
 ## What the owner decided
 
@@ -35,7 +55,9 @@ A terminal across cores is `TerminalRef(CoreId, Address)`; `CoreId` is the core'
 on first connect and cached per profile in settings so references resolve while a machine is
 offline. Every place that keys by a bare address moves to the ref: list rows, `Find`, `SeenTracker`,
 pane slots, `LayoutPlanner`, the drag payload, menus and confirmations; actions (kill/rm) resolve per
-machine and keep their signature.
+machine and keep their signature. (As built: no `TerminalRef` type. A row knows its computer through
+`TerminalItemViewModel.Owner`; panes, the read tracker and the drag payload use the pane value
+(`PaneRef`, bare or `@<coreId>:<address>`), resolved by `MainViewModel.ItemOf`.)
 
 **The layout document (ADR-0006).** A tab belongs to the core whose document holds its workspace. A
 pane showing that core's own terminal stays a bare address; a pane showing another core's terminal

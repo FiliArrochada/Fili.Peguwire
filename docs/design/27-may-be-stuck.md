@@ -1,8 +1,13 @@
-# An agent that may be stuck: a proposal
+# 27 — An agent that may be stuck
 
-Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D28): the owner's answers are
-in §6; Q5 widens §2 to Codex and Gemini now (§7); what was built, and why Codex counts nothing, in §8.
-From design 22 §H's
+> **Status:** built (2026-12-03, design 22 D28; on `master`, in the next release). §8 is the record of
+> what was built; the owner's answers are in §6. Built differently from §2–§3: Claude and Gemini
+> count (Gemini only a tool's own errors, not a failing shell command), Codex counts nothing, and the
+> notice has no *Show* button. Existing Claude and Gemini set-ups need *Update…*. No live end-to-end
+> run is recorded. Open: a *Show* button on the notice, and Codex, Copilot and OpenCode only if
+> their payload states a failure, in [plan.md](../plan.md#agents).
+
+Written 2026-12-03, from design 22 §H's
 *Later* row "May be stuck from repeated identical failing tool calls" (loops waste tokens; the
 best-supported indicator, §D) and §E's "loop detection: identical tool calls … from `PostToolUse`
 hooks".
@@ -69,7 +74,8 @@ leaves *working*, the cue goes (the turn is over; a new prompt resets the count)
   colour. Tooltip and spoken name in words: "May be stuck: the same call failed 4 times this turn."
 - **Once, in the window's notice**, when seen starting (as `SharedTreeWatch`/`AgentAlertWatch`:
   opening the app on it says nothing): "*api* may be stuck: the same call failed 3 times this
-  turn." With *Show* (opens the terminal).
+  turn." With *Show* (opens the terminal). (As built: no *Show*; the window's notices carry no
+  buttons. The icon is `SyncAlert`.)
 - **Nothing is typed, interrupted or stopped** (ADR-0009, D11). Pressing Esc is the person's.
 
 ### 3.3 What it says, and does not

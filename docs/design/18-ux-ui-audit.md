@@ -1,23 +1,18 @@
 # 18 — UX/UI audit (2026-11-12)
 
+> **Status:** review, findings open (2026-12-04): three of them. Every other finding is fixed: most
+> in `14` pass 20 (UX-001, 002, 004–007, UI-010, 011, 012, A11Y-013–015, D1, the key row of UX-003),
+> the rest in passes 21–24 (UX-003 on BlueStacks and an Android phone, with keyboard fixes in 0.1.2;
+> UX-008 as *Recent messages*; UX-009 as Settings' pages; UI-016, UI-017). Open, in
+> [plan.md](../plan.md): the medium-width rail (parked), two literal corner radii
+> (UI-012: `Settings/SettingsView.axaml`, `Shell/MainView.axaml`'s drop preview) and Settings ›
+> Shortcuts still shown on phones (UX-009). The evidence below is as of 2026-11-12.
+
 A critical review of Peguwire's interface by three roles (UX architect, UI/design-system designer,
 Avalonia cross-platform architect), against Material Design 3 and the MudBlazor visual language
-that the theme package `Fili.MudAvalonia.Theme` transcribes.
-
-> **Status (2026-12-04): fixed, but for the medium-width rail (parked) and two leftovers below.** UX-003 was
-> tried on BlueStacks and an Android phone (keyboard fixes in 0.1.2), UX-008 is *Recent messages*,
-> UX-009 is Settings' pages, UI-016 and UI-017 were done in `14` passes 22–24. Leftovers: two literal
-> radii (UI-012) and Settings › Shortcuts still shown on phones (UX-009). The evidence below is as of
-> 2026-11-12.
-
-## Decisions and status (2026-11-13)
-
-The owner chose: phone use first; identity colours apart from status colours (hues picked here:
-`IdentityPalette`); the quick wins and the design tokens now. Done in `14` pass 20: UX-001, UX-002,
-UX-004, UX-005, UX-006, UX-007, UI-010, UI-011, UI-012 (views moved to tokens; not every literal
-margin), A11Y-013, A11Y-014, A11Y-015, D1 (density by input) and the key row of UX-003. Open:
-UX-003 on a real phone (soft keyboard, key row), UX-008 (notice history), UX-009 (Settings
-sections), UI-016, UI-017, the medium-width rail, and every "not seen" in pass 20.
+that the theme package `Fili.MudAvalonia.Theme` transcribes. The owner chose (2026-11-13): phone use
+first; identity colours apart from status colours (hues picked here: `IdentityPalette`); the quick
+wins and the design tokens at once.
 
 ## Evidence and its limits
 
@@ -370,6 +365,9 @@ and Remove still below a separator and still confirmed.
 | P2 | UI-016 focused agent highlight, UI-017 tinted canvas | Polish | Low | owner (canvas) |
 | P3 | UX-009 Settings sections, Connections as its own page | Scales as settings grow | Med | — |
 | P3 | Medium layout (sidebar rail) | Better 760–1000 px windows | Med | D1 |
+
+(As built: every row above is done but the medium layout, parked until the owner asks, and two
+literal radii left of UI-012; see Status.)
 
 ---
 

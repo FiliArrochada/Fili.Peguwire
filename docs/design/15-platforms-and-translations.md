@@ -1,10 +1,29 @@
 # 15 — Platform heads and translations
 
-> **Status: built**, except macOS and iOS (no Mac). The desktop (Windows, Linux), Android and the
-> browser all ship; the browser and phones reach a core through the web gateway or a relay as well as
-> SSH (ADR-0019); a phone has paired on BlueStacks (2026-11-13) and an Android phone was used from
-> 0.1.2 on. Translations in four languages are done. Since written, the build scripts are C# file
-> apps (`build/pack.cs`, `notices.cs`, `icon.cs`) and the setting `AdminPhones` is `AdminDevices`.
+> **Status:** partly built (2026-12-04). Every phase is built: the desktop (Windows, Linux),
+> Android and the browser ship, iOS compiles but has never run, and macOS is not packed (both need a
+> Mac; [plan.md](../plan.md#platforms)). Phones and the browser reach a core through the web gateway
+> or a relay as well as SSH (ADR-0019). Since written, the build scripts are C# file apps
+> (`build/pack.cs`, `notices.cs`, `icon.cs`) and the setting `AdminPhones` is `AdminDevices`.
+
+## As built
+
+- **Shared app:** `src/Fili.Peguwire` (library); `PeguwireServices.AddPeguwire` registers what every
+  head shares, `BuildSingleView` and `ConfigurePeguwire` set up a single-view head. The app is
+  `Shell/MainView`; `MainWindow` hosts it on the desktop. Dialogs open through `IDialogHost`
+  (`Shell/DialogHost.cs`: `WindowDialogHost`, `OverlayDialogHost`).
+- **Heads:** `src/Fili.Peguwire.Desktop` (`Program`, `VelopackUpdateClient`, `ProcessWindowLauncher`,
+  `DesktopSecretStores`), `.Android`, `.iOS`, `.Browser` (`SiteStorageMedium`: settings in
+  `localStorage`). A head with no core of its own (`CoreAccess.OnComputer` false) hides the sections
+  it cannot use.
+- **Reaching a core from a phone or page:** by joining a computer (`Pairing/ComputerPairing`), over
+  SSH, the web gateway or a relay (design 17, ADR-0019), not the SSH-only profile of phase 4.
+- **Translations:** `src/Fili.Peguwire.Translations` (`IMessages.<letter>.cs`, one class per
+  language under `Languages/`, `LanguageCache`, `Localizer`, `Texts`); four languages, switched live.
+  Left in English: the settings-file problem notice, logs, command-line errors, and perhaps the
+  font-size box's arrow buttons (named by the theme's control; not checked since 2026-11-10).
+- **About:** `Shell/AboutView` (`ReadShipped`) shows the licence and the head's own notices, from
+  `build/notices.cs --head`.
 
 Asked by the owner (2026-11-09): split the app into a shared base with one project per platform
 (desktop, Android, iOS, browser), and add a translation project. Decisions taken with the owner:
@@ -64,6 +83,11 @@ Each phase builds, passes the tests and is checked running before the next one s
 | 4 | built, not yet run end to end (2026-11-09) | ADR-0014. Desktop: *Pair a phone* (palette) with key line, QR and text code, Unpair; checked up to the dialog, which states what it adds before adding it. The first try found two faults, both fixed: the server key file is admin-only on Windows (now read from the running server with SSH.NET, as Windows' `ssh-keyscan` cannot negotiate with its own server), and a failure after writing left an orphan line (removed; the line is now written last). Android (BlueStacks, Android 7.1): not paired shows a *Pair…* banner; a `peguwire-pair:` link opens the pairing dialog filled in (`am start`). iOS: Keychain store and URL scheme, compiles. HerdrNet: `HerdrOptions.Carrier` with a test (124 pass). Peguwire: 10 pairing tests, 165 pass. **Open:** a phone pairing and connecting: not done yet (two desktops paired both ways live on 2026-11-11, design 17). adb taps do not reach the app on BlueStacks (a link does), so tapping needs a hand check. The Android minimum went to 7.0 (API 24) for BlueStacks |
 | 5a | done (2026-11-09) | `Fili.Peguwire.Translations` (`IMessages` split by initial letter, one class per language split the same way, `LanguageCache` by reflection; English first and the fallback), `Localizer` and `{loc:Localize Key}` in the base, a Language choice in Settings (system's, or one of the four; applied at start and on Save). 78 strings, all of the views' XAML (main view, New terminal, Settings): English, Portuguese (Portugal: definições, separador, ecrã), Spanish, French (no-break space before : and ;). 13 tests: every view key exists, no empty string, the same placeholders as English, preferences and the system fallback, French spacing. 178 pass, no AVLN warnings. Desktop run in Portuguese: sidebar, toolbar, empty panes and Settings read in Portuguese. **Not checked:** switching language live from Settings (labels follow the one property change, by design) |
 | 5b | done (2026-11-09) | The strings built in C#, through `Texts` (`Tr`, `Fmt`, `Count` for one/many): state words, endings, agent groups, Unassigned, default workspace and tab names, pane titles and notes, status bar, palette entries, notices, connection banners and buttons, machines, updates, settings errors and choices, shortcut names, theme names, menus, confirmations, pairing (both sides, and the desktop's reasons), About, the browser's gate. 267 keys in all, four languages. A language change re-says the view models' text (`MainViewModel.RefreshLanguage`). Tests: 179 pass, one of them switching to Portuguese and back (run alone). Desktop in Portuguese: sidebar, agents, status bar and palette all Portuguese. English text is unchanged, so earlier tests hold. **Left in English:** the settings-file problem notice (built while the file that holds the language is read), log lines and the desktop's command-line errors (not the UI), and messages from Herdr Core itself (never translated). **Not checked:** a live switch from Settings on screen; Spanish and French on screen (covered by the tests for completeness and placeholders only) |
+
+(As built, phase 4: a phone reaches a computer by joining it, over SSH, the web gateway or a relay
+(design 17). Pairing over SSH was seen on BlueStacks (`14` pass 21, 2026-11-13), and a real Android
+phone joined over the web gateway on 2026-11-30 (design 22 §L, step 4); no SSH pairing on a real
+phone is recorded.)
 
 Open after phase 3: the icon is a placeholder. Closed (2026-11-11): About opened on the desktop
 through the palette (Portuguese, scratch core): its own window, 860×560, title, version, the

@@ -1,5 +1,9 @@
 # Agent observability and session continuity: existing solutions
 
+> **Status:** research (2026-11-28), a survey for design [22](22-agent-observability.md), which is
+> built. Star counts, licences and versions are as of that day; nothing listed here was adopted as a
+> dependency.
+
 Survey date: 2026-11-28. Scope: tools that overlap with a planned observability and session-continuity feature in a desktop client for herdr-core (`hc`), where coding agents run in persistent terminals and report state through OSC 7501.
 
 How the facts were gathered: GitHub API (stars, licence, last push, latest release) for the repos it answered before its unauthenticated rate limit ran out; after that, the repo pages, the projects' docs and web search. "unverified" marks anything taken from a secondary source or not visible on the primary page. Star counts are rounded and were taken on 2026-11-28.

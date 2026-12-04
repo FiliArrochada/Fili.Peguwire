@@ -1,13 +1,11 @@
 # 21 — Agents that use Peguwire
 
-> **Status (2026-12-04): proposed; nothing of §3–§10 built.** The `peguwire` program exists with
-> `report` only ([22](22-agent-observability.md), shipped 0.3.0). It reaches a computer only through
-> *Set up reporting*, copied into Peguwire's folder there, not onto the PATH as §3 assumes: where an
-> agent finds it must be settled before `--skill`. The desktop's `bridge` (§9) exists since 0.2.2.
-
-Status: **proposed** (2026-11-28; the choice is [ADR-0023](../adr/0023-agents-reach-peguwire-through-a-command.md)).
-Nothing built. Open questions in §8 are the owner's. Amended 2026-11-30 (owner): the command is
-`peguwire`, and agents are taught it through an option of its own, *Teach agents Peguwire* (§10).
+> **Status:** proposed (2026-11-28, amended 2026-11-30; the choice is
+> [ADR-0023](../adr/0023-agents-reach-peguwire-through-a-command.md)). Nothing of §3–§10 is built. Built
+> beside it: the `peguwire` program, with `report` as its only verb ([22](22-agent-observability.md),
+> 0.3.0), which reaches a computer only through *Set up reporting* (copied into Peguwire's folder
+> there, not onto the PATH as §3 assumes), and the desktop's `bridge` (§9, 0.2.2). The open
+> questions (§8 Q2–Q4) and the work are in [plan.md](../plan.md#agents).
 
 ## 1. Where agents stand today
 
@@ -123,7 +121,8 @@ core's terminals address the other's as `machine/t7`: `hc send pc20/t3 "…"`, `
 `hc run --on pc20 …`. Each direction is its own: A adding B lets A's terminals reach B's, not the
 reverse.
 
-**Peguwire already bridges every way in** (0.2.2, `BridgeCommand`, `ComputerBridge`, `BridgeCopy`):
+**Peguwire already bridges every way in** (0.2.2, `BridgeCommand`, `ComputerBridge`, `BridgeCopy`;
+as built, the bridge's own copy is made on Windows only, and hc 0.1.21 or later is needed):
 
 ```text
 hc machine add --name desk --via "<local app data>\PeguwireBridge\current\Fili.Peguwire.Desktop.exe bridge desk"
@@ -148,7 +147,7 @@ Today the person types `hc machine add` with the bridge copy's full path. Left t
   (`machine.add` through HerdrNet). It lets every terminal (and agent) here drive the other
   computer's terminals, which is more than a viewer needs; the confirmation says so. Beside it,
   *Stop letting them* (`machine.rm`). A joined computer already linked shows as linked.
-- **`peguwire link <computer>` / `unlink`** in the Â§3 command, the same for agents and scripts, so no
+- **`peguwire link <computer>` / `unlink`** in the §3 command, the same for agents and scripts, so no
   one has to know the bridge copy's path.
 
 What holds, built or not:

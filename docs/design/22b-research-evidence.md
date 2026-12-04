@@ -1,5 +1,9 @@
 # Evidence base: when to restart, compact, hand off or leave alone a long-running coding-agent session
 
+> **Status:** research (2026-11-28), evidence for design [22](22-agent-observability.md) and designs
+> 27 and 28, all built. Nothing here is a plan; the advice it supports is in
+> [built.md](../built.md#agents).
+
 Compiled 2026-11-28 from web searches and page fetches. Each entry says how it was checked:
 **[fetched]** means the primary page or arXiv abstract was read; **[snippet]** means only the search
 summary of the primary source was seen; **[secondary]** means only third-party coverage was found.

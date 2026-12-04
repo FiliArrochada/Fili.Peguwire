@@ -1,7 +1,10 @@
 # 24 — The Pasture under review (2026-12-02)
 
-> **Status (2026-12-04): every finding open.** No Pasture code has changed since this review. The
-> order to fix them in is in [plan.md](../plan.md#the-pasture-design-24-findings).
+> **Status:** review, findings open (2026-12-04): all 29. Nothing under `src/Fili.Peguwire/Pasture/`
+> has changed since this review (commit `5d93cbf`); line numbers elsewhere may have moved. One test
+> change touches PR-29: the sheep double-click test now skips only when its two presses are stamped
+> 500 ms or more apart (`a473644`), so it still skips on a slow runner. The order to fix them in is
+> in [plan.md](../plan.md#the-pasture-design-24-findings).
 
 A critical review of the Pasture as released in 0.3.0 and unchanged in 0.3.1 (`20-pasture.md`, `23-living-pasture.md`,
 ADR-0021, ADR-0024, `src/Fili.Peguwire/Pasture/`, the switch in `Shell/`), by four invented roles,

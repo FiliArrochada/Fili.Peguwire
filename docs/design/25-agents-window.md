@@ -1,7 +1,11 @@
-# The *Agents* window: measures for the owner's review
+# 25 — The *Agents* window
 
-Date: 2026-12-02. Status: **decided and built** (2026-12-03, design 22 D26): the owner's answers
-are in §4, what was built in §6. Builds on D12 (comparisons by agent, model
+> **Status:** built (2026-12-03, design 22 D26; on `master`, in the next release). §6 is the record of
+> what was built; the owner's answers are in §4. Since then design 28 added a fifth tab, *Advice*.
+> It was checked on demo history only, and it shows the archive as it was when opened. Open: outcomes
+> from tests and commits (§4 Q3), in [plan.md](../plan.md#agents).
+
+Written 2026-12-02. Builds on D12 (comparisons by agent, model
 and workflow, in a separate view, local only), D24 (workflow = project, as an id per folder) and D25
 (measured comparisons only, each with how many sessions it comes from; never a saving or a cause).
 
@@ -71,7 +75,8 @@ one row per agent in each project. **The id names no folder**, so the window nee
 ## 3. How it looks
 
 - A window of its own (D12: never the Pasture), opened from the sidebar's *Agents* heading and the
-  command palette. Tabs: *Fresh starts* (A, first), *Agents*, *Models*, *Projects*.
+  command palette. Tabs: *Fresh starts* (A, first), *Agents*, *Models*, *Projects*. (As built: also
+  *Advice*, design 28; opened by a chart button beside *Agents* and the palette's *Compare agents*.)
 - Filters: computer, period (7 / 30 / 90 days, all). No agent filter: every table is already one row per agent.
 - A table, one row per group and one column per measure, each cell `median (IQR) · n`. No bars that
   rank, no colours that say better or worse, no sort by "best"; sorted by name, the person can sort

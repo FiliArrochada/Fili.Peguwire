@@ -1,7 +1,11 @@
-# Two agents in one working tree: a proposal
+# 26 — Two agents in one working tree
 
-Date: 2026-12-03. Status: **decided and built** (2026-12-03, design 22 D27): the owner's answers
-are in §5, what was built in §7. From design 22 §L's *Later* row
+> **Status:** built (2026-12-03, design 22 D27; on `master`, in the next release). §7 is the record of
+> what was built; the owner's answers are in §5. Built differently from §3.3: the notice has no *Show
+> both* button. No live run is recorded. Open: *Show both*, and a fix offered (§5 Q5, not now), in
+> [plan.md](../plan.md#agents).
+
+Written 2026-12-03, from design 22 §L's *Later* row
 "Conflicting agents: two live agents in the same repo and branch" (silent edit collisions; `cwd` +
 `git` on that machine; no study, clear harm).
 
@@ -59,13 +63,14 @@ more when **both are working** at once (§4).
 ### 3.3 Show it
 
 - **Sidebar rows and the pane header**: a small Material icon (`SourceBranchSync`? `CallSplit`? one
-  shape, not a state picture: pixel art is for states only) beside each terminal in such a group, its
+  shape, not a state picture: pixel art is for states only; as built, `FolderMultipleOutline`) beside each terminal in such a group, its
   tooltip and accessible name in words: "Shares its working tree with *api 2* (Codex)." Never a status
   colour; the warning colour only while both work at once (Q3).
 - **Once, as a notice**, when it starts (seen happening, as `AgentAlertWatch` does: opening the app
   on an existing pair says nothing new beyond the marks): "*api* and *api 2* are working in the same
   folder: their edits can overwrite each other." With *Show both* (opens them side by side) and
-  dismiss. No system notification (Q4).
+  dismiss. No system notification (Q4). (As built: no *Show both*; the window's notices carry no
+  buttons.)
 - Nothing is stopped, paused or typed (ADR-0009, D11): the app only says it. What to do (a worktree,
   ending one) is the person's.
 

@@ -1,5 +1,9 @@
 # 14 — UI refinement log
 
+> **Status:** living log (2026-12-04). Passes 1–34 are built; each row says how it was checked. What
+> is still unchecked by hand is under *Unresolved* at the end, and the open items are in
+> [plan.md](../plan.md) (hand checks, motion on Android and iOS).
+
 A running record of the progressive visual pass: one area at a time, each change built, run against
 a scratch core and checked on a screenshot before the next. Reference: the official Herdr app's
 default layout as its public gallery shows it (sidebar with spaces and agents by status, small pill
@@ -581,7 +585,9 @@ are gone; High Contrast is back to the 24-wide spots of before and says the dog 
 2. (Done in Pass 16: one-line rows, ages.)
 3. (Done in Pass 17: one *Layout* menu.)
 3a. From the second comparison: highlight the focused pane's agent in *Agents*; a tinted canvas
-    behind the pane cards (a colour choice, so shown to the owner first).
+    behind the pane cards (a colour choice, so shown to the owner first). (Done: the highlight in
+    Pass 22, row 90; the canvas with design 18's UI-017 in Passes 22–24.)
 4. The drawn title bar at a second display scale (the rest passed by hand, Pass 14). Linux keeps
    the system title bar (Pass 13); macOS needs a Mac.
-5. An app icon: the Xfce taskbar shows a generic one (also left in M6, for the owner).
+5. An app icon: the Xfce taskbar shows a generic one (also left in M6, for the owner). (Done: the
+   approved icon ships since 0.3.0, `Assets/fili-icon.png`.)

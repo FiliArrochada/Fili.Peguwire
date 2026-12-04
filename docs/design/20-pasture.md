@@ -1,37 +1,35 @@
 # 20 — The Pasture: the agents as a flock
 
-> **Status: built, then revised by [23](23-living-pasture.md) and
-> [ADR-0024](../adr/0024-the-pasture-becomes-a-game.md)** (shipped 0.2.0, sprite scene in place of the
-> panes in 0.3.0). Where this page and the app differ, the app is right, and
-> [24](24-pasture-review.md) lists the gaps: ambling, the shepherd, day and night and sound were
-> brought back by ADR-0024; a click opens the card and a double-click the terminal; touch targets are
-> 24 px; a needs-you sheep can scroll out of sight and is not announced in the window; quests, names
-> and looks exist only in the Pasture; the day's tally is not built; §7's file table is out of date.
+> **Status:** built (2026-12-04; shipped as a window in 0.2.0, as a sprite scene in place of the
+> panes in 0.3.0), then revised by [23](23-living-pasture.md) and
+> [ADR-0024](../adr/0024-the-pasture-becomes-a-game.md). Where this page and the app differ, the app
+> is right; the notes marked "as built" say where. The review in [24](24-pasture-review.md) lists the
+> gaps (PR-01…PR-29, all open), and [plan.md](../plan.md#the-pasture-design-24-findings) the order to
+> fix them in.
 
-Status: **beta built** (owner, 2026-11-26; decisions in §2, rule change in
-[ADR-0021](../adr/0021-pixel-art-for-the-pasture.md)). Built: everything in §3's v1 and §7, seen
-live on the demo session: the palette entry and Ctrl+Shift+H, Settings › Pasture, the
-computer's badge on a paddock's sign while several computers are shown, and a paddock of more than
-40 sheep, or too narrow for four, collapsing to its state pictures (`PastureLayout`). v2 (owner,
-2026-11-26): a sheep dragged with a mouse to another paddock moves its terminal there by the
-sidebar's rules (`IPastureHost`, outlined like the sidebar; it carries the sidebar's drag format, so
-it also drops on the main window's sidebar and panes); a tapped sheep opens its terminal; and
-two looks in Settings › Pasture, chosen by the owner from four offered: bells (hung below the chin,
-in the workspace's colour, never moving) and seasons (`PastureLooks`: meteorological, by the
-hemisphere the person picks, tinting the fence and washing the grass faintly). Tinted wool and
-per-sheep looks were offered and not chosen.
+## As built
 
-**Revised 2026-12-01 (owner): the Pasture or the panes, never both.** "Add to the app bar a button that
-switches the window to the Pasture. We either use one or the other." The Pasture is no longer a window
-of its own: the main window shows either the panes or the Pasture in their place, under the same app
-bar, the same on every head (computer, phone, page). A sheep in the app bar switches to it, and the same
-place then holds the way back (*Back to the terminals*); the palette entry and Ctrl+Shift+H switch both
-ways, and on a phone Back (Escape) goes back. Opening a terminal or a workspace, from a sheep or
-anywhere else, brings the panes back. *Keep on top* and the window's remembered place went with the
-window (an older `settings.json` keeps `pastureOnTop` and `pasturePlace` until its next save, which
-drops them); *open at start* became *open on the Pasture* (`PastureAtStart`). D2 below records the
-change; the sidebar, status bar, palette, notices and banner stay as they are while the Pasture shows.
-(`MainViewModel.ShowsPasture`, `SwitchPastureCommand`; `MainView.ShowPastureOrPanes`.)
+- **In place of the panes, never a window** (owner, 2026-12-01: "we either use one or the other"):
+  `MainViewModel.ShowsPasture`, `SwitchPastureCommand`; `MainView.ShowPastureOrPanes`. The app bar's
+  sheep, the palette and Ctrl+Shift+H switch both ways; Back or Escape goes back; opening any
+  terminal or workspace brings the panes back. The sidebar, status bar, palette, notices and banner
+  stay. *Keep on top* and the window's place went with the window; *open at start* became *open on
+  the Pasture* (`PastureAtStart`).
+- **Code** (`src/Fili.Peguwire/Pasture/`): `PastureViewModel.cs` (paddocks, `SheepViewModel`),
+  `PastureView.cs` (`PastureLayout`, `PaddockPanel`, `SheepButton`, `PaddockView`, `PastureView`),
+  `PastureScene.cs` (the sprite scene, design 23 §Q), `PastureArt.cs` with `Icons/PixelSprite.cs` (the
+  code-drawn art, kept for High Contrast), `IPastureHost.cs` (moves, flock edits), `PastureLooks.cs`.
+  There is no `PaddockCanvas` or `PastureWindow`.
+- **Behaviour:** a click or Enter opens the sheep's card, a double-click its terminal (design 23
+  G21). A sheep dragged with a mouse to another paddock moves its terminal by the sidebar's rules
+  (it carries the sidebar's drag format). Looks: bells and seasons (Settings › Pasture), more since
+  design 23. A paddock of more than 40 sheep, or too narrow for four, collapses to its state
+  pictures. The computer's badge is on a paddock's sign while several computers show.
+- **Differs from §4 and §6:** a sheep's minimum target is 24 px on touch too (PR-04); a needs-you
+  sheep can scroll out of sight (PR-03) and is not said in the window's notice (PR-02); quests, sheep
+  names and looks exist only in the Pasture (PR-13); the day's tally is not built.
+- **Tests:** `PastureViewModelTests`, `PastureSpritesTests`, `PastureArtTests`, view tests in three
+  themes.
 
 Herdr herds; the person is the shepherd and the agents are the flock. The Pasture is a pixel-game
 view where each agent is a sheep in a field, posed by what its program reported. It is a second
@@ -66,6 +64,8 @@ no workspace; fixed spots in sidebar order; poses from reported state; click ope
 the main window; hover shows name, state word, the reported `msg` and how long in that state;
 palette entry *Open the Pasture* and a chord; setting *Open the Pasture at start*; an optional
 always-on-top; accessible names; four languages.
+(As built: no window and no always-on-top since 2026-12-01; a click opens the sheep's card and a
+double-click the terminal.)
 
 **Deferred (since built in v2, see Status):**
 - *Drag a sheep to another paddock* (move workspace), with the sidebar's drop rules. A view meant
@@ -85,6 +85,10 @@ always-on-top; accessible names; four languages.
 - Sound (if ever: opt-in, a bleat for needs-you only, silent while the window has focus).
 - Confetti, sheep wandering about, a shepherd or dog sprite, day/night.
 
+(As built: ADR-0024 lifted this last line and the sound for the Pasture (design 23 G8): idle sheep
+amble in their spot, a shepherd and a dog are drawn (neither walks), day and night is a look, and an
+opt-in bleat sounds. The other cuts stand: no XP, currency, streaks or leaderboards.)
+
 ## 4. Art direction
 
 - **Paddock** = a workspace: a fenced patch of grass; the workspace's `IdentityPalette` colour is a
@@ -98,7 +102,8 @@ always-on-top; accessible names; four languages.
 - **Scale** in whole screen pixels per art pixel (`PixelIcon.PixelsPerUnit`): 3× up to 8 sheep in a
   paddock, 2× up to 24, 1× beyond. Past ~40, or a paddock narrower than 4 spots, it collapses to a
   row of bubbles. A needs-you sheep is never scrolled out of sight: the paddock's sign says
-  "2 need you" in words.
+  "2 need you" in words. (As built: the sprite scene's spot is 48 × 32 art pixels, with room for the
+  dog and the gate, design 23 §Q; a needs-you sheep can be scrolled out of sight, PR-03.)
 - **Palette roles**, recoloured with the theme (Dark, Light, HighContrast): outline = foreground,
   fleece = secondary text, face and legs = foreground, raddle mark = workspace accent, bubble =
   `ShellConverters.StateBrush` (the only status colour), grass and fence = neutral surface tokens at
@@ -140,18 +145,22 @@ screenshot does not look calm, cut detail. Silhouette passes are logged in `14`.
   which re-reads the file) keeps the window's place, always-on-top and the at-start switch. If shared
   data is ever needed, it goes in a separate core document `peguwire.pasture` (own size budget, no
   conflicts with layout edits; name frozen once published), as max-merged high-water marks only.
+  (As built: shared data lives in core document `peguwire.flock`, design 23 §P: sheep, names, looks,
+  quests and keepsakes, one per computer.)
 - **Never logged:** terminal bytes, `msg`, `title`. Counts and addresses only.
 
 ## 6. Accessibility and honesty rules
 
 Must:
 - Off by default: nothing opens it but the person (palette, chord, or the at-start setting they set).
-- Poses only from reports; no invented behaviour (wandering, sleeping, "thinking").
+- Poses only from reports; no invented behaviour (wandering, sleeping, "thinking"). (As built:
+  idle and no-status sheep amble inside their own spot, never in a fact's pose, ADR-0024.)
 - Showing or hovering a sheep never marks it read (ADR-0017).
 - Each sheep is a real `Button` named "<name>, <state word>, <n> unread, <workspace>" with a
   tooltip; each paddock a named list. Arrow keys move in spot order, Enter opens. Targets ≥ 24 px,
-  48 px with `touch`.
-- Needs-you is announced once per change through the existing polite notice region.
+  48 px with `touch`. (As built: Enter opens the card; the 48 px touch minimum is missing, PR-04.)
+- Needs-you is announced once per change through the existing polite notice region. (As built: not
+  in the window's notice, PR-02.)
 - No flashing faster than 3 Hz (`PixelMotion` caps changes at 3/s); motion follows Settings › Motion.
 - All copy in `IMessages`, four languages, written per language (pastoral words, not puns); Herdr's
   words and names untranslated.
@@ -174,6 +183,10 @@ Base library, new folder `src/Fili.Peguwire/Pasture/` (namespace `Fili.Peguwire.
 | `PastureView.axaml(.cs)` | Paddocks; over each canvas an `ItemsControl` of transparent `Button`s placed like `UnitPanel`, which gives focus, Invoke and names; canvas `AccessibilityView` Raw |
 | `IPastureWindow` | Planned, then built as `PastureWindow`; gone since 2026-12-01: the view sits in `MainView` in place of the panes (D2) |
 
+(As built: `SheepViewModel` is in `PastureViewModel.cs`, `PixelSprite` in `Icons/`, the paddock
+drawing in `PastureView.cs` (`PaddockView`, `PaddockPanel`) and, for sprites, `PastureScene.cs`;
+there is no `PaddockCanvas.cs` or `.axaml`. The list of files is under *As built* at the top.)
+
 Changes: `Icons/PixelMotion.cs` (register an `IPixelStepper`, not `PixelIcon` only),
 `Icons/PixelIcon.cs`, `Shell/MainViewModel.cs` (`Pasture`, the palette command, open via
 `OpenAgentCommand`), `Shell/ChordMap.cs`, `Settings/*`, `Fili.Peguwire.Desktop` (the window),
@@ -194,7 +207,8 @@ Order (sizes rough):
 ## 8. Success criteria
 
 - Every pose and unread mark matches the sidebar, tested over the demo session.
-- A click opens the terminal in the main window in one action, a hidden tab included.
+- A click opens the terminal in the main window in one action, a hidden tab included. (As built:
+  a double-click does; a click opens the card, whose *Open terminal* is focused, design 23 G21.)
 - Light, dark and high-contrast captures pass; the spoken tree has no nameless element.
 - 30 agents, nothing changing: under 1 % CPU. Motion off: nothing animates.
 - No chord, menu or drag in the Pasture can end, remove or move a terminal.
