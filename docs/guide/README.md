@@ -8,13 +8,14 @@ Start with the first three pages. The rest you can read when you need them.
 
 1. [Install](01-install.md): Herdr Core first, then Peguwire.
 2. [Your first terminal](02-first-terminal.md), and why it survives closing Peguwire.
-3. [Agents and their states](03-agents.md): which terminal is working, done, or waiting for you.
+3. [Agents and their states](03-agents.md): which terminal is working, done, or waiting for you;
+   context, cost and usage limits; notifications; starting fresh; the Pasture.
 4. [Workspaces, panes and tabs](04-workspaces-panes-tabs.md): several terminals side by side.
 5. [Pair a phone](05-pair-a-phone.md) on the same network.
 6. [Reach your computer from anywhere](06-from-anywhere.md): a VPN or a relay.
 7. [A web browser, or Remote Desktop](07-browser-and-remote-desktop.md).
 8. [Shortcuts and the command palette](08-shortcuts.md).
-9. [When something does not work](09-troubleshooting.md): by what you see.
+9. [When something does not work](09-troubleshooting.md): by what you see, and how to ask for help.
 
 Three ideas are worth knowing from the start:
 
