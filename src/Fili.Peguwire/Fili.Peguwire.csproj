@@ -45,16 +45,14 @@
   </ItemGroup>
 
   <!--
-    Devolutions.Terminal.Control. With DevolutionsTerminalSrc set (an environment variable or
-    -p:DevolutionsTerminalSrc=<clone>) it is built from that clone of devolutions-terminal, which
-    carries the input-source hooks (engine replies and focus told apart from typing, ADR-0004) and
-    defines DEVOLUTIONS_INPUT_SOURCES. Without it, the published package: replies then go as typed
-    input and focus as CSI I/O, which works but counts as the person's activity.
+    Devolutions.Terminal.Control: the published package (2026.3.8 or later, which tells engine
+    replies and focus apart from typing, ADR-0004/0005). Only to work on the control itself, set
+    DevolutionsTerminalSrc (an environment variable or -p:DevolutionsTerminalSrc=<clone>) to a clone
+    of devolutions-terminal, and it is built from that clone instead.
   -->
   <PropertyGroup>
     <DevolutionsControlProject>$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Control\Devolutions.Terminal.Control.csproj</DevolutionsControlProject>
     <UseLocalDevolutions Condition="'$(DevolutionsTerminalSrc)' != '' And Exists('$(DevolutionsControlProject)')">true</UseLocalDevolutions>
-    <DefineConstants Condition="'$(UseLocalDevolutions)' == 'true'">$(DefineConstants);DEVOLUTIONS_INPUT_SOURCES</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(UseLocalDevolutions)' == 'true'">
     <ProjectReference Include="$(DevolutionsControlProject)" />
@@ -68,8 +66,7 @@
     <PackageReference Include="Devolutions.Terminal.Control" />
   </ItemGroup>
   <Target Name="ReportTerminalControl" BeforeTargets="CoreCompile">
-    <Message Importance="high" Condition="'$(UseLocalDevolutions)' == 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control from $(DevolutionsTerminalSrc) (input sources on)" />
-    <Message Importance="high" Condition="'$(UseLocalDevolutions)' != 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control package (input sources off; set DevolutionsTerminalSrc to a patched clone)" />
+    <Message Importance="high" Condition="'$(UseLocalDevolutions)' == 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control from the clone at $(DevolutionsTerminalSrc)" />
   </Target>
 
 </Project>

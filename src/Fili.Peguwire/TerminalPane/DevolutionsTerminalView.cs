@@ -85,13 +85,11 @@ public sealed class DevolutionsTerminalView : ITerminalView
     /// <inheritdoc />
     public event Action<ReadOnlyMemory<byte>>? Typed;
 
-#pragma warning disable CS0067 // raised only by the patched control (DEVOLUTIONS_INPUT_SOURCES)
     /// <inheritdoc />
     public event Action<ReadOnlyMemory<byte>>? Replied;
 
     /// <inheritdoc />
     public event Action<bool>? FocusChanged;
-#pragma warning restore CS0067
 
     /// <inheritdoc />
     public event Action<ushort, ushort>? Resized;
@@ -189,8 +187,7 @@ public sealed class DevolutionsTerminalView : ITerminalView
             return ValueTask.CompletedTask;
         }
 
-#if DEVOLUTIONS_INPUT_SOURCES
-        // The patched control tells its replies and focus apart from typing.
+        // The control tells its replies and focus apart from typing (ADR-0005; in the package since 2026.3.8).
         void ITerminalConnection.WriteResponse(ReadOnlySpan<byte> data) => view.Replied?.Invoke(data.ToArray());
 
         bool ITerminalConnection.ReportFocus(bool focused)
@@ -198,7 +195,6 @@ public sealed class DevolutionsTerminalView : ITerminalView
             view.FocusChanged?.Invoke(focused);
             return true;
         }
-#endif
 
         // Only real changes: the control reports its size when it starts, which is the size attached at.
         public void Resize(int columns, int rows)

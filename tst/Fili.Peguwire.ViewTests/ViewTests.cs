@@ -268,6 +268,28 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_controls_answer_to_a_query_goes_as_a_reply_never_as_typing()
+    {
+        // ADR-0005: an engine reply sent as typed input would count as the person's activity (and mark
+        // the terminal read). The published control tells them apart since 2026.3.8 (ADR-0004).
+        var view = new DevolutionsTerminalView();
+        var typed = new List<byte[]>();
+        var replied = new List<byte[]>();
+        view.Typed += b => typed.Add(b.ToArray());
+        view.Replied += b => replied.Add(b.ToArray());
+        var window = new Window { Width = 400, Height = 200, Content = view.Control };
+        window.Show();
+        await view.StartAsync(40, 5, CancellationToken.None);
+
+        await view.FeedAsync(new ReadOnlySequence<byte>("\u001b[6n"u8.ToArray()), CancellationToken.None);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Empty(typed);
+        Assert.Equal("\u001b[1;1R", System.Text.Encoding.ASCII.GetString(replied.SelectMany(b => b).ToArray()));
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Every_language_has_its_flag_bundled()
     {
         // The language menus show each language's flag; a missing picture would show nothing beside its name.

@@ -21,8 +21,9 @@
   </ItemGroup>
 
   <ItemGroup Label="Terminal">
-    <!-- Used when no patched clone is given (see src/Fili.Peguwire/Fili.Peguwire.csproj). -->
-    <PackageVersion Include="Devolutions.Terminal.Control" Version="2026.3.6" />
+    <!-- 2026.3.8 is the first with input sources, the flood fix and touch selection (ADR-0004); never go below it.
+         A local clone replaces it only when one is given (see src/Fili.Peguwire/Fili.Peguwire.csproj). -->
+    <PackageVersion Include="Devolutions.Terminal.Control" Version="2026.3.8" />
   </ItemGroup>
 
   <ItemGroup Label="Runtime">

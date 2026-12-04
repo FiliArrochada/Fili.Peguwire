@@ -39,8 +39,8 @@ name: release
 # container image (linux/amd64 and linux/arm64) at ghcr.io/<owner>/peguwire-relay, tagged with the
 # version and latest, pushed only after the approved publish job.
 #
-# The terminal control is built from the patched clone (ADR-0004) at TERMINAL_COMMIT, the same as
-# build.yml: move both together. Every action is pinned to a commit, its release in the comment.
+# The terminal control is the published package (ADR-0004), as in build.yml. Every action is
+# pinned to a commit, its release in the comment.
 
 on:
   push:
@@ -57,8 +57,6 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
-  TERMINAL_COMMIT: 4aec0a5bfe447a239daa2acd20ededbd6d467b7a
 
 jobs:
   # The same gate build.yml applies on Windows. A tag can point at any commit, including one
@@ -70,18 +68,11 @@ jobs:
       run:
         shell: bash
         working-directory: peguwire
-    env:
-      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: peguwire
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.TERMINAL_REPOSITORY }}
-          ref: ${{ env.TERMINAL_COMMIT }}
-          path: devolutions-terminal
 
       - name: Set up .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
@@ -159,7 +150,6 @@ jobs:
         shell: bash
         working-directory: peguwire
     env:
-      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
       REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
     steps:
       # Full history, so the check below can see whether the tagged commit is on master.
@@ -168,11 +158,6 @@ jobs:
           path: peguwire
           fetch-depth: 0
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.TERMINAL_REPOSITORY }}
-          ref: ${{ env.TERMINAL_COMMIT }}
-          path: devolutions-terminal
 
       - name: Set up .NET
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
@@ -315,7 +300,6 @@ jobs:
         shell: bash
         working-directory: peguwire
     env:
-      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
       KEYSTORE_BASE64: ${{ secrets.PEGUWIRE_ANDROID_KEYSTORE }}
       KEYSTORE_PASSWORD: ${{ secrets.PEGUWIRE_ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.PEGUWIRE_ANDROID_KEY_ALIAS }}
@@ -335,12 +319,6 @@ jobs:
             echo "set=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.key.outputs.set == 'true'
-        with:
-          repository: ${{ env.TERMINAL_REPOSITORY }}
-          ref: ${{ env.TERMINAL_COMMIT }}
-          path: devolutions-terminal
 
       - name: Set up .NET
         if: steps.key.outputs.set == 'true'

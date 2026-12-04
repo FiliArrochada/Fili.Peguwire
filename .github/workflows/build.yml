@@ -4,9 +4,7 @@ name: build
 # (the desktop runs on both). Nothing here packs or publishes: a release is a pushed tag
 # (release.yml), never a side effect of a green build.
 #
-# The terminal control is built from the patched clone (ADR-0004), the one every release ships,
-# cloned beside the repository so its projects never pick up Peguwire's build props. Its commit is
-# TERMINAL_COMMIT here and in release.yml: move both together.
+# The terminal control is the published package (ADR-0004), the same one every release ships.
 #
 # Every action is pinned to a commit, its release in the comment: a tag can be moved to other code,
 # a commit cannot. Raise them together, to a release's commit.
@@ -29,10 +27,6 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # The terminal control with the input-source hooks (offered upstream as
-  # Devolutions/devolutions-terminal#73): branch input-sources, pinned to a commit.
-  TERMINAL_REPOSITORY: filipe-silva/devolutions-terminal
-  TERMINAL_COMMIT: 4aec0a5bfe447a239daa2acd20ededbd6d467b7a
 
 jobs:
   test:
@@ -46,18 +40,11 @@ jobs:
       run:
         shell: bash
         working-directory: peguwire
-    env:
-      DevolutionsTerminalSrc: ${{ github.workspace }}/devolutions-terminal
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: peguwire
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.TERMINAL_REPOSITORY }}
-          ref: ${{ env.TERMINAL_COMMIT }}
-          path: devolutions-terminal
 
       # global.json pins the SDK and opts `dotnet test` into Microsoft.Testing.Platform.
       - name: Set up .NET

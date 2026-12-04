@@ -16,7 +16,7 @@
 // Options:
 //   --head Desktop|Browser|Android|iOS   default Desktop
 //   --runtime <rid>          Desktop: win-x64 (the committed copy), linux-x64, osx-*. The other heads have one each.
-//   --terminal-src <clone>   the same terminal-control source the build uses (a patched clone ships its own files
+//   --terminal-src <clone>   the same terminal-control source the build uses (a clone ships its own files
 //                            and notices); default: the DevolutionsTerminalSrc environment variable
 //   --publish-dir <folder>   notice and licence files found there (shipped by a dependency's build) are added too
 //   --out <file>             where to write; default the head's committed copy

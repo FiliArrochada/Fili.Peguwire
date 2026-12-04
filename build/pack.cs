@@ -26,9 +26,9 @@
 //   --version <version>      release version; default: <Version> in Directory.Build.props
 //   --update-url <url>       where installed copies look for updates: a GitHub repository URL (its
 //                            releases) or a plain feed URL or folder. None: this build never checks
-//   --terminal-src <clone>   a patched devolutions-terminal clone (input sources, ADR-0004); default: the
-//                            DevolutionsTerminalSrc environment variable. Without one the published control
-//                            package is used and the script says so
+//   --terminal-src <clone>   build the terminal control from a devolutions-terminal clone instead of the
+//                            published package (only to work on the control); default: the
+//                            DevolutionsTerminalSrc environment variable
 //   --tag <name>             the release's git tag (the release workflow passes it): refuses unless it is
 //                            v<version>, so a tag never publishes a build that calls itself something else
 #:property PublishAot=false
@@ -82,8 +82,11 @@ if (File.Exists(feed) && JsonNode.Parse(File.ReadAllText(feed))?["Assets"] is Js
 if (Directory.Exists(publish)) Directory.Delete(publish, recursive: true);
 List<string> publishArgs = ["publish", "src/Fili.Peguwire.Desktop/Fili.Peguwire.Desktop.csproj", "-c", "Release", "-r", runtime, "--self-contained",
     "-o", publish, $"-p:Version={version}", $"-p:PeguwireUpdateUrl={updateUrl}", "-v", "q", "-nologo"];
-if (!string.IsNullOrEmpty(terminalSrc)) publishArgs.Add($"-p:DevolutionsTerminalSrc={terminalSrc}");
-else Console.Error.WriteLine("WARNING: No patched terminal control (--terminal-src): packing with the published package, input sources off.");
+if (!string.IsNullOrEmpty(terminalSrc))
+{
+    publishArgs.Add($"-p:DevolutionsTerminalSrc={terminalSrc}");
+    Console.Error.WriteLine($"Note: the terminal control comes from the clone at {terminalSrc}, not the published package.");
+}
 if (Run.Inherit("dotnet", publishArgs, repo) != 0) return Fail("publish failed");
 
 // Notices from what this build really ships (same control source, plus files found in the output).
