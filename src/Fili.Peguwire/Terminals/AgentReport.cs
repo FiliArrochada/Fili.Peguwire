@@ -186,4 +186,7 @@ public sealed record AgentCache(bool? Warm, int? TtlMinutes, DateTimeOffset? Exp
     /// goes cold then with no new report), else as last reported; null when neither is known.
     /// </summary>
     public bool? WarmAt(DateTimeOffset now) => ExpiresAt is { } at ? now < at : Warm;
+
+    /// <summary>The share of the session's requests that wrote again what the cache held (misses of requests), 0–1; null when not said.</summary>
+    public double? MissRate => Requests is > 0 and { } n && Misses is { } m ? Math.Clamp((double)m / n, 0, 1) : null;
 }

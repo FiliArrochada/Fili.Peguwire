@@ -85,4 +85,6 @@ public partial class Portuguese
     public string Agent_CacheMissMany => "{0} falhas";
     public string Agent_CacheRequestOnce => "{0} pedido";
     public string Agent_CacheRequestMany => "{0} pedidos";
+    public string Agent_FreshCold => "A cache do prompt expirou: continuar também voltaria a escrever {0} tokens.";
+    public string Agent_FreshColdUnsized => "A cache do prompt expirou: continuar também voltaria a escrever toda a conversa.";
 }

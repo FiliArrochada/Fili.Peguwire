@@ -85,4 +85,6 @@ public partial class French
     public string Agent_CacheMissMany => "{0} échecs";
     public string Agent_CacheRequestOnce => "{0} requête";
     public string Agent_CacheRequestMany => "{0} requêtes";
+    public string Agent_FreshCold => "Le cache du prompt a expiré\u00A0: continuer réécrirait aussi {0} jetons.";
+    public string Agent_FreshColdUnsized => "Le cache du prompt a expiré\u00A0: continuer réécrirait aussi toute la conversation.";
 }

@@ -40,19 +40,36 @@ public static class AgentTexts
     /// <see cref="FreshSizes.PaybackRequests"/>); unmeasured, it only says "start fresh". An explained
     /// offer, never an action: the person still confirms.
     /// </summary>
-    public static (string Cue, string Tip) FreshCue(AgentReport r, long? fresh)
+    public static (string Cue, string Tip) FreshCue(AgentReport r, long? fresh, TimeProvider? clock = null)
     {
         if (!(r.ContextPercent >= MidAt || r.Compactions > 0))
             return ("", "");
-        var payback = fresh is { } f && r.ContextUsed is { } used ? FreshSizes.PaybackRequests(used, r.ContextCacheRead, f) : null;
+        var payback = fresh is { } f && r.ContextUsed is { } used ? PaybackOf(r, used, f) : null;
         if (fresh is not null && r.ContextUsed is not null && !(payback <= FreshSizes.PaysBackWithin))
             return ("", "");
         // What is re-read now, as precisely as reported: tokens, else the share, else only that it was compacted.
         var now = r.ContextUsed is { } u ? Fmt(Tr.Agent_ContextUsed, Tokens(u)) : Context(r) is { Length: > 0 } c ? c : Compactions(r);
+        var cold = ColdNote(r, clock ?? TimeProvider.System);
         return fresh is { } size
-            ? (Fmt(Tr.Agent_FreshCue, Tokens(size)), Join(" ", Fmt(Tr.Agent_FreshTip, now, Tokens(size)), Payback(payback)))
-            : (Tr.Agent_FreshCueUnmeasured, Fmt(Tr.Agent_FreshTipUnmeasured, now));
+            ? (Fmt(Tr.Agent_FreshCue, Tokens(size)), Join(" ", Fmt(Tr.Agent_FreshTip, now, Tokens(size)), Payback(payback), cold))
+            : (Tr.Agent_FreshCueUnmeasured, Join(" ", Fmt(Tr.Agent_FreshTipUnmeasured, now), cold));
     }
+
+    /// <summary>
+    /// <see cref="FreshSizes.PaybackRequests"/> for this report: its cache's misses count as rewrites to come, and
+    /// a cache write is priced by the cache's lifetime (Claude's one-hour cache at twice fresh input).
+    /// </summary>
+    static int? PaybackOf(AgentReport r, long used, long fresh) =>
+        FreshSizes.PaybackRequests(used, r.ContextCacheRead, fresh, r.Cache?.MissRate ?? 0, FreshSizes.WriteWeight(r.Cache?.TtlMinutes));
+
+    /// <summary>
+    /// "The prompt cache has gone cold: going on would write 131k tokens again too.", or empty while it is warm
+    /// or not said: a cold cache makes going on cost a rewrite as well, so now is no worse a time to switch.
+    /// Taken when the cue is worked out; a cache going cold later shows at the next report.
+    /// </summary>
+    static string ColdNote(AgentReport r, TimeProvider clock) => r.Cache is { } c && c.WarmAt(clock.GetUtcNow()) == false
+        ? c.Recache is { } n and > 0 ? Fmt(Tr.Agent_FreshCold, Tokens(n)) : Tr.Agent_FreshColdUnsized
+        : "";
 
     /// <summary>"Writing the handoff and starting a new cache pays back after about 6 requests."; empty when not known.</summary>
     static string Payback(int? requests) => requests is { } n ? Fmt(Tr.Agent_FreshPayback, n) : "";
@@ -62,9 +79,9 @@ public static class AgentTexts
     /// fresh, about 51.5k."), so the dialog opened from "↻ ≈ 51.5k"
     /// says what it is for; empty unless the cue is due and both sizes are known.
     /// </summary>
-    public static string FreshSaving(AgentReport r, long? fresh) =>
-        FreshCue(r, fresh).Cue.Length > 0 && fresh is { } size && r.ContextUsed is { } used
-            ? Join(" ", Fmt(Tr.Handoff_Saving, Tokens(used), Tokens(size)), Payback(FreshSizes.PaybackRequests(used, r.ContextCacheRead, size)))
+    public static string FreshSaving(AgentReport r, long? fresh, TimeProvider? clock = null) =>
+        FreshCue(r, fresh, clock).Cue.Length > 0 && fresh is { } size && r.ContextUsed is { } used
+            ? Join(" ", Fmt(Tr.Handoff_Saving, Tokens(used), Tokens(size)), Payback(PaybackOf(r, used, size)), ColdNote(r, clock ?? TimeProvider.System))
             : "";
 
     /// <summary>The pane header's line: context, turns and compactions, else the agent's name, so the details stay one click away.</summary>

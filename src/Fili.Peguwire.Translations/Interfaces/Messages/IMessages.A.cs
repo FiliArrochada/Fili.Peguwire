@@ -121,4 +121,8 @@ public partial interface IMessages
     /// <summary>The main conversation's requests this session.</summary>
     string Agent_CacheRequestOnce { get; }
     string Agent_CacheRequestMany { get; }
+    /// <summary>Added to the fresh cue's tooltip and the Start fresh confirmation while the prompt cache is cold: {0} tokens going on writes again.</summary>
+    string Agent_FreshCold { get; }
+    /// <summary>The same when the size to write again is not said.</summary>
+    string Agent_FreshColdUnsized { get; }
 }

@@ -49,6 +49,14 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **A fresh-start offer that knows Claude's prompt cache.** For Claude Code, the offer to start fresh
+  now counts how often the session's cache went cold (each time the whole conversation is written
+  again, which a smaller fresh session pays on far fewer tokens), so a session that keeps going cold
+  is offered a fresh start sooner. It also prices cache writes as Claude's one-hour cache charges them,
+  so the offer comes a little later than before for a session that seldom goes cold. When the cache
+  has gone cold, the offer's tooltip and the confirmation say so: going on would write the whole
+  conversation again too.
+
 ### Fixed
 
 - **Claude's token counts.** Agent details showed Claude's last request as the session's tokens in and

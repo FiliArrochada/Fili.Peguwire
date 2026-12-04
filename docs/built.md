@@ -430,10 +430,13 @@ have no adapter.
   type), asks the agent to write `.peguwire/handoff-<time>.md`, checks the file exists without reading
   it, then starts the same agent fresh in a new terminal with "read the handoff" as its first prompt.
   The pane header offers "↻ ≈ 20.6k" from 50 % context or a compaction, only if it pays back within 20
-  requests.
+  requests. For Claude the payback counts the session's cache misses (each a rewrite of the whole
+  conversation, more of which a smaller session saves) and prices a cache write by the cache's lifetime
+  (2× for the one-hour cache); a cold cache is said in the tooltip and the confirmation, never a
+  reason by itself (D30).
 - **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`. Tests: `StartFreshTests`, `FreshCueTests`,
   a view test.
-- **Docs:** design 22 §L, D11, D19, D21; guide 03.
+- **Docs:** design 22 §L, D11, D19, D21, D30; guide 03.
 - **Shipped:** 0.3.0; measured cue with payback 0.4.0.
 - **Limits:** a measured fresh size needs history (seen live for Claude only). Payback uses list prices.
 

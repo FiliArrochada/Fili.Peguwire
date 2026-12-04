@@ -85,4 +85,6 @@ public partial class English
     public string Agent_CacheMissMany => "{0} misses";
     public string Agent_CacheRequestOnce => "{0} request";
     public string Agent_CacheRequestMany => "{0} requests";
+    public string Agent_FreshCold => "The prompt cache has gone cold: going on would write {0} tokens again too.";
+    public string Agent_FreshColdUnsized => "The prompt cache has gone cold: going on would write the whole conversation again too.";
 }

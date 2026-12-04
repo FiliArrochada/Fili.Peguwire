@@ -100,10 +100,6 @@ is likely 0.5.0 (new features). Cutting it is `build/bump.cs` and a tag pushed b
   design 26 §3.3 (accepted), 27 §8. State: decided, not built: the window's notices carry no buttons.
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
-- **Fresh cue: idle time** past the prompt cache's lifetime (`AgentTexts.FreshCue`). Source: 22d #5.
-  State: open; Claude now reports when its cache goes cold and what going on would write again
-  (`AgentReport.Cache`), shown in Agent details but not yet used by the cue. Done when a unit test pins
-  the rule.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
   (`AgentTexts.FullAt`). Source: 22d #6. State: open. Done when a unit test pins the rule.
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).

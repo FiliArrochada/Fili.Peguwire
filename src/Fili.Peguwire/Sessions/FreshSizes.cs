@@ -82,6 +82,12 @@ public sealed class FreshSizes
     /// <summary>What writing the cache costs against fresh input (Anthropic's five-minute cache): a fresh session pays it once for its own prefix.</summary>
     public const double CacheWriteWeight = 1.25;
 
+    /// <summary>The same for Anthropic's one-hour cache, which Claude Code uses on a subscription (its price page, 2026).</summary>
+    public const double CacheWriteWeightHour = 2.0;
+
+    /// <summary>The write weight for a cache of <paramref name="ttlMinutes"/> lifetime; the five-minute one when it is not said.</summary>
+    public static double WriteWeight(int? ttlMinutes) => ttlMinutes >= 60 ? CacheWriteWeightHour : CacheWriteWeight;
+
     /// <summary>
     /// The cue is offered only when a fresh start pays back within this many requests (a turn makes one
     /// per tool call, so about a turn or two of work): a smaller saving is not worth a handoff.
@@ -94,16 +100,22 @@ public sealed class FreshSizes
     /// null when it saves nothing. Each request costs (uncached + <see cref="CacheReadWeight"/> x cached)
     /// input, the fresh session's with the same share cached. The switch costs one request at the present
     /// size (the turn that writes the handoff makes at least one) and the fresh session's first, which
-    /// writes its cache (<see cref="CacheWriteWeight"/>). Unknown cache: nothing counted as cached.
+    /// writes its cache (<paramref name="writeWeight"/>). Unknown cache: nothing counted as cached.
+    /// A session whose cache keeps going cold (<paramref name="missRate"/>, the share of its requests that
+    /// wrote again what the cache held, Claude's <c>misses</c> of <c>requests</c>) pays that rewrite on so
+    /// many requests, of the whole conversation: each token then costs that much more, which a smaller
+    /// fresh session pays on fewer tokens, so the switch pays back sooner. A cache cold right now changes
+    /// nothing by itself: the handoff's own request writes the whole conversation again too.
     /// </summary>
-    public static int? PaybackRequests(long used, long? cacheRead, long fresh)
+    public static int? PaybackRequests(long used, long? cacheRead, long fresh, double missRate = 0, double writeWeight = CacheWriteWeight)
     {
         if (used <= 0 || fresh <= 0 || fresh >= used)
             return null;
         var cached = Math.Clamp((double)(cacheRead ?? 0) / used, 0, 1);
         var perToken = 1 - (1 - CacheReadWeight) * cached; // what one token in the context costs, each request
-        var saving = (used - fresh) * perToken;
-        var switching = used * perToken + fresh * CacheWriteWeight;
+        var expected = perToken + Math.Clamp(missRate, 0, 1) * (writeWeight - perToken); // with the rewrites to come
+        var saving = (used - fresh) * expected;
+        var switching = used * expected + fresh * writeWeight;
         return (int)Math.Ceiling(switching / saving);
     }
 

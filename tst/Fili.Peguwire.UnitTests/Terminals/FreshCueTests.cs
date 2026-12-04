@@ -54,6 +54,53 @@ public class FreshCueTests
     public void A_fresh_start_pays_back_after_the_requests_its_switch_costs(long used, long? cached, long fresh, int? requests) =>
         Assert.Equal(requests, FreshSizes.PaybackRequests(used, cached, fresh));
 
+    [Theory]
+    // used, cache read, fresh, miss rate, write weight → requests until the switch pays back.
+    [InlineData(171_000L, 162_450L, 51_500L, 0, 2.0, 8)]      // the 1h cache's writes cost twice fresh input: later
+    [InlineData(171_000L, 162_450L, 51_500L, 0.25, 2.0, 3)]   // a quarter of its requests rewrote the cache: sooner
+    [InlineData(60_000L, 57_000L, 51_500L, 0.5, 2.0, 19)]     // even a small saving, when the cache keeps going cold
+    public void A_cache_that_keeps_going_cold_makes_a_fresh_start_pay_back_sooner(long used, long cached, long fresh, double missRate, double writeWeight, int requests) =>
+        Assert.Equal(requests, FreshSizes.PaybackRequests(used, cached, fresh, missRate, writeWeight));
+
+    static string WithCache(string cache) =>
+        """{"v":1,"agent":"claude","ctx":{"used":60000,"size":200000,"pct":30,"cacheRead":57000},"compactions":1,"cache":""" + cache + "}";
+
+    [Fact]
+    public void The_cue_counts_the_sessions_cache_misses_as_rewrites_to_come()
+    {
+        Assert.Equal("≈ 51.5k", AgentTexts.FreshCue(Report(WithCache("""{"ttl":60,"requests":14,"misses":7}""")), 51500).Cue); // 19 requests
+        Assert.Equal("", AgentTexts.FreshCue(Report(WithCache("""{"ttl":60,"requests":14,"misses":0}""")), 51500).Cue); // 91
+    }
+
+    [Fact]
+    public void The_cue_prices_a_cache_write_by_the_caches_lifetime()
+    {
+        const string report = """{"v":1,"agent":"claude","ctx":{"used":80000,"size":200000,"pct":40,"cacheRead":72000},"compactions":1,"cache":{"ttl":TTL}}""";
+
+        Assert.Equal("≈ 51.5k", AgentTexts.FreshCue(Report(report.Replace("TTL", "5")), 51500).Cue); // 15 requests
+        Assert.Equal("", AgentTexts.FreshCue(Report(report.Replace("TTL", "60")), 51500).Cue);       // 22: the 1h write costs more
+    }
+
+    [Fact]
+    public void A_cold_cache_is_said_in_the_tooltip_and_the_confirmation_never_changes_whether_it_shows()
+    {
+        var expires = Now.AddMinutes(-10).ToUnixTimeMilliseconds();
+        var cold = Report($$$"""{"v":1,"agent":"claude","ctx":{"used":171000,"size":200000,"pct":85.5},"cache":{"ttl":5,"expiresAt":{{{expires}}},"recache":171000}}""");
+        var clock = new UtcClock(Now);
+
+        var (cue, tip) = AgentTexts.FreshCue(cold, 51500, clock);
+        Assert.Equal("≈ 51.5k", cue);
+        Assert.EndsWith("pays back after about 2 requests. The prompt cache has gone cold: going on would write 171k tokens again too.", tip);
+        Assert.EndsWith("The prompt cache has gone cold: going on would write 171k tokens again too.", AgentTexts.FreshSaving(cold, 51500, clock));
+        Assert.EndsWith("a fresh session begins with only the handoff. The prompt cache has gone cold: going on would write 171k tokens again too.",
+            AgentTexts.FreshCue(cold, null, clock).Tip);
+
+        // Ten minutes earlier the same cache was warm: nothing said, and the cue the same.
+        var warm = AgentTexts.FreshCue(cold, 51500, new UtcClock(Now.AddMinutes(-15)));
+        Assert.Equal(cue, warm.Cue);
+        Assert.DoesNotContain("cold", warm.Tip);
+    }
+
     [Fact]
     public void A_saving_the_cache_already_makes_small_is_not_offered()
     {

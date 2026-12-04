@@ -85,4 +85,6 @@ public partial class Spanish
     public string Agent_CacheMissMany => "{0} fallos";
     public string Agent_CacheRequestOnce => "{0} solicitud";
     public string Agent_CacheRequestMany => "{0} solicitudes";
+    public string Agent_FreshCold => "La caché del prompt ha caducado: seguir también volvería a escribir {0} tokens.";
+    public string Agent_FreshColdUnsized => "La caché del prompt ha caducado: seguir también volvería a escribir toda la conversación.";
 }
