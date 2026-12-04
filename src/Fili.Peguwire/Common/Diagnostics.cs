@@ -9,7 +9,7 @@ namespace Fili.Peguwire.Common;
 public sealed record DiagnosticsComputer(string Name, bool Connected, string Way);
 
 /// <summary>
-/// What *Copy diagnostics* puts on the clipboard for whoever helps (docs/design/26), in English: the
+/// What *Copy diagnostics* puts on the clipboard for whoever helps (guide 09), in English: the
 /// version and system, each computer (name, connected or not, the kind of way in and its address,
 /// never an account or a command), how detailed the log is, and the end of this run's log, which holds
 /// codes, addresses and timings only. Plain text, each outside value on one line (<see cref="SafeText"/>).

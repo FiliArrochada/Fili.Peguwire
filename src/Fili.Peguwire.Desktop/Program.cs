@@ -312,7 +312,7 @@ internal static class Program
         var x11 = new X11PlatformOptions { WmClass = "Peguwire" };
         if (software)
         {
-            // Settings, Rendering (Processor, or Automatic with no GPU found): less memory, more processor time (docs/design/13).
+            // Settings, Rendering (Processor, or Automatic with no GPU found): less memory, more processor time.
             x11.RenderingMode = [X11RenderingMode.Software];
             builder = builder
                 .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })

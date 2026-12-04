@@ -17,7 +17,7 @@ public sealed record SetupPreview(string Title, string Body, IReadOnlyList<DiffL
 public sealed partial class AgentSetupViewModel(
     IEnumerable<(string Name, IComputerFiles Files)> computers, IReporterBinaries binaries, Func<SetupPreview, Task<bool>> confirm) : ObservableObject
 {
-    /// <summary>Deletes this device's advice log (design 28 Â§3); null: none is kept here, and nothing is offered.</summary>
+    /// <summary>Deletes this device's advice log (design 28 §3); null: none is kept here, and nothing is offered.</summary>
     public Func<Task>? ClearAdvice { get; init; }
 
     public bool CanClearAdvice => ClearAdvice is not null;

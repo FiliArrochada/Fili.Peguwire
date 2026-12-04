@@ -46,7 +46,7 @@ public sealed record AppSettings
     /// <summary>
     /// True: draw on the processor; false: on the graphics card; null: automatic (<see cref="Settings.Rendering"/>).
     /// Read once, at start. Measured on Windows: ~100 MB less memory, ~50 % more of the app's processor
-    /// time while terminals print in a maximised window (docs/design/13).
+    /// time while terminals print in a maximised window.
     /// </summary>
     public bool? SoftwareRendering { get; init; }
 

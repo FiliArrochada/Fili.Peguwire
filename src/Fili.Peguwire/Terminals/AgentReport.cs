@@ -121,7 +121,7 @@ public sealed record AgentReport
         ContextUsed = r.Ctx?.Used,
         ContextSize = r.Ctx?.Size,
         ContextCacheRead = r.Ctx?.CacheRead is >= 0 and { } cached ? cached : null,
-        // A share outside 0â€“100 is not one (a bad size); left out rather than drawn wrong.
+        // A share outside 0–100 is not one (a bad size); left out rather than drawn wrong.
         ContextPercent = Share(r.Ctx?.Pct),
         TokensIn = r.Tokens?.In,
         TokensOut = r.Tokens?.Out,

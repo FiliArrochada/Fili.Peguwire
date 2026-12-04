@@ -59,8 +59,8 @@ public sealed partial class MainViewModel : ObservableObject
     readonly CoreAccess _access;
 
     /// <summary>
-    /// Over the window's computers (<see cref="MachineRegistry"/>). Phase A of docs/design/16: everything
-    /// still follows the primary computer; later phases spread it over all of them.
+    /// Over the window's computers (<see cref="MachineRegistry"/>). Rows, panes and the agents list
+    /// span them all (docs/design/16); a pane may show another computer's terminal (<see cref="PaneRef"/>).
     /// </summary>
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,

@@ -4,7 +4,7 @@ namespace Fili.Peguwire.Settings;
 /// Whether the app draws on the graphics card or the processor (settings <c>softwareRendering</c>, read
 /// once at start). Automatic uses the graphics card unless a start found that the computer has none,
 /// where drawing through a software graphics stack costs a GPU path's memory for nothing
-/// (docs/design/13, Performance).
+/// (docs/built.md, Settings).
 /// </summary>
 public static class Rendering
 {

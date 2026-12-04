@@ -877,7 +877,7 @@ public sealed class ViewTests : IAsyncDisposable
             // Each project can be renamed; the one named on this device is shown by its name.
             Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => AutomationProperties.GetName(b) == "Rename api");
 
-            // The advice this device showed (design 28 Â§4), acted on and not, and that the two are not comparable.
+            // The advice this device showed (design 28 §4), acted on and not, and that the two are not comparable.
             compare.Tab = (int)Fili.Peguwire.Sessions.CompareViewModel.Tabs.Advice;
             Settle();
             AssertNoProblems();
@@ -2553,7 +2553,7 @@ public sealed class ViewTests : IAsyncDisposable
             AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)],
                 new LinuxReporter(), _vm.ConfirmSetup!) { ClearAdvice = _vm.ClearAdviceLogAsync },
         };
-        // A log of advice shown, to clear (design 28 Â§3).
+        // A log of advice shown, to clear (design 28 §3).
         Directory.CreateDirectory(Path.Combine(_dir, "advice"));
         File.WriteAllText(Path.Combine(_dir, "advice", "core-1.json"), """{"v":1,"entries":[{"advice":"stuck","at":5}]}""");
         var view = new SettingsView { DataContext = settings };
