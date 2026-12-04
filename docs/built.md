@@ -61,12 +61,11 @@ platform). *Seen live* records where a person or a live run saw it work.
   workspace's and Settings'.
 - **Code:** `TerminalPane/TerminalSession.cs`, `DevolutionsTerminalView.cs`, `TerminalPaneViewModel.cs`.
   Tests: mostly indirect (fake views in `MainViewModelTests`); `LastScreenBytes` in
-  `TerminalListViewModelTests`.
+  `TerminalListViewModelTests`; a view test that the control's answer to a query is a reply, not typing.
 - **Docs:** design 04 §3; ADR-0004, 0005, 0008.
 - **Shipped:** 0.1.0; refit-on-type, per-terminal colours and font size (10 pt, 9 pt on a phone) 0.1.2.
-- **Limits:** without the patched control (`DevolutionsTerminalSrc`) replies go as typed input and the
-  dead-key, Alt+letter and flood fixes are missing. IME never tried. Emoji width can drift. No test
-  asserts frame kinds or credit after feed.
+- **Limits:** IME never tried. Emoji width can drift. No test of `TerminalSession`'s frame kinds or
+  credit after feed.
 
 ### Workspaces and split layouts
 - **Does:** workspaces group terminals in the sidebar; each has one split layout stored in core
@@ -648,14 +647,13 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
   reviewer, so a tag publishes without waiting for approval.
 
 ### The terminal control
-- **Does:** the Devolutions terminal control with Peguwire's input-source patch (replies and focus as
-  their own frames), the flood fix and the dead-key and Alt+letter fixes. Releases build it from a
-  pinned fork commit (`TERMINAL_REPOSITORY`, `TERMINAL_COMMIT` in the workflows).
-- **Code:** `release.yml`, `build.yml`, `Fili.Peguwire.csproj` (`DevolutionsTerminalSrc`).
+- **Does:** the published Devolutions terminal control, 2026.3.8 or later: replies and focus as their
+  own frames, the flood fix, the dead-key and Alt+letter fixes, and finger scrolling, selection and the
+  magnifier. Peguwire wrote all of these and Devolutions merged them (#73, 2026-11-29).
+- **Code:** `Directory.Packages.props`; `Fili.Peguwire.csproj` (`DevolutionsTerminalSrc`, only to build
+  the control from a local clone while working on it). Tests: the reply view test above.
 - **Docs:** ADR-0004.
-- **Limits:** the input-source, flood, dead-key and Alt+letter fixes were merged upstream (2026-11-29)
-  and are in the published package 2026.3.8, but Peguwire still pins 2026.3.6 and builds the fork,
-  whose touch-screen fixes (finger scrolling, selection, suggestions, the magnifier) are not upstream.
+- **Shipped:** the same code as a fork build from 0.1.0 to 0.4.1; the package from the next release.
 
 ## The user guide
 

@@ -89,17 +89,16 @@ The solution builds every head, so it needs the `android`, `ios` and `wasm-tools
 `dotnet test --project tst/Fili.Peguwire.UnitTests` and `dotnet test --project tst/Fili.Peguwire.ViewTests`
 (each builds the desktop app and everything it references).
 
-The terminal control is Devolutions.Terminal.Control. Its published package works, but for input
-routed by source (the control's own replies and focus kept apart from typing, ADR-0004) build
-against a clone of `devolutions-terminal` carrying the input-source hooks:
+The terminal control is the published Devolutions.Terminal.Control package (2026.3.8 or later:
+the first with the control's replies and focus kept apart from typing, ADR-0004). Only to work on
+the control itself, build against a clone of `devolutions-terminal`:
 
 ```sh
 dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<path to the clone>
 ```
 
-or set `DevolutionsTerminalSrc` in the environment. The build prints which one it used. The fork
-and commit CI uses are `TERMINAL_REPOSITORY` and `TERMINAL_COMMIT` in `.github/workflows/build.yml`.
-Clone it beside this repo, not inside it, or its projects pick up this repo's `Directory.Build.props`.
+or set `DevolutionsTerminalSrc` in the environment; the build then says it used the clone. Clone it
+beside this repo, not inside it, or its projects pick up this repo's `Directory.Build.props`.
 
 HerdrNet, the protocol library, comes from nuget.org like every other package.
 
@@ -108,7 +107,7 @@ HerdrNet, the protocol library, comes from nuget.org like every other package.
 The build scripts are C# file apps (.NET 10, `dotnet run <file>`; `-- --help` lists each one's options):
 
 ```sh
-dotnet run build/pack.cs -- --update-url <GitHub repository URL or Velopack feed>   # --terminal-src <clone> for the patched control
+dotnet run build/pack.cs -- --update-url <GitHub repository URL or Velopack feed>   # --terminal-src <clone>: the control from a local clone
 dotnet run build/pack.cs -- --runtime linux-x64 --update-url <same>                  # AppImage, made from Windows too
 dotnet run build/notices.cs                                                          # THIRD-PARTY-NOTICES.md only
 dotnet run build/relay.cs                                                            # the relay's binaries (docs/relay.md); -- --site none skips the browser page (no wasm-tools)

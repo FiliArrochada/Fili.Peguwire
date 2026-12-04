@@ -33,7 +33,7 @@ takes the clipboard, file pickers and launcher from `TopLevel.GetTopLevel(this)`
 ## Commands
 
 ```powershell
-dotnet build Fili.Peguwire.sln -p:DevolutionsTerminalSrc=<patched clone>   # without it: the published control package
+dotnet build Fili.Peguwire.sln                                                # the published terminal control; -p:DevolutionsTerminalSrc=<clone> only to work on the control
 dotnet test --solution Fili.Peguwire.sln                                     # Microsoft.Testing.Platform (global.json); UnitTests + ViewTests
 dotnet test --project tst/Fili.Peguwire.UnitTests                            # as CI does: no workloads needed (also tst/Fili.Peguwire.ViewTests)
 dotnet test --project tst/Fili.Peguwire.UnitTests -- --filter-class "*ChordMapTests"   # one class (--filter-method for one test)
@@ -490,8 +490,8 @@ the front (`Connection/ResumeReconnect`). The last view is restored
   its Download row (`release-notes.cs --android true`). The APK's `versionCode` is made from `<Version>`
   (major × 10000 + minor × 100 + patch): never set it by hand, and never sign a release with another key,
   or installed phones cannot update. The `.nupkg` and
-  `releases.<os>.json` files must stay: installed copies update from them. Both build the patched control cloned at `TERMINAL_COMMIT`
-  (the same in both files: move them together when the fork's branch moves). Every action is pinned
+  `releases.<os>.json` files must stay: installed copies update from them. Both use the published terminal control package
+  (2026.3.8 or later, ADR-0004; no fork, no clone). Every action is pinned
   to a commit, its release in a comment. The tag is the human's to push; never move or reuse a
   published one: installed copies follow it.
 - **Release notes live in `docs/versions/`, one page per version, and nowhere else** (owner,

@@ -13,7 +13,8 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 ## Next release
 
 `master` holds what [unreleased.md](versions/unreleased.md) lists: *Agent comparisons* (the Agents
-window), the shared working tree, *may be stuck* with *Update…*, and the advice log. The next version
+window), the shared working tree, *may be stuck* with *Update…*, and the advice log; also the build
+now uses the published terminal control instead of the fork (ADR-0004). The next version
 is likely 0.5.0 (new features). Cutting it is `build/bump.cs` and a tag pushed by the owner.
 
 ## Planned work
@@ -56,13 +57,6 @@ is likely 0.5.0 (new features). Cutting it is `build/bump.cs` and a tag pushed b
   test of a single view shows no *Shortcuts* tab.
 
 ### Terminals and panes
-- **Move to the published terminal control.** Devolutions merged the input-source, flood, dead-key and
-  Alt+letter fixes (#73, 2026-11-29) into package 2026.3.8; Peguwire's code compiles against it with
-  `DEVOLUTIONS_INPUT_SOURCES` set (2026-12-04, not run). Left on the fork only: the two touch-screen
-  commits (finger scrolling and selection, the magnifier). Steps: offer those upstream; meanwhile rebase
-  the fork onto `v2026.3.8` and move `TERMINAL_COMMIT` in both workflows; once upstream has them,
-  build from the package with the symbol on and drop the clone from CI. Source: ADR-0004. State: open.
-  Done when the view tests and a hands-on pass run on the package.
 - **Drag a single tab to another pane**. Source: ADR-0020. State: decided, later.
 - **Send text to an agent without attaching**: a palette entry that picks a terminal and sends a line
   through `terminal.send`, behind a confirmation showing the text (as design 22 D11). Source: retired
@@ -214,7 +208,8 @@ Each line points at items above or names what only the owner can do.
   reports and IME (ADR-0004's checklist).
 - **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; the palette's keys;
   ⋮ on hover with a mouse; the theme menu's glyphs; *System* theme following the OS; the bleat on
-  Windows and Linux; Alt and ⇧Tab on a phone.
+  Windows and Linux; Alt and ⇧Tab on a phone; one typing, flood and touch pass on the published
+  terminal control (2026.3.8, the same code as the fork, but never run by hand as a package).
 - **Time**: real agent history before *Agent comparisons* means anything; the owner's week with the
   Pasture (design 24 *Questions*), which decides PR-07 and PR-20; a five-second newcomer test for PR-11.
 - **Accounts and tools**: Qwen Code past sign-in; `glab`, `tea`, `jira`, `az` with real accounts.

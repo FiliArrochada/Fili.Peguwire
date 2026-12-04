@@ -171,9 +171,8 @@ restart, M0) and by the M1 window (close → exit 0, terminal live).
   install guidance when missing; never bundle while core self-updates.
 - **Devolutions.Terminal.Control** from a patched build until the input-source hooks are merged
   upstream (ADR-0004); the app references the package, the patch ships as a pinned private build.
-  (As built: releases build the control from a pinned fork commit, `TERMINAL_COMMIT` in
-  `build.yml` and `release.yml`; a local build without `DevolutionsTerminalSrc` uses the published
-  package, without the patch.)
+  (As built: a pinned fork commit until 0.4.1; the hooks were merged on 2026-11-29, and since then
+  the app uses the published package, 2026.3.8 or later, with no fork.)
 - Licences: the app is all rights reserved; HerdrNet MIT; Devolutions MIT; herdr-core Apache-2.0
   (not shipped). No copyleft code.
 
@@ -184,7 +183,7 @@ restart, M0) and by the M1 window (close → exit 0, terminal live).
 | Upstream rejects or reshapes the input-source patch | the patch is small (+29/−3) and isolated; carry it, or move to the libghostty-vt view (ADR-0004 fallback) |
 | Emoji width drift between Devolutions and the core (grapheme clustering, M1) | rare, cosmetic; the core's repaints position explicitly; revisit if agents use ZWJ/skin-tone emoji in their UI |
 | Single maintainer of the control | same fallback |
-| Keyboard fixes live only in the patched build (dead keys, Alt+letter; checklist 2026-11-15, `03`) | in Devolutions/devolutions-terminal#73 with the input-source patch; the pinned private build carries them until merged |
+| Keyboard fixes live only in the patched build (dead keys, Alt+letter; checklist 2026-11-15, `03`) | in Devolutions/devolutions-terminal#73 with the input-source patch; the pinned private build carries them until merged (merged 2026-11-29; in the package since 2026.3.8, which the app now uses) |
 | IME and Codex not tried by hand | both need installing on the test machine; the IME path is the control's own (as built: Codex has run in Herdr Core terminals on the Linux test machine and reported through Peguwire's reporter, design 22, but neither Codex in a pane by hand nor an IME is recorded) |
 | PSReadLine redraw after size churn | attach-at-real-size rule; nothing more the viewer can do |
 | UI thread saturated by the control's redraw drain under a flood (measured, §3.3) | fixed upstream in #73 (issue #72); frame-paced feeding in the adapter meanwhile; Ctrl+C got through a flood by hand (2026-11-15) |

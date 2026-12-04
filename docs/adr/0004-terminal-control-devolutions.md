@@ -17,7 +17,8 @@ contract requires (ADR-0005). herdr-app solves this by owning its view over libg
 patch: `ITerminalConnection` gains default-implemented `WriteResponse(span)` and
 `bool ReportFocus(bool)`; `TermControl` routes engine replies and focus through them. +29/−3 lines
 and 5 tests, all 167 control tests passing. Offered upstream (Devolutions/devolutions-terminal#73,
-2026-11-14); carried as a pinned private build until merged. The control's redraw drain shuts out
+2026-11-14); carried as a pinned private build until merged (merged 2026-11-29, in the package
+from 2026.3.8). The control's redraw drain shuts out
 input under a flood (#72, fixed in the same PR); until then Peguwire feeds once per frame, which works around it.
 The hands-on checklist found two keyboard bugs under ConPTY's win32-input-mode, both fixed in the
 same PR: dead keys did not compose (“~” then “a” never typed “ã”), and Alt+letter arrived as
@@ -27,13 +28,12 @@ Alt+Shift+letter.
 selection, IME, accessibility) for a patch instead of a renderer. Accepted costs: its engine
 clusters graphemes where the core (libghostty-vt) does not, so rare emoji sequences can drift; a
 single active maintainer; a 12 MB assembly.
-2026-12-04: CI and releases still build the patched control, the fork's branch pinned to a commit
-(`TERMINAL_COMMIT` in both workflows), and `DevolutionsTerminalView.FeedAsync` yields to the UI
-thread every 64 KiB (`FrameBudget`).
-2026-12-04: Devolutions merged #73 on 2026-11-29, and the package `2026.3.8` (2026-12-02) carries it;
-Peguwire's input-source code compiles against that package with `DEVOLUTIONS_INPUT_SOURCES` set (a
-throwaway build, not run). The fork still carries two touch-screen changes upstream does not have
-(scrolling, selection and suggestions by finger, and the selection magnifier), never offered upstream.
+2026-12-04: Devolutions merged #73 on 2026-11-29, all six of the fork's commits (the touch-screen
+scrolling, selection and magnifier included): its tree is the fork's pinned commit, byte for byte, and
+the package `2026.3.8` (2026-12-02) carries it. Peguwire now uses that package, with no fork, no
+clone in CI and no compile switch; `DevolutionsTerminalSrc` remains only for working on the control.
+A view test checks that a query's answer arrives as a reply, never as typing.
+`DevolutionsTerminalView.FeedAsync` still yields to the UI thread every 64 KiB (`FrameBudget`).
 
 **Alternatives.** Our own view over libghostty-vt, as herdr-app does (same engine as the core,
 no drift; months of renderer work) — **the fallback** if the patch is refused or drift matters.
