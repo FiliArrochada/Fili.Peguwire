@@ -56,6 +56,12 @@ do first. The rules are in README.md. -->
   so the offer comes a little later than before for a session that seldom goes cold. When the cache
   has gone cold, the offer's tooltip and the confirmation say so: going on would write the whole
   conversation again too.
+- **Start fresh replaces the old agent.** The fresh agent now opens in the old one's pane, and once it
+  is up and has been asked to read the handoff, the old agent is ended (the confirmation says so). The
+  old terminal stays in the list, ended, until you remove it. If the fresh agent does not come up in
+  time, the old one keeps running.
+- **The fresh-start offer is easier to notice.** The first time it appears for a terminal, a short line
+  runs twice round it. Nothing moves when motion is off in Settings or in the system.
 
 ### Fixed
 

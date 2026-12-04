@@ -1316,17 +1316,31 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// *Start fresh with handoff* (docs/design/22 D19), only after the person confirmed <paramref name="plan"/> (<see cref="MainView"/>):
-    /// the agent writes its handoff, then the same agent starts fresh beside it and reads it
-    /// (<see cref="StartFresh"/>). The old terminal keeps running; nothing ends.
+    /// the agent writes its handoff, then the same agent starts fresh in a new terminal and reads it
+    /// (<see cref="StartFresh"/>). The new terminal takes the old one's place wherever it was shown, unless
+    /// starting it failed. Only once the fresh agent is <see cref="StartFresh.Outcome.Ready"/> is the old one
+    /// ended (owner, 2026-12-04): the confirmation says so, which makes it the person's explicit action
+    /// (ADR-0009); it stays listed, ended, for them to remove. Anything short of ready leaves it running.
     /// </summary>
     public async Task StartFreshConfirmedAsync(TerminalItemViewModel item, StartFresh.Plan plan)
     {
         if (!StartFresh.Offered(item))
             return;
-        var outcome = await StartFresh.RunAsync(OwnerOf(item).Actions, item.Terminal, item.Title, plan, text => ShowNotice(text));
+        var owner = OwnerOf(item);
+        var outcome = await StartFresh.RunAsync(owner.Actions, item.Terminal, item.Title, plan, text => ShowNotice(text));
         // Its handoff arrived and the fresh agent started: the *Start fresh* advice was acted on (design 28).
         if (outcome.Started is not null)
             AdviceActed(item, Sessions.AdviceEvents.StartedFresh);
+        if (outcome is { Started: { } started, Failed: false })
+            await TakePlaceAsync(owner, item.Address, started);
+        if (outcome is { Started: { } fresh, Ready: true })
+        {
+            if (await owner.Actions.EndAsync(item.Address) is null)
+                ShowNotice(Fmt(Tr.Handoff_Replaced, fresh, item.Title));
+            else
+                ShowError(Fmt(Tr.Handoff_NotEnded, fresh, item.Title));
+            return;
+        }
         if (outcome.Failed)
             ShowError(outcome.Message);
         else
@@ -1571,18 +1585,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
 
-        // Shown on its own: the new one takes its place there too, before the list has heard of it.
-        if (_loose is not null && _loose == LoosePane(owner, item.Address))
-            _loose = _loosePending = LoosePane(owner, started) ?? started;
-        await owner.Store.UpdateAsync(d => d.Replacing(item.Address, started));
-        // Panes of other computers' layouts that showed it, as another core's terminal (phase D).
-        if (owner.KnownCoreId is { } core)
-            foreach (var other in Computers.All.Where(m => m != owner))
-            {
-                var (from, to) = (PaneRef.Of(item.Address, core, other.KnownCoreId), PaneRef.Of(started, core, other.KnownCoreId));
-                if (from != item.Address && other.Store.Document.Locate(from).Any())
-                    await other.Store.UpdateAsync(d => d.Replacing(from, to));
-            }
+        await TakePlaceAsync(owner, item.Address, started);
 
         // Typed into its shell, as the person did: quitting the agent leaves the shell, as before.
         var sent = line is not null ? await owner.Actions.SendAsync(started, line) : null;
@@ -1597,6 +1600,26 @@ public sealed partial class MainViewModel : ObservableObject
             return sent ?? removeError;
         await owner.Store.UpdateAsync(d => d.ForgetTerminal(item.Address));
         return sent;
+    }
+
+    /// <summary>
+    /// Puts <paramref name="started"/> in <paramref name="old"/>'s place wherever it was shown: on its own, in
+    /// every pane and tab of its computer's layout, and in other computers' layouts that showed it as another
+    /// core's terminal (phase D). For a terminal started to replace another (*Start again*, *Start fresh*).
+    /// </summary>
+    async Task TakePlaceAsync(Machine owner, string old, string started)
+    {
+        // Shown on its own: the new one takes its place there too, before the list has heard of it.
+        if (_loose is not null && _loose == LoosePane(owner, old))
+            _loose = _loosePending = LoosePane(owner, started) ?? started;
+        await owner.Store.UpdateAsync(d => d.Replacing(old, started));
+        if (owner.KnownCoreId is { } core)
+            foreach (var other in Computers.All.Where(m => m != owner))
+            {
+                var (from, to) = (PaneRef.Of(old, core, other.KnownCoreId), PaneRef.Of(started, core, other.KnownCoreId));
+                if (from != old && other.Store.Document.Locate(from).Any())
+                    await other.Store.UpdateAsync(d => d.Replacing(from, to));
+            }
     }
 
     /// <summary>

@@ -122,7 +122,7 @@ public class StartFreshTests
 
         var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
 
-        Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false), outcome);
+        Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false, Ready: true), outcome);
         Assert.Equal(
         [
             $"ask t4: Write a handoff for a fresh session into the file {File} in this folder: what the task is, what is done, the decisions made and why, what is open, and the next steps, with the files involved. Write only that file and start no other work.",
@@ -177,7 +177,7 @@ public class StartFreshTests
 
         var outcome = Fresh(core, Agent(), "api", Aider, At).Result;
 
-        Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false), outcome);
+        Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false, Ready: true), outcome);
         Assert.Equal(
         [
             "run",

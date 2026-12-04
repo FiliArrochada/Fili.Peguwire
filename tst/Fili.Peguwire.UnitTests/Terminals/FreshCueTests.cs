@@ -184,6 +184,48 @@ public class FreshCueTests
     }
 
     [Fact]
+    public void A_row_dates_its_offer_the_first_time_it_appears_and_never_again()
+    {
+        var row = new TerminalItemViewModel(WithReport(T(status: "working"), Long));
+        row.SetFreshSize(51500);
+        Assert.Null(row.FreshCueSince); // mid-turn: not offered yet
+
+        var before = DateTimeOffset.UtcNow;
+        row.Update(WithReport(T(status: "done"), Long));
+        var first = Assert.NotNull(row.FreshCueSince);
+        Assert.InRange(first, before, DateTimeOffset.UtcNow);
+
+        row.Update(WithReport(T(status: "working"), Long)); // gone during the next turn
+        row.Update(WithReport(T(status: "done"), Long));    // and back: the line does not run again
+        Assert.Equal(first, row.FreshCueSince);
+    }
+
+    [Theory]
+    // The line's head as a share of the way round: two laps of 1.5 s, then nothing.
+    [InlineData(0, 0.0)]
+    [InlineData(750, 0.5)]
+    [InlineData(1500, 0.0)]     // the second lap begins
+    [InlineData(2625, 0.75)]
+    [InlineData(3000, null)]    // both laps run
+    [InlineData(-100, null)]    // a clock behind the stamp: nothing
+    public void The_line_runs_two_laps_then_stops(int elapsedMs, double? head) =>
+        Assert.Equal(head, Fili.Peguwire.Icons.TraceOutline.Head(TimeSpan.FromMilliseconds(elapsedMs)));
+
+    [Fact]
+    public void The_outline_goes_once_round_the_rounded_edge_inside_its_box()
+    {
+        var box = new Avalonia.Rect(0.75, 0.75, 60, 22);
+        var points = Fili.Peguwire.Icons.TraceOutline.Outline(box, 4);
+
+        Assert.All(points, p => Assert.True(box.Inflate(0.001).Contains(p), $"{p} outside"));
+        Assert.Equal(new Avalonia.Point(4.75, 0.75), points[0]);              // the top edge's start, after the corner
+        Assert.Contains(points, p => Math.Abs(p.X - box.Right) < 0.001);      // reaches the right edge
+        Assert.Contains(points, p => Math.Abs(p.Y - box.Bottom) < 0.001);     // and the bottom
+        // Evenly spaced, so the line keeps its length all the way round: no gap more than about 2 px.
+        Assert.All(points.Zip(points.Skip(1).Append(points[0])), q => Assert.InRange(Avalonia.Point.Distance(q.First, q.Second), 0.5, 2.5));
+    }
+
+    [Fact]
     public void A_row_follows_its_size_and_its_agent()
     {
         var row = new TerminalItemViewModel(WithReport(T(status: "done"), Long));

@@ -915,17 +915,24 @@
                                   AutomationProperties.Name="{Binding Item.StuckText, FallbackValue={x:Null}}" />
                         <!-- The offer to start fresh (design 22 D21): from context 50% or a compaction, with what a
                              fresh session here began at; a click asks first, as the row menu's entry does. -->
-                        <Button DockPanel.Dock="Right" Classes="text freshCue" Padding="6,0" Height="24" MinWidth="0" Margin="0,0,6,0" VerticalAlignment="Center"
-                                IsVisible="{Binding Item.HasFreshCue, FallbackValue=False}"
-                                ToolTip.Tip="{Binding Item.FreshTip, FallbackValue={x:Null}}"
-                                AutomationProperties.Name="{Binding Item.FreshTip, FallbackValue={x:Null}}">
-                          <StackPanel Orientation="Horizontal" Spacing="4">
-                            <PathIcon Width="12" Height="12" Data="{icons:PeguIcon Autorenew}" VerticalAlignment="Center"
-                                      Foreground="{DynamicResource FiliWarningTextBrush}" />
-                            <TextBlock Classes="caption" Text="{Binding Item.FreshCue, FallbackValue={x:Null}}" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource FiliWarningTextBrush}" />
-                          </StackPanel>
-                        </Button>
+                        <!-- The first time it appears for a terminal a line runs round it twice (TraceOutline), if motion is on. -->
+                        <Panel DockPanel.Dock="Right" Margin="0,0,6,0" VerticalAlignment="Center"
+                               IsVisible="{Binding Item.HasFreshCue, FallbackValue=False}">
+                          <Button x:Name="FreshCueButton" Classes="text freshCue" Padding="6,0" Height="24" MinWidth="0"
+                                  ToolTip.Tip="{Binding Item.FreshTip, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding Item.FreshTip, FallbackValue={x:Null}}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                              <PathIcon Width="12" Height="12" Data="{icons:PeguIcon Autorenew}" VerticalAlignment="Center"
+                                        Foreground="{DynamicResource FiliWarningTextBrush}" />
+                              <TextBlock Classes="caption" Text="{Binding Item.FreshCue, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                                         Foreground="{DynamicResource FiliWarningTextBrush}" />
+                            </StackPanel>
+                          </Button>
+                          <icons:TraceOutline Since="{Binding Item.FreshCueSince, FallbackValue={x:Null}}"
+                                              Stroke="{DynamicResource FiliWarningTextBrush}"
+                                              CornerRadius="{Binding #FreshCueButton.CornerRadius}"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                        </Panel>
                         <!-- What runs here: a robot for an agent (it reports its status), else a terminal. -->
                         <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
                                          Foreground="{DynamicResource FiliTextSecondaryBrush}"

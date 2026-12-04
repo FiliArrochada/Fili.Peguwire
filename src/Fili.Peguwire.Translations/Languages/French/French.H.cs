@@ -4,7 +4,7 @@ public partial class French
 {
     public string Handoff_Menu => "Repartir à neuf avec un relais…";
     public string Handoff_Title => "Repartir à neuf avec {0} et un relais ?";
-    public string Handoff_Body => "Peguwire tape une demande dans {0} : écrire ce qu’une nouvelle session doit savoir dans {1}, dans son dossier. Une fois ce tour terminé et le fichier présent, un nouveau terminal relance le même agent à neuf dans ce dossier et lui demande de lire le fichier.\n\n{0} continue de tourner : terminez-le vous-même quand vous n’en avez plus besoin. Peguwire ne lit jamais le relais.";
+    public string Handoff_Body => "Peguwire tape une demande dans {0} : écrire ce qu’une nouvelle session doit savoir dans {1}, dans son dossier. Une fois ce tour terminé et le fichier présent, un nouveau terminal relance le même agent à neuf dans ce dossier et lui demande de lire le fichier.\n\nUne fois le nouvel agent prêt et invité à lire le fichier, il prend la place de {0} dans son volet et {0} est terminé\u00A0; il reste dans la liste, terminé, jusqu’à ce que vous le retiriez. Si quelque chose échoue avant, {0} continue de tourner. Peguwire ne lit jamais le relais.";
     public string Handoff_Saving => "Chaque requête envoie maintenant {0} jetons\u00A0; à neuf, environ {1}.";
     public string Handoff_Confirm => "Repartir à neuf";
     public string Handoff_Asking => "{0} écrit son relais…";
@@ -20,4 +20,6 @@ public partial class French
     public string Handoff_Started => "{0} est reparti à neuf avec le relais.";
     public string Handoff_ReadByHand => "{0} a démarré, mais son agent n’est pas prêt à temps : demandez-lui de lire {1}.";
     public string Handoff_NotKnown => "Peguwire ne sait pas ce qui tourne dans {0} : impossible de le relancer à neuf.";
+    public string Handoff_Replaced => "{0} est reparti à neuf avec le relais à la place de {1}, et {1} a été terminé.";
+    public string Handoff_NotEnded => "{0} est reparti à neuf avec le relais à la place de {1}, mais {1} n’a pas pu être terminé\u00A0: terminez-le vous-même.";
 }

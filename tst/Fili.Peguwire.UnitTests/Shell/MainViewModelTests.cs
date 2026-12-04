@@ -431,6 +431,61 @@ public sealed class MainViewModelTests : IAsyncDisposable
         Assert.Empty(_actions.Runs);
     }
 
+    /// <summary>An agent that is t4's own program, between turns, reporting, shown in its workspace's one pane.</summary>
+    async Task<TerminalItemViewModel> FreshReady(string program)
+    {
+        var w = await InWorkspace("t4");
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t4"] = AgentReportTests.WithReport(T("t4", status: "done") with
+            {
+                Argv = [program], Cwd = "C:/src/app",
+                Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = w },
+            }, AgentReportTests.Full),
+        });
+        _vm.SelectedNode = Row("t4");
+        Assert.Equal("t4", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
+        return Row("t4");
+    }
+
+    [Fact]
+    public async Task A_fresh_start_takes_the_old_terminals_pane_and_ends_it_once_the_fresh_agent_has_the_handoff()
+    {
+        var old = await FreshReady("claude");
+        (_actions.FileThere, _actions.Starts) = (true, "t9");
+
+        await _vm.StartFreshConfirmedAsync(old, _vm.PlanStartFresh(old, DateTimeOffset.Now)!);
+
+        Assert.Equal("t9", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
+        Assert.Equal(["t4"], _actions.Ended); // ended (the person confirmed it), and kept listed: not removed
+        Assert.Empty(_actions.Removed);
+    }
+
+    [Fact]
+    public async Task A_fresh_agent_that_did_not_come_up_takes_the_pane_but_the_old_one_keeps_running()
+    {
+        var old = await FreshReady("aider"); // no first prompt: the read request waits for it to come up
+        (_actions.FileThere, _actions.Starts, _actions.ComesUp) = (true, "t9", null);
+
+        await _vm.StartFreshConfirmedAsync(old, _vm.PlanStartFresh(old, DateTimeOffset.Now)!);
+
+        Assert.Equal("t9", _store.Document.Workspaces[0].Tabs[0].Panes[0]); // where the person must look
+        Assert.Empty(_actions.Ended);
+    }
+
+    [Fact]
+    public async Task A_handoff_not_written_starts_nothing_moves_nothing_and_ends_nothing()
+    {
+        var old = await FreshReady("claude");
+        (_actions.FileThere, _actions.Starts) = (false, "t9");
+
+        await _vm.StartFreshConfirmedAsync(old, _vm.PlanStartFresh(old, DateTimeOffset.Now)!);
+
+        Assert.Empty(_actions.Runs);
+        Assert.Equal("t4", _store.Document.Workspaces[0].Tabs[0].Panes[0]);
+        Assert.Empty(_actions.Ended);
+    }
+
     static Terminal Agent(string address, string state, ForegroundProcess? foreground, string app = "claude") =>
         T(address) with { Pid = 100, Argv = [@"C:\Program Files\PowerShell\7\pwsh.exe", "-NoExit"], Cwd = @"C:\Users\me",
             Status = new TerminalStatus { State = state, App = app }, Reported = true, Foreground = foreground };
@@ -1201,6 +1256,23 @@ public sealed class MainViewModelTests : IAsyncDisposable
         public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
         public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
         public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
+
+        /// <summary>For *Start fresh*: whether the handoff file is there afterwards (null: cannot tell).</summary>
+        public bool? FileThere { get; set; }
+
+        /// <summary>For *Start fresh*: what a fresh agent says once up (null: it did not come up in time).</summary>
+        public string? ComesUp { get; set; } = "idle";
+
+        public Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default)
+        {
+            Sent.Add((address, line));
+            return Task.FromResult<(bool, string?)>((true, null));
+        }
+
+        public Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult(FileThere);
+
+        public Task<string?> WaitNotWorkingAsync(string address, TimeSpan limit, CancellationToken cancellationToken = default) =>
+            Task.FromResult(ComesUp);
 
         /// <summary>What was typed into which terminal.</summary>
         public List<(string Address, string Line)> Sent { get; } = [];

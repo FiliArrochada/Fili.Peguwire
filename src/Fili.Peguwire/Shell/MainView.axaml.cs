@@ -1496,7 +1496,8 @@ public partial class MainView : UserControl
         var body = Fmt(Tr.Handoff_Body, terminal.Title, plan.File);
         if (terminal.FreshSaving is { Length: > 0 } saving)
             body = $"{saving}\n\n{body}";
-        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: false, windowTitle: Tr.Handoff_Confirm,
+        // Destructive: once the fresh agent is up, the old one is ended (the body says so).
+        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
                 literals: StartFresh.Shown(plan, terminal.Title)))
             await vm.StartFreshConfirmedAsync(terminal, plan);
     }

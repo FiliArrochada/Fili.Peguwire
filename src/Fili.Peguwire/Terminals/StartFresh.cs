@@ -11,7 +11,9 @@ namespace Fili.Peguwire.Terminals;
 /// is asked, by one request typed as the person would, to write a handoff into a new file in its own
 /// folder; once that turn ended and the file is there, the same agent starts fresh in a new terminal
 /// in that folder and is asked to read it. Peguwire never reads, copies or keeps the handoff's text
-/// (D7), and the old terminal is left as it is: nothing ends (ADR-0009).
+/// (D7). This only runs it; the caller puts the fresh terminal in the old one's place and ends the old
+/// one, and only once the fresh agent is <see cref="Outcome.Ready"/> (owner, 2026-12-04; the person's
+/// confirmation says so, ADR-0009).
 /// </summary>
 public static class StartFresh
 {
@@ -28,8 +30,12 @@ public static class StartFresh
     /// </summary>
     public static readonly TimeSpan ReadySettle = TimeSpan.FromSeconds(3);
 
-    /// <summary>What came of it: the new terminal (null: none started), and what to tell the person.</summary>
-    public sealed record Outcome(string? Started, string Message, bool Failed);
+    /// <summary>
+    /// What came of it: the new terminal (null: none started), and what to tell the person. <paramref name="Ready"/>:
+    /// the fresh agent runs and was given the handoff (its first prompt, or the read request once it was up),
+    /// the only outcome after which the old terminal may be ended.
+    /// </summary>
+    public sealed record Outcome(string? Started, string Message, bool Failed, bool Ready = false);
 
     /// <summary>
     /// Offered for a live terminal whose agent reports (so its turn's end is known) and that neither works
@@ -226,7 +232,7 @@ public static class StartFresh
         if (plan.Line is { } line && await actions.SendAsync(started, line) is { } sendError)
             return new(started, sendError, true);
         if (plan.ReadLater is not { } read)
-            return new(started, Fmt(Tr.Handoff_Started, started), false);
+            return new(started, Fmt(Tr.Handoff_Started, started), false, Ready: true);
 
         // Another program takes no first prompt: the request to read goes in once the agent is up and
         // ready, a short while after it says so (ReadySettle). A bare shell would run it as a
@@ -236,6 +242,6 @@ public static class StartFresh
         await delay(ReadySettle, cancellationToken).ConfigureAwait(false);
         if (await actions.SendAsync(started, read) is { } readError)
             return new(started, readError, true);
-        return new(started, Fmt(Tr.Handoff_Started, started), false);
+        return new(started, Fmt(Tr.Handoff_Started, started), false, Ready: true);
     }
 }

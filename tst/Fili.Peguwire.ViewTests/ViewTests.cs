@@ -2340,6 +2340,12 @@ public sealed class ViewTests : IAsyncDisposable
 
             var cue = Assert.Single(Cues(view));
             Assert.Equal("≈ 30k", cue.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            // Just appeared: the line runs round it, over the button and as large, and is not spoken.
+            var outline = ((Panel)cue.GetVisualParent()!).Children.OfType<Fili.Peguwire.Icons.TraceOutline>().Single();
+            Assert.Equal(_terminals.Find("t1")!.FreshCueSince, outline.Since);
+            Assert.NotNull(Fili.Peguwire.Icons.TraceOutline.Head(DateTimeOffset.UtcNow - outline.Since!.Value));
+            Assert.Equal(cue.Bounds.Size, outline.Bounds.Size);
+            Assert.Equal(cue.CornerRadius, outline.CornerRadius);
             Assert.Equal("Start fresh with handoff: every request sends 84k tokens now; fresh, about 30k tokens. Writing the handoff and starting a new cache pays back after about 3 requests.",
                 ControlAutomationPeer.CreatePeerForElement(cue).GetName());
             // The terminal's name still comes first.

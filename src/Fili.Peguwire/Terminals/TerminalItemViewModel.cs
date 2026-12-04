@@ -115,6 +115,12 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     [ObservableProperty] private string _freshTip = "";
     [ObservableProperty] private bool _hasFreshCue;
 
+    /// <summary>
+    /// When the offer first appeared for this terminal in this run (null: not yet), for the line that runs round
+    /// it then (<see cref="Icons.TraceOutline"/>). Set once: the offer coming back after a turn does not set it again.
+    /// </summary>
+    [ObservableProperty] private DateTimeOffset? _freshCueSince;
+
     long? _freshSize;
 
     /// <summary>The saving the cue offers in words, for the *Start fresh* confirmation (<see cref="AgentTexts.FreshSaving"/>); empty when there is none to name.</summary>
@@ -133,6 +139,8 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     {
         var (cue, tip) = Agent is { } a && StartFresh.Offered(this) ? AgentTexts.FreshCue(a, _freshSize) : ("", "");
         (FreshCue, FreshTip, HasFreshCue) = (cue, tip, cue.Length > 0);
+        if (HasFreshCue && FreshCueSince is null)
+            FreshCueSince = DateTimeOffset.UtcNow;
     }
 
     /// <summary>The row's tooltip: <see cref="Detail"/>, then the model, context, tokens and compactions when reported.</summary>

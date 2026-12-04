@@ -33,4 +33,8 @@ public partial interface IMessages
     string Handoff_ReadByHand { get; }
     /// <summary>{0} the terminal.</summary>
     string Handoff_NotKnown { get; }
+    /// <summary>After a handoff: {0} the fresh terminal, {1} the old one, which was ended.</summary>
+    string Handoff_Replaced { get; }
+    /// <summary>The same when the old one could not be ended.</summary>
+    string Handoff_NotEnded { get; }
 }

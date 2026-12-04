@@ -87,10 +87,13 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   `server.restart` except behind an explicit, confirmed user action (ADR-0009). Closing a pane, a
   workspace switch or the window detaches (CLOSE) and nothing more. Kill and rm go only through
   `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync`, called
-  only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry. The one
-  exception is *Start again* (owner, 2026-11-28): once the new terminal runs, `StartAgainCoreAsync`
+  only from `MainView`'s confirmation dialogs; they never get a chord or a palette entry. Two
+  exceptions. *Start again* (owner, 2026-11-28): once the new terminal runs, `StartAgainCoreAsync`
   removes the ended record it replaced (rm only, never kill; a failed start leaves it, and so does
   a terminal where an agent reported but nothing was recorded, whose last screen is all that says).
+  *Start fresh* (owner, 2026-12-04): its confirmation says the old terminal will be ended, and
+  `StartFreshConfirmedAsync` ends it (kill only, never rm: it stays listed, ended) once the fresh agent
+  is `Outcome.Ready`, its handoff given; anything short of that leaves the old one running.
 - **Pairing offers several ways in, each a project** (ADR-0019): `Fili.Peguwire.Transport.<type>`
   (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. What they
   share is `Fili.Peguwire.Transport` (namespace `Fili.Peguwire.Transport`, no UI): the contracts, the
@@ -348,7 +351,9 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   folder; Peguwire checks only that the file is there (`ITerminalActions.FileExistsAsync`, which
   returns no text) and never reads, copies or keeps what it says. Never `force` a send: a program
   asking something is the person's to answer. Success is the file, never the turn's end (an agent may
-  decline), and the old terminal is left running (ADR-0009). Nothing happens at compaction: Claude
+  decline). The fresh terminal takes the old one's place wherever it was shown (`TakePlaceAsync`, as
+  *Start again*), and the old one is ended only once the fresh agent is ready (see the first rule).
+  Nothing happens at compaction: Claude
   gives the agent no turn at `PreCompact`.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so

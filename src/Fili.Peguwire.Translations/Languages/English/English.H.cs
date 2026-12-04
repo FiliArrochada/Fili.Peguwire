@@ -4,7 +4,7 @@ public partial class English
 {
     public string Handoff_Menu => "Start fresh with handoff…";
     public string Handoff_Title => "Start {0} fresh with a handoff?";
-    public string Handoff_Body => "Peguwire types one request into {0}: to write what a new session needs to know into {1}, in its folder. Once that turn ends and the file is there, a new terminal starts the same agent fresh in that folder and asks it to read the file.\n\n{0} keeps running: end it yourself when you no longer need it. Peguwire never reads the handoff.";
+    public string Handoff_Body => "Peguwire types one request into {0}: to write what a new session needs to know into {1}, in its folder. Once that turn ends and the file is there, a new terminal starts the same agent fresh in that folder and asks it to read the file.\n\nOnce the fresh agent is up and has been asked to read the file, it takes {0}'s place in its pane and {0} is ended; it stays in the list, ended, until you remove it. If anything fails before that, {0} keeps running. Peguwire never reads the handoff.";
     public string Handoff_Saving => "Every request now sends {0} tokens; fresh, about {1}.";
     public string Handoff_Confirm => "Start fresh";
     public string Handoff_Asking => "Asking {0} for its handoff…";
@@ -20,4 +20,6 @@ public partial class English
     public string Handoff_Started => "{0} started fresh with the handoff.";
     public string Handoff_ReadByHand => "{0} started, but its agent did not come up in time: ask it to read {1}.";
     public string Handoff_NotKnown => "Peguwire doesn't know what runs in {0}, so it can't start it fresh.";
+    public string Handoff_Replaced => "{0} started fresh with the handoff in {1}'s place, and {1} was ended.";
+    public string Handoff_NotEnded => "{0} started fresh with the handoff in {1}'s place, but {1} could not be ended: end it yourself.";
 }

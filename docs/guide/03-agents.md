@@ -106,8 +106,11 @@ instead. It is offered for a reporting agent between turns.
 2. Once the agent has written the file, a new terminal starts the same agent in that folder and asks
    it to read the file.
 
-The old terminal keeps running: end it yourself when you no longer need it. Peguwire never reads the
-handoff. If the agent did not write the file, nothing is started, and its answer is in its terminal.
+The new terminal takes the old one's place in its pane. Once the fresh agent is up and has been asked
+to read the file, the old agent is ended; it stays in the list, ended, until you remove it. If the
+fresh agent does not come up in time, the old one keeps running and the new one asks you to point it
+at the file. Peguwire never reads the handoff. If the agent did not write the file, nothing is
+started, and its answer is in its terminal.
 
 From 50 % context, or after a compaction, the pane's title may offer the same as a button, such as
 *↻ ≈ 20.6k*: about what a fresh session's first request would send. It shows only when starting fresh

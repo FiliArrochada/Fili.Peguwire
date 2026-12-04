@@ -429,14 +429,17 @@ have no adapter.
 - **Does:** for a reporting agent between turns, confirms first (showing word for word what it will
   type), asks the agent to write `.peguwire/handoff-<time>.md`, checks the file exists without reading
   it, then starts the same agent fresh in a new terminal with "read the handoff" as its first prompt.
+  The new terminal takes the old one's place in every pane that showed it; once the fresh agent has the
+  handoff, the old one is ended (kept listed, ended), as the confirmation says (D31). The first time the
+  offer appears for a terminal, a line runs twice round it (`Icons/TraceOutline`, motion allowing).
   The pane header offers "↻ ≈ 20.6k" from 50 % context or a compaction, only if it pays back within 20
   requests. For Claude the payback counts the session's cache misses (each a rewrite of the whole
   conversation, more of which a smaller session saves) and prices a cache write by the cache's lifetime
   (2× for the one-hour cache); a cold cache is said in the tooltip and the confirmation, never a
   reason by itself (D30).
-- **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`. Tests: `StartFreshTests`, `FreshCueTests`,
-  a view test.
-- **Docs:** design 22 §L, D11, D19, D21, D30; guide 03.
+- **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`, `Icons/TraceOutline.cs`. Tests:
+  `StartFreshTests`, `FreshCueTests`, `MainViewModelTests`, a view test.
+- **Docs:** design 22 §L, D11, D19, D21, D30, D31; guide 03.
 - **Shipped:** 0.3.0; measured cue with payback 0.4.0.
 - **Limits:** a measured fresh size needs history (seen live for Claude only). Payback uses list prices.
 
