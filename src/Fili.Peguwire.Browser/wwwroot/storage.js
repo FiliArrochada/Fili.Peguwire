@@ -20,6 +20,11 @@ export function setItem(key, value) {
     }
 }
 
+// A reload, for an update: the server already holds the new files (PageUpdateClient).
+export function reload() {
+    globalThis.location.reload();
+}
+
 export function removeItem(key) {
     try {
         globalThis.localStorage.removeItem(key);

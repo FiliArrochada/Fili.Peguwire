@@ -14,5 +14,12 @@ public partial interface IMessages
     string Updates_SetupFailed { get; }
     string Updates_Store { get; }
     string Updates_FolderInUse { get; }
+    string Updates_Available { get; }
+    string Updates_ApplyFailed { get; }
+    string Updates_AllowInstall { get; }
+    string Updates_InstallCancelled { get; }
+    string Updates_InstallFailed { get; }
+    string Updates_NoPackage { get; }
+    string Updates_DownloadDamaged { get; }
     string Uninstall_FolderInUse { get; }
 }

@@ -4,6 +4,9 @@ public partial interface IMessages
 {
     string Main_Reconnect { get; }
     string Main_RestartToUpdate { get; }
+    string Main_InstallUpdate { get; }
+    string Main_ReloadToUpdate { get; }
+    string Main_OpenStore { get; }
     string Main_Agents { get; }
     string Main_AgentsByState { get; }
     string Main_NewWorkspace { get; }

@@ -4,6 +4,9 @@ public partial class French
 {
     public string Main_Reconnect => "Reconnecter";
     public string Main_RestartToUpdate => "Redémarrer pour mettre à jour";
+    public string Main_InstallUpdate => "Installer la mise à jour";
+    public string Main_ReloadToUpdate => "Recharger pour mettre à jour";
+    public string Main_OpenStore => "Ouvrir la boutique";
     public string Main_Agents => "Agents";
     public string Main_AgentsByState => "Agents par état";
     public string Main_NewWorkspace => "Nouvel espace de travail";

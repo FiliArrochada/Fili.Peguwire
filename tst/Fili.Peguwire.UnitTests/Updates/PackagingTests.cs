@@ -32,6 +32,16 @@ public sealed class UpdatesViewModelTests : IDisposable
         public List<string> Users { get; } = [];
 
         public IReadOnlyList<string> FolderUsers() => Users;
+
+        public UpdateApply Apply { get; set; } = UpdateApply.Restart;
+        public int AppliedNow;
+        public Func<Task<string?>> Now { get; set; } = () => Task.FromResult<string?>(null);
+
+        public Task<string?> ApplyNowAsync(CancellationToken cancellationToken)
+        {
+            AppliedNow++;
+            return Now();
+        }
     }
 
     readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
@@ -146,6 +156,66 @@ public sealed class UpdatesViewModelTests : IDisposable
         _client.Fails = null;
         await vm.CheckAsync(manual: true);
         Assert.Equal("Version 0.1.0 is the latest.", vm.Message);
+    }
+
+    [Fact]
+    public async Task A_phone_downloads_then_installs_only_when_asked_and_never_on_close()
+    {
+        _client.Apply = UpdateApply.Install;
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        var restarts = 0;
+        vm.RestartRequested += () => restarts++;
+        Assert.Equal("Install update", vm.ApplyLabel);
+
+        await vm.CheckAsync(manual: false);
+        Assert.Equal((true, 1, 0), (vm.IsReady, _client.Downloads, _client.AppliedNow));
+        Assert.Equal("Version 0.2.0 is ready.", vm.Message);
+
+        vm.Closing(); // no updater runs after a phone app closes
+        Assert.Equal((0, 0), (_client.Applies, _client.AppliedNow));
+
+        _client.Now = () => Task.FromResult<string?>("Allow Peguwire to install apps");
+        await vm.RestartCommand.ExecuteAsync(null);
+        Assert.Equal((1, 0, 0), (_client.AppliedNow, _client.Applies, restarts)); // the window stays: Android replaces the app
+        Assert.Equal("Allow Peguwire to install apps", vm.Message);
+        Assert.True(vm.IsReady); // the same button tries again
+
+        _client.Now = () => Task.FromException<string?>(new IOException("disk full"));
+        await vm.RestartCommand.ExecuteAsync(null);
+        Assert.Equal(2, _client.AppliedNow);
+        Assert.Equal("Could not update: disk full", vm.Message);
+    }
+
+    [Fact]
+    public async Task A_page_offers_a_reload_with_nothing_to_download()
+    {
+        _client.Apply = UpdateApply.Reload;
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        Assert.Equal("Reload to update", vm.ApplyLabel);
+
+        await vm.CheckAsync(manual: false);
+        Assert.Equal((true, 0), (vm.IsReady, _client.Downloads));
+
+        await vm.RestartCommand.ExecuteAsync(null);
+        Assert.Equal((1, 0), (_client.AppliedNow, _client.Applies));
+    }
+
+    [Fact]
+    public async Task A_store_platform_says_where_the_update_is_and_opens_the_store()
+    {
+        _client.Apply = UpdateApply.Store;
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        Assert.Equal("Open the store", vm.ApplyLabel);
+
+        await vm.CheckAsync(manual: true);
+        Assert.Equal(0, _client.Downloads);
+        Assert.Equal("Version 0.2.0 is in the store.", vm.Message);
+
+        await vm.RestartCommand.ExecuteAsync(null);
+        Assert.Equal(1, _client.AppliedNow);
     }
 }
 

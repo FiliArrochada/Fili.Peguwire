@@ -37,4 +37,10 @@
     <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="Peguwire/THIRD-PARTY-NOTICES.md" />
   </ItemGroup>
 
+  <!-- The page's version beside index.html, which an open page compares with its own to offer a reload
+       once its server holds newer files (PageUpdateClient). Only a publish makes a page to serve. -->
+  <Target Name="WritePageVersion" AfterTargets="Publish">
+    <WriteLinesToFile File="$(PublishDir)wwwroot/peguwire-version.json" Lines="{&quot;version&quot;:&quot;$(Version)&quot;}" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
 </Project>

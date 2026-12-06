@@ -4,6 +4,9 @@ public partial class Portuguese
 {
     public string Main_Reconnect => "Voltar a ligar";
     public string Main_RestartToUpdate => "Reiniciar para atualizar";
+    public string Main_InstallUpdate => "Instalar atualização";
+    public string Main_ReloadToUpdate => "Recarregar para atualizar";
+    public string Main_OpenStore => "Abrir a loja";
     public string Main_Agents => "Agentes";
     public string Main_AgentsByState => "Agentes por estado";
     public string Main_NewWorkspace => "Nova área de trabalho";

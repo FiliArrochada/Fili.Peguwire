@@ -304,6 +304,8 @@ jobs:
       KEYSTORE_PASSWORD: ${{ secrets.PEGUWIRE_ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.PEGUWIRE_ANDROID_KEY_ALIAS }}
       KEY_PASSWORD: ${{ secrets.PEGUWIRE_ANDROID_KEY_PASSWORD }}
+      # The phone's update feed: it reads this repository's latest release for its APK (ApkUpdateClient).
+      REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -346,6 +348,7 @@ jobs:
           keystore="$RUNNER_TEMP/peguwire-release.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
           dotnet publish src/Fili.Peguwire.Android --configuration Release --runtime android-arm64 \
+            -p:PeguwireUpdateUrl="$REPOSITORY_URL" \
             -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$keystore" -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
             -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEY_PASSWORD
           rm -f "$keystore"

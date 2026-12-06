@@ -4,6 +4,9 @@ public partial class English
 {
     public string Main_Reconnect => "Reconnect";
     public string Main_RestartToUpdate => "Restart to update";
+    public string Main_InstallUpdate => "Install update";
+    public string Main_ReloadToUpdate => "Reload to update";
+    public string Main_OpenStore => "Open the store";
     public string Main_Agents => "Agents";
     public string Main_AgentsByState => "Agents by state";
     public string Main_NewWorkspace => "New workspace";

@@ -227,7 +227,7 @@
           </DockPanel>
           <!-- Peguwire's own update: a line, and a restart only when the person asks. -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0" IsVisible="{Binding Updates.HasMessage}">
-            <Button DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Main_RestartToUpdate}"
+            <Button DockPanel.Dock="Right" Classes="text small" Content="{Binding Updates.ApplyLabel}"
                     Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.IsReady}" />
             <TextBlock Classes="caption" Text="{Binding Updates.Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
           </DockPanel>

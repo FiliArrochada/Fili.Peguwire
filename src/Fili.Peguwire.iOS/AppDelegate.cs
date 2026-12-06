@@ -28,6 +28,8 @@ public partial class AppDelegate : AvaloniaAppDelegate<App>
             s.AddSingleton<IPairingTransport, RelayTransport>();
             s.AddSingleton<ComputerPairing>();
             s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
+            // The App Store is the only way an iOS app updates: the check asks it, the tap opens it.
+            s.AddSingleton<Updates.IUpdateClient, StoreUpdateClient>();
         });
         services.GetRequiredService<ComputerPairing>().StartIfPaired();
         return base.CustomizeAppBuilder(builder).ConfigurePeguwire(services);

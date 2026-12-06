@@ -125,6 +125,8 @@ public partial class App : Application
             _hiddenAlerts.Start();
             var reconnect = new Connection.ResumeReconnect(computers);
             reconnect.Start();
+            // Updates are checked here too, as on the desktop: each head's client knows how it applies one.
+            _services.GetRequiredService<Updates.UpdatesViewModel>().Start();
             // Back in front: alerts are the window's again, and what is looked at can be marked read. Gone
             // (the phone's home screen, another app): alerts go to the system. Set at once, not posted:
             // posted work waits for the app to come back.

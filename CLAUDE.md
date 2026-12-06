@@ -478,7 +478,15 @@ the front (`Connection/ResumeReconnect`). The last view is restored
 - **App updates never restart on their own** (ADR-0010): download in the background, apply on
   *Restart to update* or quietly after the window closes; Velopack's apply-at-start stays off. An
   update closes the window the normal way first (panes detach). Herdr Core is never updated,
-  installed or started by the app or its installer.
+  installed or started by the app or its installer. **Every head checks and updates** (owner,
+  2026-12-06; `IUpdateClient.Apply` says how and names the button): Android `ApkUpdateClient` (the
+  feed's latest release, `Peguwire-android-<arch>.apk` checked against GitHub's size and SHA-256, then
+  Android's `PackageInstaller` on *Install update*; the release's APK build must get
+  `-p:PeguwireUpdateUrl`), the browser `PageUpdateClient` (`peguwire-version.json`, written by its
+  publish, then *Reload to update*), iOS `StoreUpdateClient` (the App Store's lookup, *Open the
+  store*). Only the desktop applies after close. A live Android test needs no release: two APKs of the
+  same signing key with `-p:PeguwireUpdateUrl=http://127.0.0.1:<port>/latest.json`, a loopback server
+  answering GitHub's release shape, and `adb reverse`.
 - **Build scripts are C# file apps** (`build/*.cs`, run with `dotnet run <file>`), never PowerShell or
   shell scripts (owner, 2026-11-17). Each stands alone (no shared file: .NET 10 has no `#:include`), takes
   `--name value` options and prints its header on `--help`; a package one needs is `#:package` with its

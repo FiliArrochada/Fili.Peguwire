@@ -627,17 +627,35 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
 - **Limits:** command-line errors are English only. `--profile` with an unknown name exits 2.
 
 ### Self-update
-- **Does:** checks 20 s after start and on request, downloads in the background, offers *Restart to
-  update* or applies quietly after the window closes; never restarts unasked; refuses, naming the
-  program, when something still runs from the install folder. Uninstalling on Windows names such a
-  program too. The version shows in the status bar and opens *About* (licence and third-party notices).
-- **Code:** `Updates/UpdatesViewModel.cs`, `InstallFolderUsers.cs`; Desktop `VelopackUpdateClient.cs`;
-  `Shell/AboutView.cs`. Tests: `UpdatesViewModelTests`, `InstallFolderTests`, `AboutTests`.
+- **Does:** every head checks 20 s after start (unless turned off in Settings) and on request, and
+  applies an update only when the person asks; the button says how (`IUpdateClient.Apply`). *Desktop*
+  (Velopack): downloads in the background, offers *Restart to update* or applies quietly after the
+  window closes; refuses, naming the program, when something still runs from the install folder.
+  Uninstalling on Windows names such a program too. *Android*: reads the release feed's latest release
+  (GitHub's `releases/latest`, or a URL serving the same shape), downloads
+  `Peguwire-android-<arch>.apk` into the cache, checks its size and the SHA-256 GitHub states, and
+  *Install update* hands it to Android's installer, which asks the person and accepts only the
+  installed app's signing key; Android 8+ first asks once to allow installing apps. A cancelled or
+  refused install is said, and the button stays. *Browser*: compares the running page with
+  `peguwire-version.json`, which the publish writes beside it, and offers *Reload to update* once
+  its server (gateway or relay) holds another version. *iOS*: asks the App Store's lookup for the
+  bundle id and *Open the store* opens its page. The version shows in the status bar and opens
+  *About* (licence and third-party notices).
+- **Code:** `Updates/UpdatesViewModel.cs`, `UpdateClient.cs`, `ReleaseVersion.cs`, `GitHubReleases.cs`,
+  `AppStoreLookup.cs`, `InstallFolderUsers.cs`; Desktop `VelopackUpdateClient.cs`; Android
+  `ApkUpdateClient.cs`, `UpdateInstallReceiver.cs`; Browser `PageUpdateClient.cs`; iOS
+  `StoreUpdateClient.cs`; `Shell/AboutView.cs`. Tests: `UpdatesViewModelTests`, `ReleaseVersionTests`,
+  `GitHubReleasesTests`, `AppStoreLookupTests`, `InstallFolderTests`, `AboutTests`.
 - **Docs:** ADR-0010.
-- **Shipped:** 0.1.0; version in the status bar 0.2.0; locked-folder check and uninstall warning 0.3.1.
-- **Limits:** release notes are packed into the update but the app never shows them. Proven in a
-  portable copy against a local feed; the locked-folder refusal and updating an AppImage were never
-  recorded live.
+- **Shipped:** 0.1.0; version in the status bar 0.2.0; locked-folder check and uninstall warning 0.3.1;
+  phone, page and store updates unreleased.
+- **Limits:** release notes are packed into the update but the app never shows them. Desktop proven in
+  a portable copy against a local feed; the locked-folder refusal and updating an AppImage were never
+  recorded live. Android proven on BlueStacks (Android 7.1, x64) from 0.5.90 to 0.5.91 against a
+  stand-in feed: found, downloaded, cancel said, installed with data kept; Android 8+'s permission
+  step and a real phone not yet seen. Releases carry only the arm64 APK, so an x64 device finds no
+  package. The page's reload and the App Store check never run live (no store listing; iOS needs a
+  Mac). Android does not start the app again after installing: the person opens it.
 
 ### Packaging and releases
 - **Does:** Windows per-user installer and portable zip, Linux AppImage, delta updates. GitHub Actions

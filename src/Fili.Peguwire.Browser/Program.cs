@@ -36,6 +36,9 @@ static class Program
                 s.AddSingleton<IPairingTransport>(new RelayTransport(new ManagedRelayTls()));
                 s.AddSingleton<ComputerPairing>();
                 s.AddSingleton<IComputerPairing>(p => p.GetRequiredService<ComputerPairing>());
+                // The page's address, from main.js: its server's version file sits beside it.
+                if (args.Length > 0 && Uri.TryCreate(args[0], UriKind.Absolute, out var page))
+                    s.AddSingleton<Updates.IUpdateClient>(new PageUpdateClient(page));
             });
             // Before the first view: the carrier is set, and a paired page starts connecting.
             services.GetRequiredService<ComputerPairing>().StartIfPaired();

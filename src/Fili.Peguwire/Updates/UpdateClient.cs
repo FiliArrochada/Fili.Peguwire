@@ -32,9 +32,36 @@ public interface IUpdateClient
     /// where this cannot be known.
     /// </summary>
     IReadOnlyList<string> FolderUsers();
+
+    /// <summary>How a ready update is put in place; <see cref="UpdateApply.Restart"/> unless the head says otherwise.</summary>
+    UpdateApply Apply => UpdateApply.Restart;
+
+    /// <summary>
+    /// For every <see cref="Apply"/> but <see cref="UpdateApply.Restart"/>: puts the update in place now, at the
+    /// person's request (Android's installer, a reload, the store). Completes with what to tell the person when
+    /// it stopped short (a permission to give, an install cancelled), or null; a successful install may never
+    /// complete, as the system replaces this process.
+    /// </summary>
+    Task<string?> ApplyNowAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
 }
 
-/// <summary>For heads whose updates come from a store or the page itself: nothing to check here.</summary>
+/// <summary>How a head puts a ready update in place, which also names the button that offers it.</summary>
+public enum UpdateApply
+{
+    /// <summary>The desktop: an updater replaces the app once the window closes, then starts it again.</summary>
+    Restart,
+
+    /// <summary>A phone that installs packages: the system's installer asks the person, then replaces the app.</summary>
+    Install,
+
+    /// <summary>A page: its server already holds the new files, and a reload loads them.</summary>
+    Reload,
+
+    /// <summary>A platform whose updates only its store gives: the store's page opens.</summary>
+    Store,
+}
+
+/// <summary>For heads that cannot update at all: nothing to check here.</summary>
 public sealed class NoUpdateClient(string why) : IUpdateClient
 {
     public string? Unavailable { get; } = why;

@@ -27,6 +27,8 @@ public sealed partial class UpdatesViewModel : ObservableObject
         _client = client;
         _settings = settings;
         _ui = ui;
+        // The button's words follow a language change, as {loc:Localize} does.
+        Localization.Localizer.Instance.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ApplyLabel));
     }
 
     /// <summary>The version running, for the About text.</summary>
@@ -74,15 +76,20 @@ public sealed partial class UpdatesViewModel : ObservableObject
                 return;
             }
 
-            Say(Fmt(Tr.Updates_Downloading, version));
-            // Progress arrives from the download's thread; a late one must not overwrite "ready".
-            await _client.DownloadAsync(p => _ui.Post(() =>
+            // A page reloads its server's files and a store installs its own: nothing to download here.
+            if (_client.Apply is UpdateApply.Restart or UpdateApply.Install)
             {
-                if (!IsReady)
-                    Say(Fmt(Tr.Updates_DownloadingPercent, version, p));
-            }), CancellationToken.None);
+                Say(Fmt(Tr.Updates_Downloading, version));
+                // Progress arrives from the download's thread; a late one must not overwrite "ready".
+                await _client.DownloadAsync(p => _ui.Post(() =>
+                {
+                    if (!IsReady)
+                        Say(Fmt(Tr.Updates_DownloadingPercent, version, p));
+                }), CancellationToken.None);
+            }
+
             IsReady = true;
-            Say(Fmt(Tr.Updates_Ready, version));
+            Say(Fmt(_client.Apply == UpdateApply.Store ? Tr.Updates_Available : Tr.Updates_Ready, version));
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -95,12 +102,46 @@ public sealed partial class UpdatesViewModel : ObservableObject
         }
     }
 
-    /// <summary>Applies the download: the updater waits for the window to close, then starts the new version.</summary>
+    /// <summary>The words on the button that applies a ready update, by how this head applies one.</summary>
+    public string ApplyLabel => _client.Apply switch
+    {
+        UpdateApply.Install => Tr.Main_InstallUpdate,
+        UpdateApply.Reload => Tr.Main_ReloadToUpdate,
+        UpdateApply.Store => Tr.Main_OpenStore,
+        _ => Tr.Main_RestartToUpdate,
+    };
+
+    /// <summary>
+    /// Applies the download, only ever at the person's request. On the desktop the updater waits for the window
+    /// to close, then starts the new version; elsewhere the head puts it in place now (the system's installer,
+    /// a reload, the store), and anything that stopped it short is said.
+    /// </summary>
     [RelayCommand]
-    private void Restart()
+    private async Task RestartAsync()
     {
         if (!IsReady || _applying)
             return;
+        if (_client.Apply != UpdateApply.Restart)
+        {
+            _applying = true;
+            try
+            {
+                if (await _client.ApplyNowAsync(CancellationToken.None) is { Length: > 0 } said)
+                    Say(said);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                Say(Fmt(Tr.Updates_ApplyFailed, e.Message));
+            }
+            finally
+            {
+                // Still offered: a permission given or an install cancelled, the same button tries again.
+                _applying = false;
+            }
+
+            return;
+        }
+
         // A process working in the install folder makes the update fail half-way: say which, and wait
         // for the person (it may be a terminal in use: never ended here). Restart to update stays offered.
         if (_client.FolderUsers() is { Count: > 0 } users)
@@ -119,7 +160,8 @@ public sealed partial class UpdatesViewModel : ObservableObject
     /// <summary>The window is closing: a download nobody restarted for applies quietly once the app has exited.</summary>
     public void Closing()
     {
-        if (!IsReady || _applying)
+        // Only the desktop's updater can apply after exit; anywhere else an update waits for the person.
+        if (!IsReady || _applying || _client.Apply != UpdateApply.Restart)
             return;
         // Nobody would see it fail: the download waits for a start when the folder is free.
         if (_client.FolderUsers() is { Count: > 0 })

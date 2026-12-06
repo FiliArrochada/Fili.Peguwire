@@ -14,5 +14,12 @@ public partial class Spanish
     public string Updates_SetupFailed => "No se pudieron preparar las actualizaciones.";
     public string Updates_Store => "Las actualizaciones llegan por la tienda de la plataforma.";
     public string Updates_FolderInUse => "No se puede actualizar mientras estos programas trabajan en la carpeta de Peguwire: {0}. Ciérrelos (terminar un terminal es decisión suya) y reinicie para actualizar.";
+    public string Updates_Available => "La versión {0} está en la tienda.";
+    public string Updates_ApplyFailed => "No se pudo actualizar: {0}";
+    public string Updates_AllowInstall => "Permita que Peguwire instale aplicaciones en la pantalla que se abrió, luego vuelva y toque Instalar actualización.";
+    public string Updates_InstallCancelled => "La actualización no se instaló. Toque Instalar actualización para intentarlo de nuevo.";
+    public string Updates_InstallFailed => "Android no instaló la actualización: {0}";
+    public string Updates_NoPackage => "La última versión no tiene paquete para este dispositivo.";
+    public string Updates_DownloadDamaged => "La descarga no coincidía con la versión publicada y se eliminó. Vuelva a buscar más tarde.";
     public string Uninstall_FolderInUse => "Estos programas trabajan en la carpeta de Peguwire e impedirán eliminarla: {0}. Ciérrelos primero, o borre la carpeta a mano cuando hayan terminado.";
 }
