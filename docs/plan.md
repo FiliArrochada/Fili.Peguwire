@@ -160,8 +160,8 @@ The fixes from design 24 are listed under [open bugs](#the-pasture-design-24-fin
 - The *Increase*/*Decrease* arrows of the font-size box may still be English (unconfirmed).
 
 ### The Pasture (design 24 findings)
-No Pasture code has changed since the review, so all 29 findings stand. The ones most worth doing first:
-- **PR-01** an unreadable `peguwire.flock` is overwritten with an empty one (`FlockStore`).
+PR-01 is fixed (an unreadable `peguwire.flock` is left as it is, never overwritten); the other 28
+findings stand. The ones most worth doing first:
 - **PR-02** needs-you is never said in the window's notice while the Pasture shows.
 - **PR-03** a needs-you sheep can be scrolled out of sight.
 - **PR-04** sheep buttons are 24 px, not 48 px on touch.

@@ -4,7 +4,7 @@
 > panes in 0.3.0), then revised by [23](23-living-pasture.md) and
 > [ADR-0024](../adr/0024-the-pasture-becomes-a-game.md). Where this page and the app differ, the app
 > is right; the notes marked "as built" say where. The review in [24](24-pasture-review.md) lists the
-> gaps (PR-01…PR-29, all open), and [plan.md](../plan.md#the-pasture-design-24-findings) the order to
+> gaps (PR-01…PR-29, all open but PR-01), and [plan.md](../plan.md#the-pasture-design-24-findings) the order to
 > fix them in.
 
 ## As built

@@ -5,8 +5,8 @@
 > sprite sheets, not code (G17, G18, so §E's recommendation was overtaken); the dog and the shepherd
 > never walk; there is no journal, wildlife or weather; a sheep's card cannot rename its terminal.
 > Since 2026-12-01 the Pasture shows in place of the panes, not in a window: read "the Pasture's
-> window" below as that view. Reviewed in [24](24-pasture-review.md), whose findings PR-01…PR-29 are
-> open; those and the rest left (Gitea keepsakes, weather, a week of use, a listen to the bleat) are
+> window" below as that view. Reviewed in [24](24-pasture-review.md), whose findings PR-02…PR-29 are
+> open (PR-01 is fixed); those and the rest left (Gitea keepsakes, weather, a week of use, a listen to the bleat) are
 > in [plan.md](../plan.md#the-pasture).
 
 ## As built

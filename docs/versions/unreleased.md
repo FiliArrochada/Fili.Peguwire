@@ -13,4 +13,9 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **The Pasture no longer wipes a flock it cannot read.** If the flock on a computer was written by a
+  newer Peguwire in a shape this version does not know, it used to start an empty flock and save it
+  over the old one, losing every sheep's name and look and the workspace's quests. Now it shows an
+  empty Pasture and leaves the stored flock as it is, for the version that wrote it.
+
 ## Before you update

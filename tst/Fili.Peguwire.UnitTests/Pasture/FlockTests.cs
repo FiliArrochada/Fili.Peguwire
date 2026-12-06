@@ -307,6 +307,38 @@ public class FlockTests
         Assert.Equal((1UL, true), (docs.Version, store.IsReadOnly));
     }
 
+    [Theory]
+    [InlineData("""{"v":2,"sheep":[{"id":"s1"}]}""")]
+    [InlineData("""{"v":1,"sheep":"not a map"}""")]
+    [InlineData("""["a","flock","of","another","shape"]""")]
+    public async Task A_flock_this_build_cannot_read_is_never_written(string json)
+    {
+        var docs = new Docs();
+        docs.Write(JsonDocument.Parse(json).RootElement);
+        var store = new FlockStore(docs, new InlineDispatcher(), TimeProvider.System, actions: new Labels());
+
+        await store.SyncAsync([Agent("t1", 1000)]);
+        var edited = await store.UpdateAsync(d => d.WithQuestSource("w", "github", "owner/repo"));
+
+        Assert.Equal((1UL, true, false), (docs.Version, store.IsReadOnly, edited));
+        Assert.Equal(json, docs.Value.GetRawText());
+    }
+
+    [Fact]
+    public async Task A_flock_mended_by_another_viewer_is_written_again()
+    {
+        var docs = new Docs();
+        docs.Write(JsonDocument.Parse("""{"v":1,"sheep":"not a map"}""").RootElement);
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: new Labels());
+        await store.RefreshAsync();
+        docs.Write(JsonDocument.Parse("""{"v":1,"sheep":{}}""").RootElement);
+
+        await store.RefreshAsync();
+        await store.SyncAsync([Agent("t1", 1000)]);
+
+        Assert.Equal((3UL, false), (docs.Version, store.IsReadOnly));
+    }
+
     sealed class At(long ms) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeMilliseconds(ms);

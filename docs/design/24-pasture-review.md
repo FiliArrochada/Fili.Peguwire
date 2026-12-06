@@ -1,7 +1,8 @@
 # 24 — The Pasture under review (2026-12-02)
 
-> **Status:** review, findings open (2026-12-04): all 29. Nothing under `src/Fili.Peguwire/Pasture/`
-> has changed since this review (commit `5d93cbf`); line numbers elsewhere may have moved. One test
+> **Status:** review, findings open (2026-12-05): 28 of 29. PR-01 is fixed (`FlockStore` never writes
+> a flock it cannot read). Nothing else under `src/Fili.Peguwire/Pasture/` has changed since this
+> review (commit `5d93cbf`); line numbers elsewhere may have moved. One test
 > change touches PR-29: the sheep double-click test now skips only when its two presses are stamped
 > 500 ms or more apart (`a473644`), so it still skips on a slow runner. The order to fix them in is
 > in [plan.md](../plan.md#the-pasture-design-24-findings).
@@ -51,7 +52,7 @@ Severity: **major** (a broken promise, data at risk, or a misreading likely), **
 
 | Id | Finding | Evidence | Raised by | Recommendation |
 |---|---|---|---|---|
-| PR-01 | **A flock document this build cannot parse is overwritten.** A `JsonException` loads `FlockDocument.Empty` *(checked)*; the next sync reconciles and writes it back. The read-only guard (`V > SupportedVersion`) protects only a newer version of today's shape, so a v2 that reshapes `sheep` is destroyed by every v1 viewer | `FlockStore.cs:198-204`, `:118`; `FlockTests.cs:299` covers only same-shape newer `v` | Marta | Peek at `v` before the typed read; on any parse failure mark the store unreadable and never write. Test it |
+| PR-01 | **Fixed (2026-12-05):** a flock that fails the typed read is shown empty and marked read-only, never written; its `v` is read first only to name a newer format in the log (`FlockTests`: three shapes, and a mended flock written again). **A flock document this build cannot parse is overwritten.** A `JsonException` loads `FlockDocument.Empty` *(checked)*; the next sync reconciles and writes it back. The read-only guard (`V > SupportedVersion`) protects only a newer version of today's shape, so a v2 that reshapes `sheep` is destroyed by every v1 viewer | `FlockStore.cs:198-204`, `:118`; `FlockTests.cs:299` covers only same-shape newer `v` | Marta | Peek at `v` before the typed read; on any parse failure mark the store unreadable and never write. Test it |
 | PR-02 | **Needs-you is never announced in the window.** `20` §6 promises it "through the existing polite notice region"; the router puts only usage-limit resets into the notice *(checked)*, and needs-you only into a system notification while the window is not in front. The Pasture has no live region | `20-pasture.md:146`; `AgentAlerts.cs:108-111` | Inês | Route needs-you lines into the polite notice (or a Pasture live region), once per change. Test it |
 | PR-03 | **A sheep that needs you can be out of sight.** One ScrollViewer: house, paddocks in document order, barns. Nothing sorts or pins needs-you; the paddock sign ("2 need you") scrolls away with its paddock; the Pasture's own `NeedsYouCount` is bound by no view *(checked)*. `20` §4 says such a sheep is "never scrolled out of sight" | `PastureView.cs:474-500`; `PastureViewModel.cs:241-243, 350`; `20-pasture.md:92-93` | Rui | A fixed line atop the Pasture ("3 need you · go to the longest wait") or scroll to the dog when one starts needing you |
 | PR-04 | **Touch targets are 24 px, not 48.** `SheepButton` sets 24 whatever the input *(checked)*; no `.touch` style reaches it, the quest board or the house | `PastureView.cs:114`; `MainView.axaml:51-86`; `PastureQuests.cs:31`; `20-pasture.md:144-145` | Inês, Rui | 48 px minimum under `MainView.touch` for the three buttons |
