@@ -31,3 +31,10 @@ a consequence no longer true carries a dated note under it. What each feature do
 | [0022](0022-cores-started-over-ssh-run-unelevated.md) | A core started over SSH runs without the administrator's rights; a locked-out core is offered a restart | accepted; built 0.3.0 |
 | [0023](0023-agents-reach-peguwire-through-a-command.md) | Agents reach Peguwire through a command and its skill, which also links computers over any transport; MCP later, as a wrapper | accepted; built 0.3.0 (`report` only) |
 | [0024](0024-the-pasture-becomes-a-game.md) | The Pasture becomes a game: a fact layer and a life layer, sheep as logical agents, free (CC0) art only, Barn and Shepherd's house, local quests, no XP | accepted; built 0.3.0 |
+| [0025](0025-companion-in-its-own-projects.md) | The companion lives in projects of its own: a core with no UI or brain, one project per brain kind, views in the app | proposed |
+| [0026](0026-companion-words-store.md) | The companion's words are kept on the device, apart from settings and logs; only the person writes notes | proposed |
+| [0027](0027-companion-brain-contract.md) | One brain contract, and BR5 (code, no brain) is always there; no silent failover | proposed |
+| [0028](0028-companion-agent-containment.md) | A coding agent used as the brain is contained, its offered tools checked every turn, and self-tested per version | proposed |
+| [0029](0029-companion-tool-bridge.md) | Agents reach the companion's tools through `peguwire mcp --pipe`; tools read or propose, never act | proposed |
+| [0030](0030-companion-proposals-and-consent.md) | The companion proposes and the person confirms; consent per path and per data class | proposed |
+| [0031](0031-companion-speech.md) | Speech through one interface per direction; local by default, cloud input by opt-in | proposed |
