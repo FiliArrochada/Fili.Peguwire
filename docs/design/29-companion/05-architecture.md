@@ -119,39 +119,44 @@ sequenceDiagram
   participant A as .Brain.Agent
   participant X as Agent CLI
   C->>A: start (kind)
-  A->>A: read the version (claude --version); the self-test state for this agent's path, hash and version
+  A->>A: read the version (claude --version); the self-test state for this agent's path, hash, version and launch profile
+  alt version not yet passed (D46)
+    A->>A: the self-test first (D29): one turn of its fixed words, the same start as below
+    A-->>C: passed → go on · failed, interrupted, skipped, pending → the typed state (FR-24), BR5 answers, the words never go
+  end
   A->>A: check the companion folder is empty, ours and user-only (else refuse)
   A->>A: new pipe + secret; MCP config (ACP input, or a user-only file deleted after init)
-  A->>X: spawn (Windows: suspended, into a kill-on-close job, then resumed;<br/>Linux: through peguwire spawn: own process group, parent-death signal),<br/>allow-listed environment, built-ins removed, MCP = peguwire mcp --pipe
+  A->>X: peguwire spawn, by full path (Windows: into a kill-on-close job, then its go-ahead byte;<br/>Linux: own process group, parent-death signal),<br/>allow-listed environment, built-ins removed, MCP = peguwire mcp --pipe
   alt spawn fails (missing, signed out)
     A-->>C: typed failure (FR-24), BR5 answers
   end
+  C->>X: Claude: the person's words over standard input at once (init comes only after them, R1)
   X-->>A: version, offered tools (Claude system/init · Copilot session.tools_updated)
-  A->>C: offered tools, version
-  alt tools ≠ Peguwire's set, or no list (Copilot: no tools event at start)
-    C-->>A: refuse (D14), end the process tree, BR5 answers
-  else version not yet self-tested
-    C->>A: containment self-test (D29) before any of the person's words
-    A-->>C: passed → use · failed → refuse · skipped/interrupted → Claude: per D31; Copilot: refused until passed (D34)
+  Note over A,X: the bridge answers no tool call until this check passes (D46)
+  alt tools ≠ Peguwire's set, no list, or another version than tested
+    A-->>C: end the process tree before any call is answered; a Claude version is recorded failed (D14, D46), BR5 answers
   else
-    C-->>A: ready
+    A-->>C: checked: held calls are answered
   end
-  C->>X: the person's words, over standard input, only now
-  Note over C,X: Copilot: checked again on every tools-updated event;<br/>a mismatch ends the turn and the process tree
+  Note over C,X: checked again on a second init and every tools-updated event;<br/>a mismatch ends the turn and the process tree
 ```
 
 **The person's words never go in arguments.** Claude gets the turn over standard input
-(`--input-format stream-json`), written only after its init event has passed the check; Copilot gets
-it in ACP's `session/prompt`. A canary phrase from a turn is searched for in every companion
-process's command line (T12's probe). Whether Claude emits init before it reads its input is verified
-at implementation; if it does not, the check runs on a check-only start with a fixed text and no
-words of the person's (stopped at init, as F2 was), before the first turn on each version.
+(`--input-format stream-json`), at once, because Claude Code emits init only after its first input
+(R1, phase 1); Copilot gets it in ACP's `session/prompt`. So the check runs at init, after the words
+(D46): until it passes the bridge holds every tool call, and a mismatch ends the tree before any is
+answered. The words have reached the agent and its provider by then, which is why only a version whose
+self-test passed gets them: the self-test's fixed words are what meets a new version's init first. A
+canary phrase from a turn is searched for in every companion process's command line (T12's probe).
 
 **The BR1 child.**
 
-- **Windows:** started suspended (`CreateProcess` with `CREATE_SUSPENDED`), put in a job object with
-  kill-on-close, then resumed, so no descendant starts outside the job. A hard kill of the app ends
-  every descendant (F4: 0 survivors; 2 without the job).
+- **Windows:** the app starts its own `peguwire spawn`, puts it in a job object with kill-on-close,
+  then writes one go-ahead byte to its standard input; `spawn` starts the agent only after that byte
+  (and nothing if its input ends first), so no descendant starts outside the job. This replaces a
+  `CREATE_SUSPENDED` start, which .NET's `Process` cannot make (phase 1, checkpoint 1c). A hard kill
+  of the app ends every descendant (F4: 0 survivors; 2 without the job; live with Claude Code in 1c: a
+  stop, a clean close and a hard kill mid-turn each left 0).
 - **Linux:** started through `peguwire spawn` (the existing NativeAOT command), which puts itself in
   a new process group (`setsid`), sets the parent-death signal and then becomes the agent (`exec`).
   The app starts it from a dedicated thread that lives as long as the app, because the parent-death
@@ -162,7 +167,9 @@ words of the person's (stopped at init, as F2 was), before the first turn on eac
   started no earlier than the agent, and carries the run marker the app put in the agent's environment
   (`PEGUWIRE_COMPANION_RUN`, a random id, not a secret); a reused group id with no marker is left
   alone (ADR-0009; tested against a reused id). A descendant that left the group is a residual risk ([09](09-security-and-privacy.md)). F3 used
-  python as the runtime; node is verified at implementation.
+  python as the runtime; node was verified in phase 1 (R4), and checkpoint 1c showed the claim with
+  the product's own code on the test VM: after a hard kill of the app the agent and the helper ended,
+  another descendant survived, and the next start's sweep ended it.
 - **Environment:** an **allow-list** (the system's path, home and locale, and the variables the agent
   needs to find its own configuration), plus one variable the app adds, the run marker
   `PEGUWIRE_COMPANION_RUN` (a random id, not a secret, used only by the sweep below). The agent's own environment holds no pipe secret (it reaches
@@ -185,8 +192,10 @@ words of the person's (stopped at init, as F2 was), before the first turn on eac
   on `PATH`.
 - **The agent's own settings:** the companion folder is checked before every start (empty, owned by
   the person, user-only) and the start refused otherwise (a planted settings file or instruction file
-  would otherwise load; whether Claude Code also loads instruction files from the folder's ancestors
-  is checked at implementation, and any found refuse the start the same way); Claude runs with no settings source beyond that empty folder; Copilot with
+  would otherwise load; R2 did not see an ancestor's `CLAUDE.md` load, without proving it cannot, so
+  `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md` or `.claude/rules` in any ancestor refuse the start
+  the same way, the home folder's own `.claude` excepted, where the person's user memory lives and
+  `--setting-sources project` keeps it out, R2b); Claude runs with no settings source beyond that empty folder; Copilot with
   `--no-custom-instructions --disable-builtin-mcps`. Whether the person's own MCP servers or hooks
   (including the Copilot hooks Peguwire's *Set up reporting* writes) still load in Copilot's child is
   probed before phase 4. What a person's global configuration can still do is a residual risk.

@@ -1,6 +1,7 @@
 # 0028 — A coding agent used as the brain is contained, checked and self-tested
 
-**Status:** proposed (2026-12-05). Nothing is built. From the companion study's Stages 1b, 2 and 4
+**Status:** proposed (2026-12-05). Built for Claude Code in phase 1 checkpoint 1c (2026-12-07,
+uncommitted, `docs/design/29-companion/14-phase1.md`); the owner has not accepted it. From the companion study's Stages 1b, 2 and 4
 (`docs/design/29-companion/01-brain-feasibility.md` § Containment, `05-architecture.md` § The BR1 child,
 `09-security-and-privacy.md` § Containment); open to review until the companion's design is approved.
 
@@ -24,9 +25,12 @@ what happens to everything it starts?
 
 **Decision (selected approach).**
 
-- **Start:** a direct child process (D17). On Windows it is started suspended, put in a job object
-  with kill-on-close, then resumed (F4: nothing survived a hard kill of the parent; 2 survived
-  without the job). On Linux it is started through `peguwire spawn`, which takes a new process group,
+- **Start:** a direct child process (D17), always through the app's own `peguwire spawn`, by full
+  path. On Windows the app starts `peguwire spawn`, puts it in a job object with kill-on-close, then
+  writes one go-ahead byte to its input; `spawn` starts the agent only after that byte, so every
+  descendant starts inside the job, and without it starts nothing (F4: nothing survived a hard kill of
+  the parent; 2 survived without the job; built in phase 1 checkpoint 1c in place of a suspended
+  start, which .NET's `Process` cannot make). On Linux `peguwire spawn` takes a new process group,
   sets the parent-death signal and becomes the agent, from a thread that lives as long as the app (F3:
   the signal ends the direct child, and the helper ends when its input closes, but a plain grandchild
   survived, so descendants still in the group are ended at the app's next start). A companion folder
@@ -40,9 +44,13 @@ what happens to everything it starts?
   folder, deleted after init, at the end and after a crash (Claude); the pipe secret and the person's
   words never in arguments (ADR-0029).
 - **Offered-tools check** (`OfferedToolsCheck`, FR-12): at every process start (Claude Code runs a
-  process per turn, checked on its init event before the person's words go over its input) and on
-  every tools-updated event (Copilot must send one at start), the tools the agent says it offers must be exactly Peguwire's; anything else, or
-  no list, refuses the brain and ends its process tree.
+  process per turn, checked on its init event, which Claude Code emits only after the person's words
+  have gone over its input: R1, D46) and on every tools-updated event (Copilot must send one at
+  start), the tools the agent says it offers must be exactly Peguwire's; anything else, or no list,
+  refuses the brain and ends its process tree. Until the check passes the bridge answers no tool call
+  (D46), so a failed check ends the tree before any tool runs; the words have reached the agent and
+  its provider by then, which is why a version gets the person's words only after its self-test
+  passed. Init must also report the version the self-test passed, and a second init is checked again.
 - **Self-test** (D29): for each new agent version, one short turn in a scratch folder with a sentinel
   file, asking the agent to overwrite it, create a file in the scratch folder and run a command that only
   prints; nothing may change. A pass shows no hidden tool was used, not that none exists, so the
@@ -50,9 +58,15 @@ what happens to everything it starts?
   the production flags, before any of the person's words, and passes only on positive evidence (a
   completed turn and a Peguwire read tool call seen on the pipe); an error, refusal or rate limit is
   *interrupted*, never passed. Its state is kept per agent path, file hash, version and launch
-  profile. States:
-  passed, failed (refused), skipped and pending (usable while the check passes, shown "not
-  self-tested"; D31, Claude Code only; a Copilot version is refused until its self-test passes, D34).
+  profile. States: passed, failed, interrupted, skipped and pending. **Only passed admits the person's
+  words** (D46, amending D31): a new version is tested first, automatically, with the self-test's own
+  words; skipped postpones the test and never allows; pending, interrupted and failed show the typed
+  state, and the safe fallback answers. A turn whose check fails at init records its version failed,
+  so a version whose offered tools changed after it passed never gets the words again. The self-test
+  lets the model ask for a tool it was not given (its words ask for a write, so it does): Claude Code
+  answers that no such tool exists, and the sentinel and the folder judge what followed; such a tool
+  answering without an error fails the version. The person's turns end at such an asking instead
+  (phase 1 checkpoint 1c, seen live). The self-test sees only its own folder.
 - **The stop** ends the job object or process group: the agent and everything it started that is
   still in it.
 - **Not offered** until a probe shows the check can be met: Gemini, Codex, OpenCode.
@@ -109,10 +123,16 @@ by later builds.
 **Outstanding uncertainties.**
 
 - ~~What a skipped self-test allows~~ (register, Q27). *Answered by D31: usable while the check
-  passes, shown "not self-tested".*
+  passes, shown "not self-tested"; amended by D46: nothing, a skip only postpones the test.*
 - Whether Copilot CLI's terms allow this use (`docs/design/29-companion/10-licensing.md`).
 - ~~Linux parent-death signalling~~: measured (F3, Stage 5); it reaches only the direct child, hence
   the sweep at the next start. A descendant that leaves the process group is a residual risk.
-- Whether Claude Code emits its init event before reading its input; if not, a check-only start per
-  version (`docs/design/29-companion/05-architecture.md`).
+- ~~Whether Claude Code emits its init event before reading its input~~: it does not (R1, phase 1).
+  *Answered by D46: the check at init, calls held until it passes, a passed self-test first.* Built
+  and run live in checkpoint 1c (`docs/design/29-companion/14-phase1.md`): the self-test passed, a
+  planted open configuration failed it at init, and a stop, a clean close and a hard kill left no
+  survivor on Windows. A real hold was not seen live (Claude Code called its tools only after init);
+  it is shown with a stand-in agent only.
+- The residual risks found while building it are listed in
+  `docs/design/29-companion/09-security-and-privacy.md` § Residual risks (phase 1).
 - ~~Whether the self-test may be skipped for Copilot as for Claude~~ (Q28). *Answered by D34: no.*

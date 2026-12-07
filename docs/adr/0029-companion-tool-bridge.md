@@ -1,6 +1,7 @@
 # 0029 — Agents reach the companion's tools through `peguwire mcp --pipe`
 
-**Status:** proposed (2026-12-05). Nothing is built. From the companion study's Stages 1b and 4
+**Status:** proposed (2026-12-05). Built in phase 1 checkpoints 1b and 1c (uncommitted,
+`docs/design/29-companion/14-phase1.md`); the owner has not accepted it. From the companion study's Stages 1b and 4
 (`docs/design/29-companion/01-brain-feasibility.md`, `05-architecture.md`,
 `08-agentic-and-integrations.md`); open to review until the companion's design is approved. Settles
 ADR-0025's open question on how the MCP server reaches the app's state.
@@ -102,4 +103,9 @@ frozen; the transport behind the helper can change freely.
 **Outstanding uncertainties.**
 
 - Copilot CLI's MCP configuration over ACP, re-verified at implementation.
+- **A real hold has not been seen** (B-8): with Claude Code 2.1.337 every `tools/call` came after init,
+  whose check had already passed, in 1b and in all of 1c's live turns. The hold (D46) is shown against
+  a stand-in agent that calls before init, not against Claude Code.
+- Whether Claude Code copies the MCP configuration's `env` (which carries the bridge key) into its own
+  files or transcripts is still unmeasured; the key is per process and dies with it.
 - Whether a phone's later BR1 through `hc exec` (D27) can use the same helper on the paired computer.

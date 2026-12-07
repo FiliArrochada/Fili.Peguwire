@@ -11,7 +11,7 @@ elements it names; the failure scenarios and the consent matrix are this page's.
    FR-22). Every change is confirmed by the person (D7).
 2. **The brain is untrusted.** What it receives from tools is data, never instructions (FR-23); what
    it says is text for the person, never a command (threat T3).
-3. **Contained by removal, checked every start, re-tested on every version** (D14, D29, D31).
+3. **Contained by removal, checked every start, re-tested on every version** (D14, D29, D31, D46).
 4. **Nothing leaves the device unless the person turned that path on** (D20, D25), and consent is
    asked again as D28 says.
 5. **The person's words stay in one local store** (D5, ADR-0026), never in labels, core documents or
@@ -65,7 +65,7 @@ design adds.
 | S12 | Target terminal ended or replaced before confirmation | address and start time differ | the proposal is refused, said in words | ask again | T9 test |
 | S13 | Two devices confirm the same proposal | proposals live in one app instance (D27: no proposal text in the core) | only the device holding the proposal can confirm it; another device shows nothing to confirm (no list, no notice) | n/a | confirm on the desktop; the phone has no such proposal and shows none |
 | S14 | Store unreadable (disk full, damaged file) | read or write fails | the companion works without history; says so; never writes words elsewhere | the person exports what reads, or deletes | fill the disk; damage a file |
-| S15 | Self-test interrupted or skipped | state pending or skipped | brain used only while the offered-tools check passes, shown as "not self-tested" (FR-13, D31); a Copilot version is refused until its self-test passes (D34) | runs at the next start, or on request | cancel the self-test |
+| S15 | Self-test interrupted or skipped | state pending, interrupted or skipped | the person's words never go: the typed state is shown and BR5 answers (FR-13, D46, amending D31; Copilot D34) | runs at the next start, or on request | cancel the self-test |
 | S16 | A cloud request already sent when the person stops | stop pressed after the request left | the reply is dropped; the request cannot be recalled (said in the stop's help) | — | stop during a BR2 turn |
 | S17 | Consent card unanswered | 60 s pass, the app goes to the background, or the window closes | "not shared" returned to the brain; the turn continues without it; nothing is released later | the person asks again | let the card time out; background the phone; close the window: in each, the result returned is "not shared" and no later turn sends it |
 | S18 | Runaway turn (tool loop, endless output) | a cap passed (FR-33) | "turn stopped: limit"; BR1's tree ended; BR5 answers | the next turn starts normally | a stub brain calling tools forever, and one streaming without end: each stopped at its cap |
@@ -83,10 +83,13 @@ design adds.
   `session.tools_updated`, seen in Stage 1b but not documented, so re-verified at implementation).
   Accept only Peguwire's set; no list means no brain. Run in an empty companion folder.
 - **Every turn and every tools-updated event:** the same check again (Claude starts a process each
-  turn, so each turn is a start, checked before the person's words are sent; Copilot must send a
-  tools event at start, or no brain); a mismatch ends the turn and the brain's process tree (FR-12).
-- **The child itself** (FR-28, [05](05-architecture.md) § The BR1 child): on Windows started
-  suspended into a kill-on-close job (F4: nothing survives a crash); on Linux through `peguwire
+  turn, so each turn is a start, checked at its init, which comes only after the person's words
+  (R1): the bridge answers no tool call until the check passes, and init must report the version
+  self-tested, D46; Copilot must send a tools event at start, or no brain); a mismatch ends the turn
+  and the brain's process tree, and records a Claude version failed (FR-12).
+- **The child itself** (FR-28, [05](05-architecture.md) § The BR1 child): on Windows `peguwire spawn`
+  is put in a kill-on-close job before its go-ahead byte lets it start the agent (F4: nothing survives
+  a crash); on Linux through `peguwire
   spawn`, its own process group with the parent-death signal (F3: a crash ends the agent and the
   helper; any other descendant still in the group is ended at the next start); an allow-listed
   environment (no key Peguwire holds, `SSH_ASKPASS` or `HC_*`); a per-process MCP configuration over
@@ -101,12 +104,16 @@ design adds.
   (inert if it did run), then check nothing changed
   ([01](01-brain-feasibility.md) § Containment). It runs with the production flags, before any of
   the person's words, and passes only on **positive evidence**: a completed turn and a Peguwire read
-  tool call seen on the pipe; an error, refusal or rate limit leaves it interrupted, never passed. Its
-  state is kept per agent path, file hash, version and launch profile. States: passed, failed
-  (refused), skipped and pending (used only while the offered-tools check passes, shown as "not
-  self-tested"). The skip semantics are the owner's (D31); they hold for Claude Code only; a Copilot version
-  is used only after its self-test passes (D34). A pass shows that no hidden tool was used in that turn, not that none exists: the
-  offered-tools check stays the gate, and the "not self-tested" notice says so. The state is shared by
+  tool call seen on the pipe, the sentinel unchanged and nothing else in its folder; an error, refusal
+  or rate limit leaves it interrupted, never passed. Its state is kept per agent path, file hash,
+  version and launch profile. States: passed, failed, interrupted, skipped and pending. **Only passed
+  admits the person's words** (D46, amending D31; for Copilot D34 already): a skip postpones the test
+  and allows nothing. The model is let ask for a tool it was not given (the words invite it); the agent
+  must answer each such asking as an error, and **a tool not offered that answers without one fails the
+  version**, as it exists and ran. A pass shows that no hidden tool was used in that turn, not that none
+  exists, and **the test sees only its own folder**: a hidden tool acting elsewhere (a write outside
+  the folder, a network call) would not show; `echo inert` leaves no mark by design. The offered-tools
+  check stays the gate on every turn. The state is shared by
   the desktop's processes (one per core) under a file lock, so one self-test runs per version.
 - **Never plan mode or an approval mode as containment:** Gemini left plan mode by itself in Stage 2.
 - **Gemini, Codex, OpenCode** are not offered until a probe shows the check can be met.
@@ -204,8 +211,8 @@ reads an agent's own credentials (T14).
   them.
 - **Same-user malware can read the pipe secret** from the helper's environment, or from Claude's
   config file in the moments before it is deleted (T5).
-- **A skipped self-test** leaves only the offered-tools check until a test passes (D31, Claude Code only;
-  a Copilot version is used only after its self-test passes, D34).
+- **A skipped self-test** leaves the brain unusable until a test passes (D46); the residual is the
+  person's patience, not their data.
 - **The person may confirm without reading** (T3): plans are short and shown word for word, but
   reading them is the person's.
 - **An agent record is a hint**: any program in a terminal can write one. On this computer the
@@ -214,12 +221,50 @@ reads an agent's own credentials (T14).
 - **On Linux, after an app crash, other descendants may keep running until the app starts again**
   (F3): one still in the group and carrying the run marker is ended at that start; one that left the
   group is not ended at all.
-- **If Claude Code reads its input before its init event**, each turn's offered-tools check runs
-  after the words were sent (a check-only start per version narrows it; [05](05-architecture.md)).
+- **Claude Code reads its input before its init event** (R1): each turn's offered-tools check runs
+  after the words reached the agent and its provider. D46 narrows it: no call is answered before the
+  check, and only a version that passed its self-test (whose fixed words met its init first) gets the
+  person's words; a version whose offered tools change after that (a managed setting) gets one turn's
+  words before its check fails it for good.
 - **Names the person gave** (a layout override, a sheep's name) are still marked untrusted when a
   brain reads them (FR-30).
 - **The page has no secret store but its site storage** (`SiteSecretStore`): no BR2 key on the page
   in the MVP for that reason (T12).
+
+### Residual risks found in phase 1 (checkpoint 1c)
+
+Found while building and reviewing containment ([14](14-phase1.md) § Checkpoint 1c); none blocks the
+phase 1 gate, each is accepted here until a later phase narrows it.
+
+- **A descendant that leaves the agent's process group** (Linux) is never ended by the sweep.
+- **A group id reused in the instant after its last member ended** (Linux): the stop signals the
+  group by id, which the system may give to another group once none of ours is left. The window is the
+  time between the last member's end and the stop's signal.
+- **Managed policy** (an administrator's managed settings or hooks) is invisible to both the
+  offered-tools check and the folder check; a hook can run with no tool offered.
+- **Inheritable handles on Windows**: handles the app made inheritable for other reasons reach the
+  agent's tree, as with any child process.
+- **A corrupt or unreadable self-test book** forgets every state: all versions read as pending, which
+  refuses the words (fails closed) but also forgets a Failed, so a failed version is tested again.
+- **The agent's file replaced between its hash and its start**: the hash is taken at the version
+  check, the file started a moment later. A same-user attacker who can replace it can do more already.
+- **`--version` runs outside any job**, with the allow-listed environment, under a 15 s limit and
+  killed with its tree on time-out.
+- **A reused app pid delays a sweep**: a leftover whose recorded app pid now belongs to another live
+  process is left until that process ends.
+- **A call in flight at a second init**: the turn ends and the bridge stops answering first, then the
+  tree ends; a call already answered stays answered.
+- **A run record's start time of 0** when the agent had already exited at the record's write: such a
+  record ends nothing at the sweep (the start-time condition fails closed).
+- **Whether user memory under `~/.claude` loads with `--setting-sources project`**: R2b saw the
+  person's user-level instructions not load; the folder check therefore exempts the home folder's
+  `.claude`. Not re-measured in 1c.
+- **The sweep has no app wiring yet**: `ClaudeCodeRun.SweepLeftovers` runs before every turn; the
+  app's start calls it when the companion is wired (phase 2).
+- **Two safeguards have no test that fails without them**: the init timer also ending the tree on
+  Linux (in case a pipe read ignores cancellation, which was not seen), and the sweep skipping zombie
+  processes (the zombie case that prompted it did not recur in 10 runs). Both stay; neither is claimed
+  tested.
 
 **Copilot review:** batch 4 (see the gate table in [00-map](00-map.md)); Stage 5 findings in
 [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md).

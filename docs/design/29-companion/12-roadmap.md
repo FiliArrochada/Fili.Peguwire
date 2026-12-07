@@ -13,7 +13,7 @@ view at all, proven by tests and a live run against a scratch session.
 
 | Phase | What | Proves | Gate to the next |
 |---|---|---|---|
-| 1 | The test tools the security tests need (a network-blocking harness, a process probe reading command lines and environments, the log-call test, the canary search; [11](11-quality.md) § Levels); `peguwire mcp --pipe` in `Fili.Peguwire.Command`; `CompanionTools` read tools on the demo core, **with `peguwire_notes` and `peguwire_history` answering only from fixtures** (no real notes or history reach a brain before consent exists); `peguwire spawn` (Linux) and the suspended start into a job (Windows); `Fili.Peguwire.Companion.Brain.Agent` starting Claude Code in a contained child, a process per turn, the words over standard input after init; `OfferedToolsCheck` at every start and on tools-updated; the containment self-test with positive evidence; the stop killing the tree | ADR-0028, ADR-0029; threats T2, T5, T6; S1, S6 | each test failed once on a planted bug; the self-test goes red on a planted open configuration and stays interrupted when rate-limited; no descendant survives a stop or a clean close; on an app crash none survives on Windows, and on Linux the agent and the helper end and any other descendant still in the group is ended at the next start (F3, F4) |
+| 1 | The test tools the security tests need (a network-blocking harness, a process probe reading command lines and environments, the log-call test, the canary search; [11](11-quality.md) § Levels); `peguwire mcp --pipe` in `Fili.Peguwire.Command`; `CompanionTools` read tools on the demo core, **with `peguwire_notes` and `peguwire_history` answering only from fixtures** (no real notes or history reach a brain before consent exists); `peguwire spawn` (Linux: own group, parent-death signal; Windows: put in a job before its go-ahead byte); `Fili.Peguwire.Companion.Brain.Agent` starting Claude Code in a contained child, a process per turn, the words over standard input at once with tool calls held until the check at init passes (D46); `OfferedToolsCheck` at every start and on tools-updated; the containment self-test with positive evidence; the stop killing the tree | ADR-0028, ADR-0029; threats T2, T5, T6; S1, S6 | each test failed once on a planted bug; the self-test goes red on a planted open configuration and stays interrupted when rate-limited; no descendant survives a stop or a clean close; on an app crash none survives on Windows, and on Linux the agent and the helper end and any other descendant still in the group is ended at the next start (F3, F4) |
 | 2 | `ConsentGate`, `ProposalBook`, `PathConsent` per data class, the consent card in the tool layer; proposals through today's dialogs | ADR-0030; T9, T11, T16; FR-6, FR-9, FR-15 | every conversational confirmation is refused and the button asked for (D36; D33's word path comes after the MVP); a refused notes call returns nothing; the consent card's items equal the result, **tested on fixture notes and history** (the real store comes in phase 3); a moved target or forged record is refused; **only after phase 3's store and this gate** do `peguwire_notes` and `peguwire_history` read real data |
 | 3 | BR5 answers and `BriefingBuilder` (F1, F2 without a brain); `CompanionStore` (F8); `CompanionView` and Settings › Companion on the desktop | ADR-0026; F1, F2, F8; NFR-4 steps | F1 in one step for any number of terminals; store location tests per head |
 | 4 | Copilot CLI as a second BR1, **only after its terms are read** ([10](10-licensing.md)); `Fili.Peguwire.Companion.Brain.OpenAi` for BR3 against a local server, BR2 once a key exists (D15) | ADR-0027; NFR-2 per brain; FR-29 | each brain meets its time targets before it is offered |
@@ -39,8 +39,8 @@ and the MVP gate in phase 6 checks it whole.
 | FR-9 button only in the MVP (D36) | Must | 2 |
 | FR-10 choosing a brain, with its capability declaration | Must | 3 + 4 |
 | FR-11 usage shown per turn | Must | 3 + 4 |
-| FR-12 the offered-tools check | Must | 1 + 4 (Copilot); "before the person's words" pending the owner's choice after R1 ([14](14-phase1.md)) |
-| FR-13 the containment self-test | Must | 1 + 4 (Copilot, D34); its *interrupted* state (a rate limit or error) is a typed failure built in 1; wording after R1 pending as FR-12 |
+| FR-12 the offered-tools check | Must | 1 + 4 (Copilot); at init with calls held until it passes (D46, after R1; [14](14-phase1.md)) |
+| FR-13 the containment self-test | Must | 1 + 4 (Copilot, D34); its *interrupted* state (a rate limit or error) is a typed failure built in 1; only *passed* admits the person's words (D46) |
 | FR-14 every off-device path off by default; the local-only switch | Must | 4 + 5 (cloud dictation) |
 | FR-15 consent again on a change, and for notes and history | Must | 2 |
 | FR-16 conversations and notes on this device only | Must | 3 |
@@ -55,7 +55,7 @@ and the MVP gate in phase 6 checks it whole.
 | FR-25 the pipe, its access and secret per agent process | Must | 1 |
 | FR-26 unpairing refuses the phone | Must | 6 |
 | FR-27 the companion's own remarks | Should (later) | not in the MVP ([Backlog](#backlog), P3) |
-| FR-28 a BR1 child ends with the app | Must | 1 (Windows; the Linux half needs a runtime on the test VM, R4) |
+| FR-28 a BR1 child ends with the app | Must | 1 (Windows, and Linux after R4 put node on the test VM) |
 | FR-29 HTTPS for a keyed endpoint | Must | 4 |
 | FR-30 names in tool results and speech | Must | 1 (a terminal-name canary absent from every result; the 64-character cap; the character rule) + 5 (speech) |
 | FR-31 only the person writes notes | Must | 1 (the tool-listing test of FR-22: no write, edit or delete tool; fixtures only) + 3 (the store) |
@@ -123,13 +123,13 @@ nothing else; with no brain set, BR5 answers.
 |---|---|---|
 | An agent's terms forbid automated use through a subscription (D18 records Claude's as a risk) | BR1 for that agent withdrawn | BR2/BR3/BR5 remain; the terms are re-read before each release that offers the agent ([10](10-licensing.md)) |
 | An agent CLI changes its init or tools-updated events, or adds a tool by default | the offered-tools check refuses it | the refusal is the safe outcome; the self-test and a probe per new version (D29) |
-| The person's quota is spent by companion turns | agents slower for real work | usage shown per turn (FR-11); a daily turn budget for BR1 subscriptions (30, provisional; self-tests counted, never blocked); the self-test costs one short turn and can be skipped (D31 for Claude Code; Copilot must pass it first, D34) |
+| The person's quota is spent by companion turns | agents slower for real work | usage shown per turn (FR-11); a daily turn budget for BR1 subscriptions (30, provisional; self-tests counted, never blocked); the self-test costs one short turn; a skip postpones it, and the brain waits for a pass (D46; Copilot D34) |
 | The hand-written JSON-RPC loop in `peguwire mcp` (ADR-0029: no MCP library, as none is known to work under NativeAOT) has a framing bug | tool calls fail | the helper only forwards frames to the app, so the loop is small; tested in phase 1 |
 | Time targets missed for a brain | that brain is not offered | measured per brain (NFR-2), misses reported |
 | No local recogniser for a language or head | F6 by typing and buttons there | stated per cell in [07](07-voice-vision-avatar.md); never a cloud fallback without D25's opt-in |
 | Copilot's `session.tools_updated` is undocumented and may go away | the per-event check cannot run, so Copilot as BR1 fails closed (no tools event at start, no brain) | re-verified at implementation; a Copilot start with no tools event is refused, so a version that drops it fails closed; Claude remains |
 | Copilot's flags may not keep the person's own MCP servers, hooks (Peguwire's reporting hooks included) or `env` out of its child or its session state | Copilot's containment weaker than designed | probed before phase 4; Copilot is not offered until the probe passes |
-| Whether Claude emits init before reading its input is unverified | words could reach an unchecked process | verified in phase 1; if not, a check-only start per version ([05](05-architecture.md) § Lifecycles) |
+| Claude emits init only after reading its input (R1, phase 1) | words reach a process before its check | D46: calls held until the check, and only a version whose self-test passed gets the words; built and run live in 1c ([14](14-phase1.md)) |
 | The D26 phone is not available at the gate | voice acceptance on Android unverified | F5, F6 and F9 on Android reported unverified; the phone ships typing and buttons for that build |
 | The cloud recogniser's terms are unread | free dictation cannot ship | read before phase 5 ships it ([10](10-licensing.md) question 3) |
 | BR2 unmeasured (no key, D15) | BR2 not offered | measured once a key exists; the phone ships BR5 until then |

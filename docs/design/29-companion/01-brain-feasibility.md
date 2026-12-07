@@ -196,7 +196,9 @@ could change it. So the design should not trust it blindly:
 ## Findings
 
 *Phase 1's probes (2026-12-05) went further on Claude Code 2.1.337: when its init event comes (R1),
-and whether ancestor or user-level instructions load (R2, R2b). See [14](14-phase1.md).*
+and whether ancestor or user-level instructions load (R2, R2b). Its checkpoint 1c (2026-12-07) built the
+containment and ran it live: the self-test passed, a planted open configuration failed it at init, and
+nothing survived a stop, a clean close or a hard kill. See [14](14-phase1.md).*
 
 1. **Built-in tools beat ours by name.** With its built-ins present, Claude answered "which agent needs
    me?" with its own `ListAgents` (about its sub-agents) and never called our `list_agents`. Removing

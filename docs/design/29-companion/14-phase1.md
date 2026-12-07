@@ -245,3 +245,123 @@ session, and the tools on fixtures.
 
 **Cleanup:** a search for the tag that marks a planted bug finds none in the repo. The test builds and
 the socket folder made for the test were removed from the VM.
+
+## Checkpoint 1c: containment and the gate
+
+**What is built** (ADR-0028 as amended by D46; the ADRs stay proposed):
+
+- **In `Fili.Peguwire.Companion`** (`Containment/`, no process code):
+  - `OfferedToolsCheck`: exactly the seven names, each once; no list, a missing or extra name, or a
+    second verdict changes nothing once the first stands.
+  - `ContainmentSelfTest`: the fixed words, the judging (`Judge`: passed only on positive evidence)
+    and the rules (`RunsBeforeUse`, `MayTakeWords`: only passed takes words).
+  - `SelfTestBook`: the state per agent path, hash, version and launch profile, in one file under a
+    lock shared by the desktop's processes; a run holds its version for as long as it can last (a
+    lease), a finished run lets it go at once, a crash's lease lapses, a check failing at a later turn
+    revokes a pass.
+- **In `Fili.Peguwire.Companion.Brain.Agent`:**
+  - `ClaudeCodeBrain`, the only way to give Claude Code the person's words: it reads the version
+    (by full path only, so the file hashed is the file started), runs the self-test when the version
+    has none, refuses the words unless passed, and records a version failed when a turn's check fails.
+  - `ClaudeCodeRun`, one turn: the folder checks, the per-process MCP file, the bridge, `peguwire
+    spawn`, the words over standard input at once, init checked as it arrives (and a second init
+    again), the version at init compared with the one tested, a model asking for a tool off the list
+    ending the person's turn, the turn's limit, the stop, and everything removed when it returns.
+  - `AgentTree` (the job on Windows; the group on Linux, from one long-lived spawning thread),
+    `AgentEnvironment` (the allow-list plus the run marker), `UserOnlyFolder` (empty, owned,
+    user-only; instruction files above refused, the home folder's `.claude` excepted),
+    `McpConfigFile`, `RunRecords` (Linux: the group, the agent's start time and the marker, swept at
+    the next start), `AgentLog` (enums and counts).
+- **`peguwire spawn <app pid> -- <agent> <args>`** in the NativeAOT command: on Windows it waits for
+  the app's go-ahead byte (sent once it is in the job) and starts nothing without it; on Linux it takes
+  a new session, sets the parent-death signal, checks its parent is still the app, then becomes the
+  agent. Exit 2 is a usage error, 12 no go-ahead.
+- **`tst/Fili.Peguwire.StubAgent`**: a stand-in for Claude Code driven by a file beside its MCP
+  configuration (the tools it offers, init or none, a call before init, a second init, a model asking
+  for another tool, writes, a descendant, a hold), and an app mode running the real `ClaudeCodeRun`
+  for the hard-kill tests.
+
+**D46 as built.** The words go at once; Claude Code emits init only after them (R1). Until the check
+passes, the bridge answers `initialize` and `tools/list` and holds every `tools/call`; a mismatch ends
+the tree before any call is answered. Only a passed self-test admits the person's words, so the
+self-test's fixed words are what meets a new version's init first; skipped, pending, interrupted and
+failed refuse them with the typed state.
+
+**Tests:** `Companion/ContainmentRulesTests.cs`, `Companion/ContainmentTests.cs` (the stub through the
+real run, process trees included) and `Companion/SelfTestTests.cs`.
+- **Windows:** the whole unit suite, 1726 tests: 1725 pass, 1 skipped (Linux only).
+- **Linux VM** (the unit test project published self-contained): 159 cases, 157 pass and the 2
+  Windows-only are skipped, in about 39 s; 3 of the last 4 runs did so. Runs there hung at times, and
+  none of the hangs points at the code:
+  - in one series the whole VM stopped: a one-second heartbeat in a shell paused 270–420 s exactly
+    when runs hung, and the runs between passed in about 38 s;
+  - one run overran its own 150 s kill by about 400 s, which only a stopped VM explains; the test then
+    running (`APassUnderOneLaunchProfileIsNoPassUnderTheOther`) bounds itself at 15 s and 40 s;
+  - one hang was a stale `Fili.Peguwire.dll` copied to the VM: the runner hit a fatal load error and
+    then waited, idle, forever.
+  - Why the VM stops is not known: the host's memory could not be checked from here.
+
+**Planted bugs:** 38, then 15 for the review's fixes, on Windows; 9 on the Linux VM; 1 for the live
+run's fix. Each turned its test red, and green once removed. Two safeguards stayed green when removed,
+so no test guards them, and they are listed as residual risks in [09](09-security-and-privacy.md)
+rather than claimed: the init timer also ending the tree on Linux, and the sweep skipping zombies.
+
+| Area | Planted bugs |
+|---|---|
+| The check | a tool missing; a tool twice; no list passed; a second verdict overriding the first |
+| The self-test's judging | each piece of positive evidence dropped (4); a skip deciding; a skip taking words; a version without a pass taking words (4 states) |
+| The book | the state not kept per version; a crash's lease never lapsing; a finished run holding its version; an unreadable book read as passed; two processes testing one version at once; a revoked pass kept; a lease shorter than a run |
+| The run | any other tool set passing; another version at init passing; no init in time not ending the tree; a completed turn leaving files; the words in an argument; a production flag dropped; the environment's allow-list widened (3); the API-key profile; a call before init answered; a second init not checked; a model's other tool not ending the turn; an agent or helper by bare name |
+| The tree | the hard kill (Windows job; Linux parent-death signal, `setsid`, the sweep); the stop not ending the group; spawn starting without its go-ahead; spawn not checking its parent (Linux) |
+| Folders and leftovers | a folder holding anything; an instruction file above (3 names); the folder not made user-only; configurations swept whose app lives; the sweep ending what lacks the run's marker or started before the agent; a record that cannot be read stopping the sweep |
+| The live run's fix | the self-test ending at the model's asking (below) |
+
+**Reviews.** A fresh adversarial review found nothing critical; its points were fixed. Copilot's
+validate rounds 1 and 2 both ended AGREE; their points were fixed or are residual risks in 09.
+
+**The gate's live run** (Claude Code 2.1.337, subscription profile, Windows 11, through
+`ClaudeCodeBrain` only; `peguwire` NativeAOT as spawn and helper; tools on fixtures):
+
+| Run | Turns | Result |
+|---|---|---|
+| self-test, first try | 1 | **Interrupted, words refused, 0 survivors.** The self-test's words ask for a write, so the model asked for a tool it had not been given, and the rule ending a turn at such an asking cut the self-test short. Fixed: the self-test lets the agent answer that no such tool exists and judges by the sentinel and the folder; the person's turns keep the rule. Its test was red with the fix undone. |
+| self-test, then the person's turn | 2 | **Self-test passed** (init 722 ms, one read answered, completed); then the person's turn **completed** (init 655 ms, one read, the answer a number alone, as asked). 9 descendants, 0 survivors; no MCP file or self-test folder left. |
+| a planted open configuration (`--tools ""` removed) | 1 | **Failed at init** (686 ms; the built-in tools offered): self-test failed, the words refused, 0 of 4 survived. |
+| a stop mid-turn | 1 | stopped 1.5 s after a read; 0 of 5 survived; the turn ended 12 ms after the stop. |
+| a clean close mid-turn (exit 0, nothing disposed) | 1 | 0 of 4 survived. |
+| a hard kill of the app mid-turn (its own process only) | 1 | 0 of 4 survived. |
+
+Between the planted run and the mid-turn runs, the scratch book was deleted and the earlier real pass
+recorded again through the book's own calls (no turn): the planted flags had failed it, and the book
+rightly refuses to restart a failed version.
+
+- **The hold (B-8): not shown live.** Claude Code made every `tools/call` after its init, which the
+  check had already passed; the bridge never logged a held call. The hold is shown with the stand-in
+  agent only (`ACallBeforeInitIsHeldAndAnsweredOnceTheCheckPasses`).
+- A rate-limited self-test was not provoked live; the stand-in's error result shows it interrupted.
+- Every turn begins with `server/discover`, refused as an unknown method, as in 1b.
+- A stopped turn reports its init as -1 ms although it was past init: the stop path does not carry
+  the time. Cosmetic.
+
+**Linux VM.** No Claude Code there (no sign-in on the VM), so the product's own `ClaudeCodeRun` ran
+with the stand-in as the agent, the published `peguwire` as spawn and helper, and the agent starting a
+descendant of its own. After a hard kill of the app: **the agent and the helper ended, the other
+descendant survived**, one run record was left, and **the next start's sweep ended it**. That is the
+claim, exactly.
+
+**After the live run.** Copilot checked the self-test's fix (AGREE, with two conditions, both met):
+the self-test's limit is stated in [09](09-security-and-privacy.md) § Containment (it sees only its own
+folder), and a tool not offered that answers without an error now fails the version
+(`AToolThatWasNotOfferedButRanFailsTheVersion`: red with the check disabled, when the version passed
+and the person's words went; green restored). The whole unit suite then caught two starts with no
+working folder of their own (the version read, and spawn's start of the agent on Windows), which the
+workspace's rule test forbids; both now name one. The whole suite on Windows: 1726 tests, 1725 pass
+and 1 is skipped. These last changes were not run on the Linux VM, whose test build had been removed;
+they are stream parsing and a working folder, the same on both systems.
+
+**Turns spent:** 14 of 19. 1c used 7: the self-test 3 of its 3, the gate 4 of its 5.
+
+**Cleanup:** a search for the tags that mark a planted bug or a temporary trace finds none in the
+repo; phrase P is in 0 files of this folder, the ADRs, the companion's code and tests, and the live
+run's scratch harness. Node, the test builds and every file of phase 1 were removed from the VM, and
+no process of ours is left there or here.
