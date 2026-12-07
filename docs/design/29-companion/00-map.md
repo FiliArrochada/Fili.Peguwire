@@ -37,6 +37,7 @@ first, as its own collaboration.
 | [research/voice-platforms.md](research/voice-platforms.md) | Speech in and out per head and language, with spot checks on the test machines | 2 | done |
 | [proposals/](proposals/cross-review.md) | Claude's and Copilot's independent proposals and their cross-review: 14 points resolved, X2–X4 and Q24–Q25 for the owner, since decided | 3 | done |
 | [03-vision-and-scope.md](03-vision-and-scope.md) | Vision, personas, use cases, scope, MVP | 4 | written, Copilot-reviewed (gate table); Stage 5 fixes applied |
+| [mockups/companion-mockup.mp4](mockups/companion-mockup.mp4) | A design mock-up video of U1–U5 and the stop (not the built app) | after phase 1 | made 2026-12-07, linked from 03 § Use cases |
 | [04-requirements.md](04-requirements.md) | Functional and non-functional requirements, traceability | 4 | written, Copilot-reviewed (gate table); Stage 5 fixes applied |
 | [05-architecture.md](05-architecture.md) | Architecture inside Peguwire's shape, diagrams, component designs | 4 | written, Copilot-reviewed (gate table); Stage 5 fixes applied |
 | [06-memory-and-delegation.md](06-memory-and-delegation.md) | Memory and context; delegation to agents | 4 | written, Copilot-reviewed (gate table); Stage 5 fixes applied |

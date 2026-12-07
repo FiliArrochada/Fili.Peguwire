@@ -64,6 +64,11 @@ from code (BR5).
 | U7 | "Which brain am I using, what does it send where, and what did that cost?" | M6, D20 |
 | U8 | Stop everything the companion is doing, at once | safety |
 
+**A design mock-up** of U1–U5 and U8 on the desktop and a phone:
+[mockups/companion-mockup.mp4](mockups/companion-mockup.mp4) (52 s, no sound; 2026-12-07). It is a
+drawing, not the built app: its names, agents and numbers are invented, and the view it shows comes in
+phase 3 ([12](12-roadmap.md)).
+
 ## MVP
 
 Baselines are from [02](02-assessment.md) §3 (demo core, Windows, three runs, median). Targets on
