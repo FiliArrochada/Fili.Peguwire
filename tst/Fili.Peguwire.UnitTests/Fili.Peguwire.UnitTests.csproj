@@ -34,6 +34,10 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Relay.Browser\Fili.Peguwire.Transport.Relay.Browser.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Rdp\Fili.Peguwire.Transport.Rdp.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Rdp.Host\Fili.Peguwire.Transport.Rdp.Host.csproj" />
+    <!-- The companion: its tools and the app's end of the bridge (through .Brain.Agent), the bridge helper through the command. -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
+    <!-- A stand-in for Claude Code, built beside the tests so containment tests start a real process tree. -->
+    <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
   </ItemGroup>
 
 </Project>

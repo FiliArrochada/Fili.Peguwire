@@ -5,7 +5,9 @@ using Fili.Peguwire.Command.Reporting;
 namespace Fili.Peguwire.Command;
 
 /// <summary>
-/// <c>peguwire</c>, the command agents run (ADR-0023). So far one verb:
+/// <c>peguwire</c>, the command agents run (ADR-0023). Three verbs: <c>mcp --pipe</c>, the companion's tool
+/// bridge (ADR-0029, <see cref="Mcp.McpPipe"/>); <c>spawn</c>, how the companion starts its agent
+/// (<see cref="Spawn.AgentSpawn"/>); and <c>report</c>:
 /// <code>
 /// peguwire report &lt;agent&gt; [&lt;event&gt;] [&lt;json&gt;]
 /// peguwire report claude --statusline -- &lt;the person's status line command…&gt;
@@ -25,6 +27,12 @@ internal static class Program
         Puts what an agent reports about itself (context, tokens, limits, compactions; numbers and
         ids only) on its Herdr Core terminal, as label peguwire.agent. Run by the agent's hooks.
         Agents: claude, codex, gemini, opencode, copilot.
+
+        peguwire mcp --pipe <name>
+        peguwire spawn <app pid> -- <program> [args...]
+
+        The companion's tool bridge, and how its agent is started so that it ends with Peguwire:
+        both started by Peguwire for its companion, never by hand.
         """;
 
     /// <summary>
@@ -41,6 +49,10 @@ internal static class Program
 
     internal static int Main(string[] args)
     {
+        if (args is ["mcp", ..])
+            return Mcp.McpPipe.Run(args);
+        if (args is ["spawn", ..])
+            return Spawn.AgentSpawn.Run(args);
         if (args.Length == 0 || args[0] != "report")
         {
             // A person at a prompt, never a hook (every hook line starts with "report").

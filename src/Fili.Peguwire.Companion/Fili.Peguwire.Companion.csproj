@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The companion's core (ADR-0025): no UI and no brain. Peguwire's companion tools (read and
+       propose, never act), the app's end of the tool bridge (ADR-0029) and the typed log facade.
+       References the reporting formats it reads, never the app, so it carries no Avalonia.
+       Bridge/BridgeWire.cs and Bridge/BridgeKey.cs are compiled into the peguwire command as well,
+       so they use nothing but the base library. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Companion</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Companion</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.Companion.Brain.Agent" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CompanionLog's [LoggerMessage] methods: the only place this project logs (NFR-11). -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
+    <Using Include="Fili.Peguwire.Agents" />
+  </ItemGroup>
+
+</Project>

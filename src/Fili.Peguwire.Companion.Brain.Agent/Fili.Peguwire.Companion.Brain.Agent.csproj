@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- BR1 (ADR-0025, ADR-0028, ADR-0029): a person's coding agent as the companion's brain. It starts
+       processes and serves the app's end of the tool bridge, so like a .Host project it is desktop only.
+       References only the companion's core. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Companion.Brain.Agent</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Companion.Brain.Agent</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.StubAgent" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
+  </ItemGroup>
+
+</Project>

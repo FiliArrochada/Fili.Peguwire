@@ -30,6 +30,9 @@
     <!-- The record, the history and their frozen names, which the app reads through the same types. -->
     <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
     <Using Include="Fili.Peguwire.Agents" />
+    <!-- `peguwire mcp` with its pipe option (ADR-0029) uses only the bridge's framing and key (Bridge/BridgeWire.cs);
+         it holds no tool, and trimming leaves the rest of the companion out. -->
+    <ProjectReference Include="..\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
   </ItemGroup>
 
 </Project>
