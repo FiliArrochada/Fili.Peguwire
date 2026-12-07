@@ -32,6 +32,15 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
     public override string ToString() => Name;
 }
 
+/// <summary>
+/// A companion's plan the dialog opened with (FR-4, FR-32): what it fills in, and how Start is checked.
+/// <paramref name="Confirm"/> takes whether the request is still the plan's (folder, command, computer) and
+/// returns null to start, or why not; <paramref name="Withdraw"/> runs on Cancel. <paramref name="WhenWithdrawn"/>
+/// calls back once if the plan is withdrawn while shown (the stop, its time running out), so the dialog closes.
+/// </summary>
+public sealed record ProposedStart(string ComputerKey, string Folder, string CommandLine, string Agent, string Task,
+    Func<bool, string?> Confirm, Action Withdraw, Func<Action, IDisposable>? WhenWithdrawn = null);
+
 /// <summary>What the dialog asks for: the run options, and where to show the terminal.</summary>
 /// <param name="Options">For <c>terminal.run</c>.</param>
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
@@ -263,6 +272,56 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && IsShell);
     }
 
+    /// <summary>The companion's plan this dialog shows, until it is confirmed, changed or gone.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StartsOnEnter), nameof(IsProposed), nameof(ProposalNote), nameof(ProposalTask))]
+    private ProposedStart? _proposed;
+
+    /// <summary>Enter starts the terminal, except for a companion's plan: only the button does (FR-32, no default button).</summary>
+    public bool StartsOnEnter => Proposed is null;
+
+    public bool IsProposed => Proposed is not null;
+
+    public string ProposalNote => Proposed is { } p ? Fmt(Tr.Companion_ProposedStart, p.Agent) : "";
+
+    /// <summary>The plan's task, shown whole (it is also inside the command line).</summary>
+    public string ProposalTask => Proposed?.Task ?? "";
+
+    /// <summary>
+    /// Fills the dialog from a companion's plan: a command, its folder and computer. Nothing starts until Start;
+    /// the plan is confirmed then, if what Start would run is still the plan, else it is the person's own.
+    /// </summary>
+    public void Propose(ProposedStart plan)
+    {
+        if (Computers.FirstOrDefault(c => c.Key == plan.ComputerKey) is { } computer)
+            Computer = computer;
+        Program = NewTerminalProgram.Command;
+        CommandLine = plan.CommandLine;
+        Folder = plan.Folder;
+        Proposed = plan;
+        _listening = plan.WhenWithdrawn?.Invoke(() =>
+        {
+            if (Proposed != plan)
+                return;
+            Forget();
+            Closed?.Invoke(false);
+        });
+    }
+
+    IDisposable? _listening;
+
+    /// <summary>The plan is no longer this dialog's: it stops listening for its withdrawal.</summary>
+    void Forget()
+    {
+        _listening?.Dispose();
+        _listening = null;
+        Proposed = null;
+    }
+
+    bool StillThePlan(NewTerminalRequest request, ProposedStart plan) =>
+        request.Options.Line == plan.CommandLine && request.Options.Cwd == plan.Folder
+        && (request.Computer is null || request.Computer == plan.ComputerKey);
+
     bool CanStart() => !IsStarting && Build() is not null;
 
     [RelayCommand(CanExecute = nameof(CanStart))]
@@ -270,6 +329,18 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     {
         if (Build() is not { } request)
             return;
+        if (Proposed is { } plan)
+        {
+            // The press is the confirmation (D36): the plan's own, used once; a changed request is the person's own.
+            Forget();
+            if (plan.Confirm(StillThePlan(request, plan)) is { } refused)
+            {
+                // The plan's command goes with it: a second press must not run it as the person's own.
+                CommandLine = "";
+                Error = refused;
+                return;
+            }
+        }
         IsStarting = true;
         Error = "";
         try
@@ -287,5 +358,11 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Cancel() => Closed?.Invoke(false);
+    private void Cancel()
+    {
+        var plan = Proposed;
+        Forget();
+        plan?.Withdraw();
+        Closed?.Invoke(false);
+    }
 }

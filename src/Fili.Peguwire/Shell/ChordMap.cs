@@ -30,6 +30,8 @@ public sealed record ChordAction(string Id, string Default, string? MacDefault =
         ChordMap.PreviousPaneTab => Tr.Chord_PreviousTab,
         ChordMap.FocusSidebar => Tr.Chord_FocusSidebar,
         ChordMap.Pasture => Tr.Palette_Pasture,
+        ChordMap.Companion => Tr.Companion_Title,
+        ChordMap.CompanionStop => Tr.Companion_Stop,
         _ => Id,
     };
 
@@ -61,6 +63,11 @@ public sealed class ChordMap
     public const string PreviousPaneTab = "previousPaneTab";
     public const string FocusSidebar = "focusSidebar";
     public const string Pasture = "pasture";
+    public const string Companion = "companion";
+    public const string CompanionStop = "companionStop";
+
+    /// <summary>The companion's actions: taken, listed and offered only where the companion is on (<see cref="Actions"/>).</summary>
+    public static bool IsCompanion(string id) => id is Companion or CompanionStop;
 
     /// <summary>
     /// Every action, in settings order. Splits follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm
@@ -92,6 +99,10 @@ public sealed class ChordMap
         new(FocusSidebar, "Ctrl+Shift+E", "Cmd+Shift+E"),
         // The Pasture or the panes (docs/design/20): H for the herd, the same key both ways.
         new(Pasture, "Ctrl+Shift+H", "Cmd+Shift+H"),
+        // The companion (design 29, owner decision 2): K for its panel; the stop on the full stop, free today
+        // (Ctrl+Shift+Esc would open Windows' Task Manager). Reach the program while the companion is off.
+        new(Companion, "Ctrl+Shift+K", "Cmd+Shift+K"),
+        new(CompanionStop, "Ctrl+Shift+OemPeriod", "Cmd+Shift+OemPeriod"),
     ];
 
     /// <summary>The defaults on this platform.</summary>

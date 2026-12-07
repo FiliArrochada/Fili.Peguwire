@@ -1476,9 +1476,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <inheritdoc cref="AgentProgram(Terminal, ILocalProcesses?)"/>
     /// <param name="agentStarted">When the agent found on this computer started (which Claude this is); null when not read here.</param>
-    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local, out DateTimeOffset? agentStarted)
+    internal static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local, out DateTimeOffset? agentStarted) =>
+        AgentProgram(terminal, local, out agentStarted, out _);
+
+    /// <summary>
+    /// Whether the agent that reported is seen running as a process in <paramref name="terminal"/>: the core's
+    /// foreground, or on this computer a program under the shell (<paramref name="local"/>). The reporting app's
+    /// name alone is not: any program can report (design 29, an answer's check at confirmation).
+    /// </summary>
+    internal static bool AgentProcessRuns(Terminal terminal, ILocalProcesses? local) =>
+        AgentProgram(terminal, local, out _, out var seen) is not null && seen;
+
+    static TerminalProgram? AgentProgram(Terminal terminal, ILocalProcesses? local, out DateTimeOffset? agentStarted, out bool seen)
     {
         agentStarted = null;
+        seen = true;
         if (!terminal.IsLive || terminal.Status?.App is not { } app || Plain(app) is not { Length: >= 3 } named
             || terminal.Foreground is not { Argv.Count: > 0 } foreground)
             return null;
@@ -1504,6 +1516,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         // Elsewhere, the reporting app's own name is the command, in the shell's folder at its last
         // prompt. Only a name that is a command.
+        seen = false;
         return app.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.') ? Program([app], foreground.Cwd) : null;
 
         bool ByName(string name, IReadOnlyList<string> argv)
@@ -1977,7 +1990,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
-    }, onComputer: _access.OnComputer, notifier: Notifications) { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
+    }, onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null) { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
 
     /// <summary>This run's always-on log (the desktop's); null where there is none (a phone, a page, <c>--log</c>).</summary>
     public RunLog? Log { get; set; }
@@ -2059,6 +2072,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public void WindowActive(bool active)
     {
+        if (Companion is { } companion && active != _inFront)
+            _ = companion.WindowActiveChangedAsync(active);
         _inFront = active;
         _seen.WindowActive(active);
         Pasture.Watch(FocusedTerminal, active);
@@ -2188,7 +2203,12 @@ public sealed partial class MainViewModel : ObservableObject
         // The chord calls Execute, which does not ask CanExecute first.
         if (!CanStartTerminal)
             return;
-        var on = StartsOn;
+        await OpenNewTerminalAsync(StartsOn, null);
+    }
+
+    /// <summary>The new-terminal dialog on <paramref name="on"/>, filled from a companion's plan when there is one.</summary>
+    async Task OpenNewTerminalAsync(Machine on, ProposedStart? proposal)
+    {
         // Every connected computer may run it (it shows here either way); the focused terminal's first.
         var choices = Computers.All.Where(m => m.Connection.IsConnected)
             .Select(m => new ComputerChoice(m.Key, m.Name, m.Active.IsRemote)).ToList();
@@ -2222,6 +2242,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (dialog.Computer == chosen)
                 dialog.SetTemplates(templates, savedName);
         };
+        if (proposal is not null)
+            dialog.Propose(proposal);
         NewTerminalRequested?.Invoke(dialog);
         var first = await on.Actions.TemplatesAsync();
         if (dialog.Computer is null || dialog.Computer.Key == on.Key)

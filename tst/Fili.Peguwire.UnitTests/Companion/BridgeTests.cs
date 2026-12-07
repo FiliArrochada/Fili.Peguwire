@@ -137,6 +137,35 @@ public class BridgeTests
     }
 
     [Fact]
+    public async Task ACallHeldSeventySecondsByACardIsAnsweredAndTheTurnGoesOn()
+    {
+        // Phase 2's riskiest part: the consent card holds a call open for up to 60 s (a real Claude Code waited
+        // 240 s, 15-phase2.md). The turn's 60 s clock stops while the card waits, so the turn is still running after.
+        var data = new FakeData();
+        data.Notes.Add(new NoteSnapshot("shop-api deploys on fridays", "typed", 1));
+        var time = new ManualTime();
+        using var clock = new Fili.Peguwire.Companion.Turns.TurnClock(TimeSpan.FromSeconds(60), time);
+        var card = new FakeCard(fixedAnswer: null);
+        await using var rig = await new Rig(data: data).Connected();
+        await rig.Accepted();
+        rig.Session.BeginTurn(Turn.With(new Fili.Peguwire.Companion.Consent.TurnConsent(card, "Anthropic", Fili.Peguwire.Companion.Consent.DataClasses.Notes, true), clock));
+        rig.Check.Decide(ToolCheck.Passed);
+        time.Advance(TimeSpan.FromSeconds(10));
+        await rig.Send("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"peguwire_notes","arguments":{}}}""");
+        await card.ShownSignal.Task.WaitAsync(TimeSpan.FromSeconds(5), Cancel);
+        time.Advance(TimeSpan.FromSeconds(70));
+        card.Answer(Fili.Peguwire.Companion.Consent.CardAnswer.Release);
+        var answer = (await rig.Next())!.Value;
+        Assert.Equal(4, answer.GetProperty("id").GetInt32());
+        var text = answer.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+        Assert.Equal(1, JsonDocument.Parse(text).RootElement.GetProperty("items").GetArrayLength());
+
+        await rig.Send(Call); // the turn has 50 s left: a further call is answered, not refused between turns
+        var next = (await rig.Next())!.Value;
+        Assert.False(next.GetProperty("result").GetProperty("isError").GetBoolean());
+    }
+
+    [Fact]
     public async Task TheLargestResultFitsInOneBridgeMessage()
     {
         // A backslash is escaped twice, once in the result and again in the answer that carries it, so it
@@ -144,10 +173,10 @@ public class BridgeTests
         // result's 16 KiB against the bridge's 64 KiB.
         var data = new FakeData();
         for (var i = 0; i < 40; i++)
-            data.Notes!.Add(new NoteSnapshot(new string('\\', 800), "typed", i));
+            data.Notes.Add(new NoteSnapshot(new string('\\', 800), "typed", i));
         await using var rig = await new Rig(data: data).Connected();
         await rig.Accepted();
-        rig.Session.BeginTurn();
+        rig.Session.BeginTurn(Turn.Local()); // notes may go: this is about the message's size
         rig.Check.Decide(ToolCheck.Passed);
         await rig.Send("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"peguwire_notes","arguments":{}}}""");
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(Cancel);

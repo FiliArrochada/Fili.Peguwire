@@ -94,7 +94,8 @@ internal static class Program
         // --local and --demo are bare switches: the configuration reads switches as key/value pairs.
         var local = args.Contains("--local");
         var demo = DemoRun.Asked(args);
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo")], DisableDefaults = false,
+        var companion = DesktopCompanion.Asked(args);
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo" and not "--companion")], DisableDefaults = false,
             ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
         var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
             ? file
@@ -167,6 +168,9 @@ internal static class Program
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
+        // The companion (design 29), only when asked for in a debug build until the MVP gate (16, owner decision 5).
+        if (companion)
+            DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"]);
         // What an agent runs under a terminal's shell, for Start again: Windows' cores report only the shell.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<ILocalProcesses, WindowsLocalProcesses>();
@@ -216,6 +220,9 @@ internal static class Program
             builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<RdpPairingMethod>());
             builder.Services.AddHostedService(p => p.GetRequiredService<RdpPairingMethod>());
         }
+
+        // What a crashed companion run left is removed at start (FR-28), whether or not the companion is used this run.
+        builder.Services.AddHostedService<CompanionSweep>();
 
         // The ways this desktop reaches a computer it joined, by the kind its code names.
         builder.Services.AddSingleton<Transport.IPairingTransport, SshTransport>();

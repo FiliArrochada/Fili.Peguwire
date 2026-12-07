@@ -24,6 +24,35 @@ public class ChordMapTests
     }
 
     [Fact]
+    public void The_companion_s_chords_are_listed_in_settings_only_where_the_companion_is_on()
+    {
+        var map = new ChordMap(new Dictionary<string, string>(), mac: false);
+        Assert.Equal(ChordMap.Companion, map.Find(Key.K, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.CompanionStop, map.Find(Key.OemPeriod, KeyModifiers.Control | KeyModifiers.Shift));
+
+        string[] companion = [ChordMap.Companion, ChordMap.CompanionStop];
+        Assert.DoesNotContain(new SettingsViewModel(new AppSettings(), _ => { }, mac: false).Chords, r => companion.Contains(r.Id));
+        Assert.Equal(2, new SettingsViewModel(new AppSettings(), _ => { }, mac: false, companion: true).Chords.Count(r => companion.Contains(r.Id)));
+    }
+
+    [Fact]
+    public void Settings_saved_without_the_companion_keep_its_chords_and_give_none_of_them_away()
+    {
+        var stored = new AppSettings { Chords = new Dictionary<string, string> { [ChordMap.Companion] = "Ctrl+Alt+J" } };
+        var vm = new SettingsViewModel(stored, _ => { }, mac: false);
+
+        Assert.Equal("Ctrl+Alt+J", vm.Build()!.Chords[ChordMap.Companion]); // not dropped by a run that hides it
+
+        var palette = vm.Chords.Single(r => r.Id == ChordMap.Palette);
+        foreach (var chord in (string[])["Ctrl+Alt+J", "Ctrl+Shift+OemPeriod"]) // its stored chord, and the stop's default
+        {
+            palette.Text = chord;
+            Assert.Null(vm.Build());
+            Assert.Contains(ChordMap.Actions.Single(a => a.Id == (chord == "Ctrl+Alt+J" ? ChordMap.Companion : ChordMap.CompanionStop)).Title, palette.Error);
+        }
+    }
+
+    [Fact]
     public void An_override_moves_an_action_and_frees_its_default()
     {
         var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Palette] = "Ctrl+Alt+K" }, mac: false);

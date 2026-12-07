@@ -22,7 +22,7 @@ namespace Fili.Peguwire.UnitTests;
 /// about several. A real supervisor that never connects, an in-memory layout document, a terminal list
 /// fed directly, and actions that only record what was asked.
 /// </summary>
-public sealed class MainViewModelTests : IAsyncDisposable
+public sealed partial class MainViewModelTests : IAsyncDisposable
 {
     readonly string _dir = Directory.CreateTempSubdirectory("peguwire-main-").FullName;
     readonly ConnectionSupervisor _supervisor = new(new HerdrOptions());
@@ -1276,6 +1276,11 @@ public sealed class MainViewModelTests : IAsyncDisposable
 
         /// <summary>What was typed into which terminal.</summary>
         public List<(string Address, string Line)> Sent { get; } = [];
+
+        /// <summary>What <see cref="GetLiveAsync"/> answers, by address (a companion's answer is checked against it).</summary>
+        public Dictionary<string, Terminal> Live { get; } = [];
+
+        public Task<Terminal?> GetLiveAsync(string address) => Task.FromResult(Live.GetValueOrDefault(address));
 
         public Task<string?> SendAsync(string address, string line)
         {

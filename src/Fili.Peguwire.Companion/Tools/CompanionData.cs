@@ -14,6 +14,9 @@ public sealed record TerminalSnapshot
     /// <summary>The terminal's number, for "terminal n" when the person named it nothing.</summary>
     public required int Number { get; init; }
 
+    /// <summary>When the terminal started (Unix ms), as the core says: an answer is bound to it (FR-6).</summary>
+    public long? Started { get; init; }
+
     public string? CoreName { get; init; }
 
     /// <summary>The person's own name for it (the layout document's override).</summary>
@@ -35,6 +38,13 @@ public sealed record TerminalSnapshot
 
     /// <summary>What its agent reported through the peguwire command, or null when none did.</summary>
     public AgentRecord? Agent { get; init; }
+
+    /// <summary>The terminal ended (it stays listed until removed); <see cref="EndReason"/> and <see cref="ExitCode"/> say how, as the core does.</summary>
+    public bool Ended { get; init; }
+
+    public string? EndReason { get; init; }
+
+    public int? ExitCode { get; init; }
 }
 
 /// <summary>An open piece of Peguwire's advice (design 28): its kind, the terminal, since when (Unix ms).</summary>
@@ -44,20 +54,39 @@ public sealed record AdviceSnapshot(string Kind, string Terminal, long Since);
 public sealed record NoteSnapshot(string Text, string Source, long Created);
 
 /// <summary>
-/// What the read tools read, supplied by the app (its mirror, <c>HistoryArchive</c>, <c>AdviceLog</c>, the
-/// notes store). History and notes ask the person each time (D28, ADR-0030): null means they declined, and
-/// the tool says "not shared". Every call is a read; nothing here writes.
+/// What the tools read, supplied by the app (its mirror, <c>HistoryArchive</c>, <c>AdviceLog</c>, the notes
+/// store, its settings). Consent is not asked here: the tools ask the turn's release gate with the exact
+/// items they would return (FR-15). Every call is a read; nothing here writes.
 /// </summary>
 public interface ICompanionData
 {
     ValueTask<IReadOnlyList<TerminalSnapshot>> TerminalsAsync(CancellationToken cancel);
 
-    ValueTask<IReadOnlyList<HistoryEntry>?> HistoryAsync(CancellationToken cancel);
+    ValueTask<IReadOnlyList<HistoryEntry>> HistoryAsync(CancellationToken cancel);
 
     ValueTask<IReadOnlyList<AdviceSnapshot>> AdviceAsync(CancellationToken cancel);
 
-    ValueTask<IReadOnlyList<NoteSnapshot>?> NotesAsync(CancellationToken cancel);
+    ValueTask<IReadOnlyList<NoteSnapshot>> NotesAsync(CancellationToken cancel);
 
     /// <summary>The clock the tools measure waiting time against (Unix ms).</summary>
     long Now { get; }
+
+    /// <summary>
+    /// The folder a delegation starts in (FR-32): that of <paramref name="terminal"/>, or of an open terminal
+    /// whose agent reported <paramref name="project"/>, among <paramref name="computer"/>'s open terminals; null
+    /// when neither resolves. Never sent to a brain.
+    /// </summary>
+    ValueTask<string?> FolderOfAsync(string computer, string? terminal, string? project, CancellationToken cancel);
+
+    /// <summary>The agents set up for reporting on <paramref name="computer"/>, by name.</summary>
+    ValueTask<IReadOnlyList<string>> AgentsSetUpAsync(string computer, CancellationToken cancel);
+
+    /// <summary>The agent the person starts by default, if they chose one.</summary>
+    string? PreferredAgent { get; }
+
+    /// <summary>
+    /// The command that starts <paramref name="agent"/> on <paramref name="task"/>, under the app's shell rule
+    /// (<c>MainViewModel.CommandLine</c>); null when the shell would read the task as more than text.
+    /// </summary>
+    string? StartCommand(string computer, string agent, string task);
 }

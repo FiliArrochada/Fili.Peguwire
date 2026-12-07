@@ -1,0 +1,129 @@
+using Fili.Peguwire.Agents;
+using Fili.Peguwire.Companion;
+using Fili.Peguwire.Companion.Brain.Agent;
+using Fili.Peguwire.Companion.Brains;
+using Fili.Peguwire.Companion.Containment;
+using Fili.Peguwire.Companion.Tools;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Fili.Peguwire.Desktop;
+
+/// <summary>
+/// The companion on the desktop (16 § 3c), behind <c>--companion</c> in a debug build until the MVP gate (owner
+/// decision 5). Its store is <c>companion</c> beside the logs, in the local (never roaming) data folder, made
+/// user-only; a folder that cannot be made so turns the companion off. Claude Code is offered as a brain only once
+/// its containment self-test passed for the version found (owner decision 3); the person starts that test.
+/// </summary>
+static class DesktopCompanion
+{
+#if DEBUG
+    const bool IsDebug = true;
+#else
+    const bool IsDebug = false;
+#endif
+
+    public static bool Asked(string[] args) => IsDebug && args.Contains("--companion");
+
+    /// <summary>Beside the logs, never under the settings (<see cref="CompanionSetup.DesktopRoot"/>).</summary>
+    public static string Root => CompanionSetup.DesktopRoot;
+
+    /// <param name="script">
+    /// <c>--companion-script &lt;file&gt;</c>: a scripted brain for acceptance runs (F2), offered after BR5; debug builds only.
+    /// </param>
+    public static void Register(IServiceCollection services, string? script = null)
+    {
+        var store = Path.Combine(Root, "store");
+        Directory.CreateDirectory(store);
+        if (UserOnlyFolder.Ensure(Root) != FolderRefusal.None || UserOnlyFolder.Ensure(store) != FolderRefusal.None)
+            return; // no companion rather than a store others could read
+        var claude = new ClaudeOffer(Root);
+        services.AddSingleton(claude);
+        services.AddSingleton(new CompanionOptions
+        {
+            StoreFolder = store,
+            Claude = claude.Offered,
+            ClaudeFound = () => claude.Found,
+            ClaudeSelfTest = claude.SelfTestAsync,
+            Scripted = IsDebug && script is { Length: > 0 } ? ScriptedBrain.FromFile(script) : null,
+        });
+    }
+}
+
+/// <summary>Claude Code as the companion's brain: found on the PATH, with this app's own reporter as its helper.</summary>
+sealed class ClaudeOffer
+{
+    readonly ClaudeCodeBrain? _brain;
+    readonly SelfTestBook _book;
+    volatile IBrain? _offered;
+
+    public ClaudeOffer(string root, ILogger? log = null)
+    {
+        _book = new SelfTestBook(Path.Combine(root, "selftest.json"));
+        if (FindOnPath(OperatingSystem.IsWindows() ? "claude.exe" : "claude") is not { } agent || Helper() is not { } helper)
+            return;
+        _brain = new ClaudeCodeBrain(new ClaudeCodeOptions { Agent = agent, Helper = helper, Folder = Path.Combine(root, "agent"), RunFolder = CompanionFolders.Run },
+            Path.Combine(root, "selftest"), _book, log ?? NullLogger.Instance);
+        _ = Task.Run(() => RefreshAsync(CancellationToken.None));
+    }
+
+    /// <summary>Claude Code and the helper were found.</summary>
+    public bool Found => _brain is not null;
+
+    /// <summary>The brain, once the version found passed its self-test; null until then.</summary>
+    public IBrain? Offered() => _offered;
+
+    async Task RefreshAsync(CancellationToken cancel)
+    {
+        if (_brain is null || await _brain.VersionAsync(cancel).ConfigureAwait(false) is not { } version)
+            return;
+        try
+        {
+            _offered = _book.StateOf(version) == SelfTestState.Passed ? new ClaudeCodeBrainAdapter(_brain) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _offered = null;
+        }
+    }
+
+    /// <summary>
+    /// The self-test the person starts (one real turn of fixed words, D29), with tools that read nothing: no data of
+    /// theirs goes with it. True when it passed and Claude Code is now offered.
+    /// </summary>
+    public async Task<bool> SelfTestAsync(CancellationToken cancel)
+    {
+        if (_brain is null || await _brain.VersionAsync(cancel).ConfigureAwait(false) is not { } version)
+            return false;
+        await _brain.SelfTestAsync(version, new CompanionTools(new NothingToRead(), NullLogger.Instance), cancel).ConfigureAwait(false);
+        await RefreshAsync(cancel).ConfigureAwait(false);
+        return _offered is not null;
+    }
+
+    static string? FindOnPath(string name) =>
+        (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Where(Path.IsPathFullyQualified).Select(d => Path.Combine(d, name)).FirstOrDefault(File.Exists);
+
+    /// <summary>This app's own reporter for this system (shipped in <c>reporters/&lt;rid&gt;</c>), never one on the PATH.</summary>
+    static string? Helper()
+    {
+        var rid = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier;
+        var path = Path.Combine(AppContext.BaseDirectory, "reporters", rid, OperatingSystem.IsWindows() ? "peguwire.exe" : "peguwire");
+        return File.Exists(path) ? path : null;
+    }
+
+    /// <summary>The self-test's data: nothing at all.</summary>
+    sealed class NothingToRead : ICompanionData
+    {
+        public long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        public string? PreferredAgent => null;
+        public ValueTask<IReadOnlyList<TerminalSnapshot>> TerminalsAsync(CancellationToken cancel) => new([]);
+        public ValueTask<IReadOnlyList<HistoryEntry>> HistoryAsync(CancellationToken cancel) => new([]);
+        public ValueTask<IReadOnlyList<AdviceSnapshot>> AdviceAsync(CancellationToken cancel) => new([]);
+        public ValueTask<IReadOnlyList<NoteSnapshot>> NotesAsync(CancellationToken cancel) => new([]);
+        public ValueTask<string?> FolderOfAsync(string computer, string? terminal, string? project, CancellationToken cancel) => new((string?)null);
+        public ValueTask<IReadOnlyList<string>> AgentsSetUpAsync(string computer, CancellationToken cancel) => new([]);
+        public string? StartCommand(string computer, string agent, string task) => null;
+    }
+}

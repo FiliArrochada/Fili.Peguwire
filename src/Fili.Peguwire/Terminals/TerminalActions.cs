@@ -71,6 +71,12 @@ public interface ITerminalActions
     /// file there, learnt without any of its text (D19); null when the core cannot say.
     /// </summary>
     Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult<bool?>(null);
+
+    /// <summary>
+    /// <paramref name="address"/> as the core says it is now (<c>terminal.get</c>, never the mirror): a
+    /// companion's answer is checked against it at confirmation (design 29). Null when gone or unreachable.
+    /// </summary>
+    Task<Terminal?> GetLiveAsync(string address) => Task.FromResult<Terminal?>(null);
 }
 
 /// <summary>Label helpers shared by the views.</summary>
@@ -179,6 +185,21 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         catch (HerdrException e)
         {
             logger.LogInformation("{Method} {Terminal} failed: {Kind}", HerdrMethods.TerminalWait, address, (e as HerdrRpcException)?.Kind ?? "connection");
+            return null;
+        }
+    }
+
+    public async Task<Terminal?> GetLiveAsync(string address)
+    {
+        if (supervisor.Current is not { } core)
+            return null;
+        try
+        {
+            return await core.Terminals.GetAsync(address).ConfigureAwait(false);
+        }
+        catch (HerdrException e)
+        {
+            logger.LogInformation("{Method} {Terminal} failed: {Kind}", HerdrMethods.TerminalGet, address, (e as HerdrRpcException)?.Kind ?? "connection");
             return null;
         }
     }

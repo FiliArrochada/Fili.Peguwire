@@ -30,6 +30,19 @@ public partial class App : Application
     AgentSetup.ReporterRefresh? _reporters;
     Terminals.HiddenAlerts? _hiddenAlerts;
 
+    /// <summary>A companion's proposals reach today's dialogs (design 29), on every head.</summary>
+    void UseProposals(MainViewModel main)
+    {
+        if (_services?.GetService<Companion.Proposals.ProposalBook>() is { } book && _services.GetService<Companion.Proposals.ConsentGate>() is { } gate)
+        {
+            main.UseProposals(book, gate);
+            if (_services.GetService<Companion.CompanionOptions>() is { } companion)
+                main.Companion = Companion.CompanionSetup.Create(companion, _services.GetRequiredService<Connection.MachineRegistry>(),
+                    _services.GetRequiredService<Common.IUiDispatcher>(), _services.GetRequiredService<SettingsStore>(), book,
+                    _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Companion") ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        }
+    }
+
     /// <summary>
     /// Copies every computer's agent sessions to this device as they appear (design 22 step 5), and keeps
     /// the reporter on each computer as new as this app's where agents report (D23; only a head that ships them).
@@ -66,6 +79,7 @@ public partial class App : Application
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
             desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
+            UseProposals(desktopMain);
             StartHistoryArchive();
             var window = new MainWindow
             {
@@ -114,6 +128,7 @@ public partial class App : Application
             var main = _services.GetRequiredService<MainViewModel>();
             main.Notifications = _services.GetService<Common.ISystemNotifications>();
             main.Log = _services.GetService<Common.RunLog>();
+            UseProposals(main);
             main.ApplyKeepRunning();
             StartHistoryArchive();
             var view = new MainView { DataContext = main, Keyboard = _services.GetService<Common.ISoftKeyboard>() };

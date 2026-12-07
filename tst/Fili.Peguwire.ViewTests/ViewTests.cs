@@ -60,6 +60,7 @@ public sealed class ViewTests : IAsyncDisposable
     readonly WorkspaceStore _store;
     readonly Pasture.FlockStore _flock;
     readonly MainViewModel _vm;
+    readonly MachineRegistry _computers;
     readonly SettingsStore _settings;
     readonly ProblemSink _problems = new();
 
@@ -73,7 +74,7 @@ public sealed class ViewTests : IAsyncDisposable
         _flock = new Pasture.FlockStore(new MemoryDocuments(), ui, TimeProvider.System, actions: _actions);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, store,
             new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions, _flock);
-        _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
+        _vm = new MainViewModel(_computers = new MachineRegistry(machine), settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher());
     }
 
@@ -244,6 +245,112 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The companion's panel (design 29, 16 Â§ 3c): its button only where a head turned it on, the panel docked at
+    /// the right (a drawer when narrow), every part built in each theme and named for a screen reader.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_companion_panel_opens_beside_the_panes_or_as_a_drawer_and_names_everything(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm });
+        try
+        {
+            var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CompanionButton");
+            Assert.False(button.IsVisible); // no companion: no button
+            var book = new Companion.Proposals.ProposalBook();
+            _vm.UseProposals(book, new Companion.Proposals.ConsentGate(book));
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions
+                {
+                    StoreFolder = Path.Combine(_dir, "companion"),
+                    ClaudeFound = () => true, // its self-test button shows, and is checked for a name with the rest
+                    ClaudeSelfTest = _ => Task.FromResult(false),
+                },
+                _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
+            Settle();
+            Assert.True(button.IsVisible);
+
+            button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.True(companion.IsOpen);
+            var pane = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CompanionPane");
+            Assert.True(pane.IsVisible);
+            var view = pane.GetVisualDescendants().OfType<Companion.CompanionView>().Single();
+            await companion.AskQuestionAsync(Companion.Br5Question.NeedsMe);
+            companion.NoteDraft = "the relay key rotates on Fridays";
+            companion.SaveNote();
+            foreach (var expander in view.GetVisualDescendants().OfType<Expander>())
+                expander.IsExpanded = true;
+            Settle();
+            Capture(window, $"companion-{theme}");
+
+            AutomationControlType[] needWords = [AutomationControlType.Button, AutomationControlType.Image, AutomationControlType.Edit,
+                AutomationControlType.ComboBox, AutomationControlType.CheckBox, AutomationControlType.List];
+            var nameless = Spoken(view).Where(s => needWords.Contains(s.Peer.GetAutomationControlType()) && s.Peer.IsControlElement()
+                                                   && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
+                .Select(s => s.Line.Trim()).ToList();
+            Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
+            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TestClaudeButton").IsEffectivelyVisible);
+            Assert.Contains(Spoken(view), s => s.Line.Contains(Tr.Companion_NobodyWaits, StringComparison.Ordinal));
+
+            // Narrow: the same panel as a drawer over a scrim, the docked one hidden.
+            window.Width = 700;
+            Settle();
+            Assert.False(pane.IsVisible);
+            Assert.True(window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "CompanionLayer").IsVisible);
+            Capture(window, $"companion-drawer-{theme}");
+            companion.Toggle();
+            Settle();
+            Assert.False(window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "CompanionLayer").IsVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// The stop works wherever the person is (FR-17): with a dialog open in a window of its own, as on the
+    /// desktop, its chord there stops the companion and withdraws every pending proposal.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_companion_s_stop_chord_works_inside_an_open_dialog_window()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var main = new MainView { DataContext = _vm };
+        var window = Show(main);
+        Window? dialog = null;
+        try
+        {
+            main.Dialogs = new WindowDialogHost(window);
+            var book = new Companion.Proposals.ProposalBook(); // the companion's own, as the app's runner holds it
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+                _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
+            Assert.NotNull(book.Add(new Companion.Proposals.AnswerPlan { Computer = "core-a", Address = "t2", Started = 1, Seq = 1, Agent = "claude", Text = "yes" }));
+
+            _vm.OpenSettingsCommand.Execute(null);
+            Settle();
+            dialog = window.OwnedWindows.Single();
+            dialog.KeyPressQwerty(PhysicalKey.Period, RawInputModifiers.Control | RawInputModifiers.Shift);
+            Settle();
+
+            Assert.Empty(book.Pending);
+            Assert.Equal(Tr.Companion_Stopped, companion.Lines[^1].Text);
+            AssertNoProblems();
+        }
+        finally
+        {
+            dialog?.Close();
+            _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task Copy_as_one_line_joins_the_lines_a_program_broke_itself()
     {
@@ -265,6 +372,35 @@ public sealed class ViewTests : IAsyncDisposable
         Assert.True(await view.CopyAsync(oneLine: true));
         Assert.Contains("one paragraph   wrapped", await clipboard.TryGetTextAsync());
         window.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_proposed_new_terminal_shows_the_task_whole_and_Enter_does_not_start_it()
+    {
+        // Design 29 (D36): only the Start button confirms a companion's plan; Enter in the dialog must not.
+        App.ApplyTheme(Themes.Dark);
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false)], computer: "local");
+        var window = Show(new NewTerminalView { DataContext = dialog }, 560, 640);
+        try
+        {
+            var start = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StartButton");
+            var proposal = window.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "Proposal");
+            Assert.True(start.IsDefault); // the person's own dialog starts on Enter
+            Assert.False(proposal.IsVisible);
+
+            dialog.Propose(new ProposedStart("local", @"D:\work", "claude \"fix the test\"", "claude", "fix the test", _ => null, () => { }));
+            Settle();
+
+            Assert.False(start.IsDefault);
+            Assert.True(proposal.IsVisible);
+            Assert.Equal("fix the test", window.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.Name == "ProposalTask").Text);
+            AssertNoProblems();
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

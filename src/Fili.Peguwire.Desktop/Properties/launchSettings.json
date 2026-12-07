@@ -6,6 +6,10 @@
     "Demo": {
       "commandName": "Project",
       "commandLineArgs": "--demo"
+    },
+    "Demo with companion": {
+      "commandName": "Project",
+      "commandLineArgs": "--demo --companion"
     }
   }
 }

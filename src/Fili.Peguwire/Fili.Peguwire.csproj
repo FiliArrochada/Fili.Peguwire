@@ -48,6 +48,8 @@
     <ProjectReference Include="..\Fili.Peguwire.Transport\Fili.Peguwire.Transport.csproj" />
     <!-- What agents report (label peguwire.agent, document peguwire.history), read through the reporter's own types. -->
     <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
+    <!-- The companion's proposals (design 29): confirmed only by a button here, checked again before anything runs. -->
+    <ProjectReference Include="..\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
   </ItemGroup>
 
   <!--

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
 using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.Companion.Bridge;
@@ -90,30 +91,46 @@ public sealed class ToolBridgeSession(
     readonly BridgeOptions _options = options ?? new BridgeOptions();
     readonly TimeProvider _time = time ?? TimeProvider.System;
     readonly Lock _turn = new();
-    DateTimeOffset? _turnEnds;
+    CompanionTurn? _current;
+    TurnClock? _ownClock;
     int _calls;
     int _reads;
 
     /// <summary>Read tools answered without error: the self-test's evidence that the agent reached Peguwire (D29).</summary>
     public int ReadsAnswered => Volatile.Read(ref _reads);
 
-    /// <summary>A turn starts: calls are answered (once checked) until <see cref="EndTurn"/> or the turn's limit.</summary>
-    public void BeginTurn()
+    /// <summary>
+    /// A turn starts: calls are answered (once checked) until <see cref="EndTurn"/> or the turn's clock runs out.
+    /// With no <paramref name="turn"/>, one with the options' limit and nothing released.
+    /// </summary>
+    public void BeginTurn(CompanionTurn? turn = null)
     {
+        TurnClock? old;
         lock (_turn)
-            _turnEnds = _time.GetUtcNow() + _options.TurnLimit;
+        {
+            old = _ownClock;
+            _ownClock = turn is null ? new TurnClock(_options.TurnLimit, _time) : null;
+            _current = turn ?? new CompanionTurn(_ownClock!);
+        }
+        old?.Dispose();
     }
 
     public void EndTurn()
     {
+        TurnClock? old;
         lock (_turn)
-            _turnEnds = null;
+        {
+            old = _ownClock;
+            (_current, _ownClock) = (null, null);
+        }
+        old?.Dispose();
     }
 
-    TimeSpan? TurnLeft()
+    /// <summary>The running turn, while its clock has time left.</summary>
+    CompanionTurn? Running()
     {
         lock (_turn)
-            return _turnEnds is { } ends && ends > _time.GetUtcNow() ? ends - _time.GetUtcNow() : null;
+            return _current is { } t && !t.Clock.Expired.IsCancellationRequested ? t : null;
     }
 
     /// <summary>Serves one connection to its end. The caller owns <paramref name="connection"/>.</summary>
@@ -217,7 +234,7 @@ public sealed class ToolBridgeSession(
     async Task<(byte[]? Answer, BridgeEnd? End)> CallAsync(JsonElement id, JsonElement p, CancellationToken cancel)
     {
         Interlocked.Increment(ref _calls);
-        if (TurnLeft() is not { } left)
+        if (Running() is not { } turn)
         {
             CompanionLog.Refused(log, BridgeRefusal.BetweenTurns);
             return (Error(id, -32600, "No turn is running."), null);
@@ -229,9 +246,10 @@ public sealed class ToolBridgeSession(
         ToolCheck verdict;
         try
         {
-            verdict = await gate.Verdict.WaitAsync(left, _time, cancel).ConfigureAwait(false);
+            using var hold = CancellationTokenSource.CreateLinkedTokenSource(cancel, turn.Clock.Expired);
+            verdict = await gate.Verdict.WaitAsync(hold.Token).ConfigureAwait(false);
         }
-        catch (TimeoutException)
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested && turn.Clock.Expired.IsCancellationRequested)
         {
             CompanionLog.CallHeld(log, held.ElapsedMilliseconds, ToolCheck.Failed);
             return (null, BridgeEnd.HoldTimedOut);
@@ -245,7 +263,7 @@ public sealed class ToolBridgeSession(
             CompanionLog.CallHeld(log, held.ElapsedMilliseconds, verdict);
         if (verdict != ToolCheck.Passed)
             return (null, BridgeEnd.CheckFailed);
-        if (TurnLeft() is null)
+        if (Running() is null)
         {
             CompanionLog.Refused(log, BridgeRefusal.BetweenTurns);
             return (Error(id, -32600, "No turn is running."), null);
@@ -258,7 +276,7 @@ public sealed class ToolBridgeSession(
             return (Result(id, w => Content(w, new ToolResult(true, "No such tool."))), null);
         }
         JsonElement? args = p.TryGetProperty("arguments", out var a) ? a : null;
-        var result = await tools.CallAsync(tool, args, cancel).ConfigureAwait(false);
+        var result = await tools.CallAsync(tool, args, turn, cancel).ConfigureAwait(false);
         if (!result.IsError && !ToolCatalog.Proposes(tool))
             Interlocked.Increment(ref _reads);
         return (Result(id, w => Content(w, result)), null);

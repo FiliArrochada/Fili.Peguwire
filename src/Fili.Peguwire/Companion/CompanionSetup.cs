@@ -1,0 +1,75 @@
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Companion.Brains;
+using Fili.Peguwire.Companion.Consent;
+using Fili.Peguwire.Companion.Proposals;
+using Fili.Peguwire.Companion.Store;
+using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
+using Microsoft.Extensions.Logging;
+
+namespace Fili.Peguwire.Companion;
+
+/// <summary>
+/// Turns the companion on (16 § 3c): registered only by a head that runs it, today the desktop's development
+/// builds with <c>--companion</c> (owner decision 5: behind a flag until the MVP gate). Without it the app has no
+/// companion: no panel, no button, no chords.
+/// </summary>
+public sealed record CompanionOptions
+{
+    /// <summary>The store's folder, made user-only by the head (ADR-0026: local, not roaming, beside the logs).</summary>
+    public required string StoreFolder { get; init; }
+
+    /// <summary>Claude Code as a brain, once the head offers it (its self-test passed); null: BR5 only.</summary>
+    public Func<IBrain?> Claude { get; init; } = () => null;
+
+    /// <summary>Claude Code was found here (it can be self-tested, and offered once it passed).</summary>
+    public Func<bool> ClaudeFound { get; init; } = () => false;
+
+    /// <summary>A scripted brain for acceptance runs (debug builds, <c>--companion-script</c>); null: none.</summary>
+    public IBrain? Scripted { get; init; }
+
+    /// <summary>Runs Claude Code's self-test (one real turn); true when it passed. Null where there is none.</summary>
+    public Func<CancellationToken, Task<bool>>? ClaudeSelfTest { get; init; }
+}
+
+/// <summary>Builds the companion's pieces around one store and one path consent, shared by the runner and the panel.</summary>
+public static class CompanionSetup
+{
+    /// <summary>
+    /// The desktop's companion folder (ADR-0026): <c>%LocalAppData%\Peguwire\companion</c>,
+    /// <c>~/.local/share/Peguwire/companion</c>. Local, never roaming: beside the logs (<see cref="Common.AppLog.Folder"/>), never under
+    /// them or under the settings' folder, which roams. The head makes it user-only before using it.
+    /// </summary>
+    public static string DesktopRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Peguwire", "companion");
+
+    public static CompanionViewModel Create(CompanionOptions options, MachineRegistry computers, IUiDispatcher ui, SettingsStore settings,
+        ProposalBook book, ILogger log)
+    {
+        var store = new CompanionStore(options.StoreFolder);
+        var data = new AppCompanionData(computers, ui, settings.Folder, store);
+        var paths = new PathConsent();
+        var card = new CardRelay();
+        CompanionViewModel? panel = null;
+        var br5 = new Br5Brain(data, () => panel?.LastLooked ?? 0);
+        var turns = new CompanionTurns(store, new CompanionTools(data, log, book), paths, card, book, br5);
+        panel = new CompanionViewModel(turns, br5, options.Claude, store, paths, settings, ui, data)
+        {
+            ClaudeFound = options.ClaudeFound,
+            ClaudeSelfTest = options.ClaudeSelfTest,
+            Scripted = options.Scripted,
+        };
+        card.Target = panel;
+        return panel;
+    }
+
+    /// <summary>The runner needs the card before the panel exists; the panel is the card.</summary>
+    sealed class CardRelay : IConsentCard
+    {
+        public IConsentCard? Target { get; set; }
+
+        public Task<CardAnswer> AskAsync(ConsentRequest request, CancellationToken cancel) =>
+            Target?.AskAsync(request, cancel) ?? Task.FromResult(CardAnswer.Silent);
+    }
+}

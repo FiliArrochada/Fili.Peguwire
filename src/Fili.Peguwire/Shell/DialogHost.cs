@@ -38,6 +38,28 @@ public interface IDialogHost
     Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit);
 }
 
+/// <summary>
+/// Gives every dialog's content a key handler (tunnel) that runs <paramref name="chord"/> first: a chord that must
+/// work wherever the person is, the companion's stop (FR-17), reaches a dialog in a window of its own too.
+/// <paramref name="chord"/> returns true when it took the key.
+/// </summary>
+public sealed class ChordDialogHost(IDialogHost inner, Func<Avalonia.Input.KeyEventArgs, bool> chord) : IDialogHost
+{
+    public bool ShowsTitle => inner.ShowsTitle;
+
+    public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit) =>
+        inner.ShowAsync(title, close =>
+        {
+            var content = build(close);
+            content.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, (_, e) =>
+            {
+                if (!e.Handled && chord(e))
+                    e.Handled = true;
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            return content;
+        }, size);
+}
+
 /// <summary>Reports a dialog that failed to open (its content threw) instead of losing it in a discarded task.</summary>
 public sealed class ReportingDialogHost(IDialogHost inner, Action<Exception> failed) : IDialogHost
 {

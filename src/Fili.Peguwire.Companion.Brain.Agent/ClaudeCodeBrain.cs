@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Fili.Peguwire.Companion.Consent;
 using Fili.Peguwire.Companion.Containment;
 using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
 using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.Companion.Brain.Agent;
@@ -56,8 +58,14 @@ public sealed partial class ClaudeCodeBrain(ClaudeCodeOptions options, string se
         return new AgentVersion(Kind, Path.GetFullPath(options.Agent), hash, version, Profile);
     }
 
-    /// <summary>One turn of the person's words.</summary>
-    public async Task<BrainTurnResult> TurnAsync(string words, ICompanionTools tools, CancellationToken cancel)
+    /// <summary>
+    /// One turn of the person's words. Notes and history reach the agent only through <paramref name="release"/>
+    /// (the turn's consent, FR-15); with none, nothing of them leaves. Every turn is a new agent session (no
+    /// resume), so nothing released is sent again in a later turn (D32). <paramref name="turnLimit"/> is the caller's
+    /// turn clock, which its consent cards pause; with none the run keeps its own.
+    /// </summary>
+    public async Task<BrainTurnResult> TurnAsync(string words, ICompanionTools tools, CancellationToken cancel, IReleaseGate? release = null,
+        TurnClock? turnLimit = null)
     {
         if (await VersionAsync(cancel).ConfigureAwait(false) is not { } version)
             return new BrainTurnResult(BrainTurnEnd.AgentMissing, SelfTestState.Pending);
@@ -77,7 +85,7 @@ public sealed partial class ClaudeCodeBrain(ClaudeCodeOptions options, string se
             AgentLog.WordsRefused(log, state);
             return new BrainTurnResult(BrainTurnEnd.NotSelfTested, state);
         }
-        var run = await ClaudeCodeRun.RunAsync(options with { ExpectedVersion = version.Version }, words, tools, log, cancel).ConfigureAwait(false);
+        var run = await ClaudeCodeRun.RunAsync(options with { ExpectedVersion = version.Version }, words, tools, log, cancel, release, turnLimit).ConfigureAwait(false);
         if (run.End == AgentRunEnd.CheckFailed)
         {
             state = SelfTestState.Failed;

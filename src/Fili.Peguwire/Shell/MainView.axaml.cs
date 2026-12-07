@@ -63,6 +63,7 @@ public partial class MainView : UserControl
 
         ApplySidebarShown();
         ApplySidebarWidth();
+        ApplyCompanion();
     }
 
     bool _sidebarHidden;
@@ -90,6 +91,57 @@ public partial class MainView : UserControl
     /// <summary>The saved width on a wide view (within what the window leaves the panes); the drawer's own on a narrow one.</summary>
     void ApplySidebarWidth() =>
         SidebarPane.Width = _compact ? SidebarWidths.Default : SidebarWidthFor(ViewModel?.SidebarWidth ?? SidebarWidths.Default);
+
+    Companion.CompanionView? _companionView;
+    Companion.CompanionViewModel? _companionWatched;
+
+    /// <summary>The companion's chord and button: opens or closes its panel (the close button inside does the same).</summary>
+    void ToggleCompanion(Companion.CompanionViewModel companion)
+    {
+        WatchCompanion(companion);
+        companion.Toggle();
+    }
+
+    void WatchCompanion(Companion.CompanionViewModel companion)
+    {
+        if (ReferenceEquals(_companionWatched, companion))
+            return;
+        _companionWatched = companion;
+        companion.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Companion.CompanionViewModel.IsOpen))
+                ApplyCompanion();
+        };
+    }
+
+    /// <summary>
+    /// The panel at the right on a wide view, a drawer from the right on a narrow one (owner decision 1); its view is
+    /// made the first time it opens, and keeps its state when it moves between the two.
+    /// </summary>
+    void ApplyCompanion()
+    {
+        if (ViewModel?.Companion is not { } companion)
+            return;
+        var open = companion.IsOpen;
+        if (open && _companionView is null)
+            _companionView = new Companion.CompanionView { DataContext = companion };
+        CompanionPane.Child = null;
+        CompanionDrawerHost.Child = null;
+        CompanionPane.IsVisible = open && !_compact;
+        CompanionLayer.IsVisible = open && _compact;
+        if (!open)
+            return;
+        if (_compact)
+        {
+            CompanionDrawerHost.Width = Math.Min(380, Math.Max(240, Bounds.Width - 48));
+            CompanionDrawerHost.Child = _companionView;
+        }
+        else
+        {
+            CompanionPane.Child = _companionView;
+        }
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _companionView?.FocusInput(), Avalonia.Threading.DispatcherPriority.Loaded);
+    }
 
     void CloseDrawer()
     {
@@ -242,6 +294,25 @@ public partial class MainView : UserControl
                 SetSidebarHidden(false);
         };
         HideSidebarButton.Click += (_, _) => SetSidebarHidden(true);
+        CompanionButton.Click += (_, _) =>
+        {
+            if (ViewModel?.Companion is { } companion)
+                ToggleCompanion(companion);
+        };
+        CompanionScrim.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            if (ViewModel?.Companion is { IsOpen: true } companion)
+                companion.Toggle();
+        };
+        CompanionLayer.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || ViewModel?.Companion is not { IsOpen: true } companion)
+                return;
+            e.Handled = true;
+            companion.Toggle();
+            ViewModel?.RefocusPane();
+        };
         DrawerLayer.KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || !DrawerLayer.IsVisible)
@@ -419,6 +490,7 @@ public partial class MainView : UserControl
                 dialog.Closed += _ => close(null);
                 return new NewTerminalView { DataContext = dialog };
             });
+            vm.AnswerRequested += answer => _ = ConfirmAnswerAsync(vm, answer);
             // Over the new-terminal dialog: an overlay stacks it, a window opens it over the main one.
             vm.TemplateEditorRequested += async editor =>
             {
@@ -597,7 +669,16 @@ public partial class MainView : UserControl
     public IDialogHost Dialogs
     {
         get => _dialogs;
-        set => _dialogs = new ReportingDialogHost(value, e => ViewModel?.ReportDialogFailure(e));
+        set => _dialogs = new ReportingDialogHost(new ChordDialogHost(value, StopChord), e => ViewModel?.ReportDialogFailure(e));
+    }
+
+    /// <summary>The companion's stop chord, wherever focus is (FR-17): a dialog open for a proposal included.</summary>
+    bool StopChord(KeyEventArgs e)
+    {
+        if (ViewModel is not { Companion: { } companion } vm || vm.Chords.Find(e.Key, e.KeyModifiers) != ChordMap.CompanionStop)
+            return false;
+        companion.Stop();
+        return true;
     }
 
     IDialogHost _dialogs = null!;
@@ -1134,6 +1215,8 @@ public partial class MainView : UserControl
             ChordMap.PreviousPaneTab => () => _ = vm.ShowNextTabAsync(-1),
             ChordMap.FocusSidebar => FocusSidebar,
             ChordMap.Pasture => () => vm.SwitchPastureCommand.Execute(null),
+            ChordMap.Companion when vm.Companion is { } companion => () => ToggleCompanion(companion),
+            ChordMap.CompanionStop when vm.Companion is { } companion => companion.Stop,
             _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
         };
         if (chord is null)
@@ -1457,6 +1540,34 @@ public partial class MainView : UserControl
             await Inform(Tr.Restart_Title, failed);
     }
 
+    /// <summary>
+    /// A companion's suggested answer (design 29, FR-6 as changed in phase 3): the text word for word, for the
+    /// person to answer in the terminal themselves, already on screen behind the dialog. Cancel is the
+    /// default; the button checks the terminal again and gives it keyboard focus. Nothing is typed.
+    /// </summary>
+    async Task ConfirmAnswerAsync(MainViewModel vm, AnswerConfirmation answer)
+    {
+        IDisposable? listening = null;
+        bool confirmed;
+        try
+        {
+            // Withdrawn while shown (the stop, its time out): the dialog closes as Cancel would.
+            confirmed = await Confirm(answer.Title, answer.Message, Tr.Companion_AnswerGo, destructive: false,
+                literals: [(answer.Lead, answer.Text)], closer: cancel => listening = answer.WhenWithdrawn?.Invoke(cancel));
+        }
+        finally
+        {
+            listening?.Dispose();
+        }
+        if (!confirmed)
+        {
+            answer.Withdraw();
+            return;
+        }
+        if (await answer.GoAsync() is { } refused)
+            vm.ShowError(refused);
+    }
+
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         if (await Confirm(Fmt(Tr.Remove_Title, terminal.Address, terminal.Title), Tr.Remove_Body, Tr.Common_Remove))
@@ -1551,7 +1662,7 @@ public partial class MainView : UserControl
     /// there; an overlay, whose card shows the title as its heading, always gets the question.
     /// </summary>
     async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null,
-        IReadOnlyList<(string Caption, string Text)>? literals = null)
+        IReadOnlyList<(string Caption, string Text)>? literals = null, Action<Action>? closer = null)
     {
         var answer = await Dialogs.ShowAsync(Dialogs.ShowsTitle ? title : windowTitle ?? title, close =>
         {
@@ -1559,6 +1670,7 @@ public partial class MainView : UserControl
             var go = new Button { Content = action, Classes = { "filled", destructive ? "error" : "primary" } };
             cancel.Click += (_, _) => close(false);
             go.Click += (_, _) => close(true);
+            closer?.Invoke(() => close(false));
             FocusWhenShown(cancel);
             return Message(title, message, literals, cancel, go);
         });

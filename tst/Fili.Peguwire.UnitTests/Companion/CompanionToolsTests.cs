@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Fili.Peguwire.Companion;
 using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
 using Fili.Peguwire.UnitTests.Companion.Harness;
 
 namespace Fili.Peguwire.UnitTests.Companion;
@@ -16,10 +17,10 @@ public class CompanionToolsTests
         "peguwire_propose_start", "peguwire_propose_answer",
     ];
 
-    static async Task<(JsonElement Body, bool IsError)> Call(CompanionTools tools, ToolId tool, string? args = null)
+    static async Task<(JsonElement Body, bool IsError)> Call(CompanionTools tools, ToolId tool, string? args = null, CompanionTurn? turn = null)
     {
         JsonElement? given = args is null ? null : JsonDocument.Parse(args).RootElement;
-        var result = await tools.CallAsync(tool, given, TestContext.Current.CancellationToken);
+        var result = await tools.CallAsync(tool, given, turn ?? Turn.Local(), TestContext.Current.CancellationToken);
         return (JsonDocument.Parse(result.Text).RootElement, result.IsError);
     }
 
@@ -56,8 +57,8 @@ public class CompanionToolsTests
     {
         var data = new FakeData();
         var tools = new CompanionTools(data, new CapturingLogger());
-        var first = await tools.CallAsync(tool, args is null ? null : JsonDocument.Parse(args).RootElement, TestContext.Current.CancellationToken);
-        var second = await tools.CallAsync(tool, null, TestContext.Current.CancellationToken);
+        var first = await tools.CallAsync(tool, args is null ? null : JsonDocument.Parse(args).RootElement, Turn.Local(), TestContext.Current.CancellationToken);
+        var second = await tools.CallAsync(tool, null, Turn.Local(), TestContext.Current.CancellationToken);
         Assert.True(first.IsError);
         Assert.Equal(first.Text, second.Text);
         Assert.Equal(CompanionTools.ProposalRefusal, JsonDocument.Parse(first.Text).RootElement.GetProperty("refused").GetString());
@@ -106,8 +107,8 @@ public class CompanionToolsTests
     {
         var data = new FakeData();
         for (var i = 0; i < 10; i++)
-            data.Notes!.Add(new NoteSnapshot(new string('n', 3000), "typed", i));
-        var result = await new CompanionTools(data, new CapturingLogger()).CallAsync(ToolId.Notes, null, TestContext.Current.CancellationToken);
+            data.Notes.Add(new NoteSnapshot(new string('n', 3000), "typed", i));
+        var result = await new CompanionTools(data, new CapturingLogger()).CallAsync(ToolId.Notes, null, Turn.Local(), TestContext.Current.CancellationToken);
         Assert.True(Encoding.UTF8.GetByteCount(result.Text) <= CompanionTools.MaxBytes);
         var body = JsonDocument.Parse(result.Text).RootElement;
         Assert.InRange(body.GetProperty("items").GetArrayLength(), 1, 9);
@@ -125,7 +126,7 @@ public class CompanionToolsTests
         var tools = new CompanionTools(data, new CapturingLogger());
         foreach (var tool in Enum.GetValues<ToolId>())
         {
-            var result = await tools.CallAsync(tool, null, TestContext.Current.CancellationToken);
+            var result = await tools.CallAsync(tool, null, Turn.Local(), TestContext.Current.CancellationToken);
             Assert.DoesNotContain(canary, result.Text, StringComparison.Ordinal);
         }
         var (body, _) = await Call(tools, ToolId.Agents);
@@ -159,7 +160,6 @@ public class CompanionToolsTests
     {
         var data = new FakeData();
         data.Terminals.Add(FakeData.Agent(1));
-        data.History = null; // declined
         var tools = new CompanionTools(data, new CapturingLogger());
         foreach (var tool in Enum.GetValues<ToolId>())
             foreach (var args in new[] { null, """{"zz":1}""" })
@@ -171,13 +171,15 @@ public class CompanionToolsTests
     }
 
     [Fact]
-    public async Task DeclinedHistoryAndNotesSayNotShared()
+    public async Task HistoryAndNotesThatMayNotLeaveSayNotShared()
     {
-        var data = new FakeData { History = null, Notes = null };
+        var data = new FakeData();
+        data.History.Add(new HistoryEntry { Agent = "claude", Session = "s1", Start = 1, End = 2, Turns = 1 });
+        data.Notes.Add(new NoteSnapshot("a note", "typed", 1));
         var tools = new CompanionTools(data, new CapturingLogger());
         foreach (var tool in new[] { ToolId.History, ToolId.Notes })
         {
-            var (body, isError) = await Call(tools, tool);
+            var (body, isError) = await Call(tools, tool, turn: Turn.NothingLeaves());
             Assert.False(isError);
             Assert.False(body.GetProperty("shared").GetBoolean());
             Assert.False(body.TryGetProperty("items", out _));
@@ -216,13 +218,13 @@ public class CompanionToolsTests
             Agent = new AgentRecord { Agent = notId, At = 5, Limits = [new UsageLimit("five_hour", 300, 1, 2)] },
         });
         data.Terminals.Add(FakeData.Agent(2) with { State = "blocked", Kind = notId });
-        data.History!.Add(new HistoryEntry { Agent = notId, Session = notId, Project = notId, Start = 1, End = 2, Turns = 3 });
+        data.History.Add(new HistoryEntry { Agent = notId, Session = notId, Project = notId, Start = 1, End = 2, Turns = 3 });
         data.Advice.Add(new AdviceSnapshot(notId, notId, 5));
-        data.Notes!.Add(new NoteSnapshot("a note", notId, 6));
+        data.Notes.Add(new NoteSnapshot("a note", notId, 6));
         var tools = new CompanionTools(data, new CapturingLogger());
         foreach (var tool in Enum.GetValues<ToolId>())
         {
-            var result = await tools.CallAsync(tool, null, TestContext.Current.CancellationToken);
+            var result = await tools.CallAsync(tool, null, Turn.Local(), TestContext.Current.CancellationToken);
             Assert.DoesNotContain(word, result.Text, StringComparison.Ordinal);
         }
         // What was well formed is still there: the second terminal's state, and every item.
@@ -237,7 +239,7 @@ public class CompanionToolsTests
     public async Task OneOversizedItemHidesNoLaterOne()
     {
         var data = new FakeData();
-        data.Notes!.Add(new NoteSnapshot("newest", "typed", 3));
+        data.Notes.Add(new NoteSnapshot("newest", "typed", 3));
         data.Notes.Add(new NoteSnapshot(new string('n', CompanionTools.MaxBytes), "typed", 2)); // cannot fit alone
         data.Notes.Add(new NoteSnapshot("oldest", "typed", 1));
         var (body, _) = await Call(new CompanionTools(data, new CapturingLogger()), ToolId.Notes);
@@ -251,7 +253,7 @@ public class CompanionToolsTests
         const string canary = "CANARYlogword";
         var log = new CapturingLogger();
         var data = new FakeData();
-        data.Notes!.Add(new NoteSnapshot($"a note {canary}", "typed", 1));
+        data.Notes.Add(new NoteSnapshot($"a note {canary}", "typed", 1));
         data.Terminals.Add(FakeData.Agent(1, layout: canary));
         var tools = new CompanionTools(data, log);
         await Call(tools, ToolId.Notes, $$"""{"keywords":"{{canary}}"}""");

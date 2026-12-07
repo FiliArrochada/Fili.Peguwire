@@ -81,6 +81,9 @@ public static class PeguwireServices
         services.AddSingleton<Updates.IUpdateClient>(_ => new Updates.NoUpdateClient(Tr.Updates_Store));
         services.AddSingleton<Updates.UpdatesViewModel>();
         services.AddSingleton<MainViewModel>();
+        // A companion's proposals (design 29): one book, confirmed only through the gate, by a button.
+        services.AddSingleton(_ => new Companion.Proposals.ProposalBook());
+        services.AddSingleton<Companion.Proposals.ConsentGate>();
         services.TryAddSingleton(CoreAccess.Available);
         return services;
     }

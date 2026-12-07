@@ -85,6 +85,18 @@ public sealed record AppSettings
     /// <summary>The Pasture's sheep wear bells; null is no.</summary>
     public bool? PastureBells { get; init; }
 
+    /// <summary>The companion's brain by kind (design 29: <c>br5</c>, <c>agent.claude</c>); null is BR5.</summary>
+    public string? CompanionBrain { get; init; }
+
+    /// <summary>
+    /// The companion's paths the person turned on (D28): brain kind → the destination they saw and the data
+    /// classes it may carry (<c>Consent.DataClasses</c> as a number). A changed destination is asked again.
+    /// </summary>
+    public Dictionary<string, CompanionPathConsent>? CompanionPaths { get; init; }
+
+    /// <summary>Nothing of the companion's leaves this device (FR-14); null is off.</summary>
+    public bool? CompanionLocalOnly { get; init; }
+
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
 
@@ -240,6 +252,9 @@ public static class Themes
 
 /// <summary>A workspace and one of its tabs, by id.</summary>
 public sealed record LastView(string? Workspace, string? Tab);
+
+/// <summary>A companion path the person turned on: the destination they saw, and the data classes it may carry.</summary>
+public sealed record CompanionPathConsent(string Destination, int Classes);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(AppSettings))]

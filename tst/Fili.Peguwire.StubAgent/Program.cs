@@ -25,6 +25,18 @@ using Microsoft.Extensions.Logging.Abstractions;
 // Its control and output files sit beside its MCP configuration, in the run folder each test owns.
 var config = args.SkipWhile(a => a != "--mcp-config").Skip(1).FirstOrDefault();
 var here = config is not null ? Path.GetDirectoryName(config)! : AppContext.BaseDirectory;
+// "store <folder> <conversation> <count> <tag>": a second process writing the companion's store at once with
+// the test: <count> notes "<tag> <i>" and as many entries to the conversation, each a change of its own.
+if (args is ["store", var storeFolder, var conversationId, var countText, var tag])
+{
+    var store = new Fili.Peguwire.Companion.Store.CompanionStore(storeFolder);
+    for (var i = 0; i < int.Parse(countText, System.Globalization.CultureInfo.InvariantCulture); i++)
+    {
+        store.AddNote($"{tag} {i}");
+        store.Append(conversationId, new() { Kind = Fili.Peguwire.Companion.Store.EntryKind.Asked, Text = $"{tag} {i}" });
+    }
+    return 0;
+}
 if (args is ["sleep"])
 {
     Thread.Sleep(Timeout.Infinite);
@@ -169,7 +181,11 @@ sealed class NoData : ICompanionData
 {
     public long Now => 0;
     public ValueTask<IReadOnlyList<TerminalSnapshot>> TerminalsAsync(CancellationToken c) => new([]);
-    public ValueTask<IReadOnlyList<Fili.Peguwire.Agents.HistoryEntry>?> HistoryAsync(CancellationToken c) => new((IReadOnlyList<Fili.Peguwire.Agents.HistoryEntry>?)null);
+    public ValueTask<IReadOnlyList<Fili.Peguwire.Agents.HistoryEntry>> HistoryAsync(CancellationToken c) => new([]);
     public ValueTask<IReadOnlyList<AdviceSnapshot>> AdviceAsync(CancellationToken c) => new([]);
-    public ValueTask<IReadOnlyList<NoteSnapshot>?> NotesAsync(CancellationToken c) => new((IReadOnlyList<NoteSnapshot>?)null);
+    public ValueTask<IReadOnlyList<NoteSnapshot>> NotesAsync(CancellationToken c) => new([]);
+    public ValueTask<string?> FolderOfAsync(string computer, string? terminal, string? project, CancellationToken c) => new((string?)null);
+    public ValueTask<IReadOnlyList<string>> AgentsSetUpAsync(string computer, CancellationToken c) => new([]);
+    public string? PreferredAgent => null;
+    public string? StartCommand(string computer, string agent, string task) => null;
 }

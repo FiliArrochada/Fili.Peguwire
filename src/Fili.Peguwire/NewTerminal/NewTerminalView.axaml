@@ -16,6 +16,14 @@
 			</Style>
 		</StackPanel.Styles>
 
+		<!-- A companion's plan (design 29, FR-32): what it proposes, the task whole; Enter does not start it. -->
+		<StackPanel x:Name="Proposal" Classes="section" IsVisible="{Binding IsProposed}">
+			<TextBlock Classes="body2" TextWrapping="Wrap" Text="{Binding ProposalNote}" />
+			<TextBlock Classes="section" Text="{loc:Localize Companion_TaskLabel}" />
+			<SelectableTextBlock x:Name="ProposalTask" Classes="body1" TextWrapping="Wrap" Text="{Binding ProposalTask}"
+								 AutomationProperties.Name="{loc:Localize Companion_TaskLabel}" />
+		</StackPanel>
+
 		<!-- Which computer runs it, when more than one is connected (docs/design/16); it shows here either way. -->
 		<StackPanel Classes="section" IsVisible="{Binding ChoosesComputer}">
 			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
@@ -115,7 +123,7 @@
 
 		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
 			<Button Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-			<Button Classes="filled primary" Content="{loc:Localize NewTerminal_Start}" Command="{Binding StartCommand}" IsDefault="True" />
+			<Button x:Name="StartButton" Classes="filled primary" Content="{loc:Localize NewTerminal_Start}" Command="{Binding StartCommand}" IsDefault="{Binding StartsOnEnter}" />
 		</StackPanel>
 	</StackPanel>
 

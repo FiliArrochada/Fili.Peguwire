@@ -616,6 +616,18 @@
                   ToolTip.Tip="{loc:Localize Main_Settings}" AutomationProperties.Name="{loc:Localize Main_Settings}">
             <PathIcon Data="{icons:PeguIcon CogOutline}" />
           </Button>
+          <!-- The companion (design 29), only where the head turned it on. Its badge (FR-18) is a passive mark:
+               something happened since the window was last in front; never spoken, never a pop-up. -->
+          <Button x:Name="CompanionButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
+                  IsVisible="{Binding Companion, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  ToolTip.Tip="{loc:Localize Companion_Title}" AutomationProperties.Name="{loc:Localize Companion_Title}">
+            <Panel>
+              <PathIcon Data="{icons:PeguIcon ChatOutline}" />
+              <Ellipse x:Name="CompanionBadge" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                       Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding Companion.HasNews, FallbackValue=False}"
+                       ToolTip.Tip="{loc:Localize Companion_Badge}" AutomationProperties.AccessibilityView="Raw" />
+            </Panel>
+          </Button>
           <!-- The language, a click away, beside the theme: the flag of the language in use (its name in the tooltip),
                the same choices as Settings in the menu, each with its flag, the chosen one checked. The menu's
                items are made as it opens (MainView.axaml.cs), so their names and mark are always current. -->
@@ -859,6 +871,9 @@
 
       <!-- The visible tab: one cell per pane. Only these are attached; hidden tabs are detached. The
            canvas is the theme's own grey background, so the panes (surface) stand out from it (UI-017). -->
+      <!-- The companion's panel on a wide view (owner decision 1: no second window), its view made the first time it opens. -->
+      <Border x:Name="CompanionPane" DockPanel.Dock="Right" Width="380" IsVisible="False" BorderThickness="1,0,0,0"
+              BorderBrush="{DynamicResource FiliDividerBrush}" Background="{DynamicResource FiliBackgroundBrush}" />
       <Panel Background="{DynamicResource FiliBackgroundGrayBrush}">
         <!-- The panes, or the Pasture in their place (PastureHost below; MainView.ShowPastureOrPanes): never both. -->
         <Panel x:Name="PaneArea">
@@ -1217,6 +1232,12 @@
     <Panel x:Name="DrawerLayer" IsVisible="False">
       <Border x:Name="DrawerScrim" Background="{DynamicResource PeguScrimBrush}" />
       <Border x:Name="DrawerHost" HorizontalAlignment="Left" BoxShadow="0 8 24 0 #66000000" KeyboardNavigation.TabNavigation="Cycle" />
+    </Panel>
+    <!-- The companion as a drawer from the right on a narrow view: a tap on the scrim or Esc closes it. -->
+    <Panel x:Name="CompanionLayer" IsVisible="False">
+      <Border x:Name="CompanionScrim" Background="{DynamicResource PeguScrimBrush}" />
+      <Border x:Name="CompanionDrawerHost" HorizontalAlignment="Right" BoxShadow="0 8 24 0 #66000000" Background="{DynamicResource FiliBackgroundBrush}"
+              KeyboardNavigation.TabNavigation="Cycle" />
     </Panel>
     <Panel x:Name="DialogLayer" IsVisible="False" />
   </Panel>

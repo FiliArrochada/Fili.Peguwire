@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Fili.Peguwire.Companion.Bridge;
+using Fili.Peguwire.Companion.Consent;
 using Fili.Peguwire.Companion.Containment;
 using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
 using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.Companion.Brain.Agent;
@@ -52,7 +54,9 @@ public sealed record AgentRunResult(
     string? Version = null,
     int ReadsAnswered = 0,
     long InitMs = -1,
-    long Ms = 0);
+    long Ms = 0,
+    bool Released = false,
+    Store.ReportedUsage? Usage = null);
 
 /// <summary>Where and how Claude Code runs.</summary>
 public sealed record ClaudeCodeOptions
@@ -145,17 +149,26 @@ public static class ClaudeCodeRun
     /// checks the version's self-test first (D46).
     /// </summary>
 
-    internal static async Task<AgentRunResult> RunAsync(ClaudeCodeOptions o, string words, ICompanionTools tools, ILogger log, CancellationToken stop)
+    internal static async Task<AgentRunResult> RunAsync(ClaudeCodeOptions o, string words, ICompanionTools tools, ILogger log, CancellationToken stop,
+        IReleaseGate? release = null, TurnClock? turnLimit = null)
     {
         var clock = Stopwatch.StartNew();
         var stderr = 0;
-        var result = await RunCoreAsync(o, words, tools, log, clock, () => Interlocked.Increment(ref stderr), stop).ConfigureAwait(false);
-        result = result with { Ms = clock.ElapsedMilliseconds };
+        AgentRunResult result;
+        // The turn's limit (FR-33) runs on this clock, which stops while a consent card waits (FR-15): the caller's
+        // when it gives one (the companion's turn, so its cards pause the limit it is held to), else one of its own.
+        using (var own = turnLimit is null ? new TurnClock(o.TurnLimit) : null)
+        {
+            var turnClock = turnLimit ?? own!;
+            var turn = new CompanionTurn(turnClock, release);
+            result = await RunCoreAsync(o, words, tools, turn, log, clock, () => Interlocked.Increment(ref stderr), stop).ConfigureAwait(false);
+            result = result with { Ms = clock.ElapsedMilliseconds, Released = turn.Release.Released };
+        }
         AgentLog.TurnEnded(log, result.End, result.Folder, result.InitMs, result.ReadsAnswered, Volatile.Read(ref stderr), result.Ms);
         return result;
     }
 
-    static async Task<AgentRunResult> RunCoreAsync(ClaudeCodeOptions o, string words, ICompanionTools tools, ILogger log,
+    static async Task<AgentRunResult> RunCoreAsync(ClaudeCodeOptions o, string words, ICompanionTools tools, CompanionTurn turn, ILogger log,
         Stopwatch clock, Action stderrLine, CancellationToken stop)
     {
         // By full path only: a bare name would be looked up on the PATH, and the file started would not be the one hashed.
@@ -233,11 +246,11 @@ public static class ClaudeCodeRun
             }, CancellationToken.None);
 
             // D46: the words go at once; init comes only after them (R1), and the bridge holds every call until it is checked.
-            session.BeginTurn();
+            session.BeginTurn(turn);
             await process.StandardInput.WriteLineAsync(UserMessage(words).AsMemory(), stop).ConfigureAwait(false);
             await process.StandardInput.FlushAsync(stop).ConfigureAwait(false);
 
-            return await ReadAsync(o, process.StandardOutput, check, session, tree, config, clock, stop).ConfigureAwait(false);
+            return await ReadAsync(o, process.StandardOutput, check, session, tree, turn.Clock, config, clock, stop).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -265,10 +278,9 @@ public static class ClaudeCodeRun
 
     /// <summary>Reads the agent's events until the turn's result, checking init as it comes.</summary>
     static async Task<AgentRunResult> ReadAsync(ClaudeCodeOptions o, StreamReader output, OfferedToolsCheck check,
-        ToolBridgeSession session, AgentTree tree, string config, Stopwatch clock, CancellationToken stop)
+        ToolBridgeSession session, AgentTree tree, TurnClock turnClock, string config, Stopwatch clock, CancellationToken stop)
     {
-        using var turn = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        turn.CancelAfter(o.TurnLimit);
+        using var turn = CancellationTokenSource.CreateLinkedTokenSource(stop, turnClock.Expired);
         using var init = CancellationTokenSource.CreateLinkedTokenSource(turn.Token);
         init.CancelAfter(o.InitLimit);
         long initMs = -1;
@@ -360,7 +372,7 @@ public static class ClaudeCodeRun
                         }
                         var ok = Text(root, "subtype") == "success" && !(root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True);
                         return new AgentRunResult(ok ? AgentRunEnd.Completed : AgentRunEnd.AgentError, Answer: ok ? Text(root, "result") : null,
-                            Version: version, ReadsAnswered: session.ReadsAnswered, InitMs: initMs);
+                            Version: version, ReadsAnswered: session.ReadsAnswered, InitMs: initMs, Usage: UsageOf(root));
                     }
                 }
             }
@@ -405,6 +417,25 @@ public static class ClaudeCodeRun
 
     static string? Text(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    /// <summary>
+    /// The usage a result event reports (FR-11): its own numbers only. Input counts the cached tokens too, as
+    /// Claude Code reports them apart; a field not reported stays null, never a guess.
+    /// </summary>
+    internal static Store.ReportedUsage? UsageOf(JsonElement result)
+    {
+        static long? Count(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var n) && n >= 0 ? n : null;
+
+        var usage = result.TryGetProperty("usage", out var u) ? u : default;
+        long? input = null;
+        foreach (var name in (string[])["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"])
+            if (Count(usage, name) is { } n)
+                input = (input ?? 0) + n;
+        var output = Count(usage, "output_tokens");
+        double? cost = result.TryGetProperty("total_cost_usd", out var c) && c.ValueKind == JsonValueKind.Number && c.GetDouble() is var d && d >= 0 ? d : null;
+        return input is null && output is null && cost is null ? null : new Store.ReportedUsage { InputTokens = input, OutputTokens = output, CostUsd = cost };
+    }
 
     /// <summary>Whether an assistant event asks for a tool whose name is not on the allow-list.</summary>
     static bool UsesOtherTool(JsonElement assistant) =>

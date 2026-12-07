@@ -1,0 +1,542 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Fili.Peguwire.Common;
+using Fili.Peguwire.Companion.Brains;
+using Fili.Peguwire.Companion.Briefings;
+using Fili.Peguwire.Companion.Consent;
+using Fili.Peguwire.Companion.Store;
+using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Companion.Turns;
+using Fili.Peguwire.Settings;
+using static Fili.Peguwire.Localization.Texts;
+
+namespace Fili.Peguwire.Companion;
+
+/// <summary>One line of the conversation as shown: plain text only, no links or pictures (16 § 3c).</summary>
+public sealed record CompanionLine(string Who, string Text, bool IsPerson, bool IsState, string? Usage)
+{
+    public bool HasUsage => Usage is not null;
+}
+
+/// <summary>A brain the person can choose.</summary>
+public sealed record BrainChoice(string Kind, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>A consent card on screen (FR-15): exactly the items the tool would return, and where they would go.</summary>
+public sealed class ConsentCardViewModel(ConsentRequest request, string destination, Action<CardAnswer> answer)
+{
+    public string Title { get; } = Fmt(Tr.Companion_CardTitle, destination);
+
+    public string Lead { get; } = Fmt(request.Class == DataClasses.Notes ? Tr.Companion_CardNotes : Tr.Companion_CardHistory, destination);
+
+    /// <summary>The items byte for byte as the result will carry them.</summary>
+    public IReadOnlyList<string> Items { get; } = request.Items;
+
+    public bool FreshAfter { get; } = request.FreshAfter;
+
+    public void Share() => answer(CardAnswer.Release);
+
+    public void Refuse() => answer(CardAnswer.Refuse);
+}
+
+/// <summary>A note in the list.</summary>
+public sealed record NoteRow(Note Note)
+{
+    public string Text => Note.Text;
+
+    public bool FromConversation => Note.Source == NoteSource.Conversation;
+}
+
+/// <summary>
+/// The companion panel (design 29, 16 § 3c): the conversation, BR5's questions, the briefing badge (FR-18), notes
+/// (FR-21), the consent card (FR-15), each turn's reported usage (FR-11), the stop (FR-17) and the companion's
+/// settings: the brain and its declaration (FR-10), the path's consent (D28), local only (FR-14) and the store.
+/// It is the consent card's view too, so a brain's request is answered here.
+/// </summary>
+public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
+{
+    readonly CompanionTurns _turns;
+    readonly Br5Brain _br5;
+    readonly Func<IBrain?> _claude;
+    readonly CompanionStore _store;
+    readonly PathConsent _paths;
+    readonly SettingsStore _settings;
+    readonly IUiDispatcher _ui;
+    readonly ICompanionData _data;
+    readonly TimeProvider _time;
+    readonly Dictionary<string, string> _conversations = new(StringComparer.Ordinal);
+    long _lastLooked;
+    bool _windowActive = true;
+
+    public CompanionViewModel(CompanionTurns turns, Br5Brain br5, Func<IBrain?> claude, CompanionStore store, PathConsent paths,
+        SettingsStore settings, IUiDispatcher ui, ICompanionData data, TimeProvider? time = null)
+    {
+        (_turns, _br5, _claude, _store, _paths, _settings, _ui, _data) = (turns, br5, claude, store, paths, settings, ui, data);
+        _time = time ?? TimeProvider.System;
+        _lastLooked = Now;
+        var current = settings.Current;
+        _paths.LocalOnly = current.CompanionLocalOnly == true;
+        foreach (var (kind, given) in current.CompanionPaths ?? [])
+            _paths.TurnOn(new BrainPath(kind, given.Destination, true), (DataClasses)given.Classes);
+        _localOnly = _paths.LocalOnly;
+        RefreshBrains();
+        LoadNotes();
+    }
+
+    long Now => _time.GetUtcNow().ToUnixTimeMilliseconds();
+
+    /// <summary>When the person last looked (the window last left the front): what the briefing counts from.</summary>
+    public long LastLooked => _lastLooked;
+
+    public ObservableCollection<CompanionLine> Lines { get; } = [];
+
+    public IReadOnlyList<Br5Question> Questions => Br5Brain.Questions;
+
+    public ObservableCollection<BrainChoice> Brains { get; } = [];
+
+    public ObservableCollection<NoteRow> Notes { get; } = [];
+
+    [ObservableProperty] private bool _isOpen;
+    [ObservableProperty] private string _input = "";
+    [ObservableProperty] private bool _busy;
+    [ObservableProperty] private bool _hasNews;
+    [ObservableProperty] private ConsentCardViewModel? _card;
+    [ObservableProperty] private BrainChoice? _selectedBrain;
+    [ObservableProperty] private string _noteDraft = "";
+    [ObservableProperty] private bool _draftFromConversation;
+    [ObservableProperty] private NoteRow? _editing;
+    [ObservableProperty] private string _noteSearch = "";
+    [ObservableProperty] private bool _localOnly;
+    [ObservableProperty] private string _message = "";
+
+    public string StoreText => Fmt(Tr.Companion_StoreAt, _store.Folder);
+
+    // ---- the brain and its declaration (FR-10) ----
+
+    /// <summary>
+    /// BR5 always; Claude Code once the desktop head offers it (its self-test passed: owner decision 3). The head
+    /// learns that in the background after the app starts, so the list is read again whenever the panel opens.
+    /// </summary>
+    public void RefreshBrains()
+    {
+        var offered = new List<BrainChoice> { new(Br5Brain.Kind, Tr.Companion_Br5Name) };
+        if (Scripted is { } scripted)
+            offered.Add(new BrainChoice(scripted.Capabilities.Kind, Tr.Companion_ScriptedName));
+        if (_claude() is { } claude)
+            offered.Add(new BrainChoice(claude.Capabilities.Kind, Tr.Companion_ClaudeName));
+        if (Brains.Select(b => b.Kind).SequenceEqual(offered.Select(b => b.Kind)))
+            return; // unchanged: the selection stays as it is
+        Brains.Clear();
+        foreach (var choice in offered)
+            Brains.Add(choice);
+        SelectedBrain = Brains.FirstOrDefault(b => b.Kind == _settings.Current.CompanionBrain) ?? Brains[0];
+    }
+
+    /// <summary>Claude Code was found here.</summary>
+    public Func<bool> ClaudeFound { get; init; } = () => false;
+
+    /// <summary>Runs Claude Code's self-test (one real turn of fixed words, none of the person's data).</summary>
+    public Func<CancellationToken, Task<bool>>? ClaudeSelfTest { get; init; }
+
+    /// <summary>Claude Code is here but not offered yet: its self-test can be run.</summary>
+    public bool CanTestClaude => ClaudeSelfTest is not null && ClaudeFound() && _claude() is null;
+
+    [RelayCommand]
+    public async Task TestClaudeAsync()
+    {
+        if (ClaudeSelfTest is not { } test || Busy)
+            return;
+        Busy = true;
+        Message = Tr.Companion_TestingClaude;
+        try
+        {
+            bool passed;
+            try
+            {
+                passed = await test(CancellationToken.None).ConfigureAwait(true);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                passed = false; // a self-test that breaks has not passed: Claude is not offered
+            }
+            RefreshBrains();
+            Message = passed ? Tr.Companion_TestPassed : Tr.Companion_TestFailed;
+        }
+        finally
+        {
+            Busy = false;
+            OnPropertyChanged(nameof(CanTestClaude));
+        }
+    }
+
+    IBrain Chosen => SelectedBrain?.Kind switch
+    {
+        ScriptedBrain.Kind when Scripted is { } scripted => scripted,
+        { } kind when kind != Br5Brain.Kind && _claude() is { } other && other.Capabilities.Kind == kind => other,
+        _ => _br5,
+    };
+
+    /// <summary>A scripted brain for acceptance runs (debug builds only); listed after BR5.</summary>
+    public IBrain? Scripted
+    {
+        get => _scripted;
+        init
+        {
+            _scripted = value;
+            RefreshBrains();
+        }
+    }
+
+    readonly IBrain? _scripted;
+
+    /// <summary>A destination as the person reads it.</summary>
+    static string Shown(BrainPath path) => path.Brain == BrainKinds.Claude ? "Anthropic (Claude Code)" : path.Destination;
+
+    public string Destination => Shown(Chosen.Capabilities.Path);
+
+    public bool Leaves => Chosen.Capabilities.Path.LeavesDevice;
+
+    /// <summary>The chosen brain's declaration, line by line (FR-10).</summary>
+    public IReadOnlyList<string> Declaration
+    {
+        get
+        {
+            var c = Chosen.Capabilities;
+            var lines = new List<string> { c.Path.LeavesDevice ? Fmt(Tr.Companion_SendsTo, Destination) : Tr.Companion_StaysHere };
+            lines.Add(c.Cost switch { BrainCost.PersonsPlan => Tr.Companion_CostPlan, BrainCost.PersonsKey => Tr.Companion_CostKey, _ => Tr.Companion_CostNone });
+            if (c.UsesTools)
+                lines.Add(Tr.Companion_UsesTools);
+            if (c.Contained)
+                lines.Add(Tr.Companion_ContainedNote);
+            return lines;
+        }
+    }
+
+    public string PathOnText => Fmt(Tr.Companion_PathOn, Destination);
+
+    DataClasses PathClasses => _paths.Check(Chosen.Capabilities.Path) is (PathState.On, var classes) ? classes : DataClasses.None;
+
+    public bool PathOn
+    {
+        get => PathClasses != DataClasses.None && !_paths.LocalOnly;
+        set => SetPath(value ? DataClasses.AppState | (PathNotes ? DataClasses.Notes : 0) | (PathHistory ? DataClasses.History : 0) : DataClasses.None);
+    }
+
+    public bool PathNotes
+    {
+        get => (PathClasses & DataClasses.Notes) != 0;
+        set => SetPath(value ? PathClasses | DataClasses.Notes | DataClasses.AppState : PathClasses & ~DataClasses.Notes);
+    }
+
+    public bool PathHistory
+    {
+        get => (PathClasses & DataClasses.History) != 0;
+        set => SetPath(value ? PathClasses | DataClasses.History | DataClasses.AppState : PathClasses & ~DataClasses.History);
+    }
+
+    /// <summary>The person turns the chosen brain's path on or off, having seen its destination (D28); kept in settings.</summary>
+    void SetPath(DataClasses classes)
+    {
+        var path = Chosen.Capabilities.Path;
+        if (!path.LeavesDevice)
+            return;
+        if (classes == DataClasses.None)
+            _paths.TurnOff(path.Brain);
+        else
+            _paths.TurnOn(path, classes);
+        _settings.Update(s =>
+        {
+            var paths = new Dictionary<string, CompanionPathConsent>(s.CompanionPaths ?? []);
+            if (classes == DataClasses.None)
+                paths.Remove(path.Brain);
+            else
+                paths[path.Brain] = new CompanionPathConsent(path.Destination, (int)classes);
+            return s with { CompanionPaths = paths };
+        });
+        NotifyDeclaration();
+    }
+
+    partial void OnLocalOnlyChanged(bool value)
+    {
+        _paths.LocalOnly = value;
+        _settings.Update(s => s with { CompanionLocalOnly = value ? true : null });
+        NotifyDeclaration();
+    }
+
+    partial void OnSelectedBrainChanged(BrainChoice? value)
+    {
+        if (value is not null && value.Kind != (_settings.Current.CompanionBrain ?? Br5Brain.Kind))
+            _settings.Update(s => s with { CompanionBrain = value.Kind == Br5Brain.Kind ? null : value.Kind });
+        NotifyDeclaration();
+    }
+
+    void NotifyDeclaration()
+    {
+        foreach (var name in (string[])[nameof(Destination), nameof(Leaves), nameof(Declaration), nameof(PathOnText), nameof(PathOn), nameof(PathNotes), nameof(PathHistory)])
+            OnPropertyChanged(name);
+    }
+
+    // ---- turns ----
+
+    [RelayCommand]
+    public void Toggle()
+    {
+        IsOpen = !IsOpen;
+        if (IsOpen)
+        {
+            HasNews = false;
+            RefreshBrains();
+        }
+    }
+
+    [RelayCommand]
+    public Task AskAsync() => RunAsync(Chosen, Input, clearInput: true);
+
+    /// <summary>A BR5 question's button: always BR5, from code, whatever brain is chosen.</summary>
+    [RelayCommand]
+    public Task AskQuestionAsync(Br5Question question) => RunAsync(_br5, Br5Brain.Label(question), clearInput: false);
+
+    async Task RunAsync(IBrain brain, string words, bool clearInput)
+    {
+        words = words.Trim();
+        if (words.Length == 0)
+            return;
+        if (Busy)
+        {
+            Message = Tr.Companion_Busy;
+            return;
+        }
+        if (clearInput)
+            Input = "";
+        Busy = true;
+        Message = Tr.Companion_Thinking;
+        Lines.Add(new CompanionLine(Tr.Companion_You, words, IsPerson: true, IsState: false, null));
+        try
+        {
+            var kind = brain.Capabilities.Kind;
+            if (await _turns.RunAsync(brain, words, _conversations.GetValueOrDefault(kind)).ConfigureAwait(true) is not { } outcome)
+            {
+                Message = Tr.Companion_Busy;
+                return;
+            }
+            if (outcome.Conversation is { } kept)
+                _conversations[kind] = kept;
+            Show(brain, outcome);
+            Message = "";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    void Show(IBrain brain, TurnOutcome outcome)
+    {
+        var name = NameOf(brain);
+        if (outcome.Answer.Answered)
+            Lines.Add(new CompanionLine(name, outcome.Answer.Text ?? "", false, false, UsageText(outcome.Answer.Usage, brain)));
+        else
+            Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path)), false, true, UsageText(outcome.Answer.Usage, brain)));
+        if (outcome.Fallback is { Answered: true } fallback)
+            Lines.Add(new CompanionLine(Tr.Companion_Br5Name, Tr.Companion_Br5Instead + "\n" + fallback.Text, false, false, null));
+    }
+
+    static string NameOf(IBrain brain) => brain.Capabilities.Kind switch
+    {
+        Br5Brain.Kind => Tr.Companion_Br5Name,
+        ScriptedBrain.Kind => Tr.Companion_ScriptedName,
+        _ => Tr.Companion_ClaudeName,
+    };
+
+    /// <summary>A failure in words (FR-24): the typed state, never a provider's message.</summary>
+    public static string FailureText(BrainFailure failure, string brain, string destination) => failure switch
+    {
+        BrainFailure.Missing => Fmt(Tr.Companion_FailMissing, brain),
+        BrainFailure.NotSelfTested => Fmt(Tr.Companion_FailNotSelfTested, brain),
+        BrainFailure.PathOff => Fmt(Tr.Companion_FailPathOff, destination),
+        BrainFailure.Contained => Fmt(Tr.Companion_FailContained, brain),
+        BrainFailure.StartFailed => Fmt(Tr.Companion_FailStart, brain),
+        BrainFailure.TimedOut => Fmt(Tr.Companion_FailTimedOut, brain),
+        BrainFailure.Stopped => Tr.Companion_FailStopped,
+        _ => Fmt(Tr.Companion_FailError, brain),
+    };
+
+    /// <summary>What the brain reported (FR-11): its own numbers, "not reported" where it gave none; BR5 costs nothing to say.</summary>
+    public static string? UsageText(ReportedUsage? usage, IBrain brain)
+    {
+        if (brain.Capabilities.Cost == BrainCost.None)
+            return null;
+        if (usage is null)
+            return Tr.Companion_UsageNone;
+        string N(long? n) => n?.ToString("N0", CultureInfo.CurrentCulture) ?? Tr.Companion_Unknown;
+        var cost = usage.CostUsd is { } c ? c.ToString("0.####", CultureInfo.InvariantCulture) + " USD" : Tr.Companion_Unknown;
+        return Fmt(Tr.Companion_Usage, N(usage.InputTokens), N(usage.OutputTokens), cost);
+    }
+
+    /// <summary>The stop (FR-17): the chord and the button; works whether or not a turn runs.</summary>
+    [RelayCommand]
+    public void Stop()
+    {
+        _turns.Stop();
+        Card?.Refuse();
+        Lines.Add(new CompanionLine(Tr.Companion_Title, Tr.Companion_Stopped, false, true, null));
+    }
+
+    // ---- the consent card (FR-15) ----
+
+    public async Task<CardAnswer> AskAsync(ConsentRequest request, CancellationToken cancel)
+    {
+        var answer = new TaskCompletionSource<CardAnswer>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var destination = Shown(new BrainPath(Chosen.Capabilities.Path.Brain, request.Destination, true));
+        _ui.Post(() => Card = new ConsentCardViewModel(request, destination, a => answer.TrySetResult(a)));
+        await using var silent = cancel.Register(() => answer.TrySetResult(CardAnswer.Silent));
+        try
+        {
+            return await answer.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            _ui.Post(() => Card = null);
+        }
+    }
+
+    [RelayCommand]
+    void ShareCard() => Card?.Share();
+
+    [RelayCommand]
+    void RefuseCard() => Card?.Refuse();
+
+    // ---- the briefing badge (FR-18) ----
+
+    /// <summary>
+    /// The window came to the front or left it. Leaving marks when the person last looked; coming back shows the
+    /// badge if something new happened since, unless the panel is open. Never spoken, never a pop-up.
+    /// </summary>
+    public async Task WindowActiveChangedAsync(bool active)
+    {
+        if (active == _windowActive)
+            return;
+        _windowActive = active;
+        if (!active)
+        {
+            _lastLooked = Now;
+            return;
+        }
+        var briefing = await BriefingBuilder.BuildAsync(_data, _lastLooked, CancellationToken.None).ConfigureAwait(true);
+        if (briefing.NewCount > 0 && !IsOpen)
+            HasNews = true;
+    }
+
+    // ---- notes (FR-21, FR-31) ----
+
+    void LoadNotes()
+    {
+        Notes.Clear();
+        try
+        {
+            var notes = NoteSearch.Trim().Length > 0 ? _store.FindNotes(NoteSearch) : _store.Notes().OrderByDescending(n => n.Made).ToList();
+            foreach (var note in notes)
+                Notes.Add(new NoteRow(note));
+        }
+        catch (IOException e)
+        {
+            Message = StoreMessage(e);
+        }
+    }
+
+    /// <summary>A store that could not be used, in words: busy (another process holds it), or a file that cannot be read.</summary>
+    public static string StoreMessage(IOException e) => e is StoreUnreadableException ? Tr.Companion_StoreUnreadable : Tr.Companion_StoreBusy;
+
+    partial void OnNoteSearchChanged(string value) => LoadNotes();
+
+    /// <summary>Adds the draft, or saves the note being edited; the person's own words only.</summary>
+    [RelayCommand]
+    public void SaveNote()
+    {
+        try
+        {
+            if (Editing is { } editing)
+                _store.EditNote(editing.Note.Id, NoteDraft);
+            else
+                _store.AddNote(NoteDraft, DraftFromConversation ? NoteSource.Conversation : NoteSource.Person);
+        }
+        catch (IOException e)
+        {
+            Message = StoreMessage(e);
+            return;
+        }
+        (NoteDraft, DraftFromConversation, Editing) = ("", false, null);
+        LoadNotes();
+    }
+
+    [RelayCommand]
+    public void EditNote(NoteRow row) => (Editing, NoteDraft, DraftFromConversation) = (row, row.Text, row.FromConversation);
+
+    [RelayCommand]
+    public void DeleteNote(NoteRow row)
+    {
+        try
+        {
+            _store.DeleteNote(row.Note.Id);
+        }
+        catch (IOException e)
+        {
+            Message = StoreMessage(e);
+        }
+        if (Editing == row)
+            (Editing, NoteDraft) = (null, "");
+        LoadNotes();
+    }
+
+    /// <summary>A line copied to a note: shown in the draft to edit first, and kept marked as from a conversation (FR-31).</summary>
+    [RelayCommand]
+    public void CopyToNote(CompanionLine line) => (Editing, NoteDraft, DraftFromConversation) = (null, line.Text, true);
+
+    // ---- export and delete (F8) ----
+
+    /// <summary>One readable file: the notes, then every conversation as the person saw it. Said to be a readable copy.</summary>
+    public string ExportText()
+    {
+        var sb = new StringBuilder();
+        sb.Append("# ").AppendLine(Tr.Companion_ExportTitle).AppendLine();
+        sb.Append("## ").AppendLine(Tr.Companion_Notes).AppendLine();
+        foreach (var note in _store.Notes().OrderBy(n => n.Made))
+            sb.Append("- ").Append(Stamp(note.Made)).Append(note.Source == NoteSource.Conversation ? " (" + Tr.Companion_NoteFromConversation + ")" : "")
+                .Append(": ").AppendLine(note.Text.Replace("\n", "\n  ", StringComparison.Ordinal));
+        foreach (var conversation in _store.Conversations().OrderBy(c => c.Started))
+        {
+            sb.AppendLine().Append("## ").Append(Stamp(conversation.Started)).Append(" · ").AppendLine(conversation.Brain).AppendLine();
+            foreach (var entry in conversation.Entries)
+                sb.Append("- ").Append(Stamp(entry.At)).Append(' ').Append(entry.Kind.ToString().ToLowerInvariant())
+                    .Append(entry.Tool is { } tool ? " " + tool : "").Append(entry.Outcome is { } outcome ? " (" + outcome + ")" : "")
+                    .Append(entry.Plan is { } plan ? " plan " + plan : "")
+                    .AppendLine(entry.Text is { } text ? ": " + text.Replace("\n", "\n  ", StringComparison.Ordinal) : "");
+        }
+        return sb.ToString();
+    }
+
+    static string Stamp(long ms) => DateTimeOffset.FromUnixTimeMilliseconds(ms).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>Deletes every conversation and note on this device (after the view's confirmation).</summary>
+    public void DeleteAll()
+    {
+        try
+        {
+            _store.DeleteAll();
+        }
+        catch (IOException e)
+        {
+            Message = StoreMessage(e);
+            return;
+        }
+        Lines.Clear();
+        _conversations.Clear();
+        LoadNotes();
+        Message = Tr.Companion_Deleted;
+    }
+}

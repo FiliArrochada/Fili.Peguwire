@@ -147,4 +147,150 @@ public partial interface IMessages
     string Compare_AdviceEmpty { get; }
     string Compare_CellTipShown { get; }
     string Compare_TooFewTipShown { get; }
+    /// <summary>New terminal opened from a companion's plan: {0} the agent code picked.</summary>
+    string Companion_ProposedStart { get; }
+    string Companion_TaskLabel { get; }
+    /// <summary>The plan behind New terminal expired or was used; the next Start is the person's own.</summary>
+    string Companion_ProposalGone { get; }
+    /// <summary>The answer dialog's title: {0} the terminal's name.</summary>
+    string Companion_AnswerTitle { get; }
+    /// <summary>{0} the terminal's name, {1} the agent its record names.</summary>
+    string Companion_AnswerLead { get; }
+    string Companion_AnswerShown { get; }
+    string Companion_AnswerUnconfirmed { get; }
+    string Companion_AnswerGo { get; }
+    string Companion_AnswerGone { get; }
+    string Companion_AnswerMoved { get; }
+    string Companion_AnswerNotWaiting { get; }
+    string Companion_AnswerChanged { get; }
+    string Companion_AnswerNoAgent { get; }
+    string Companion_AnswerExpired { get; }
+    string Companion_AnswerNotShown { get; }
+    /// <summary>BR5's questions, as buttons.</summary>
+    string Companion_AskNeedsMe { get; }
+    string Companion_AskFinished { get; }
+    string Companion_AskAdvice { get; }
+    string Companion_AskUsage { get; }
+    string Companion_AskBriefing { get; }
+    /// <summary>Words typed that choose a BR5 question: comma-separated, matched as the start of a typed word, case and accents ignored.</summary>
+    string Companion_KeysNeedsMe { get; }
+    string Companion_KeysFinished { get; }
+    string Companion_KeysAdvice { get; }
+    string Companion_KeysUsage { get; }
+    string Companion_KeysBriefing { get; }
+    /// <summary>BR5's answer to a question it does not know: followed by its questions.</summary>
+    string Companion_Br5Intro { get; }
+    string Companion_NobodyWaits { get; }
+    /// <summary>{0} the terminal's name, {1} whole minutes waiting.</summary>
+    string Companion_Waits { get; }
+    string Companion_NothingFinished { get; }
+    /// <summary>{0} the agent, {1} the time.</summary>
+    string Companion_Finished { get; }
+    /// <summary>{0} the terminal's name, {1} how it ended.</summary>
+    string Companion_Ended { get; }
+    string Companion_NoAdvice { get; }
+    /// <summary>{0} the terminal's name, {1} the advice.</summary>
+    string Companion_AdviceFor { get; }
+    string Companion_NoUsage { get; }
+    /// <summary>{0} the agent, {1} the window (5h, 7d), {2} the time.</summary>
+    string Companion_UsageReset { get; }
+    /// <summary>{0} the agent, {1} the window (5h, 7d), {2} the time.</summary>
+    string Companion_UsageFull { get; }
+    string Companion_BriefingEmpty { get; }
+    /// <summary>A terminal the person named nothing: {0} its number.</summary>
+    string Companion_TerminalN { get; }
+    /// <summary>The companion panel's title and its button's name.</summary>
+    string Companion_Title { get; }
+    string Companion_Close { get; }
+    /// <summary>The stop (FR-17): ends the turn and withdraws suggestions.</summary>
+    string Companion_Stop { get; }
+    string Companion_Stopped { get; }
+    string Companion_Ask { get; }
+    string Companion_AskLabel { get; }
+    string Companion_Busy { get; }
+    string Companion_Thinking { get; }
+    /// <summary>Who said a line of the conversation.</summary>
+    string Companion_You { get; }
+    string Companion_Br5Name { get; }
+    string Companion_ClaudeName { get; }
+    string Companion_Br5Instead { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailMissing { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailNotSelfTested { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_FailPathOff { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailError { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailContained { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailStart { get; }
+    /// <summary>{0} the brain's name.</summary>
+    string Companion_FailTimedOut { get; }
+    string Companion_FailStopped { get; }
+    /// <summary>{0} input tokens, {1} output tokens, {2} the cost.</summary>
+    string Companion_Usage { get; }
+    string Companion_UsageNone { get; }
+    string Companion_Unknown { get; }
+    string Companion_Questions { get; }
+    string Companion_Badge { get; }
+    string Companion_Notes { get; }
+    string Companion_NoteText { get; }
+    string Companion_NoteAdd { get; }
+    string Companion_NoteSave { get; }
+    string Companion_NoteEdit { get; }
+    string Companion_NoteDelete { get; }
+    string Companion_NoteSearch { get; }
+    string Companion_NoteFromConversation { get; }
+    string Companion_CopyToNote { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_CardTitle { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_CardNotes { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_CardHistory { get; }
+    string Companion_CardFresh { get; }
+    string Companion_CardShare { get; }
+    string Companion_CardRefuse { get; }
+    string Companion_Settings { get; }
+    string Companion_Brain { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_SendsTo { get; }
+    string Companion_StaysHere { get; }
+    string Companion_CostNone { get; }
+    string Companion_CostPlan { get; }
+    string Companion_CostKey { get; }
+    string Companion_UsesTools { get; }
+    string Companion_ContainedNote { get; }
+    /// <summary>{0} the destination.</summary>
+    string Companion_PathOn { get; }
+    string Companion_PathNotes { get; }
+    string Companion_PathHistory { get; }
+    string Companion_LocalOnly { get; }
+    /// <summary>{0} the folder.</summary>
+    string Companion_StoreAt { get; }
+    string Companion_ElsewhereKept { get; }
+    string Companion_Export { get; }
+    string Companion_Exported { get; }
+    string Companion_DeleteAll { get; }
+    string Companion_DeleteAllConfirm { get; }
+    string Companion_Deleted { get; }
+    string Companion_StoreBusy { get; }
+    string Companion_StoreUnreadable { get; }
+    /// <summary>The exported file's heading.</summary>
+    string Companion_ExportTitle { get; }
+    string Companion_SelfTestPassed { get; }
+    string Companion_SelfTestNot { get; }
+    /// <summary>Runs its safety self-test: fixed words, none of the person's data.</summary>
+    string Companion_TestClaude { get; }
+    string Companion_TestingClaude { get; }
+    string Companion_TestPassed { get; }
+    string Companion_TestFailed { get; }
+    /// <summary>The list of what was asked and answered in the companion panel, for a screen reader.</summary>
+    string Companion_Conversation { get; }
+    /// <summary>The list that declares where the chosen brain sends data, what it costs and whether it uses tools (FR-10), for a screen reader.</summary>
+    string Companion_Declaration { get; }
+    /// <summary>A brain that answers from a script, offered only in development builds for acceptance runs.</summary>
+    string Companion_ScriptedName { get; }
 }

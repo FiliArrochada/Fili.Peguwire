@@ -1,0 +1,176 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:icons="using:Fili.Peguwire.Icons"
+             xmlns:c="using:Fili.Peguwire.Companion"
+             x:Class="Fili.Peguwire.Companion.CompanionView"
+             x:DataType="c:CompanionViewModel">
+
+  <!-- The companion (design 29, 16 § 3c): at the right of the main window, a drawer on a narrow view.
+       Plain text only: nothing in it fetches a link or a picture. -->
+  <DockPanel>
+    <!-- Its title, the stop (FR-17: always there, with its chord) and close. -->
+    <Border DockPanel.Dock="Top" Height="44" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource FiliDividerBrush}" Padding="12,0,8,0">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding ToggleCommand}" VerticalAlignment="Center"
+                ToolTip.Tip="{loc:Localize Companion_Close}" AutomationProperties.Name="{loc:Localize Companion_Close}">
+          <PathIcon Data="{icons:PeguIcon Close}" />
+        </Button>
+        <Button x:Name="StopButton" DockPanel.Dock="Right" Classes="text" Command="{Binding StopCommand}" VerticalAlignment="Center" Margin="0,0,4,0"
+                AutomationProperties.Name="{loc:Localize Companion_Stop}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <PathIcon Width="16" Height="16" Data="{icons:PeguIcon Stop}" VerticalAlignment="Center" />
+            <TextBlock Text="{loc:Localize Companion_Stop}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Classes="subtitle1" Text="{loc:Localize Companion_Title}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <!-- The person's words. -->
+    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FiliDividerBrush}" Padding="12,8">
+      <DockPanel>
+        <Button x:Name="AskButton" DockPanel.Dock="Right" Classes="icon" Command="{Binding AskCommand}" Margin="8,0,0,0" VerticalAlignment="Center"
+                IsDefault="False" ToolTip.Tip="{loc:Localize Companion_Ask}" AutomationProperties.Name="{loc:Localize Companion_Ask}">
+          <PathIcon Data="{icons:PeguIcon Send}" />
+        </Button>
+        <TextBox x:Name="InputBox" Text="{Binding Input}" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120"
+                 AutomationProperties.Name="{loc:Localize Companion_AskLabel}" PlaceholderText="{loc:Localize Companion_AskLabel}" />
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="12" Spacing="12">
+        <!-- BR5's questions: answered from code, with no model, whatever brain is chosen. -->
+        <StackPanel Spacing="4">
+          <TextBlock Classes="section" Text="{loc:Localize Companion_Questions}" />
+          <ItemsControl x:Name="QuestionList" AutomationProperties.Name="{loc:Localize Companion_Questions}" ItemsSource="{Binding Questions}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="c:Br5Question">
+                <Button Classes="outlined small" Margin="0,0,6,6" Content="{Binding Converter={x:Static c:CompanionConverters.QuestionLabel}}"
+                        AutomationProperties.Name="{Binding Converter={x:Static c:CompanionConverters.QuestionLabel}}"
+                        Command="{ReflectionBinding $parent[UserControl].DataContext.AskQuestionCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- The consent card (FR-15): exactly the items that would go, and where. -->
+        <Border x:Name="CardBox" Classes="paper elevation4" Padding="12" IsVisible="{Binding Card, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="subtitle2" Text="{Binding Card.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Classes="body2" Text="{Binding Card.Lead, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+            <ItemsControl x:Name="CardItems" AutomationProperties.Name="{loc:Localize Companion_CardTitle}" ItemsSource="{Binding Card.Items, FallbackValue={x:Null}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <SelectableTextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" FontFamily="{DynamicResource PeguMonoFontFamily}" Margin="0,0,0,4" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="caption" Text="{loc:Localize Companion_CardFresh}" TextWrapping="Wrap"
+                       IsVisible="{Binding Card.FreshAfter, FallbackValue=False}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Classes="text" Content="{loc:Localize Companion_CardRefuse}" Command="{Binding RefuseCardCommand}" IsDefault="True" />
+              <Button Classes="outlined" Content="{loc:Localize Companion_CardShare}" Command="{Binding ShareCardCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- The conversation. -->
+        <ItemsControl x:Name="LineList" AutomationProperties.Name="{loc:Localize Companion_Conversation}" ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="c:CompanionLine">
+              <StackPanel Spacing="2" Margin="0,0,0,10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="icon small" IsVisible="{Binding !IsPerson}"
+                          Command="{ReflectionBinding $parent[UserControl].DataContext.CopyToNoteCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{loc:Localize Companion_CopyToNote}" AutomationProperties.Name="{loc:Localize Companion_CopyToNote}">
+                    <PathIcon Data="{icons:PeguIcon NotePlusOutline}" />
+                  </Button>
+                  <TextBlock Classes="caption" Text="{Binding Who}" Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />
+                </DockPanel>
+                <SelectableTextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" FontStyle="{Binding IsState, Converter={x:Static c:CompanionConverters.StateStyle}}" />
+                <TextBlock Classes="caption" Text="{Binding Usage}" IsVisible="{Binding HasUsage}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message.Length}"
+                   AutomationProperties.LiveSetting="Polite" />
+
+        <!-- Notes (FR-21): written only by the person; one copied from a conversation keeps its mark. -->
+        <Expander Header="{loc:Localize Companion_Notes}" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="8">
+            <TextBox Text="{Binding NoteSearch}" AutomationProperties.Name="{loc:Localize Companion_NoteSearch}" PlaceholderText="{loc:Localize Companion_NoteSearch}" />
+            <TextBlock Classes="caption" Text="{loc:Localize Companion_NoteFromConversation}" IsVisible="{Binding DraftFromConversation}"
+                       Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            <TextBox x:Name="NoteBox" Text="{Binding NoteDraft}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="200"
+                     AutomationProperties.Name="{loc:Localize Companion_NoteText}" />
+            <Button Classes="outlined" HorizontalAlignment="Right" Command="{Binding SaveNoteCommand}"
+                    Content="{loc:Localize Companion_NoteSave}" AutomationProperties.Name="{loc:Localize Companion_NoteSave}" />
+            <ItemsControl x:Name="NoteList" AutomationProperties.Name="{loc:Localize Companion_Notes}" ItemsSource="{Binding Notes}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="c:NoteRow">
+                  <DockPanel Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.DeleteNoteCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="{loc:Localize Companion_NoteDelete}" AutomationProperties.Name="{loc:Localize Companion_NoteDelete}">
+                      <PathIcon Data="{icons:PeguIcon DeleteOutline}" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.EditNoteCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="{loc:Localize Companion_NoteEdit}" AutomationProperties.Name="{loc:Localize Companion_NoteEdit}">
+                      <PathIcon Data="{icons:PeguIcon PencilOutline}" />
+                    </Button>
+                    <StackPanel>
+                      <SelectableTextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" />
+                      <TextBlock Classes="caption" Text="{loc:Localize Companion_NoteFromConversation}" IsVisible="{Binding FromConversation}"
+                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+
+        <!-- The companion's settings: the brain and its declaration (FR-10), the path (D28), local only (FR-14), the store. -->
+        <Expander Header="{loc:Localize Companion_Settings}" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="8">
+            <ComboBox x:Name="BrainBox" ItemsSource="{Binding Brains}" SelectedItem="{Binding SelectedBrain}" HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{loc:Localize Companion_Brain}" />
+            <Button x:Name="TestClaudeButton" Classes="outlined" Command="{Binding TestClaudeCommand}" IsVisible="{Binding CanTestClaude}" HorizontalAlignment="Left"
+                    AutomationProperties.Name="{loc:Localize Companion_TestClaude}">
+              <TextBlock Text="{loc:Localize Companion_TestClaude}" TextWrapping="Wrap" />
+            </Button>
+            <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Spacing="4" IsVisible="{Binding Leaves}">
+              <CheckBox IsChecked="{Binding PathOn}" IsEnabled="{Binding !LocalOnly}">
+                <TextBlock Text="{Binding PathOnText}" TextWrapping="Wrap" />
+              </CheckBox>
+              <CheckBox IsChecked="{Binding PathNotes}" IsEnabled="{Binding PathOn}" Content="{loc:Localize Companion_PathNotes}" />
+              <CheckBox IsChecked="{Binding PathHistory}" IsEnabled="{Binding PathOn}" Content="{loc:Localize Companion_PathHistory}" />
+            </StackPanel>
+            <CheckBox IsChecked="{Binding LocalOnly}" Content="{loc:Localize Companion_LocalOnly}" />
+            <TextBlock Classes="caption" Text="{Binding StoreText}" TextWrapping="Wrap" />
+            <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="ExportButton" Classes="outlined" Content="{loc:Localize Companion_Export}" />
+              <Button x:Name="DeleteAllButton" Classes="text" Content="{loc:Localize Companion_DeleteAll}" />
+            </StackPanel>
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

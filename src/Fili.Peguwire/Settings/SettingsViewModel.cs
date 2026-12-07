@@ -70,6 +70,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     readonly bool _mac;
 
+    /// <summary>The companion's chords when this run has no companion: not shown, but kept as stored and still taken.</summary>
+    readonly IReadOnlyList<ChordAction> _hiddenChords;
+
     /// <summary>
     /// Settings › Agents (docs/design/22 §L step 3): setting each computer's agents up to report.
     /// Null where the app carries no reporter (a phone, a page): the tab is not shown then.
@@ -117,7 +120,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
     /// <param name="notifier">The system's notifications; null where the head has none.</param>
     public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true,
-        Common.ISystemNotifications? notifier = null)
+        Common.ISystemNotifications? notifier = null, bool companion = false)
     {
         OnComputer = onComputer;
         _notifier = notifier;
@@ -167,7 +170,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         ];
         _motion = MotionChoices.First(c => c.Value == current.Motion);
         MotionNote = MotionNoteFor(OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
-        foreach (var action in ChordMap.Actions)
+        _hiddenChords = [.. ChordMap.Actions.Where(a => !companion && ChordMap.IsCompanion(a.Id))];
+        foreach (var action in ChordMap.Actions.Where(a => companion || !ChordMap.IsCompanion(a.Id)))
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
             Connections.Add(NewRow(c.Name, c.Command, c.Badge, c.Accent, c.Paired));
@@ -294,6 +298,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         var ok = true;
         var taken = new Dictionary<string, string>();
         var chords = new Dictionary<string, string>();
+        foreach (var hidden in _hiddenChords)
+        {
+            // A run without the companion neither drops its chords nor lets another action take them.
+            var stored = _original.Chords.TryGetValue(hidden.Id, out var kept) ? kept : null;
+            if (stored is not null)
+                chords[hidden.Id] = stored;
+            if ((stored ?? hidden.DefaultFor(_mac)) is { Length: > 0 } text && ChordMap.Validate(text, out _, _mac) is { } gesture)
+                taken[ChordMap.Format(gesture, _mac)] = hidden.Title;
+        }
         foreach (var row in Chords)
         {
             var text = row.Text.Trim();
