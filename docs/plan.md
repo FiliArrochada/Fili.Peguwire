@@ -104,6 +104,18 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
 
+### The companion (design 29)
+Phases 1 to 3 are built behind `--companion` in debug builds ([16](design/29-companion/16-phase3.md)).
+- **Phase 4:** Copilot CLI as a brain; BR2/BR3 (one OpenAI-compatible option). Source: design 29 roadmap
+  row 4. State: next.
+- **Phase 5:** speech (spoken alerts, the spoken stop, voice answers). Source: roadmap row 5.
+- **Phase 6:** phones and the page, their stores and store-location tests. Source: roadmap row 6.
+- **The MVP gate:** the flag removed, *Settings › Companion* in the Settings window, the first release
+  note. Needs: the owner.
+- **Leftovers from phase 3:** BR5 understands typed words only in the app's language; the stop's
+  button is out of reach while a dialog is open (its chord is not). Source: design 29's 09, residual
+  risks.
+
 ### Connections and pairing
 - **A real certificate for the web gateway** with the relay's domain (no warning in a browser). Source:
   repo `CLAUDE.md` (web gateway rule). State: later.

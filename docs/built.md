@@ -505,6 +505,27 @@ have no adapter.
 - **Shipped:** 0.5.0.
 - **Limits:** kept 180 days / 2,000 entries. Not on a browser page. No live run recorded.
 
+## The companion (development builds only)
+
+### The companion panel
+- **Does:** behind `--companion` in a debug build (the *Demo with companion* launch profile), a panel at the
+  right of the main window (a drawer when narrow), opened by its title-bar button or Ctrl+Shift+K, with a
+  badge when something happened since the window was last in front. Without the flag there is no
+  companion at all. BR5 answers from code, by buttons and by typed words in the app's language: who needs
+  you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
+  the person has run its self-test and turned on its path; each answer shows its reported usage. Notes
+  (written only by the person, searchable), the consent card for notes and history, export to a readable
+  file, delete all. The stop (button, or Ctrl+Shift+. anywhere, an open dialog included) ends the turn and
+  withdraws every proposal. A proposed answer types nothing: its dialog shows it and focuses the terminal.
+- **Code:** `Fili.Peguwire.Companion` (store, turns, consent, proposals, tools, briefing),
+  `.Companion.Brain.Agent` (Claude Code, contained), `src/Fili.Peguwire/Companion/` (panel, BR5, the app's
+  data, the scripted brain), `Desktop/DesktopCompanion.cs`. Tests: `Companion/*Tests`,
+  `MainViewModelProposalTests`, the companion view tests.
+- **Docs:** design 29 (phases in 14, 15, 16), ADR-0025 to ADR-0028.
+- **Shipped:** not yet: debug builds only until the MVP gate.
+- **Limits:** desktop only. The store is `%LocalAppData%\Peguwire\companion`, user-only. Settings live in
+  the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.
+
 ## The Pasture
 
 ### The Pasture view

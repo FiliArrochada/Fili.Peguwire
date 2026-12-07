@@ -350,11 +350,26 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   refuses an argument the shell would read as more than text (null) rather than escape it by guess. The agent writes the handoff itself, into a new file in its own
   folder; Peguwire checks only that the file is there (`ITerminalActions.FileExistsAsync`, which
   returns no text) and never reads, copies or keeps what it says. Never `force` a send: a program
-  asking something is the person's to answer. Success is the file, never the turn's end (an agent may
+  asking something is the person's to answer. A companion's answer to such a program (design 29,
+  phases 2–3) types nothing: it is shown word for word beside the terminal, and its dialog's button
+  (`ConsentGate`) checks the terminal again live (`AnswerCheck`) and gives its pane keyboard focus for
+  the person to answer (`MainViewModel.GoAnswerAsync`). Never type or press a key in an agent's prompt:
+  Claude Code's prompts are menus whose Enter takes the highlighted option, whatever was typed. Success is the file, never the turn's end (an agent may
   decline). The fresh terminal takes the old one's place wherever it was shown (`TakePlaceAsync`, as
   *Start again*), and the old one is ended only once the fresh agent is ready (see the first rule).
   Nothing happens at compaction: Claude
   gives the agent no turn at `PreCompact`.
+- **The companion is behind `--companion` in debug builds** (design 29, phase 3; the *Demo with
+  companion* launch profile). Without it there is no panel, no button and no chords (`CompanionOptions`
+  unregistered, `MainViewModel.Companion` null). Its store lives in `CompanionSetup.DesktopRoot`
+  (`%LocalAppData%\Peguwire\companion`, beside the logs, never roaming), made user-only by the head;
+  if that fails, there is no companion. Only the person writes notes. A conversation keeps words,
+  answers, tool names, outcomes and plan ids, never a tool's arguments or results. Claude Code is
+  offered as a brain only after the self-test the person starts. Every real Claude turn is counted.
+  `--companion-script <file>` (debug builds) adds a scripted brain answering the file's lines in order,
+  for acceptance runs that must tell a brain's answer from BR5's without a real turn.
+  Driving the panel by UI Automation: *Invoke* on its asynchronous commands returns only after
+  automation's 2 s timeout, so time a step with a posted click.
 - **A terminal's state looks the same everywhere**: its pixel art (`Icons/StateArt`, a `PixelIcon`
   coloured by `ShellConverters.StateBrush`), never a grey chip. Each state has a shape of its own, so
   colour is never the only cue, and the word is always its tooltip and in the row's accessible name.

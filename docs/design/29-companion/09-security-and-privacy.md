@@ -259,12 +259,49 @@ phase 1 gate, each is accepted here until a later phase narrows it.
 - **Whether user memory under `~/.claude` loads with `--setting-sources project`**: R2b saw the
   person's user-level instructions not load; the folder check therefore exempts the home folder's
   `.claude`. Not re-measured in 1c.
-- **The sweep has no app wiring yet**: `ClaudeCodeRun.SweepLeftovers` runs before every turn; the
-  app's start calls it when the companion is wired (phase 2).
+- ~~**The sweep has no app wiring yet**~~: wired in phase 2 (`CompanionSweep`, the desktop's hosted
+  service, [15](15-phase2.md)); `SweepLeftovers` still also runs before every turn.
 - **Two safeguards have no test that fails without them**: the init timer also ending the tree on
   Linux (in case a pipe read ignores cancellation, which was not seen), and the sweep skipping zombie
   processes (the zombie case that prompted it did not recur in 10 runs). Both stay; neither is claimed
   tested.
+
+### Residual risks found in phase 2
+
+Found while building proposals and consent ([15](15-phase2.md)); none blocks the phase 2 gate.
+
+- ~~**A confirmed answer has not been typed into a real agent.**~~ Run live in phase 3's first spike
+  ([16](16-phase3.md) § Record): **unsafe for Claude Code.** Its prompts are menus: typed text is
+  ignored and Enter takes the highlighted option (a question's first choice, a permission's *Yes*),
+  whatever the dialog showed; and a long text's Enter right after it is swallowed as part of a paste.
+  Replaced (owner, 2026-12-07: *show, never type*): an answer types nothing; its button gives the
+  checked terminal keyboard focus and the person answers it there.
+- **An answer whose pane is not live yet** (still attaching) is refused at the button, and the plan
+  is used: the person asks the companion again.
+- **New terminal closed by its window's own close button** leaves its plan pending until it expires
+  (2 minutes); it confirms nothing meanwhile, as only Start confirms.
+- **Several answers at once** open one confirmation each; nothing orders them. At most 3 are pending.
+- **The startup sweep's own test covers a configuration file only**; the planned process record is
+  left to phase 1's run-record sweep tests (`ContainmentTests`, Linux only), as the startup sweep calls
+  `SweepLeftovers` unchanged.
+
+### Residual risks found in phase 3
+
+Found while building the panel and the store ([16](16-phase3.md)); none blocks the phase 3 gate.
+
+- **Delete all leaves the store's empty `.lock` file**, so another process holding the lock keeps it;
+  it holds no data.
+- **An export is a readable copy wherever the person saves it**, outside the user-only folder; the
+  panel says so.
+- **A stopped turn's words are kept** (what the person asked, and that it was stopped); the brain's
+  partial answer is not.
+- **The stop's button is out of reach while a dialog is open** (its chord is not: every dialog takes it,
+  and a proposal's dialog, start or answer, closes when its plan is withdrawn or its time runs out).
+- **BR5 matches typed words in the app's current language only**; the buttons work in every language.
+- **The panel's store work runs on the UI thread** and waits up to 10 s for another process's lock;
+  a write holds it for milliseconds, so the window can only stall while another process is stuck in one.
+- **A store file that cannot be read is left as it is** (never written over); the panel says so, and
+  delete all clears it.
 
 **Copilot review:** batch 4 (see the gate table in [00-map](00-map.md)); Stage 5 findings in
 [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md).

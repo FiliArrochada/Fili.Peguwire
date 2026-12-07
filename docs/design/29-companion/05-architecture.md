@@ -232,9 +232,9 @@ already draws it (read by the app for the person, never given to a brain, D22), 
 (`ILocalProcesses`, this computer only) → the person confirms with the dialog's button, or for a short
 answer only, a confirmation D33 allows (FR-9) → the target is re-checked **live** (`terminal.get`,
 not the mirror: address, start time, report sequence, still needing the person; a start: computer
-and folder) → today's action runs it. Expired, replayed or mismatched → refused. An answer is typed
-into the agent directly, not through `CommandLine` (its shell rule is for command lines); a start's
-command goes through `CommandLine`.
+and folder) → today's action runs it. Expired, replayed or mismatched → refused. An answer is never
+typed (owner, 2026-12-07, [16](16-phase3.md) § Record): its button gives the checked terminal keyboard
+focus and the person answers it there; a start's command goes through `CommandLine`.
 
 **The stop:** chord, button, or "stop" heard while a turn or speech runs → cancel the turn, end the
 agent process Peguwire started (its job object or process group, by handle, never by name), withdraw
