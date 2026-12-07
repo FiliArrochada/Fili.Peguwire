@@ -55,6 +55,9 @@ question, never a decision. Dates are when the owner answered.
 | D45 | **M1–M4 is confirmed again at each phase gate**, so a phase that fails can narrow the outcome (approval 10). | "9. yes" | 2026-12-05 |
 | D46 | **A BR1 Claude turn is guarded at init, and the bridge holds every tool call until that check passes; a Claude Code version gets the person's words only after its self-test has passed** (Q31 (d)). Claude emits init only after the first user message (probe R1), so the words reach Claude, and the provider, before the check; on a mismatch the tree is ended, and no Peguwire tool answers before the check. **This amends D31 for Claude Code:** a skipped self-test postpones a version's first use rather than allowing it (FR-13's skip becomes a postponement). | "q31 d" | 2026-12-05 |
 | D47 | **Node may be installed on the Linux test VM for phase 1** (Q32 (a)): its current LTS, in the test user's home, not as root, from nodejs.org's tarball checked against the separately published SHA-256, removed when phase 1 ends. | "q32 a" | 2026-12-05 |
+| D48 | **ADR-0029 is accepted** (the tool bridge, `peguwire mcp --pipe`), after phase 1 built and tested it; a call held before init is shown with a stand-in agent only, and stays an outstanding uncertainty. | "Accept" (ADR-0029) | 2026-12-07 |
+| D49 | **ADR-0028 stays proposed** after phase 1: the owner did not accept it yet ("Not yet"), with no change asked. | "Not yet" (ADR-0028) | 2026-12-07 |
+| D50 | **M1–M4 is kept at phase 1's gate** (D45): nothing in phase 1 narrows the outcome. | "Keep M1–M4" | 2026-12-07 |
 
 **Study answers (plan e86969):**
 

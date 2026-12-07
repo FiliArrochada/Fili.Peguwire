@@ -1,7 +1,7 @@
 # 0029 — Agents reach the companion's tools through `peguwire mcp --pipe`
 
-**Status:** proposed (2026-12-05). Built in phase 1 checkpoints 1b and 1c (uncommitted,
-`docs/design/29-companion/14-phase1.md`); the owner has not accepted it. From the companion study's Stages 1b and 4
+**Status:** accepted (2026-12-07, D48), after phase 1 built and tested it
+(`docs/design/29-companion/14-phase1.md`); proposed 2026-12-05. From the companion study's Stages 1b and 4
 (`docs/design/29-companion/01-brain-feasibility.md`, `05-architecture.md`,
 `08-agentic-and-integrations.md`); open to review until the companion's design is approved. Settles
 ADR-0025's open question on how the MCP server reaches the app's state.
@@ -98,7 +98,7 @@ frozen; the transport behind the helper can change freely.
 - **Copilot:** the bridge was reviewed in Stage 4 batches 2 and 3 (B2-5, B2-14, B3-8, fixed in the
   text), and this record in batch 5 (findings fixed, re-checked by Copilot in validate round 1; see the gate table in `docs/design/29-companion/00-map.md`); the Stage 5 adversarial review's findings in `docs/design/29-companion/reviews/stage5-adversarial.md`.
 - **Claude:** checked against the brief's fields; every one is filled.
-- **Owner:** pending, with the companion's design (Stage 6).
+- **Owner:** accepted after phase 1 (D48, 2026-12-07).
 
 **Outstanding uncertainties.**
 

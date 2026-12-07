@@ -1,7 +1,7 @@
 # 0028 — A coding agent used as the brain is contained, checked and self-tested
 
 **Status:** proposed (2026-12-05). Built for Claude Code in phase 1 checkpoint 1c (2026-12-07,
-uncommitted, `docs/design/29-companion/14-phase1.md`); the owner has not accepted it. From the companion study's Stages 1b, 2 and 4
+`docs/design/29-companion/14-phase1.md`); the owner did not accept it yet after phase 1 (D49). From the companion study's Stages 1b, 2 and 4
 (`docs/design/29-companion/01-brain-feasibility.md` § Containment, `05-architecture.md` § The BR1 child,
 `09-security-and-privacy.md` § Containment); open to review until the companion's design is approved.
 

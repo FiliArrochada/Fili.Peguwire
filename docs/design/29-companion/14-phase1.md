@@ -3,7 +3,8 @@
 **Status:** phase 1 of [12](12-roadmap.md), in progress (2026-12-05). The owner allowed
 implementation to be planned (D41), and phase 1 runs as its own collaboration in three checkpoints
 (1a probes and test tools, 1b the bridge and tools, 1c containment and the gate). ADR-0025,
-ADR-0027, ADR-0028 and ADR-0029 stay *proposed* until their gate. Results are counts, names and
+ADR-0027 and ADR-0028 stay *proposed*; ADR-0029 was accepted at phase 1's gate (D48), ADR-0028 not yet
+(D49), and M1–M4 kept (D50). Results are counts, names and
 timings only: no reply text, no instruction text, no prompt text.
 
 ## Checkpoint 1a: probes
