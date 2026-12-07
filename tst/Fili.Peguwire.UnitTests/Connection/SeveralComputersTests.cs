@@ -334,6 +334,33 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         Assert.Equal(_box.Key, _settings.Current.LastComputer);             // box's workspace is shown
     }
 
+    [Fact]
+    public async Task One_list_moves_a_computer_that_drops_out_of_the_workspaces_to_the_computers_below()
+    {
+        // One list is offered only in a window showing every computer (a registry that follows the connections).
+        var profile = _box.Active.Profile!;
+        _settings.Update(s => s with { Sidebar = SidebarLooks.OneList, Connections = [profile] });
+        _here.Store.UpdateAsync(d => d.AddWorkspace("w-a", "A", "t-a")).Wait();
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        var vm = new MainViewModel(new MachineRegistry(_here, () => [profile], _ => _box), _settings, _ui, () => new QuietView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
+        Assert.True(vm.IsOneList);
+        Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        Assert.Empty(vm.AwayComputers);
+
+        _box.Connection.IsConnected = false;
+
+        Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());         // never a computer's row among the workspaces
+        Assert.Equal(["w-a"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        Assert.Same(_box, Assert.Single(vm.AwayComputers).Machine);
+
+        _box.Connection.IsConnected = true;                                 // back: its workspaces return
+        Assert.Empty(vm.AwayComputers);
+        Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        await vm.CloseAsync();
+    }
+
     [Theory]
     [InlineData("t1", null, "t1")]
     [InlineData("@core-b:t1", "core-b", "t1")]

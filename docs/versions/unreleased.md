@@ -16,5 +16,8 @@ do first. The rules are in README.md. -->
 - **New terminal offers the workspaces of the computer you choose.** Picking another computer in the
   dialog used to keep listing the first computer's workspaces; now it lists that computer's own, and a
   terminal started into one of them joins it there and shows in it.
+- **A computer that drops out leaves the workspaces in one list.** With the sidebar set to one list, a
+  computer that is not connected no longer sits among the workspaces: it waits below them under
+  *Computers*, with its Reconnect, and its workspaces come back when it does.
 
 ## Before you update

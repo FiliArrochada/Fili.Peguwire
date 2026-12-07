@@ -142,7 +142,7 @@ public sealed class MachineRegistryTests : IDisposable
     }
 
     [Fact]
-    public async Task One_list_keeps_a_node_for_each_computer_that_is_away_where_its_reconnect_is()
+    public async Task One_list_puts_each_computer_that_is_away_below_the_tree_never_among_the_workspaces()
     {
         _profiles = [new("box", "ssh box hc connect")];
         _settings.Update(s => s with { Sidebar = SidebarLooks.OneList, Connections = _profiles });
@@ -152,9 +152,24 @@ public sealed class MachineRegistryTests : IDisposable
 
         Assert.True(vm.IsOneList);
         Assert.False(vm.ShowsComputerNodes);                     // the header says Workspaces again
-        Assert.Equal(2, vm.TreeRoots.OfType<ComputerNodeViewModel>().Count());   // neither is connected
-        // Away, with nothing listed: nothing under it.
-        Assert.All(vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => Assert.Empty(n.Nodes));
+        Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());   // neither is connected: no computer row in the list
+        Assert.Equal([Machine.LocalKey, "profile:box"], vm.AwayComputers.Select(r => r.Machine.Key));
+        Assert.True(vm.HasAwayComputers);
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public async Task A_node_per_computer_keeps_one_that_is_away_in_the_tree()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        _settings.Update(s => s with { Connections = _profiles });
+        using var registry = Registry();
+
+        var vm = Window(registry);
+
+        Assert.Equal(2, vm.TreeRoots.OfType<ComputerNodeViewModel>().Count());
+        Assert.Empty(vm.AwayComputers);
+        Assert.False(vm.HasAwayComputers);
         await vm.CloseAsync();
     }
 

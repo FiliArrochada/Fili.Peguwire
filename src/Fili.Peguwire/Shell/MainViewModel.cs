@@ -794,17 +794,26 @@ public sealed partial class MainViewModel : ObservableObject
 
         var roots = new List<object>();
         var loose = new List<TerminalItemViewModel>();
+        var away = new List<ComputerRowViewModel>();
         foreach (var machine in Computers.All)
         {
             if (!_nodes.TryGetValue(machine, out var node))
                 _nodes[machine] = node = new ComputerNodeViewModel(machine, Computers);
             node.IsCurrent = machine == _current;
             // One list: every connected computer's workspaces side by side, each with its badge, then all
-            // their loose terminals; one that is away keeps its node, where its Reconnect is.
-            if (IsOneList && machine.Connection.IsConnected)
+            // their loose terminals. One that is away leaves the list for the computers below the tree,
+            // where its Reconnect is: never a computer's row among the workspaces.
+            if (IsOneList)
             {
-                roots.AddRange(machine.Tree.Groups);
-                loose.AddRange(machine.Tree.Loose);
+                if (machine.Connection.IsConnected)
+                {
+                    roots.AddRange(machine.Tree.Groups);
+                    loose.AddRange(machine.Tree.Loose);
+                }
+                else
+                {
+                    away.Add(node.Row);
+                }
             }
             else
             {
@@ -816,7 +825,17 @@ public sealed partial class MainViewModel : ObservableObject
             WorkspaceTreeViewModel.MarkLoose(loose, loose, afterGroups: roots.Count > 0);
         MarkComputerLines(roots.OfType<ComputerNodeViewModel>().ToList());
         TreeRoots.SyncTo([.. roots, .. loose]);
+        AwayComputers.SyncTo(away);
+        HasAwayComputers = away.Count > 0;
     }
+
+    /// <summary>
+    /// In one list, the computers that are away (<see cref="SyncTree"/>): listed below the tree with their
+    /// state and Reconnect, not among the workspaces. Empty with a node per computer.
+    /// </summary>
+    public ObservableCollection<ComputerRowViewModel> AwayComputers { get; } = [];
+
+    [ObservableProperty] private bool _hasAwayComputers;
 
     /// <summary>The person chose one list of workspaces over a node per computer (Settings, docs/design/16).</summary>
     public bool IsOneList => Computers.ShowsComputers && _settings.Current.Sidebar == SidebarLooks.OneList;

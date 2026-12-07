@@ -218,6 +218,34 @@
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
+          <!-- One list (Settings): a computer that is away leaves the workspaces and waits here, with its Reconnect. -->
+          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding HasAwayComputers}"
+                      x:Name="AwayComputersPanel">
+            <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" />
+            <ItemsControl ItemsSource="{Binding AwayComputers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="connection:ComputerRowViewModel">
+                  <DockPanel Margin="0,2" ToolTip.Tip="{Binding Why}">
+                    <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" IsVisible="{Binding CanReconnect}"
+                            Command="{Binding Machine.Connection.RetryCommand}"
+                            ToolTip.Tip="{Binding Machine.Connection.ActionText}" AutomationProperties.Name="{Binding Machine.Connection.ActionText}">
+                      <PathIcon Data="{Binding Machine.Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                    </Button>
+                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                             Fill="{Binding IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
+                    <StackPanel Spacing="0">
+                      <TextBlock Classes="body2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                      <TextBlock Classes="caption" Text="{Binding Problem}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
           <!-- The connected core said its programs stop at its user's last logout (hc 0.1.21). -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0"
                      IsVisible="{Binding Connection.LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
