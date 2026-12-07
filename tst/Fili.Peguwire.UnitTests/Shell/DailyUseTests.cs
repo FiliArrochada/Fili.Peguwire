@@ -142,6 +142,20 @@ public class NewTerminalViewModelTests
     }
 
     [Fact]
+    public void Templates_are_not_offered_while_herdr_core_cannot_start_one_on_windows()
+    {
+        // herdrdev/herdr-core#245: every template needs sh, which Windows lacks. Turned back on with its fix.
+        var dialog = Dialog();
+        dialog.SetTemplates([new TemplateInfo { Name = "claude" }]);
+
+        dialog.IsTemplate = true;                                // the radio button, were it shown
+
+        Assert.False(dialog.OffersTemplates);
+        Assert.True(dialog.IsShell);
+        Assert.Null(dialog.Build()!.Options.Argv);               // the shell, never a template
+    }
+
+    [Fact]
     public void A_template_runs_by_its_name_and_broken_ones_are_hidden()
     {
         var dialog = Dialog();

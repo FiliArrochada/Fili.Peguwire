@@ -162,7 +162,7 @@ public sealed class TemplateEditorTests
         dialog.SetTemplates([new TemplateInfo { Name = "fixer" }, new TemplateInfo { Name = "reviewer" }], select: "fixer");
 
         Assert.Equal("fixer", dialog.Template!.Name);
-        Assert.True(dialog.IsTemplate);
+        Assert.Equal(NewTerminalViewModel.TemplatesOffered, dialog.IsTemplate);   // a template only while templates are offered
     }
 
     /// <summary>A core with a templates folder, its files and what was saved.</summary>

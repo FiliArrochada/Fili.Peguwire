@@ -19,5 +19,10 @@ do first. The rules are in README.md. -->
 - **A computer that drops out leaves the workspaces in one list.** With the sidebar set to one list, a
   computer that is not connected no longer sits among the workspaces: it waits below them under
   *Computers*, with its Reconnect, and its workspaces come back when it does.
+- **New terminal no longer offers templates, for now.** On Windows, Herdr Core cannot start a template
+  without `sh` and fails with "cannot start sh"
+  ([herdr-core#245](https://github.com/herdrdev/herdr-core/issues/245)). Until Herdr Core fixes it,
+  start an agent with **Command** instead, for example `claude --model opus`, with its folder set.
+  Templates come back once a Herdr Core release can start them.
 
 ## Before you update

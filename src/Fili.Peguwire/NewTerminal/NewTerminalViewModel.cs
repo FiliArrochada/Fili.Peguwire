@@ -198,7 +198,19 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     [ObservableProperty] private bool _isStarting;
 
     public bool IsShell { get => Program == NewTerminalProgram.Shell; set { if (value) Program = NewTerminalProgram.Shell; } }
-    public bool IsTemplate { get => Program == NewTerminalProgram.Template; set { if (value) Program = NewTerminalProgram.Template; } }
+    public bool IsTemplate { get => Program == NewTerminalProgram.Template; set { if (value && TemplatesOffered) Program = NewTerminalProgram.Template; } }
+
+    /// <summary>
+    /// Whether the dialog offers a core template. Off for now: Herdr Core starts every template's command with
+    /// <c>sh -c</c>, so on Windows any template fails with <c>cannot start "sh": sh: not found on PATH</c>.
+    /// We wait on Herdr Core's fix, https://github.com/herdrdev/herdr-core/issues/245 (pull requests #35 and
+    /// #502 run templates through the machine's shell line, as <c>hc run "line"</c>); turn this back on once a
+    /// release has it. Until then the Command choice starts an agent with its options.
+    /// </summary>
+    public static readonly bool TemplatesOffered = false;
+
+    /// <summary><see cref="TemplatesOffered"/>, for the view.</summary>
+    public bool OffersTemplates => TemplatesOffered;
     public bool IsCommand { get => Program == NewTerminalProgram.Command; set { if (value) Program = NewTerminalProgram.Command; } }
 
     /// <summary>Why the name can't be used; empty when it can (or is left empty).</summary>
@@ -214,7 +226,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         Templates = [.. templates.Where(t => t.Error is null)];
         Template = Templates.FirstOrDefault(t => t.Name == chosen) ?? Templates.FirstOrDefault();
         TemplatesLoaded = true;
-        if (select is not null && Template?.Name == select)
+        if (select is not null && Template?.Name == select && TemplatesOffered)
             Program = NewTerminalProgram.Template;
     }
 

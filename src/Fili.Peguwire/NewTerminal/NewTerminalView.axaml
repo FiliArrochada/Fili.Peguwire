@@ -32,6 +32,9 @@
 			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Program}" />
 			<StackPanel Spacing="4">
 				<RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Shell}" IsChecked="{Binding IsShell}" />
+				<!-- Templates are hidden while Herdr Core cannot start one on Windows (it needs sh):
+				     https://github.com/herdrdev/herdr-core/issues/245. NewTerminalViewModel.TemplatesOffered turns them back on. -->
+				<StackPanel Spacing="4" IsVisible="{Binding OffersTemplates}">
 				<DockPanel>
 					<RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Template}" IsChecked="{Binding IsTemplate}" MinWidth="110" ToolTip.Tip="{loc:Localize NewTerminal_TemplateNote}"
 								 VerticalAlignment="Bottom" Margin="0,0,0,-4" />
@@ -66,6 +69,7 @@
 							 AutomationProperties.Name="{loc:Localize NewTerminal_Task}" />
 					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
 							   Text="{loc:Localize NewTerminal_TemplateNote}" />
+				</StackPanel>
 				</StackPanel>
 				<DockPanel>
 					<RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Command}" IsChecked="{Binding IsCommand}" MinWidth="110"
