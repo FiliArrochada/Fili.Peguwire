@@ -2173,13 +2173,15 @@ public sealed partial class MainViewModel : ObservableObject
         // Every connected computer may run it (it shows here either way); the focused terminal's first.
         var choices = Computers.All.Where(m => m.Connection.IsConnected)
             .Select(m => new ComputerChoice(m.Key, m.Name, m.Active.IsRemote)).ToList();
-        var dialog = new NewTerminalViewModel([.. _store.Document.Workspaces.Select(w => new WorkspaceChoice(w.Id, w.Name))],
+        var dialog = new NewTerminalViewModel(WorkspaceChoices(on),
             request => StartTerminalAsync(request, Computers.Find(request.Computer ?? "") ?? on), remote: on.Active.IsRemote,
             computers: choices, computer: on.Key);
         dialog.ComputerChanged += async choice =>
         {
             if (Computers.Find(choice.Key) is not { } machine)
                 return;
+            // A terminal joins a workspace of the computer it starts on: that computer's are offered.
+            dialog.SetWorkspaces(WorkspaceChoices(machine));
             var templates = await machine.Actions.TemplatesAsync();
             // Only if it is still the choice: a slower answer for the one before must not land.
             if (dialog.Computer == choice)
@@ -2207,24 +2209,31 @@ public sealed partial class MainViewModel : ObservableObject
             dialog.SetTemplates(first);
     }
 
+    /// <summary>The workspaces the new-terminal dialog offers on <paramref name="machine"/>: its own.</summary>
+    static IReadOnlyList<WorkspaceChoice> WorkspaceChoices(Machine machine) =>
+        [.. machine.Store.Document.Workspaces.Select(w => new WorkspaceChoice(w.Id, w.Name))];
+
     /// <summary>Starts the terminal on the computer the request names (else the shown one), then shows it.</summary>
     internal Task<string?> StartTerminalAsync(NewTerminalRequest request) =>
         StartTerminalAsync(request, Computers.Find(request.Computer ?? "") ?? _current);
 
     /// <summary>
     /// Starts the terminal on <paramref name="on"/>, then shows it here: in the focused pane (an empty one
-    /// first).
+    /// first). One that joins a workspace of another computer shows in that workspace, on that computer.
     /// </summary>
     async Task<string?> StartTerminalAsync(NewTerminalRequest request, Machine on)
     {
-        // The workspace label names a workspace of the shown computer's layout: only its own core's
-        // terminals carry it (membership is that core's label).
-        var options = on == _current ? request.Options : request.Options with { Labels = null };
+        // The workspace label names a workspace of its own core's layout (membership is that core's label):
+        // kept when the workspace is on the computer it starts on, dropped otherwise.
+        var joinsOwn = request.Workspace is { } chosen && on.Store.Document.Find(chosen) is not null;
+        var options = on == _current || joinsOwn ? request.Options : request.Options with { Labels = null };
         var (started, error) = await on.Actions.RunAsync(options);
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
         if (request.AsAdministrator)
             _ = BecomeAdministratorAsync(on, started);
+        if (joinsOwn)
+            SetCurrent(on);
 
         // Started in no workspace, on any computer: it stays out of every workspace's split (they hold only
         // their own), is listed beside the workspaces and shows on its own.

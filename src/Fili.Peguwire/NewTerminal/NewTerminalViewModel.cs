@@ -67,10 +67,24 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         _computer = Computers.FirstOrDefault(c => c.Key == computer) ?? Computers.FirstOrDefault();
         _isLocal = _computer is { } c ? !c.Remote : !remote;
         _folder = _isLocal ? Home : "";
-        Workspaces = [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_None)];
+        _workspaces = WithNone(workspaces);
         // No workspace unless one is chosen (owner, 2026-11-19): such a terminal is listed beside the workspaces
         // and opens in no split until it is opened or dropped into one.
-        _workspace = Workspaces[^1];
+        _workspace = _workspaces[^1];
+    }
+
+    static IReadOnlyList<WorkspaceChoice> WithNone(IReadOnlyList<WorkspaceChoice> workspaces) =>
+        [.. workspaces, new WorkspaceChoice(null, Tr.Workspaces_None)];
+
+    /// <summary>
+    /// The chosen computer's workspaces (<see cref="ComputerChanged"/>): a terminal joins a workspace of the
+    /// computer it starts on. The one chosen stays chosen when that computer has it (by id), else none.
+    /// </summary>
+    public void SetWorkspaces(IReadOnlyList<WorkspaceChoice> workspaces)
+    {
+        var chosen = Workspace.Id;
+        Workspaces = WithNone(workspaces);
+        Workspace = Workspaces.FirstOrDefault(w => w.Id == chosen) ?? Workspaces[^1];
     }
 
     static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -108,7 +122,8 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>Raised with true after the terminal started, false on Cancel.</summary>
     public event Action<bool>? Closed;
 
-    public IReadOnlyList<WorkspaceChoice> Workspaces { get; }
+    /// <summary>The workspaces of the computer it starts on, then none.</summary>
+    [ObservableProperty] private IReadOnlyList<WorkspaceChoice> _workspaces;
 
     /// <summary>Templates the core offers (those it can use).</summary>
     [ObservableProperty]

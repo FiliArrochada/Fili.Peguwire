@@ -13,4 +13,8 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **New terminal offers the workspaces of the computer you choose.** Picking another computer in the
+  dialog used to keep listing the first computer's workspaces; now it lists that computer's own, and a
+  terminal started into one of them joins it there and shows in it.
+
 ## Before you update

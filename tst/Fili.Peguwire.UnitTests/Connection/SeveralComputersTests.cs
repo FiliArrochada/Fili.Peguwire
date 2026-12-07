@@ -295,6 +295,45 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         Assert.NotEmpty(_here.Store.Document.Locate("@core-b:t9"));
     }
 
+    [Fact]
+    public async Task The_new_terminal_dialog_offers_the_workspaces_of_the_computer_chosen()
+    {
+        KnowCores();
+        HereInWorkspace();
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
+        NewTerminal.NewTerminalViewModel? dialog = null;
+        _vm.NewTerminalRequested += d => dialog = d;
+
+        await _vm.NewTerminalCommand.ExecuteAsync(null);
+
+        Assert.NotNull(dialog);
+        Assert.Equal(["w-a", null], dialog.Workspaces.Select(w => w.Id));   // the shown computer's, then none
+        dialog.Workspace = dialog.Workspaces[0];
+
+        dialog.Computer = dialog.Computers.Single(c => c.Key == _box.Key);
+
+        Assert.Equal(["w-b", null], dialog.Workspaces.Select(w => w.Id));   // box's own, never this computer's
+        Assert.Null(dialog.Workspace.Id);                                   // w-a is not there: none
+    }
+
+    [Fact]
+    public async Task A_terminal_started_into_another_computers_workspace_joins_it_there()
+    {
+        KnowCores();
+        HereInWorkspace();
+        _vm.SelectedNode = _here.Terminals.Find("t1");
+        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        var options = new TerminalRunOptions { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-b" } };
+
+        Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, "w-b", Computer: _box.Key)));
+
+        Assert.Equal("w-b", Assert.Single(_boxActions.Ran).Labels![WorkspaceDocument.WorkspaceLabel]);
+        Assert.NotEmpty(_box.Store.Document.Locate("t9"));                  // in box's own layout
+        Assert.Empty(_here.Store.Document.Locate("@core-b:t9"));
+        Assert.Equal(_box.Key, _settings.Current.LastComputer);             // box's workspace is shown
+    }
+
     [Theory]
     [InlineData("t1", null, "t1")]
     [InlineData("@core-b:t1", "core-b", "t1")]
