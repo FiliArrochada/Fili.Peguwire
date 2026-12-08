@@ -78,11 +78,56 @@ holds the whole conversation; a BR2/BR3 request holds what it carried), says it 
 terms**, with a link to them, and claims nothing specific about retention or training until those
 terms are read ([09](09-security-and-privacy.md), consent matrix).
 
+## Copilot CLI's terms, read for phase 4 (2026-12-07)
+
+Read by Claude for the owner's ruling ([17](17-phase4.md), decision 1); quotations verbatim, no legal
+advice. Pages: GitHub Terms of Service (effective 2026-04-27), GitHub Terms for Additional Products and
+Features (2026-08-27), GitHub Acceptable Use Policies (undated), the Copilot CLI and its ACP server
+documentation (undated), the GitHub Copilot Product Specific Terms (deprecated 2026-03-05) and the
+GitHub Generative AI Services Terms (March 2026).
+
+**Which terms govern.** Additional Products: "For all other GitHub Copilot users, your use of GitHub
+Copilot is governed by" the Terms of Service's section J. The Product Specific Terms "only apply to
+Copilot Business and Copilot Enterprise, and only when purchased directly from GitHub", and the
+Generative AI Services Terms say "If you do not purchase GitHub under a volume licensing agreement, this
+document does not apply to you."
+
+**What bears on the use.**
+
+- *The documented use.* The ACP server page: "**Custom frontends:** Create specialized interfaces for
+  specific developer workflows" and "Use **stdio mode** when an editor, IDE, or script spawns Copilot
+  CLI directly as a subprocess"; its example spawns `copilot --acp --stdio` and sends prompts. "ACP
+  support in GitHub Copilot CLI is in public preview and subject to change."
+- *One person's login.* Terms of Service B.3: "Your login may only be used by one person — i.e., a
+  single login may not be shared by multiple people." The companion runs the person's own CLI, signed
+  in as them, for them.
+- *Volume.* AUP 4: no "excessive automated bulk activity, to place undue burden on our servers through
+  automated means"; AUP 9: usage "significantly excessive in relation to other users of similar
+  features" may be throttled or suspended. Terms of Service H: GitHub "in our sole discretion, will
+  determine abuse or excessive usage of the API." No threshold is given. A companion turn is one prompt
+  the person typed; the self-test is one turn per Copilot version.
+- *Resale.* AUP 6: "You will not reproduce, duplicate, copy, sell, resell or exploit any portion of the
+  Service, use of the Service, or access to the Service without our express written permission."
+  Peguwire sells no access: each person brings their own CLI and subscription. Whether a paid app that
+  drives it counts as exploiting "use of the Service" is not defined.
+- *Output.* Terms of Service J.5: "You are responsible for your use of Output".
+- *Retention.* The deprecated Product Specific Terms said GitHub retains prompts to tools "that operate
+  outside of your code editor, such as Copilot for the Command Line Interface"; the current terms for
+  individuals were not found to say otherwise (data terms in the table above stay unread).
+
+**Summary.** Nothing read expressly permits or forbids a desktop app starting the person's own Copilot
+CLI over ACP for that person; GitHub's own documentation names custom frontends spawning it as a use.
+The limits that apply are one person per login, no excessive automated volume, and no resale of
+access; whether AUP 6's "exploit ... use of the Service" reaches a paid app is the open point.
+**The owner ruled to proceed (D51, 2026-12-07)**; the open point stays a risk ([12](12-roadmap.md) §
+Risks).
+
 ## Open legal questions
 
 1. Whether a companion sending turns through a subscription-signed-in Claude Code counts as
    "routing requests … on behalf of their users" (D18 decided to proceed; the question remains a risk).
-2. Copilot CLI's terms for this use.
+2. Copilot CLI's terms for this use: read 2026-12-07, the owner ruled to proceed (D51); whether
+   AUP 6 reaches a paid app remains open.
 3. The cloud speech service's terms, once one is chosen.
 4. The licence of any local model or phonemiser, if one is ever offered.
 5. Whether a reference author would grant a licence for code (D19 says concepts only; asking is

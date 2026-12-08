@@ -513,15 +513,19 @@ have no adapter.
   badge when something happened since the window was last in front. Without the flag there is no
   companion at all. BR5 answers from code, by buttons and by typed words in the app's language: who needs
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
-  the person has run its self-test and turned on its path; each answer shows its reported usage. Notes
+  the person has run its self-test and turned on its path; so can a model server the person runs (an
+  OpenAI-compatible address and model, set in the panel; its declaration says where the words go and warns
+  when they travel unencrypted). Only a brain whose turns were measured within the time targets is
+  offered: Copilot CLI and a keyed provider are built but not offered yet. Each answer shows its reported usage. Notes
   (written only by the person, searchable), the consent card for notes and history, export to a readable
   file, delete all. The stop (button, or Ctrl+Shift+. anywhere, an open dialog included) ends the turn and
   withdraws every proposal. A proposed answer types nothing: its dialog shows it and focuses the terminal.
 - **Code:** `Fili.Peguwire.Companion` (store, turns, consent, proposals, tools, briefing),
-  `.Companion.Brain.Agent` (Claude Code, contained), `src/Fili.Peguwire/Companion/` (panel, BR5, the app's
+  `.Companion.Brain.Agent` (Claude Code and Copilot CLI, contained), `.Companion.Brain.OpenAi` (a model
+  server or keyed provider over the OpenAI-compatible API), `src/Fili.Peguwire/Companion/` (panel, BR5, the app's
   data, the scripted brain), `Desktop/DesktopCompanion.cs`. Tests: `Companion/*Tests`,
   `MainViewModelProposalTests`, the companion view tests.
-- **Docs:** design 29 (phases in 14, 15, 16), ADR-0025 to ADR-0028.
+- **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.
 - **Shipped:** not yet: debug builds only until the MVP gate.
 - **Limits:** desktop only. The store is `%LocalAppData%\Peguwire\companion`, user-only. Settings live in
   the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.

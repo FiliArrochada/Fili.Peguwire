@@ -303,5 +303,33 @@ Found while building the panel and the store ([16](16-phase3.md)); none blocks t
 - **A store file that cannot be read is left as it is** (never written over); the panel says so, and
   delete all clears it.
 
+### Residual risks found in phase 4
+
+Found while building the second BR1 and the model brains ([17](17-phase4.md)); none blocks the phase 4 gate.
+
+- **Copilot's session folder holds the turn's words while the turn runs.** It lies under the companion's
+  own `COPILOT_HOME` and is removed when the turn ends and again at the next start; a crash leaves it until
+  then. When Copilot is offered, *Delete all* must remove that home too.
+- **Copilot's offered tools are read from its own session log**, written after the words were sent: the
+  words reach the process before the check, as with Claude's init (D46); no tool call is answered until it
+  passes. A Copilot that stopped writing `session.tool_baseline` would be refused, never let through.
+- **A permission is granted by the tool call's title** being exactly one of Peguwire's tool names. A wrong
+  grant can only reach a tool that was offered, and only Peguwire's seven pass the check; any other title
+  ends the turn. If a real Copilot titles its calls otherwise, its turns end (it fails closed).
+- **The baseline is read as Copilot 1.0.117 wrote it** (tool names under `name` or `toolName`). A version
+  that listed a tool under another key would hide it from the check; the self-test runs again for every
+  version, and the end-to-end run checks the shape.
+- **Whether Copilot keeps the words elsewhere in its home** (a log, a history) is not yet checked on the
+  real CLI; only `session-state` is cleared after each turn.
+- **An ACP message line has no length limit** (the answer itself is capped at 64 KiB characters).
+- **Copilot on Linux gets the session bus** (`DBUS_SESSION_BUS_ADDRESS`), which its keyring needs; it
+  could reach other services on that bus as the person can.
+- **A model server on this computer may forward the words elsewhere**, so its path counts as leaving the
+  device: *Local only* refuses it too, and its consent is asked like any other.
+- **A model server reached over plain HTTP** carries the words unencrypted; the declaration says so. A key
+  is never sent that way.
+- **A model server started cold** can take minutes over its first request (245 s measured), past the
+  turn's limit; that turn fails with a typed failure and BR5 answers.
+
 **Copilot review:** batch 4 (see the gate table in [00-map](00-map.md)); Stage 5 findings in
 [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md).

@@ -58,6 +58,7 @@ question, never a decision. Dates are when the owner answered.
 | D48 | **ADR-0029 is accepted** (the tool bridge, `peguwire mcp --pipe`), after phase 1 built and tested it; a call held before init is shown with a stand-in agent only, and stays an outstanding uncertainty. | "Accept" (ADR-0029) | 2026-12-07 |
 | D49 | **ADR-0028 stays proposed** after phase 1: the owner did not accept it yet ("Not yet"), with no change asked. | "Not yet" (ADR-0028) | 2026-12-07 |
 | D50 | **M1–M4 is kept at phase 1's gate** (D45): nothing in phase 1 narrows the outcome. | "Keep M1–M4" | 2026-12-07 |
+| D51 | **Copilot CLI may be a brain**: the person's own CLI and subscription, over ACP, for that person only, after GitHub's terms were read and quoted ([10](10-licensing.md) § Copilot CLI's terms). Whether AUP 6 ("exploit ... use of the Service") reaches a paid app stays recorded as a risk, as D18 does for Claude. | "Proceed with Copilot" | 2026-12-07 |
 
 **Study answers (plan e86969):**
 

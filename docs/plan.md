@@ -105,9 +105,12 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
 
 ### The companion (design 29)
-Phases 1 to 3 are built behind `--companion` in debug builds ([16](design/29-companion/16-phase3.md)).
-- **Phase 4:** Copilot CLI as a brain; BR2/BR3 (one OpenAI-compatible option). Source: design 29 roadmap
-  row 4. State: next.
+Phases 1 to 4 are built behind `--companion` in debug builds ([17](design/29-companion/17-phase4.md)).
+- **Leftovers from phase 4:** Copilot CLI measured over 20 turns (20 premium requests, the owner's to
+  spend), then offered through a self-test the person starts, its home under the companion's folder and
+  removed by *Delete all*; BR2's key in the secret store and its measurement once a key exists (D15); the
+  guide's line to warm a model server before its first turn. Source: [17](design/29-companion/17-phase4.md)
+  § Record. Needs: the owner (requests, a key).
 - **Phase 5:** speech (spoken alerts, the spoken stop, voice answers). Source: roadmap row 5.
 - **Phase 6:** phones and the page, their stores and store-location tests. Source: roadmap row 6.
 - **The MVP gate:** the flag removed, *Settings › Companion* in the Settings window, the first release
