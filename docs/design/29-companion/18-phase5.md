@@ -3,7 +3,8 @@
 **Status:** approved by the owner, 2026-12-08: cloud dictation left unbuilt; pt-PT, es and fr speech
 added to the Windows test VM; speech-dispatcher and espeak-ng on the Linux VM; spoken output checked
 from the audio loopback. Roadmap row 5 ([12](12-roadmap.md)); the design
-is [07](07-voice-vision-avatar.md) and ADR-0031. The spike is done (§ Record); the checkpoints are being built.
+is [07](07-voice-vision-avatar.md) and ADR-0031. **Built and accepted on the test VMs, 2026-12-08, not
+committed** (§ Record).
 
 ## What phase 5 meets
 
@@ -100,6 +101,114 @@ the app's own speech, and English heard it. **The rule:** while the app speaks a
 language's stop word (whole word, case ignored), a spoken stop is not taken; the chord and the button
 still stop. A line without the word leaves the spoken stop on, as F9 asks. No echo cancellation is
 relied on (the VMs have no microphone to prove one with); the rule is a pure function, unit-tested.
+**A deviation from 07**, which says chord and button only during speech where no echo handling exists:
+this keeps the spoken stop during speech except for lines holding the word, as the spike found only
+those set it off. 07's stricter reading is one line to restore if the owner prefers it.
+
+### 5a — built (2026-12-08)
+
+- `ISpeechOut` and `ISpeechIn` in the app (`Common/ISpeechOut.cs`); `Voice/Speaker` says the app's lines
+  one after another off the caller's thread, knows the line being said (for the stop rule above), and
+  raises one notice per language and run when no voice speaks the app's language.
+- **Spoken alerts (F5):** setting `SpeakAlerts`, off by default, in the companion panel (so only behind
+  `--companion`); `AgentAlertWatch.Speak` speaks an alert only while the window is not in front and
+  returns it as a window notice too. A terminal is spoken as the name the person gave it or "terminal 7"
+  (`SpokenWords.Name`), never the core's name; the lines are code templates in four languages.
+- **The read-back:** with speech on, a proposal is said as its dialog opens: the terminal's spoken name,
+  the proposal's exact text, and that nothing is typed (`SpokenWords.ReadBack`). The companion's stop
+  silences speech too.
+- **Windows:** `WindowsSpeechOut`, SAPI (`System.Speech` 10.0.14), one synthesizer per line.
+- **Linux, a deviation from the plan:** not `spd-say` on standard input. On the Linux VM, ending an
+  `spd-say` process left its line playing to the end, and `spd-say -S`/`-C` stop every client's speech,
+  a screen reader's included. `LinuxSpeechOut` speaks speech-dispatcher's own protocol on its socket
+  (`Voice/SsipSession`): the text never reaches a command line, and the stop is `CANCEL self`, this
+  connection's messages only. A daemon gone idle leaves a dead socket behind (seen live): a refused
+  socket starts it again (`speech-dispatcher --spawn`, no text on its command line).
+- **Voice choice** (`VoiceMatch`): the app's language or silence; never another region (pt-BR for pt-PT).
+- **Live, both VMs** (a probe calling the head's own classes, capturing the audio device's loopback):
+
+  | | en | pt-PT | es | fr | stop |
+  |---|---|---|---|---|---|
+  | Linux (espeak-ng through speech-dispatcher, ALSA loopback) | heard | heard | heard | heard | ended 58 ms after `Stop()`; silent in the next capture window |
+  | Windows (SAPI: Zira, Helia, Helena, Hortense; WASAPI loopback) | heard | heard | heard | heard | ended 23 ms after `Stop()`; sound ceased with it |
+
+  No process's arguments held the spoken words on Linux while they were spoken. de-DE reads "none" on
+  Windows, where it is not installed. The Windows test VM had no audio adapter: one was added (VirtualBox
+  HDA, host driver null, so the host plays nothing).
+- **Tests:** `VoiceTests`, 21, each red on a planted bug first (15 plants). **A planted bug was committed
+  once**: the phase 4 git script, run while a planted-bug run was in progress, took `Speaker.Stop` without
+  its `_queue.Clear()` into commit 7c7b280; the next commit restores it. Since then a git script lists its
+  files by name and refuses any other path, and tests' waits have time limits so a planted bug fails
+  rather than hangs.
+
+### 5b — built (2026-12-08)
+
+- **Push to talk** (`Voice/Listener`, the panel's microphone button `TalkButton` and chord
+  `Ctrl+Shift+M`): the app's speech stops first (it never listens over itself), then one of the BR5
+  questions, yes, no or the stop word is listened for, 15 s at most; pressed again, it stops listening. A
+  visible indicator (`ListeningText`, said at once to a screen reader) while it listens.
+- **What is heard** (`CompanionViewModel.HeardAsync`): a question is asked of BR5 as its button does; the
+  stop stops; "no" refuses an open consent card; **"yes" approves nothing (D36)**, and the card's button
+  is asked for. Nothing heard and a refused microphone are said in words.
+- **The spoken stop (F9):** listens while a turn or the app's speech runs, and only once the microphone
+  was used this run and not refused (the microphone is asked for at the first press, as 07 says); never
+  counts a stop heard while the app says a line holding the word.
+- **Windows:** `WindowsSpeechIn`, SAPI's desktop recogniser with a grammar of the words, offline, a result
+  below 0.6 confidence taken as not heard. A recorded phrase can stand in for the microphone
+  (`WaveInput`) for acceptance on a machine without one; the app never sets it. **Linux and pt-PT on
+  Windows:** no recogniser, so voice input reads as unavailable in words, and the chord and buttons work.
+- **A deviation from 07:** no listening for 5 s after a read-back. With D36 no spoken answer can act on a
+  proposal, so that window would only hold the microphone open; it is left out.
+- **Tests:** the voice and panel tests green, each red on a planted bug first (n1–n12). One plant (a
+  question no list holds) first stayed green and found **a real bug**: `Br5Question` is an enum, so
+  `FirstOrDefault` on no match gave the first question, and any unmatched phrase asked "who needs me";
+  the lookup is by index now, and the test hears an unmatched phrase first. A run was stopped once when
+  the host ran low on memory; the rest ran one at a time.
+- **Confidence floor 0.5, not 0.6:** measured on the Windows VM, every voice's words were heard as the
+  right word, but Spanish scores low (0.59–0.79; Helena's "parar" 0.59, which 0.6 dropped). Everything a
+  heard word can do is on the safe side (stop, ask BR5, refuse a card; "yes" approves nothing).
+
+### 5c — acceptance (2026-12-08)
+
+The 07 desktop cells, on the test VMs, through the app's own classes (probes calling `Speaker`,
+`Listener` and the heads' engines unchanged):
+
+| Head | Language | F5 spoken alerts | F6 voice answers | F9 spoken stop |
+|---|---|---|---|---|
+| Windows | en | heard (Zira) | yes, no, stop, a BR5 question: all heard right | heard, speech ended 18 ms later |
+| Windows | pt-PT | heard (Helia) | no recogniser: unavailable, said in words; typing and buttons | chord and button |
+| Windows | es | heard (Helena) | yes, no, stop: heard right (after the floor change) | local, as en |
+| Windows | fr | heard (Hortense) | yes, no, stop: heard right | local, as en |
+| Linux | en, pt-PT, es, fr | heard (espeak-ng) | no recogniser: unavailable, said in words | chord and button |
+
+Recognition was fed recorded phrases (each spoken to a file by the VM's own voices), as the VMs have no
+microphone; a real voice in a real room is not proven here, and pt-PT recognition stays unavailable on
+both. The stop's local side, from the word heard to speech ended: 18 ms on Windows; from `Stop()` to
+speech ended, 23 ms on Windows and 58 ms on Linux: within NFR-3's 100 ms. Full suites green (unit and
+view tests); THIRD-PARTY-NOTICES.md regenerated for System.Speech.
+
+### Independent review (2026-12-08)
+
+A fresh reviewer read the voice code with no view of mine. Fixed:
+
+- **Three ways a stop was lost**, each a line said in full after the stop: a stop while `Speaker` looked
+  for the voice of a line already taken from the queue (now counted, and the line dropped); SAPI's line
+  queued after its cancel had already run (now queued first, then the cancel registered); an SSIP stop
+  before the daemon's message id was read (the id is now always read, then `CANCEL self` sent). Tests
+  for the first and third, each red on its planted bug; the SAPI one is a head class with no stand-in.
+- **The app could stop itself**: a recogniser reports a word after the silence that follows it, when
+  the line has ended. `Speaker.Heard` keeps the last line for 2 s, and the stop's watch checks it
+  (test red on its planted bug).
+- **Linux speech could hang for the run**: the connection, the spawn and the greeting now give up after
+  8 s, and a line's end is waited for 3 s after a stop and 5 min in all; each line's socket is now
+  closed; a missing daemon is remembered for a minute instead of costing every line 8 s.
+- **SAPI input could throw** past `ISpeechIn` (a busy or blocked microphone failing in
+  `RecognizeAsync`): now nothing heard, logged by kind. A throwing cancel callback no longer stops
+  `Stop()` before the card is refused. A press waits (1 s at most) for the stop's watch to let go of the
+  microphone. SSIP accepts `en_US`-style languages.
+
+Left: an alert spoken while the app is hidden is not also shown (`AlertDesk.FromHidden` drops the
+notice); no head speaks while hidden today, so it is phase 6's, with the phone.
 
 ## Not in this phase
 

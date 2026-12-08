@@ -530,6 +530,22 @@ have no adapter.
 - **Limits:** desktop only. The store is `%LocalAppData%\Peguwire\companion`, user-only. Settings live in
   the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.
 
+### The companion's voice
+- **Does:** with *Speak* on in the panel, alerts are spoken while Peguwire is not in front, and each
+  proposal is read back as it opens ("Answer *machine*: …", "Start: …"), in the app's language; a missing
+  voice is said once, in words, with how to add one. Push to talk (the panel's microphone button or
+  Ctrl+Shift+M) hears a BR5 question, yes, no or the stop word: a question is asked, no refuses the open
+  card, yes never approves anything, stop stops. While the app speaks or a turn runs, the stop word alone
+  is listened for, and only counts when it is not in what the app is saying.
+- **Code:** `src/Fili.Peguwire/Voice/` (`Speaker`, `Listener`, `SpokenWords`, `VoiceMatch`, `SsipSession`),
+  `Common/ISpeechOut.cs`, `Desktop/DesktopSpeech.cs` (SAPI on Windows, speech-dispatcher over SSIP on
+  Linux). Tests: `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
+- **Docs:** design 29 (phase 5 in 18).
+- **Shipped:** not yet: behind `--companion`.
+- **Limits:** voice input is Windows only (SAPI's recognisers: no pt-PT); Linux speaks but does not
+  listen; macOS, phone and page have no voice. Seen live on test machines from recorded speech, never a
+  real microphone in a room. Nothing heard or spoken is logged or stored.
+
 ## The Pasture
 
 ### The Pasture view

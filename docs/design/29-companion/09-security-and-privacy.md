@@ -333,3 +333,23 @@ Found while building the second BR1 and the model brains ([17](17-phase4.md)); n
 
 **Copilot review:** batch 4 (see the gate table in [00-map](00-map.md)); Stage 5 findings in
 [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md).
+
+### Residual risks found in phase 5
+
+Found while building voice ([18](18-phase5.md)); none blocks the phase 5 gate.
+
+- **No real microphone or room was tested.** Recognition was measured from recorded speech fed to
+  SAPI on a test machine; echo, noise and accents in a room are unmeasured. The stop rule (the stop
+  word counts only when it is not in what the app is saying) is the only guard against the app hearing
+  itself.
+- **Windows' microphone privacy refusal may not be detectable.** SAPI may hear silence rather than
+  fail; the person then reads *heard nothing*, not *the microphone was refused*.
+- **The confidence floor is 0.5**, set from measured Spanish ("parar" at 0.59). With only a handful of
+  choices in the grammar, a wrong word above the floor is possible; *yes* never approves anything and
+  *no* only refuses, so a mishearing cannot start, type or approve.
+- **pt-PT has no recogniser** on Windows: voice input says so in words and stays off.
+- **On Linux speech-dispatcher is spawned** by the app when none answers, on a user-only socket under
+  the runtime folder; the spoken words reach that daemon and whichever output module it uses (espeak-ng
+  locally, or a module the person configured to speak elsewhere).
+- **Spoken words can be overheard.** *Speak* is off by default, speaks only while Peguwire is not in
+  front (alerts) or as a proposal opens, and says names and kinds, never terminal output.
