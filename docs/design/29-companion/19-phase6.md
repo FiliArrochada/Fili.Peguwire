@@ -13,7 +13,9 @@ pass per platform; F5, F6 and F9 on a real phone (D26); the MVP gate ([11](11-qu
 
 1. **No real phone:** Android's voice is built and tested on stand-ins; its rows are reported unverified, and the
    phone ships typing and buttons for them ([11](11-quality.md) § Acceptance criteria).
-2. **BR2 built, not offered** until a key exists (D15): the phone ships BR5.
+2. **BR2 built, not offered** until a key exists (D15): the phone ships BR5. *Revised by the owner, 2026-12-08:*
+   after the free-tier run (§ BR2 tried on a real provider) the owner chose to wire it now, offered with a warning
+   that its answers may be slow (§ 6b — BR2 wired).
 3. **The companion in development builds through a build property**, `-p:PeguwireCompanion=true`, Debug only (a
    phone and a page have no command line).
 4. **The page's store in site storage, capped**, oldest conversations dropped first and said.
@@ -32,7 +34,8 @@ pass per platform; F5, F6 and F9 on a real phone (D26); the MVP gate ([11](11-qu
 
 - **6a — the store and the heads:** the store over an `IStoreMedium` (a folder on the desktop and the phone, the
   site's storage on the page), the build property, registration in both heads, store-location tests per head.
-- **6b — BR2 on the phone:** built in phase 4 ([17](17-phase4.md)), not offered (decision 2).
+- **6b — BR2 on the phone:** built in phase 4 ([17](17-phase4.md)), not offered (decision 2); wired on the phone and
+  the desktop on 2026-12-08 (decision 2 revised).
 - **6c — Android's voice:** local text-to-speech, the on-device recogniser, the microphone asked at the first press;
   spoken alerts while the app is hidden, shown too once it is back.
 - **6d — acceptance and the record:** the page in headless Chrome, the phone's non-voice checks on an emulator, the
@@ -59,11 +62,34 @@ pass per platform; F5, F6 and F9 on a real phone (D26); the MVP gate ([11](11-qu
   conversations dropped, so order never showed; no other conversation, so notes were never at risk) and were
   strengthened until their bugs turned them red. `CompanionStoreTests` unchanged and green.
 
-### 6b — not wired on the phone
+### 6b — BR2 wired (2026-12-08)
 
-BR2 is phase 4's `ModelBrain` with a key, built and tested on a stand-in there. The phone gets no key entry and no
-offer in this phase (decision 2): wiring the key (the phone's Keystore, made to need the phone unlocked) comes with
-a key to measure. The phone's BR2 rows are unverified.
+At first not wired (decision 2). After the free-tier run below, the owner chose to wire it now: **BR2 is offered on
+the phone and the desktop**, an exception to NFR-2's "offered only after its measurement meets it", since what
+missed the budget was the free tier's queueing. Its declaration adds *answers may be slow: free-tier keys often
+take 10 to 30 seconds* (`BrainOffer.MaySlow`).
+
+- **Settings › Companion** gets the provider's address, a model and the key, hidden as typed, and *Use this
+  provider*. The key goes only to the secret store (NFR-7), under id `companion-br2`, written once the brain was
+  made, so a refused address keeps nothing. The field is emptied and never filled again; a blank key keeps the one
+  saved ("a key is saved on this device"). A blank address removes the provider and deletes its key. Settings keep
+  only `companionKeyed` (address and model). A store that refuses the key sets nothing. At start the provider is
+  made again with the key read back; a key the store lost (a restore onto another phone) leaves BR5.
+- **Where the key is kept:** on the desktop, the app's secret store (DPAPI, the Linux keyring); none there, no BR2.
+  On the phone, a Keystore key of its own (`peguwire-companion`, apart from pairing's), sealing a file in the
+  companion's no-backup folder, made to open only while the phone is unlocked (Android 9 and later; older phones
+  lack the setting). Once made, the brain holds the key in memory for the run, as it must to send it.
+- **The heads:** both make it through `ModelBrain.Make`; the Android head references the model-brain project only
+  in companion builds. A key goes only over HTTPS (FR-29), the path's consent is asked like any other (D28), and a
+  new address asks again.
+- **Tests:** `CompanionViewModelTests` (a canary key only in the store and never in `settings.json`; made again at
+  start from the store; a blank key keeps it; refused without HTTPS, a key or a store; removing deletes the key; the
+  declaration's lines), each red on a planted bug.
+- **On BlueStacks (Android 7.1, 2026-12-08):** the fields shown, the key masked, the provider set and chosen, the
+  declaration naming Google's address, the person's key as the cost and the slowness warning, the path's consent
+  asked. With a made-up key, Google's address ended as *an error of its own* and a host that does not exist as *not
+  found*: so the transport (its own name resolution and TLS) runs inside the Android app and reached Google, which
+  refused the key. **A full answer on a phone has not been seen**: it needs a real key typed into the phone.
 
 ### 6c — built (2026-12-08)
 
@@ -130,8 +156,8 @@ answered as refused, as Android answers only one.
 |---|---|---|
 | 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone: BR5 only; **F5, F6, F9 unverified** (no phone) |
 | 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); **F6 in 2 on a phone unverified** |
-| 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot and BR2 not offered |
-| 4 | Every Must requirement | Passing on the desktop; **FR-7, FR-8 on the phone and FR-20's BR2 unverified** |
+| 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot not offered. BR2 offered by the owner's decision though a free-tier key missed the budget (§ 6b), with its warning; a paid key is unmeasured |
+| 4 | Every Must requirement | Passing on the desktop; **FR-7, FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there) |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
 | 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
 | 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition has no engine |
@@ -141,8 +167,8 @@ answered as refused, as Android answers only one.
 | 11 | Release notes | The check runs; nothing reachable yet, so no line (every companion commit carries `no-release-note`) |
 
 **Verdict: not passed yet.** The desktop passes (criterion 3 met on 2026-12-08, below) and so does the page
-(BR5, F1, its store). The phone's voice rows need the D26 phone, its BR2 rows a key; per [11](11-quality.md)
-the phone would ship BR5 with typing and buttons. Removing the flag is the owner's.
+(BR5, F1, its store). The phone's voice rows need the D26 phone, and a full BR2 answer on it a real key; per
+[11](11-quality.md) the phone would ship BR5 and BR2 with typing and buttons. Removing the flag is the owner's.
 
 ### Claude Code measured (2026-12-08, the owner's request)
 

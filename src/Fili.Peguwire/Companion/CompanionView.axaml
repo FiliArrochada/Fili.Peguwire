@@ -162,6 +162,19 @@
               <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseServerCommand}" HorizontalAlignment="Left"
                       Content="{loc:Localize Companion_UseServer}" AutomationProperties.Name="{loc:Localize Companion_UseServer}" />
             </StackPanel>
+            <!-- BR2: a provider reached with the person's own key; the key is hidden as typed, kept only in the secret store,
+                 never shown again; a blank address removes the provider and its key. -->
+            <StackPanel Spacing="4" IsVisible="{Binding CanSetKeyed}">
+              <TextBox x:Name="KeyedAddressBox" Text="{Binding KeyedAddress}" PlaceholderText="{loc:Localize Companion_KeyedAddress}"
+                       AutomationProperties.Name="{loc:Localize Companion_KeyedAddress}" />
+              <TextBox x:Name="KeyedModelBox" Text="{Binding KeyedModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
+                       AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
+              <TextBox x:Name="KeyedKeyBox" Text="{Binding KeyedKey}" PasswordChar="•" PlaceholderText="{loc:Localize Companion_KeyedKey}"
+                       AutomationProperties.Name="{loc:Localize Companion_KeyedKey}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding KeySaved}" Text="{loc:Localize Companion_KeySaved}" />
+              <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseKeyedCommand}" HorizontalAlignment="Left"
+                      Content="{loc:Localize Companion_UseKeyed}" AutomationProperties.Name="{loc:Localize Companion_UseKeyed}" />
+            </StackPanel>
             <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">

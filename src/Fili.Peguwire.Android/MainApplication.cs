@@ -41,9 +41,17 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             // Updates from the release feed, installed by Android's installer at the person's request.
             s.AddSingleton<Updates.IUpdateClient>(p => new ApkUpdateClient(this, p.GetRequiredService<ILogger<ApkUpdateClient>>()));
 #if PEGUWIRE_COMPANION
-            // The companion, in a development build made with -p:PeguwireCompanion=true (design 29 phase 6): BR5 only,
-            // its store in the app's no-backup folder, inside the sandbox and out of backups and device transfer.
-            s.AddSingleton(new Companion.CompanionOptions { StoreFolder = Companion.CompanionSetup.PhoneRoot(NoBackupFilesDir!.AbsolutePath) });
+            // The companion, in a development build made with -p:PeguwireCompanion=true (design 29 phase 6): BR5, and BR2
+            // once the person gives a provider and their key. Its store in the app's no-backup folder, inside the sandbox
+            // and out of backups and device transfer; BR2's key beside it, sealed by a Keystore key of its own that
+            // opens only while the phone is unlocked (Android 9 and later).
+            var companion = Companion.CompanionSetup.PhoneRoot(NoBackupFilesDir!.AbsolutePath);
+            s.AddSingleton(new Companion.CompanionOptions
+            {
+                StoreFolder = companion,
+                Secrets = new KeystoreSecretStore(Path.Combine(companion, "keys"), "peguwire-companion", unlockedOnly: true),
+                MakeKeyed = (address, model, key) => Companion.Brain.OpenAi.ModelBrain.Make(Companion.Brains.BrainKinds.Keyed, address, model, key),
+            });
             // Its voice: the phone's own text-to-speech and on-device recogniser, local only (07).
             s.AddSingleton<Common.ISpeechOut>(p => new AndroidSpeechOut(this, p.GetRequiredService<ILogger<AndroidSpeechOut>>()));
             s.AddSingleton<Common.ISpeechIn>(p =>

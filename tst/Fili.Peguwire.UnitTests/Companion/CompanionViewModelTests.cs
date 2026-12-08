@@ -6,6 +6,7 @@ using Fili.Peguwire.Companion.Store;
 using Fili.Peguwire.Companion.Tools;
 using Fili.Peguwire.Companion.Turns;
 using Fili.Peguwire.Settings;
+using Fili.Peguwire.Transport;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.UnitTests.Companion;
@@ -31,7 +32,8 @@ public sealed class CompanionViewModelTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
-    CompanionViewModel Panel(IBrain? scripted = null, Func<string, string, IBrain?>? server = null)
+    CompanionViewModel Panel(IBrain? scripted = null, Func<string, string, IBrain?>? server = null,
+        Func<string, string, string, IBrain?>? keyed = null, ISecretStore? secrets = null)
     {
         CompanionViewModel? panel = null;
         var br5 = new Br5Brain(_data, () => panel?.LastLooked ?? 0);
@@ -41,8 +43,131 @@ public sealed class CompanionViewModelTests : IDisposable
         {
             Scripted = scripted,
             MakeServer = server,
+            Secrets = secrets,
+            MakeKeyed = keyed,
         };
         return panel;
+    }
+
+    /// <summary>A secret store in memory that can be told to refuse, and counts what it was asked.</summary>
+    sealed class MemorySecrets : ISecretStore
+    {
+        public Dictionary<string, string> Kept { get; } = [];
+        public bool Refuse { get; set; }
+
+        public void Save(string id, string secret)
+        {
+            if (Refuse)
+                throw new InvalidOperationException("refused");
+            Kept[id] = secret;
+        }
+
+        public string? Load(string id) => Kept.GetValueOrDefault(id);
+
+        public void Delete(string id) => Kept.Remove(id);
+    }
+
+    /// <summary>The heads' factory: a real keyed model brain, refused as it refuses (FR-29); the key it got is kept for the test.</summary>
+    static Func<string, string, string, IBrain?> RealKeyed(List<string>? keys = null) => (address, model, key) =>
+    {
+        keys?.Add(key);
+        return Fili.Peguwire.Companion.Brain.OpenAi.ModelBrain.Make(BrainKinds.Keyed, address, model, key);
+    };
+
+    const string Canary = "canary-key-7f3a";
+
+    [Fact]
+    public void A_provider_and_its_key_are_set_with_the_key_only_in_the_secret_store()
+    {
+        var secrets = new MemorySecrets();
+        var panel = Panel(keyed: RealKeyed(), secrets: secrets);
+        Assert.True(panel.CanSetKeyed);
+        panel.KeyedAddress = " https://models.example/v1beta/openai ";
+        panel.KeyedModel = "small";
+        panel.KeyedKey = Canary;
+        panel.UseKeyed();
+
+        Assert.Equal(Tr.Companion_KeyedSet, panel.Message);
+        Assert.Equal(BrainKinds.Keyed, panel.SelectedBrain!.Kind);
+        Assert.Equal(Tr.Companion_KeyedName, panel.SelectedBrain.Name);
+        Assert.Equal(Canary, secrets.Kept[CompanionViewModel.KeyId]);
+        Assert.Equal("", panel.KeyedKey); // the field is emptied, never filled again
+        Assert.True(panel.KeySaved);
+        Assert.Equal(new CompanionServer("https://models.example/v1beta/openai", "small"), _settings.Current.CompanionKeyed);
+        Assert.DoesNotContain(Canary, File.ReadAllText(Path.Combine(_dir.Path, "settings.json")), StringComparison.Ordinal);
+        Assert.Equal(Fmt(Tr.Companion_SendsTo, "https://models.example"), panel.Declaration[0]);
+        Assert.Contains(Tr.Companion_CostKey, panel.Declaration);
+        Assert.Contains(Tr.Companion_MaySlow, panel.Declaration);
+        Assert.DoesNotContain(Tr.Companion_PlainHttp, panel.Declaration);
+        Assert.False(panel.PathOn); // its path's consent is asked like any other
+    }
+
+    [Fact]
+    public void A_saved_provider_is_made_again_at_start_with_the_key_read_back_and_a_blank_key_keeps_it()
+    {
+        var secrets = new MemorySecrets();
+        var first = Panel(keyed: RealKeyed(), secrets: secrets);
+        (first.KeyedAddress, first.KeyedModel, first.KeyedKey) = ("https://models.example/v1", "small", Canary);
+        first.UseKeyed();
+
+        var keys = new List<string>();
+        var again = Panel(keyed: RealKeyed(keys), secrets: secrets);
+        Assert.Equal([Canary], keys); // read back from the store, not from settings
+        Assert.Equal(BrainKinds.Keyed, again.SelectedBrain!.Kind);
+        Assert.Equal(("https://models.example/v1", "small", ""), (again.KeyedAddress, again.KeyedModel, again.KeyedKey));
+        Assert.True(again.KeySaved);
+
+        again.KeyedModel = "bigger"; // the key field left blank: the saved key is used
+        again.UseKeyed();
+        Assert.Equal([Canary, Canary], keys);
+        Assert.Equal(Tr.Companion_KeyedSet, again.Message);
+
+        secrets.Kept.Clear(); // the store lost it (a restore onto another phone): nothing is made, BR5 stays
+        var lost = Panel(keyed: RealKeyed(), secrets: secrets);
+        Assert.Equal([Br5Brain.Kind], lost.Brains.Select(b => b.Kind));
+        Assert.False(lost.KeySaved);
+    }
+
+    [Fact]
+    public void A_provider_is_refused_without_https_a_key_or_a_store_and_nothing_is_kept()
+    {
+        var secrets = new MemorySecrets();
+        var panel = Panel(keyed: RealKeyed(), secrets: secrets);
+        (panel.KeyedAddress, panel.KeyedModel, panel.KeyedKey) = ("http://models.example/v1", "small", Canary);
+        panel.UseKeyed();
+        Assert.Equal(Tr.Companion_KeyedRefused, panel.Message); // a key only over HTTPS (FR-29)
+
+        (panel.KeyedAddress, panel.KeyedKey) = ("https://models.example/v1", "");
+        panel.UseKeyed();
+        Assert.Equal(Tr.Companion_KeyedIncomplete, panel.Message); // no key typed and none saved
+
+        secrets.Refuse = true;
+        panel.KeyedKey = Canary;
+        panel.UseKeyed();
+        Assert.Equal(Tr.Companion_KeyNotKept, panel.Message); // a store that refuses: no brain on a key not kept
+
+        Assert.Empty(secrets.Kept);
+        Assert.Null(_settings.Current.CompanionKeyed);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+        Assert.False(Panel(keyed: RealKeyed()).CanSetKeyed); // no store on this device: BR2 is not offered
+    }
+
+    [Fact]
+    public void Removing_the_provider_deletes_its_key()
+    {
+        var secrets = new MemorySecrets();
+        var panel = Panel(keyed: RealKeyed(), secrets: secrets);
+        (panel.KeyedAddress, panel.KeyedModel, panel.KeyedKey) = ("https://models.example/v1", "small", Canary);
+        panel.UseKeyed();
+
+        panel.KeyedAddress = "";
+        panel.UseKeyed();
+
+        Assert.Equal(Tr.Companion_KeyedRemoved, panel.Message);
+        Assert.Empty(secrets.Kept);
+        Assert.Null(_settings.Current.CompanionKeyed);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+        Assert.False(panel.KeySaved);
     }
 
     /// <summary>The desktop head's factory: a real model brain, refused as it refuses (FR-29).</summary>
@@ -59,22 +184,24 @@ public sealed class CompanionViewModelTests : IDisposable
     static FakeBrain Idle(string kind) => new(kind, true, (_, _, _, _) => Task.FromResult(new BrainAnswer(BrainFailure.None, "hi")));
 
     [Fact]
-    public void Only_a_measured_brain_is_offered_whatever_the_head_makes()
+    public void Only_an_offered_brain_is_listed_whatever_the_head_makes()
     {
-        Assert.True(BrainOffer.Measured(BrainKinds.Claude));
-        Assert.True(BrainOffer.Measured(BrainKinds.Server));
-        Assert.False(BrainOffer.Measured(BrainKinds.Copilot)); // built, not measured
-        Assert.False(BrainOffer.Measured(BrainKinds.Keyed));   // built, no key to measure with
+        Assert.True(BrainOffer.Offered(BrainKinds.Claude));
+        Assert.True(BrainOffer.Offered(BrainKinds.Server));
+        Assert.True(BrainOffer.Offered(BrainKinds.Keyed));     // the owner's decision, with its warning
+        Assert.False(BrainOffer.Offered(BrainKinds.Copilot)); // built, not measured
+        Assert.True(BrainOffer.MaySlow(BrainKinds.Keyed));
+        Assert.False(BrainOffer.MaySlow(BrainKinds.Server));
 
         _claude = Idle(BrainKinds.Copilot); // an agent brain the head offers, of a kind never measured
-        var panel = Panel(server: (_, _) => Idle(BrainKinds.Keyed));
+        var panel = Panel(server: (_, _) => Idle(BrainKinds.Copilot));
         panel.ServerAddress = "https://example.invalid/v1";
         panel.ServerModel = "m";
         panel.UseServer();
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
 
-        _settings.Update(s => s with { CompanionBrain = BrainKinds.Keyed }); // a kind chosen in a settings file is not offered either
-        Assert.Equal(Br5Brain.Kind, Panel(server: (_, _) => Idle(BrainKinds.Keyed)).SelectedBrain!.Kind);
+        _settings.Update(s => s with { CompanionBrain = BrainKinds.Copilot }); // a kind chosen in a settings file is not offered either
+        Assert.Equal(Br5Brain.Kind, Panel(server: (_, _) => Idle(BrainKinds.Copilot)).SelectedBrain!.Kind);
 
         _claude = Idle(BrainKinds.Claude);
         var measured = Panel(server: (_, _) => Idle(BrainKinds.Server));

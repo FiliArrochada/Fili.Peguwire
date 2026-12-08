@@ -58,6 +58,18 @@ public sealed class ModelBrain : IBrain, IDisposable
         };
     }
 
+    /// <summary>
+    /// A brain for a head's settings: BR3 (<see cref="BrainKinds.Server"/>, no key) or BR2 (<see cref="BrainKinds.Keyed"/>,
+    /// the person's key); null when the address is not one or the endpoint is refused (a key only over HTTPS, FR-29).
+    /// </summary>
+    public static ModelBrain? Make(string kind, string address, string model, string? key = null)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
+            return null;
+        var endpoint = new ModelEndpoint(uri, model, key);
+        return endpoint.Check() == EndpointRefusal.None ? new ModelBrain(kind, endpoint) : null;
+    }
+
     public BrainCapabilities Capabilities { get; }
 
     public ModelEndpoint Endpoint => _endpoint;

@@ -103,6 +103,12 @@ public sealed record AppSettings
     /// <summary>The model server the person runs (BR3): its address (up to <c>/v1</c>) and model; null: none set.</summary>
     public CompanionServer? CompanionServer { get; init; }
 
+    /// <summary>
+    /// The provider reached with the person's own key (BR2): its address (up to <c>/v1</c> or the provider's
+    /// OpenAI-compatible root) and model; null: none set. The key itself is never here, only in the secret store (NFR-7).
+    /// </summary>
+    public CompanionServer? CompanionKeyed { get; init; }
+
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
 

@@ -67,7 +67,7 @@ there (D30, answering Q26 in the [register](register.md)).
 | ID | Requirement | Target | Origin | Verification |
 |---|---|---|---|---|
 | NFR-1 | Briefing latency | < 500 ms on the demo core | M4, T4 (817 ms for 2 items today) | Timed in F1 |
-| NFR-2 | Brain turn latency | first text ≤ 5 s, whole turn ≤ 8 s, median, and ≤ 10 s / 15 s at p90, over at least 20 turns, provisional; **each brain offered only after its own measurement meets it** | [01](01-brain-feasibility.md): measured for Claude Code (2.1 s / 3.1 s) and Copilot ACP (2.2 s a turn); Gemini 6.4 s; BR2 on a real provider unmeasured | Timed on the first build per brain; BR2 on a real provider when a key exists (D15) |
+| NFR-2 | Brain turn latency | first text ≤ 5 s, whole turn ≤ 8 s, median, and ≤ 10 s / 15 s at p90, over at least 20 turns, provisional; **each brain offered only after its own measurement meets it**; one exception, the owner's (2026-12-08): BR2, whose free-tier run missed it, is offered with a warning that answers may be slow ([19](19-phase6.md) § 6b) | [01](01-brain-feasibility.md): measured for Claude Code (2.1 s / 3.1 s) and Copilot ACP (2.2 s a turn); Gemini 6.4 s; BR2 on a free-tier key 8.1 s median, 19.9 s p90 ([19](19-phase6.md)) | Timed on the first build per brain; BR2 on a real provider when a key exists (D15) |
 | NFR-3 | Stop latency | ≤ 100 ms | 01 finding 7 (10–44 ms) | F9 |
 | NFR-4 | Steps | F1 1, F3 ≤ 2, F4 2, F6 2 | T1–T4 | UI Automation as in 02 §3; F6 on a real phone |
 | NFR-5 | No local model needed | 0 model downloads in the MVP | D3 | Package review |

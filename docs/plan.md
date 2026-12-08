@@ -108,15 +108,16 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 Phases 1 to 6 are built behind `--companion` (the desktop) or `-p:PeguwireCompanion=true` (the phone and
 the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).
-- **Before the MVP gate:** the phone's voice on a real phone (D26), per language; BR2 wired on the phone once a
-  key exists (Claude Code's 20 timed turns passed on 2026-12-08). Source:
+- **Before the MVP gate:** the phone's voice on a real phone (D26), per language; a full BR2 answer on a phone
+  with a real key (BR2 is wired on the phone and the desktop since 2026-12-08 and reached Google from an
+  emulator; Claude Code's 20 timed turns passed the same day). Source:
   [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (a phone, a key).
 - **Leftovers from phase 6:** with the sidebar and the panel open on a 1280-pixel screen, the main view's notice is
   squeezed and cut off; *Elsewhere kept* names agents and providers on heads that offer neither. Source:
   [19](design/29-companion/19-phase6.md) § 6d.
 - **Leftovers from phase 4:** Copilot CLI measured over 20 turns (20 premium requests, the owner's to
   spend), then offered through a self-test the person starts, its home under the companion's folder and
-  removed by *Delete all*; BR2's key in the secret store and its measurement once a key exists (D15); the
+  removed by *Delete all*; BR2 measured on a paid key (a free tier missed the budget, 2026-12-08); the
   guide's line to warm a model server before its first turn. Source: [17](design/29-companion/17-phase4.md)
   § Record. Needs: the owner (requests, a key).
 - **Leftovers from phase 5:** cloud dictation (left unbuilt by the owner's choice); voice input on

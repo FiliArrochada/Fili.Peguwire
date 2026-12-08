@@ -271,5 +271,16 @@ public partial class Portuguese
     public string Companion_ServerRefused => "Esse endereço ou modelo não pode ser usado: indique um endereço http ou https e o nome de um modelo.";
     public string Companion_ServerRemoved => "Servidor de modelos removido.";
     public string Companion_ServerSet => "Servidor de modelos definido. Ligue o seu caminho antes de lhe perguntar.";
+    public string Companion_KeyedName => "O seu fornecedor (a sua chave)";
+    public string Companion_KeyedAddress => "Endereço do fornecedor (https, compatível com OpenAI)";
+    public string Companion_KeyedKey => "Chave de API";
+    public string Companion_KeySaved => "Há uma chave guardada neste dispositivo. Deixe a chave vazia para a manter.";
+    public string Companion_UseKeyed => "Usar este fornecedor";
+    public string Companion_KeyedSet => "Fornecedor definido. Ligue o seu caminho antes de lhe perguntar.";
+    public string Companion_KeyedRemoved => "Fornecedor e a sua chave removidos.";
+    public string Companion_KeyedRefused => "Esse endereço não pode ser usado com uma chave: indique um endereço https.";
+    public string Companion_KeyedIncomplete => "Indique o endereço do fornecedor, um modelo e a sua chave.";
+    public string Companion_KeyNotKept => "Este dispositivo não conseguiu guardar a chave em segurança, por isso nada foi definido.";
+    public string Companion_MaySlow => "As respostas podem ser lentas: as chaves gratuitas demoram muitas vezes 10 a 30 segundos.";
     public string Companion_SpeakAlerts => "Dizer em voz alta: os alertas quando o Peguwire não está à frente, e as propostas quando abrem";
 }

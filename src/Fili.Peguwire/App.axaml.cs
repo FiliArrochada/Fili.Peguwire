@@ -39,7 +39,8 @@ public partial class App : Application
             if (_services.GetService<Companion.CompanionOptions>() is { } companion)
                 main.Companion = Companion.CompanionSetup.Create(companion, _services.GetRequiredService<Connection.MachineRegistry>(),
                     _services.GetRequiredService<Common.IUiDispatcher>(), _services.GetRequiredService<SettingsStore>(), book,
-                    _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Companion") ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+                    _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Companion") ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+                    _services.GetService<Transport.ISecretStore>());
             if (main.Companion is { } panel)
             {
                 panel.Speaker = main.Speaker;

@@ -48,17 +48,12 @@ static class DesktopCompanion
             ClaudeFound = () => claude.Found,
             ClaudeSelfTest = claude.SelfTestAsync,
             Scripted = IsDebug && script is { Length: > 0 } ? ScriptedBrain.FromFile(script) : null,
-            MakeServer = MakeServer,
+            // BR3: a model server the person runs, reached without a key; null when the address is refused (FR-29).
+            MakeServer = (address, model) => ModelBrain.Make(BrainKinds.Server, address, model),
+            // BR2: a provider reached with the person's key, kept in this desktop's secret store (DPAPI, the keyring);
+            // where there is none, BR2 is not offered.
+            MakeKeyed = (address, model, key) => ModelBrain.Make(BrainKinds.Keyed, address, model, key),
         });
-    }
-
-    /// <summary>BR3: a model server the person runs, reached without a key; null when the address is refused (FR-29).</summary>
-    static IBrain? MakeServer(string address, string model)
-    {
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
-            return null;
-        var endpoint = new ModelEndpoint(uri, model);
-        return endpoint.Check() == EndpointRefusal.None ? new ModelBrain(BrainKinds.Server, endpoint) : null;
     }
 }
 

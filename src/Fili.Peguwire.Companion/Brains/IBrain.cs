@@ -25,15 +25,20 @@ public static class BrainKinds
 }
 
 /// <summary>
-/// Which brains may be offered (NFR-2, design 29 phase 4): only a kind whose turns were measured within the
-/// latency budget, over at least 20 turns. BR5 and the scripted brain answer from code and are always offered.
-/// Copilot (not measured) and BR2 (no key to measure with) are built but stay unoffered.
+/// Which brains may be offered (NFR-2, design 29 phase 4): a kind whose turns were measured within the latency
+/// budget, over at least 20 turns (Claude Code, the model server). BR5 and the scripted brain answer from code and
+/// are always offered. Copilot (not measured) is built but stays unoffered. BR2 is offered by the owner's decision
+/// (2026-12-08) though it missed the budget on a free-tier key, the provider's queueing: its declaration says it may
+/// be slow (<see cref="MaySlow"/>).
 /// </summary>
 public static class BrainOffer
 {
-    static readonly HashSet<string> MeasuredKinds = new(StringComparer.Ordinal) { BrainKinds.Claude, BrainKinds.Server };
+    static readonly HashSet<string> OfferedKinds = new(StringComparer.Ordinal) { BrainKinds.Claude, BrainKinds.Server, BrainKinds.Keyed };
 
-    public static bool Measured(string kind) => MeasuredKinds.Contains(kind);
+    public static bool Offered(string kind) => OfferedKinds.Contains(kind);
+
+    /// <summary>Offered without meeting NFR-2's budget everywhere: its declaration says its answers may be slow.</summary>
+    public static bool MaySlow(string kind) => kind == BrainKinds.Keyed;
 }
 
 /// <summary>Who pays for a brain's turns, as its declaration says (FR-10).</summary>

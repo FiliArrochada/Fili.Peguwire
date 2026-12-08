@@ -7,6 +7,7 @@ using Fili.Peguwire.Companion.Tools;
 using Fili.Peguwire.Companion.Turns;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
+using Fili.Peguwire.Transport;
 using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.Companion;
@@ -38,6 +39,15 @@ public sealed record CompanionOptions
 
     /// <summary>Makes a model-server brain (BR3) from an address and a model, null when refused; null where the head has none.</summary>
     public Func<string, string, IBrain?>? MakeServer { get; init; }
+
+    /// <summary>
+    /// Makes a keyed brain (BR2) from an address, a model and the person's key, null when refused (a key goes only
+    /// over HTTPS, FR-29); null where the head has none. Offered only with a secret store to keep the key in (NFR-7).
+    /// </summary>
+    public Func<string, string, string, IBrain?>? MakeKeyed { get; init; }
+
+    /// <summary>Where BR2's key is kept, when the head keeps it apart from its pairing keys; null: the app's own store.</summary>
+    public ISecretStore? Secrets { get; init; }
 }
 
 /// <summary>Builds the companion's pieces around one store and one path consent, shared by the runner and the panel.</summary>
@@ -57,7 +67,7 @@ public static class CompanionSetup
     public static string PhoneRoot(string noBackupFolder) => Path.Combine(noBackupFolder, "companion");
 
     public static CompanionViewModel Create(CompanionOptions options, MachineRegistry computers, IUiDispatcher ui, SettingsStore settings,
-        ProposalBook book, ILogger log)
+        ProposalBook book, ILogger log, ISecretStore? secrets = null)
     {
         var store = options.Medium is { } medium ? new CompanionStore(medium) : new CompanionStore(options.StoreFolder);
         var data = new AppCompanionData(computers, ui, settings.Folder, store);
@@ -72,6 +82,8 @@ public static class CompanionSetup
             ClaudeSelfTest = options.ClaudeSelfTest,
             Scripted = options.Scripted,
             MakeServer = options.MakeServer,
+            Secrets = options.Secrets ?? secrets,
+            MakeKeyed = options.MakeKeyed,
         };
         card.Target = panel;
         return panel;

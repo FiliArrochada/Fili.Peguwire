@@ -30,6 +30,10 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(PeguwireCompanion)' == 'true'">
     <DefineConstants>$(DefineConstants);PEGUWIRE_COMPANION</DefineConstants>
   </PropertyGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' and '$(PeguwireCompanion)' == 'true'">
+    <!-- BR2: a provider reached with the person's own key, its key in the Keystore. -->
+    <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />

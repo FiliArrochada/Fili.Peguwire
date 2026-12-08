@@ -515,8 +515,11 @@ have no adapter.
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
   the person has run its self-test and turned on its path; so can a model server the person runs (an
   OpenAI-compatible address and model, set in the panel; its declaration says where the words go and warns
-  when they travel unencrypted). Only a brain whose turns were measured within the time targets is
-  offered: Copilot CLI and a keyed provider are built but not offered yet. Each answer shows its reported usage. Notes
+  when they travel unencrypted), and a provider reached with the person's own key (its https address, a model and
+  the key, which goes only to this device's secret store and is never shown again; its declaration warns that
+  answers may be slow). A brain is offered once its turns were measured within the time targets, the keyed
+  provider by the owner's decision with that warning; Copilot CLI is built but not offered yet. A provider's rate
+  limit is said as its quota used up, with the reset when it gave one. Each answer shows its reported usage. Notes
   (written only by the person, searchable), the consent card for notes and history, export to a readable
   file, delete all. The stop (button, or Ctrl+Shift+. anywhere, an open dialog included) ends the turn and
   withdraws every proposal. A proposed answer types nothing: its dialog shows it and focuses the terminal.
@@ -528,7 +531,9 @@ have no adapter.
 - **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.
 - **Shipped:** not yet: debug builds only until the MVP gate.
 - **Limits:** on a phone and a page only in a Debug build with `-p:PeguwireCompanion=true` (no command line
-  there), and with BR5 alone. The store is `%LocalAppData%\Peguwire\companion` on the desktop (user-only),
+  there); the phone has BR5 and a keyed provider (its key sealed by a Keystore key of its own that opens only while
+  the phone is unlocked, Android 9 and later), the page BR5 alone. A full answer from a keyed provider on a phone
+  has not been seen yet (no key was typed there). The store is `%LocalAppData%\Peguwire\companion` on the desktop (user-only),
   `no_backup/companion` in the phone app's sandbox, and the site's storage on the page (`Peguwire.companion.*`,
   2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings live in
   the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.

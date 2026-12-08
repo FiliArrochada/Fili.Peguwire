@@ -318,5 +318,27 @@ public partial interface IMessages
     string Companion_ServerRemoved { get; }
     /// <summary>The model server was set and chosen.</summary>
     string Companion_ServerSet { get; }
+    /// <summary>The name of a provider reached with the person's own key (BR2), as a brain in the list.</summary>
+    string Companion_KeyedName { get; }
+    /// <summary>The provider's address field (its OpenAI-compatible address, https).</summary>
+    string Companion_KeyedAddress { get; }
+    /// <summary>The provider's key field; what is typed is hidden.</summary>
+    string Companion_KeyedKey { get; }
+    /// <summary>Shown when a key is kept: a blank key field keeps it.</summary>
+    string Companion_KeySaved { get; }
+    /// <summary>The button that sets (or, with a blank address, removes) the provider and its key.</summary>
+    string Companion_UseKeyed { get; }
+    /// <summary>The provider was set and chosen.</summary>
+    string Companion_KeyedSet { get; }
+    /// <summary>The provider and its key were removed.</summary>
+    string Companion_KeyedRemoved { get; }
+    /// <summary>The provider's address was refused before anything was sent (a key goes only over https).</summary>
+    string Companion_KeyedRefused { get; }
+    /// <summary>A provider needs an address, a model and a key.</summary>
+    string Companion_KeyedIncomplete { get; }
+    /// <summary>This device's secret store refused the key: nothing was set.</summary>
+    string Companion_KeyNotKept { get; }
+    /// <summary>The declaration's line for a brain whose answers may be slow (BR2: a free tier queues requests).</summary>
+    string Companion_MaySlow { get; }
     string Companion_SpeakAlerts { get; }
 }

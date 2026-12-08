@@ -12,9 +12,15 @@ namespace Fili.Peguwire.Android;
 /// the ciphertext (with its IV) is written, in the app's private files. Uninstalling the app or
 /// clearing its data removes both.
 /// </summary>
-sealed class KeystoreSecretStore(string folder) : ISecretStore
+/// <param name="folder">Where the sealed files go.</param>
+/// <param name="alias">The Keystore key's name (frozen once published: another name cannot open what it sealed).</param>
+/// <param name="unlockedOnly">
+/// The key opens only while the phone is unlocked (Android 9 and later; older phones lack the setting). Fixed when
+/// the key is made: changing it for an alias already made has no effect.
+/// </param>
+sealed class KeystoreSecretStore(string folder, string alias = "peguwire-secrets", bool unlockedOnly = false) : ISecretStore
 {
-    const string Store = "AndroidKeyStore", Alias = "peguwire-secrets", Transformation = "AES/GCM/NoPadding";
+    const string Store = "AndroidKeyStore", Transformation = "AES/GCM/NoPadding";
 
     public void Save(string id, string secret)
     {
@@ -48,18 +54,20 @@ sealed class KeystoreSecretStore(string folder) : ISecretStore
 
     string PathOf(string id) => Path.Combine(folder, new string(id.Where(char.IsLetterOrDigit).ToArray()) + ".bin");
 
-    static IKey Key()
+    IKey Key()
     {
         var keyStore = KeyStore.GetInstance(Store)!;
         keyStore.Load(null);
-        if (keyStore.GetKey(Alias, null) is IKey existing)
+        if (keyStore.GetKey(alias, null) is IKey existing)
             return existing;
         var generator = KeyGenerator.GetInstance(KeyProperties.KeyAlgorithmAes, Store)!;
-        generator.Init(new KeyGenParameterSpec.Builder(Alias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
+        var spec = new KeyGenParameterSpec.Builder(alias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
             .SetBlockModes(KeyProperties.BlockModeGcm)!
             .SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)!
-            .SetKeySize(256)!
-            .Build());
+            .SetKeySize(256)!;
+        if (unlockedOnly && OperatingSystem.IsAndroidVersionAtLeast(28))
+            spec.SetUnlockedDeviceRequired(true);
+        generator.Init(spec.Build());
         return generator.GenerateKey()!;
     }
 }

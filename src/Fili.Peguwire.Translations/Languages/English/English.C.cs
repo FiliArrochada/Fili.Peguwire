@@ -271,5 +271,16 @@ public partial class English
     public string Companion_ServerRefused => "That address or model can't be used: give an http or https address and a model name.";
     public string Companion_ServerRemoved => "Model server removed.";
     public string Companion_ServerSet => "Model server set. Turn its path on before asking it.";
+    public string Companion_KeyedName => "Your provider (your key)";
+    public string Companion_KeyedAddress => "Provider address (https, OpenAI-compatible)";
+    public string Companion_KeyedKey => "API key";
+    public string Companion_KeySaved => "A key is saved on this device. Leave the key empty to keep it.";
+    public string Companion_UseKeyed => "Use this provider";
+    public string Companion_KeyedSet => "Provider set. Turn its path on before asking it.";
+    public string Companion_KeyedRemoved => "Provider and its key removed.";
+    public string Companion_KeyedRefused => "That address can't be used with a key: give an https address.";
+    public string Companion_KeyedIncomplete => "Give the provider's address, a model and your key.";
+    public string Companion_KeyNotKept => "This device could not keep the key safely, so nothing was set.";
+    public string Companion_MaySlow => "Answers may be slow: free-tier keys often take 10 to 30 seconds.";
     public string Companion_SpeakAlerts => "Speak: alerts while Peguwire is not in front, and proposals as they open";
 }

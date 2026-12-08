@@ -132,7 +132,7 @@ nothing else; with no brain set, BR5 answers.
 | Claude emits init only after reading its input (R1, phase 1) | words reach a process before its check | D46: calls held until the check, and only a version whose self-test passed gets the words; built and run live in 1c ([14](14-phase1.md)) |
 | The D26 phone is not available at the gate | voice acceptance on Android unverified | F5, F6 and F9 on Android reported unverified; the phone ships typing and buttons for that build |
 | The cloud recogniser's terms are unread | free dictation cannot ship | read before phase 5 ships it ([10](10-licensing.md) question 3) |
-| BR2 unmeasured (no key, D15) | BR2 not offered | measured once a key exists; the phone ships BR5 until then |
+| BR2 unmeasured (no key, D15) | BR2 not offered | measured on a free-tier key on 2026-12-08 and missed the budget (the provider's queueing); offered anyway by the owner's decision, with a warning that answers may be slow ([19](19-phase6.md) § 6b); a paid key still to measure |
 | The helper's pipe or secret is attacked by another local process | tools or proposals reached by it | ADR-0029's identity check, user-only pipe, a secret per agent process, one connection, calls only during a turn; T5's tests |
 | Plain text at rest; the person's agent configuration; spoken confirmation from another voice | accepted residual risks | [09](09-security-and-privacy.md) § Residual risks |
 
