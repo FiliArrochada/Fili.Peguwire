@@ -158,6 +158,24 @@ the person's data never went); its own self-test first (passed, 5.0 s) and one w
 3,500 in all), Claude's own estimate of cost $0.08 for the 20 (it fell from about $0.007 to $0.002 a turn as its
 cache warmed). Real turns spent: 22 (the self-test, the warm-up and the 20).
 
+### BR2 tried on a real provider (2026-12-08)
+
+The real `ModelBrain` (kind `model.key`) against Gemini's OpenAI-compatible endpoint, model
+`gemini-3.5-flash-lite`, on a **free-tier** key from a test machine (set outside the repo; held in memory
+only), fixture tools, as above.
+
+| Run | Answered | Median | p90 | Range | NFR-2 |
+|---|---|---|---|---|---|
+| 20 back to back | 14 | 8.09 s | 19.91 s | 0.09–34.7 s | fails |
+| 20, 10 s apart | 20 | 13.26 s | 28.13 s | 1.34–46.6 s | fails |
+
+The same one-line request took 0.6 s at one moment and 9 s at another: the free tier's own queueing, not
+the brain. So BR2 works against a real provider (tool calls and answers, 26 calls in the paced run), and
+**its timing still needs a paid key**; it stays unoffered (decision 2). **Found:** four of the failed turns
+ended in 0.1 s, most likely the provider refusing for its rate limit, and the panel would show them as a
+general brain error, not *quota used up* with its reset as S2 ([09](09-security-and-privacy.md)) promises;
+to fix before BR2 is offered.
+
 ## Not in this phase
 
 Voice on the page (07: not in the MVP); macOS and iOS; cloud dictation; the flag's removal and the first release
