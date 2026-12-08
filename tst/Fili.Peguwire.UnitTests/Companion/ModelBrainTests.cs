@@ -14,7 +14,7 @@ namespace Fili.Peguwire.UnitTests.Companion;
 sealed class FakeModelServer : IAsyncDisposable
 {
     readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-    readonly Queue<(int Status, string Body, string? Location)> _replies = new();
+    readonly Queue<(int Status, string Body, string Headers)> _replies = new();
     readonly CancellationTokenSource _stop = new();
     readonly Task _serving;
 
@@ -37,9 +37,10 @@ sealed class FakeModelServer : IAsyncDisposable
     /// <summary>Holds every reply until released (for the stop).</summary>
     public TaskCompletionSource? Hold { get; set; }
 
-    public FakeModelServer Reply(string body, int status = 200, string? location = null)
+    public FakeModelServer Reply(string body, int status = 200, string? location = null, string? retryAfter = null)
     {
-        _replies.Enqueue((status, body, location));
+        _replies.Enqueue((status, body,
+            (location is null ? "" : $"Location: {location}\r\n") + (retryAfter is null ? "" : $"Retry-After: {retryAfter}\r\n")));
         return this;
     }
 
@@ -116,12 +117,12 @@ sealed class FakeModelServer : IAsyncDisposable
             Requests.Add((lines[0], lines.ElementAtOrDefault(1) ?? "", Encoding.UTF8.GetString([.. buffer.Skip(headerEnd + 4)])));
         if (Hold is { } hold)
             await hold.Task.WaitAsync(_stop.Token).ContinueWith(_ => { }, TaskScheduler.Default);
-        (int Status, string Body, string? Location) reply;
+        (int Status, string Body, string Headers) reply;
         lock (_replies)
-            reply = _replies.Count > 0 ? _replies.Dequeue() : (500, "{}", null);
+            reply = _replies.Count > 0 ? _replies.Dequeue() : (500, "{}", "");
         var body = Encoding.UTF8.GetBytes(reply.Body);
         var response = $"HTTP/1.1 {reply.Status} X\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n"
-            + (reply.Location is { } location ? $"Location: {location}\r\n" : "") + "\r\n";
+            + reply.Headers + "\r\n";
         try
         {
             await stream.WriteAsync(Encoding.ASCII.GetBytes(response));
@@ -291,6 +292,56 @@ public sealed class ModelBrainTests
 
         Assert.Equal(BrainFailure.BrainError, answer.Failure);
         Assert.Null(answer.Text);
+    }
+
+    [Fact]
+    public async Task A_rate_limit_is_quota_used_up_with_the_reset_it_gave_and_the_usage_so_far()
+    {
+        var time = new ManualTime();
+        await using var server = new FakeModelServer()
+            .Reply(FakeModelServer.Calls(("peguwire_agents", "{}")))
+            .Reply("""{"error":{"message":"canary-provider-words"}}""", status: 429, retryAfter: "120");
+        using var brain = new ModelBrain(BrainKinds.Keyed, new ModelEndpoint(server.Address, "small-model"), time: time);
+
+        var answer = await brain.TurnAsync("who needs me?", new ScriptedTools(), Turn.Local(), Cancel);
+
+        Assert.Equal(BrainFailure.QuotaUsed, answer.Failure);
+        Assert.Equal(time.GetUtcNow().AddSeconds(120), answer.ResetsAt);
+        Assert.Null(answer.Text); // the provider's own words are never shown
+        Assert.Equal((20L, 5L), (answer.Usage!.InputTokens!.Value, answer.Usage.OutputTokens!.Value)); // the round before it still counted
+    }
+
+    // ManualTime starts at 2026-01-01T00:00:00Z.
+    [Theory]
+    [InlineData("Thu, 01 Jan 2026 01:00:00 GMT", "{}", 3600.0)]                     // HTTP's date form
+    [InlineData(null, """[{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","details":[{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"23s"}]}}]""", 23.0)] // Gemini's
+    [InlineData(null, """{"error":{"details":[{"retryDelay":"1.5s"}]}}""", 1.5)]
+    [InlineData(null, "{}", null)]                                                // no reset given
+    [InlineData(null, "not json", null)]
+    [InlineData("Wed, 31 Dec 2025 23:00:00 GMT", "{}", null)]                     // already past
+    [InlineData("999999999", "{}", null)]                                         // past any believable wait
+    [InlineData(null, """{"retryDelay":"soon"}""", null)]
+    public async Task A_rate_limits_reset_is_read_only_from_what_the_provider_said(string? retryAfter, string body, double? seconds)
+    {
+        var time = new ManualTime();
+        await using var server = new FakeModelServer().Reply(body, status: 429, retryAfter: retryAfter);
+        using var brain = new ModelBrain(BrainKinds.Keyed, new ModelEndpoint(server.Address, "small-model"), time: time);
+
+        var answer = await brain.TurnAsync("hi", new ScriptedTools(), Turn.Local(), Cancel);
+
+        Assert.Equal(BrainFailure.QuotaUsed, answer.Failure);
+        Assert.Equal(seconds is { } s ? time.GetUtcNow().AddSeconds(s) : null, answer.ResetsAt);
+    }
+
+    [Fact]
+    public async Task Another_refusal_stays_a_brain_error_with_no_reset()
+    {
+        await using var server = new FakeModelServer().Reply("""{"error":{"details":[{"retryDelay":"23s"}]}}""", status: 503, retryAfter: "60");
+        using var brain = Brain(server.Address);
+
+        var answer = await brain.TurnAsync("hi", new ScriptedTools(), Turn.Local(), Cancel);
+
+        Assert.Equal((BrainFailure.BrainError, (DateTimeOffset?)null), (answer.Failure, answer.ResetsAt));
     }
 
     [Fact]

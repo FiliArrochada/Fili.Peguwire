@@ -201,6 +201,8 @@ public partial class Spanish
     public string Companion_FailNotSelfTested => "{0} no ha superado su autoprueba de seguridad, así que tus palabras no se enviaron.";
     public string Companion_FailPathOff => "El envío a {0} está desactivado, así que tus palabras no se enviaron. Actívalo en los ajustes de abajo.";
     public string Companion_FailError => "{0} terminó el turno con un error propio.";
+    public string Companion_FailQuota => "La cuota de {0} se ha agotado por ahora. Espere o elija otro cerebro.";
+    public string Companion_FailQuotaUntil => "La cuota de {0} se ha agotado hasta {1}. Espere o elija otro cerebro.";
     public string Companion_FailContained => "{0} fue detenido por sus comprobaciones de seguridad.";
     public string Companion_FailStart => "No se pudo iniciar {0}.";
     public string Companion_FailTimedOut => "{0} tardó demasiado y se detuvo.";

@@ -201,6 +201,8 @@ public partial class English
     public string Companion_FailNotSelfTested => "{0} has not passed its safety self-test, so your words were not sent.";
     public string Companion_FailPathOff => "Sending to {0} is off, so your words were not sent. Turn it on under Settings below.";
     public string Companion_FailError => "{0} ended the turn with an error of its own.";
+    public string Companion_FailQuota => "{0}'s quota is used up for now. Wait, or choose another brain.";
+    public string Companion_FailQuotaUntil => "{0}'s quota is used up until {1}. Wait, or choose another brain.";
     public string Companion_FailContained => "{0} was stopped by its safety checks.";
     public string Companion_FailStart => "{0} could not be started.";
     public string Companion_FailTimedOut => "{0} took too long and was stopped.";

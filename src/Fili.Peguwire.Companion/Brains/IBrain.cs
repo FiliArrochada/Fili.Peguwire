@@ -101,10 +101,16 @@ public enum BrainFailure
 
     /// <summary>The person stopped it (FR-17).</summary>
     Stopped,
+
+    /// <summary>The provider refused for its rate limit or quota (S2: a 429): said as such, with the reset if it gave one.</summary>
+    QuotaUsed,
 }
 
-/// <summary>A turn's answer: its text for the person's eyes, or why there is none, and what the brain reported it cost.</summary>
-public sealed record BrainAnswer(BrainFailure Failure, string? Text = null, ReportedUsage? Usage = null)
+/// <summary>
+/// A turn's answer: its text for the person's eyes, or why there is none, and what the brain reported it cost.
+/// <paramref name="ResetsAt"/> is when a <see cref="BrainFailure.QuotaUsed"/> lifts, only if the provider said so.
+/// </summary>
+public sealed record BrainAnswer(BrainFailure Failure, string? Text = null, ReportedUsage? Usage = null, DateTimeOffset? ResetsAt = null)
 {
     public bool Answered => Failure == BrainFailure.None;
 }

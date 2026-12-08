@@ -534,7 +534,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         if (outcome.Answer.Answered)
             Lines.Add(new CompanionLine(name, outcome.Answer.Text ?? "", false, false, UsageText(outcome.Answer.Usage, brain)));
         else
-            Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path)), false, true, UsageText(outcome.Answer.Usage, brain)));
+            Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path), outcome.Answer.ResetsAt), false, true, UsageText(outcome.Answer.Usage, brain)));
         if (outcome.Fallback is { Answered: true } fallback)
             Lines.Add(new CompanionLine(Tr.Companion_Br5Name, Tr.Companion_Br5Instead + "\n" + fallback.Text, false, false, null));
     }
@@ -548,9 +548,11 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         var kind => kind,
     };
 
-    /// <summary>A failure in words (FR-24): the typed state, never a provider's message.</summary>
-    public static string FailureText(BrainFailure failure, string brain, string destination) => failure switch
+    /// <summary>A failure in words (FR-24): the typed state, never a provider's message; a used-up quota with its reset when given (S2).</summary>
+    public static string FailureText(BrainFailure failure, string brain, string destination, DateTimeOffset? resetsAt = null) => failure switch
     {
+        BrainFailure.QuotaUsed when resetsAt is { } at => Fmt(Tr.Companion_FailQuotaUntil, brain, ResetText(at)),
+        BrainFailure.QuotaUsed => Fmt(Tr.Companion_FailQuota, brain),
         BrainFailure.Missing => Fmt(Tr.Companion_FailMissing, brain),
         BrainFailure.NotSelfTested => Fmt(Tr.Companion_FailNotSelfTested, brain),
         BrainFailure.PathOff => Fmt(Tr.Companion_FailPathOff, destination),
@@ -560,6 +562,14 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         BrainFailure.Stopped => Tr.Companion_FailStopped,
         _ => Fmt(Tr.Companion_FailError, brain),
     };
+
+    /// <summary>A reset as the person reads it: the local time today, the date and time on another day.</summary>
+    public static string ResetText(DateTimeOffset at, DateTimeOffset? now = null)
+    {
+        var local = at.ToLocalTime();
+        var today = (now ?? DateTimeOffset.Now).ToLocalTime().Date;
+        return local.ToString(local.Date == today ? "t" : "g", CultureInfo.CurrentCulture);
+    }
 
     /// <summary>What the brain reported (FR-11): its own numbers, "not reported" where it gave none; BR5 costs nothing to say.</summary>
     public static string? UsageText(ReportedUsage? usage, IBrain brain)

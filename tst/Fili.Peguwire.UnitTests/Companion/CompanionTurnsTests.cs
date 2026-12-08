@@ -86,6 +86,23 @@ public sealed class CompanionTurnsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_used_up_quota_is_kept_as_such_with_its_reset_and_BR5_answers_with_no_switch_of_brain()
+    {
+        _paths.TurnOn(new BrainPath("agent.fake", "example.invalid", true), DataClasses.AppState);
+        var resets = new DateTimeOffset(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
+        var limited = new FakeBrain("agent.fake", true, (_, _, _, _) => Task.FromResult(new BrainAnswer(BrainFailure.QuotaUsed, ResetsAt: resets)));
+
+        var outcome = (await _turns.RunAsync(limited, "anything", null))!;
+
+        Assert.Equal((BrainFailure.QuotaUsed, (DateTimeOffset?)resets), (outcome.Answer.Failure, outcome.Answer.ResetsAt));
+        Assert.True(outcome.Fallback!.Answered);
+        var entries = _store.FindConversation(outcome.Conversation!)!.Entries;
+        Assert.Equal("quota-used", entries[1].Outcome);
+        Assert.Equal(Br5Brain.Kind, entries[2].Outcome);
+        Assert.Equal("agent.fake", _store.FindConversation(outcome.Conversation!)!.Brain); // the person's brain stays chosen
+    }
+
+    [Fact]
     public async Task The_store_keeps_tool_names_outcomes_and_plan_ids_never_a_tools_arguments_or_results()
     {
         _data.Notes.Add(new NoteSnapshot("canary-note-text", "person", 1));

@@ -312,6 +312,20 @@ public sealed class CompanionViewModelTests : IDisposable
     }
 
     [Fact]
+    public void A_used_up_quota_says_so_with_its_reset_only_when_one_was_given()
+    {
+        var at = DateTimeOffset.Now.AddMinutes(5);
+        Assert.Equal(Fmt(Tr.Companion_FailQuota, "B"), CompanionViewModel.FailureText(BrainFailure.QuotaUsed, "B", "D"));
+        Assert.Equal(Fmt(Tr.Companion_FailQuotaUntil, "B", CompanionViewModel.ResetText(at)), CompanionViewModel.FailureText(BrainFailure.QuotaUsed, "B", "D", at));
+        Assert.NotEqual(Fmt(Tr.Companion_FailError, "B"), CompanionViewModel.FailureText(BrainFailure.QuotaUsed, "B", "D"));
+
+        var now = new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero).ToLocalTime();
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        Assert.Equal(now.AddHours(1).ToString("t", culture), CompanionViewModel.ResetText(now.AddHours(1), now));
+        Assert.Equal(now.AddDays(1).ToString("g", culture), CompanionViewModel.ResetText(now.AddDays(1), now)); // another day names its date
+    }
+
+    [Fact]
     public void Claude_Code_offered_after_the_panel_was_made_is_listed_when_the_panel_opens()
     {
         var panel = Panel(); // the head has not learnt yet that the self-test passed

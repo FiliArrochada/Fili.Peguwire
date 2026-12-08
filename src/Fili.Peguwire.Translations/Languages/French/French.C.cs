@@ -201,6 +201,8 @@ public partial class French
     public string Companion_FailNotSelfTested => "{0} n’a pas réussi son autotest de sécurité : vos mots n’ont pas été envoyés.";
     public string Companion_FailPathOff => "L’envoi vers {0} est désactivé : vos mots n’ont pas été envoyés. Activez-le dans les réglages ci-dessous.";
     public string Companion_FailError => "{0} a terminé le tour par une erreur qui lui est propre.";
+    public string Companion_FailQuota => "Le quota de {0} est épuisé pour le moment. Patientez ou choisissez un autre cerveau.";
+    public string Companion_FailQuotaUntil => "Le quota de {0} est épuisé jusqu’à {1}. Patientez ou choisissez un autre cerveau.";
     public string Companion_FailContained => "{0} a été arrêté par ses contrôles de sécurité.";
     public string Companion_FailStart => "{0} n’a pas pu démarrer.";
     public string Companion_FailTimedOut => "{0} a mis trop de temps et a été arrêté.";

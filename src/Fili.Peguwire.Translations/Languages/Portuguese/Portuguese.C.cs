@@ -201,6 +201,8 @@ public partial class Portuguese
     public string Companion_FailNotSelfTested => "{0} não passou o seu autoteste de segurança, por isso as suas palavras não foram enviadas.";
     public string Companion_FailPathOff => "O envio para {0} está desligado, por isso as suas palavras não foram enviadas. Ligue-o nas definições abaixo.";
     public string Companion_FailError => "{0} terminou a vez com um erro próprio.";
+    public string Companion_FailQuota => "A quota de {0} está esgotada por agora. Aguarde ou escolha outro cérebro.";
+    public string Companion_FailQuotaUntil => "A quota de {0} está esgotada até {1}. Aguarde ou escolha outro cérebro.";
     public string Companion_FailContained => "{0} foi parado pelas suas verificações de segurança.";
     public string Companion_FailStart => "Não foi possível iniciar {0}.";
     public string Companion_FailTimedOut => "{0} demorou demasiado e foi parado.";

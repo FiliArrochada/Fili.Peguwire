@@ -222,6 +222,10 @@ public partial interface IMessages
     string Companion_FailPathOff { get; }
     /// <summary>{0} the brain's name.</summary>
     string Companion_FailError { get; }
+    /// <summary>{0} the brain's name; the provider gave no reset.</summary>
+    string Companion_FailQuota { get; }
+    /// <summary>{0} the brain's name, {1} when the provider said it resets (a time, or a date and time).</summary>
+    string Companion_FailQuotaUntil { get; }
     /// <summary>{0} the brain's name.</summary>
     string Companion_FailContained { get; }
     /// <summary>{0} the brain's name.</summary>

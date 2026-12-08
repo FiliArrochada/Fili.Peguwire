@@ -173,8 +173,18 @@ The same one-line request took 0.6 s at one moment and 9 s at another: the free 
 the brain. So BR2 works against a real provider (tool calls and answers, 26 calls in the paced run), and
 **its timing still needs a paid key**; it stays unoffered (decision 2). **Found:** four of the failed turns
 ended in 0.1 s, most likely the provider refusing for its rate limit, and the panel would show them as a
-general brain error, not *quota used up* with its reset as S2 ([09](09-security-and-privacy.md)) promises;
-to fix before BR2 is offered.
+general brain error, not *quota used up* with its reset as S2 ([09](09-security-and-privacy.md)) promises.
+
+**Fixed (2026-12-08):** a 429 from a model brain is now its own state, `BrainFailure.QuotaUsed` (stored as
+`quota-used`), said as "*brain*'s quota is used up until *time*" when the provider gave a reset and "for now"
+when it did not; BR5 still answers beside it and the chosen brain stays chosen (no automatic switch). The
+reset is read only from what the provider said: HTTP's `Retry-After` (seconds or a date), else the
+`retryDelay` of a Google `RetryInfo` in the error body, as Gemini sends; a time already past or more than 31
+days away counts as none, and nothing else of the body is read or shown. Any other refusal stays a brain
+error. Tests: `ModelBrainTests` (the 429 with the usage of the rounds before it, each form of reset, a 503
+that stays an error), `CompanionTurnsTests` and `CompanionViewModelTests`, each red on a planted bug. Claude
+Code's own limit still arrives as a brain error: its run reports an error with no typed reason, and telling
+a limit from it would mean reading its words.
 
 ## Not in this phase
 
