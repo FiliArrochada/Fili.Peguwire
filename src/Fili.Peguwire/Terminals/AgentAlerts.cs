@@ -13,14 +13,16 @@ public enum AgentAlertKind
 /// <param name="Key">The terminal across computers (computer key and address): a phone or desktop notification replaces the last one with the same key.</param>
 /// <param name="Name">The terminal's name as the sidebar shows it.</param>
 /// <param name="Text">What happened: the state word ("needs you: permission"), or "usage limit reset at 15:00".</param>
-public sealed record AgentAlert(AgentAlertKind Kind, string Key, string Name, string Text);
+/// <param name="Spoken">The terminal's name as it may be spoken (<see cref="Voice.SpokenWords.Name"/>); null: "a terminal".</param>
+public sealed record AgentAlert(AgentAlertKind Kind, string Key, string Name, string Text, string? Spoken = null);
 
 /// <summary>One system notification: its key (<see cref="AgentAlertWatch.SystemKey"/>), title, body and the terminal a click opens (none: only brings the app forward).</summary>
 public sealed record SystemNote(string Key, string Title, string Body, string? Open);
 
 /// <summary>A terminal as the watch sees it: its key, name, state, state word and report.</summary>
 /// <param name="OffersFresh">Its pane offers to start it fresh (the "↻ ≈" cue): a reset notice names it.</param>
-public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false);
+/// <param name="Spoken">Its name as it may be spoken (<see cref="Voice.SpokenWords.Name"/>).</param>
+public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false, string? Spoken = null);
 
 /// <summary>
 /// Finds what changed since it last looked that the person would want to hear while looking elsewhere:
@@ -59,7 +61,7 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
             // Only a change seen happening: a terminal first seen already needing you is not announced.
             var known = _states.TryGetValue(s.Key, out var before);
             if (known && before != TerminalDisplayState.NeedsYou && s.State == TerminalDisplayState.NeedsYou)
-                alerts.Add(new AgentAlert(AgentAlertKind.NeedsYou, s.Key, s.Name, s.StateText));
+                alerts.Add(new AgentAlert(AgentAlertKind.NeedsYou, s.Key, s.Name, s.StateText, s.Spoken));
             else if (known && before == TerminalDisplayState.NeedsYou && s.State != TerminalDisplayState.NeedsYou)
                 answered.Add(s.Key);
             _states[s.Key] = s.State;
@@ -69,7 +71,7 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
                 if (until > now)
                     _waiting.Add((s.Key, at));
                 else if (_waiting.Remove((s.Key, at)))
-                    alerts.Add(new AgentAlert(AgentAlertKind.LimitReset, s.Key, s.Name, ResetText(s.Report, until, all)));
+                    alerts.Add(new AgentAlert(AgentAlertKind.LimitReset, s.Key, s.Name, ResetText(s.Report, until, all), s.Spoken));
             }
         }
         foreach (var gone in _states.Keys.Where(k => !seen.Contains(k)).ToList())
@@ -110,6 +112,20 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
         if (alerts.Count == 0 || inFront || !systemOn)
             return (notice, []);
         return (notice, [.. alerts.Select(a => new SystemNote(SystemKey(a.Kind, a.Key), a.Name, a.Text, a.Kind == AgentAlertKind.NeedsYou ? a.Key : null))]);
+    }
+
+    /// <summary>
+    /// What is said aloud (F5, docs/design/29-companion/07): with spoken alerts on and the window not in
+    /// front, as system notifications go, each alert as a code-made line (<see cref="Voice.SpokenWords.Line"/>).
+    /// Speech is never the only cue: whatever is spoken is also a notice in the window (resets already are,
+    /// through <see cref="Route"/>; the rest come back here).
+    /// </summary>
+    public static (IReadOnlyList<string> Spoken, string? Notice) Speak(IReadOnlyList<AgentAlert> alerts, bool inFront, bool speakOn)
+    {
+        if (alerts.Count == 0 || inFront || !speakOn)
+            return ([], null);
+        var needs = alerts.Where(a => a.Kind == AgentAlertKind.NeedsYou).Select(Line).ToList();
+        return ([.. alerts.Select(Voice.SpokenWords.Line)], needs.Count > 0 ? string.Join(" · ", needs) : null);
     }
 
     /// <summary>

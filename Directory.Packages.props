@@ -46,6 +46,7 @@
     <!-- sshd's own log on Windows (OpenSSH/Operational), read while a code waits; the version Hosting brings. -->
     <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.10" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
+    <PackageVersion Include="System.Speech" Version="10.0.14" />
   </ItemGroup>
 
   <ItemGroup Label="Packaging">

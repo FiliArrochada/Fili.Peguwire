@@ -84,6 +84,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Companion.Bra
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.StubAgent", "tst\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj", "{FD8F511E-196B-4CD3-8C44-8AE477149FA0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Companion.Brain.OpenAi", "src\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj", "{E35011EE-16BD-483E-9F84-F353D363B9D1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -418,6 +420,18 @@ Global
 		{FD8F511E-196B-4CD3-8C44-8AE477149FA0}.Release|x64.Build.0 = Release|Any CPU
 		{FD8F511E-196B-4CD3-8C44-8AE477149FA0}.Release|x86.ActiveCfg = Release|Any CPU
 		{FD8F511E-196B-4CD3-8C44-8AE477149FA0}.Release|x86.Build.0 = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|x64.Build.0 = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Debug|x86.Build.0 = Debug|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|x64.ActiveCfg = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|x64.Build.0 = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|x86.ActiveCfg = Release|Any CPU
+		{E35011EE-16BD-483E-9F84-F353D363B9D1}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -452,5 +466,6 @@ Global
 		{F351C69D-0378-4FD3-A546-D416B3CDC9E0} = {2E3208BA-65E8-6454-01E3-2E708A500844}
 		{AB2D2D25-0CE0-42A4-8D01-E99BB47FFD8E} = {2E3208BA-65E8-6454-01E3-2E708A500844}
 		{FD8F511E-196B-4CD3-8C44-8AE477149FA0} = {927D5C5A-C3F5-A059-FD9E-09B4C1EC2C3D}
+		{E35011EE-16BD-483E-9F84-F353D363B9D1} = {2E3208BA-65E8-6454-01E3-2E708A500844}
 	EndGlobalSection
 EndGlobal

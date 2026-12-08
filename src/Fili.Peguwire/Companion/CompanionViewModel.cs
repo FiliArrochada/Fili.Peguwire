@@ -127,15 +127,31 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         var offered = new List<BrainChoice> { new(Br5Brain.Kind, Tr.Companion_Br5Name) };
         if (Scripted is { } scripted)
             offered.Add(new BrainChoice(scripted.Capabilities.Kind, Tr.Companion_ScriptedName));
-        if (_claude() is { } claude)
+        if (_claude() is { } claude && BrainOffer.Measured(claude.Capabilities.Kind))
             offered.Add(new BrainChoice(claude.Capabilities.Kind, Tr.Companion_ClaudeName));
+        if (_server is { } server && BrainOffer.Measured(server.Capabilities.Kind))
+            offered.Add(new BrainChoice(server.Capabilities.Kind, NameOf(server)));
         if (Brains.Select(b => b.Kind).SequenceEqual(offered.Select(b => b.Kind)))
             return; // unchanged: the selection stays as it is
-        Brains.Clear();
-        foreach (var choice in offered)
-            Brains.Add(choice);
-        SelectedBrain = Brains.FirstOrDefault(b => b.Kind == _settings.Current.CompanionBrain) ?? Brains[0];
+        _refreshing = true;
+        try
+        {
+            Brains.Clear();
+            foreach (var choice in offered)
+                Brains.Add(choice);
+            SelectedBrain = Brains.FirstOrDefault(b => b.Kind == _settings.Current.CompanionBrain) ?? Brains[0];
+        }
+        finally
+        {
+            _refreshing = false;
+        }
     }
+
+    /// <summary>
+    /// The list is being rebuilt: a selection made then is not the person's, and is not saved. A brain offered
+    /// later (Claude after its background check, the server once made) must find its saved choice still there.
+    /// </summary>
+    bool _refreshing;
 
     /// <summary>Claude Code was found here.</summary>
     public Func<bool> ClaudeFound { get; init; } = () => false;
@@ -177,7 +193,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     IBrain Chosen => SelectedBrain?.Kind switch
     {
         ScriptedBrain.Kind when Scripted is { } scripted => scripted,
-        { } kind when kind != Br5Brain.Kind && _claude() is { } other && other.Capabilities.Kind == kind => other,
+        { } kind when _server is { } server && server.Capabilities.Kind == kind && BrainOffer.Measured(kind) => server,
+        { } kind when kind != Br5Brain.Kind && _claude() is { } other && other.Capabilities.Kind == kind && BrainOffer.Measured(kind) => other,
         _ => _br5,
     };
 
@@ -194,8 +211,79 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     readonly IBrain? _scripted;
 
-    /// <summary>A destination as the person reads it.</summary>
-    static string Shown(BrainPath path) => path.Brain == BrainKinds.Claude ? "Anthropic (Claude Code)" : path.Destination;
+    // ---- BR3: a model server the person runs ----
+
+    IBrain? _server;
+    readonly Func<string, string, IBrain?>? _makeServer;
+
+    /// <summary>
+    /// Makes a model-server brain from an address and a model (the desktop head's, which references the model-brain
+    /// project); null when the address is refused (FR-29). Null where the head offers none. The server kept in
+    /// settings is made again at once.
+    /// </summary>
+    public Func<string, string, IBrain?>? MakeServer
+    {
+        get => _makeServer;
+        init
+        {
+            _makeServer = value;
+            // A file edited by hand may leave a field out (the reader then gives null): such a server is not made.
+            if (value is not null && _settings.Current.CompanionServer is { Address: { } address, Model: { } model })
+            {
+                (ServerAddress, ServerModel) = (address, model);
+                _server = value(address, model);
+            }
+            RefreshBrains();
+        }
+    }
+
+    public bool CanSetServer => _makeServer is not null;
+
+    [ObservableProperty] private string _serverAddress = "";
+    [ObservableProperty] private string _serverModel = "";
+
+    /// <summary>
+    /// The person sets (or, with a blank address, removes) the model server. A new address is a new destination:
+    /// its path's consent is asked again (D28). Refused while a turn runs, which still holds the old server.
+    /// </summary>
+    [RelayCommand]
+    public void UseServer()
+    {
+        if (_makeServer is not { } make)
+            return;
+        if (Busy)
+        {
+            Message = Tr.Companion_Busy;
+            return;
+        }
+        var (address, model) = ((ServerAddress ?? "").Trim(), (ServerModel ?? "").Trim());
+        IBrain? made = null;
+        if (address.Length > 0 && (made = make(address, model)) is null)
+        {
+            Message = Tr.Companion_ServerRefused;
+            return;
+        }
+        (_server as IDisposable)?.Dispose();
+        _server = made;
+        _settings.Update(s => s with { CompanionServer = made is null ? null : new CompanionServer(address, model) });
+        RefreshBrains();
+        if (made is not null && Brains.FirstOrDefault(b => b.Kind == made.Capabilities.Kind) is { } choice)
+            SelectedBrain = choice;
+        NotifyDeclaration();
+        Message = made is null ? Tr.Companion_ServerRemoved : Tr.Companion_ServerSet;
+    }
+
+    /// <summary>A destination as the person reads it: a server on this computer may still forward the words elsewhere.</summary>
+    static string Shown(BrainPath path) => path.Brain switch
+    {
+        BrainKinds.Claude => "Anthropic (Claude Code)",
+        BrainKinds.Server when OnThisComputer(path.Destination) => Fmt(Tr.Companion_ServerHere, path.Destination),
+        _ => path.Destination,
+    };
+
+    static bool OnThisComputer(string destination) => Uri.TryCreate(destination, UriKind.Absolute, out var uri) && uri.IsLoopback;
+
+    static bool PlainHttp(string destination) => destination.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
 
     public string Destination => Shown(Chosen.Capabilities.Path);
 
@@ -208,6 +296,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         {
             var c = Chosen.Capabilities;
             var lines = new List<string> { c.Path.LeavesDevice ? Fmt(Tr.Companion_SendsTo, Destination) : Tr.Companion_StaysHere };
+            if (c.Path.LeavesDevice && c.Path.Brain != BrainKinds.Claude && PlainHttp(c.Path.Destination))
+                lines.Add(Tr.Companion_PlainHttp);
             lines.Add(c.Cost switch { BrainCost.PersonsPlan => Tr.Companion_CostPlan, BrainCost.PersonsKey => Tr.Companion_CostKey, _ => Tr.Companion_CostNone });
             if (c.UsesTools)
                 lines.Add(Tr.Companion_UsesTools);
@@ -261,6 +351,22 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         NotifyDeclaration();
     }
 
+    /// <summary>The app's voice (F5, the read-back): the stop silences it too. Null where the head has no speech.</summary>
+    public Voice.Speaker? Speaker { get; set; }
+
+    /// <summary>Alerts spoken while the window is not in front (F5): off until the person turns it on.</summary>
+    public bool SpeakAlerts
+    {
+        get => _settings.Current.SpeakAlerts == true;
+        set
+        {
+            if (value == SpeakAlerts)
+                return;
+            _settings.Update(s => s with { SpeakAlerts = value ? true : null });
+            OnPropertyChanged();
+        }
+    }
+
     partial void OnLocalOnlyChanged(bool value)
     {
         _paths.LocalOnly = value;
@@ -270,7 +376,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     partial void OnSelectedBrainChanged(BrainChoice? value)
     {
-        if (value is not null && value.Kind != (_settings.Current.CompanionBrain ?? Br5Brain.Kind))
+        if (!_refreshing && value is not null && value.Kind != (_settings.Current.CompanionBrain ?? Br5Brain.Kind))
             _settings.Update(s => s with { CompanionBrain = value.Kind == Br5Brain.Kind ? null : value.Kind });
         NotifyDeclaration();
     }
@@ -350,7 +456,9 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     {
         Br5Brain.Kind => Tr.Companion_Br5Name,
         ScriptedBrain.Kind => Tr.Companion_ScriptedName,
-        _ => Tr.Companion_ClaudeName,
+        BrainKinds.Claude => Tr.Companion_ClaudeName,
+        BrainKinds.Server => Tr.Companion_ServerName,
+        var kind => kind,
     };
 
     /// <summary>A failure in words (FR-24): the typed state, never a provider's message.</summary>
@@ -383,6 +491,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     public void Stop()
     {
         _turns.Stop();
+        Speaker?.Stop();
         Card?.Refuse();
         Lines.Add(new CompanionLine(Tr.Companion_Title, Tr.Companion_Stopped, false, true, null));
     }

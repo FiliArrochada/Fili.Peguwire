@@ -257,4 +257,14 @@ public partial class English
     public string Companion_Conversation => "Conversation";
     public string Companion_Declaration => "What this brain does with your data";
     public string Companion_ScriptedName => "Scripted brain (test)";
+    public string Companion_ServerName => "Your model server";
+    public string Companion_ServerAddress => "Model server address (ending in /v1)";
+    public string Companion_ServerModel => "Model";
+    public string Companion_UseServer => "Use this server";
+    public string Companion_ServerHere => "{0}, a server on this computer, which may forward your words elsewhere";
+    public string Companion_PlainHttp => "Sent unencrypted (plain HTTP): anyone on the network between can read it";
+    public string Companion_ServerRefused => "That address or model can't be used: give an http or https address and a model name.";
+    public string Companion_ServerRemoved => "Model server removed.";
+    public string Companion_ServerSet => "Model server set. Turn its path on before asking it.";
+    public string Companion_SpeakAlerts => "Speak alerts while Peguwire is not in front";
 }

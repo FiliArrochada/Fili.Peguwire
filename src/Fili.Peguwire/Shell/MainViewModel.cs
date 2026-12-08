@@ -2089,7 +2089,27 @@ public sealed partial class MainViewModel : ObservableObject
     /// <see cref="HiddenAlerts"/> (whose platform sets <see cref="AlertDesk.Hidden"/>).
     /// </summary>
     public AlertDesk Alerts => _desk ??= new AlertDesk(() => Notifications,
-        () => Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault), _logger);
+        () => Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault), _logger,
+        speaker: Speaker, speakOn: () => Companion is not null && _settings.Current.SpeakAlerts == true);
+
+    /// <summary>The head's voices, where it has them (set by the app before the view shows, as <see cref="Notifications"/>).</summary>
+    public ISpeechOut? Speech { get; set; }
+
+    Voice.Speaker? _speaker;
+
+    /// <summary>Says the app's lines through <see cref="Speech"/>, one after another (F5, the read-back).</summary>
+    public Voice.Speaker Speaker
+    {
+        get
+        {
+            if (_speaker is null)
+            {
+                _speaker = new Voice.Speaker(() => Speech, _logger);
+                _speaker.NoVoice += notice => _ui.Post(() => ShowNotice(notice));
+            }
+            return _speaker;
+        }
+    }
 
     /// <summary>The system's notifications, where the head has them (set by the app before the view shows).</summary>
     public ISystemNotifications? Notifications { get; set; }

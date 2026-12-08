@@ -13,6 +13,27 @@ public static class BrainKinds
 
     /// <summary>Claude Code, through the desktop head.</summary>
     public const string Claude = "agent.claude";
+
+    /// <summary>Copilot CLI over ACP, through the desktop head.</summary>
+    public const string Copilot = "agent.copilot";
+
+    /// <summary>BR3: a model server the person runs, over the OpenAI-compatible API.</summary>
+    public const string Server = "model.server";
+
+    /// <summary>BR2: a provider reached with the person's own key, over the OpenAI-compatible API.</summary>
+    public const string Keyed = "model.key";
+}
+
+/// <summary>
+/// Which brains may be offered (NFR-2, design 29 phase 4): only a kind whose turns were measured within the
+/// latency budget, over at least 20 turns. BR5 and the scripted brain answer from code and are always offered.
+/// Copilot (not measured) and BR2 (no key to measure with) are built but stay unoffered.
+/// </summary>
+public static class BrainOffer
+{
+    static readonly HashSet<string> MeasuredKinds = new(StringComparer.Ordinal) { BrainKinds.Claude, BrainKinds.Server };
+
+    public static bool Measured(string kind) => MeasuredKinds.Contains(kind);
 }
 
 /// <summary>Who pays for a brain's turns, as its declaration says (FR-10).</summary>

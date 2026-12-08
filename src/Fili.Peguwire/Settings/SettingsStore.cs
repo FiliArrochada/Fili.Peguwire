@@ -94,8 +94,14 @@ public sealed record AppSettings
     /// </summary>
     public Dictionary<string, CompanionPathConsent>? CompanionPaths { get; init; }
 
+    /// <summary>Alerts spoken while the window is not in front (F5, design 29 phase 5); null is off.</summary>
+    public bool? SpeakAlerts { get; init; }
+
     /// <summary>Nothing of the companion's leaves this device (FR-14); null is off.</summary>
     public bool? CompanionLocalOnly { get; init; }
+
+    /// <summary>The model server the person runs (BR3): its address (up to <c>/v1</c>) and model; null: none set.</summary>
+    public CompanionServer? CompanionServer { get; init; }
 
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
@@ -255,6 +261,9 @@ public sealed record LastView(string? Workspace, string? Tab);
 
 /// <summary>A companion path the person turned on: the destination they saw, and the data classes it may carry.</summary>
 public sealed record CompanionPathConsent(string Destination, int Classes);
+
+/// <summary>A model server (BR3): where it is and which model it runs. No key: a key goes only to BR2, from the secret store.</summary>
+public sealed record CompanionServer(string Address, string Model);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(AppSettings))]

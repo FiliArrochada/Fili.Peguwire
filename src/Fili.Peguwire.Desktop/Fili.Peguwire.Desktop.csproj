@@ -50,6 +50,7 @@
     <!-- The console helper an administrator's paired key runs (ADR-0022): referenced so it ships beside the app. -->
     <ProjectReference Include="..\Fili.Peguwire.HcConnect\Fili.Peguwire.HcConnect.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
     <!-- Pairing through Peguwire's own web gateway: joining (client) and letting devices in (the gateway). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web.Host\Fili.Peguwire.Transport.Web.Host.csproj" />
@@ -68,6 +69,7 @@
     <PackageReference Include="Velopack" />
     <PackageReference Include="Tmds.DBus.Protocol" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="System.Speech" />
     <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>

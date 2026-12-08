@@ -40,6 +40,8 @@ public partial class App : Application
                 main.Companion = Companion.CompanionSetup.Create(companion, _services.GetRequiredService<Connection.MachineRegistry>(),
                     _services.GetRequiredService<Common.IUiDispatcher>(), _services.GetRequiredService<SettingsStore>(), book,
                     _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Companion") ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+            if (main.Companion is { } panel)
+                panel.Speaker = main.Speaker;
         }
     }
 
@@ -77,6 +79,7 @@ public partial class App : Application
             var store = _services.GetRequiredService<SettingsStore>();
             var desktopMain = _services.GetRequiredService<MainViewModel>();
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
+            desktopMain.Speech = _services.GetService<Common.ISpeechOut>();
             desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             UseProposals(desktopMain);
@@ -127,6 +130,7 @@ public partial class App : Application
             ApplyMotion(_services.GetRequiredService<SettingsStore>().Current);
             var main = _services.GetRequiredService<MainViewModel>();
             main.Notifications = _services.GetService<Common.ISystemNotifications>();
+            main.Speech = _services.GetService<Common.ISpeechOut>();
             main.Log = _services.GetService<Common.RunLog>();
             UseProposals(main);
             main.ApplyKeepRunning();

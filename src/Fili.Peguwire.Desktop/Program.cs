@@ -189,6 +189,11 @@ internal static class Program
             builder.Services.AddSingleton<ISystemNotifications>(p => OperatingSystem.IsLinux()
                 ? new LinuxNotifications(p.GetRequiredService<ILogger<LinuxNotifications>>(), terminal => BringForward(NotificationLink.For(terminal)))
                 : throw new PlatformNotSupportedException());
+        // The voices (design 29 phase 5): SAPI on Windows, speech-dispatcher on Linux; nothing is spoken until the person turns it on.
+        if (OperatingSystem.IsWindows())
+            builder.Services.AddSingleton<ISpeechOut, WindowsSpeechOut>();
+        else if (OperatingSystem.IsLinux())
+            builder.Services.AddSingleton<ISpeechOut, LinuxSpeechOut>();
         // The Pasture's opt-in bleat (design 20 section 3), where the desktop can play a sound.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<Pasture.IPastureSound, WindowsPastureSound>();

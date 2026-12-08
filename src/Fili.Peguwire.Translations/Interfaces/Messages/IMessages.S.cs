@@ -158,4 +158,12 @@ public partial interface IMessages
     string Setup_ChangedSince { get; }
     string Setup_ChangedSinceNoBackup { get; }
     string Setup_Unreadable { get; }
+    string Speech_ATerminal { get; }
+    string Speech_Terminal { get; }
+    string Speech_NeedsYou { get; }
+    string Speech_LimitReset { get; }
+    string Speech_NoVoice { get; }
+    string Speech_AddVoiceWindows { get; }
+    string Speech_AddVoiceLinux { get; }
+    string Speech_StopWord { get; }
 }

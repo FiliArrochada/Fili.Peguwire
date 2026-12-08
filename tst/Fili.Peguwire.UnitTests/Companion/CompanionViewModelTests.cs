@@ -31,14 +31,119 @@ public sealed class CompanionViewModelTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
-    CompanionViewModel Panel(IBrain? scripted = null)
+    CompanionViewModel Panel(IBrain? scripted = null, Func<string, string, IBrain?>? server = null)
     {
         CompanionViewModel? panel = null;
         var br5 = new Br5Brain(_data, () => panel?.LastLooked ?? 0);
         var card = new FakeCard();
         var turns = new CompanionTurns(_store, new CompanionTools(_data, new CapturingLogger(), _book), _paths, card, _book, br5);
-        panel = new CompanionViewModel(turns, br5, () => _claude, _store, _paths, _settings, new InlineDispatcher(), _data, _time) { Scripted = scripted };
+        panel = new CompanionViewModel(turns, br5, () => _claude, _store, _paths, _settings, new InlineDispatcher(), _data, _time)
+        {
+            Scripted = scripted,
+            MakeServer = server,
+        };
         return panel;
+    }
+
+    /// <summary>The desktop head's factory: a real model brain, refused as it refuses (FR-29).</summary>
+    static IBrain? RealServer(string address, string model)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
+            return null;
+        var endpoint = new Fili.Peguwire.Companion.Brain.OpenAi.ModelEndpoint(uri, model);
+        return endpoint.Check() == Fili.Peguwire.Companion.Brain.OpenAi.EndpointRefusal.None
+            ? new Fili.Peguwire.Companion.Brain.OpenAi.ModelBrain(BrainKinds.Server, endpoint)
+            : null;
+    }
+
+    static FakeBrain Idle(string kind) => new(kind, true, (_, _, _, _) => Task.FromResult(new BrainAnswer(BrainFailure.None, "hi")));
+
+    [Fact]
+    public void Only_a_measured_brain_is_offered_whatever_the_head_makes()
+    {
+        Assert.True(BrainOffer.Measured(BrainKinds.Claude));
+        Assert.True(BrainOffer.Measured(BrainKinds.Server));
+        Assert.False(BrainOffer.Measured(BrainKinds.Copilot)); // built, not measured
+        Assert.False(BrainOffer.Measured(BrainKinds.Keyed));   // built, no key to measure with
+
+        _claude = Idle(BrainKinds.Copilot); // an agent brain the head offers, of a kind never measured
+        var panel = Panel(server: (_, _) => Idle(BrainKinds.Keyed));
+        panel.ServerAddress = "https://example.invalid/v1";
+        panel.ServerModel = "m";
+        panel.UseServer();
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+
+        _settings.Update(s => s with { CompanionBrain = BrainKinds.Keyed }); // a kind chosen in a settings file is not offered either
+        Assert.Equal(Br5Brain.Kind, Panel(server: (_, _) => Idle(BrainKinds.Keyed)).SelectedBrain!.Kind);
+
+        _claude = Idle(BrainKinds.Claude);
+        var measured = Panel(server: (_, _) => Idle(BrainKinds.Server));
+        measured.ServerAddress = "https://example.invalid/v1";
+        measured.ServerModel = "m";
+        measured.UseServer();
+        Assert.Equal([Br5Brain.Kind, BrainKinds.Claude, BrainKinds.Server], measured.Brains.Select(b => b.Kind));
+    }
+
+    [Fact]
+    public void A_saved_server_missing_a_field_is_not_made_and_the_panel_still_opens()
+    {
+        var file = Path.Combine(_dir.Path, "settings.json");
+        File.WriteAllText(file, """{"companionServer":{"address":"http://127.0.0.1:9/v1"},"companionBrain":"model.server"}""");
+        var reread = new SettingsStore(file);
+        CompanionViewModel? panel = null;
+        var br5 = new Br5Brain(_data, () => 0);
+        var made = 0;
+        panel = new CompanionViewModel(new CompanionTurns(_store, new CompanionTools(_data, new CapturingLogger(), _book), _paths, new FakeCard(), _book, br5),
+            br5, () => null, _store, _paths, reread, new InlineDispatcher(), _data, _time)
+        {
+            MakeServer = (a, m) => { made++; return RealServer(a, m); },
+        };
+        Assert.Equal(0, made);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+        panel.UseServer(); // the fields are empty: removing nothing does not throw
+        Assert.Equal(Tr.Companion_ServerRemoved, panel.Message);
+    }
+
+    [Fact]
+    public void A_model_server_is_set_declared_kept_refused_and_removed()
+    {
+        var panel = Panel(server: RealServer);
+        Assert.True(panel.CanSetServer);
+        panel.ServerAddress = " http://127.0.0.1:9/v1 ";
+        panel.ServerModel = "small";
+        panel.UseServer();
+        Assert.Equal(Tr.Companion_ServerSet, panel.Message);
+        Assert.Equal(BrainKinds.Server, panel.SelectedBrain!.Kind);
+        Assert.Equal(Tr.Companion_ServerName, panel.SelectedBrain.Name);
+        var here = Fmt(Tr.Companion_ServerHere, "http://127.0.0.1:9");
+        Assert.Equal(Fmt(Tr.Companion_SendsTo, here), panel.Declaration[0]); // loopback still leaves: it may forward
+        Assert.Contains(Tr.Companion_PlainHttp, panel.Declaration);
+        Assert.Contains(Tr.Companion_CostNone, panel.Declaration);
+        Assert.True(panel.Leaves);
+        Assert.False(panel.PathOn); // its path's consent is asked like any other
+        Assert.Equal(new CompanionServer("http://127.0.0.1:9/v1", "small"), _settings.Current.CompanionServer);
+
+        var again = Panel(server: RealServer); // made again at start from settings
+        Assert.Equal(BrainKinds.Server, again.SelectedBrain!.Kind);
+        Assert.Equal("http://127.0.0.1:9/v1", again.ServerAddress);
+
+        again.ServerAddress = "ftp://example.invalid/v1";
+        again.UseServer();
+        Assert.Equal(Tr.Companion_ServerRefused, again.Message);
+        Assert.Equal(new CompanionServer("http://127.0.0.1:9/v1", "small"), _settings.Current.CompanionServer); // nothing changed
+        Assert.Equal(BrainKinds.Server, again.SelectedBrain!.Kind);
+
+        again.ServerAddress = "https://models.example.invalid/v1";
+        again.UseServer();
+        Assert.Equal(Fmt(Tr.Companion_SendsTo, "https://models.example.invalid"), again.Declaration[0]);
+        Assert.DoesNotContain(Tr.Companion_PlainHttp, again.Declaration);
+
+        again.ServerAddress = "";
+        again.UseServer();
+        Assert.Equal(Tr.Companion_ServerRemoved, again.Message);
+        Assert.Null(_settings.Current.CompanionServer);
+        Assert.Equal([Br5Brain.Kind], again.Brains.Select(b => b.Kind));
+        Assert.Equal(Br5Brain.Kind, again.SelectedBrain!.Kind);
     }
 
     long Now => _time.GetUtcNow().ToUnixTimeMilliseconds();

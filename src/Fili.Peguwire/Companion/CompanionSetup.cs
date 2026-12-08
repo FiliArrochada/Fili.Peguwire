@@ -32,6 +32,9 @@ public sealed record CompanionOptions
 
     /// <summary>Runs Claude Code's self-test (one real turn); true when it passed. Null where there is none.</summary>
     public Func<CancellationToken, Task<bool>>? ClaudeSelfTest { get; init; }
+
+    /// <summary>Makes a model-server brain (BR3) from an address and a model, null when refused; null where the head has none.</summary>
+    public Func<string, string, IBrain?>? MakeServer { get; init; }
 }
 
 /// <summary>Builds the companion's pieces around one store and one path consent, shared by the runner and the panel.</summary>
@@ -59,6 +62,7 @@ public static class CompanionSetup
             ClaudeFound = options.ClaudeFound,
             ClaudeSelfTest = options.ClaudeSelfTest,
             Scripted = options.Scripted,
+            MakeServer = options.MakeServer,
         };
         card.Target = panel;
         return panel;

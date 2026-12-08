@@ -1,0 +1,56 @@
+namespace Fili.Peguwire.Common;
+
+/// <summary>
+/// Text to speech through the device's own voices (docs/design/29-companion/07, ADR-0031): one
+/// implementation per head that has speech, as <see cref="ISystemNotifications"/> is. Local voices only;
+/// a voice is never installed by the app. Without one registered the app speaks nothing.
+/// </summary>
+public interface ISpeechOut
+{
+    /// <summary>The engine's name, for logs ("SAPI", "speech-dispatcher").</summary>
+    string Engine { get; }
+
+    /// <summary>
+    /// Whether a local voice speaks <paramref name="language"/> (a culture name: "en", "pt-PT"). The app
+    /// language's own voice or silence: never another language's voice.
+    /// </summary>
+    bool HasVoice(string language);
+
+    /// <summary>How the person adds a voice on this system, in the app's language (shown with "no voice").</summary>
+    string HowToAddVoice { get; }
+
+    /// <summary>
+    /// Speaks <paramref name="text"/> in <paramref name="language"/>'s voice and completes when it has been
+    /// said, stopped or cancelled. The text reaches the engine through its library or on standard input,
+    /// never as a command-line argument. Never throws for the engine's failures: they end it early and are
+    /// logged as a kind, never with the text.
+    /// </summary>
+    Task SpeakAsync(string text, string language, CancellationToken cancel);
+
+    /// <summary>Stops what is being said now, at once. Nothing when silent. Never throws.</summary>
+    void Stop();
+}
+
+/// <summary>
+/// Speech to text from a fixed list, on the device (docs/design/29-companion/07): yes/no, fixed answers
+/// and the stop. Push to talk only; audio is never kept. A head without a local recogniser for a language
+/// says so, and the person types or presses instead.
+/// </summary>
+public interface ISpeechIn
+{
+    /// <summary>The engine's name, for logs.</summary>
+    string Engine { get; }
+
+    /// <summary>Whether a local recogniser takes <paramref name="language"/>.</summary>
+    bool CanListen(string language);
+
+    /// <summary>
+    /// Listens for one of <paramref name="choices"/> for at most <paramref name="window"/>: the choice heard,
+    /// or null for nothing recognised, the window passed, cancelled or the microphone refused
+    /// (<see cref="Refused"/> then says so). Never throws for the engine's failures.
+    /// </summary>
+    Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel);
+
+    /// <summary>The microphone was refused at the last listen: typing and buttons remain.</summary>
+    bool Refused { get; }
+}

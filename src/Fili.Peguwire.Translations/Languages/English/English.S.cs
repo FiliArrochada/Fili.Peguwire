@@ -134,4 +134,12 @@ public partial class English
     public string Setup_ChangedSince => "What Peguwire added was changed since, so Remove would have to guess and leaves the file alone. It was kept as it was before in {0}.";
     public string Setup_ChangedSinceNoBackup => "What Peguwire added was changed since, so Remove would have to guess and leaves the file alone.";
     public string Setup_Unreadable => "This file is not one Peguwire can change without touching the rest: set the hooks up by hand.";
+    public string Speech_ATerminal => "a terminal";
+    public string Speech_Terminal => "terminal {0}";
+    public string Speech_NeedsYou => "{0} needs you.";
+    public string Speech_LimitReset => "{0}: the usage limit has reset.";
+    public string Speech_NoVoice => "No voice on this computer speaks the app's language, so alerts are shown, not spoken. {0}";
+    public string Speech_AddVoiceWindows => "To add one: Windows Settings › Time & language › Speech › Add voices.";
+    public string Speech_AddVoiceLinux => "To add one: install speech-dispatcher and espeak-ng from your distribution's packages.";
+    public string Speech_StopWord => "stop";
 }

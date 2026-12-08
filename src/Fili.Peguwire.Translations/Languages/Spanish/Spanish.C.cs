@@ -257,4 +257,14 @@ public partial class Spanish
     public string Companion_Conversation => "Conversación";
     public string Companion_Declaration => "Qué hace este cerebro con tus datos";
     public string Companion_ScriptedName => "Cerebro con guion (prueba)";
+    public string Companion_ServerName => "Tu servidor de modelos";
+    public string Companion_ServerAddress => "Dirección del servidor de modelos (terminada en /v1)";
+    public string Companion_ServerModel => "Modelo";
+    public string Companion_UseServer => "Usar este servidor";
+    public string Companion_ServerHere => "{0}, un servidor en este equipo, que puede reenviar tus palabras a otro sitio";
+    public string Companion_PlainHttp => "Enviado sin cifrar (HTTP simple): cualquiera en la red intermedia puede leerlo";
+    public string Companion_ServerRefused => "Esa dirección o modelo no se puede usar: indica una dirección http o https y el nombre de un modelo.";
+    public string Companion_ServerRemoved => "Servidor de modelos eliminado.";
+    public string Companion_ServerSet => "Servidor de modelos configurado. Activa su ruta antes de preguntarle.";
+    public string Companion_SpeakAlerts => "Decir los avisos en voz alta cuando Peguwire no está delante";
 }

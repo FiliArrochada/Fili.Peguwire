@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- BR2 and BR3 (ADR-0025, ADR-0027): an OpenAI-compatible chat endpoint as the companion's brain, either a
+       model server the person runs (BR3) or a provider reached with the person's own key (BR2). It opens
+       network connections under the transport rules of design 29 (05 § BR2 and BR3 transport), so it is
+       desktop only for now. References only the companion's core. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Companion.Brain.OpenAi</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Companion.Brain.OpenAi</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -293,4 +293,23 @@ public partial interface IMessages
     string Companion_Declaration { get; }
     /// <summary>A brain that answers from a script, offered only in development builds for acceptance runs.</summary>
     string Companion_ScriptedName { get; }
+    /// <summary>The name of a model server the person runs (BR3), as a brain in the list.</summary>
+    string Companion_ServerName { get; }
+    /// <summary>The model server's address field (an OpenAI-compatible address, up to /v1).</summary>
+    string Companion_ServerAddress { get; }
+    /// <summary>The model server's model name field.</summary>
+    string Companion_ServerModel { get; }
+    /// <summary>The button that sets (or, with a blank address, removes) the model server.</summary>
+    string Companion_UseServer { get; }
+    /// <summary>A model server's address on this computer, {0}; it may still forward the words elsewhere.</summary>
+    string Companion_ServerHere { get; }
+    /// <summary>The declaration's line for a brain reached over plain HTTP.</summary>
+    string Companion_PlainHttp { get; }
+    /// <summary>The model server's address or model was refused before anything was sent.</summary>
+    string Companion_ServerRefused { get; }
+    /// <summary>The model server was removed.</summary>
+    string Companion_ServerRemoved { get; }
+    /// <summary>The model server was set and chosen.</summary>
+    string Companion_ServerSet { get; }
+    string Companion_SpeakAlerts { get; }
 }

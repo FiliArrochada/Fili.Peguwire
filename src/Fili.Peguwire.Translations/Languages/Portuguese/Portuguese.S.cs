@@ -134,4 +134,12 @@ public partial class Portuguese
     public string Setup_ChangedSince => "O que o Peguwire acrescentou foi alterado entretanto: Remover teria de adivinhar e não toca no ficheiro. Ficou guardado como estava em {0}.";
     public string Setup_ChangedSinceNoBackup => "O que o Peguwire acrescentou foi alterado entretanto: Remover teria de adivinhar e não toca no ficheiro.";
     public string Setup_Unreadable => "O Peguwire não consegue alterar este ficheiro sem mexer no resto: configure os hooks à mão.";
+    public string Speech_ATerminal => "um terminal";
+    public string Speech_Terminal => "terminal {0}";
+    public string Speech_NeedsYou => "{0} precisa de si.";
+    public string Speech_LimitReset => "{0}: o limite de utilização foi reposto.";
+    public string Speech_NoVoice => "Nenhuma voz neste computador fala o idioma da aplicação; os alertas são mostrados, não falados. {0}";
+    public string Speech_AddVoiceWindows => "Para adicionar uma: Definições do Windows › Hora e idioma › Voz › Adicionar vozes.";
+    public string Speech_AddVoiceLinux => "Para adicionar uma: instale o speech-dispatcher e o espeak-ng a partir dos pacotes da sua distribuição.";
+    public string Speech_StopWord => "parar";
 }

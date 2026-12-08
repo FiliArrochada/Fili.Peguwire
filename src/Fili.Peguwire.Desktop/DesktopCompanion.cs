@@ -1,6 +1,7 @@
 using Fili.Peguwire.Agents;
 using Fili.Peguwire.Companion;
 using Fili.Peguwire.Companion.Brain.Agent;
+using Fili.Peguwire.Companion.Brain.OpenAi;
 using Fili.Peguwire.Companion.Brains;
 using Fili.Peguwire.Companion.Containment;
 using Fili.Peguwire.Companion.Tools;
@@ -47,7 +48,17 @@ static class DesktopCompanion
             ClaudeFound = () => claude.Found,
             ClaudeSelfTest = claude.SelfTestAsync,
             Scripted = IsDebug && script is { Length: > 0 } ? ScriptedBrain.FromFile(script) : null,
+            MakeServer = MakeServer,
         });
+    }
+
+    /// <summary>BR3: a model server the person runs, reached without a key; null when the address is refused (FR-29).</summary>
+    static IBrain? MakeServer(string address, string model)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
+            return null;
+        var endpoint = new ModelEndpoint(uri, model);
+        return endpoint.Check() == EndpointRefusal.None ? new ModelBrain(BrainKinds.Server, endpoint) : null;
     }
 }
 

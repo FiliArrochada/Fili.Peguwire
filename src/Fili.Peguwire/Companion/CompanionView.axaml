@@ -147,6 +147,15 @@
                     AutomationProperties.Name="{loc:Localize Companion_TestClaude}">
               <TextBlock Text="{loc:Localize Companion_TestClaude}" TextWrapping="Wrap" />
             </Button>
+            <!-- BR3: a model server the person runs (an OpenAI-compatible address and its model); blank address removes it. -->
+            <StackPanel Spacing="4" IsVisible="{Binding CanSetServer}">
+              <TextBox x:Name="ServerAddressBox" Text="{Binding ServerAddress}" PlaceholderText="{loc:Localize Companion_ServerAddress}"
+                       AutomationProperties.Name="{loc:Localize Companion_ServerAddress}" />
+              <TextBox x:Name="ServerModelBox" Text="{Binding ServerModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
+                       AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
+              <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseServerCommand}" HorizontalAlignment="Left"
+                      Content="{loc:Localize Companion_UseServer}" AutomationProperties.Name="{loc:Localize Companion_UseServer}" />
+            </StackPanel>
             <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
@@ -162,6 +171,7 @@
               <CheckBox IsChecked="{Binding PathHistory}" IsEnabled="{Binding PathOn}" Content="{loc:Localize Companion_PathHistory}" />
             </StackPanel>
             <CheckBox IsChecked="{Binding LocalOnly}" Content="{loc:Localize Companion_LocalOnly}" />
+            <CheckBox x:Name="SpeakAlertsBox" IsChecked="{Binding SpeakAlerts}" Content="{loc:Localize Companion_SpeakAlerts}" />
             <TextBlock Classes="caption" Text="{Binding StoreText}" TextWrapping="Wrap" />
             <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
             <StackPanel Orientation="Horizontal" Spacing="8">

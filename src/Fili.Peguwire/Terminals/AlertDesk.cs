@@ -12,7 +12,9 @@ namespace Fili.Peguwire.Terminals;
 /// ever announced), and the rows stand still. One <see cref="AgentAlertWatch"/> serves both, under a lock,
 /// so a change is said once whoever sees it first.
 /// </summary>
-public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bool> systemOn, ILogger? logger = null, TimeProvider? clock = null)
+/// <param name="speaker">Spoken alerts (F5), where the head speaks; <paramref name="speakOn"/> is the person's setting.</param>
+public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bool> systemOn, ILogger? logger = null, TimeProvider? clock = null,
+    Voice.Speaker? speaker = null, Func<bool>? speakOn = null)
 {
     readonly AgentAlertWatch _watch = new(clock);
     readonly Lock _gate = new();
@@ -34,7 +36,8 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
 
     /// <summary>A terminal row as the watch sees it.</summary>
     public static AlertSubject Of(TerminalItemViewModel item) =>
-        new($"{item.Owner?.Key}/{item.Address}", item.Title, item.State, item.StateText, item.Agent, item.HasFreshCue);
+        new($"{item.Owner?.Key}/{item.Address}", item.Title, item.State, item.StateText, item.Agent, item.HasFreshCue,
+            Voice.SpokenWords.Name(item.DisplayName, item.Address));
 
     /// <summary>
     /// The window's look at its rows: what to say in the window (a usage limit's reset), and a system
@@ -71,6 +74,10 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
             alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem.Count);
         foreach (var s in toSystem)
             notifications()?.Show(s.Key, s.Title, s.Body, s.Open);
-        return notice;
+        if (speaker is null)
+            return notice;
+        var (spoken, spokenNotice) = AgentAlertWatch.Speak(alerts, inFront, speakOn?.Invoke() == true);
+        speaker.Say(spoken, Localization.Texts.Tr.CultureName);
+        return notice is null ? spokenNotice : spokenNotice is null ? notice : $"{notice} · {spokenNotice}";
     }
 }
