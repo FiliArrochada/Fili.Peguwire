@@ -1,6 +1,6 @@
 # 19 — Phase 6: the phone and the page
 
-**Status:** approved by the owner, 2026-12-08 (D52, as recommended). **Built, not committed**; the MVP gate
+**Status:** approved by the owner, 2026-12-08 (D52, as recommended). **Built and committed**; the MVP gate
 is reported in § The MVP gate. Roadmap row 6 ([12](12-roadmap.md)); the quality pass per platform is
 [11](11-quality.md), the voice cells [07](07-voice-vision-avatar.md).
 
@@ -130,7 +130,7 @@ answered as refused, as Android answers only one.
 |---|---|---|
 | 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone: BR5 only; **F5, F6, F9 unverified** (no phone) |
 | 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); **F6 in 2 on a phone unverified** |
-| 3 | Time targets per brain | The model server: met over 20 turns ([17](17-phase4.md)). **Claude Code: offered after its self-test, but no 20-turn timing is recorded** (one live turn stopped in 272 ms, phase 3): a gap before it leaves the flag. Copilot and BR2 not offered |
+| 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot and BR2 not offered |
 | 4 | Every Must requirement | Passing on the desktop; **FR-7, FR-8 on the phone and FR-20's BR2 unverified** |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
 | 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
@@ -140,10 +140,23 @@ answered as refused, as Android answers only one.
 | 10 | Packages | System.Speech (phase 5) in the desktop's notices; none copyleft |
 | 11 | Release notes | The check runs; nothing reachable yet, so no line (every companion commit carries `no-release-note`) |
 
-**Verdict: not passed yet.** The page passes (BR5, F1, its store). The desktop passes but for criterion 3: Claude
-Code needs its 20 turns timed (about 20 turns of the owner's quota) before it leaves the flag, or it stays
-unoffered and BR3 and BR5 remain. The phone's voice rows need the D26 phone, its BR2 rows a key; per
-[11](11-quality.md) the phone would ship BR5 with typing and buttons. Removing the flag is the owner's.
+**Verdict: not passed yet.** The desktop passes (criterion 3 met on 2026-12-08, below) and so does the page
+(BR5, F1, its store). The phone's voice rows need the D26 phone, its BR2 rows a key; per [11](11-quality.md)
+the phone would ship BR5 with typing and buttons. Removing the flag is the owner's.
+
+### Claude Code measured (2026-12-08, the owner's request)
+
+Claude Code 2.1.339 on the owner's subscription, on this computer, driven by the real `ClaudeCodeBrain`
+(its self-test, containment, a new session each turn) with fixture tools (a harness outside the repo, as BR3's;
+the person's data never went); its own self-test first (passed, 5.0 s) and one warm-up turn not counted.
+
+| Turns | Median (first text = whole turn: not streamed) | p90 | Range | NFR-2 |
+|---|---|---|---|---|
+| 20, all answered | 3.10 s | 3.99 s | 1.94–4.73 s | **passes** (≤ 5 s / 8 s; ≤ 10 s / 15 s) |
+
+33 tool calls (one to three a turn). Reported usage: about 9,400 input and 175 output tokens a turn (187,000 and
+3,500 in all), Claude's own estimate of cost $0.08 for the 20 (it fell from about $0.007 to $0.002 a turn as its
+cache warmed). Real turns spent: 22 (the self-test, the warm-up and the 20).
 
 ## Not in this phase
 

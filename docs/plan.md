@@ -108,9 +108,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 Phases 1 to 6 are built behind `--companion` (the desktop) or `-p:PeguwireCompanion=true` (the phone and
 the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).
-- **Before the MVP gate:** Claude Code timed over 20 turns (NFR-2; the owner's quota); the phone's voice on a
-  real phone (D26), per language; BR2 wired on the phone once a key exists. Source:
-  [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (quota, a phone, a key).
+- **Before the MVP gate:** the phone's voice on a real phone (D26), per language; BR2 wired on the phone once a
+  key exists (Claude Code's 20 timed turns passed on 2026-12-08). Source:
+  [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (a phone, a key).
 - **Leftovers from phase 6:** with the sidebar and the panel open on a 1280-pixel screen, the main view's notice is
   squeezed and cut off; *Elsewhere kept* names agents and providers on heads that offer neither. Source:
   [19](design/29-companion/19-phase6.md) § 6d.

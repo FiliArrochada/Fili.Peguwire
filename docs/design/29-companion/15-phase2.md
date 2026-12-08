@@ -1,6 +1,6 @@
 # 15 — Companion phase 2: plan and record
 
-**Status:** built 2026-12-07, gate tests green, not committed. The owner approved the plan below
+**Status:** built 2026-12-07, gate tests green. The owner approved the plan below
 (2026-12-07) with both recommended answers to *Decisions for the owner*; no D-number was given, so
 the register is unchanged. What was built and found is in [Record](#record) at the end.
 
