@@ -351,8 +351,93 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         NotifyDeclaration();
     }
 
+    Voice.Speaker? _speaker;
+
     /// <summary>The app's voice (F5, the read-back): the stop silences it too. Null where the head has no speech.</summary>
-    public Voice.Speaker? Speaker { get; set; }
+    public Voice.Speaker? Speaker
+    {
+        get => _speaker;
+        set
+        {
+            if (_speaker is { } old)
+                old.SpeakingChanged -= WatchStop;
+            _speaker = value;
+            if (value is not null)
+                value.SpeakingChanged += WatchStop;
+        }
+    }
+
+    /// <summary>The microphone (F6, F9): push to talk, and the spoken stop. Null where the head has none.</summary>
+    public Voice.Listener? Listener { get; set; }
+
+    /// <summary>A press is listening: the panel's indicator, said to a screen reader.</summary>
+    [ObservableProperty] private bool _listening;
+
+    /// <summary>
+    /// Push to talk (the panel's microphone button and its chord): a BR5 question, yes, no or the stop, in the
+    /// app's language, recognised on this device. Pressed again while listening, it stops listening.
+    /// </summary>
+    [RelayCommand]
+    public async Task TalkAsync()
+    {
+        if (Listener is not { } listener)
+            return;
+        if (Listening)
+        {
+            listener.CancelPress();
+            return;
+        }
+        var language = Tr.CultureName;
+        if (listener.Unavailable(language) is { } why)
+        {
+            Say(why);
+            return;
+        }
+        var questions = Questions.Select(Br5Brain.Label).ToList();
+        Listening = true;
+        string? heard;
+        try
+        {
+            heard = await listener.PressAsync([.. questions, Tr.Speech_Yes, Tr.Speech_No, Tr.Speech_StopWord], language, CancellationToken.None);
+        }
+        finally
+        {
+            Listening = false;
+        }
+        await HeardAsync(heard, listener.Refused);
+        WatchStop();
+    }
+
+    /// <summary>
+    /// What a press heard, acted on. The stop stops. A question is asked of BR5, as its button does. "No"
+    /// refuses an open consent card; "yes" approves nothing (D36): the card's button is asked for.
+    /// </summary>
+    internal async Task HeardAsync(string? heard, bool refused)
+    {
+        var questions = Questions.ToList();
+        if (heard is null)
+            Say(refused ? Tr.Voice_MicRefused : Tr.Voice_HeardNothing);
+        else if (heard == Tr.Speech_StopWord)
+            Stop();
+        else if (heard == Tr.Speech_Yes)
+            Say(Card is null ? Fmt(Tr.Voice_Heard, heard) : Tr.Voice_YesApprovesNothing);
+        else if (heard == Tr.Speech_No)
+        {
+            if (Card is { } card)
+                card.Refuse();
+            Say(Fmt(Tr.Voice_Heard, heard));
+        }
+        // An index, not FirstOrDefault: a question is an enum, whose default would be the first question.
+        else if (questions.FindIndex(q => Br5Brain.Label(q) == heard) is >= 0 and var at)
+            await AskQuestionAsync(questions[at]);
+    }
+
+    void Say(string text) => Lines.Add(new CompanionLine(Tr.Companion_Title, text, false, true, null));
+
+    partial void OnBusyChanged(bool value) => WatchStop();
+
+    /// <summary>The spoken stop listens while a turn or the app's speech runs (F9), and not otherwise.</summary>
+    void WatchStop() => Listener?.WatchStop(Busy || Speaker?.Speaking is not null, Tr.CultureName, () => _ui.Post(Stop));
 
     /// <summary>Alerts spoken while the window is not in front (F5): off until the person turns it on.</summary>
     public bool SpeakAlerts

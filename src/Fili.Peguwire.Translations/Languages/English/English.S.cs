@@ -142,4 +142,9 @@ public partial class English
     public string Speech_AddVoiceWindows => "To add one: Windows Settings › Time & language › Speech › Add voices.";
     public string Speech_AddVoiceLinux => "To add one: install speech-dispatcher and espeak-ng from your distribution's packages.";
     public string Speech_StopWord => "stop";
+    public string Speech_Yes => "yes";
+    public string Speech_No => "no";
+    public string Speech_ReadBackAnswer => "Proposed answer for {0}: {1}. Nothing is typed: the dialog's button takes you to the terminal to answer.";
+    public string Speech_ReadBackStart => "Proposed: start {0} in a new terminal. Nothing runs until you press Start.";
+    public string Speech_ReadBackOther => "A proposal is waiting in a dialog.";
 }

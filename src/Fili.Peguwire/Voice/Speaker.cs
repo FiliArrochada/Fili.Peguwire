@@ -22,7 +22,13 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
     CancellationTokenSource? _cancel;
     Task _draining = Task.CompletedTask;
     string? _speaking;
+    string? _said;
+    long _saidAt;
+    long _stops;
     bool _running;
+
+    /// <summary>How long a line ended counts as still heard: a recogniser reports a word after the silence that follows it.</summary>
+    internal TimeSpan EchoWindow { get; init; } = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// No voice speaks the language of a line asked for: the notice to show, naming how to add one. Raised
@@ -30,8 +36,24 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
     /// </summary>
     public event Action<string>? NoVoice;
 
+    /// <summary>Speech started or ended (<see cref="Speaking"/> changed), on the speaker's own thread.</summary>
+    public event Action? SpeakingChanged;
+
     /// <summary>The line being said now; null when silent.</summary>
     public string? Speaking { get { lock (_gate) return _speaking; } }
+
+    /// <summary>
+    /// What a microphone may still be hearing of the app: the line being said, else the last one if it ended within
+    /// <see cref="EchoWindow"/>; null when neither. The spoken stop checks this (<see cref="SpokenWords.StopCounts"/>).
+    /// </summary>
+    public string? Heard
+    {
+        get
+        {
+            lock (_gate)
+                return _speaking ?? (Environment.TickCount64 - _saidAt < EchoWindow.TotalMilliseconds ? _said : null);
+        }
+    }
 
     /// <summary>Completes when everything queued has been said, stopped or dropped (tests).</summary>
     internal Task Idle { get { lock (_gate) return _draining; } }
@@ -57,10 +79,25 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
     {
         lock (_gate)
         {
-
-            _cancel?.Cancel();
+            _queue.Clear();
+            _stops++;
+            try
+            {
+                _cancel?.Cancel();
+            }
+            catch (AggregateException e)
+            {
+                _logger.LogWarning("Speech: stopping failed ({Kind})", e.InnerException?.GetType().Name);
+            }
         }
-        output()?.Stop();
+        try
+        {
+            output()?.Stop();
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning("Speech: stopping failed ({Kind})", e.GetType().Name);
+        }
     }
 
     async Task DrainAsync(ISpeechOut engine)
@@ -68,8 +105,10 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
         while (true)
         {
             (string Text, string Language) next;
+            long stopsAt;
             lock (_gate)
             {
+                stopsAt = _stops;
                 if (!_queue.TryDequeue(out next))
                 {
                     _speaking = null;
@@ -91,11 +130,14 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
             CancellationToken cancel;
             lock (_gate)
             {
+                if (_stops != stopsAt)
+                    continue; // stopped while the voice was looked for: this line was taken before the queue was cleared
                 _speaking = next.Text;
                 _cancel?.Dispose();
                 _cancel = new CancellationTokenSource();
                 cancel = _cancel.Token;
             }
+            SpeakingChanged?.Invoke();
             var took = Stopwatch.StartNew();
             try
             {
@@ -108,7 +150,12 @@ public sealed class Speaker(Func<ISpeechOut?> output, ILogger? logger = null)
                 _logger.LogWarning("Speech: {Engine} failed ({Kind})", engine.Engine, e.GetType().Name);
             }
             lock (_gate)
+            {
                 _speaking = null;
+                _said = next.Text;
+                _saidAt = Environment.TickCount64;
+            }
+            SpeakingChanged?.Invoke();
         }
     }
 

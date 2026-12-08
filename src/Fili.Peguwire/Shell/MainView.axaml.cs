@@ -1217,6 +1217,7 @@ public partial class MainView : UserControl
             ChordMap.Pasture => () => vm.SwitchPastureCommand.Execute(null),
             ChordMap.Companion when vm.Companion is { } companion => () => ToggleCompanion(companion),
             ChordMap.CompanionStop when vm.Companion is { } companion => companion.Stop,
+            ChordMap.CompanionTalk when vm.Companion is { } companion => () => _ = companion.TalkAsync(),
             _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
         };
         if (chord is null)

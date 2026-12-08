@@ -52,11 +52,11 @@ public sealed class WindowsSpeechOut(ILogger<WindowsSpeechOut> logger) : ISpeech
             _current = synth;
         try
         {
+            // Queued first, then the stop registered: a stop that came while the voice was looked for then
+            // cancels the queued line at once, instead of cancelling nothing before it starts.
+            synth.SpeakAsync(text);
             await using (cancel.Register(() => Cancel(synth)))
-            {
-                synth.SpeakAsync(text);
                 await done.Task.ConfigureAwait(false);
-            }
         }
         finally
         {
@@ -87,6 +87,100 @@ public sealed class WindowsSpeechOut(ILogger<WindowsSpeechOut> logger) : ISpeech
 }
 
 /// <summary>
+/// The microphone on Windows (design 29 phase 5): SAPI's desktop recogniser with a grammar of the given words,
+/// offline, for a language whose recogniser the person installed (the spike: en, es, fr; none for pt-PT).
+/// Audio goes from the device to the engine and nowhere else; nothing is kept. WinRT's recogniser is refused
+/// to an unpackaged app, so it is not used.
+/// </summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+public sealed class WindowsSpeechIn(ILogger<WindowsSpeechIn> logger) : ISpeechIn
+{
+    /// <summary>
+    /// Below this a result is taken as not heard. Measured on the Windows test VM (phase 5c): every voice's
+    /// words were heard as the right word, en at 0.84–0.99, fr 0.91–0.97, es only 0.59–0.79 (Helena's "parar"
+    /// 0.59). Everything a heard word can do is on the safe side (stop, ask BR5, refuse a card; "yes"
+    /// approves nothing), so the floor sits below Spanish's lowest.
+    /// </summary>
+    const float Confident = 0.5f;
+
+    /// <summary>A recorded phrase to hear instead of the microphone: acceptance runs on a machine without one. The app never sets it.</summary>
+    public string? WaveInput { get; init; }
+
+    public string Engine => "SAPI";
+
+    public bool Refused { get; private set; }
+
+    public bool CanListen(string language) => RecogniserFor(language) is not null;
+
+    static System.Speech.Recognition.RecognizerInfo? RecogniserFor(string language)
+    {
+        var all = System.Speech.Recognition.SpeechRecognitionEngine.InstalledRecognizers();
+        var culture = VoiceMatch.Pick(all.Select(r => r.Culture.Name), language);
+        return culture is null ? null : all.First(r => string.Equals(r.Culture.Name, culture, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
+    {
+        try
+        {
+            return await HearAsync(choices, language, window, cancel).ConfigureAwait(false);
+        }
+        catch (Exception e)
+        {
+            // ISpeechIn never throws: an engine or microphone that fails later than SetInput (busy, taken by
+            // privacy settings) is nothing heard, and the press says so.
+            if (e is not OperationCanceledException)
+                logger.LogWarning("Voice: SAPI failed ({Kind})", e.GetType().Name);
+            return null;
+        }
+    }
+
+    async Task<string?> HearAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
+    {
+        if (choices.Count == 0 || RecogniserFor(language) is not { } info)
+            return null;
+        using var engine = new System.Speech.Recognition.SpeechRecognitionEngine(info);
+        engine.LoadGrammar(new System.Speech.Recognition.Grammar(
+            new System.Speech.Recognition.GrammarBuilder(new System.Speech.Recognition.Choices([.. choices])) { Culture = info.Culture }));
+        try
+        {
+            if (WaveInput is { } wave)
+                engine.SetInputToWaveFile(wave);
+            else
+                engine.SetInputToDefaultAudioDevice();
+            Refused = false;
+        }
+        catch (InvalidOperationException e)
+        {
+            // No microphone, or one the system will not give this app.
+            Refused = true;
+            logger.LogWarning("Voice: SAPI has no microphone ({Kind})", e.GetType().Name);
+            return null;
+        }
+        var heard = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        engine.SpeechRecognized += (_, e) =>
+        {
+            if (e.Result.Confidence >= Confident)
+                heard.TrySetResult(e.Result.Text);
+        };
+        engine.RecognizeCompleted += (_, _) => heard.TrySetResult(null);
+        engine.RecognizeAsync(System.Speech.Recognition.RecognizeMode.Multiple);
+        try
+        {
+            return await heard.Task.WaitAsync(window, cancel).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is TimeoutException or OperationCanceledException)
+        {
+            return null;
+        }
+        finally
+        {
+            engine.RecognizeAsyncCancel();
+        }
+    }
+}
+
+/// <summary>
 /// The app's voice on Linux (design 29 phase 5): speech-dispatcher, spoken to on its own socket in its own
 /// protocol (<see cref="SsipSession"/>), so the text is never a command-line argument and a stop cancels only
 /// Peguwire's lines (<c>spd-say -S</c> would silence a screen reader too). Its voices are espeak-ng's when
@@ -96,6 +190,7 @@ public sealed class WindowsSpeechOut(ILogger<WindowsSpeechOut> logger) : ISpeech
 public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
 {
     static readonly TimeSpan ListFor = TimeSpan.FromMinutes(1);
+    static readonly TimeSpan ConnectFor = TimeSpan.FromSeconds(8);
     readonly Lock _gate = new();
     IReadOnlyList<string> _languages = [];
     DateTimeOffset _listed = DateTimeOffset.MinValue;
@@ -111,9 +206,10 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
     string? LanguageFor(string language)
     {
         IReadOnlyList<string> languages;
+        bool fresh;
         lock (_gate)
-            languages = DateTimeOffset.UtcNow - _listed < ListFor ? _languages : [];
-        if (languages.Count == 0)
+            (languages, fresh) = (_languages, DateTimeOffset.UtcNow - _listed < ListFor);
+        if (!fresh) // an empty list is remembered too: with no daemon, each line does not wait for one again
         {
             languages = Run(async (s, c) => await s.LanguagesAsync(c).ConfigureAwait(false)) ?? [];
             lock (_gate)
@@ -131,9 +227,15 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
             _current = mine;
         try
         {
-            await using var session = await ConnectAsync(CancellationToken.None).ConfigureAwait(false);
+            SsipSession? session;
+            using (var connecting = CancellationTokenSource.CreateLinkedTokenSource(mine.Token))
+            {
+                connecting.CancelAfter(ConnectFor); // a daemon that accepts and never answers holds no line for the run
+                session = await ConnectAsync(connecting.Token).ConfigureAwait(false);
+            }
             if (session is null)
                 return;
+            await using var _ = session;
             await session.SpeakAsync(text, voice, mine.Token).ConfigureAwait(false);
         }
         finally
@@ -154,7 +256,7 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
     {
         try
         {
-            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var limit = new CancellationTokenSource(ConnectFor);
             return Task.Run(async () =>
             {
                 await using var session = await ConnectAsync(limit.Token).ConfigureAwait(false);
@@ -173,12 +275,18 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
     {
         if (SocketPath() is not { } path)
             return null;
-        if (!File.Exists(path) && !await SpawnAsync(path, cancel).ConfigureAwait(false))
-            return null;
-        var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        // A daemon that went idle exits, and may leave its socket behind (seen on the Linux VM): a refused or
+        // missing socket starts it, once, as its own library does.
+        if (await OpenAsync(path, cancel).ConfigureAwait(false) is not { } socket)
+        {
+            if (!await SpawnAsync(path, cancel).ConfigureAwait(false))
+                return null;
+            socket = await OpenAsync(path, cancel).ConfigureAwait(false);
+            if (socket is null)
+                return null;
+        }
         try
         {
-            await socket.ConnectAsync(new UnixDomainSocketEndPoint(path), cancel).ConfigureAwait(false);
             var session = new SsipSession(new NetworkStream(socket, ownsSocket: true));
             await session.HelloAsync(cancel).ConfigureAwait(false);
             return session;
@@ -187,6 +295,24 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
         {
             socket.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>A connected socket, or null when there is none to connect to or it refused.</summary>
+    static async Task<Socket?> OpenAsync(string path, CancellationToken cancel)
+    {
+        if (!File.Exists(path))
+            return null;
+        var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        try
+        {
+            await socket.ConnectAsync(new UnixDomainSocketEndPoint(path), cancel).ConfigureAwait(false);
+            return socket;
+        }
+        catch (SocketException)
+        {
+            socket.Dispose();
+            return null;
         }
     }
 
@@ -205,15 +331,26 @@ public sealed class LinuxSpeechOut(ILogger<LinuxSpeechOut> logger) : ISpeechOut
         var daemon = new[] { "/usr/bin/speech-dispatcher", "/usr/local/bin/speech-dispatcher" }.FirstOrDefault(File.Exists);
         if (daemon is null)
             return false;
-        var start = new ProcessStartInfo(daemon) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var start = new ProcessStartInfo(daemon)
+        {
+            UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Common.ChildFolder.Path,
+        };
         foreach (var a in new[] { "--spawn", "--communication-method", "unix_socket", "--socket-path", path })
             start.ArgumentList.Add(a);
         using (var p = Process.Start(start))
             if (p is not null)
                 await p.WaitForExitAsync(cancel).ConfigureAwait(false);
-        for (var i = 0; i < 50 && !File.Exists(path); i++)
+        for (var i = 0; i < 50; i++)
+        {
+            if (await OpenAsync(path, cancel).ConfigureAwait(false) is { } answering)
+            {
+                answering.Dispose();
+                logger.LogInformation("Speech: started speech-dispatcher");
+                return true;
+            }
             await Task.Delay(100, cancel).ConfigureAwait(false);
-        logger.LogInformation("Speech: started speech-dispatcher; socket {Present}", File.Exists(path) ? "present" : "missing");
-        return File.Exists(path);
+        }
+        logger.LogWarning("Speech: speech-dispatcher did not start");
+        return false;
     }
 }

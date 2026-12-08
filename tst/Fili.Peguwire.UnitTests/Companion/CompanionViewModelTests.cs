@@ -340,4 +340,34 @@ public sealed class CompanionViewModelTests : IDisposable
         }
         Assert.Null(ScriptedBrain.FromFile(Path.Combine(_dir.Path, "missing.txt")));
     }
+
+    [Fact]
+    public async Task A_spoken_answer_asks_its_question_stops_refuses_a_card_and_never_approves_one()
+    {
+        var panel = Panel();
+        await panel.HeardAsync("words no list holds", refused: false);
+        Assert.Empty(panel.Lines); // nothing asked: not the first question by default
+        var last = Enum.GetValues<Br5Question>()[^1];
+        await panel.HeardAsync(Br5Brain.Label(last), refused: false);
+        Assert.Equal([Tr.Companion_You, Tr.Companion_Br5Name], panel.Lines.Select(l => l.Who)); // as its button
+        Assert.Equal(Br5Brain.Label(last), panel.Lines[0].Text);
+
+        var request = new ConsentRequest(DataClasses.Notes, "example.invalid", ["""{"text":"a"}"""], FreshAfter: true);
+        var asking = panel.AskAsync(request, CancellationToken.None);
+        await panel.HeardAsync(Tr.Speech_Yes, refused: false);
+        Assert.False(asking.IsCompleted); // D36: a spoken yes releases nothing
+        Assert.Equal(Tr.Voice_YesApprovesNothing, panel.Lines[^1].Text);
+        await panel.HeardAsync(Tr.Speech_No, refused: false);
+        Assert.Equal(CardAnswer.Refuse, await asking.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+        await panel.HeardAsync(null, refused: true);
+        Assert.Equal(Tr.Voice_MicRefused, panel.Lines[^1].Text);
+        await panel.HeardAsync(null, refused: false);
+        Assert.Equal(Tr.Voice_HeardNothing, panel.Lines[^1].Text);
+
+        _book.Add(new AnswerPlan { Computer = "core-a", Address = "t1", Started = 1, Seq = 1, Agent = "claude", Text = "yes" });
+        await panel.HeardAsync(Tr.Speech_StopWord, refused: false);
+        Assert.Empty(_book.Pending);
+        Assert.Equal(Tr.Companion_Stopped, panel.Lines[^1].Text);
+    }
 }

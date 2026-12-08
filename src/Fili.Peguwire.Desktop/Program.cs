@@ -191,7 +191,10 @@ internal static class Program
                 : throw new PlatformNotSupportedException());
         // The voices (design 29 phase 5): SAPI on Windows, speech-dispatcher on Linux; nothing is spoken until the person turns it on.
         if (OperatingSystem.IsWindows())
+        {
             builder.Services.AddSingleton<ISpeechOut, WindowsSpeechOut>();
+            builder.Services.AddSingleton<ISpeechIn, WindowsSpeechIn>();
+        }
         else if (OperatingSystem.IsLinux())
             builder.Services.AddSingleton<ISpeechOut, LinuxSpeechOut>();
         // The Pasture's opt-in bleat (design 20 section 3), where the desktop can play a sound.

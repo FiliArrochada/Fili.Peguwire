@@ -14,6 +14,12 @@ public sealed class SsipSession(Stream stream) : IAsyncDisposable
     readonly StreamReader _reader = new(stream, new UTF8Encoding(false), false, 1024, leaveOpen: true);
     readonly SemaphoreSlim _write = new(1, 1);
 
+    /// <summary>How long the end of a stopped line is waited for.</summary>
+    internal static TimeSpan StopGrace { get; set; } = TimeSpan.FromSeconds(3);
+
+    /// <summary>The longest one line is waited for.</summary>
+    internal static TimeSpan LineLimit { get; set; } = TimeSpan.FromMinutes(5);
+
     /// <summary>An SSIP reply: its code and its lines' text.</summary>
     public sealed record Reply(int Code, IReadOnlyList<string> Lines)
     {
@@ -45,21 +51,36 @@ public sealed class SsipSession(Stream stream) : IAsyncDisposable
         Expect(await CommandAsync("SET self LANGUAGE " + Word(language), cancel).ConfigureAwait(false));
         if ((await CommandAsync("SPEAK", cancel).ConfigureAwait(false)).Code != 230)
             throw new IOException("speech-dispatcher refused SPEAK");
-        await WriteAsync(Body(text), cancel).ConfigureAwait(false);
-        var queued = await ReadReplyAsync(cancel).ConfigureAwait(false);
+        // From SPEAK's 230 on, nothing is cancelled half way: a message cut off, or its id never read, would leave
+        // the stream out of step and the line playing. A stop meanwhile is sent once the id is known (below).
+        await WriteAsync(Body(text), CancellationToken.None).ConfigureAwait(false);
+        var queued = await ReadReplyAsync(CancellationToken.None).ConfigureAwait(false);
         while (queued is { Code: >= 700 })
-            queued = await ReadReplyAsync(cancel).ConfigureAwait(false);
+            queued = await ReadReplyAsync(CancellationToken.None).ConfigureAwait(false);
         if (queued is not { Code: 225, Lines.Count: > 0 })
             throw new IOException("speech-dispatcher did not queue the message");
         var id = queued.Lines[0];
-        // From here the line is speaking: a cancel stops this connection's messages, and the loop reads on
-        // until the daemon says so. Reading itself is not cancelled, so the stream stays in step.
-        await using var stop = cancel.Register(() => _ = CancelSelfAsync());
-        while (await ReadReplyAsync(CancellationToken.None).ConfigureAwait(false) is { } reply)
+        // From here the line is speaking: a cancel (one already made included: Register then runs at once) stops
+        // this connection's messages, and the loop reads on until the daemon says so, for StopGrace after a stop
+        // and LineLimit in all, so a daemon that never reports the end cannot hold the speaker for the run.
+        using var giveUp = new CancellationTokenSource(LineLimit);
+        await using var stop = cancel.Register(() =>
         {
-            // 702 END, 703 CANCELED: the first line is the message's id.
-            if (reply.Code is 702 or 703 && reply.Lines.Count > 0 && reply.Lines[0] == id)
-                return;
+            _ = CancelSelfAsync();
+            try { giveUp.CancelAfter(StopGrace); } catch (ObjectDisposedException) { }
+        });
+        try
+        {
+            while (await ReadReplyAsync(giveUp.Token).ConfigureAwait(false) is { } reply)
+            {
+                // 702 END, 703 CANCELED: the first line is the message's id.
+                if (reply.Code is 702 or 703 && reply.Lines.Count > 0 && reply.Lines[0] == id)
+                    return;
+            }
+        }
+        catch (OperationCanceledException) when (giveUp.IsCancellationRequested)
+        {
+            // No end reported in time: the session is closed after this, which is all that is left to do.
         }
     }
 
@@ -82,9 +103,9 @@ public sealed class SsipSession(Stream stream) : IAsyncDisposable
         return string.Join("\r\n", lines) + "\r\n.\r\n";
     }
 
-    /// <summary>A language as one word: letters, digits and dashes only, so it cannot end the command early.</summary>
+    /// <summary>A language as one word: letters, digits, dashes and underscores only, so it cannot end the command early.</summary>
     static string Word(string language) =>
-        language.All(c => char.IsAsciiLetterOrDigit(c) || c == '-') && language.Length is > 0 and < 36 ? language : throw new ArgumentException("not a language name", nameof(language));
+        language.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && language.Length is > 0 and < 36 ? language : throw new ArgumentException("not a language name", nameof(language));
 
     async Task<Reply> CommandAsync(string command, CancellationToken cancel)
     {
@@ -141,5 +162,6 @@ public sealed class SsipSession(Stream stream) : IAsyncDisposable
         }
         _reader.Dispose();
         _write.Dispose();
+        await stream.DisposeAsync().ConfigureAwait(false);
     }
 }

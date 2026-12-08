@@ -31,6 +31,17 @@ public static class SpokenWords
     };
 
     /// <summary>
+    /// A proposal's read-back (07, D21, D33): the terminal by its spoken name, the proposal's exact text, and
+    /// what happens next, which is never Enter: nothing is typed (16 § Record). The dialog shows the same.
+    /// </summary>
+    public static string ReadBack(Companion.Proposals.ProposalPlan plan, string? spokenName) => plan switch
+    {
+        Companion.Proposals.AnswerPlan answer => Fmt(Tr.Speech_ReadBackAnswer, spokenName ?? Tr.Speech_ATerminal, answer.Text),
+        Companion.Proposals.StartPlan start => Fmt(Tr.Speech_ReadBackStart, start.CommandLine),
+        _ => Tr.Speech_ReadBackOther,
+    };
+
+    /// <summary>
     /// Whether a spoken stop heard now counts. Not while the app itself is saying a line holding the stop
     /// word (a terminal the person named "stop"): an echo of that line would be heard as the command (the
     /// phase 5 spike: English heard its own "stop" at 0.98). Any other time it counts; the chord and the

@@ -266,5 +266,5 @@ public partial class Portuguese
     public string Companion_ServerRefused => "Esse endereço ou modelo não pode ser usado: indique um endereço http ou https e o nome de um modelo.";
     public string Companion_ServerRemoved => "Servidor de modelos removido.";
     public string Companion_ServerSet => "Servidor de modelos definido. Ligue o seu caminho antes de lhe perguntar.";
-    public string Companion_SpeakAlerts => "Dizer os alertas em voz alta quando o Peguwire não está à frente";
+    public string Companion_SpeakAlerts => "Dizer em voz alta: os alertas quando o Peguwire não está à frente, e as propostas quando abrem";
 }

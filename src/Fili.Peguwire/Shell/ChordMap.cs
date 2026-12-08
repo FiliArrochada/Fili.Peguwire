@@ -32,6 +32,7 @@ public sealed record ChordAction(string Id, string Default, string? MacDefault =
         ChordMap.Pasture => Tr.Palette_Pasture,
         ChordMap.Companion => Tr.Companion_Title,
         ChordMap.CompanionStop => Tr.Companion_Stop,
+        ChordMap.CompanionTalk => Tr.Voice_Talk,
         _ => Id,
     };
 
@@ -65,9 +66,10 @@ public sealed class ChordMap
     public const string Pasture = "pasture";
     public const string Companion = "companion";
     public const string CompanionStop = "companionStop";
+    public const string CompanionTalk = "companionTalk";
 
     /// <summary>The companion's actions: taken, listed and offered only where the companion is on (<see cref="Actions"/>).</summary>
-    public static bool IsCompanion(string id) => id is Companion or CompanionStop;
+    public static bool IsCompanion(string id) => id is Companion or CompanionStop or CompanionTalk;
 
     /// <summary>
     /// Every action, in settings order. Splits follow Windows Terminal (Alt+Shift+Plus/Minus) and iTerm
@@ -103,6 +105,8 @@ public sealed class ChordMap
         // (Ctrl+Shift+Esc would open Windows' Task Manager). Reach the program while the companion is off.
         new(Companion, "Ctrl+Shift+K", "Cmd+Shift+K"),
         new(CompanionStop, "Ctrl+Shift+OemPeriod", "Cmd+Shift+OemPeriod"),
+        // Push to talk (design 29 phase 5): M for the microphone.
+        new(CompanionTalk, "Ctrl+Shift+M", "Cmd+Shift+M"),
     ];
 
     /// <summary>The defaults on this platform.</summary>

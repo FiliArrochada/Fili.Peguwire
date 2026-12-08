@@ -51,6 +51,25 @@ public sealed class VoiceTests
         }
     }
 
+    [Fact]
+    public void A_read_back_says_the_proposals_exact_text_and_its_terminal_and_never_promises_enter()
+    {
+        var answer = new Fili.Peguwire.Companion.Proposals.AnswerPlan { Computer = "c", Address = "t4", Started = 1, Seq = 1, Agent = "claude", Text = "yes, run the tests" };
+        var said = SpokenWords.ReadBack(answer, "terminal 4");
+        Assert.Contains("yes, run the tests", said);
+        Assert.Contains("terminal 4", said);
+        Assert.Equal("Proposed answer for a terminal: yes, run the tests. Nothing is typed: the dialog's button takes you to the terminal to answer.",
+            SpokenWords.ReadBack(answer, null));
+        var start = new Fili.Peguwire.Companion.Proposals.StartPlan { Computer = "c", Folder = "D:/w", Agent = "claude", Task = "t", CommandLine = "claude \"fix it\"" };
+        Assert.Contains("claude \"fix it\"", SpokenWords.ReadBack(start, null));
+        foreach (var language in new Fili.Peguwire.Translations.Interfaces.IMessages[] { new English(), new Portuguese(), new Spanish(), new French() })
+        {
+            Assert.Contains("{1}", language.Speech_ReadBackAnswer);
+            Assert.Contains("{0}", language.Speech_ReadBackStart);
+            Assert.DoesNotContain("Enter", language.Speech_ReadBackAnswer);
+        }
+    }
+
     [Theory]
     [InlineData("pt-PT", "pt", "pt-BR,pt,en-US")]
     [InlineData("pt-PT", "pt-PT", "pt-BR,pt-PT")]
@@ -89,12 +108,12 @@ public sealed class VoiceTests
         Assert.Null(desk.FromWindow([row], inFront: false));
         var notice = desk.FromWindow([row with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" }], inFront: false);
         Assert.Equal("core name: needs you", notice);
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Equal(["terminal 3 needs you."], voice.Said);
         speak = false;
         desk.FromWindow([row], inFront: false);
         Assert.Null(desk.FromWindow([row with { State = TerminalDisplayState.NeedsYou }], inFront: false));
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Single(voice.Said);
     }
 
@@ -104,16 +123,16 @@ public sealed class VoiceTests
         var voice = new FakeVoice("en") { Hold = true };
         var speaker = new Speaker(() => voice);
         speaker.Say(["one", "two", "three"], "en");
-        await voice.Started.Task.WaitAsync(Test);
+        await voice.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Equal("one", speaker.Speaking);
         speaker.Stop();
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Equal(["one"], voice.Said);
         Assert.True(voice.Cancelled);
         Assert.Null(speaker.Speaking);
         voice.Hold = false;
         speaker.Say(["four"], "en");
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Equal(["one", "four"], voice.Said);
     }
 
@@ -125,9 +144,9 @@ public sealed class VoiceTests
         var notices = new List<string>();
         speaker.NoVoice += notices.Add;
         speaker.Say(["um"], "pt-PT");
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         speaker.Say(["dois"], "pt-PT");
-        await speaker.Idle.WaitAsync(Test);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
         Assert.Empty(voice.Said);
         var notice = Assert.Single(notices);
         Assert.Contains(voice.HowToAddVoice, notice);
@@ -160,7 +179,7 @@ public sealed class VoiceTests
         await Task.Delay(300, Test);
         Assert.False(speak.IsCompleted);
         await daemon.SendAsync("702-41\r\n702-7\r\n702 END");
-        await speak.WaitAsync(Test);
+        await speak.WaitAsync(TimeSpan.FromSeconds(5), Test);
     }
 
     [Fact]
@@ -181,7 +200,7 @@ public sealed class VoiceTests
         Assert.Equal("CANCEL self", await daemon.ReadAsync());
         await daemon.SendAsync("210 OK CANCELED");
         await daemon.SendAsync("703-9\r\n703-7\r\n703 CANCELED");
-        await speak.WaitAsync(Test);
+        await speak.WaitAsync(TimeSpan.FromSeconds(5), Test);
     }
 
     [Fact]
@@ -192,7 +211,7 @@ public sealed class VoiceTests
         var list = session.LanguagesAsync(Test);
         Assert.Equal("LIST SYNTHESIS_VOICES", await daemon.ReadAsync());
         await daemon.SendAsync("249-English (America)\ten-US\tnone\r\n249-English (America)+Adam\ten-US\tAdam\r\n249-Portuguese\tpt\tnone\r\n249 OK VOICE LIST SENT");
-        Assert.Equal(["en-US", "pt"], await list.WaitAsync(Test));
+        Assert.Equal(["en-US", "pt"], await list.WaitAsync(TimeSpan.FromSeconds(5), Test));
     }
 
     [Theory]
@@ -206,6 +225,168 @@ public sealed class VoiceTests
         await Assert.ThrowsAsync<ArgumentException>(() => session.SpeakAsync("x", language, Test).WaitAsync(TimeSpan.FromSeconds(2), Test));
     }
 
+    [Fact]
+    public async Task A_press_silences_the_apps_speech_first_and_hears_one_choice()
+    {
+        var voice = new FakeVoice("en") { Hold = true };
+        var speaker = new Speaker(() => voice);
+        var ear = new FakeEar("en") { Hears = ["yes"] };
+        var listener = new Listener(() => ear, speaker);
+        speaker.Say(["a long line"], "en");
+        await voice.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
+
+        var heard = await listener.PressAsync(["yes", "no"], "en", Test);
+
+        Assert.Equal("yes", heard);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test); // the line's cancel lands on the speaker's thread
+        Assert.True(voice.Cancelled); // it never listens over itself
+        Assert.Equal(TimeSpan.FromSeconds(15), ear.Windows[0]); // 07: a press listens 15 s at most
+        Assert.Null(listener.Unavailable("en"));
+        Assert.NotNull(listener.Unavailable("pt-PT")); // no recogniser: typing and buttons, said in words
+        Assert.Null(await listener.PressAsync(["sim"], "pt-PT", Test));
+    }
+
+    [Fact]
+    public async Task The_spoken_stop_listens_only_during_a_turn_or_speech_after_a_first_press_and_not_to_its_own_line()
+    {
+        var voice = new FakeVoice("en") { Hold = true };
+        var speaker = new Speaker(() => voice) { EchoWindow = TimeSpan.Zero }; // the window has a test of its own
+        var ear = new FakeEar("en");
+        var listener = new Listener(() => ear, speaker);
+        var stops = 0;
+
+        listener.WatchStop(true, "en", () => stops++);
+        Assert.False(listener.Watching); // the microphone was never used this run
+
+        ear.Hears = ["no"];
+        await listener.PressAsync(["yes", "no"], "en", Test);
+        listener.WatchStop(false, "en", () => stops++);
+        Assert.False(listener.Watching); // nothing runs
+
+        // The app says a line holding the stop word: a stop heard then is its own echo.
+        speaker.Say(["Stop needs you."], "en");
+        await voice.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        ear.Hears = ["stop", "stop"];
+        listener.WatchStop(true, "en", () => stops++);
+        Assert.True(listener.Watching);
+        await ear.Drained.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Equal(0, stops);
+        speaker.Stop();
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+
+        // A turn runs, nothing is spoken: the stop counts, once.
+        ear.Reset(["stop"]);
+        listener.WatchStop(false, "en", () => { });
+        listener.WatchStop(true, "en", () => stops++);
+        for (var i = 0; i < 250 && stops == 0; i++)
+            await Task.Delay(20, Test);
+        Assert.Equal(1, stops);
+        for (var i = 0; i < 50 && listener.Watching; i++)
+            await Task.Delay(20, Test);
+        Assert.False(listener.Watching); // heard once, then it listens no more
+    }
+
+    [Fact]
+    public async Task A_stop_heard_just_after_the_apps_own_line_ended_is_still_its_echo()
+    {
+        var voice = new FakeVoice("en");
+        var speaker = new Speaker(() => voice);
+        var ear = new FakeEar("en") { Hears = ["no"] };
+        var listener = new Listener(() => ear, speaker);
+        await listener.PressAsync(["yes", "no"], "en", Test);
+        // A recogniser reports a word after the silence that follows it: by then the line has ended.
+        speaker.Say(["Stop needs you."], "en");
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Null(speaker.Speaking);
+        var stops = 0;
+        ear.Reset(["stop"]);
+        listener.WatchStop(true, "en", () => stops++);
+        await ear.Drained.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Equal(0, stops);
+        listener.WatchStop(false, "en", () => { });
+    }
+
+    [Fact]
+    public async Task A_stop_while_the_voice_is_looked_for_drops_the_line_already_taken()
+    {
+        using var look = new ManualResetEventSlim(false);
+        var voice = new FakeVoice("en") { HoldLook = look };
+        var speaker = new Speaker(() => voice);
+        speaker.Say(["one"], "en");
+        await voice.Looking.Task.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        speaker.Stop(); // the queue is empty: "one" was taken, its voice is being looked for
+        look.Set();
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Empty(voice.Said);
+    }
+
+    [Fact]
+    public async Task Ssip_stop_before_the_message_is_queued_still_cancels_it()
+    {
+        await using var daemon = await FakeDaemon.StartAsync();
+        await using var session = new SsipSession(await daemon.ConnectAsync());
+        using var stop = new CancellationTokenSource();
+        var speak = session.SpeakAsync("hello", "en", stop.Token);
+        Assert.Equal("SET self LANGUAGE en", await daemon.ReadAsync());
+        await daemon.SendAsync("201 OK LANGUAGE SET");
+        Assert.Equal("SPEAK", await daemon.ReadAsync());
+        await daemon.SendAsync("230 OK RECEIVING DATA");
+        Assert.Equal("hello", await daemon.ReadAsync());
+        Assert.Equal(".", await daemon.ReadAsync());
+        stop.Cancel(); // before the daemon said which message it queued
+        await Task.Delay(100, Test);
+        await daemon.SendAsync("225-9\r\n225 OK MESSAGE QUEUED");
+        Assert.Equal("CANCEL self", await daemon.ReadAsync());
+        await daemon.SendAsync("210 OK CANCELED");
+        await daemon.SendAsync("703-9\r\n703-7\r\n703 CANCELED");
+        await speak.WaitAsync(TimeSpan.FromSeconds(5), Test);
+    }
+
+    [Fact]
+    public async Task A_refused_microphone_keeps_the_stop_to_its_chord_and_button()
+    {
+        var ear = new FakeEar("en") { Refuse = true };
+        var listener = new Listener(() => ear, new Speaker(() => null));
+        Assert.Null(await listener.PressAsync(["yes"], "en", Test));
+        Assert.True(listener.Refused);
+        listener.WatchStop(true, "en", () => { });
+        Assert.False(listener.Watching);
+    }
+
+    /// <summary>A stand-in microphone: answers each listen with the next word it is given, then nothing until cancelled.</summary>
+    sealed class FakeEar(string language) : ISpeechIn
+    {
+        readonly Queue<string> _hears = new();
+        public List<TimeSpan> Windows { get; } = [];
+        public bool Refuse { get; init; }
+        public TaskCompletionSource Drained { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public IEnumerable<string> Hears { set { lock (_hears) foreach (var w in value) _hears.Enqueue(w); } }
+        public void Reset(IEnumerable<string> words) { Drained = new(TaskCreationOptions.RunContinuationsAsynchronously); Hears = words; }
+        public string Engine => "fake";
+        public bool Refused { get; private set; }
+        public bool CanListen(string l) => VoiceMatch.Pick([language], l) is not null;
+
+        public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string l, TimeSpan window, CancellationToken cancel)
+        {
+            Windows.Add(window);
+            Refused = Refuse;
+            if (Refuse)
+                return null;
+            lock (_hears)
+                if (_hears.TryDequeue(out var word))
+                    return choices.Contains(word) ? word : null;
+            Drained.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancel);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            return null;
+        }
+    }
+
     sealed class FakeVoice(string language) : ISpeechOut
     {
         public List<string> Said { get; } = [];
@@ -214,7 +395,15 @@ public sealed class VoiceTests
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string Engine => "fake";
         public string HowToAddVoice => "Add a fake voice.";
-        public bool HasVoice(string l) => VoiceMatch.Pick([language], l) is not null;
+        public ManualResetEventSlim? HoldLook { get; init; }
+        public TaskCompletionSource Looking { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool HasVoice(string l)
+        {
+            Looking.TrySetResult();
+            HoldLook?.Wait(TimeSpan.FromSeconds(5));
+            return VoiceMatch.Pick([language], l) is not null;
+        }
 
         public async Task SpeakAsync(string text, string l, CancellationToken cancel)
         {

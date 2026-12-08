@@ -60,6 +60,7 @@ public sealed partial class MainViewModel
             _book?.Withdraw(proposal.Id);
             return;
         }
+        ReadBack(proposal.Plan, machine);
         switch (proposal.Plan)
         {
             case StartPlan start:
@@ -73,6 +74,20 @@ public sealed partial class MainViewModel
                 book.Withdraw(proposal.Id);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The read-back (design 29, phase 5): with speech on, the proposal is said as its dialog opens, in the
+    /// app's language, naming its terminal as it may be spoken. The dialog shows the same words; speech is
+    /// never the only cue, and a spoken "yes" still confirms nothing (D36).
+    /// </summary>
+    void ReadBack(ProposalPlan plan, Machine machine)
+    {
+        if (Companion is null || _settings.Current.SpeakAlerts != true)
+            return;
+        var name = plan is AnswerPlan answer && machine.Terminals.Find(answer.Address) is { } item
+            ? Voice.SpokenWords.Name(item.DisplayName, item.Address) : null;
+        Speaker.Say([Voice.SpokenWords.ReadBack(plan, name)], Tr.CultureName);
     }
 
     /// <summary>

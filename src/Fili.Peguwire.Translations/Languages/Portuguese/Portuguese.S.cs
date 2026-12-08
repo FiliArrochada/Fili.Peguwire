@@ -142,4 +142,9 @@ public partial class Portuguese
     public string Speech_AddVoiceWindows => "Para adicionar uma: Definições do Windows › Hora e idioma › Voz › Adicionar vozes.";
     public string Speech_AddVoiceLinux => "Para adicionar uma: instale o speech-dispatcher e o espeak-ng a partir dos pacotes da sua distribuição.";
     public string Speech_StopWord => "parar";
+    public string Speech_Yes => "sim";
+    public string Speech_No => "não";
+    public string Speech_ReadBackAnswer => "Resposta proposta para {0}: {1}. Nada é escrito: o botão da janela leva-o ao terminal para responder.";
+    public string Speech_ReadBackStart => "Proposta: iniciar {0} num novo terminal. Nada corre até premir Iniciar.";
+    public string Speech_ReadBackOther => "Há uma proposta à espera numa janela.";
 }

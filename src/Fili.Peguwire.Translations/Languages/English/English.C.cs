@@ -266,5 +266,5 @@ public partial class English
     public string Companion_ServerRefused => "That address or model can't be used: give an http or https address and a model name.";
     public string Companion_ServerRemoved => "Model server removed.";
     public string Companion_ServerSet => "Model server set. Turn its path on before asking it.";
-    public string Companion_SpeakAlerts => "Speak alerts while Peguwire is not in front";
+    public string Companion_SpeakAlerts => "Speak: alerts while Peguwire is not in front, and proposals as they open";
 }

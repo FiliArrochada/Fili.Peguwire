@@ -41,7 +41,12 @@ public partial class App : Application
                     _services.GetRequiredService<Common.IUiDispatcher>(), _services.GetRequiredService<SettingsStore>(), book,
                     _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Companion") ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
             if (main.Companion is { } panel)
+            {
                 panel.Speaker = main.Speaker;
+                var input = _services.GetService<Common.ISpeechIn>();
+                panel.Listener = new Voice.Listener(() => input, main.Speaker,
+                    _services.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Voice"));
+            }
         }
     }
 
