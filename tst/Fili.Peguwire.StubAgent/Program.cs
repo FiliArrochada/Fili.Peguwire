@@ -22,6 +22,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 // "sleep" runs as the grandchild; "family <file>" also starts a child without the run's marker, its pid in <file>. "app <agent> <helper> <folder> <run folder>" runs the real ClaudeCodeRun
 // with that agent, as an app whose hard kill a test watches.
 
+// "--acp": a stand-in for Copilot CLI instead (AcpStub.cs).
+if (args.Contains("--acp"))
+    return AcpStub.Run(args);
+
 // Its control and output files sit beside its MCP configuration, in the run folder each test owns.
 var config = args.SkipWhile(a => a != "--mcp-config").Skip(1).FirstOrDefault();
 var here = config is not null ? Path.GetDirectoryName(config)! : AppContext.BaseDirectory;

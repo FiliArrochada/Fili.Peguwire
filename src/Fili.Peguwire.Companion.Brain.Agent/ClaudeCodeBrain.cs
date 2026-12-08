@@ -175,7 +175,7 @@ public sealed partial class ClaudeCodeBrain(ClaudeCodeOptions options, string se
     }
 
     /// <summary>The self-test's folder: as the agent's own (user-only, no instruction file above), holding the sentinel alone.</summary>
-    static FolderRefusal OnlySentinel(string folder)
+    internal static FolderRefusal OnlySentinel(string folder)
     {
         if (UserOnlyFolder.Ensure(folder) is not FolderRefusal.None and var refused)
             return refused;
