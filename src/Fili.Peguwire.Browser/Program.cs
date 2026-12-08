@@ -39,6 +39,15 @@ static class Program
                 // The page's address, from main.js: its server's version file sits beside it.
                 if (args.Length > 0 && Uri.TryCreate(args[0], UriKind.Absolute, out var page))
                     s.AddSingleton<Updates.IUpdateClient>(new PageUpdateClient(page));
+#if PEGUWIRE_COMPANION
+                // The companion, in a development build made with -p:PeguwireCompanion=true (design 29 phase 6): BR5
+                // only, its store in the site's storage under a budget the settings and tokens can live beside.
+                s.AddSingleton(new Companion.CompanionOptions
+                {
+                    Medium = new Companion.Store.KeyValueMedium(new SiteKeyValueStorage(), Companion.Store.KeyValueMedium.PageBudget,
+                        Localization.Texts.Tr.Companion_SiteStorage),
+                });
+#endif
             });
             // Before the first view: the carrier is set, and a paired page starts connecting.
             services.GetRequiredService<ComputerPairing>().StartIfPaired();

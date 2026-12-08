@@ -246,6 +246,9 @@ public partial class Spanish
     public string Companion_DeleteAllConfirm => "¿Eliminar todas las conversaciones y notas de este dispositivo? No se puede deshacer.";
     public string Companion_Deleted => "Se eliminaron todas las conversaciones y notas.";
     public string Companion_StoreBusy => "El almacén del compañero está ocupado; inténtalo de nuevo.";
+    public string Companion_StoreFull => "El almacén del compañero está lleno; elimina notas o conversaciones para hacer sitio.";
+    public string Companion_StoreDropped => "Se eliminaron conversaciones antiguas para hacer sitio.";
+    public string Companion_SiteStorage => "el almacenamiento de este sitio en este navegador";
     public string Companion_StoreUnreadable => "Un archivo del almacén del compañero no se puede leer, así que no se cambió nada. Eliminar todo lo borra.";
     public string Companion_ExportTitle => "Exportación del compañero";
     public string Companion_SelfTestPassed => "Su autoprueba de seguridad se superó en esta versión.";

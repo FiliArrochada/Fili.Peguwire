@@ -44,14 +44,41 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
     /// notification while it is not in front. Nothing while the app is hidden: its rows stand still then,
     /// and the hidden look sees the computers' lists instead.
     /// </summary>
-    public string? FromWindow(IEnumerable<AlertSubject> subjects, bool inFront) => _hidden ? null : Look(subjects, inFront);
-
-    /// <summary>The hidden look: a system notification for what changed, as the window is not in front. Nothing once the app is back.</summary>
-    public void FromHidden(IEnumerable<AlertSubject> subjects)
+    public string? FromWindow(IEnumerable<AlertSubject> subjects, bool inFront)
     {
         if (_hidden)
-            Look(subjects, inFront: false);
+            return null;
+        string? missed;
+        lock (_gate)
+        {
+            missed = _missed.Count == 0 ? null : string.Join(" · ", _missed);
+            _missed.Clear();
+        }
+        var notice = Look(subjects, inFront);
+        return missed is null ? notice : notice is null ? missed : $"{missed} · {notice}";
     }
+
+    /// <summary>
+    /// The hidden look: a system notification for what changed, as the window is not in front, and a spoken line
+    /// where speech is on. What the window would have said is kept for its first look once the app is back: a
+    /// spoken alert is always also shown (design 29 phase 5). Nothing once the app is back.
+    /// </summary>
+    public void FromHidden(IEnumerable<AlertSubject> subjects)
+    {
+        if (!_hidden || Look(subjects, inFront: false) is not { } notice)
+            return;
+        lock (_gate)
+        {
+            _missed.Enqueue(notice);
+            while (_missed.Count > MissedKept)
+                _missed.Dequeue();
+        }
+    }
+
+    /// <summary>The hidden looks' notices kept for the window's first look: the newest few, so a long absence shows no wall of text.</summary>
+    internal const int MissedKept = 3;
+
+    readonly Queue<string> _missed = new();
 
     string? Look(IEnumerable<AlertSubject> subjects, bool inFront)
     {

@@ -141,6 +141,7 @@ public partial class Portuguese
     public string Speech_NoVoice => "Nenhuma voz neste computador fala o idioma da aplicação; os alertas são mostrados, não falados. {0}";
     public string Speech_AddVoiceWindows => "Para adicionar uma: Definições do Windows › Hora e idioma › Voz › Adicionar vozes.";
     public string Speech_AddVoiceLinux => "Para adicionar uma: instale o speech-dispatcher e o espeak-ng a partir dos pacotes da sua distribuição.";
+    public string Speech_AddVoiceAndroid => "Para adicionar uma: Definições do Android › Saída de texto para voz, e instale os dados de voz do idioma.";
     public string Speech_StopWord => "parar";
     public string Speech_Yes => "sim";
     public string Speech_No => "não";

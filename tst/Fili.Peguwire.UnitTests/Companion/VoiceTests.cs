@@ -117,6 +117,69 @@ public sealed class VoiceTests
         Assert.Single(voice.Said);
     }
 
+    [Theory]
+    [InlineData("Stop", null, "stop")]
+    [InlineData("stop!", null, "stop")]
+    [InlineData("Arrête", null, "arrête")]
+    [InlineData("arrete", null, "arrête")] // accents dropped on both sides
+    [InlineData("don't stop", null, null)] // a whole result only: never a word inside one
+    [InlineData("yes, start it", null, null)]
+    [InlineData("stop", 0.3f, null)] // under the floor
+    [InlineData("stop", -1f, "stop")] // no confidence given
+    public void A_free_result_counts_only_as_a_whole_choice(string result, float? confidence, string? expected) =>
+        Assert.Equal(expected, ChoiceMatch.Pick([result], confidence is { } c ? [c] : null, ["stop", "arrête", "yes"], 0.5f));
+
+    [Fact]
+    public void The_best_result_that_is_a_choice_wins_and_weak_ones_are_skipped()
+    {
+        Assert.Equal("no", ChoiceMatch.Pick(["know", "no"], [0.9f, 0.6f], ["yes", "no"], 0.5f));
+        Assert.Null(ChoiceMatch.Pick(["no"], [0.2f], ["yes", "no"], 0.5f));
+        Assert.Equal("Who needs me?", ChoiceMatch.Pick(["who needs me"], null, ["Who needs me?", "yes"], 0.5f));
+    }
+
+    [Fact]
+    public void Confidences_that_are_all_zero_count_as_not_given()
+    {
+        Assert.Equal("yes", ChoiceMatch.Pick(["yes", "yeah"], [0f, 0f], ["yes", "no"], 0.5f));
+        Assert.Null(ChoiceMatch.Pick(["yes", "no"], [0f, 0.9f], ["yes", "maybe"], 0.5f)); // one given: the zero is a real zero
+    }
+
+    [Fact]
+    public async Task An_alert_spoken_while_the_app_is_hidden_is_shown_once_it_is_back()
+    {
+        var voice = new FakeVoice("en");
+        var speaker = new Speaker(() => voice);
+        var desk = new AlertDesk(() => null, () => false, speaker: speaker, speakOn: () => true);
+        var row = new AlertSubject("c/t3", "core name", TerminalDisplayState.Working, "working", null, Spoken: "terminal 3");
+        Assert.Null(desk.FromWindow([row], inFront: false));
+        desk.Hidden = true;
+        desk.FromHidden([row with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" }]);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Equal(["terminal 3 needs you."], voice.Said);
+
+        desk.Hidden = false;
+        Assert.Equal("core name: needs you", desk.FromWindow([row with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" }], inFront: true));
+        Assert.Null(desk.FromWindow([row with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" }], inFront: true)); // once
+    }
+
+    [Fact]
+    public async Task Alerts_missed_while_hidden_keep_only_the_newest_few()
+    {
+        var voice = new FakeVoice("en");
+        var speaker = new Speaker(() => voice);
+        var desk = new AlertDesk(() => null, () => false, speaker: speaker, speakOn: () => true);
+        var rows = Enumerable.Range(1, 5).Select(i => new AlertSubject($"c/t{i}", $"c{i}", TerminalDisplayState.Working, "working", null, Spoken: $"terminal {i}")).ToList();
+        Assert.Null(desk.FromWindow(rows, inFront: false));
+        desk.Hidden = true;
+        for (var n = 1; n <= rows.Count; n++)
+            desk.FromHidden([.. rows.Select((r, i) => i < n ? r with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" } : r)]);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+
+        desk.Hidden = false;
+        var shown = desk.FromWindow([.. rows.Select(r => r with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" })], inFront: true);
+        Assert.Equal("c3: needs you · c4: needs you · c5: needs you", shown);
+    }
+
     [Fact]
     public async Task Lines_are_said_in_order_and_the_stop_silences_the_line_and_drops_the_rest()
     {

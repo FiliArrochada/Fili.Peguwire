@@ -141,6 +141,7 @@ public partial class English
     public string Speech_NoVoice => "No voice on this computer speaks the app's language, so alerts are shown, not spoken. {0}";
     public string Speech_AddVoiceWindows => "To add one: Windows Settings › Time & language › Speech › Add voices.";
     public string Speech_AddVoiceLinux => "To add one: install speech-dispatcher and espeak-ng from your distribution's packages.";
+    public string Speech_AddVoiceAndroid => "To add one: Android Settings › Text-to-speech output, then install the voice data for the language.";
     public string Speech_StopWord => "stop";
     public string Speech_Yes => "yes";
     public string Speech_No => "no";

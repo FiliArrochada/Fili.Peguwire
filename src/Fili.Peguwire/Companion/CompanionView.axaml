@@ -173,17 +173,25 @@
               <CheckBox IsChecked="{Binding PathOn}" IsEnabled="{Binding !LocalOnly}">
                 <TextBlock Text="{Binding PathOnText}" TextWrapping="Wrap" />
               </CheckBox>
-              <CheckBox IsChecked="{Binding PathNotes}" IsEnabled="{Binding PathOn}" Content="{loc:Localize Companion_PathNotes}" />
-              <CheckBox IsChecked="{Binding PathHistory}" IsEnabled="{Binding PathOn}" Content="{loc:Localize Companion_PathHistory}" />
+              <CheckBox IsChecked="{Binding PathNotes}" IsEnabled="{Binding PathOn}">
+                <TextBlock Text="{loc:Localize Companion_PathNotes}" TextWrapping="Wrap" />
+              </CheckBox>
+              <CheckBox IsChecked="{Binding PathHistory}" IsEnabled="{Binding PathOn}">
+                <TextBlock Text="{loc:Localize Companion_PathHistory}" TextWrapping="Wrap" />
+              </CheckBox>
             </StackPanel>
-            <CheckBox IsChecked="{Binding LocalOnly}" Content="{loc:Localize Companion_LocalOnly}" />
-            <CheckBox x:Name="SpeakAlertsBox" IsChecked="{Binding SpeakAlerts}" Content="{loc:Localize Companion_SpeakAlerts}" />
+            <CheckBox IsChecked="{Binding LocalOnly}">
+              <TextBlock Text="{loc:Localize Companion_LocalOnly}" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox x:Name="SpeakAlertsBox" IsChecked="{Binding SpeakAlerts}">
+              <TextBlock Text="{loc:Localize Companion_SpeakAlerts}" TextWrapping="Wrap" />
+            </CheckBox>
             <TextBlock Classes="caption" Text="{Binding StoreText}" TextWrapping="Wrap" />
             <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button x:Name="ExportButton" Classes="outlined" Content="{loc:Localize Companion_Export}" />
               <Button x:Name="DeleteAllButton" Classes="text" Content="{loc:Localize Companion_DeleteAll}" />
-            </StackPanel>
+            </WrapPanel>
           </StackPanel>
         </Expander>
       </StackPanel>

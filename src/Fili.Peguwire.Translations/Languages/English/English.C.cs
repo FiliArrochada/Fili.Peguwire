@@ -246,6 +246,9 @@ public partial class English
     public string Companion_DeleteAllConfirm => "Delete every conversation and note on this device? This cannot be undone.";
     public string Companion_Deleted => "Every conversation and note was deleted.";
     public string Companion_StoreBusy => "The companion’s store is busy; try again.";
+    public string Companion_StoreFull => "The companion’s store is full; delete notes or conversations to make room.";
+    public string Companion_StoreDropped => "Older conversations were deleted to make room.";
+    public string Companion_SiteStorage => "this site’s storage in this browser";
     public string Companion_StoreUnreadable => "A file of the companion’s store can’t be read, so nothing was changed. Delete all clears it.";
     public string Companion_ExportTitle => "Companion export";
     public string Companion_SelfTestPassed => "Its safety self-test passed for this version.";

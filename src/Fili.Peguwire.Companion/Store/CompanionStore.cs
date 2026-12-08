@@ -16,13 +16,15 @@ public sealed class StoreUnreadableException(Exception inner) : IOException("A f
 
 /// <summary>
 /// The companion's store on this device (ADR-0026, FR-16, FR-21): conversations as the person saw them and the
-/// person's notes, in one folder the caller makes user-only. The desktop runs one process per core and every one
-/// writes here, so each read and each change happens under one file lock (<c>.lock</c>, opened unshared), and a
-/// file is replaced whole through a temporary file: no change is lost to another process, and none is read torn.
+/// person's notes, in an <see cref="IStoreMedium"/>: a folder the caller makes user-only (<see cref="FolderMedium"/>),
+/// or the page's site storage under a budget (<see cref="KeyValueMedium"/>). Each read and each change happens under
+/// the medium's lock, and an item is replaced whole.
 /// <list type="bullet">
-/// <item><c>notes.json</c>: <see cref="NotesFile"/>, version 1.</item>
-/// <item><c>conversations/&lt;id&gt;.json</c>: one <see cref="Conversation"/> each.</item>
+/// <item><c>notes</c>: <see cref="NotesFile"/>, version 1.</item>
+/// <item><c>conversations/&lt;id&gt;</c>: one <see cref="Conversation"/> each.</item>
 /// </list>
+/// A conversation that finds no room drops the oldest other conversations first (<see cref="Dropped"/>); the
+/// person's notes are never dropped, and a note that finds no room is refused with <see cref="StoreFullException"/>.
 /// Nothing a tool passed or returned is kept (ADR-0026); no tool can reach the notes' writing side.
 /// </summary>
 public sealed class CompanionStore
@@ -33,17 +35,27 @@ public sealed class CompanionStore
     /// <summary>A note's longest text, in characters.</summary>
     public const int MaxNoteLength = 4000;
 
-    const string LockName = ".lock", NotesName = "notes.json", ConversationsName = "conversations";
+    const string NotesName = "notes", ConversationsName = "conversations/";
 
     readonly TimeProvider _time;
+    readonly IStoreMedium _medium;
 
-    public CompanionStore(string folder, TimeProvider? time = null)
+    /// <summary>The store in <paramref name="folder"/> (<see cref="FolderMedium"/>).</summary>
+    public CompanionStore(string folder, TimeProvider? time = null) : this(new FolderMedium(folder), time)
     {
-        Folder = Path.GetFullPath(folder);
+    }
+
+    public CompanionStore(IStoreMedium medium, TimeProvider? time = null)
+    {
+        _medium = medium;
         _time = time ?? TimeProvider.System;
     }
 
-    public string Folder { get; }
+    /// <summary>Where the store is, for the person: its folder, or the site's storage.</summary>
+    public string Folder => _medium.Where;
+
+    /// <summary>Conversations were dropped, oldest first, to make room for the current one: how many. Raised on the writer's thread.</summary>
+    public event Action<int>? Dropped;
 
     long Now => _time.GetUtcNow().ToUnixTimeMilliseconds();
 
@@ -51,7 +63,7 @@ public sealed class CompanionStore
 
     public IReadOnlyList<Note> Notes()
     {
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         return ReadNotes().Notes;
     }
 
@@ -60,7 +72,7 @@ public sealed class CompanionStore
     {
         if (Clean(text) is not { } clean)
             return null;
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         var file = ReadNotes();
         var note = new Note { Id = NewId(), Text = clean, Source = source, Made = Now };
         file.Notes.Add(note);
@@ -73,7 +85,7 @@ public sealed class CompanionStore
     {
         if (Clean(text) is not { } clean)
             return null;
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         var file = ReadNotes();
         var i = file.Notes.FindIndex(n => n.Id == id);
         if (i < 0)
@@ -86,7 +98,7 @@ public sealed class CompanionStore
 
     public bool DeleteNote(string id)
     {
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         var file = ReadNotes();
         if (file.Notes.RemoveAll(n => n.Id == id) == 0)
             return false;
@@ -129,7 +141,7 @@ public sealed class CompanionStore
     public string StartConversation(string brain)
     {
         var conversation = new Conversation { Id = NewId(), Started = Now, Brain = brain };
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         WriteConversation(conversation);
         return conversation.Id;
     }
@@ -139,7 +151,7 @@ public sealed class CompanionStore
     {
         if (!IsId(conversationId))
             return false;
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         if (ReadConversation(conversationId) is not { } conversation)
             return false;
         conversation.Entries.Add(entry.At == 0 ? entry with { At = Now } : entry);
@@ -151,43 +163,30 @@ public sealed class CompanionStore
     {
         if (!IsId(id))
             return null;
-        using var _ = Lock();
+        using var _ = _medium.Lock();
         return ReadConversation(id);
     }
 
     /// <summary>Every conversation, newest first.</summary>
     public IReadOnlyList<Conversation> Conversations()
     {
-        using var _ = Lock();
-        var folder = Path.Combine(Folder, ConversationsName);
-        if (!Directory.Exists(folder))
-            return [];
-        return [.. Directory.EnumerateFiles(folder, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)).Where(IsId)
-            .Select(ReadConversation).OfType<Conversation>().OrderByDescending(c => c.Started)];
+        using var _ = _medium.Lock();
+        return [.. _medium.Names(ConversationsName).Where(IsId).Select(ReadConversation).OfType<Conversation>().OrderByDescending(c => c.Started)];
     }
 
     public bool DeleteConversation(string id)
     {
         if (!IsId(id))
             return false;
-        using var _ = Lock();
-        var path = ConversationPath(id);
-        if (!File.Exists(path))
-            return false;
-        File.Delete(path);
-        return true;
+        using var _ = _medium.Lock();
+        return _medium.Delete(ConversationsName + id);
     }
 
-    /// <summary>Deletes every conversation and note (F8): the folder is left empty but for the lock.</summary>
+    /// <summary>Deletes every conversation and note (F8).</summary>
     public void DeleteAll()
     {
-        using var _ = Lock();
-        var conversations = Path.Combine(Folder, ConversationsName);
-        if (Directory.Exists(conversations))
-            Directory.Delete(conversations, recursive: true);
-        File.Delete(Path.Combine(Folder, NotesName));
-        foreach (var leftover in Directory.EnumerateFiles(Folder, "*.tmp"))
-            File.Delete(leftover);
+        using var _ = _medium.Lock();
+        _medium.Clear();
     }
 
     // ---- files ----
@@ -196,89 +195,77 @@ public sealed class CompanionStore
 
     internal static bool IsId(string? id) => id is { Length: 32 } && id.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
 
-    string ConversationPath(string id) => Path.Combine(Folder, ConversationsName, id + ".json");
-
     NotesFile ReadNotes()
     {
-        var path = Path.Combine(Folder, NotesName);
-        if (!File.Exists(path))
-            return new NotesFile();
-        var file = Read(path, StoreJson.Default.NotesFile) ?? new NotesFile();
+        var file = Read(NotesName, StoreJson.Default.NotesFile) ?? new NotesFile();
         return file with { Notes = [.. (file.Notes ?? []).Where(n => n is { Id: not null, Text: not null })] };
     }
 
-    void WriteNotes(NotesFile file) => Replace(Path.Combine(Folder, NotesName), JsonSerializer.SerializeToUtf8Bytes(file, StoreJson.Default.NotesFile));
+    void WriteNotes(NotesFile file) => _medium.Write(NotesName, JsonSerializer.SerializeToUtf8Bytes(file, StoreJson.Default.NotesFile));
 
     Conversation? ReadConversation(string id)
     {
-        var path = ConversationPath(id);
-        if (!File.Exists(path))
-            return null;
-        var conversation = Read(path, StoreJson.Default.Conversation);
+        var conversation = Read(ConversationsName + id, StoreJson.Default.Conversation);
         return conversation is { Id: not null, Brain: not null } ? conversation with { Entries = conversation.Entries ?? [] } : null;
     }
 
-    static T? Read<T>(string path, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+    T? Read<T>(string name, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
     {
+        if (_medium.Read(name) is not { } bytes)
+            return default;
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(path), type);
+            return JsonSerializer.Deserialize(bytes, type);
         }
-        catch (Exception e) when (e is JsonException or UnauthorizedAccessException)
+        catch (JsonException e)
         {
             throw new StoreUnreadableException(e);
         }
     }
 
+    /// <summary>Writes the conversation; with no room, drops the oldest other conversations one by one until it fits.</summary>
     void WriteConversation(Conversation conversation)
     {
-        Directory.CreateDirectory(Path.Combine(Folder, ConversationsName));
-        Replace(ConversationPath(conversation.Id), JsonSerializer.SerializeToUtf8Bytes(conversation, StoreJson.Default.Conversation));
-    }
-
-    /// <summary>Whole or not at all: the bytes go to a temporary file beside the target, flushed, then moved over it.</summary>
-    void Replace(string path, byte[] bytes)
-    {
-        var temporary = Path.Combine(Folder, NewId() + ".tmp");
-        try
-        {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
-            }
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-                File.Delete(temporary);
-        }
-    }
-
-    /// <summary>
-    /// The store's lock: <c>.lock</c> opened with no sharing, which every process here asks for the same way (on Unix
-    /// .NET takes an advisory lock for it). Held for file work only.
-    /// </summary>
-    IDisposable Lock()
-    {
-        Directory.CreateDirectory(Folder);
-        var path = Path.Combine(Folder, LockName);
-        var deadline = Environment.TickCount64 + (long)LockWait.TotalMilliseconds;
-        for (var attempt = 0; ; attempt++)
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(conversation, StoreJson.Default.Conversation);
+        var name = ConversationsName + conversation.Id;
+        var dropped = 0;
+        while (true)
         {
             try
             {
-                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.None);
+                _medium.Write(name, bytes);
+                break;
             }
-            catch (IOException) when (Environment.TickCount64 < deadline)
+            catch (StoreFullException) when (dropped > 0 || FitsAlone(name, bytes, conversation.Id))
             {
-                Thread.Sleep(Math.Min(2 + attempt, 25));
+                // Dropped one by one, oldest first; a delete that removed nothing ends it, refused.
+                if (OldestOther(conversation.Id) is not { } oldest || !_medium.Delete(ConversationsName + oldest))
+                    throw;
+                dropped++;
             }
-            catch (IOException)
-            {
-                throw new StoreBusyException();
-            }
+        }
+        if (dropped > 0)
+            Dropped?.Invoke(dropped);
+    }
+
+    /// <summary>The conversation would fit with every other conversation gone (the notes stay): only then is any dropped for it.</summary>
+    bool FitsAlone(string name, byte[] bytes, string id) =>
+        _medium.FitsWithout(name, bytes.Length, [.. _medium.Names(ConversationsName).Where(other => other != id).Select(other => ConversationsName + other)]);
+
+    /// <summary>The oldest conversation but <paramref name="keep"/>; an unreadable one counts as oldest.</summary>
+    string? OldestOther(string keep) =>
+        _medium.Names(ConversationsName).Where(id => IsId(id) && id != keep)
+            .Select(id => (Id: id, Started: Started(id))).OrderBy(c => c.Started).Select(c => c.Id).FirstOrDefault();
+
+    long Started(string id)
+    {
+        try
+        {
+            return ReadConversation(id)?.Started ?? long.MinValue;
+        }
+        catch (StoreUnreadableException)
+        {
+            return long.MinValue;
         }
     }
 }

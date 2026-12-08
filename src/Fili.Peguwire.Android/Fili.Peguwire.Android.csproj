@@ -26,6 +26,11 @@
     <RunAOTCompilation>false</RunAOTCompilation>
   </PropertyGroup>
 
+  <!-- The companion in a development build: -p:PeguwireCompanion=true (design 29 phase 6). Never in a release. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(PeguwireCompanion)' == 'true'">
+    <DefineConstants>$(DefineConstants);PEGUWIRE_COMPANION</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- SSH to the paired computer's hc connect. -->

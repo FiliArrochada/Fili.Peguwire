@@ -141,6 +141,7 @@ public partial class French
     public string Speech_NoVoice => "Aucune voix de cet ordinateur ne parle la langue de l'application ; les alertes sont affichées, pas dites. {0}";
     public string Speech_AddVoiceWindows => "Pour en ajouter une : Paramètres Windows › Heure et langue › Voix › Ajouter des voix.";
     public string Speech_AddVoiceLinux => "Pour en ajouter une : installez speech-dispatcher et espeak-ng depuis les paquets de votre distribution.";
+    public string Speech_AddVoiceAndroid => "Pour en ajouter une\u00A0: Paramètres d’Android › Synthèse vocale, puis installez les données vocales de la langue.";
     public string Speech_StopWord => "arrête";
     public string Speech_Yes => "oui";
     public string Speech_No => "non";

@@ -141,6 +141,7 @@ public partial class Spanish
     public string Speech_NoVoice => "Ninguna voz de este equipo habla el idioma de la aplicación; los avisos se muestran, no se dicen. {0}";
     public string Speech_AddVoiceWindows => "Para añadir una: Configuración de Windows › Hora e idioma › Voz › Agregar voces.";
     public string Speech_AddVoiceLinux => "Para añadir una: instala speech-dispatcher y espeak-ng desde los paquetes de tu distribución.";
+    public string Speech_AddVoiceAndroid => "Para añadir una: Ajustes de Android › Salida de texto a voz, e instala los datos de voz del idioma.";
     public string Speech_StopWord => "parar";
     public string Speech_Yes => "sí";
     public string Speech_No => "no";

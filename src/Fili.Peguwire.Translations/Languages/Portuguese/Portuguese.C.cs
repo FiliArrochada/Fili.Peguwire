@@ -246,6 +246,9 @@ public partial class Portuguese
     public string Companion_DeleteAllConfirm => "Apagar todas as conversas e notas deste dispositivo? Não é possível desfazer.";
     public string Companion_Deleted => "Todas as conversas e notas foram apagadas.";
     public string Companion_StoreBusy => "O arquivo do companheiro está ocupado; tente novamente.";
+    public string Companion_StoreFull => "O arquivo do companheiro está cheio; apague notas ou conversas para libertar espaço.";
+    public string Companion_StoreDropped => "Foram apagadas conversas mais antigas para libertar espaço.";
+    public string Companion_SiteStorage => "o armazenamento deste site neste navegador";
     public string Companion_StoreUnreadable => "Um ficheiro do arquivo do companheiro não pode ser lido, por isso nada foi alterado. Apagar tudo limpa-o.";
     public string Companion_ExportTitle => "Exportação do companheiro";
     public string Companion_SelfTestPassed => "O seu autoteste de segurança passou nesta versão.";

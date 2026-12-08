@@ -19,6 +19,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- The companion in a development build: -p:PeguwireCompanion=true (design 29 phase 6). Never in a release. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug' and '$(PeguwireCompanion)' == 'true'">
+    <DefineConstants>$(DefineConstants);PEGUWIRE_COMPANION</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- Joining a computer through its web gateway, or through a relay with TLS in managed code. -->

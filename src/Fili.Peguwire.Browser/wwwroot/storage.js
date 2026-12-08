@@ -25,6 +25,22 @@ export function reload() {
     globalThis.location.reload();
 }
 
+// The keys starting with a prefix, one per line (the companion's store lists its items).
+export function keys(prefix) {
+    try {
+        const found = [];
+        for (let i = 0; i < globalThis.localStorage.length; i++) {
+            const key = globalThis.localStorage.key(i);
+            if (key !== null && key.startsWith(prefix)) {
+                found.push(key);
+            }
+        }
+        return found.join("\n");
+    } catch {
+        return "";
+    }
+}
+
 export function removeItem(key) {
     try {
         globalThis.localStorage.removeItem(key);

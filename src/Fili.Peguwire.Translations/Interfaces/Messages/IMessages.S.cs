@@ -165,6 +165,7 @@ public partial interface IMessages
     string Speech_NoVoice { get; }
     string Speech_AddVoiceWindows { get; }
     string Speech_AddVoiceLinux { get; }
+    string Speech_AddVoiceAndroid { get; }
     string Speech_StopWord { get; }
     string Speech_Yes { get; }
     string Speech_No { get; }

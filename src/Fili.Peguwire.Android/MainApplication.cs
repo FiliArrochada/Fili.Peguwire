@@ -40,6 +40,19 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             s.AddSingleton<Common.IAppVisibility>(visibility);
             // Updates from the release feed, installed by Android's installer at the person's request.
             s.AddSingleton<Updates.IUpdateClient>(p => new ApkUpdateClient(this, p.GetRequiredService<ILogger<ApkUpdateClient>>()));
+#if PEGUWIRE_COMPANION
+            // The companion, in a development build made with -p:PeguwireCompanion=true (design 29 phase 6): BR5 only,
+            // its store in the app's no-backup folder, inside the sandbox and out of backups and device transfer.
+            s.AddSingleton(new Companion.CompanionOptions { StoreFolder = Companion.CompanionSetup.PhoneRoot(NoBackupFilesDir!.AbsolutePath) });
+            // Its voice: the phone's own text-to-speech and on-device recogniser, local only (07).
+            s.AddSingleton<Common.ISpeechOut>(p => new AndroidSpeechOut(this, p.GetRequiredService<ILogger<AndroidSpeechOut>>()));
+            s.AddSingleton<Common.ISpeechIn>(p =>
+            {
+                var input = new AndroidSpeechIn(this, p.GetRequiredService<ILogger<AndroidSpeechIn>>());
+                input.Prepare(["en", "pt-PT", "es", "fr"]);
+                return input;
+            });
+#endif
         });
         // Before the first view: the carrier is set, and a paired phone starts connecting.
         services.GetRequiredService<ComputerPairing>().StartIfPaired();

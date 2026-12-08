@@ -246,6 +246,9 @@ public partial class French
     public string Companion_DeleteAllConfirm => "Supprimer toutes les conversations et notes de cet appareil ? C’est irréversible.";
     public string Companion_Deleted => "Toutes les conversations et notes ont été supprimées.";
     public string Companion_StoreBusy => "Le stockage du compagnon est occupé ; réessayez.";
+    public string Companion_StoreFull => "Le stockage du compagnon est plein\u00A0; supprimez des notes ou des conversations pour faire de la place.";
+    public string Companion_StoreDropped => "Des conversations plus anciennes ont été supprimées pour faire de la place.";
+    public string Companion_SiteStorage => "le stockage de ce site dans ce navigateur";
     public string Companion_StoreUnreadable => "Un fichier du stockage du compagnon est illisible, donc rien n’a été modifié. Tout supprimer l’efface.";
     public string Companion_ExportTitle => "Export du compagnon";
     public string Companion_SelfTestPassed => "Son autotest de sécurité a réussi pour cette version.";

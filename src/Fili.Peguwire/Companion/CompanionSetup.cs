@@ -18,8 +18,11 @@ namespace Fili.Peguwire.Companion;
 /// </summary>
 public sealed record CompanionOptions
 {
-    /// <summary>The store's folder, made user-only by the head (ADR-0026: local, not roaming, beside the logs).</summary>
-    public required string StoreFolder { get; init; }
+    /// <summary>The store's folder, made user-only by the head (ADR-0026: local, not roaming, beside the logs); unused with <see cref="Medium"/>.</summary>
+    public string StoreFolder { get; init; } = "";
+
+    /// <summary>Where the store lives when not in a folder (the page's site storage); null: <see cref="StoreFolder"/>.</summary>
+    public IStoreMedium? Medium { get; init; }
 
     /// <summary>Claude Code as a brain, once the head offers it (its self-test passed); null: BR5 only.</summary>
     public Func<IBrain?> Claude { get; init; } = () => null;
@@ -47,10 +50,16 @@ public static class CompanionSetup
     /// </summary>
     public static string DesktopRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Peguwire", "companion");
 
+    /// <summary>
+    /// The phone's companion folder (ADR-0026, 09): <c>companion</c> in the app's no-backup folder, inside its sandbox
+    /// and left out of backups and device transfer; never under the settings' folder, which a backup carries.
+    /// </summary>
+    public static string PhoneRoot(string noBackupFolder) => Path.Combine(noBackupFolder, "companion");
+
     public static CompanionViewModel Create(CompanionOptions options, MachineRegistry computers, IUiDispatcher ui, SettingsStore settings,
         ProposalBook book, ILogger log)
     {
-        var store = new CompanionStore(options.StoreFolder);
+        var store = options.Medium is { } medium ? new CompanionStore(medium) : new CompanionStore(options.StoreFolder);
         var data = new AppCompanionData(computers, ui, settings.Folder, store);
         var paths = new PathConsent();
         var card = new CardRelay();

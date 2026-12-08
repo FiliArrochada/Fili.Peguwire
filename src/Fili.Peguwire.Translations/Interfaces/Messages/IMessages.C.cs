@@ -277,6 +277,9 @@ public partial interface IMessages
     string Companion_DeleteAllConfirm { get; }
     string Companion_Deleted { get; }
     string Companion_StoreBusy { get; }
+    string Companion_StoreFull { get; }
+    string Companion_StoreDropped { get; }
+    string Companion_SiteStorage { get; }
     string Companion_StoreUnreadable { get; }
     /// <summary>The exported file's heading.</summary>
     string Companion_ExportTitle { get; }

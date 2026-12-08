@@ -79,6 +79,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         (_turns, _br5, _claude, _store, _paths, _settings, _ui, _data) = (turns, br5, claude, store, paths, settings, ui, data);
         _time = time ?? TimeProvider.System;
         _lastLooked = Now;
+        // The page's store has a budget: a conversation that needed room took it from the oldest, and says so.
+        _store.Dropped += _ => _ui.Post(() => Message = Tr.Companion_StoreDropped);
         var current = settings.Current;
         _paths.LocalOnly = current.CompanionLocalOnly == true;
         foreach (var (kind, given) in current.CompanionPaths ?? [])
@@ -377,7 +379,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     /// Push to talk (the panel's microphone button and its chord): a BR5 question, yes, no or the stop, in the
     /// app's language, recognised on this device. Pressed again while listening, it stops listening.
     /// </summary>
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)] // pressed again while listening, it stops: the button must stay enabled
     public async Task TalkAsync()
     {
         if (Listener is not { } listener)
@@ -644,7 +646,12 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     }
 
     /// <summary>A store that could not be used, in words: busy (another process holds it), or a file that cannot be read.</summary>
-    public static string StoreMessage(IOException e) => e is StoreUnreadableException ? Tr.Companion_StoreUnreadable : Tr.Companion_StoreBusy;
+    public static string StoreMessage(IOException e) => e switch
+    {
+        StoreUnreadableException => Tr.Companion_StoreUnreadable,
+        StoreFullException => Tr.Companion_StoreFull,
+        _ => Tr.Companion_StoreBusy,
+    };
 
     partial void OnNoteSearchChanged(string value) => LoadNotes();
 

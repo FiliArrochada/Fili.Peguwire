@@ -53,6 +53,31 @@ public sealed class MainActivity : AvaloniaMainActivity
         RequestPermissions([global::Android.Manifest.Permission.PostNotifications], 1);
     }
 
+    const int AskCode = 2;
+    static TaskCompletionSource<bool>? _asking;
+
+    /// <summary>
+    /// Asks the person for <paramref name="permission"/> through the activity on screen (the microphone, at the first
+    /// press to talk); false when refused, or when no activity is on screen to ask from.
+    /// </summary>
+    internal static Task<bool> AskAsync(string permission, CancellationToken cancel)
+    {
+        var asking = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var activity = Current;
+        if (activity is null)
+            return Task.FromResult(false);
+        Interlocked.Exchange(ref _asking, asking)?.TrySetResult(false);
+        activity.RunOnUiThread(() => activity.RequestPermissions([permission], AskCode));
+        return asking.Task.WaitAsync(cancel);
+    }
+
+    public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+    {
+        base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AskCode)
+            Interlocked.Exchange(ref _asking, null)?.TrySetResult(grantResults.Length > 0 && grantResults[0] == Permission.Granted);
+    }
+
     protected override void OnDestroy()
     {
         if (Current == this)
