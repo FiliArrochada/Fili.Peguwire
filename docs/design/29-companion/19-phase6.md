@@ -1,0 +1,151 @@
+# 19 — Phase 6: the phone and the page
+
+**Status:** approved by the owner, 2026-12-08 (D52, as recommended). **Built, not committed**; the MVP gate
+is reported in § The MVP gate. Roadmap row 6 ([12](12-roadmap.md)); the quality pass per platform is
+[11](11-quality.md), the voice cells [07](07-voice-vision-avatar.md).
+
+## What phase 6 meets
+
+Roadmap row 6: the phone with BR5 and BR2 and Android's voice, the page with BR5. Gate: [11](11-quality.md)'s
+pass per platform; F5, F6 and F9 on a real phone (D26); the MVP gate ([11](11-quality.md) § Acceptance criteria).
+
+## Decisions (D52)
+
+1. **No real phone:** Android's voice is built and tested on stand-ins; its rows are reported unverified, and the
+   phone ships typing and buttons for them ([11](11-quality.md) § Acceptance criteria).
+2. **BR2 built, not offered** until a key exists (D15): the phone ships BR5.
+3. **The companion in development builds through a build property**, `-p:PeguwireCompanion=true`, Debug only (a
+   phone and a page have no command line).
+4. **The page's store in site storage, capped**, oldest conversations dropped first and said.
+5. **Phase 6 ends at a report of the MVP gate**; removing the flag and the first release note stay the owner's.
+
+## Riskiest part first
+
+1. **Android's on-device recognition per language**, offline (a free recogniser matched to a fixed list in code).
+   It needs a real phone; with none (decision 1), it is built and its matching tested, and the rows stay unverified.
+2. **The page's store**, in site storage shared with the settings and the device's tokens. Measured in Chrome
+   before building (2026-12-08): about 5 MB per site, **counted in UTF-8 bytes** ("ã" costs two), a write over
+   quota refused with `QuotaExceededError` and **the old value kept**, a 1 MB write 2.8 ms and its read 0.7 ms. So
+   a synchronous store with a byte budget works: 2 MB for the companion, the rest left to settings and tokens.
+
+## Checkpoints
+
+- **6a — the store and the heads:** the store over an `IStoreMedium` (a folder on the desktop and the phone, the
+  site's storage on the page), the build property, registration in both heads, store-location tests per head.
+- **6b — BR2 on the phone:** built in phase 4 ([17](17-phase4.md)), not offered (decision 2).
+- **6c — Android's voice:** local text-to-speech, the on-device recogniser, the microphone asked at the first press;
+  spoken alerts while the app is hidden, shown too once it is back.
+- **6d — acceptance and the record:** the page in headless Chrome, the phone's non-voice checks on an emulator, the
+  MVP gate, an independent review, a git script.
+
+## Record
+
+### 6a — built (2026-12-08)
+
+- **`IStoreMedium`** (`Fili.Peguwire.Companion/Store/StoreMedium.cs`): `FolderMedium` is the desktop's store as it
+  was (same file names, the `.lock`, whole-file replace), now also the phone's; `KeyValueMedium` keeps each item
+  under `Peguwire.companion.<name>` (frozen once published) within a UTF-8 byte budget, a refused write raising
+  `StoreFullException` with nothing changed. `CompanionStore` takes either: a conversation that finds no room drops
+  the oldest other conversations (the panel says so, `Companion_StoreDropped`); a note is never dropped, and one
+  with no room is refused in words (`Companion_StoreFull`).
+- **The phone:** `no_backup/companion` in the app's sandbox (`CompanionSetup.PhoneRoot`), out of backups and device
+  transfer. **The page:** `SiteKeyValueStorage` over `storage.js` (a new `keys`), budget 2 MB, "this site's storage
+  in this browser" as its place.
+- **`PeguwireCompanion`** in the Android and browser projects defines `PEGUWIRE_COMPANION` only in Debug (checked:
+  set in Debug, absent in Release); each head registers `CompanionOptions` under it, and the app builds the panel
+  as on the desktop. BR5 only: no agent brain where no process can start.
+- Tests: `StoreMediumTests` (budget, the site refusing, delete all sparing settings and tokens, oldest first,
+  notes never dropped, the phone's folder, the words), each red on its planted bug; two were first too weak (both
+  conversations dropped, so order never showed; no other conversation, so notes were never at risk) and were
+  strengthened until their bugs turned them red. `CompanionStoreTests` unchanged and green.
+
+### 6b — not wired on the phone
+
+BR2 is phase 4's `ModelBrain` with a key, built and tested on a stand-in there. The phone gets no key entry and no
+offer in this phase (decision 2): wiring the key (the phone's Keystore, made to need the phone unlocked) comes with
+a key to measure. The phone's BR2 rows are unverified.
+
+### 6c — built (2026-12-08)
+
+- **`AndroidSpeechOut`:** the phone's text-to-speech, only voices installed on the phone that need no network, in
+  the app's language or silence and a notice naming Android's text-to-speech settings (`Speech_AddVoiceAndroid`).
+- **`AndroidSpeechIn`:** only `SpeechRecognizer.createOnDeviceSpeechRecognizer` (Android 12+), offline preferred;
+  Android 13+ is asked once at start which languages are installed on the device, and only those listen (Android
+  12 cannot say, so it tries). The microphone is asked for at the first press (`MainActivity.AskAsync`); a refusal
+  is said as on the desktop. **`RECORD_AUDIO` is declared only in a companion build** (an assembly attribute under
+  the define): checked absent from the plain build's manifest.
+- **`ChoiceMatch`:** Android takes no list of words, so a free result counts only when the **whole** result is a
+  choice, without case, accents or punctuation ("don't stop" is not "stop"), best result first, under the 0.5 floor
+  (Windows' measurement; unmeasured on a phone). Tests red on four planted bugs.
+- **Spoken alerts while hidden** (the phase 5 review's latent finding): `AlertDesk` keeps the hidden look's notice
+  for the window's first look once the app is back (test red on its planted bug).
+
+### 6d — acceptance (2026-12-08)
+
+| Platform | Machine | Checked | Result |
+|---|---|---|---|
+| Page | headless Chrome, this machine, the browser head published (Debug, companion on) and served on loopback | the panel; BR5 (*Who needs me?*); F1 in one step (*What happened while I was away?*); the microphone; the store in site storage, after a full browser restart | all as designed: BR5 and the briefing answered in Portuguese (the browser's language); voice said unavailable in words; one conversation under `Peguwire.companion.conversations/<id>`, still there after the restart |
+| Android | BlueStacks (Android 7.1), an x64 APK with the companion on | the panel; BR5; the microphone; the store's place; only BR5 offered | as designed: BR5 answered; voice unavailable in words (no on-device recogniser before Android 12); the store at `/data/user/0/com.filiarrochada.peguwire/no_backup/companion` (the panel's own words) |
+| Android | a real phone (D26) | F5, F6, F9 per language; F6 in 2 steps | **unverified**: no phone (decision 1) |
+| Page | not reached | BR5 about real terminals | the page was not paired with a core: BR5 answered from no computers |
+
+**Found on the phone and fixed:** the panel's settings cut their checkbox labels off and pushed *Delete all* past
+the panel's edge at a phone's width; labels now wrap and the buttons wrap (view tests 89/89). **Found, not fixed:**
+with the sidebar and the panel both open on a 1280-pixel-wide screen, the main view's connection notice is squeezed
+to a narrow column and cut off (the main view's layout, not the panel's). *Elsewhere kept* names agents and
+providers on heads that offer neither.
+
+Full suites green after the review's fixes: unit 1943 (1 skipped, as before), view 89; the Android head built
+with and without the property, the browser head with it, no warnings. No package added in phase 6, so the heads'
+notices are unchanged.
+
+### Independent review (2026-12-08)
+
+A reviewer read the phase's changes without this record. Fixed:
+
+- **Spanish and French never listened on Android 13+:** the installed languages were compared as written
+  (`es-ES` against `es`); now through `VoiceMatch.Pick`, as voices are.
+- **The microphone button greyed out while listening**, so a second press could not stop it: `TalkAsync` allows
+  concurrent runs (its own first lines end a press).
+- **A conversation too big for the whole budget dropped every other conversation and was refused anyway:** one is
+  dropped only when the conversation would fit with all others gone (`IStoreMedium.FitsWithout`); a delete that
+  removes nothing ends it, and *dropped* is said only after a write that worked. Test red on its planted bug; the
+  notes test's other conversation was made big enough for dropping it to make room.
+- **Confidences all zero** (some recognisers send zeros rather than none) refused every result: they count as not
+  given. Test red on two planted bugs.
+- **The permission request cancelled** (the activity gone) threw out of a press: it is a refusal of nothing, null.
+- **A line Android's speech never finished held the voice for ever:** each line waits at most 30 s plus a second per
+  five characters, then is stopped and logged.
+- **The hidden looks' notices grew without end** over a long absence: the newest three are kept (test red on its
+  planted bug).
+
+Accepted and recorded ([09](09-security-and-privacy.md)): a second permission request while one is open is
+answered as refused, as Android answers only one.
+
+## The MVP gate
+
+[11](11-quality.md) § Acceptance criteria, as of 2026-12-08:
+
+| # | Criterion | State |
+|---|---|---|
+| 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone: BR5 only; **F5, F6, F9 unverified** (no phone) |
+| 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); **F6 in 2 on a phone unverified** |
+| 3 | Time targets per brain | The model server: met over 20 turns ([17](17-phase4.md)). **Claude Code: offered after its self-test, but no 20-turn timing is recorded** (one live turn stopped in 272 ms, phase 3): a gap before it leaves the flag. Copilot and BR2 not offered |
+| 4 | Every Must requirement | Passing on the desktop; **FR-7, FR-8 on the phone and FR-20's BR2 unverified** |
+| 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
+| 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
+| 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition has no engine |
+| 8 | No local model; BR5 with no brain | Yes, on desktop, page and phone |
+| 9 | Nothing regresses | Unit and view suites green |
+| 10 | Packages | System.Speech (phase 5) in the desktop's notices; none copyleft |
+| 11 | Release notes | The check runs; nothing reachable yet, so no line (every companion commit carries `no-release-note`) |
+
+**Verdict: not passed yet.** The page passes (BR5, F1, its store). The desktop passes but for criterion 3: Claude
+Code needs its 20 turns timed (about 20 turns of the owner's quota) before it leaves the flag, or it stays
+unoffered and BR3 and BR5 remain. The phone's voice rows need the D26 phone, its BR2 rows a key; per
+[11](11-quality.md) the phone would ship BR5 with typing and buttons. Removing the flag is the owner's.
+
+## Not in this phase
+
+Voice on the page (07: not in the MVP); macOS and iOS; cloud dictation; the flag's removal and the first release
+note (the owner's).

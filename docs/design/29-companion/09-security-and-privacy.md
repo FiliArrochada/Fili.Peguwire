@@ -353,3 +353,20 @@ Found while building voice ([18](18-phase5.md)); none blocks the phase 5 gate.
   locally, or a module the person configured to speak elsewhere).
 - **Spoken words can be overheard.** *Speak* is off by default, speaks only while Peguwire is not in
   front (alerts) or as a proposal opens, and says names and kinds, never terminal output.
+
+### Residual risks found in phase 6
+
+Found while building the phone and the page ([19](19-phase6.md)); none blocks the phase 6 gate.
+
+- **The page's store is plain text in the site's storage**, readable by any script the site runs and by
+  anyone with the browser profile. It holds the same words the desktop's user-only folder does; the page
+  runs only Peguwire's own scripts, served by the person's own computer or relay.
+- **A refused write drops older conversations** to make room for the current one, oldest first, and the
+  panel says how many. Only when the current conversation would fit with every other gone; never a note.
+- **Android's voice is unverified** (no phone, D52): recognition per language, the confidence floor (0.5,
+  Windows' measure) and text-to-speech are built and their matching tested, never heard on a phone.
+- **A free recogniser is matched to the choices** on Android, which takes no word list: only a whole
+  result that is a choice counts, so "don't stop" is not "stop"; a short wrong phrase that is exactly
+  another choice ("no" heard for "now") could still match, and *no* only refuses.
+- **A second permission request while one is open is answered as refused** (Android answers one at a
+  time); the person presses again.

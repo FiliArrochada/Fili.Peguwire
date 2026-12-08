@@ -59,6 +59,7 @@ question, never a decision. Dates are when the owner answered.
 | D49 | **ADR-0028 stays proposed** after phase 1: the owner did not accept it yet ("Not yet"), with no change asked. | "Not yet" (ADR-0028) | 2026-12-07 |
 | D50 | **M1–M4 is kept at phase 1's gate** (D45): nothing in phase 1 narrows the outcome. | "Keep M1–M4" | 2026-12-07 |
 | D51 | **Copilot CLI may be a brain**: the person's own CLI and subscription, over ACP, for that person only, after GitHub's terms were read and quoted ([10](10-licensing.md) § Copilot CLI's terms). Whether AUP 6 ("exploit ... use of the Service") reaches a paid app stays recorded as a risk, as D18 does for Claude. | "Proceed with Copilot" | 2026-12-07 |
+| D52 | **Phase 6 as recommended** ([19](19-phase6.md)): the companion on the phone and the page in development builds through a build property (`-p:PeguwireCompanion=true`, Debug only); no real phone, so Android's voice rows are reported unverified and the phone ships typing and buttons; the page's store in site storage under a cap, oldest conversations dropped first and said; BR2 built, not offered, until a key exists; phase 6 ends at a report of the MVP gate, and removing the flag stays the owner's. | "Approve as recommended"; "No phone: mark voice unverified"; "Browser storage, capped"; "Built, not offered" | 2026-12-08 |
 
 **Study answers (plan e86969):**
 

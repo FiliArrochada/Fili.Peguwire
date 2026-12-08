@@ -527,8 +527,13 @@ have no adapter.
   `MainViewModelProposalTests`, the companion view tests.
 - **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.
 - **Shipped:** not yet: debug builds only until the MVP gate.
-- **Limits:** desktop only. The store is `%LocalAppData%\Peguwire\companion`, user-only. Settings live in
+- **Limits:** on a phone and a page only in a Debug build with `-p:PeguwireCompanion=true` (no command line
+  there), and with BR5 alone. The store is `%LocalAppData%\Peguwire\companion` on the desktop (user-only),
+  `no_backup/companion` in the phone app's sandbox, and the site's storage on the page (`Peguwire.companion.*`,
+  2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings live in
   the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.
+- **Code (phone and page):** `Store/StoreMedium.cs` (`FolderMedium`, `KeyValueMedium`), the browser head's
+  `SiteKeyValueStorage`, the heads' registrations under `PEGUWIRE_COMPANION`. Docs: design 29 phase 6 (19).
 
 ### The companion's voice
 - **Does:** with *Speak* on in the panel, alerts are spoken while Peguwire is not in front, and each
@@ -542,8 +547,12 @@ have no adapter.
   Linux). Tests: `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
 - **Docs:** design 29 (phase 5 in 18).
 - **Shipped:** not yet: behind `--companion`.
-- **Limits:** voice input is Windows only (SAPI's recognisers: no pt-PT); Linux speaks but does not
-  listen; macOS, phone and page have no voice. Seen live on test machines from recorded speech, never a
+- **Android:** `AndroidSpeech.cs` in its head: local text-to-speech, and the on-device recogniser (Android 12+)
+  matched to the choices by `Voice/ChoiceMatch` (a whole result only); the microphone is asked for at the first
+  press, and `RECORD_AUDIO` is declared only in a companion build. **Unverified: no real phone was tested**; an
+  emulator on Android 7.1 says voice is unavailable, in words.
+- **Limits:** voice input is Windows only on a computer (SAPI's recognisers: no pt-PT); Linux speaks but does not
+  listen; macOS and the page have no voice. Seen live on test machines from recorded speech, never a
   real microphone in a room. Nothing heard or spoken is logged or stored.
 
 ## The Pasture
