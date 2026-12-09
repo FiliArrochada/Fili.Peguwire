@@ -474,7 +474,10 @@ public sealed class VoiceTests
         public bool Refused { get; private set; }
         public bool CanListen(string l) => VoiceMatch.Pick(_installed, l) is not null;
 
-        public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string l, TimeSpan window, CancellationToken cancel)
+        /// <summary>What has been said so far in a listen nothing ended yet: given when the person lets go.</summary>
+        public string? SaidSoFar { get; set; }
+
+        public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string l, TimeSpan window, CancellationToken cancel, CancellationToken finish = default)
         {
             Windows.Add(window);
             Refused = Refuse;
@@ -484,14 +487,15 @@ public sealed class VoiceTests
                 if (_hears.TryDequeue(out var word))
                     return choices.Contains(word) ? word : null;
             Drained.TrySetResult();
+            using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, finish);
             try
             {
-                await Task.Delay(Timeout.Infinite, cancel);
+                await Task.Delay(Timeout.Infinite, both.Token);
             }
             catch (OperationCanceledException)
             {
             }
-            return null;
+            return !cancel.IsCancellationRequested && finish.IsCancellationRequested && SaidSoFar is { } said && choices.Contains(said) ? said : null;
         }
     }
 

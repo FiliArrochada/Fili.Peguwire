@@ -90,6 +90,8 @@ macOS and iOS: design only (no Mac).
 - **Push to talk, never an open microphone.** Listening starts only from the person's press (the
   companion's microphone button or chord) or, for a read-back, right after the read-back has finished
   speaking; it is shown by a visible listening indicator (and said to a screen reader).
+- **Tap or hold, on one button** (owner, 2026-12-09): a tap listens until the person has spoken; a hold
+  (half a second or more) listens until the button is let go, and takes what was said by then.
 - **Short windows:** a press listens until the person stops speaking or 15 s (provisional); after a
   read-back, 5 s (provisional). F9's "stop" listens only while a turn or speech runs (FR-17).
 - **The app's own speech never triggers it:** recognition is paused while the app speaks, except the

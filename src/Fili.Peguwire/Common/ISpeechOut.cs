@@ -47,9 +47,11 @@ public interface ISpeechIn
     /// <summary>
     /// Listens for one of <paramref name="choices"/> for at most <paramref name="window"/>: the choice heard,
     /// or null for nothing recognised, the window passed, cancelled or the microphone refused
-    /// (<see cref="Refused"/> then says so). Never throws for the engine's failures.
+    /// (<see cref="Refused"/> then says so). Never throws for the engine's failures. <paramref name="finish"/>
+    /// is the person letting go of a held button: the engine stops listening and gives what it heard so far,
+    /// never waiting for more.
     /// </summary>
-    Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel);
+    Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel, CancellationToken finish = default);
 
     /// <summary>The microphone was refused at the last listen: typing and buttons remain.</summary>
     bool Refused { get; }

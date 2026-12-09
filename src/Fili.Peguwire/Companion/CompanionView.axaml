@@ -34,7 +34,8 @@
                 IsDefault="False" ToolTip.Tip="{loc:Localize Companion_Ask}" AutomationProperties.Name="{loc:Localize Companion_Ask}">
           <PathIcon Data="{icons:PeguIcon Send}" />
         </Button>
-        <Button x:Name="TalkButton" DockPanel.Dock="Right" Classes="icon" Command="{Binding TalkCommand}" Margin="4,0,0,0" VerticalAlignment="Center"
+        <!-- Starts on press, not release: a tap waits for speech, a hold ends when let go (the view's handler). -->
+        <Button x:Name="TalkButton" DockPanel.Dock="Right" Classes="icon" Command="{Binding TalkCommand}" ClickMode="Press" Margin="4,0,0,0" VerticalAlignment="Center"
                 ToolTip.Tip="{loc:Localize Voice_Talk}" AutomationProperties.Name="{loc:Localize Voice_Talk}">
           <PathIcon Data="{icons:PeguIcon Microphone}" />
         </Button>

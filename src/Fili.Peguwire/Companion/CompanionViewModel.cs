@@ -545,6 +545,20 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         WatchStop();
     }
 
+    /// <summary>How long the microphone button is held before letting go ends the listen (hold to talk).</summary>
+    public static readonly TimeSpan HoldToTalk = TimeSpan.FromMilliseconds(500);
+
+    /// <summary>
+    /// The microphone button let go after being pressed for <paramref name="held"/> (owner, 2026-12-09: both on one
+    /// button). A tap leaves the press listening until the person has spoken; a hold of <see cref="HoldToTalk"/> or
+    /// more is hold to talk, and letting go ends the listen with what was said.
+    /// </summary>
+    public void LetGo(TimeSpan held)
+    {
+        if (held >= HoldToTalk && Listening)
+            Listener?.FinishPress();
+    }
+
     /// <summary>
     /// What a press heard, acted on. The stop stops. A question is asked of BR5, as its button does. "No"
     /// refuses an open consent card; "yes" approves nothing (D36): the card's button is asked for.

@@ -239,6 +239,8 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
         var outcome = new TaskCompletionSource<SpeechDownload>(TaskCreationOptions.RunContinuationsAsynchronously);
         _main.Post(() =>
         {
+            if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+                return; // checked above; repeated for the analyser, which cannot see into the lambda
             try
             {
                 var recognizer = SpeechRecognizer.CreateOnDeviceSpeechRecognizer(context);
@@ -278,7 +280,7 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
         return result;
     }
 
-    public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
+    public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel, CancellationToken finish = default)
     {
         if (choices.Count == 0 || !CanListen(language) || !OperatingSystem.IsAndroidVersionAtLeast(31))
             return null;
@@ -299,46 +301,82 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
             return null;
         }
         Refused = false;
-        var heard = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Android's recogniser gives up after about 5 s without speech, well inside a press's window: it is
+        // started again until the window is spent, so a person who starts speaking late is still heard.
+        // Let go (hold to talk): the recogniser is told to stop, which ends its listen with what it heard so far,
+        // and it is not started again. Both run on the main thread, so a stop that comes before the start still
+        // finds it.
+        var ends = DateTime.UtcNow + window;
+        var finished = false;
         SpeechRecognizer? recognizer = null;
-        _main.Post(() =>
+        using var letGo = finish.Register(() => _main.Post(() =>
         {
-            if (OperatingSystem.IsAndroidVersionAtLeast(31))
-                recognizer = Start(heard, choices, language);
-        });
-        try
+            finished = true;
+            recognizer?.StopListening();
+        }));
+        while (true)
         {
-            return await heard.Task.WaitAsync(window, cancel).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is TimeoutException or System.OperationCanceledException)
-        {
-            return null;
-        }
-        finally
-        {
+            var heard = new TaskCompletionSource<Heard>(TaskCreationOptions.RunContinuationsAsynchronously);
             _main.Post(() =>
             {
-                recognizer?.Cancel();
-                recognizer?.Destroy();
+                recognizer = null;
+                if (finished)
+                    heard.TrySetResult(new Heard(null, false));
+                else if (OperatingSystem.IsAndroidVersionAtLeast(31))
+                    recognizer = Start(heard, choices, language);
             });
+            Heard got;
+            try
+            {
+                var left = ends - DateTime.UtcNow;
+                if (left <= TimeSpan.Zero)
+                    return null;
+                got = await heard.Task.WaitAsync(left, cancel).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is TimeoutException or System.OperationCanceledException)
+            {
+                return null;
+            }
+            finally
+            {
+                _main.Post(() =>
+                {
+                    recognizer?.Cancel();
+                    recognizer?.Destroy();
+                    recognizer = null;
+                });
+            }
+            if (!got.NoSpeech || finish.IsCancellationRequested || ends - DateTime.UtcNow < RestartAtLeast)
+                return got.Choice;
         }
     }
 
+    /// <summary>What is left of a press's window for the recogniser to be started again: less, and the press ends.</summary>
+    static readonly TimeSpan RestartAtLeast = TimeSpan.FromSeconds(2);
+
+    /// <summary>One listen's end: the choice heard, if any, and whether it ended for want of any speech.</summary>
+    readonly record struct Heard(string? Choice, bool NoSpeech);
+
     /// <summary>On the main thread: the on-device recogniser, listening; null when it could not start (said as nothing heard).</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("android31.0")]
-    SpeechRecognizer? Start(TaskCompletionSource<string?> heard, IReadOnlyList<string> choices, string language)
+    SpeechRecognizer? Start(TaskCompletionSource<Heard> heard, IReadOnlyList<string> choices, string language)
     {
         try
         {
             var recognizer = SpeechRecognizer.CreateOnDeviceSpeechRecognizer(context);
             recognizer.SetRecognitionListener(new Listening(this, heard, choices));
-            recognizer.StartListening(Intent(language));
+            // The installed pack's own tag ("en-US"), not the app's bare language ("en"): some recognisers refuse a
+            // bare language as LanguageNotSupported even with its pack installed (seen on Android 17).
+            string? tag;
+            lock (_gate)
+                tag = VoiceMatch.Pick(_installed, language);
+            recognizer.StartListening(Intent(tag ?? language));
             return recognizer;
         }
         catch (Exception e)
         {
             logger.LogWarning("Voice: Android's recogniser failed ({Kind})", e.GetType().Name);
-            heard.TrySetResult(null);
+            heard.TrySetResult(new Heard(null, false));
             return null;
         }
     }
@@ -353,32 +391,36 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
         return intent;
     }
 
-    sealed class Listening(AndroidSpeechIn owner, TaskCompletionSource<string?> heard, IReadOnlyList<string> choices) : Java.Lang.Object, IRecognitionListener
+    sealed class Listening(AndroidSpeechIn owner, TaskCompletionSource<Heard> heard, IReadOnlyList<string> choices) : Java.Lang.Object, IRecognitionListener
     {
+        bool _spoke;
+        float _loudest = float.NegativeInfinity;
+
         public void OnResults(Bundle? results)
         {
             var texts = results?.GetStringArrayList(SpeechRecognizer.ResultsRecognition)?.ToList() ?? [];
             var scores = results?.GetFloatArray(SpeechRecognizer.ConfidenceScores);
             var choice = ChoiceMatch.Pick(texts, scores, choices, Confident);
             owner.Log.LogInformation("Voice: Android gave {Results} results, {Outcome}", texts.Count, choice is null ? "none a choice" : "a choice");
-            heard.TrySetResult(choice);
+            heard.TrySetResult(new Heard(choice, texts.Count == 0 && !_spoke));
         }
 
         public void OnError([GeneratedEnum] SpeechRecognizerError error)
         {
             if (error == SpeechRecognizerError.InsufficientPermissions)
                 owner.Refused = true;
-            owner.Log.LogInformation("Voice: Android heard nothing ({Error})", error);
-            heard.TrySetResult(null);
+            // The loudest level says whether the microphone picked up any sound at all (a level, never what).
+            owner.Log.LogInformation("Voice: Android heard nothing ({Error}; speech began: {Spoke}; loudest {Loudest:0.#} dB)", error, _spoke, _loudest);
+            heard.TrySetResult(new Heard(null, !_spoke && error is SpeechRecognizerError.SpeechTimeout or SpeechRecognizerError.NoMatch));
         }
 
-        public void OnBeginningOfSpeech() { }
+        public void OnBeginningOfSpeech() => _spoke = true;
         public void OnBufferReceived(byte[]? buffer) { }
         public void OnEndOfSpeech() { }
         public void OnEvent(int eventType, Bundle? @params) { }
         public void OnPartialResults(Bundle? partialResults) { }
         public void OnReadyForSpeech(Bundle? @params) { }
-        public void OnRmsChanged(float rmsdB) { }
+        public void OnRmsChanged(float rmsdB) => _loudest = Math.Max(_loudest, rmsdB);
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("android33.0")]

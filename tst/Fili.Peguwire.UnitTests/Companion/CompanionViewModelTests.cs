@@ -554,4 +554,27 @@ public sealed class CompanionViewModelTests : IDisposable
         await other.DownloadVoiceAsync(); // nothing offered: nothing asked
         Assert.Empty(deaf.Asked);
     }
+
+    [Fact]
+    public async Task A_tap_keeps_listening_and_letting_go_of_a_hold_takes_what_was_said()
+    {
+        var ear = new VoiceTests.FakeEar(Tr.CultureName) { SaidSoFar = Tr.Speech_No };
+        var panel = Panel();
+        panel.Listener = new Listener(() => ear, new Speaker(() => null));
+
+        var talking = panel.TalkAsync();
+        await ear.Drained.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        panel.LetGo(CompanionViewModel.HoldToTalk - TimeSpan.FromMilliseconds(1)); // a tap: still waiting for speech
+        await Task.Delay(100);
+        Assert.False(talking.IsCompleted);
+        Assert.True(panel.Listening);
+
+        panel.LetGo(CompanionViewModel.HoldToTalk); // a hold let go: what was said so far
+        await talking.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(panel.Listening);
+        Assert.Equal(Fmt(Tr.Voice_Heard, Tr.Speech_No), panel.Lines[^1].Text);
+
+        panel.LetGo(TimeSpan.FromSeconds(3)); // nothing listening: nothing to end
+        Assert.False(panel.Listening);
+    }
 }

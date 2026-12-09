@@ -35,6 +35,17 @@ public partial class CompanionView : UserControl
                 vm.AskCommand.Execute(null);
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // Hold to talk: the button listens from the press (ClickMode Press); letting go after a hold ends the listen.
+        // The button handles both events itself, so these see handled ones too.
+        ulong pressedAt = 0;
+        TalkButton.AddHandler(PointerPressedEvent, (_, e) => pressedAt = e.Timestamp,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        TalkButton.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            if (pressedAt != 0 && DataContext is CompanionViewModel vm)
+                vm.LetGo(TimeSpan.FromMilliseconds(e.Timestamp - pressedAt));
+            pressedAt = 0;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         ExportButton.Click += async (_, _) => await ExportAsync();
         DeleteAllButton.Flyout = DeleteFlyout();
         // The scroll bar's page buttons are its empty track, nameless in the theme; a screen reader scrolls the

@@ -22,6 +22,7 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
     readonly Lock _gate = new();
     readonly ILogger _logger = logger ?? NullLogger.Instance;
     CancellationTokenSource? _press;
+    CancellationTokenSource? _letGo;
     CancellationTokenSource? _watch;
     Task _watchRun = Task.CompletedTask;
     bool _allowed;
@@ -62,11 +63,13 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
             return null;
         speaker.Stop();
         var press = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var letGo = new CancellationTokenSource();
         Task watching;
         lock (_gate)
         {
             _press?.Cancel();
             _press = press;
+            _letGo = letGo;
             _watch?.Cancel();
             _watch = null;
             watching = _watchRun;
@@ -76,10 +79,11 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
             // The watch's engine lets go of the microphone before the press opens its own.
             await Task.WhenAny(watching, Task.Delay(TimeSpan.FromSeconds(1), press.Token)).ConfigureAwait(false);
             press.Token.ThrowIfCancellationRequested();
-            var heard = await engine.ListenAsync(choices, language, PressWindow, press.Token);
+            var heard = await engine.ListenAsync(choices, language, PressWindow, press.Token, letGo.Token);
             lock (_gate)
                 _allowed = !engine.Refused;
-            _logger.LogInformation("Voice: press with {Choices} choices, {Outcome}", choices.Count,
+            _logger.LogInformation("Voice: press with {Choices} choices{Held}, {Outcome}", choices.Count,
+                letGo.IsCancellationRequested ? ", held and let go" : "",
                 heard is not null ? "heard one" : engine.Refused ? "microphone refused" : "nothing heard");
             return heard;
         }
@@ -91,8 +95,9 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
         {
             lock (_gate)
                 if (_press == press)
-                    _press = null;
+                    (_press, _letGo) = (null, null);
             press.Dispose();
+            letGo.Dispose();
         }
     }
 
@@ -101,6 +106,16 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
     {
         lock (_gate)
             _press?.Cancel();
+    }
+
+    /// <summary>
+    /// The person let go of a held button (hold to talk): the press stops listening and takes what was said
+    /// so far, never waiting for silence. Nothing when no press listens.
+    /// </summary>
+    public void FinishPress()
+    {
+        lock (_gate)
+            _letGo?.Cancel();
     }
 
     /// <summary>

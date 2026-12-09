@@ -119,11 +119,11 @@ public sealed class WindowsSpeechIn(ILogger<WindowsSpeechIn> logger) : ISpeechIn
         return culture is null ? null : all.First(r => string.Equals(r.Culture.Name, culture, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
+    public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel, CancellationToken finish = default)
     {
         try
         {
-            return await HearAsync(choices, language, window, cancel).ConfigureAwait(false);
+            return await HearAsync(choices, language, window, cancel, finish).ConfigureAwait(false);
         }
         catch (Exception e)
         {
@@ -135,7 +135,7 @@ public sealed class WindowsSpeechIn(ILogger<WindowsSpeechIn> logger) : ISpeechIn
         }
     }
 
-    async Task<string?> HearAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
+    async Task<string?> HearAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel, CancellationToken finish)
     {
         if (choices.Count == 0 || RecogniserFor(language) is not { } info)
             return null;
@@ -165,6 +165,8 @@ public sealed class WindowsSpeechIn(ILogger<WindowsSpeechIn> logger) : ISpeechIn
         };
         engine.RecognizeCompleted += (_, _) => heard.TrySetResult(null);
         engine.RecognizeAsync(System.Speech.Recognition.RecognizeMode.Multiple);
+        // Let go (hold to talk): SAPI finishes the phrase it is hearing, then completes, never starting another.
+        using var letGo = finish.Register(() => engine.RecognizeAsyncStop());
         try
         {
             return await heard.Task.WaitAsync(window, cancel).ConfigureAwait(false);

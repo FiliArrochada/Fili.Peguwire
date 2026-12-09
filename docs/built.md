@@ -546,7 +546,9 @@ have no adapter.
 - **Does:** with *Speak* on in the panel, alerts are spoken while Peguwire is not in front, and each
   proposal is read back as it opens ("Answer *machine*: …", "Start: …"), in the app's language; a missing
   voice is said once, in words, with how to add one. Push to talk (the panel's microphone button or
-  Ctrl+Shift+M) hears a BR5 question, yes, no or the stop word: a question is asked, no refuses the open
+  Ctrl+Shift+M): a tap listens until the person has spoken (15 s at most), a hold of half a second or more
+  listens until let go (`CompanionViewModel.LetGo`, `Listener.FinishPress`; the chord is always a tap). It
+  hears a BR5 question, yes, no or the stop word: a question is asked, no refuses the open
   card, yes never approves anything, stop stops. While the app speaks or a turn runs, the stop word alone
   is listened for, and only counts when it is not in what the app is saying.
 - **Code:** `src/Fili.Peguwire/Voice/` (`Speaker`, `Listener`, `SpokenWords`, `VoiceMatch`, `SsipSession`),
@@ -558,9 +560,14 @@ have no adapter.
   matched to the choices by `Voice/ChoiceMatch` (a whole result only); the microphone is asked for at the first
   press, and `RECORD_AUDIO` is declared only in a companion build. A language the recogniser lacks but Android
   13+ can download is offered in the panel (*Download voice input*) and asked of the system only when taken
-  (`triggerModelDownload`); Android may show its own dialog first. On a real phone (2026-12-09): speech out in
-  English and pt-PT, the download offer and its outcomes; voice input itself not yet spoken to (pt-PT has no
-  recogniser there, only pt-BR). An emulator on Android 7.1 says voice is unavailable, in words.
+  (`triggerModelDownload`); Android may show its own dialog first. The recogniser gives up after about 5 s
+  without speech, so a press starts it again until its window is spent; it is asked for the installed pack's
+  own tag (`en-US`), as Android 17's refuses a bare `en` as *LanguageNotSupported* with the pack installed.
+  On real phones (2026-12-09): speech out in English and pt-PT, the download offer and its outcomes (pt-PT
+  has no recogniser there, only pt-BR); on an Honor (Android 17) English heard by tap and by hold. Another phone
+  heard nothing at all: its one microphone read silence from every audio source, a hardware fault, not the
+  app's. An Honor's permission dialogs took no taps, not even adb's (`pm grant` instead). An emulator on
+  Android 7.1 says voice is unavailable, in words.
 - **Limits:** voice input is Windows only on a computer (SAPI's recognisers: no pt-PT); Linux speaks but does not
   listen; macOS and the page have no voice. Seen live on test machines from recorded speech, never a
   real microphone in a room. Nothing heard or spoken is logged or stored.
