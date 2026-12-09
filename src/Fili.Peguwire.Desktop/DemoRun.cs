@@ -1,4 +1,6 @@
 using Fili.Peguwire.Agents;
+using Fili.Peguwire.Connection;
+using Fili.Peguwire.Settings;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -23,12 +25,15 @@ static class DemoRun
 {
     /// <summary>The demo core's session: never the person's own (their default is unnamed).</summary>
     public const string Session = "peguwire-demo";
+    public const string ValleyWest = "peguwire-valley-west";
+    public const string ValleyEast = "peguwire-valley-east";
 
     const string AppWorkspace = "w-demo-app";
     const string OpsWorkspace = "w-demo-ops";
 
     /// <summary>True when <c>--demo</c> was passed to a debug build.</summary>
     public static bool Asked(string[] args) => IsDebug && args.Contains("--demo");
+    public static bool ValleyAsked(string[] args) => IsDebug && args.Contains("--valley-demo");
 
 #if DEBUG
     const bool IsDebug = true;
@@ -72,6 +77,71 @@ static class DemoRun
         [(300, 62, new TimeSpan(2, 10, 0)), (10_080, 41, new TimeSpan(1, 8, 0, 0))];
 
     static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
+
+    public static void FillValley(string hc, SettingsStore settings, string target, string west, string east)
+    {
+        var folder = Path.Combine(settings.Folder!, "valley-agents");
+        Directory.CreateDirectory(folder);
+        var profile = new ConnectionProfile("East Farm", $"\"{hc.Replace("\\", "\\\\").Replace("\"", "\\\"")}\" connect --session {east}");
+        settings.Update(s => s with
+        {
+            Connections = [profile],
+            Motion = s.Motion ?? false,
+            CheckForUpdates = false,
+        });
+
+        void FillFarm(string session, params Planned[] plan)
+        {
+            Hc(hc, ["server", "start", "--json"], session, requireSuccess: true);
+            var before = Terminals(hc, session);
+            foreach (var t in plan.Where(t => !before.GetValueOrDefault(t.Name).Live))
+            {
+                List<string> args = ["run", "--bg", "--json", "--rm", "--name", t.Name, "--no-parent", "--cwd", folder,
+                    "--label", AgentRecord.Label + "=" + t.Report];
+                Hc(hc, [.. args, "--", .. t.Argv], session, requireSuccess: true);
+            }
+            var version = (ulong?)Call(hc, "doc.get", new JsonObject { ["name"] = "peguwire" }, session)?["version"] ?? 0;
+            var terminals = Terminals(hc, session);
+            var first = terminals.GetValueOrDefault(plan[0].Name);
+            if (!first.Live)
+                throw new InvalidOperationException($"Could not start the disposable {session} fixture.");
+            string WorkspaceKey(string name) => "w-valley-" + name.ToLowerInvariant();
+            foreach (var t in plan.Where(t => t.Workspace is not null))
+                Hc(hc, ["label", terminals[t.Name].Address, "peguwire.workspace=" + WorkspaceKey(t.Workspace!)], session, requireSuccess: true);
+            var document = new JsonObject
+            {
+                ["v"] = 1,
+                ["workspaces"] = new JsonArray([.. plan.Where(t => t.Workspace is not null).GroupBy(t => t.Workspace!).Select(group => new JsonObject
+                {
+                    ["id"] = WorkspaceKey(group.Key), ["name"] = group.Key,
+                    ["tabs"] = new JsonArray(new JsonObject
+                    {
+                        ["id"] = "t-" + WorkspaceKey(group.Key), ["preset"] = "single",
+                        ["panes"] = new JsonArray(terminals[group.First().Name].Address),
+                    }),
+                })]),
+            };
+            Call(hc, "doc.set", new JsonObject { ["name"] = "peguwire", ["value"] = document, ["version"] = version }, session);
+        }
+
+        Planned Sheep(string name, string? workspace, string agent, string state, string detail, string message) =>
+            new(name, workspace, Agent(state, detail, message, agent), Report: Reported(agent, "demo", 6_000, 32_000, 0));
+        var now = DateTimeOffset.UtcNow;
+        var limited = new AgentRecord
+        {
+            Seq = 1, At = now.ToUnixTimeMilliseconds(), Agent = "codex", Session = "valley-thistle",
+            RateLimitedAt = now.ToUnixTimeMilliseconds(),
+            Limits = [new UsageLimit("5h", 300, 100, now.AddHours(1).ToUnixTimeMilliseconds())],
+        }.ToLabel();
+        FillFarm(west, Sheep("clover", "Garden", "claude", "working", "40", "Reviewing the garden plan"),
+            Sheep("fern", null, "gemini", "idle", "", ""),
+            new("thistle", "Orchard", Agent("idle", "", "At the account limit", "codex"), Report: limited),
+            new("moss", null, Shell([("Waiting without sending a status.\r\n", 0)], exitCode: null),
+                Report: Reported("opencode", "demo", 6_000, 32_000, 0)));
+        FillFarm(east, Sheep(target, "Garden", "codex", "blocked", "question", "Waiting for a garden name"),
+            Sheep("ash", "Garden", "gemini", "blocked", "permission", "Wants to run npm test"),
+            Sheep("alder", "Garden", "claude", "done", "", "Garden plan ready"));
+    }
 
     /// <summary>
     /// A report as the <c>peguwire</c> reporter writes it (record v1: numbers and ids only), as the label's
@@ -206,10 +276,10 @@ static class DemoRun
     }
 
     /// <summary>Every terminal of the demo core by name, finished ones too; a live one wins over a finished one of that name.</summary>
-    static Dictionary<string, (string Address, bool Live)> Terminals(string hc)
+    static Dictionary<string, (string Address, bool Live)> Terminals(string hc, string session = Session)
     {
         var found = new Dictionary<string, (string Address, bool Live)>();
-        foreach (var t in JsonNode.Parse(Hc(hc, ["ls", "--all", "--json"]))?["terminals"]?.AsArray() ?? [])
+        foreach (var t in JsonNode.Parse(Hc(hc, ["ls", "--all", "--json"], session))?["terminals"]?.AsArray() ?? [])
         {
             if (t?["name"] is null)
                 continue;
@@ -291,9 +361,9 @@ static class DemoRun
     /// One call over <c>hc connect</c>, the handshake first; its result. Each reply is read before the
     /// next line goes, and input closes only at the end: hc ends the connection when its input does.
     /// </summary>
-    static JsonNode? Call(string hc, string method, JsonObject parameters)
+    static JsonNode? Call(string hc, string method, JsonObject parameters, string session = Session)
     {
-        using var process = Process.Start(Start(hc, ["connect"], input: true)) ?? throw new InvalidOperationException("hc did not start");
+        using var process = Process.Start(Start(hc, ["connect"], session, input: true)) ?? throw new InvalidOperationException("hc did not start");
         try
         {
             JsonNode? Ask(int id, string request)
@@ -321,7 +391,7 @@ static class DemoRun
     }
 
     /// <summary>hc against the demo session only.</summary>
-    static ProcessStartInfo Start(string hc, IEnumerable<string> args, bool input = false)
+    static ProcessStartInfo Start(string hc, IEnumerable<string> args, string session, bool input = false)
     {
         var start = new ProcessStartInfo(hc)
         {
@@ -334,21 +404,24 @@ static class DemoRun
         };
         foreach (var a in args)
             start.ArgumentList.Add(a);
-        start.Environment["HC_SESSION"] = Session;
+        start.Environment["HC_SESSION"] = session;
         return start;
     }
 
     /// <summary>Runs hc against the demo session only; its output.</summary>
-    static string Hc(string hc, IEnumerable<string> args)
+    static string Hc(string hc, IEnumerable<string> args, string session = Session, bool requireSuccess = false)
     {
-        using var process = Process.Start(Start(hc, args)) ?? throw new InvalidOperationException("hc did not start");
+        using var process = Process.Start(Start(hc, args, session)) ?? throw new InvalidOperationException("hc did not start");
         var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(15_000))
         {
             process.Kill();
             throw new InvalidOperationException("hc did not answer");
         }
 
+        if (requireSuccess && process.ExitCode != 0)
+            throw new InvalidOperationException($"hc {args.First()} on {session}: {(error.Result + output.Result).Trim()}");
         return output.Result;
     }
 
@@ -374,14 +447,15 @@ static class DemoRun
         (string Text, int PauseMs)[] steps = state switch
         {
             "working" => [(work + Report("working", detail.Length > 0 ? ":progress=" + detail : "", message), 0)],
-            "blocked" => [(work + "\r\n\e[33mAllow running \"npm test\"? (y/n)\e[0m\r\n" + Report("blocked", detail.Length > 0 ? ":kind=" + detail : "", message), 0)],
+            "blocked" => [(work + (detail == "question" ? $"\r\n\e[33m{message}\e[0m\r\n" : "\r\n\e[33mAllow running \"npm test\"? (y/n)\e[0m\r\n")
+                + Report("blocked", detail.Length > 0 ? ":kind=" + detail : "", message), 0)],
             "done" => [(work + Report("working", "", ""), 800), ("\e[32m  Done: 3 files changed, tests pass.\e[0m\r\n" + Report("done", "", message), 0)],
             _ => [(work + Report("idle", "", message), 0)],
         };
         // Between turns it answers what is typed, as an agent would: each line is a turn (working, then
         // done), and one naming a handoff file not there yet gets it written (a line naming one that is,
         // the fresh agent's request to read it, is only noted), so Start fresh with handoff runs through.
-        var listen = state is "done" or "idle"
+        var listen = state is "done" or "idle" || state == "blocked" && detail == "question"
             ? new Listening(Report("working", "", ""), Report("done", "", ""),
                 "\e[32m  Noted, carrying on.\e[0m\r\n",
                 "# Handoff (demo)\n\nWritten by one of Peguwire's made-up demo agents. A real agent writes what a fresh session\nneeds: the task, what is done, the decisions and why, what is open, and the next steps.\n")

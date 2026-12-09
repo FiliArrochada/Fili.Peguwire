@@ -91,20 +91,50 @@ internal static class Program
         if (OperatingSystem.IsWindows())
             _ = Task.Run(BridgeCopy.Ensure);
 
-        // --local and --demo are bare switches: the configuration reads switches as key/value pairs.
+        // Bare switches must not be handed to the key/value configuration parser.
         var local = args.Contains("--local");
-        var demo = DemoRun.Asked(args);
+        var valleyDemo = DemoRun.ValleyAsked(args);
+        if (args.Contains("--valley-demo") && !valleyDemo)
+        {
+            Console.Error.WriteLine("The Valley demo requires a debug build.");
+            return 2;
+        }
+        var demo = !valleyDemo && DemoRun.Asked(args);
         var companion = DesktopCompanion.Asked(args);
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo" and not "--companion")], DisableDefaults = false,
+        var valley = valleyDemo || args.Contains("--valley-alpha");
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo" and not "--companion" and not "--valley-alpha" and not "--valley-demo")], DisableDefaults = false,
             ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
-        var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
+        var fixture = valleyDemo ? builder.Configuration["valley-demo-instance"] : null;
+        if (fixture is not null && (fixture.Length is 0 or > 16 || !fixture.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c))))
+        {
+            Console.Error.WriteLine("Use 1 to 16 lowercase letters or digits for the Valley demo instance.");
+            return 2;
+        }
+        var suffix = fixture is null ? "" : "-" + fixture;
+        var settingsFile = valleyDemo ? Path.Combine(Path.GetDirectoryName(DemoRun.SettingsFile())!, $"valley{suffix}-settings.json")
+            : builder.Configuration["settings"] is { Length: > 0 } file
             ? file
             : demo ? DemoRun.SettingsFile()
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
         var settings = new SettingsStore(settingsFile);
-        var session = builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
+        var session = valleyDemo ? DemoRun.ValleyWest + suffix : builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
         var hcPath = builder.Configuration["hc"] ?? settings.Current.HcPath;
-        if (demo)
+        if (valleyDemo)
+        {
+            try
+            {
+                var target = builder.Configuration["valley-target"] ?? "birch";
+                if (target is not ("birch" or "willow"))
+                    throw new InvalidOperationException("The Valley demo target must be birch or willow.");
+                DemoRun.FillValley(hcPath ?? "hc", settings, target, session!, DemoRun.ValleyEast + suffix);
+            }
+            catch (Exception e) when (e is IOException or InvalidOperationException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception)
+            {
+                Console.Error.WriteLine($"Valley demo could not start: {e.Message}");
+                return 2;
+            }
+        }
+        else if (demo)
             DemoRun.Fill(hcPath ?? "hc");
 
         // --profile, --local and --session are one-computer runs (tests and scripts never dial the
@@ -112,7 +142,9 @@ internal static class Program
         // (docs/design/16), this computer's core first.
         ConnectionProfile? profile = null;
         var allComputers = false;
-        if (builder.Configuration["profile"] is { Length: > 0 } asked)
+        if (valleyDemo)
+            allComputers = true;
+        else if (builder.Configuration["profile"] is { Length: > 0 } asked)
         {
             profile = settings.Current.FindConnection(asked);
             if (profile?.Arguments is null)
@@ -168,6 +200,8 @@ internal static class Program
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
+        if (valley)
+            builder.Services.AddSingleton(new Pasture.ValleyAlpha(valleyDemo));
         // The companion (design 29), only when asked for in a debug build until the MVP gate (16, owner decision 5).
         if (companion)
             DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"]);

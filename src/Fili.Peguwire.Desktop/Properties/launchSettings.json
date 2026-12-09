@@ -7,6 +7,10 @@
       "commandName": "Project",
       "commandLineArgs": "--demo"
     },
+    "Demo with Valley": {
+      "commandName": "Project",
+      "commandLineArgs": "--valley-demo"
+    },
     "Demo with companion": {
       "commandName": "Project",
       "commandLineArgs": "--demo --companion"
