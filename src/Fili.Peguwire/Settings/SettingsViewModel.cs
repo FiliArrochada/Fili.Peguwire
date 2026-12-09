@@ -94,14 +94,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool CanKeepRunning => _notifier?.CanKeepRunning == true;
 
     /// <summary>Tell the person through the system when an agent needs them or a usage limit resets.</summary>
-    [ObservableProperty] private bool _notify;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NotifyBlocked))] private bool _notify;
+
+    /// <summary>Notifications are on here but the system shows none of them (Android: the permission refused).</summary>
+    public bool NotifyBlocked => Notify && _notifier?.Blocked == true;
+
+    /// <summary>Opens the system's settings for the app's notifications, where the person turns them back on.</summary>
+    [RelayCommand]
+    void OpenNotificationSettings() => _notifier?.OpenSystemSettings();
 
     /// <summary>Keep running while out of sight (Android).</summary>
     [ObservableProperty] private bool _keepRunning;
 
     /// <summary>
-    /// This run's always-on log (docs/design/26); null where there is none (a phone, a page, a <c>--log</c>
-    /// run): the Log section is not shown then and the stored choice is kept.
+    /// This run's always-on log (docs/design/26; the desktop and Android); null where there is none (a page, a
+    /// <c>--log</c> run): the Log section is not shown then and the stored choice is kept.
     /// </summary>
     public RunLog? Log { get; init; }
 

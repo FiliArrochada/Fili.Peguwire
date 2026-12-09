@@ -81,6 +81,8 @@ public partial interface IMessages
     string Settings_Notifications { get; }
     string Settings_NotifyShow { get; }
     string Settings_NotifyNote { get; }
+    string Settings_NotifyBlocked { get; }
+    string Settings_NotifyOpenSystem { get; }
     string Settings_KeepRunning { get; }
     string Settings_KeepRunningNote { get; }
     string Settings_PastureNote { get; }

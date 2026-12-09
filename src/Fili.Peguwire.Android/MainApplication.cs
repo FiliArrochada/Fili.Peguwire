@@ -26,8 +26,17 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
         // On screen or not, from Android itself: the alerts while out of sight go by it.
         var visibility = new AndroidAppVisibility();
         RegisterActivityLifecycleCallbacks(visibility);
+        // The always-on log, as the desktop's (AppLog, RunLog): small unless the person asks for a detailed one,
+        // in the no-backup folder (inside the sandbox, out of backups); Copy diagnostics in Settings reads its end.
+        var runLog = Common.AppLog.Start(DateTime.Now, Environment.ProcessId, Path.Combine(NoBackupFilesDir!.AbsolutePath, "logs"));
+        var run = runLog is null ? null : new Common.RunLog(runLog, detailed: false);
         var services = PeguwireServices.BuildSingleView(unavailable: null, platform: s =>
         {
+            if (run is not null)
+            {
+                s.AddLogging(b => b.SetMinimumLevel(LogLevel.Debug).AddProvider(new Common.FileLoggerProvider(run.File, maxBytes: Common.AppLog.MaxFileBytes, run: run)));
+                s.AddSingleton(run);
+            }
             s.AddSingleton<ISecretStore>(new KeystoreSecretStore(secrets));
             s.AddSingleton<IPairingTransport, SshTransport>();
             s.AddSingleton<IPairingTransport, WebTransport>();
@@ -62,6 +71,9 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
             });
 #endif
         });
+        // Detailed as Settings last said (Save changes it at once, MainViewModel).
+        if (run is not null)
+            run.Detailed = services.GetRequiredService<Settings.SettingsStore>().Current.DetailedLog == true;
         // Before the first view: the carrier is set, and a paired phone starts connecting.
         services.GetRequiredService<ComputerPairing>().StartIfPaired();
         return base.CustomizeAppBuilder(builder).ConfigurePeguwire(services);

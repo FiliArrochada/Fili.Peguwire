@@ -35,4 +35,16 @@ public interface ISystemNotifications
 
     /// <summary>Keeps the app running in the background, or stops doing so (only where <see cref="CanKeepRunning"/>).</summary>
     void KeepRunning(bool on);
+
+    /// <summary>
+    /// The system shows none of this app's notifications, whatever Settings say (Android: the person refused
+    /// the permission, or turned the app's notifications off in Android's settings). False where it cannot
+    /// tell. Settings says so, and offers <see cref="OpenSystemSettings"/>.
+    /// </summary>
+    bool Blocked => false;
+
+    /// <summary>Opens the system's own settings for this app's notifications, where it has them; nothing elsewhere.</summary>
+    void OpenSystemSettings()
+    {
+    }
 }

@@ -154,10 +154,10 @@ answered as refused, as Android answers only one.
 
 | # | Criterion | State |
 |---|---|---|
-| 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone: BR5 only; **F5, F6, F9 unverified** (no phone) |
+| 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone (2026-12-09, below): BR5 and **F5 passed** in English and pt-PT; **F6, F9 unverified** (no recogniser language installed; pt-PT has none) |
 | 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); **F6 in 2 on a phone unverified** |
 | 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot not offered. BR2 offered by the owner's decision though a free-tier key missed the budget (§ 6b), with its warning; a paid key is unmeasured |
-| 4 | Every Must requirement | Passing on the desktop; **FR-7, FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there) |
+| 4 | Every Must requirement | Passing on the desktop; FR-7 on the phone passed (2026-12-09); **FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there) |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
 | 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
 | 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition has no engine |
@@ -167,7 +167,8 @@ answered as refused, as Android answers only one.
 | 11 | Release notes | The check runs; nothing reachable yet, so no line (every companion commit carries `no-release-note`) |
 
 **Verdict: not passed yet.** The desktop passes (criterion 3 met on 2026-12-08, below) and so does the page
-(BR5, F1, its store). The phone's voice rows need the D26 phone, and a full BR2 answer on it a real key; per
+(BR5, F1, its store). The phone's F5 passed on the D26 phone (2026-12-09); its F6 and F9 need a recogniser
+language installed there, and a full BR2 answer on it a real key; per
 [11](11-quality.md) the phone would ship BR5 and BR2 with typing and buttons. Removing the flag is the owner's.
 
 ### Claude Code measured (2026-12-08, the owner's request)
@@ -211,6 +212,47 @@ error. Tests: `ModelBrainTests` (the 429 with the usage of the rounds before it,
 that stays an error), `CompanionTurnsTests` and `CompanionViewModelTests`, each red on a planted bug. Claude
 Code's own limit still arrives as a brain error: its run reports an error with no typed reason, and telling
 a limit from it would mean reading its words.
+
+### On a real phone (2026-12-09)
+
+The D26 phone arrived: a B2 Ultra, Android 15 (API 35), arm64, Google's text-to-speech and Android System
+Intelligence's on-device recogniser; the companion build installed by adb, paired with the owner's computer
+over SSH (the owner's own core: the run typed nothing into any terminal and added only three test terminals,
+each removing itself when it ended).
+
+| Row | Result |
+|---|---|
+| BR5 over the paired computer | "Who needs me?" answered from the core in the panel |
+| F5, English | **passes**: a test terminal turned *needs you* while Peguwire was out of sight; spoken about a second later by the local voice `en-us-x-tpf-local` (21 characters, 3.4 s), no network |
+| F5, pt-PT | **passes**: the same, by `pt-pt-x-pmj-local` (26 characters, 2.4 s): a Portuguese line in a Portuguese voice |
+| F6, F9 | **unverified**: the recogniser has no language installed. It offers en (US, GB, AU, IE, CA, IN, SG), es-ES and fr-FR for download, and **no pt-PT at all** (pt-BR only), so pt-PT voice input stays "unavailable, type or use the buttons", as decided (never another region). The others can now be downloaded from the panel (below) |
+
+F5 out of sight needs *Keep running in the background*: without it Android dropped the connection 5 s after
+the app left the screen, and nothing could be announced (by design: the setting's note says so).
+
+**Found and fixed (2026-12-09):** the voice notice said "on this computer" on a phone (now "on this device",
+in four languages); Settings showed notifications on while Android blocked them, the permission refused
+(now it says so and opens Android's page for the app's notifications: `ISystemNotifications.Blocked`,
+`OpenSystemSettings`; `AgentAlertTests`, red on three planted bugs); and Android kept no log at all, so its
+voice lines (counts and kinds) went nowhere (now the desktop's always-on log, in the app's no-backup folder,
+with *Copy diagnostics*; *Open log folder* is a computer's only). Seen on the phone: the warning and its
+button, Android's page opening, the warning gone once allowed, the log file written.
+
+**Download offered (2026-12-09, the owner's call):** when the microphone finds the app's language missing
+and Android 13+ can download it for its own recogniser (`SpeechRecognizer.checkRecognitionSupport`'s
+downloadable list, matched as voices are: never another region), the panel says so and shows *Download
+voice input*; nothing is downloaded unasked. Taken, the system is asked (`triggerModelDownload`, with its
+listener on Android 14+), and the panel says what came of it: ready, put off (13, or the system waiting),
+or not done. The app downloads nothing itself. `ISpeechIn.CanDownload`/`DownloadAsync`,
+`Listener.CanDownload`, `CompanionViewModel.DownloadVoiceCommand`; `VoiceTests` and
+`CompanionViewModelTests`, red on five planted bugs. On the phone: in pt-PT nothing is offered (the
+notice as before); in Spanish the offer, then "downloading", then Android's own dialog ("49.31 MB",
+Cancel/Download), cancelled, then "didn't download, press the microphone to be offered it again". The
+earlier spike downloaded English the same way with no dialog in 57 s. So Android may ask first, by
+language; the app's text says it may.
+
+**Still open:** F6 and F9 by voice (English is now on the phone's recogniser; it needs a person speaking);
+a proposal read aloud (needs a brain that proposes, on the phone BR2 with a key).
 
 ## Not in this phase
 

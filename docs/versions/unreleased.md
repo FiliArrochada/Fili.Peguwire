@@ -11,6 +11,13 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Settings says when your phone blocks Peguwire's notifications.** If notifications are on in
+  Peguwire but turned off in Android, Settings now says none will show and opens Android's
+  notification settings for Peguwire, where you turn them back on.
+- **The phone keeps a small log too.** As on the desktop: warnings and how pairing and connections
+  went, for a week, never what your terminals show. *Copy diagnostics* in Settings copies its last
+  lines to paste where you ask for help, and *Detailed log* records more while something goes wrong.
+
 ### Fixed
 
 ## Before you update

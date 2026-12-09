@@ -69,6 +69,8 @@ public partial class Spanish
     public string Settings_Notifications => "Notificaciones";
     public string Settings_NotifyShow => "Cuando un agente me necesite o se restablezca un límite de uso";
     public string Settings_NotifyNote => "Una notificación del sistema, solo cuando Peguwire no está en primer plano.";
+    public string Settings_NotifyBlocked => "Los ajustes de este teléfono tienen desactivadas las notificaciones de Peguwire, así que no se mostrará ninguna. Actívalas allí.";
+    public string Settings_NotifyOpenSystem => "Abrir los ajustes de notificaciones";
     public string Settings_KeepRunning => "Seguir en segundo plano";
     public string Settings_KeepRunningNote => "Mantiene la conexión abierta cuando Peguwire no está a la vista, para que las notificaciones sigan llegando. Mientras tanto, Android muestra una notificación propia y pide una vez dejar Peguwire fuera de la optimización de batería. Algunos teléfonos (Honor, Huawei, Xiaomi) también necesitan que Peguwire pueda ejecutarse en segundo plano en sus propios ajustes de batería o de inicio de aplicaciones.";
     public string Settings_PastureNote => "El pasto muestra cada agente como una oveja, en lugar de los terminales. Cambie entre los dos con la oveja de arriba, la paleta de comandos o su atajo; abrir un terminal vuelve a los terminales.";

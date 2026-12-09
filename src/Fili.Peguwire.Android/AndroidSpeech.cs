@@ -138,9 +138,15 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
     /// <summary>Below this a result is not taken (the Windows floor; unmeasured on a phone, D26).</summary>
     const float Confident = 0.5f;
 
+    /// <summary>A language found missing is asked about again at most this often: one downloaded meanwhile shows at a later press.</summary>
+    static readonly TimeSpan RecheckEvery = TimeSpan.FromSeconds(10);
+
     readonly Handler _main = new(Looper.MainLooper!);
     readonly Lock _gate = new();
     IReadOnlyList<string> _installed = [];
+    IReadOnlyList<string> _downloadable = [];
+    string[] _languages = [];
+    DateTimeOffset _askedAt;
     bool _checked;
 
     public string Engine => "Android";
@@ -149,30 +155,51 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
 
     internal ILogger Log => logger;
 
-    /// <summary>Asks Android 13+ which languages its on-device recogniser has installed, once, at start (the answer comes later, on the main thread).</summary>
+    /// <summary>Asks Android 13+ which languages its on-device recogniser has installed and can download, at start (the answer comes later, on the main thread).</summary>
     public void Prepare(IEnumerable<string> languages)
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(33) || !SpeechRecognizer.IsOnDeviceRecognitionAvailable(context))
             return;
-        string[] list = [.. languages];
+        lock (_gate)
+            _languages = languages.ToArray();
+        Ask(done: null);
+    }
+
+    /// <summary>Asks Android again which languages it has, on the main thread; <paramref name="done"/> when it answered (or failed).</summary>
+    void Ask(TaskCompletionSource? done)
+    {
+        string[] list;
+        lock (_gate)
+        {
+            list = _languages;
+            _askedAt = DateTimeOffset.UtcNow;
+        }
+        if (list.Length == 0)
+        {
+            done?.TrySetResult();
+            return;
+        }
         _main.Post(() =>
         {
             if (OperatingSystem.IsAndroidVersionAtLeast(33))
-                CheckSupport(list);
+                CheckSupport(list, done);
+            else
+                done?.TrySetResult();
         });
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("android33.0")]
-    void CheckSupport(string[] languages)
+    void CheckSupport(string[] languages, TaskCompletionSource? done)
     {
         try
         {
             var recognizer = SpeechRecognizer.CreateOnDeviceSpeechRecognizer(context);
-            recognizer.CheckRecognitionSupport(Intent(languages[0]), context.MainExecutor!, new Support(this, recognizer, languages));
+            recognizer.CheckRecognitionSupport(Intent(languages[0]), context.MainExecutor!, new Support(this, recognizer, languages, done));
         }
         catch (Exception e)
         {
             logger.LogWarning("Voice: Android could not say which languages it hears ({Kind})", e.GetType().Name);
+            done?.TrySetResult();
         }
     }
 
@@ -181,8 +208,74 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
         if (!OperatingSystem.IsAndroidVersionAtLeast(31) || !SpeechRecognizer.IsOnDeviceRecognitionAvailable(context))
             return false;
         // Matched as voices are (the app asks in es-ES; Android may list es-ES, es-US or es): never another region.
+        bool missing;
         lock (_gate)
-            return !_checked || VoiceMatch.Pick(_installed, language) is not null;
+        {
+            if (!_checked || VoiceMatch.Pick(_installed, language) is not null)
+                return true;
+            missing = DateTimeOffset.UtcNow - _askedAt >= RecheckEvery;
+        }
+        // Not there: asked again, so one downloaded since (by Peguwire's offer or another app) shows at a later press.
+        if (missing)
+            Ask(done: null);
+        return false;
+    }
+
+    public bool CanDownload(string language)
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(33))
+            return false;
+        lock (_gate)
+            return _checked && VoiceMatch.Pick(_installed, language) is null && VoiceMatch.Pick(_downloadable, language) is not null;
+    }
+
+    public async Task<SpeechDownload> DownloadAsync(string language, CancellationToken cancel)
+    {
+        string? tag;
+        lock (_gate)
+            tag = VoiceMatch.Pick(_downloadable, language);
+        if (tag is null || !OperatingSystem.IsAndroidVersionAtLeast(33))
+            return SpeechDownload.Failed;
+        var outcome = new TaskCompletionSource<SpeechDownload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _main.Post(() =>
+        {
+            try
+            {
+                var recognizer = SpeechRecognizer.CreateOnDeviceSpeechRecognizer(context);
+                if (OperatingSystem.IsAndroidVersionAtLeast(34))
+                    recognizer.TriggerModelDownload(Intent(tag), context.MainExecutor!, new Downloading(recognizer, outcome));
+                else if (OperatingSystem.IsAndroidVersionAtLeast(33))
+                {
+                    // Android 13 takes the request and says nothing more: asked again at the next press.
+                    recognizer.TriggerModelDownload(Intent(tag));
+                    recognizer.Destroy();
+                    outcome.TrySetResult(SpeechDownload.Scheduled);
+                }
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning("Voice: Android did not take the download ({Kind})", e.GetType().Name);
+                outcome.TrySetResult(SpeechDownload.Failed);
+            }
+        });
+        SpeechDownload result;
+        try
+        {
+            result = await outcome.Task.WaitAsync(cancel).ConfigureAwait(false);
+        }
+        catch (System.OperationCanceledException)
+        {
+            return SpeechDownload.Scheduled; // still Android's to finish: asked again at the next press
+        }
+        if (result == SpeechDownload.Done)
+        {
+            // Installed: Android is asked again, so the press that follows listens.
+            var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Ask(asked);
+            await asked.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None).ContinueWith(_ => { }, TaskScheduler.Default).ConfigureAwait(false);
+        }
+        logger.LogInformation("Voice: Android's download of a recogniser language: {Outcome}", result);
+        return result;
     }
 
     public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel)
@@ -289,20 +382,47 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("android33.0")]
-    sealed class Support(AndroidSpeechIn owner, SpeechRecognizer recognizer, string[] languages) : Java.Lang.Object, IRecognitionSupportCallback
+    sealed class Support(AndroidSpeechIn owner, SpeechRecognizer recognizer, string[] languages, TaskCompletionSource? done)
+        : Java.Lang.Object, IRecognitionSupportCallback
     {
         public void OnSupportResult(RecognitionSupport support)
         {
-            IReadOnlyList<string> installed = [.. support.InstalledOnDeviceLanguages ?? []];
+            IReadOnlyList<string> installed = (support.InstalledOnDeviceLanguages ?? []).ToList();
+            IReadOnlyList<string> downloadable = (support.SupportedOnDeviceLanguages ?? []).ToList();
             lock (owner._gate)
-                (owner._installed, owner._checked) = (installed, true);
-            owner.Log.LogInformation("Voice: Android hears {Count} of the app's languages on the device", languages.Count(l => VoiceMatch.Pick(installed, l) is not null));
+                (owner._installed, owner._downloadable, owner._checked) = (installed, downloadable, true);
+            owner.Log.LogInformation("Voice: Android hears {Count} of the app's languages on the device, and can download {More} more",
+                languages.Count(l => VoiceMatch.Pick(installed, l) is not null),
+                languages.Count(l => VoiceMatch.Pick(installed, l) is null && VoiceMatch.Pick(downloadable, l) is not null));
             recognizer.Destroy();
+            done?.TrySetResult();
         }
 
         public void OnError(int error)
         {
             owner.Log.LogWarning("Voice: Android could not say which languages it hears ({Error})", error);
+            recognizer.Destroy();
+            done?.TrySetResult();
+        }
+    }
+
+    /// <summary>Android 14+'s word on a download it was asked for: installed, scheduled for later, or failed.</summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("android34.0")]
+    sealed class Downloading(SpeechRecognizer recognizer, TaskCompletionSource<SpeechDownload> outcome) : Java.Lang.Object, IModelDownloadListener
+    {
+        public void OnProgress(int completedPercent)
+        {
+        }
+
+        public void OnScheduled() => End(SpeechDownload.Scheduled);
+
+        public void OnSuccess() => End(SpeechDownload.Done);
+
+        public void OnError([GeneratedEnum] SpeechRecognizerError error) => End(SpeechDownload.Failed);
+
+        void End(SpeechDownload result)
+        {
+            outcome.TrySetResult(result);
             recognizer.Destroy();
         }
     }

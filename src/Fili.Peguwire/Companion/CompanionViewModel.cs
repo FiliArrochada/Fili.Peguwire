@@ -519,7 +519,15 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         var language = Tr.CultureName;
         if (listener.Unavailable(language) is { } why)
         {
-            Say(why);
+            // Missing but the system can get it (Android 13+): offered, never done unasked (owner, 2026-12-09).
+            if (!VoiceDownloading && listener.CanDownload(language))
+            {
+                _downloadLanguage = language;
+                VoiceDownloadOffered = true;
+                Say(Tr.Voice_CanDownload);
+            }
+            else
+                Say(why);
             return;
         }
         var questions = Questions.Select(Br5Brain.Label).ToList();
@@ -559,6 +567,44 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         // An index, not FirstOrDefault: a question is an enum, whose default would be the first question.
         else if (questions.FindIndex(q => Br5Brain.Label(q) == heard) is >= 0 and var at)
             await AskQuestionAsync(questions[at]);
+    }
+
+    /// <summary>The device's system can download the app's language for its recogniser: the panel offers it.</summary>
+    [ObservableProperty] private bool _voiceDownloadOffered;
+
+    /// <summary>The system is downloading it now.</summary>
+    [ObservableProperty] private bool _voiceDownloading;
+
+    /// <summary>The language the offer was made in: the one downloaded, whatever the app's language is by then.</summary>
+    string? _downloadLanguage;
+
+    /// <summary>
+    /// The person took the offer: the system is asked to download the language for its own recogniser (the app
+    /// downloads nothing itself). Said when it is ready, put off or refused.
+    /// </summary>
+    [RelayCommand]
+    public async Task DownloadVoiceAsync()
+    {
+        if (Listener is not { } listener || _downloadLanguage is not { } language || VoiceDownloading)
+            return;
+        VoiceDownloadOffered = false;
+        VoiceDownloading = true;
+        Say(Tr.Voice_Downloading);
+        SpeechDownload result;
+        try
+        {
+            result = await listener.DownloadAsync(language, CancellationToken.None);
+        }
+        finally
+        {
+            VoiceDownloading = false;
+        }
+        Say(result switch
+        {
+            SpeechDownload.Done => Tr.Voice_Downloaded,
+            SpeechDownload.Scheduled => Tr.Voice_DownloadScheduled,
+            _ => Tr.Voice_DownloadFailed,
+        });
     }
 
     void Say(string text) => Lines.Add(new CompanionLine(Tr.Companion_Title, text, false, true, null));

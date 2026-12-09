@@ -416,10 +416,55 @@ public sealed class VoiceTests
         Assert.False(listener.Watching);
     }
 
+    [Fact]
+    public async Task A_missing_language_is_offered_only_where_the_system_can_download_it()
+    {
+        var ear = new FakeEar("en") { Downloadable = ["en-US", "es-ES", "pt-BR"] };
+        var listener = new Listener(() => ear, new Speaker(() => null));
+        Assert.False(listener.CanDownload("en")); // heard already: nothing to offer
+        Assert.False(listener.CanDownload("pt-PT")); // only another region on offer
+        Assert.True(listener.CanDownload("es"));
+        Assert.NotNull(listener.Unavailable("es"));
+
+        Assert.Equal(SpeechDownload.Done, await listener.DownloadAsync("es", Test));
+        Assert.Equal(["es"], ear.Asked);
+        Assert.Null(listener.Unavailable("es")); // heard now
+        Assert.False(listener.CanDownload("es"));
+
+        ear.Download = SpeechDownload.Failed;
+        Assert.Equal(SpeechDownload.Failed, await listener.DownloadAsync("pt-PT", Test));
+        Assert.NotNull(listener.Unavailable("pt-PT"));
+
+        var none = new Listener(() => null, new Speaker(() => null));
+        Assert.False(none.CanDownload("es"));
+        Assert.Equal(SpeechDownload.Failed, await none.DownloadAsync("es", Test));
+    }
+
     /// <summary>A stand-in microphone: answers each listen with the next word it is given, then nothing until cancelled.</summary>
-    sealed class FakeEar(string language) : ISpeechIn
+    internal sealed class FakeEar(string language) : ISpeechIn
     {
         readonly Queue<string> _hears = new();
+        readonly List<string> _installed = [language];
+
+        /// <summary>The languages the system could download for it.</summary>
+        public string[] Downloadable { get; init; } = [];
+
+        /// <summary>What a download comes to; Done installs the language.</summary>
+        public SpeechDownload Download { get; set; } = SpeechDownload.Done;
+
+        /// <summary>The languages a download was asked for, in order.</summary>
+        public List<string> Asked { get; } = [];
+
+        public bool CanDownload(string l) => VoiceMatch.Pick(Downloadable, l) is not null;
+
+        public Task<SpeechDownload> DownloadAsync(string l, CancellationToken cancel)
+        {
+            Asked.Add(l);
+            if (Download == SpeechDownload.Done)
+                _installed.Add(l);
+            return Task.FromResult(Download);
+        }
+
         public List<TimeSpan> Windows { get; } = [];
         public bool Refuse { get; init; }
         public TaskCompletionSource Drained { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -427,7 +472,7 @@ public sealed class VoiceTests
         public void Reset(IEnumerable<string> words) { Drained = new(TaskCreationOptions.RunContinuationsAsynchronously); Hears = words; }
         public string Engine => "fake";
         public bool Refused { get; private set; }
-        public bool CanListen(string l) => VoiceMatch.Pick([language], l) is not null;
+        public bool CanListen(string l) => VoiceMatch.Pick(_installed, l) is not null;
 
         public async Task<string?> ListenAsync(IReadOnlyList<string> choices, string l, TimeSpan window, CancellationToken cancel)
         {

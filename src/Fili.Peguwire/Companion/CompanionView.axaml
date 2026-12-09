@@ -40,6 +40,9 @@
         </Button>
         <TextBlock x:Name="ListeningText" DockPanel.Dock="Bottom" Classes="caption" Margin="0,4,0,0" IsVisible="{Binding Listening}"
                    Text="{loc:Localize Voice_Listening}" AutomationProperties.LiveSetting="Assertive" />
+        <!-- The system can download the language for its recogniser (Android 13+): offered after a press found it missing. -->
+        <Button x:Name="DownloadVoiceButton" DockPanel.Dock="Bottom" Classes="outlined" Margin="0,6,0,0" HorizontalAlignment="Left"
+                IsVisible="{Binding VoiceDownloadOffered}" Command="{Binding DownloadVoiceCommand}" Content="{loc:Localize Voice_Download}" />
         <TextBox x:Name="InputBox" Text="{Binding Input}" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120"
                  AutomationProperties.Name="{loc:Localize Companion_AskLabel}" PlaceholderText="{loc:Localize Companion_AskLabel}" />
       </DockPanel>

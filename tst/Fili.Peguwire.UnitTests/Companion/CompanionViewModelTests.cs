@@ -7,6 +7,8 @@ using Fili.Peguwire.Companion.Tools;
 using Fili.Peguwire.Companion.Turns;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport;
+using Fili.Peguwire.Voice;
+using Fili.Peguwire.Common;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.UnitTests.Companion;
@@ -510,5 +512,46 @@ public sealed class CompanionViewModelTests : IDisposable
         await panel.HeardAsync(Tr.Speech_StopWord, refused: false);
         Assert.Empty(_book.Pending);
         Assert.Equal(Tr.Companion_Stopped, panel.Lines[^1].Text);
+    }
+
+    [Fact]
+    public async Task A_missing_voice_language_is_offered_only_downloaded_when_taken_and_its_outcome_said()
+    {
+        var language = Tr.CultureName;
+        var ear = new VoiceTests.FakeEar("xx-XX") { Downloadable = [language], Download = SpeechDownload.Scheduled };
+        var panel = Panel();
+        panel.Listener = new Listener(() => ear, new Speaker(() => null));
+
+        await panel.TalkAsync();
+        Assert.True(panel.VoiceDownloadOffered);
+        Assert.Equal(Tr.Voice_CanDownload, panel.Lines[^1].Text);
+        Assert.Empty(ear.Asked); // offered, never done unasked
+
+        await panel.DownloadVoiceAsync();
+        Assert.False(panel.VoiceDownloadOffered);
+        Assert.False(panel.VoiceDownloading);
+        Assert.Equal([Tr.Voice_Downloading, Tr.Voice_DownloadScheduled], panel.Lines.TakeLast(2).Select(l => l.Text));
+        Assert.Equal([language], ear.Asked);
+
+        ear.Download = SpeechDownload.Failed;
+        await panel.TalkAsync(); // still missing: offered again
+        Assert.True(panel.VoiceDownloadOffered);
+        await panel.DownloadVoiceAsync();
+        Assert.Equal(Tr.Voice_DownloadFailed, panel.Lines[^1].Text);
+
+        ear.Download = SpeechDownload.Done;
+        await panel.TalkAsync();
+        await panel.DownloadVoiceAsync();
+        Assert.Equal(Tr.Voice_Downloaded, panel.Lines[^1].Text);
+        Assert.Null(panel.Listener.Unavailable(language)); // heard now
+
+        var deaf = new VoiceTests.FakeEar("xx-XX"); // nothing the system can download
+        var other = Panel();
+        other.Listener = new Listener(() => deaf, new Speaker(() => null));
+        await other.TalkAsync();
+        Assert.False(other.VoiceDownloadOffered);
+        Assert.Equal(Tr.Voice_Unavailable, other.Lines[^1].Text);
+        await other.DownloadVoiceAsync(); // nothing offered: nothing asked
+        Assert.Empty(deaf.Asked);
     }
 }

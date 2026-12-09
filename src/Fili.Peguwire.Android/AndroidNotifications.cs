@@ -32,6 +32,41 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
 
     public bool CanKeepRunning => true;
 
+    /// <summary>Android shows none of Peguwire's notifications: its permission refused (13 and later) or the app's notifications off.</summary>
+    public bool Blocked
+    {
+        get
+        {
+            try
+            {
+                return !NotificationManager.FromContext(context)!.AreNotificationsEnabled();
+            }
+            catch (Java.Lang.Exception)
+            {
+                return false;
+            }
+        }
+    }
+
+    /// <summary>Android's page for Peguwire's notifications (8 and later; before, the app's details page).</summary>
+    public void OpenSystemSettings()
+    {
+        try
+        {
+            var open = OperatingSystem.IsAndroidVersionAtLeast(26)
+                ? new Intent(global::Android.Provider.Settings.ActionAppNotificationSettings)
+                    .PutExtra(global::Android.Provider.Settings.ExtraAppPackage, context.PackageName)!
+                : new Intent(global::Android.Provider.Settings.ActionApplicationDetailsSettings,
+                    global::Android.Net.Uri.Parse("package:" + context.PackageName));
+            open.AddFlags(ActivityFlags.NewTask);
+            context.StartActivity(open);
+        }
+        catch (Java.Lang.Exception e)
+        {
+            log.LogWarning("Android's notification settings did not open: {Error}", e.GetType().Name);
+        }
+    }
+
     public void Show(string key, string title, string body, string? open)
     {
         try

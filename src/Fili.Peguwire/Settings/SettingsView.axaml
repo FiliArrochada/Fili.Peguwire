@@ -156,6 +156,13 @@
               </CheckBox>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Settings_NotifyNote}" />
+              <!-- On here, but the system shows none (Android: the permission refused): said, with the way back. -->
+              <StackPanel IsVisible="{Binding NotifyBlocked}" Margin="0,4,0,4">
+                <TextBlock x:Name="NotifyBlockedText" Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliWarningBrush}"
+                           Text="{loc:Localize Settings_NotifyBlocked}" />
+                <Button Classes="outlined" Margin="0,4,0,0" Command="{Binding OpenNotificationSettingsCommand}"
+                        Content="{loc:Localize Settings_NotifyOpenSystem}" />
+              </StackPanel>
               <CheckBox IsChecked="{Binding KeepRunning}" IsVisible="{Binding CanKeepRunning}" AutomationProperties.Name="{loc:Localize Settings_KeepRunning}">
                 <TextBlock Text="{loc:Localize Settings_KeepRunning}" TextWrapping="Wrap" />
               </CheckBox>
@@ -183,7 +190,8 @@
                          Text="{Binding RenderingNote}" />
             </StackPanel>
 
-            <!-- This run's always-on log (docs/design/26): only where there is one, the desktop. -->
+            <!-- This run's always-on log (docs/design/26): only where there is one, the desktop and Android
+                 (whose folder sits inside the app's sandbox: no Open the folder there, Copy diagnostics only). -->
             <StackPanel Classes="section" IsVisible="{Binding HasLog}">
               <TextBlock Classes="section" Text="{loc:Localize Settings_Log}" />
               <CheckBox IsChecked="{Binding DetailedLog}" AutomationProperties.Name="{loc:Localize Settings_DetailedLog}">
@@ -192,7 +200,7 @@
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{Binding LogNote}" />
               <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
-                <Button x:Name="OpenLogFolder" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_OpenLogFolder}" />
+                <Button x:Name="OpenLogFolder" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_OpenLogFolder}" IsVisible="{Binding OnComputer}" />
                 <Button x:Name="CopyDiagnostics" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_CopyDiagnostics}" />
               </WrapPanel>
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"

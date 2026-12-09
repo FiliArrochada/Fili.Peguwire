@@ -38,6 +38,19 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
     /// <summary>Why voice input cannot be used in <paramref name="language"/> here, in words; null when it can.</summary>
     public string? Unavailable(string language) => input() is { } i && i.CanListen(language) ? null : Tr.Voice_Unavailable;
 
+    /// <summary>The device's recogniser lacks <paramref name="language"/> but its system can download it (Android 13+).</summary>
+    public bool CanDownload(string language) => input() is { } i && !i.CanListen(language) && i.CanDownload(language);
+
+    /// <summary>Asks the system to download <paramref name="language"/> for its recogniser, at the person's request.</summary>
+    public async Task<SpeechDownload> DownloadAsync(string language, CancellationToken cancel)
+    {
+        if (input() is not { } engine)
+            return SpeechDownload.Failed;
+        var result = await engine.DownloadAsync(language, cancel).ConfigureAwait(false);
+        _logger.LogInformation("Voice: a recogniser language asked for, {Outcome}", result);
+        return result;
+    }
+
     /// <summary>
     /// The person pressed to talk: the app's speech stops (it never listens over itself) and the stop's watch
     /// pauses, then one of <paramref name="choices"/> is listened for, for <see cref="PressWindow"/> at most.

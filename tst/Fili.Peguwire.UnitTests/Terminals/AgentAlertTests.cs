@@ -296,13 +296,37 @@ public class AgentAlertTests
 
     // ---- Settings ----------------------------------------------------------------------------
 
-    sealed class Notifier(bool onByDefault, bool canKeepRunning) : ISystemNotifications
+    sealed class Notifier(bool onByDefault, bool canKeepRunning, bool blocked = false) : ISystemNotifications
     {
         public bool OnByDefault => onByDefault;
         public bool CanKeepRunning => canKeepRunning;
+        public bool Blocked => blocked;
+        public int Opened { get; private set; }
         public void Show(string key, string title, string body, string? open) { }
         public void Withdraw(string key) { }
         public void KeepRunning(bool on) { }
+        public void OpenSystemSettings() => Opened++;
+    }
+
+    [Fact]
+    public void Notifications_the_phone_blocks_are_said_with_the_way_to_its_settings_only_while_they_are_on_here()
+    {
+        var blocked = new Notifier(onByDefault: true, canKeepRunning: true, blocked: true);
+        var vm = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: blocked);
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.True(vm.NotifyBlocked);
+        vm.OpenNotificationSettingsCommand.Execute(null);
+        Assert.Equal(1, blocked.Opened);
+
+        vm.Notify = false; // off here: nothing to warn about
+        Assert.False(vm.NotifyBlocked);
+        Assert.Contains(nameof(SettingsViewModel.NotifyBlocked), changed);
+
+        var allowed = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: new Notifier(true, true));
+        Assert.False(allowed.NotifyBlocked);
+        Assert.False(new SettingsViewModel(new AppSettings(), _ => { }).NotifyBlocked); // no notifications at all
     }
 
     [Fact]

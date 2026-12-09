@@ -413,7 +413,9 @@ have no adapter.
   the sidebar, the title and the badge. While the window is not in front, each also gets a system
   notification of its own (off by default on a computer, on on a phone), withdrawn once answered; a
   click opens that terminal. The reset notice names that agent's sessions worth a fresh start. Android
-  offers *Keep running in the background*. The Windows taskbar badge counts agents needing you and done.
+  offers *Keep running in the background*, and Settings says when Android blocks the app's notifications
+  (`ISystemNotifications.Blocked`), with a button to Android's page for them. The Windows taskbar badge
+  counts agents needing you and done.
 - **Code:** `Terminals/AgentAlerts.cs` (`AgentAlertWatch`), `AlertDesk.cs`, `Common/NotificationLink.cs`,
   `RetryGate.cs`; Desktop `WindowsNotifications`, `LinuxNotifications`, `WindowsTaskbarBadge`; Android
   `AndroidNotifications`, `KeepRunningService`. Tests: `AgentAlertTests`, `HiddenAlertTests`,
@@ -554,8 +556,11 @@ have no adapter.
 - **Shipped:** not yet: behind `--companion`.
 - **Android:** `AndroidSpeech.cs` in its head: local text-to-speech, and the on-device recogniser (Android 12+)
   matched to the choices by `Voice/ChoiceMatch` (a whole result only); the microphone is asked for at the first
-  press, and `RECORD_AUDIO` is declared only in a companion build. **Unverified: no real phone was tested**; an
-  emulator on Android 7.1 says voice is unavailable, in words.
+  press, and `RECORD_AUDIO` is declared only in a companion build. A language the recogniser lacks but Android
+  13+ can download is offered in the panel (*Download voice input*) and asked of the system only when taken
+  (`triggerModelDownload`); Android may show its own dialog first. On a real phone (2026-12-09): speech out in
+  English and pt-PT, the download offer and its outcomes; voice input itself not yet spoken to (pt-PT has no
+  recogniser there, only pt-BR). An emulator on Android 7.1 says voice is unavailable, in words.
 - **Limits:** voice input is Windows only on a computer (SAPI's recognisers: no pt-PT); Linux speaks but does not
   listen; macOS and the page have no voice. Seen live on test machines from recorded speech, never a
   real microphone in a room. Nothing heard or spoken is logged or stored.
@@ -653,10 +658,12 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
   window drops it.
 
 ### The log and *Copy diagnostics*
-- **Does:** the desktop always keeps a small log per run (warnings, how pairing and connections went,
-  never terminal bytes or call parameters): `Peguwire/logs` in local app data, 1 MiB a file, 5 MiB in
+- **Does:** the desktop and Android always keep a small log per run (warnings, how pairing and connections went,
+  never terminal bytes or call parameters): `Peguwire/logs` in local app data, on Android `logs` in the
+  app's no-backup folder (`MainApplication`), 1 MiB a file, 5 MiB in
   all, files older than 7 days removed at start; owner-only on Unix. Settings › General › *Detailed log*
-  (at once) or `--log-level detailed` (one run) keeps everything. *Open log folder*; *Copy diagnostics*
+  (at once) or `--log-level detailed` (one run) keeps everything. *Open log folder* (a computer only: a
+  phone's sits inside the app's sandbox); *Copy diagnostics*
   copies, in English, the version and system, each computer (name, connected, kind of way in and
   address, never an account or command), the log level and the log's last 60 lines.
 - **Code:** `Common/AppLog.cs`, `RunLog.cs`, `FileLoggerProvider.cs`, `Diagnostics.cs`. Tests:

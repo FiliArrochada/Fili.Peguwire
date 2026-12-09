@@ -53,4 +53,30 @@ public interface ISpeechIn
 
     /// <summary>The microphone was refused at the last listen: typing and buttons remain.</summary>
     bool Refused { get; }
+
+    /// <summary>
+    /// The device's own recogniser lacks <paramref name="language"/> but can get it from its maker (Android 13+
+    /// offers to download it, at the person's request: owner, 2026-12-09). Never another region's: a language
+    /// the recogniser offers only for another region is not offered. False where the system cannot say.
+    /// </summary>
+    bool CanDownload(string language) => false;
+
+    /// <summary>
+    /// Asks the system to download <paramref name="language"/> for its recogniser (it may ask the person to
+    /// approve, or wait for Wi-Fi); the app downloads nothing itself. Never throws for the system's failures.
+    /// </summary>
+    Task<SpeechDownload> DownloadAsync(string language, CancellationToken cancel) => Task.FromResult(SpeechDownload.Failed);
+}
+
+/// <summary>What became of asking the system to download a recogniser language.</summary>
+public enum SpeechDownload
+{
+    /// <summary>Installed: voice input works in it now.</summary>
+    Done,
+
+    /// <summary>The system took the request and will download later (on Wi-Fi, or once the person approves); it cannot say when.</summary>
+    Scheduled,
+
+    /// <summary>The system refused or failed.</summary>
+    Failed,
 }
