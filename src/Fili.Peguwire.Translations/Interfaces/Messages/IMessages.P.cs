@@ -20,6 +20,28 @@ public partial interface IMessages
     string Pane_LastScreen { get; }
     string Pane_AlreadyEnded { get; }
     string Pasture_Title { get; }
+    string Pasture_Valley { get; }
+    string Pasture_ValleyFarms { get; }
+    string Pasture_ValleyHere { get; }
+    string Pasture_ValleyRoute { get; }
+    string Pasture_ValleyLive { get; }
+    string Pasture_ValleyLastSeen { get; }
+    string Pasture_ValleyUnseen { get; }
+    string Pasture_ValleySyncing { get; }
+    string Pasture_ValleyWaiting { get; }
+    string Pasture_ValleySelected { get; }
+    string Pasture_ValleySeen { get; }
+    string Pasture_ValleyRelay { get; }
+    string Pasture_ValleyNoStatus { get; }
+    string Pasture_ValleyDecorate { get; }
+    string Pasture_ValleySpot { get; }
+    string Pasture_ValleyProps { get; }
+    string Pasture_ValleyTag { get; }
+    string Pasture_ValleyRun { get; }
+    string Pasture_ValleyPlace { get; }
+    string Pasture_ValleyDemoMemento { get; }
+    string Pasture_ValleyUnverified { get; }
+    string Pasture_ValleyRemoveMemento { get; }
     string Pasture_Empty { get; }
     string Pasture_NoAgents { get; }
     string Pasture_DogBeside { get; }

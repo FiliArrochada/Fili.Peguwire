@@ -81,6 +81,8 @@ public static class PastureSprites
     public static readonly SpriteSheet Houses = new("MiniWorld/Buildings/Wood/Houses.png", SpriteSource.MiniWorld, 3, 4);
     public static readonly SpriteSheet Well = new("MiniWorld/Miscellaneous/Well.png", SpriteSource.MiniWorld, 3, 2);
     public static readonly SpriteSheet Bridge = new("MiniWorld/Miscellaneous/Bridge.png", SpriteSource.MiniWorld, 5, 3);
+    public static readonly SpriteSheet BridgeAcross = new("MiniWorld/Miscellaneous/BridgeAcross.png", SpriteSource.MiniWorld, 3, 2);
+    public static readonly SpriteSheet BridgeBroken = new("MiniWorld/Miscellaneous/BridgeBroken.png", SpriteSource.MiniWorld, 3, 2);
     public static readonly SpriteSheet Signs = new("MiniWorld/Miscellaneous/Signs.png", SpriteSource.MiniWorld, 4, 1);
     public static readonly SpriteSheet QuestBoard = new("MiniWorld/Miscellaneous/QuestBoard.png", SpriteSource.MiniWorld, 4, 1);
     public static readonly SpriteSheet Selector = new("MiniWorld/UserInterface/BoxSelector.png", SpriteSource.MiniWorld, 2, 1);
@@ -110,7 +112,7 @@ public static class PastureSprites
         Sheep, Ram, Sheepdog, Shepherd,
         Grass, TexturedGrass, DeadGrass, Winter, Shore, CliffWater,
         Trees, PineTrees, WinterTrees, Rocks,
-        Huts, Houses, Well, Bridge, Signs, QuestBoard, Selector,
+        Huts, Houses, Well, Bridge, BridgeAcross, BridgeBroken, Signs, QuestBoard, Selector,
         Woodwork, StoneWalls, SheepPoses,
         TinyFarm, TinyTown,
     ];
@@ -123,6 +125,7 @@ public static class PastureSprites
 
     /// <summary>The dog sitting by the sheep that has waited longest (design 23 §D), tongue out on frame 1.</summary>
     public static readonly SpriteAnimation DogSits = new(Sheepdog, 4, 2);
+    public static readonly SpriteAnimation SheepStill = new(Sheep, (int)Facing.Down, 1);
 
     public static readonly SpriteAnimation FenceAcross = new(Woodwork, 0, 1, 0);
     public static readonly SpriteAnimation FenceDown = new(Woodwork, 0, 1, 1);

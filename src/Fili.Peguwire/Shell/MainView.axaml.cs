@@ -692,7 +692,9 @@ public partial class MainView : UserControl
     void ShowPastureOrPanes(MainViewModel vm, bool moveFocus)
     {
         if (vm.ShowsPasture && PastureHost.Children.Count == 0)
-            PastureHost.Children.Add(new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm)));
+            PastureHost.Children.Add(vm.Valley is { } valley
+                ? new Pasture.ValleyView(vm, valley)
+                : new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm)));
         PastureHost.IsVisible = vm.ShowsPasture;
         PaneArea.IsVisible = !vm.ShowsPasture;
         if (!moveFocus)
@@ -700,8 +702,13 @@ public partial class MainView : UserControl
         Dispatcher.Post(() =>
         {
             if (vm.ShowsPasture)
-                PastureHost.Children.FirstOrDefault()?.GetSelfAndVisualDescendants().OfType<InputElement>()
-                    .FirstOrDefault(c => c.Focusable && c.IsEffectivelyVisible)?.Focus(NavigationMethod.Tab);
+            {
+                if (PastureHost.Children.FirstOrDefault() is Pasture.ValleyView valleyView)
+                    valleyView.FocusEntry();
+                else
+                    PastureHost.Children.FirstOrDefault()?.GetSelfAndVisualDescendants().OfType<InputElement>()
+                        .FirstOrDefault(c => c.Focusable && c.IsEffectivelyVisible)?.Focus(NavigationMethod.Tab);
+            }
             else
                 vm.RefocusPane();
         }, Avalonia.Threading.DispatcherPriority.Loaded);

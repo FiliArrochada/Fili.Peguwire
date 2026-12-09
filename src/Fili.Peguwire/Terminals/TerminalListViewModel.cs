@@ -15,6 +15,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
 {
     readonly IUiDispatcher _ui;
     TerminalMirror? _mirror;
+    TerminalMirror? _syncedMirror;
     int _syncPosted;
 
     public TerminalListViewModel(ConnectionSupervisor supervisor, IUiDispatcher ui)
@@ -74,6 +75,9 @@ public sealed partial class TerminalListViewModel : ObservableObject
         RequestSync();
     }
 
+    /// <summary>Whether the UI has consumed a snapshot from this connection, not its predecessor.</summary>
+    internal bool HasSnapshot(TerminalMirror? current) => current is not null && ReferenceEquals(current, _syncedMirror);
+
     void OnChanged(MirrorChange change) => RequestSync();
 
     /// <summary>
@@ -83,6 +87,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
     public void Clear()
     {
         Follow(null);
+        _syncedMirror = null;
         Sync(new Dictionary<string, Terminal>());
     }
 
@@ -93,12 +98,12 @@ public sealed partial class TerminalListViewModel : ObservableObject
             {
                 Volatile.Write(ref _syncPosted, 0);
                 if (_mirror is { } m)
-                    Sync(m.Terminals);
+                    Sync(m.Terminals, m);
             });
     }
 
     /// <summary>Makes <see cref="Items"/> match <paramref name="terminals"/>: updates rows in place, adds, removes, sorts.</summary>
-    internal void Sync(IReadOnlyDictionary<string, Terminal> terminals)
+    internal void Sync(IReadOnlyDictionary<string, Terminal> terminals, TerminalMirror? from = null)
     {
         for (var i = Items.Count - 1; i >= 0; i--)
         {
@@ -145,6 +150,7 @@ public sealed partial class TerminalListViewModel : ObservableObject
                 Items.Move(i, j);
         }
 
+        _syncedMirror = from;
         Synced?.Invoke();
     }
 

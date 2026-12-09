@@ -446,11 +446,8 @@ public sealed class PaddockField : Decorator
         using (context.PushTransform(Matrix.CreateScale(unit, unit)))
         {
             // A paddock collapsed to state pictures (too many sheep) keeps the plain page under them, as the sidebar does.
-            var tiles = Ground;
             if (!SheepView.GetCompact(this))
-                for (var ty = 0; ty * Fence < h; ty++)
-                    for (var tx = 0; tx * Fence < w; tx++)
-                        PastureScene.Draw(context, tiles, Tuft(tx, ty, tiles.Frames), tx * Fence, ty * Fence);
+                DrawGround(context, w, h);
             if (!_paddock.IsHillside)
                 DrawFence(context, w, h);
             Light(context, w, h);
@@ -509,6 +506,14 @@ public sealed class PaddockField : Decorator
         Season.Winter => PastureSprites.WinterTile,
         _ => PastureSprites.GrassTiles,
     };
+
+    internal static void DrawGround(DrawingContext context, double width, double height)
+    {
+        var tiles = Ground;
+        for (var ty = 0; ty * Fence < height; ty++)
+            for (var tx = 0; tx * Fence < width; tx++)
+                PastureScene.Draw(context, tiles, Tuft(tx, ty, tiles.Frames), tx * Fence, ty * Fence);
+    }
 
     /// <summary>Which ground cell a tile takes: mostly plain, a tuft here and there, the same every time.</summary>
     static int Tuft(int x, int y, int kinds)

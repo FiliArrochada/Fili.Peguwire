@@ -48,7 +48,9 @@ Files taken from the archive (renamed folder: `User Interface` → `UserInterfac
 | `MiniWorld/Buildings/Wood/Huts.png` | The Barn |
 | `MiniWorld/Buildings/Wood/Houses.png` | The Shepherd's house |
 | `MiniWorld/Miscellaneous/Well.png` | Decoration; catalogued, not drawn yet |
-| `MiniWorld/Miscellaneous/Bridge.png` | Paths over streams; catalogued, not drawn yet |
+| `MiniWorld/Miscellaneous/Bridge.png` | Original bridge sheet |
+| `MiniWorld/Miscellaneous/BridgeAcross.png` | Cropped and rotated bridge for a live Valley connection |
+| `MiniWorld/Miscellaneous/BridgeBroken.png` | Edited bridge for a lost Valley connection |
 | `MiniWorld/Miscellaneous/Signs.png` | Paddock signs |
 | `MiniWorld/Miscellaneous/QuestBoard.png` | The quest board (local quests, G16) |
 | `MiniWorld/UserInterface/BoxSelector.png` | Keyboard focus on a sheep; catalogued, not drawn yet |

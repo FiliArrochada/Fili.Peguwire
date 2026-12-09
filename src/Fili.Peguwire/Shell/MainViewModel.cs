@@ -172,7 +172,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ComputerList.SetConnected(machine.Connection.IsConnected);
             // Its node greys or lights up; in one list its workspaces come or go; a core's machine that is
             // this computer lists its terminals again, or no longer (ShownItems).
-            if ((Computers.ShowsComputers || Computers.All.Any(m => m.Joined.HasMachines)) && !_refreshing)
+            if ((Valley is not null || Computers.ShowsComputers || Computers.All.Any(m => m.Joined.HasMachines)) && !_refreshing)
                 Refresh();
             if (machine == Computers.Primary)
                 OnPropertyChanged(nameof(TreeConnected));
@@ -470,6 +470,33 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The Pasture: every computer's agents as a flock (docs/design/20), synced with the tree.</summary>
     public Pasture.PastureViewModel Pasture { get; } = new();
 
+    internal Pasture.ValleyState? Valley { get; private set; }
+
+    internal void SaveValleyYard(string key, Pasture.ValleyYard value) =>
+        _settings.Update(s => s with
+        {
+            ValleyYards = new Dictionary<string, Pasture.ValleyYard>(s.ValleyYards ?? []) { [key] = value },
+        });
+
+    internal void EnableValley(Pasture.ValleyState valley)
+    {
+        Valley ??= valley;
+        Refresh();
+    }
+
+    internal Task OpenValleyTerminalAsync(TerminalItemViewModel item) =>
+        item.Owner is { } owner && Valley?.CanOpen(owner) == true && !item.IsEnded &&
+        ReferenceEquals(owner.Terminals.Find(item.Address), item) ? OpenAsync(item) : Task.CompletedTask;
+
+    internal void OpenValleyWorkspace(Pasture.PaddockViewModel paddock)
+    {
+        if (paddock.WorkspaceId is not { } id || paddock.Owner is not { } owner ||
+            Valley?.CanOpen(owner) != true || owner.Store.Document.Find(id) is null)
+            return;
+        SetCurrent(owner);
+        Show(id, null, 0);
+    }
+
     /// <summary>Opens an agent's terminal from the agents section, as a sidebar row would.</summary>
     [RelayCommand]
     private Task OpenAgentAsync(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : OpenAsync(item);
@@ -738,7 +765,8 @@ public sealed partial class MainViewModel : ObservableObject
             var needYou = all.Count(i => i.State == TerminalDisplayState.NeedsYou);
             WindowTitle = needYou > 0 ? $"{_baseTitle} — {Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : _baseTitle;
             Agents.Sync(all);
-            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)));
+            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: Valley is not null);
+            Valley?.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
             (Summary, NeedsYouText) = StatusSummary(all);
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);

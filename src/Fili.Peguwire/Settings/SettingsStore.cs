@@ -7,6 +7,8 @@ namespace Fili.Peguwire.Settings;
 /// <summary>What Peguwire keeps on this machine. Never in the core: this is per device.</summary>
 public sealed record AppSettings
 {
+    public Dictionary<string, Pasture.ValleyYard>? ValleyYards { get; init; }
+
     /// <summary>The hc session to connect to; null: <c>HC_SESSION</c>, else <c>default</c>.</summary>
     public string? Session { get; init; }
 

@@ -1234,6 +1234,137 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(390, Themes.Dark)]
+    [InlineData(980, Themes.Dark)]
+    [InlineData(980, Themes.HighContrast)]
+    public async Task Valley_opens_the_other_farms_waiting_terminal_but_never_a_stale_one(int width, string theme)
+    {
+        App.ApplyTheme(theme);
+        var oldMotion = Icons.PixelMotion.Enabled;
+        Icons.PixelMotion.Enabled = false;
+        var ui = new InlineDispatcher();
+        await using var awaySupervisor = new ConnectionSupervisor(new HerdrOptions());
+        var active = new ActiveConnection(new ConnectionProfile("East Farm", "ssh box hc connect"));
+        var away = new Machine(Machine.ProfileKey("East Farm"), active, awaySupervisor,
+            new ConnectionViewModel(awaySupervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
+            new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var here = _computers.Primary;
+        var vm = new MainViewModel(new MachineRegistry(here, away), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
+        var awayFresh = false;
+        var state = new Pasture.ValleyState(m => m == here || awayFresh, demo: true);
+        vm.EnableValley(state);
+        const string garden = "garden";
+        var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = garden };
+        await here.Store.UpdateAsync(d => d.AddWorkspace(garden, "Garden", "tab").WithTab(garden, "tab", t => t.WithPane(0, "local")));
+        await away.Store.UpdateAsync(d => d.AddWorkspace(garden, "Garden", "tab").WithTab(garden, "tab", t => t.WithPane(0, "birch")));
+        here.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["local"] = T("local", status: "working") with { Name = "Clover", Labels = member },
+        });
+        void Report(string status) => away.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["birch"] = T("birch", status: status, turn: 1) with { Name = "Birch", Labels = member },
+        });
+        Report("blocked");
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, width, 640);
+        try
+        {
+            var valley = window.GetVisualDescendants().OfType<Pasture.ValleyView>().Single();
+            var open = valley.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Tr.Pasture_OpenTerminal));
+            Button Farm(Machine m) => valley.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == m.Name);
+            void Click(Button b)
+            {
+                b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+            }
+
+            var east = state.Farms.Single(f => f.Machine == away);
+            Assert.False(open.IsVisible);
+            Assert.Null(east.LastSeen);
+            awayFresh = true;
+            Report("blocked");
+            window.UpdateLayout();
+            Settle();
+            Assert.True(open.IsEffectivelyVisible);
+            Assert.Contains("Birch", AutomationProperties.GetName(open));
+            var yard = valley.GetLogicalDescendants().OfType<Pasture.ValleyYardView>().First();
+            var edit = yard.GetLogicalDescendants().OfType<CheckBox>().Single();
+            edit.IsChecked = true;
+            Settle();
+            yard.GetLogicalDescendants().OfType<ComboBox>().First().SelectedIndex = 1;
+            Click(yard.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, Tr.Pasture_ValleyDemoMemento)));
+            var saved = new SettingsStore(Path.Combine(_dir, "settings.json")).Current.ValleyYards![here.Key];
+            Assert.Equal("tree", saved.Props[0]);
+            Assert.Null(Assert.IsType<Pasture.ValleyMemento>(saved.Memento).RunUrl);
+            edit.IsChecked = false;
+            Settle();
+            var mapScroll = valley.GetVisualDescendants().OfType<ScrollViewer>().First();
+            var pens = mapScroll.GetVisualDescendants().OfType<Pasture.PaddockField>().ToArray();
+            if (theme == Themes.Dark)
+            {
+                Assert.Equal(2, pens.Count(p => p.IsEffectivelyVisible));
+                var positions = pens.Select(p => p.TranslatePoint(default, mapScroll)!.Value).ToArray();
+                if (width == 390)
+                    Assert.True(Math.Abs(positions[0].Y - positions[1].Y) > 50);
+                else
+                    Assert.True(Math.Abs(positions[0].X - positions[1].X) > 50);
+            }
+            Assert.Equal(Tr.Pasture_ValleySelected, AutomationProperties.GetItemStatus(Farm(here)));
+            Assert.InRange(open.Bounds.Right, 1, width);
+            Click(open);
+            Assert.False(vm.ShowsPasture);
+            Assert.Same(away.Terminals.Find("birch"), vm.FocusedTerminal);
+            vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.True(open.IsFocused);
+            Assert.Equal(Tr.Pasture_ValleySelected, AutomationProperties.GetItemStatus(Farm(here)));
+            Assert.Contains(yard.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.IsEffectivelyVisible && t.Text?.StartsWith(Tr.Pasture_ValleyDemoMemento, StringComparison.Ordinal) == true);
+            Capture(window, $"valley-map-live-{width}-{theme}");
+
+            awayFresh = false;
+            Click(open); // the connection has gone away before the visual update arrives
+            Assert.True(vm.ShowsPasture);
+            Report("working");
+            Click(Farm(away));
+            Assert.Equal(Tr.Pasture_ValleySelected, AutomationProperties.GetItemStatus(Farm(away)));
+            Assert.False(open.IsVisible);
+            Assert.NotNull(east.LastSeen);
+            var stale = valley.GetVisualDescendants().OfType<Expander>().Single();
+            stale.IsExpanded = true;
+            Settle();
+            Assert.Equal(Tr.Terminal_NeedsYou, Assert.IsType<TextBlock>(stale.Content).Text);
+            if (theme == Themes.Dark)
+                Assert.Single(valley.GetVisualDescendants().OfType<Pasture.SpriteSheepView>().Where(s => s.IsEffectivelyVisible));
+            Capture(window, $"valley-map-fog-{width}-{theme}");
+
+            away.Connection.IsConnected = true; // the transport connected, but the terminal mirror has not caught up
+            Settle();
+            Assert.False(open.IsVisible);
+            Assert.Same(stale, valley.GetVisualDescendants().OfType<Expander>().Single());
+            Assert.Contains(valley.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.Text?.Contains(Fmt(Tr.Pasture_ValleySyncing, "SSH"), StringComparison.Ordinal) == true);
+            awayFresh = true;
+            Report("working");
+            Assert.False(open.IsVisible);
+            Assert.Empty(valley.GetVisualDescendants().OfType<Expander>());
+            Report("blocked");
+            Assert.True(open.IsVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            window.Close();
+            Icons.PixelMotion.Enabled = oldMotion;
+            await vm.CloseAsync();
+            await DoneAsync();
+        }
+    }
+
     static List<string> ButtonsOf(Pasture.SheepCard card) =>
         [.. card.GetLogicalDescendants().OfType<Button>().Select(b => b.Content as string ?? "")];
 

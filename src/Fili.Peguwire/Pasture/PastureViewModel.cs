@@ -323,15 +323,16 @@ public sealed partial class PastureViewModel : ObservableObject
     public static bool IsSheep(TerminalItemViewModel item) => item.Terminal.Reported;
 
     /// <summary>Rebuilds the paddocks from each computer's sidebar tree, already synced.</summary>
-    public void Sync(IEnumerable<(Connection.Machine? Owner, WorkspaceTreeViewModel Tree)> computers)
+    public void Sync(IEnumerable<(Connection.Machine? Owner, WorkspaceTreeViewModel Tree)> computers,
+        bool includeAgentsWithoutStatus = false)
     {
         var wanted = new List<PaddockViewModel>();
         var barns = new List<BarnViewModel>();
         foreach (var (owner, tree) in computers)
         {
             foreach (var group in tree.Groups)
-                wanted.Add(Paddock(owner, group.WorkspaceId, group.Name, group.Accent, group.Terminals));
-            var hillside = Paddock(owner, null, Tr.Workspaces_None, null, tree.Loose);
+                wanted.Add(Paddock(owner, group.WorkspaceId, group.Name, group.Accent, group.Terminals, includeAgentsWithoutStatus));
+            var hillside = Paddock(owner, null, Tr.Workspaces_None, null, tree.Loose, includeAgentsWithoutStatus);
             if (hillside.HasSheep)
                 wanted.Add(hillside);
 
@@ -445,12 +446,13 @@ public sealed partial class PastureViewModel : ObservableObject
         ShepherdHome = beside is null;
     }
 
-    PaddockViewModel Paddock(Connection.Machine? owner, string? workspaceId, string name, int? accent, IEnumerable<TerminalItemViewModel> items)
+    PaddockViewModel Paddock(Connection.Machine? owner, string? workspaceId, string name, int? accent,
+        IEnumerable<TerminalItemViewModel> items, bool includeAgentsWithoutStatus)
     {
         if (!_paddocks.TryGetValue((owner, workspaceId), out var paddock))
             _paddocks[(owner, workspaceId)] = paddock = new PaddockViewModel(owner, workspaceId);
         // An ended agent's sheep is in the barn, and leaves its spot free.
-        paddock.Sync(name, accent, [.. items.Where(i => IsSheep(i) && !i.IsEnded)]);
+        paddock.Sync(name, accent, [.. items.Where(i => !i.IsEnded && (IsSheep(i) || includeAgentsWithoutStatus && i.Agent is not null))]);
         return paddock;
     }
 }

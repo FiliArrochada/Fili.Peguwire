@@ -88,6 +88,8 @@ public partial class App : Application
             desktopMain.Speech = _services.GetService<Common.ISpeechOut>();
             desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
+            if (_services.GetService<Pasture.ValleyAlpha>() is { } valley)
+                desktopMain.EnableValley(new Pasture.ValleyState(Pasture.ValleyFarm.HasLiveSnapshot, valley.Demo));
             UseProposals(desktopMain);
             StartHistoryArchive();
             var window = new MainWindow
