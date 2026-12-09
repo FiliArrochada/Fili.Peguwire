@@ -520,7 +520,9 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         if (listener.Unavailable(language) is { } why)
         {
             // Missing but the system can get it (Android 13+): offered, never done unasked (owner, 2026-12-09).
-            if (!VoiceDownloading && listener.CanDownload(language))
+            if (VoiceDownloading)
+                Say(Tr.Voice_Downloading); // asked for already: still coming, not "unavailable"
+            else if (listener.CanDownload(language))
             {
                 _downloadLanguage = language;
                 VoiceDownloadOffered = true;
@@ -623,7 +625,16 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     void Say(string text) => Lines.Add(new CompanionLine(Tr.Companion_Title, text, false, true, null));
 
-    partial void OnBusyChanged(bool value) => WatchStop();
+    partial void OnBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(Active));
+        WatchStop();
+    }
+
+    partial void OnListeningChanged(bool value) => OnPropertyChanged(nameof(Active));
+
+    /// <summary>The companion is listening or answering: its shepherd breathes (a look; the words say it).</summary>
+    public bool Active => Busy || Listening;
 
     /// <summary>The spoken stop listens while a turn or the app's speech runs (F9), and not otherwise.</summary>
     void WatchStop() => Listener?.WatchStop(Busy || Speaker?.Speaking is not null, Tr.CultureName, () => _ui.Post(Stop));

@@ -154,8 +154,8 @@ answered as refused, as Android answers only one.
 
 | # | Criterion | State |
 |---|---|---|
-| 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone (2026-12-09, below): BR5 and **F5 passed** in English and pt-PT; **F6, F9 unverified** (no recogniser language installed; pt-PT has none) |
-| 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); **F6 in 2 on a phone unverified** |
+| 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone (2026-12-09, below): BR5 and **F5 passed** in English and pt-PT; F6 heard by voice in English on a second phone, by tap and by hold (no computer paired: BR5's answer over a core unseen); **F9 unverified** (pt-PT has no recogniser) |
+| 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); F6 in 2 on a phone (press, speak), **over a paired computer unseen** |
 | 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot not offered. BR2 offered by the owner's decision though a free-tier key missed the budget (§ 6b), with its warning; a paid key is unmeasured |
 | 4 | Every Must requirement | Passing on the desktop; FR-7 on the phone passed (2026-12-09); **FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there) |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
@@ -167,8 +167,8 @@ answered as refused, as Android answers only one.
 | 11 | Release notes | The check runs; nothing reachable yet, so no line (every companion commit carries `no-release-note`) |
 
 **Verdict: not passed yet.** The desktop passes (criterion 3 met on 2026-12-08, below) and so does the page
-(BR5, F1, its store). The phone's F5 passed on the D26 phone (2026-12-09); its F6 and F9 need a recogniser
-language installed there, and a full BR2 answer on it a real key; per
+(BR5, F1, its store). The phone's F5 passed on the D26 phone (2026-12-09); F6 was heard by voice on a second phone
+(below), but not yet over a paired computer, and F9 on a phone is unseen; a full BR2 answer on it needs a real key; per
 [11](11-quality.md) the phone would ship BR5 and BR2 with typing and buttons. Removing the flag is the owner's.
 
 ### Claude Code measured (2026-12-08, the owner's request)
@@ -251,8 +251,25 @@ Cancel/Download), cancelled, then "didn't download, press the microphone to be o
 earlier spike downloaded English the same way with no dialog in 57 s. So Android may ask first, by
 language; the app's text says it may.
 
-**Still open:** F6 and F9 by voice (English is now on the phone's recogniser; it needs a person speaking);
-a proposal read aloud (needs a brain that proposes, on the phone BR2 with a key).
+**Voice input spoken to (2026-12-09).** The D26 phone heard nothing at all: every audio source it has read
+silence (−49 to −60 dBFS) and tapping the microphone's hole moved nothing, so its one microphone is faulty, not
+the app. A second phone, an Honor on Android 17 (BVL-N49), took over:
+
+- **Found and fixed:** its recogniser refused the app's bare `en` as *LanguageNotSupported* within 0.2 s, though
+  English was installed, so a press ended before anyone could speak; it is now asked for the installed pack's
+  own tag (`en-US`). And the recogniser gives up after about 5 s without speech, so a press starts it again until
+  its 15 s are spent.
+- **Tap or hold (the owner's call):** a tap listens until the person has spoken; a hold of half a second or more
+  listens until let go (`CompanionViewModel.LetGo`, `Listener.FinishPress`, `ISpeechIn.ListenAsync`'s `finish`;
+  Android stops its recogniser, SAPI its recognition). `CompanionViewModelTests`, red on two planted bugs.
+- **Heard by the owner:** by tap and by hold, choices heard and asked; three listens of seven heard words that
+  were no choice. Why is now logged as a kind, never the words (`ChoiceMatch.Why`: below the confidence floor,
+  a choice inside longer words, or other words), to tell a strict floor from a mumble next time.
+- **A press while the language downloads** said voice was unavailable; it now says it is still downloading.
+- The Honor's permission dialogs took no tap, adb's included: `pm grant` stood in.
+
+**Still open:** F6 over a paired computer (BR5's answer from a core, by voice); F9 on a phone; a proposal read
+aloud (needs a brain that proposes, on the phone BR2 with a key).
 
 ## Not in this phase
 

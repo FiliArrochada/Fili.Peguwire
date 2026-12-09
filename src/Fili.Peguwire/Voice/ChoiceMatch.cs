@@ -32,6 +32,29 @@ public static class ChoiceMatch
         return null;
     }
 
+    /// <summary>
+    /// Why <see cref="Pick"/> took none of <paramref name="results"/>, for the log: a kind, never the words. The
+    /// nearest miss wins: a choice heard below the floor, then a choice inside a longer result, then other words.
+    /// </summary>
+    public static NoChoice Why(IReadOnlyList<string> results, IReadOnlyList<float>? confidences, IReadOnlyList<string> choices, float floor)
+    {
+        if (results.Count == 0)
+            return NoChoice.NoResults;
+        if (confidences is not null && confidences.All(c => c == 0f))
+            confidences = null;
+        var keys = choices.Select(Fold).Where(k => k.Length > 0).ToList();
+        var why = NoChoice.OtherWords;
+        for (var i = 0; i < results.Count; i++)
+        {
+            var heard = Fold(results[i]);
+            if (keys.Contains(heard))
+                return NoChoice.BelowFloor; // a choice, so Pick refused it only for its confidence
+            if (keys.Any(k => $" {heard} ".Contains($" {k} ", StringComparison.Ordinal)))
+                why = NoChoice.InLongerPhrase;
+        }
+        return why;
+    }
+
     /// <summary>Lower case, accents dropped, anything but letters and digits as single spaces, trimmed.</summary>
     internal static string Fold(string text)
     {
@@ -53,4 +76,20 @@ public static class ChoiceMatch
         }
         return sb.ToString();
     }
+}
+
+/// <summary>Why a listen's results held no choice (<see cref="ChoiceMatch.Why"/>).</summary>
+public enum NoChoice
+{
+    /// <summary>The recogniser gave no result at all.</summary>
+    NoResults,
+
+    /// <summary>A result was a choice, but less sure than the floor.</summary>
+    BelowFloor,
+
+    /// <summary>A choice was said inside more words ("stop" in "don't stop"), which never counts.</summary>
+    InLongerPhrase,
+
+    /// <summary>Words that are no choice.</summary>
+    OtherWords,
 }

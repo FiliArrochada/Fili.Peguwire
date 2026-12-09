@@ -556,6 +556,28 @@ public sealed class CompanionViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task A_press_while_the_language_downloads_says_it_is_still_coming()
+    {
+        var ear = new VoiceTests.FakeEar("xx-XX") { Downloadable = [Tr.CultureName], Downloading = new() };
+        var panel = Panel();
+        panel.Listener = new Listener(() => ear, new Speaker(() => null));
+        await panel.TalkAsync();
+        var downloading = panel.DownloadVoiceAsync();
+        Assert.True(panel.VoiceDownloading);
+
+        var lines = panel.Lines.Count;
+        await panel.TalkAsync();
+        Assert.Equal(lines + 1, panel.Lines.Count); // said again, at this press
+        Assert.Equal(Tr.Voice_Downloading, panel.Lines[^1].Text);
+        Assert.False(panel.VoiceDownloadOffered); // not offered twice
+        Assert.Single(ear.Asked);
+
+        ear.Downloading.SetResult();
+        await downloading;
+        Assert.Equal(Tr.Voice_Downloaded, panel.Lines[^1].Text);
+    }
+
+    [Fact]
     public async Task A_tap_keeps_listening_and_letting_go_of_a_hold_takes_what_was_said()
     {
         var ear = new VoiceTests.FakeEar(Tr.CultureName) { SaidSoFar = Tr.Speech_No };

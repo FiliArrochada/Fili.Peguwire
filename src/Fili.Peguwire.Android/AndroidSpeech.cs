@@ -401,7 +401,9 @@ public sealed class AndroidSpeechIn(Context context, ILogger<AndroidSpeechIn> lo
             var texts = results?.GetStringArrayList(SpeechRecognizer.ResultsRecognition)?.ToList() ?? [];
             var scores = results?.GetFloatArray(SpeechRecognizer.ConfidenceScores);
             var choice = ChoiceMatch.Pick(texts, scores, choices, Confident);
-            owner.Log.LogInformation("Voice: Android gave {Results} results, {Outcome}", texts.Count, choice is null ? "none a choice" : "a choice");
+            // Why none was a choice, as a kind (never the words): tells a strict floor from a mumble.
+            owner.Log.LogInformation("Voice: Android gave {Results} results, {Outcome}", texts.Count,
+                choice is null ? "none a choice: " + ChoiceMatch.Why(texts, scores, choices, Confident) : "a choice");
             heard.TrySetResult(new Heard(choice, texts.Count == 0 && !_spoke));
         }
 

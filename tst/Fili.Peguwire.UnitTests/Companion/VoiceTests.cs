@@ -138,6 +138,16 @@ public sealed class VoiceTests
     }
 
     [Fact]
+    public void Why_no_result_was_a_choice_is_the_nearest_miss()
+    {
+        string[] choices = ["Who needs me?", "stop"];
+        Assert.Equal(NoChoice.NoResults, ChoiceMatch.Why([], null, choices, 0.5f));
+        Assert.Equal(NoChoice.BelowFloor, ChoiceMatch.Why(["who needs me", "don't stop"], [0.3f, 0.9f], choices, 0.5f));
+        Assert.Equal(NoChoice.InLongerPhrase, ChoiceMatch.Why(["hello", "don't stop now"], [0.9f, 0.9f], choices, 0.5f));
+        Assert.Equal(NoChoice.OtherWords, ChoiceMatch.Why(["who needs milk", "stopping"], null, choices, 0.5f)); // whole words only
+    }
+
+    [Fact]
     public void Confidences_that_are_all_zero_count_as_not_given()
     {
         Assert.Equal("yes", ChoiceMatch.Pick(["yes", "yeah"], [0f, 0f], ["yes", "no"], 0.5f));
@@ -457,12 +467,17 @@ public sealed class VoiceTests
 
         public bool CanDownload(string l) => VoiceMatch.Pick(Downloadable, l) is not null;
 
-        public Task<SpeechDownload> DownloadAsync(string l, CancellationToken cancel)
+        /// <summary>Set: a download stays in progress until it completes.</summary>
+        public TaskCompletionSource? Downloading { get; set; }
+
+        public async Task<SpeechDownload> DownloadAsync(string l, CancellationToken cancel)
         {
             Asked.Add(l);
+            if (Downloading is { } holding)
+                await holding.Task;
             if (Download == SpeechDownload.Done)
                 _installed.Add(l);
-            return Task.FromResult(Download);
+            return Download;
         }
 
         public List<TimeSpan> Windows { get; } = [];
