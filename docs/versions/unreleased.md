@@ -9,6 +9,12 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Pasture Valley alpha.** Desktop playtesters can opt in to one map with machine barns, fenced
+  workspace paddocks, grass tiles, river crossings, and a shortcut to the longest-waiting
+  reachable agent. A disconnected farm keeps its last-known reports under fog, without offering
+  to open those terminals. Each farm has optional yard decorations and can display a dated
+  memento from a verified public GitHub Actions tag run.
+
 ### Improved
 
 - **Settings says when your phone blocks Peguwire's notifications.** If notifications are on in
