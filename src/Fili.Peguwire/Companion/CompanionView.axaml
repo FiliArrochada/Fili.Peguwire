@@ -23,6 +23,9 @@
             <TextBlock Text="{loc:Localize Companion_Stop}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
+        <!-- The mascot beside the title (owner, 2026-12-09): breathing while it listens or answers. -->
+        <c:ShepherdPicture x:Name="Shepherd" DockPanel.Dock="Left" Width="28" Height="28" Margin="0,0,8,0" VerticalAlignment="Center"
+                           Active="{Binding Active}" />
         <TextBlock Classes="subtitle1" Text="{loc:Localize Companion_Title}" VerticalAlignment="Center" />
       </DockPanel>
     </Border>

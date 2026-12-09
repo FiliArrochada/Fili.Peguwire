@@ -7,6 +7,7 @@
              xmlns:workspaces="using:Fili.Peguwire.Workspaces"
              xmlns:chrome="using:Avalonia.Controls.Chrome"
              xmlns:icons="using:Fili.Peguwire.Icons"
+             xmlns:c="using:Fili.Peguwire.Companion"
              xmlns:pairing="using:Fili.Peguwire.Pairing"
              x:Class="Fili.Peguwire.Shell.MainView"
              x:DataType="shell:MainViewModel">
@@ -622,7 +623,9 @@
                   IsVisible="{Binding Companion, Converter={x:Static ObjectConverters.IsNotNull}}"
                   ToolTip.Tip="{loc:Localize Companion_Title}" AutomationProperties.Name="{loc:Localize Companion_Title}">
             <Panel>
-              <PathIcon Data="{icons:PeguIcon ChatOutline}" />
+              <!-- Its mascot, the Pasture's shepherd (owner, 2026-12-09); the chat icon in High Contrast, where it hides. -->
+              <c:ShepherdPicture x:Name="CompanionShepherd" Width="20" Height="20" Active="{Binding Companion.Active, FallbackValue=False}" />
+              <PathIcon Data="{icons:PeguIcon ChatOutline}" IsVisible="{Binding !#CompanionShepherd.IsVisible}" />
               <Ellipse x:Name="CompanionBadge" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
                        Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding Companion.HasNews, FallbackValue=False}"
                        ToolTip.Tip="{loc:Localize Companion_Badge}" AutomationProperties.AccessibilityView="Raw" />

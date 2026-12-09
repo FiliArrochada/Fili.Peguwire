@@ -128,5 +128,14 @@ companion's state (listening, thinking, speaking) would be a sheep pose from the
 drawn by the Pasture's rules (whole-pixel scales, motion only on `PixelMotion`'s clock, said to a
 screen reader as a fact, never as a look).
 
+**The shepherd is the companion's mascot** (owner, 2026-12-09), not a sheep: the agents are the flock and the person
+their shepherd, and the companion stands beside them. It is the Pasture's own shepherd (Mini World's farmer, CC0, no
+new art), facing you, in the shirt picked in the Shepherd's house, on the app bar's companion button and beside the
+panel's title (`Companion/ShepherdPicture`). It is drawn by the Pasture's rules: whole-pixel scales, its figure alone
+(the 10 × 14 pixels it stands in, not the whole cell). It breathes, on the sheet's five standing frames, only while the
+companion listens or answers, on `PixelMotion`'s clock, so motion off rests it. It is a look, never said: the
+button's words and the listening line say what happens. In High Contrast it hides and the chat icon stands in. More
+poses (listening, thinking, speaking as distinct pictures) stay M5.
+
 **Copilot review:** batch 3 (see the gate table in [00-map](00-map.md)); Stage 5 findings in
 [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md).
