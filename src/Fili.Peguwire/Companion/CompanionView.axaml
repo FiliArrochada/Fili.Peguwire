@@ -98,19 +98,26 @@
         <ItemsControl x:Name="LineList" AutomationProperties.Name="{loc:Localize Companion_Conversation}" ItemsSource="{Binding Lines}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="c:CompanionLine">
-              <StackPanel Spacing="2" Margin="0,0,0,10">
-                <DockPanel>
-                  <Button DockPanel.Dock="Right" Classes="icon small" IsVisible="{Binding !IsPerson}"
-                          Command="{ReflectionBinding $parent[UserControl].DataContext.CopyToNoteCommand}" CommandParameter="{Binding}"
-                          ToolTip.Tip="{loc:Localize Companion_CopyToNote}" AutomationProperties.Name="{loc:Localize Companion_CopyToNote}">
-                    <PathIcon Data="{icons:PeguIcon NotePlusOutline}" />
-                  </Button>
-                  <TextBlock Classes="caption" Text="{Binding Who}" Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />
-                </DockPanel>
-                <SelectableTextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" FontStyle="{Binding IsState, Converter={x:Static c:CompanionConverters.StateStyle}}" />
-                <TextBlock Classes="caption" Text="{Binding Usage}" IsVisible="{Binding HasUsage}" TextWrapping="Wrap"
-                           Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              </StackPanel>
+              <!-- The mascot beside each of the companion's lines (owner, 2026-12-11), at rest: only the title's breathes.
+                   Its holder decides, as the picture sets its own visibility (hidden in High Contrast). -->
+              <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,10">
+                <Panel x:Name="AnswerShepherd" IsVisible="{Binding !IsPerson}" VerticalAlignment="Top" Margin="0,2,8,0">
+                  <c:ShepherdPicture Width="28" Height="28" />
+                </Panel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon small" IsVisible="{Binding !IsPerson}"
+                            Command="{ReflectionBinding $parent[UserControl].DataContext.CopyToNoteCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="{loc:Localize Companion_CopyToNote}" AutomationProperties.Name="{loc:Localize Companion_CopyToNote}">
+                      <PathIcon Data="{icons:PeguIcon NotePlusOutline}" />
+                    </Button>
+                    <TextBlock Classes="caption" Text="{Binding Who}" Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />
+                  </DockPanel>
+                  <SelectableTextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" FontStyle="{Binding IsState, Converter={x:Static c:CompanionConverters.StateStyle}}" />
+                  <TextBlock Classes="caption" Text="{Binding Usage}" IsVisible="{Binding HasUsage}" TextWrapping="Wrap"
+                             Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                </StackPanel>
+              </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

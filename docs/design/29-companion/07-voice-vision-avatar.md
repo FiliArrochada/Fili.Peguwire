@@ -131,7 +131,8 @@ screen reader as a fact, never as a look).
 **The shepherd is the companion's mascot** (owner, 2026-12-09), not a sheep: the agents are the flock and the person
 their shepherd, and the companion stands beside them. It is the Pasture's own shepherd (Mini World's farmer, CC0, no
 new art), facing you, in the shirt picked in the Shepherd's house, on the app bar's companion button and beside the
-panel's title (`Companion/ShepherdPicture`). It is drawn by the Pasture's rules: whole-pixel scales, its figure alone
+panel's title (`Companion/ShepherdPicture`), and beside each of the companion's lines in the conversation (owner,
+2026-12-11; never beside the person's), at rest there. It is drawn by the Pasture's rules: whole-pixel scales, its figure alone
 (the 10 × 14 pixels it stands in, not the whole cell). It breathes, on the sheet's five standing frames, only while the
 companion listens or answers, on `PixelMotion`'s clock, so motion off rests it. It is a look, never said: the
 button's words and the listening line say what happens. In High Contrast it hides and the chat icon stands in. More

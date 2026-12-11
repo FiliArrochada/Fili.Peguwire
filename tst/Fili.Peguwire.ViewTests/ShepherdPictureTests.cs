@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Fili.Peguwire.Companion;
 using Fili.Peguwire.Icons;
 using Fili.Peguwire.Settings;
@@ -50,6 +51,42 @@ public sealed class ShepherdPictureTests
         finally
         {
             PixelMotion.Enabled = motion;
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The shepherd stands beside each of the companion's lines and never beside the person's (owner, 2026-12-11), at
+    /// rest; in High Contrast none shows, as the line's name already says who spoke.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public void The_shepherd_stands_beside_each_companion_line_and_not_the_persons(string theme)
+    {
+        App.ApplyTheme(theme);
+        var view = new CompanionView();
+        var window = new Window { Width = 400, Height = 600, Content = view };
+        window.Show();
+        var list = view.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "LineList");
+        list.ItemsSource = new[]
+        {
+            new CompanionLine("You", "Who needs me?", IsPerson: true, IsState: false, Usage: null),
+            new CompanionLine("Companion", "Nobody is waiting for you.", IsPerson: false, IsState: false, Usage: null),
+            new CompanionLine("Companion", "Stopped.", IsPerson: false, IsState: true, Usage: null),
+        };
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var shown = list.ContainerFromIndex(0)!.GetVisualDescendants().OfType<ShepherdPicture>()
+                .Concat(list.ContainerFromIndex(1)!.GetVisualDescendants().OfType<ShepherdPicture>())
+                .Concat(list.ContainerFromIndex(2)!.GetVisualDescendants().OfType<ShepherdPicture>())
+                .Select(s => s.IsEffectivelyVisible).ToList();
+            var sprites = theme != Themes.HighContrast;
+            Assert.Equal([false, sprites, sprites], shown);
+            Assert.All(list.GetVisualDescendants().OfType<ShepherdPicture>(), s => Assert.False(s.Active));
+        }
+        finally
+        {
             window.Close();
         }
     }
