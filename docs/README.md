@@ -39,6 +39,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [28](design/28-advice-log.md) | The advice log | built |
 | [29](design/29-companion/00-map.md) | An AI companion: the study (a folder of pages) | study, Stage 1b |
 | [30](design/30-pasture-valley.md) | Pasture Valley | opt-in desktop alpha and playtest |
+| [31](design/31-pasture-workbench-study.md) | Pasture and Workbench | debug comparison and study protocol |
 
 Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
 terminal bake-off, SDK API, wireframes, MVP scope, roadmap, blueprint, scorecard) were retired on

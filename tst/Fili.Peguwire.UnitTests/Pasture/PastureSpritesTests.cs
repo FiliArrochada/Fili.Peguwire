@@ -32,6 +32,25 @@ public class PastureSpritesTests
     public static TheoryData<string> Sheets() => new(PastureSprites.All.Select(s => s.Path));
 
     [Theory]
+    [InlineData(48)]
+    [InlineData(100)]
+    [InlineData(115)]
+    [InlineData(200)]
+    public void A_cutaway_yards_top_rail_runs_from_each_corner_to_the_huts_walls(int width)
+    {
+        const int cell = PaddockField.Fence;
+        var hut = ValleyCutawayView.HutYard.HutAt(width);
+        var rail = ValleyCutawayView.HutYard.TopRail(width).ToList();
+
+        Assert.InRange(hut + cell, cell, width - cell);
+        Assert.DoesNotContain(rail, x => x < hut + cell && x + cell > hut);
+        Assert.Equal(hut, rail.Where(x => x < hut).Max() + cell);
+        Assert.Equal(hut + cell, rail.Where(x => x > hut).Min());
+        Assert.Equal(0, rail.Min());
+        Assert.Equal(width - cell, rail.Max());
+    }
+
+    [Theory]
     [MemberData(nameof(Sheets))]
     public void Each_sheet_is_there_at_the_size_it_claims(string path)
     {

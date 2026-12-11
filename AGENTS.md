@@ -365,8 +365,8 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   *Start again*), and the old one is ended only once the fresh agent is ready (see the first rule).
   Nothing happens at compaction: Claude
   gives the agent no turn at `PreCompact`.
-- **The companion is behind `--companion` in debug builds** (design 29, phase 3; the *Demo with
-  companion* launch profile). Without it there is no panel, no button and no chords (`CompanionOptions`
+- **The companion is behind `--companion` in debug builds** (design 29, phase 3; the *Demo* launch
+  profile turns it on). Without it there is no panel, no button and no chords (`CompanionOptions`
   unregistered, `MainViewModel.Companion` null). Its store lives in `CompanionSetup.DesktopRoot`
   (`%LocalAppData%\Peguwire\companion`, beside the logs, never roaming), made user-only by the head;
   if that fails, there is no companion. Only the person writes notes. A conversation keeps words,

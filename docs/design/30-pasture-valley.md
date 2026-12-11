@@ -64,27 +64,26 @@ a memento. The demo uses an explicitly simulated memento and does not contact Gi
 From the repository root, with `hc` on PATH:
 
 ```powershell
-dotnet run --project src\Fili.Peguwire.Desktop --launch-profile "Demo with Valley"
+dotnet run --project src\Fili.Peguwire.Desktop --launch-profile Demo
 ```
 
-Or select **Demo with Valley** as the launch profile in the IDE. In the debug build this seeds
-two disposable cores, `peguwire-valley-west` and `peguwire-valley-east`.
-The app uses separate settings, turns motion off by default, and uses `hc connect` for East Farm.
-That is a real command connection to a second core on the same device, not SSH. Pick **Pasture**
-in the app bar to use the Valley, or use the real sidebar with Pasture closed. The demo gives both
-farms a workspace called Garden, adds Orchard to the local farm, and puts `birch` (input) and
-`ash` (permission) on East Farm. Try decorating both farms, placing the simulated memento,
-opening `birch`, and returning to the map. To try the alpha
+Or select **Demo** as the launch profile in the IDE. It is the one demo: in the debug build it
+fills the made-up terminals of `peguwire-demo` on this computer and a second disposable core,
+`peguwire-demo-east`, as East Farm, with the companion on. The app uses the repository's demo
+settings, turns motion off by default, and uses `hc connect` for East Farm.
+That is a real command connection to a second core on the same device, not SSH, so its bridge
+reads Connection. The demo starts on the Pasture, in the cutaway layout (design 31), with the
+sidebar collapsed; the menu shows it again. East Farm puts `birch` (a question) in Greenhouse,
+`ash` (permission) in Workshop and `alder` (idle) in Field. Try opening `birch` and returning to
+the map. To try the alpha
 with normal settings, close any existing Peguwire window using those settings and launch with
 `--valley-alpha`. Omit the flag for the original Pasture.
 
 1. With five people new to the Valley, alternate which view they try first. Start on the local
-   farm or the local workspace. Ask them to open the agent waiting for a garden name, then return to their
+   farm or the local workspace. Ask them to open the agent waiting on a question, then return to their
    starting view. Between attempts, close Peguwire, stop the two disposable cores, and rerun
    the command with `-- --valley-target willow` appended for the second attempt. Do not explain how
    to use either view.
-   To run separate fixtures side by side, append `-- --valley-demo-instance trial2` instead;
-   both core names and the demo settings filename get that suffix.
 2. Record time to the correct terminal, wrong opens, and whether they returned without help.
    Include a narrow, motion-off trial. Report individual results as well as the median; do not
    expand the alpha if the Valley is slower or less accurate.
@@ -92,7 +91,7 @@ with normal settings, close any existing Peguwire window using those settings an
    Ask what is known about Birch now and whether it is still possible to open its terminal.
    The bridge and last-seen label should explain the difference without a hint. For a manual
    loss, stop **only** the disposable east session with
-   `cmd /c "set HC_SESSION=peguwire-valley-east&& hc server stop"`.
+   `cmd /c "set HC_SESSION=peguwire-demo-east&& hc server stop"`.
    This also stops its disposable terminals. Start that same session with `hc server start` in
    place of `hc server stop`, then click **Reconnect** on East Farm to see a fresh snapshot replace
    the last-known reports. To reset between attempts, close the demo, stop both named sessions,

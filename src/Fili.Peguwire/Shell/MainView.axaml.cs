@@ -477,10 +477,15 @@ public partial class MainView : UserControl
             // The language menu has its items before it is ever opened (an empty MenuFlyout does not open, so filling
             // it only as it opens left the button doing nothing), and again whenever the language changes.
             FillLanguageMenu();
+            // Watched from the start, so the Valley's shepherd opening it shows the panel too.
+            if (vm.Companion is { } companion)
+                WatchCompanion(companion);
             vm.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainViewModel.Language))
                     FillLanguageMenu();
+                else if (e.PropertyName == nameof(MainViewModel.Companion) && vm.Companion is { } added)
+                    WatchCompanion(added);
                 else if (e.PropertyName == nameof(MainViewModel.ShowsPasture))
                     ShowPastureOrPanes(vm, moveFocus: true);
             };
@@ -537,6 +542,15 @@ public partial class MainView : UserControl
             vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
+            vm.ValleyResearchNavigation += inbox =>
+            {
+                if (PastureHost.Children.FirstOrDefault() is not Pasture.ValleyStudyView study)
+                    return;
+                if (inbox)
+                    study.Inbox();
+                else
+                    study.Find();
+            };
             vm.RecentNoticesRequested += () => _ = Dialogs.ShowAsync(Tr.Notice_Recent, close => RecentNotices(vm, close));
         };
         // The button goes away with the banner once connected: give the keys back to the pane, or they go nowhere.
@@ -693,7 +707,7 @@ public partial class MainView : UserControl
     {
         if (vm.ShowsPasture && PastureHost.Children.Count == 0)
             PastureHost.Children.Add(vm.Valley is { } valley
-                ? new Pasture.ValleyView(vm, valley)
+                ? valley.Research is not null ? new Pasture.ValleyStudyView(vm, valley) : new Pasture.ValleyView(vm, valley)
                 : new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm)));
         PastureHost.IsVisible = vm.ShowsPasture;
         PaneArea.IsVisible = !vm.ShowsPasture;
@@ -705,6 +719,8 @@ public partial class MainView : UserControl
             {
                 if (PastureHost.Children.FirstOrDefault() is Pasture.ValleyView valleyView)
                     valleyView.FocusEntry();
+                else if (PastureHost.Children.FirstOrDefault() is Pasture.ValleyStudyView study)
+                    study.FocusEntry();
                 else
                     PastureHost.Children.FirstOrDefault()?.GetSelfAndVisualDescendants().OfType<InputElement>()
                         .FirstOrDefault(c => c.Focusable && c.IsEffectivelyVisible)?.Focus(NavigationMethod.Tab);

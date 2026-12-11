@@ -14,6 +14,16 @@ do first. The rules are in README.md. -->
   reachable agent. A disconnected farm keeps its last-known reports under fog, without offering
   to open those terminals. Each farm has optional yard decorations and can display a dated
   memento from a verified public GitHub Actions tag run.
+- **Pasture research demo.** The debug desktop profile compares a map-side inspector, a separate
+  Workbench, and a searchable terminal list against the same disposable sessions. Long request
+  evidence is labeled as a development sample; responses still happen in the terminal.
+- **Pasture cutaway.** An opt-in desktop layout shows each machine as a house under its name
+  and status, and each workspace as a named hut with a fenced yard
+  that starts and ends at the hut, a sprite river whose bridge names the connection, with labeled question
+  and permission markers and previews attached to the selected sheep. Disconnected farms stay
+  visible under fog and offer a Reconnect action. With the companion on, its shepherd stands beside
+  this computer's house and opens or closes the companion's panel. The cutaway demo starts with the sidebar
+  collapsed to give the map more room.
 
 ### Improved
 

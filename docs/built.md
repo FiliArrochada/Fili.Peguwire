@@ -510,12 +510,13 @@ have no adapter.
 ## The companion (development builds only)
 
 ### The companion panel
-- **Does:** behind `--companion` in a debug build (the *Demo with companion* launch profile), a panel at the
+- **Does:** behind `--companion` in a debug build (on in the *Demo* launch profile), a panel at the
   right of the main window (a drawer when narrow), opened by its title-bar button or Ctrl+Shift+K, with a
   badge when something happened since the window was last in front. Its mascot is the Pasture's shepherd, on
   that button and beside the panel's title, breathing while it listens or answers, and at rest beside each of its
   answers (`ShepherdPicture`; the chat
-  icon in High Contrast). Without the flag there is no
+  icon in High Contrast). In the Pasture cutaway it also stands beside this computer's house, and clicking it
+  opens or closes the panel. Without the flag there is no
   companion at all. BR5 answers from code, by buttons and by typed words in the app's language: who needs
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
   the person has run its self-test and turned on its path; so can a model server the person runs (an

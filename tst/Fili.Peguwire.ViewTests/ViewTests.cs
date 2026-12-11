@@ -1235,6 +1235,327 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaTheory]
+    [InlineData(1120, Themes.Dark)]
+    [InlineData(390, Themes.HighContrast)]
+    public async Task Cutaway_anchors_live_agents_to_rooms_and_never_opens_their_cached_sessions(int width, string theme)
+    {
+        App.ApplyTheme(theme);
+        var ui = new InlineDispatcher();
+        await using var supervisor = new ConnectionSupervisor(new HerdrOptions());
+        var active = new ActiveConnection(new ConnectionProfile("East Farm", "ssh box hc connect"));
+        var east = new Machine(Machine.ProfileKey("East Farm"), active, supervisor,
+            new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
+            new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions) { KnownCoreId = "east" };
+        var west = _computers.Primary;
+        west.KnownCoreId = "west";
+        var vm = new MainViewModel(new MachineRegistry(west, east), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
+        var eastLive = true;
+        vm.EnableValley(new Pasture.ValleyState(m => m == west || eastLive, demo: true, cutaway: true));
+        foreach (var machine in new[] { west, east })
+            await machine.Store.UpdateAsync(d => d.AddWorkspace("green", "Greenhouse", "tab").WithTab("green", "tab", t => t.WithPane(0, "t1")));
+        await east.Store.UpdateAsync(d => d.AddWorkspace("shop", "Workshop", "tab").WithTab("shop", "tab", t => t.WithPane(0, "t2")));
+        Terminal Agent(string address, string name, string room, string kind, string message) =>
+            T(address, status: "blocked") with
+            {
+                Name = name,
+                Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = room },
+                Status = new TerminalStatus { State = "blocked", Kind = kind, Message = message },
+            };
+        var birch = Agent("t1", "Birch", "green", "question", Pasture.ValleyStudySample.Question);
+        var ash = Agent("t2", "Ash", "shop", "permission", Pasture.ValleyStudySample.Permission);
+        west.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch });
+        void Report(Terminal report) => east.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch, ["t2"] = report });
+        Report(ash);
+        var sidebarWasHidden = vm.SidebarHidden;
+        vm.SaveSidebarHidden(true);
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, width, 700);
+        try
+        {
+            var cutaway = window.GetVisualDescendants().OfType<Pasture.ValleyCutawayView>().Single();
+            Button AgentAt(string name, string room) => cutaway.GetVisualDescendants().OfType<Button>().Single(b =>
+                (AutomationProperties.GetName(b) ?? "").StartsWith(name, StringComparison.Ordinal) &&
+                (AutomationProperties.GetName(b) ?? "").Contains(room, StringComparison.Ordinal));
+            Button CardAction(string label) => cutaway.PreviewContent!.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+            void Click(Button button)
+            {
+                button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                window.UpdateLayout();
+                Settle();
+            }
+            var marker = AgentAt("Birch", "East Farm / Greenhouse");
+            var permission = AgentAt("Ash", "East Farm / Workshop");
+            Assert.Contains(Tr.Pasture_StudyQuestion, AutomationProperties.GetItemStatus(marker));
+            Assert.Contains(Tr.Pasture_StudyPermission, AutomationProperties.GetItemStatus(permission));
+            if (theme == Themes.Dark)
+            {
+                Assert.Contains(marker.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == $"? {Tr.Pasture_CutawayQuestion}");
+                Assert.Contains(permission.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == $"! {Tr.Pasture_CutawayPermission}");
+                Assert.Contains(cutaway.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "SSH" && t.IsEffectivelyVisible);
+            }
+            // The companion is the shepherd by this computer's house, and only there; it opens and closes its panel.
+            Button[] Shepherds() => cutaway.GetVisualDescendants().OfType<Button>().Where(b => b.Name == "CompanionShepherd" && b.IsEffectivelyVisible).ToArray();
+            Assert.Empty(Shepherds());
+            var companion = vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+                new MachineRegistry(west, east), ui, _settings, new Companion.Proposals.ProposalBook(), NullLogger.Instance);
+            Settle();
+            var shepherd = Assert.Single(Shepherds());
+            Assert.Equal(Tr.Companion_Title, AutomationProperties.GetName(shepherd));
+            Assert.True(shepherd.TranslatePoint(default, cutaway)!.Value.X < cutaway.Bounds.Width / 2 || width < 780); // this computer's side
+            Control CompanionShown() => window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == (width < 780 ? "CompanionLayer" : "CompanionPane"));
+            Click(shepherd);
+            Assert.True(companion.IsOpen);
+            Assert.True(CompanionShown().IsVisible);
+            Click(shepherd);
+            Assert.False(companion.IsOpen);
+            Assert.False(CompanionShown().IsVisible);
+            Capture(window, $"pasture-native-cutaway-{width}-{theme}");
+            Click(marker);
+            Assert.Contains(cutaway.PreviewContent!.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == Pasture.ValleyStudySample.Question);
+            Click(CardAction(Tr.Pasture_OpenTerminal));
+            Assert.False(vm.ShowsPasture);
+            Assert.Same(east.Terminals.Find("t1"), vm.FocusedTerminal);
+            vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.True(marker.IsFocused);
+            Click(permission);
+            Click(CardAction(Tr.Pasture_StudyRead));
+            Assert.False(cutaway.IsEffectivelyVisible);
+            Assert.Contains(window.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.IsEffectivelyVisible && t.Text == Pasture.ValleyStudySample.Request);
+            var back = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, Tr.Common_Back));
+            Click(back);
+            Assert.True(cutaway.IsEffectivelyVisible);
+            var lateOpen = CardAction(Tr.Pasture_OpenTerminal);
+            var land = (Control)cutaway.GetVisualDescendants().OfType<ScrollViewer>().First().Content!;
+            var liveRoomPosition = permission.TranslatePoint(default, land);
+            eastLive = false;
+            Click(lateOpen);
+            Assert.True(vm.ShowsPasture);
+            Report(ash with { Status = new TerminalStatus { State = "working" } });
+            Settle();
+            Assert.Same(permission, AgentAt("Ash", "East Farm / Workshop"));
+            Assert.Equal(liveRoomPosition, permission.TranslatePoint(default, land));
+            Assert.Contains(cutaway.GetVisualDescendants().OfType<Button>(),
+                b => b.IsEffectivelyVisible && Equals(b.Content, Tr.Main_Reconnect));
+            Assert.Contains(Tr.Pasture_StudyPermission, AutomationProperties.GetItemStatus(permission));
+            Click(permission);
+            Assert.False(CardAction(Tr.Pasture_OpenTerminal).IsVisible);
+            Assert.Contains(cutaway.PreviewContent!.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text?.Contains(Tr.Pasture_StudyPermission) == true);
+            cutaway.DismissPreview();
+            Settle();
+            Capture(window, $"pasture-native-cutaway-fog-{width}-{theme}");
+            Click(permission);
+            window.GetVisualDescendants().OfType<Pasture.ValleyStudyView>().Single().Inbox();
+            Settle();
+            Assert.Null(cutaway.PreviewContent);
+        }
+        finally
+        {
+            window.Close();
+            vm.Companion = null;
+            vm.SaveSidebarHidden(sidebarWasHidden);
+            await vm.CloseAsync();
+            App.ApplyTheme(Themes.Dark);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(390, Themes.Dark, 0)]
+    [InlineData(1120, Themes.Dark, 0)]
+    [InlineData(390, Themes.Dark, 1)]
+    [InlineData(1120, Themes.HighContrast, 1)]
+    [InlineData(1120, Themes.Dark, 2)]
+    public async Task Valley_research_keeps_reading_context_and_opens_only_the_intended_live_session(int width, string theme, int layout)
+    {
+        App.ApplyTheme(theme);
+        var ui = new InlineDispatcher();
+        await using var awaySupervisor = new ConnectionSupervisor(new HerdrOptions());
+        var active = new ActiveConnection(new ConnectionProfile("East Farm", "ssh box hc connect"));
+        var away = new Machine(Machine.ProfileKey("East Farm"), active, awaySupervisor,
+            new ConnectionViewModel(awaySupervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
+            new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions) { KnownCoreId = "east-core" };
+        var here = _computers.Primary;
+        here.KnownCoreId = "west-core";
+        var vm = new MainViewModel(new MachineRegistry(here, away), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
+        var eastLive = true;
+        var state = new Pasture.ValleyState(m => m == here || eastLive, demo: true, research: true);
+        vm.EnableValley(state);
+        var labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "garden" };
+        foreach (var machine in new[] { here, away })
+            await machine.Store.UpdateAsync(d => d.AddWorkspace("garden", "Garden", "tab").WithTab("garden", "tab", t => t.WithPane(0, "t1")));
+        Terminal Agent(string address, string name, string kind, string message) =>
+            T(address, status: "blocked") with
+            {
+                Name = name, Labels = labels, Status = new TerminalStatus { State = "blocked", Kind = kind, Message = message },
+            };
+        var question = Agent("t1", "Birch", "question", Pasture.ValleyStudySample.Question);
+        var permission = Agent("t2", "Ash", "permission", Pasture.ValleyStudySample.Permission) with { CreatedMs = 1 };
+        void ReportWest(bool newRequest) => here.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = Agent("t1", "Birch", "question", "This is the other Birch."),
+            ["t3"] = newRequest ? Agent("t3", "Fern", "question", "Which schema should I use?") : T("t3", status: "working"),
+        });
+        void ReportEast(Terminal ash) => away.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = question, ["t2"] = ash });
+        ReportWest(false);
+        ReportEast(permission);
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, width, 720);
+        try
+        {
+            var study = window.GetVisualDescendants().OfType<Pasture.ValleyStudyView>().Single();
+            var map = study.GetVisualDescendants().OfType<Pasture.ValleyView>().Single();
+            IEnumerable<T> Controls<T>() where T : Control => study.GetVisualDescendants().OfType<T>().Where(c => c.IsEffectivelyVisible);
+            Button Button(string label) => Controls<Button>().First(b => Equals(b.Content, label));
+            Button Named(string label, string text) => Controls<Button>().Single(b =>
+                (AutomationProperties.GetName(b) ?? "").StartsWith(label, StringComparison.Ordinal) &&
+                (AutomationProperties.GetName(b) ?? "").Contains(text, StringComparison.Ordinal));
+            ComboBox Picker(string name) => Controls<ComboBox>().Single(c => AutomationProperties.GetName(c) == name);
+            void Click(Button b)
+            {
+                b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+                window.UpdateLayout();
+                Settle();
+            }
+            void Back() => Click(Button(Tr.Common_Back));
+            var research = state.Research!;
+            var eastQuestion = research.Sessions.Single(s => s.Key.Machine == away && s.Key.Address == "t1");
+            Assert.Equal(2, research.Sessions.Count(s => s.Name == "Birch" && s.Key.Address == "t1"));
+            Assert.Single(research.Sessions, s => s.Matches("east garden t1"));
+            Picker(Tr.Pasture_Valley).SelectedIndex = layout;
+            window.UpdateLayout();
+            Settle();
+            ScrollViewer? mapScroll = null;
+            Vector camera = default;
+            if (layout == 2)
+            {
+                Controls<TextBox>().Single(t => AutomationProperties.GetName(t) == Tr.Pasture_StudyFind).Text = "east garden";
+                Settle();
+                Click(Named(Tr.Pasture_StudyInspect, "Birch"));
+            }
+            else
+            {
+                Picker(Tr.Pasture_StudyOverlay).SelectedIndex = 1;
+                Picker(Tr.Pasture_StudyZoom).SelectedIndex = 1;
+                mapScroll = map.GetVisualDescendants().OfType<ScrollViewer>().First();
+                window.UpdateLayout();
+                mapScroll.Offset = new Vector(28, 80);
+                Settle();
+                camera = mapScroll.Offset;
+                Click(Named("Birch", "East Farm"));
+            }
+            Assert.Contains(Controls<SelectableTextBlock>(), t => t.Text == Pasture.ValleyStudySample.Question);
+            var questionOpen = Controls<Button>().Single(b => Equals(b.Content, Tr.Pasture_OpenTerminal) && !map.IsVisualAncestorOf(b));
+            Assert.True(questionOpen.IsFocused);
+            if (layout == 0 && width == 390)
+            {
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                Settle();
+            }
+            else
+                Click(questionOpen);
+            Assert.False(vm.ShowsPasture);
+            Assert.Same(away.Terminals.Find("t1"), vm.FocusedTerminal);
+            vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.Contains(Controls<SelectableTextBlock>(), t => t.Text == Pasture.ValleyStudySample.Question);
+            Back();
+            if (layout != 2)
+            {
+                Assert.Equal(1, Picker(Tr.Pasture_StudyOverlay).SelectedIndex);
+                Assert.Equal(1, Picker(Tr.Pasture_StudyZoom).SelectedIndex);
+                Assert.Equal(camera, mapScroll!.Offset);
+                Click(Named("Ash", "East Farm"));
+                if (layout == 1 || width == 390)
+                    Click(Button(Tr.Pasture_StudyRead));
+            }
+            else
+            {
+                Assert.Equal("east garden", Controls<TextBox>().Single(t => AutomationProperties.GetName(t) == Tr.Pasture_StudyFind).Text);
+                Click(Named(Tr.Pasture_StudyInspect, "Ash"));
+            }
+
+            var prose = Controls<SelectableTextBlock>().Single(t => t.Text == Pasture.ValleyStudySample.Request);
+            var diff = Controls<SelectableTextBlock>().Single(t => t.Text?.StartsWith("diff --git", StringComparison.Ordinal) == true);
+            Assert.True(prose.Text!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length >= 500);
+            Assert.True(diff.Text!.Split('\n').Length >= 200);
+            Assert.Equal(8, diff.Text.Split('\n').Count(line => line.StartsWith("diff --git", StringComparison.Ordinal)));
+            Assert.Equal(layout == 0 && width >= 720, map.IsEffectivelyVisible);
+            var reading = Controls<ScrollViewer>().Single(s => AutomationProperties.GetName(s) == Tr.Pasture_StudyInspect);
+            var diffScroll = diff.GetVisualAncestors().OfType<ScrollViewer>().First();
+            Assert.True(diffScroll.Extent.Width > diffScroll.Viewport.Width);
+            diffScroll.Offset = new Vector(100, 0);
+            Assert.True(diffScroll.Offset.X > 0);
+            reading.Offset = new Vector(0, 160);
+            Settle();
+            var offset = reading.Offset;
+            Assert.True(offset.Y > 0);
+            Capture(window, $"pasture-study-{layout}-{width}-{theme}");
+            ReportWest(true);
+            Settle();
+            Assert.Same(prose, Controls<SelectableTextBlock>().Single(t => t.Text == Pasture.ValleyStudySample.Request));
+            Assert.Equal(offset, reading.Offset);
+            Assert.True(Button(Fmt(Tr.Pasture_StudyInbox, 4)).IsEffectivelyVisible);
+
+            var pinnedOpen = Controls<Button>().Single(b => Equals(b.Content, Tr.Pasture_OpenTerminal) &&
+                !map.IsVisualAncestorOf(b) && string.IsNullOrEmpty(AutomationProperties.GetName(b)));
+            Click(pinnedOpen);
+            Assert.False(vm.ShowsPasture);
+            Assert.Same(away.Terminals.Find("t2"), vm.FocusedTerminal);
+            vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.Equal(offset, reading.Offset);
+            eastLive = false;
+            Click(pinnedOpen);
+            Assert.True(vm.ShowsPasture);
+            ReportEast(T("t2", status: "working") with { Name = "Ash", Labels = labels });
+            Settle();
+            var stale = research.Sessions.Single(s => s.Key.Machine == away && s.Key.Address == "t2");
+            Assert.False(stale.Live);
+            Assert.Null(stale.Target);
+            Assert.Equal(Pasture.ValleyActivity.Permission, stale.Activity);
+            Assert.False(pinnedOpen.IsEnabled);
+            Assert.Contains(Controls<TextBlock>(), t => t.Text?.Contains(Pasture.ValleyStudyView.Connection(stale), StringComparison.Ordinal) == true);
+            Assert.True(Button(Fmt(Tr.Pasture_StudyInbox, 2)).IsEffectivelyVisible);
+            eastLive = true;
+            ReportEast(permission with { CreatedMs = 2 });
+            Settle();
+            Assert.Null(research.Find(stale.Key));
+            Assert.False(pinnedOpen.IsEnabled);
+            away.KnownCoreId = "replacement-core";
+            ReportEast(permission with { CreatedMs = 2 });
+            Settle();
+            Assert.Null(research.Find(eastQuestion.Key));
+            Assert.False(pinnedOpen.IsEnabled);
+            Assert.True(vm.ShowsPasture);
+            if (layout == 1)
+            {
+                Click(Button(Fmt(Tr.Pasture_StudyInbox, 4)));
+                Click(Named(Tr.Pasture_StudyInspect, "Fern"));
+                Assert.Contains(Controls<SelectableTextBlock>(), t => t.Text == "Which schema should I use?");
+                if (width >= 720)
+                    Click(Named(Tr.Pasture_StudyInspect, "Ash"));
+                else
+                {
+                    Back();
+                    Click(Named(Tr.Pasture_StudyInspect, "Ash"));
+                }
+                Assert.Contains(Controls<SelectableTextBlock>(), t => t.Text == Pasture.ValleyStudySample.Request);
+            }
+        }
+        finally
+        {
+            window.Close();
+            await vm.CloseAsync();
+            App.ApplyTheme(Themes.Dark);
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(390, Themes.Dark)]
     [InlineData(980, Themes.Dark)]
     [InlineData(980, Themes.HighContrast)]

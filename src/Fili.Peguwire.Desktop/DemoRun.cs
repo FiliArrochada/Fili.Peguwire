@@ -18,13 +18,18 @@ namespace Fili.Peguwire.Desktop;
 /// compactions as the <c>peguwire</c> reporter would (<see cref="Reported"/>), and the done and idle ones
 /// answer what is typed into them, so <i>Start fresh with handoff</i> runs through; the long Claude session
 /// reports only some seconds into each run, so its offer appears in view (<see cref="OfferFreshLater"/>). Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
-/// so a theme or language tried there never touches the person's own. The desktop's <i>Demo</i> launch
-/// profile passes <c>--demo</c>; <c>HC_SESSION=peguwire-demo hc server stop</c> clears the core.
+/// so a theme or language tried there never touches the person's own. The same run is the Valley's demo:
+/// <see cref="FillEast"/> adds East Farm, a second core on this computer, and the window shows both, in
+/// the Pasture's cutaway, with the companion. The desktop's <i>Demo</i> launch profile passes <c>--demo</c>;
+/// <c>HC_SESSION=peguwire-demo hc server stop</c> and <c>HC_SESSION=peguwire-demo-east hc server stop</c>
+/// clear the cores.
 /// </summary>
 static class DemoRun
 {
     /// <summary>The demo core's session: never the person's own (their default is unnamed).</summary>
     public const string Session = "peguwire-demo";
+    /// <summary>East Farm's core, the demo's second computer.</summary>
+    public const string EastSession = "peguwire-demo-east";
     public const string ValleyWest = "peguwire-valley-west";
     public const string ValleyEast = "peguwire-valley-east";
 
@@ -33,7 +38,6 @@ static class DemoRun
 
     /// <summary>True when <c>--demo</c> was passed to a debug build.</summary>
     public static bool Asked(string[] args) => IsDebug && args.Contains("--demo");
-    public static bool ValleyAsked(string[] args) => IsDebug && args.Contains("--valley-demo");
 
 #if DEBUG
     const bool IsDebug = true;
@@ -78,69 +82,107 @@ static class DemoRun
 
     static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
 
-    public static void FillValley(string hc, SettingsStore settings, string target, string west, string east)
+    /// <summary>
+    /// East Farm for <c>--demo</c>: a second disposable core on this computer (<see cref="EastSession"/>),
+    /// reached through <c>hc connect</c>, with a sheep waiting on a question, one on a permission and one
+    /// idle. The demo settings name it, and start in the Pasture with the sidebar collapsed.
+    /// </summary>
+    public static void FillEast(string hc, SettingsStore settings, string target)
+    {
+        settings.Update(s => s with
+        {
+            Connections = [Farm(hc, "East Farm", EastSession)],
+            Motion = s.Motion ?? false,
+            CheckForUpdates = false,
+            PastureAtStart = true,
+            SidebarHidden = true,
+        });
+        FillFarm(hc, ValleyFolder(settings), EastSession,
+            Sheep(target, "Greenhouse", "codex", "blocked", "question", Pasture.ValleyStudySample.Question),
+            Sheep("ash", "Workshop", "gemini", "blocked", "permission", Pasture.ValleyStudySample.Permission),
+            Sheep("alder", "Field", "claude", "idle", "", ""));
+    }
+
+    /// <summary>
+    /// <c>--demo --valley-research</c>: the Valley study's four farms of <paramref name="studySize"/> sessions
+    /// in all, each its own disposable core; the study settings start in the Pasture.
+    /// </summary>
+    public static void FillStudy(string hc, SettingsStore settings, string target, string west, string east, int studySize)
+    {
+        var north = west + "-north";
+        var south = west + "-south";
+        settings.Update(s => s with
+        {
+            Connections = [Farm(hc, "East Farm", east), Farm(hc, "North Farm", north), Farm(hc, "South Farm", south)],
+            Motion = s.Motion ?? false,
+            CheckForUpdates = false,
+            PastureAtStart = true,
+        });
+        var folder = ValleyFolder(settings);
+        const string garden = "Garden", orchard = "Orchard", api = "API";
+        void StudyFarm(string session, params Planned[] opening)
+        {
+            var fillers = Enumerable.Range(opening.Length, studySize / 4 - opening.Length)
+                .Select(i => Sheep($"watch-{i + 1:00}", i % 3 == 0 ? garden : i % 3 == 1 ? orchard : api,
+                    i % 2 == 0 ? "codex" : "claude", i % 2 == 0 ? "idle" : "working", "", ""));
+            FillFarm(hc, folder, session, [.. opening, .. fillers]);
+        }
+        StudyFarm(west, Sheep("clover", garden, "claude", "blocked", "question", "Should the list cache be shared between API versions?"),
+            Sheep("fern", orchard, "gemini", "working", "40", "Reviewing migration tests"),
+            Sheep("spruce", api, "codex", "blocked", "question", "May I remove the unused compatibility fixture?"));
+        StudyFarm(east, Sheep(target, garden, "codex", "blocked", "question", Pasture.ValleyStudySample.Question),
+            Sheep("ash", garden, "gemini", "blocked", "permission", Pasture.ValleyStudySample.Permission));
+        StudyFarm(north, Sheep("ash", garden, "codex", "blocked", "question", "What is the expected pagination limit for older clients?"));
+        StudyFarm(south, Sheep("hazel", api, "claude", "blocked", "permission", Pasture.ValleyStudySample.Permission));
+    }
+
+    /// <summary>A farm another core on this computer stands for, reached through <c>hc connect --session</c>.</summary>
+    static ConnectionProfile Farm(string hc, string name, string session) =>
+        new(name, $"\"{hc.Replace("\\", "\\\\").Replace("\"", "\\\"")}\" connect --session {session}");
+
+    static string ValleyFolder(SettingsStore settings)
     {
         var folder = Path.Combine(settings.Folder!, "valley-agents");
         Directory.CreateDirectory(folder);
-        var profile = new ConnectionProfile("East Farm", $"\"{hc.Replace("\\", "\\\\").Replace("\"", "\\\"")}\" connect --session {east}");
-        settings.Update(s => s with
-        {
-            Connections = [profile],
-            Motion = s.Motion ?? false,
-            CheckForUpdates = false,
-        });
+        return folder;
+    }
 
-        void FillFarm(string session, params Planned[] plan)
+    static Planned Sheep(string name, string? workspace, string agent, string state, string detail, string message) =>
+        new(name, workspace, Agent(state, detail, message, agent), Report: Reported(agent, "demo", 6_000, 32_000, 0));
+
+    /// <summary>Starts what <paramref name="plan"/> names and is not live in core <paramref name="session"/>, and writes one workspace per group.</summary>
+    static void FillFarm(string hc, string folder, string session, params Planned[] plan)
+    {
+        Hc(hc, ["server", "start", "--json"], session, requireSuccess: true);
+        var before = Terminals(hc, session);
+        foreach (var t in plan.Where(t => !before.GetValueOrDefault(t.Name).Live))
         {
-            Hc(hc, ["server", "start", "--json"], session, requireSuccess: true);
-            var before = Terminals(hc, session);
-            foreach (var t in plan.Where(t => !before.GetValueOrDefault(t.Name).Live))
-            {
-                List<string> args = ["run", "--bg", "--json", "--rm", "--name", t.Name, "--no-parent", "--cwd", folder,
-                    "--label", AgentRecord.Label + "=" + t.Report];
-                Hc(hc, [.. args, "--", .. t.Argv], session, requireSuccess: true);
-            }
-            var version = (ulong?)Call(hc, "doc.get", new JsonObject { ["name"] = "peguwire" }, session)?["version"] ?? 0;
-            var terminals = Terminals(hc, session);
-            var first = terminals.GetValueOrDefault(plan[0].Name);
-            if (!first.Live)
-                throw new InvalidOperationException($"Could not start the disposable {session} fixture.");
-            string WorkspaceKey(string name) => "w-valley-" + name.ToLowerInvariant();
-            foreach (var t in plan.Where(t => t.Workspace is not null))
-                Hc(hc, ["label", terminals[t.Name].Address, "peguwire.workspace=" + WorkspaceKey(t.Workspace!)], session, requireSuccess: true);
-            var document = new JsonObject
-            {
-                ["v"] = 1,
-                ["workspaces"] = new JsonArray([.. plan.Where(t => t.Workspace is not null).GroupBy(t => t.Workspace!).Select(group => new JsonObject
-                {
-                    ["id"] = WorkspaceKey(group.Key), ["name"] = group.Key,
-                    ["tabs"] = new JsonArray(new JsonObject
-                    {
-                        ["id"] = "t-" + WorkspaceKey(group.Key), ["preset"] = "single",
-                        ["panes"] = new JsonArray(terminals[group.First().Name].Address),
-                    }),
-                })]),
-            };
-            Call(hc, "doc.set", new JsonObject { ["name"] = "peguwire", ["value"] = document, ["version"] = version }, session);
+            List<string> args = ["run", "--bg", "--json", "--rm", "--name", t.Name, "--no-parent", "--cwd", folder,
+                "--label", AgentRecord.Label + "=" + t.Report];
+            Hc(hc, [.. args, "--", .. t.Argv], session, requireSuccess: true);
         }
-
-        Planned Sheep(string name, string? workspace, string agent, string state, string detail, string message) =>
-            new(name, workspace, Agent(state, detail, message, agent), Report: Reported(agent, "demo", 6_000, 32_000, 0));
-        var now = DateTimeOffset.UtcNow;
-        var limited = new AgentRecord
+        var version = (ulong?)Call(hc, "doc.get", new JsonObject { ["name"] = "peguwire" }, session)?["version"] ?? 0;
+        var terminals = Terminals(hc, session);
+        var first = terminals.GetValueOrDefault(plan[0].Name);
+        if (!first.Live)
+            throw new InvalidOperationException($"Could not start the disposable {session} fixture.");
+        string WorkspaceKey(string name) => "w-valley-" + name.ToLowerInvariant();
+        foreach (var t in plan.Where(t => t.Workspace is not null))
+            Hc(hc, ["label", terminals[t.Name].Address, "peguwire.workspace=" + WorkspaceKey(t.Workspace!)], session, requireSuccess: true);
+        var document = new JsonObject
         {
-            Seq = 1, At = now.ToUnixTimeMilliseconds(), Agent = "codex", Session = "valley-thistle",
-            RateLimitedAt = now.ToUnixTimeMilliseconds(),
-            Limits = [new UsageLimit("5h", 300, 100, now.AddHours(1).ToUnixTimeMilliseconds())],
-        }.ToLabel();
-        FillFarm(west, Sheep("clover", "Garden", "claude", "working", "40", "Reviewing the garden plan"),
-            Sheep("fern", null, "gemini", "idle", "", ""),
-            new("thistle", "Orchard", Agent("idle", "", "At the account limit", "codex"), Report: limited),
-            new("moss", null, Shell([("Waiting without sending a status.\r\n", 0)], exitCode: null),
-                Report: Reported("opencode", "demo", 6_000, 32_000, 0)));
-        FillFarm(east, Sheep(target, "Garden", "codex", "blocked", "question", "Waiting for a garden name"),
-            Sheep("ash", "Garden", "gemini", "blocked", "permission", "Wants to run npm test"),
-            Sheep("alder", "Garden", "claude", "done", "", "Garden plan ready"));
+            ["v"] = 1,
+            ["workspaces"] = new JsonArray([.. plan.Where(t => t.Workspace is not null).GroupBy(t => t.Workspace!).Select(group => new JsonObject
+            {
+                ["id"] = WorkspaceKey(group.Key), ["name"] = group.Key,
+                ["tabs"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = "t-" + WorkspaceKey(group.Key), ["preset"] = "single",
+                    ["panes"] = new JsonArray(terminals[group.First().Name].Address),
+                }),
+            })]),
+        };
+        Call(hc, "doc.set", new JsonObject { ["name"] = "peguwire", ["value"] = document, ["version"] = version }, session);
     }
 
     /// <summary>
@@ -447,7 +489,10 @@ static class DemoRun
         (string Text, int PauseMs)[] steps = state switch
         {
             "working" => [(work + Report("working", detail.Length > 0 ? ":progress=" + detail : "", message), 0)],
-            "blocked" => [(work + (detail == "question" ? $"\r\n\e[33m{message}\e[0m\r\n" : "\r\n\e[33mAllow running \"npm test\"? (y/n)\e[0m\r\n")
+            "blocked" => [(work + (detail == "question" ? $"\r\n\e[33m{message}\e[0m\r\n"
+                    : message == Pasture.ValleyStudySample.Permission
+                        ? $"\r\n\e[33mDevelopment sample; no command will be executed.\r\nAllow running \"{Pasture.ValleyStudySample.Command}\"? (y/n)\e[0m\r\n"
+                        : "\r\n\e[33mAllow running \"npm test\"? (y/n)\e[0m\r\n")
                 + Report("blocked", detail.Length > 0 ? ":kind=" + detail : "", message), 0)],
             "done" => [(work + Report("working", "", ""), 800), ("\e[32m  Done: 3 files changed, tests pass.\e[0m\r\n" + Report("done", "", message), 0)],
             _ => [(work + Report("idle", "", message), 0)],
@@ -455,9 +500,10 @@ static class DemoRun
         // Between turns it answers what is typed, as an agent would: each line is a turn (working, then
         // done), and one naming a handoff file not there yet gets it written (a line naming one that is,
         // the fresh agent's request to read it, is only noted), so Start fresh with handoff runs through.
-        var listen = state is "done" or "idle" || state == "blocked" && detail == "question"
+        var listen = state is "done" or "idle" || state == "blocked" && (detail == "question" || message == Pasture.ValleyStudySample.Permission)
             ? new Listening(Report("working", "", ""), Report("done", "", ""),
-                "\e[32m  Noted, carrying on.\e[0m\r\n",
+                message == Pasture.ValleyStudySample.Permission ? "\e[32m  Demo response recorded. No command was executed.\e[0m\r\n"
+                    : "\e[32m  Noted, carrying on.\e[0m\r\n",
                 "# Handoff (demo)\n\nWritten by one of Peguwire's made-up demo agents. A real agent writes what a fresh session\nneeds: the task, what is done, the decisions and why, what is open, and the next steps.\n")
             : null;
         return Shell(steps, exitCode: null, listen);

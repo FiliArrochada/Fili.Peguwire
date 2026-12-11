@@ -11,6 +11,8 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Pasture;
 
+internal enum ValleyOverlay { Overview, Attention, Connectivity }
+
 internal sealed class ValleyView : UserControl
 {
     readonly MainViewModel _main;
@@ -22,12 +24,21 @@ internal sealed class ValleyView : UserControl
     readonly TextBlock _waiting = Words("");
     readonly Button _open = new() { Content = Tr.Pasture_OpenTerminal };
     readonly ScrollViewer _scroll;
+    readonly LayoutTransformControl? _zoom;
     readonly Border _river = new() { IsHitTestVisible = false, Background = Water };
     readonly TextBlock _device = Words(Tr.Main_ThisComputer);
     ValleyFarm? _selected;
     bool _renderedSprites;
     bool? _wide;
-    static readonly IBrush Water = new SolidColorBrush(Color.FromRgb(74, 127, 135));
+    double? _researchWidth;
+    readonly Dictionary<Button, (Func<ValleySessionKey> Key, Control Picture, TextBlock Label)> _markers = [];
+    readonly Dictionary<TextBlock, (PaddockViewModel Field, bool Live, TextBlock Name)> _fieldMarkers = [];
+    ValleySessionKey? _agent;
+    ValleyOverlay _overlay;
+    internal event Action<ValleySessionKey>? Inspect;
+    internal event Func<ValleySessionKey, Task>? OpenResearchTerminal;
+    internal static readonly IBrush Water = new SolidColorBrush(Color.FromRgb(74, 127, 135));
+    internal static readonly IBrush PathColor = new SolidColorBrush(Color.FromRgb(205, 173, 115));
 
     public ValleyView(MainViewModel main, ValleyState state)
     {
@@ -36,14 +47,27 @@ internal sealed class ValleyView : UserControl
         _open.Click += async (_, _) =>
         {
             if (_state.Waiting.FirstOrDefault() is { } target)
-                await _main.OpenValleyTerminalAsync(target);
+            {
+                if (target.Owner is { } owner && OpenResearchTerminal is { } open)
+                    await open(ValleySessionKey.Of(owner, target));
+                else
+                    await _main.OpenValleyTerminalAsync(target);
+            }
         };
+        if (state.Research is not null)
+            _zoom = new LayoutTransformControl { Child = _map };
         _scroll = new ScrollViewer
         {
-            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            Content = _map,
+            HorizontalScrollBarVisibility = state.Research is null
+                ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            Content = (Control?)_zoom ?? _map,
         };
-        _scroll.SizeChanged += (_, _) => LayoutMap();
+        _scroll.SizeChanged += (_, _) =>
+        {
+            if (_zoom is not null && _scroll.Bounds.Width > 0)
+                _map.Width = _scroll.Bounds.Width;
+            LayoutMap();
+        };
         Content = new DockPanel
         {
             Margin = new Thickness(12),
@@ -82,6 +106,105 @@ internal sealed class ValleyView : UserControl
             _open.Focus(NavigationMethod.Tab);
         else
             _farms.Children.OfType<Button>().FirstOrDefault(b => b.Tag == _selected)?.Focus(NavigationMethod.Tab);
+    }
+
+    internal void SetResearchContext(ValleyOverlay overlay, ValleySessionKey? agent)
+    {
+        (_overlay, _agent) = (overlay, agent);
+        UpdateMarkers();
+    }
+
+    internal void SetResearchViewportWidth(double width)
+    {
+        _researchWidth = width;
+        LayoutMap();
+    }
+
+    internal void SetResearchZoom(double scale)
+    {
+        if (_zoom is not null)
+            _zoom.LayoutTransform = scale == 1 ? null : new ScaleTransform(scale, scale);
+    }
+
+    internal Vector Camera
+    {
+        get => _scroll.Offset;
+        set => _scroll.Offset = value;
+    }
+
+    internal void Locate(ValleySessionKey key)
+    {
+        if (_state.Farms.FirstOrDefault(f => f.Machine == key.Machine) is { } farm)
+        {
+            Select(farm);
+            if (_markers.FirstOrDefault(m => m.Value.Key() == key).Key is { } marker)
+            {
+                marker.BringIntoView();
+                marker.Focus(NavigationMethod.Tab);
+            }
+        }
+    }
+
+    void UpdateMarkers()
+    {
+        if (_state.Research is not { } research)
+            return;
+        var sessions = research.Sessions.ToDictionary(s => s.Key);
+        foreach (var (button, marker) in _markers)
+            if (sessions.TryGetValue(marker.Key(), out var session))
+                UpdateMarker(button, marker.Picture, marker.Label, session);
+        var waiting = research.Sessions.Where(s => s.NeedsAttention).ToLookup(s => (s.Key.Machine, s.WorkspaceId));
+        var selection = _agent is { } key ? research.Find(key) : null;
+        foreach (var (badge, marker) in _fieldMarkers)
+        {
+            var field = marker.Field;
+            var count = field.Owner is { } owner ? waiting[(owner, field.WorkspaceId)].Count() : 0;
+            badge.Text = marker.Live && count > 0 ? Fmt(Tr.Pasture_StudyInbox, count) : "";
+            marker.Name.TextDecorations = selection is not null && field.Owner == selection.Key.Machine
+                && field.WorkspaceId == selection.WorkspaceId ? TextDecorations.Underline : null;
+        }
+    }
+
+    void UpdateMarker(Button button, Control picture, TextBlock label, ValleySession s)
+    {
+        var selected = s.Key == _agent;
+        var status = ValleyStudyView.Status(s.Activity);
+        var live = s.Live ? status : $"{ValleyStudyView.Connection(s)} · {status}";
+        var badge = s.Activity switch
+        {
+            ValleyActivity.Question => "?", ValleyActivity.Permission => "!",
+            ValleyActivity.Error => "×", ValleyActivity.Blocked => "…", _ => "",
+        };
+        label.Text = _overlay == ValleyOverlay.Connectivity ? (s.Live ? "●" : "○") : badge;
+        picture.Opacity = selected || (s.Live && _overlay != ValleyOverlay.Connectivity &&
+            (_overlay != ValleyOverlay.Attention || s.NeedsAttention)) ? 1 : 0.42;
+        button.Classes.Set("accent", selected);
+        AutomationProperties.SetName(button, $"{s.Name} · {s.Location}");
+        AutomationProperties.SetItemStatus(button, selected ? $"{Tr.Pasture_ValleySelected} · {live}" : live);
+        ToolTip.SetTip(button, $"{s.Caption}\n{live}");
+    }
+
+    void ResearchMarker(Button button, Control picture, Func<ValleySessionKey> key)
+    {
+        var label = Words("");
+        label.FontWeight = FontWeight.Bold;
+        label.Width = 16;
+        var marker = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Children = { picture, label } };
+        button.Content = marker;
+        button.AttachedToVisualTree += (_, _) =>
+        {
+            _markers[button] = (key, picture, label);
+            if (_state.Research?.Find(key()) is { } s)
+                UpdateMarker(button, picture, label, s);
+        };
+        button.DetachedFromVisualTree += (_, _) => _markers.Remove(button);
+        button.Click += (_, _) =>
+        {
+            var selected = key();
+            _selected = _state.Farms.FirstOrDefault(f => f.Machine == selected.Machine);
+            Update();
+            Inspect?.Invoke(selected);
+        };
     }
 
     static TextBlock Words(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -142,11 +265,12 @@ internal sealed class ValleyView : UserControl
             site.Update(sprites);
         }
         LayoutMap(changed);
+        UpdateMarkers();
     }
 
     void LayoutMap(bool changed = false)
     {
-        var wide = _scroll.Bounds.Width >= 530;
+        var wide = _researchWidth is { } width ? width >= 960 : _scroll.Bounds.Width >= 530;
         if (!changed && _wide == wide)
             return;
         _wide = wide;
@@ -298,11 +422,11 @@ internal sealed class ValleyView : UserControl
                     _fields.Children.Add(_view.LiveField(field, sprites));
             else
                 foreach (var report in _farm.Reports)
-                    _fields.Children.Add(StaleField(report, sprites));
+                    _fields.Children.Add(_view.StaleField(report, sprites));
         }
     }
 
-    static string Route(ValleyFarm farm)
+    internal static string Route(ValleyFarm farm)
     {
         var active = farm.Machine.Active;
         var executable = active.Profile?.Arguments?.FirstOrDefault()?.Split('/', '\\').Last();
@@ -319,15 +443,16 @@ internal sealed class ValleyView : UserControl
     {
         var label = Words("");
         label.Bind(TextBlock.TextProperty, new Avalonia.Data.Binding(nameof(field.Name)) { Source = field });
+        var heading = FieldHeading(field, label, live: true);
         Control sign;
         if (!field.IsHillside)
         {
-            var button = new Button { Content = sprites ? FieldSign(label) : label };
+            var button = new Button { Content = sprites ? FieldSign(heading) : heading };
             button.Click += (_, _) => _main.OpenValleyWorkspace(field);
             sign = button;
         }
         else
-            sign = sprites ? FieldSign(label) : label;
+            sign = sprites ? FieldSign(heading) : heading;
         var sheep = new ItemsControl
         {
             ItemsSource = field.Sheep,
@@ -344,14 +469,21 @@ internal sealed class ValleyView : UserControl
     {
         var button = new Button { MinWidth = 24, MinHeight = 24, Padding = new Thickness(2) };
         button.Bind(AutomationProperties.NameProperty, new Avalonia.Data.Binding(nameof(sheep.AccessibleName)) { Source = sheep });
+        Control picture;
         if (sprites)
-            button.Content = new SpriteSheepView(sheep);
+            picture = new SpriteSheepView(sheep);
         else
         {
             var label = Words("");
             label.Bind(TextBlock.TextProperty, new Avalonia.Data.Binding(nameof(sheep.AccessibleName)) { Source = sheep });
-            button.Content = label;
+            picture = label;
         }
+        if (_state.Research is not null && sheep.Item.Owner is { } owner)
+        {
+            ResearchMarker(button, picture, () => ValleySessionKey.Of(owner, sheep.Item));
+            return button;
+        }
+        button.Content = picture;
         button.Click += (_, _) =>
         {
             var open = new Button { Content = Tr.Pasture_OpenTerminal };
@@ -364,11 +496,18 @@ internal sealed class ValleyView : UserControl
         return button;
     }
 
-    static Control StaleField(ValleyFieldReport report, bool sprites)
+    Control StaleField(ValleyFieldReport report, bool sprites)
     {
-        var list = new StackPanel { Spacing = 3 };
+        Panel list = sprites && _state.Research is not null ? new PaddockPanel() : new StackPanel { Spacing = 3 };
         foreach (var sheep in report.Sheep)
         {
+            if (_state.Research is not null)
+            {
+                var read = new Button { DataContext = sheep, MinWidth = 24, MinHeight = 24, Padding = new Thickness(2) };
+                ResearchMarker(read, sprites ? new BuildingPicture(PastureSprites.SheepStill, tree: false) : Words(sheep.Name), () => sheep.Key);
+                list.Children.Add(read);
+                continue;
+            }
             var detail = new TextBlock { TextWrapping = TextWrapping.Wrap };
             var item = new Expander
             {
@@ -379,10 +518,9 @@ internal sealed class ValleyView : UserControl
                 .Where(s => s.Length > 0));
             list.Children.Add(item);
         }
-        if (list.Children.Count == 0)
-            list.Children.Add(Words(Tr.Pasture_Empty));
-        var name = Words(report.Name);
-        var body = new StackPanel { Spacing = 4, Children = { sprites ? FieldSign(name) : name, list } };
+        var name = FieldHeading(report.Field, Words(report.Name), live: false);
+        var body = new StackPanel { Spacing = 4, Children = { sprites ? FieldSign(name) : name,
+            list.Children.Count == 0 ? Words(Tr.Pasture_Empty) : list } };
         if (!sprites)
             return body;
         return new Grid
@@ -396,7 +534,18 @@ internal sealed class ValleyView : UserControl
         };
     }
 
-    static Border FieldSign(TextBlock name)
+    Control FieldHeading(PaddockViewModel field, TextBlock label, bool live)
+    {
+        if (_state.Research is null)
+            return label;
+        var badge = Words("");
+        badge.MinWidth = 62;
+        badge.AttachedToVisualTree += (_, _) => _fieldMarkers[badge] = (field, live, label);
+        badge.DetachedFromVisualTree += (_, _) => _fieldMarkers.Remove(badge);
+        return new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { label, badge } };
+    }
+
+    static Border FieldSign(Control name)
     {
         var sign = new Border { Child = name, Padding = new Thickness(8, 4), HorizontalAlignment = HorizontalAlignment.Left };
         sign.Bind(Border.BackgroundProperty, sign.GetResourceObservable("FiliSurfaceBrush"));
@@ -411,7 +560,7 @@ internal sealed class ValleyView : UserControl
         }
         : Words(name);
 
-    sealed class GrassPicture : Control
+    internal sealed class GrassPicture : Control
     {
         public GrassPicture()
         {
@@ -444,7 +593,7 @@ internal sealed class ValleyView : UserControl
 
     sealed class MapGround : Control
     {
-        static readonly IBrush Path = new SolidColorBrush(Color.FromRgb(205, 173, 115));
+        static readonly IBrush Path = PathColor;
         static readonly SpriteAnimation Tree = PastureSprites.RoundTree;
 
         public MapGround()
@@ -471,7 +620,7 @@ internal sealed class ValleyView : UserControl
         }
     }
 
-    sealed class BridgePicture : Control
+    internal sealed class BridgePicture : Control
     {
         bool _live;
         bool _across;

@@ -485,9 +485,32 @@ public sealed partial class MainViewModel : ObservableObject
         Refresh();
     }
 
-    internal Task OpenValleyTerminalAsync(TerminalItemViewModel item) =>
-        item.Owner is { } owner && Valley?.CanOpen(owner) == true && !item.IsEnded &&
-        ReferenceEquals(owner.Terminals.Find(item.Address), item) ? OpenAsync(item) : Task.CompletedTask;
+    internal event Action<bool>? ValleyResearchNavigation;
+
+    void OpenValleyResearch(bool inbox)
+    {
+        ShowsPasture = true;
+        ValleyResearchNavigation?.Invoke(inbox);
+    }
+
+    internal void LogValleyStudy(string layout, string action, bool? focused = null, double? milliseconds = null) =>
+        _logger.LogDebug("Valley study: {Layout} {Action}; pane focused {Focused}; action elapsed ms {Elapsed}",
+            layout, action, focused, milliseconds);
+
+    internal Task OpenValleyTerminalAsync(TerminalItemViewModel item) => TryOpenValleyTerminalAsync(item);
+
+    internal async Task<bool> TryOpenValleyTerminalAsync(TerminalItemViewModel item)
+    {
+        if (item.Owner is not { } owner)
+            return false;
+        var key = Fili.Peguwire.Pasture.ValleySessionKey.Of(owner, item);
+        bool Current() => Valley?.CanOpen(owner) == true && item.Terminal.IsLive &&
+            Fili.Peguwire.Pasture.ValleySessionKey.Of(owner, item) == key && ReferenceEquals(owner.Terminals.Find(item.Address), item);
+        if (!Current())
+            return false;
+        await OpenAsync(item, Current);
+        return Current() && !ShowsPasture && ReferenceEquals(FocusedTerminal, item);
+    }
 
     internal void OpenValleyWorkspace(Pasture.PaddockViewModel paddock)
     {
@@ -668,7 +691,7 @@ public sealed partial class MainViewModel : ObservableObject
     string? _loosePending;
 
     /// <summary>Opens a terminal from the sidebar (<see cref="LayoutPlanner.Place"/>), storing the layout change first.</summary>
-    async Task OpenAsync(TerminalItemViewModel item)
+    async Task OpenAsync(TerminalItemViewModel item, Func<bool>? stillCurrent = null)
     {
         // A terminal in no workspace and no pane, on any computer: on its own, and the workspace stays as it
         // is (owner, 2026-11-20). Another computer's in a pane here already shows there.
@@ -698,6 +721,8 @@ public sealed partial class MainViewModel : ObservableObject
         var membership = owner == _current ? WorkspaceTreeViewModel.MembershipOf(item, document) : null;
         var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
         if (placement.Change is { } change && !await _store.UpdateAsync(change))
+            return;
+        if (stillCurrent?.Invoke() == false)
             return;
         Show(placement.Workspace, placement.Tab, placement.Pane);
         await JoinIfLooseAsync(item, placement.Workspace);
@@ -2481,6 +2506,12 @@ public sealed partial class MainViewModel : ObservableObject
         // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
         commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),
             () => { SwitchPasture(); return Task.CompletedTask; }));
+        if (Valley?.Research is { } research)
+        {
+            commands.Insert(4, new(Tr.Pasture_StudyFind, null, () => { OpenValleyResearch(inbox: false); return Task.CompletedTask; }));
+            commands.Insert(5, new(Fmt(Tr.Pasture_StudyInbox, research.Sessions.Count(s => s.NeedsAttention)), null,
+                () => { OpenValleyResearch(inbox: true); return Task.CompletedTask; }));
+        }
         // A pane with tabs (ADR-0020): its next and previous, with their keys.
         if (FocusedTabCount > 1)
         {

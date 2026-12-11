@@ -4,7 +4,7 @@ using Fili.Peguwire.Terminals;
 namespace Fili.Peguwire.Pasture;
 
 /// <summary>Opt-in desktop playtest; no setting is written by turning it on.</summary>
-public sealed record ValleyAlpha(bool Demo);
+public sealed record ValleyAlpha(bool Demo, bool Research = false, bool Cutaway = false);
 
 internal sealed class ValleyFarm(Machine machine)
 {
@@ -22,7 +22,8 @@ internal sealed class ValleyFarm(Machine machine)
         LastSeen = now;
         Fields = [.. fields];
         Reports = [.. Fields.Select(p => new ValleyFieldReport(p, p.Name,
-            [.. p.Sheep.Select(s => new ValleySheepReport(s.DisplayName, s.Item.StateText, s.Item.RateLimitedText))]))];
+            [.. p.Sheep.Select(s => new ValleySheepReport(s.DisplayName, s.Item.StateText, s.Item.RateLimitedText,
+                ValleySessionKey.Of(Machine, s.Item), s.Spot))]))];
     }
 
     public static bool HasLiveSnapshot(Machine machine) =>
@@ -31,9 +32,9 @@ internal sealed class ValleyFarm(Machine machine)
 }
 
 internal sealed record ValleyFieldReport(PaddockViewModel Field, string Name, IReadOnlyList<ValleySheepReport> Sheep);
-internal sealed record ValleySheepReport(string Name, string State, string Limit);
+internal sealed record ValleySheepReport(string Name, string State, string Limit, ValleySessionKey Key, int Spot);
 
-internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false)
+internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false, bool research = false, bool cutaway = false)
 {
     readonly Dictionary<Machine, ValleyFarm> _farms = [];
 
@@ -41,6 +42,8 @@ internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false)
     public IReadOnlyList<TerminalItemViewModel> Waiting { get; private set; } = [];
     public event Action? Changed;
     public bool Demo { get; } = demo;
+    public bool Cutaway { get; } = cutaway;
+    public ValleyResearch? Research { get; } = research || cutaway ? new() : null;
 
     public bool CanOpen(Machine owner) => _farms.ContainsKey(owner) && live(owner);
 
@@ -60,6 +63,7 @@ internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false)
         Waiting = [.. NeedsYouOrder.LongestWaitFirst(items.Where(i =>
             i.Owner is { } owner && _farms.TryGetValue(owner, out var farm) && farm.IsLive &&
             (PastureViewModel.IsSheep(i) || i.Agent is not null) && i.Agent?.IsRateLimited(now) != true))];
+        Research?.Sync(Farms, items.ToArray(), now);
         Changed?.Invoke();
     }
 }

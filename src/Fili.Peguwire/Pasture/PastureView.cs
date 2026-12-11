@@ -49,7 +49,12 @@ public static class PastureLayout
 /// </summary>
 public sealed class PaddockPanel : Panel
 {
-    static int SpotOf(Control child) => child.DataContext is SheepViewModel s ? s.Spot : 0;
+    static int SpotOf(Control child) => child.DataContext switch
+    {
+        SheepViewModel sheep => sheep.Spot,
+        ValleySheepReport report => report.Spot,
+        _ => 0,
+    };
 
     Size _cell;
 

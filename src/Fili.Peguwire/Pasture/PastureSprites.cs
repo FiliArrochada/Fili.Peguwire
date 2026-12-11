@@ -165,6 +165,17 @@ public static class PastureSprites
     public static readonly SpriteAnimation ShepherdWatches = new(Shepherd, (int)Facing.Left, 5);
     public static readonly SpriteAnimation BarnHut = new(Huts, 0, 1, 1);
 
+    // The river's two banks (grass, a rocky edge, then water) and its open water.
+    public static readonly SpriteAnimation BankWest = new(CliffWater, 1, 1, 2);
+    public static readonly SpriteAnimation BankEast = new(CliffWater, 1, 1, 0);
+    public static readonly SpriteAnimation OpenWater = new(Shore, 0, 1, 3);
+
+    // A workspace's hut in the cutaway, its yard's fence running from wall to wall: windowed on this computer,
+    // timber on another machine, thatched for a farm's further workspaces.
+    public static readonly SpriteAnimation WindowHut = new(Huts, 0, 1, 0);
+    public static readonly SpriteAnimation TimberHut = new(Huts, 0, 1, 2);
+    public static readonly SpriteAnimation StrawHut = new(Huts, 0, 1, 3);
+
     // A workspace's quest board (G16): bare, one note pinned, several.
     public static readonly SpriteAnimation BoardBare = new(QuestBoard, 0, 1, 0);
     public static readonly SpriteAnimation BoardNote = new(QuestBoard, 0, 1, 1);
@@ -186,7 +197,7 @@ public static class PastureSprites
     [
         DogSits, FenceAcross, FenceDown, FencePost, GateShut, GateOpen, TroughFull, TroughDry,
         WallAcross, WallDown, WallEnd,
-        GrazeRight, GrazeLeft, LieRight, LieLeft, Calling, GrassTiles, SpringTiles, SummerTiles, AutumnTiles, WinterTile, ShepherdsHouse, BarnHut, RoundTree,
+        GrazeRight, GrazeLeft, LieRight, LieLeft, Calling, GrassTiles, SpringTiles, SummerTiles, AutumnTiles, WinterTile, ShepherdsHouse, BarnHut, WindowHut, TimberHut, StrawHut, BankWest, BankEast, OpenWater, RoundTree,
         ShepherdWaits, ShepherdWatches, LambRight, LambLeft, BoardBare, BoardNote, BoardNotes,
         FarmSheep, FarmCow, FarmChicken, HayBale, BarnDoor, TownFenceAcross, TownSign, Beehive,
     ];

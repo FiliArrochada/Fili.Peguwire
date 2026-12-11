@@ -42,6 +42,34 @@ public partial interface IMessages
     string Pasture_ValleyDemoMemento { get; }
     string Pasture_ValleyUnverified { get; }
     string Pasture_ValleyRemoveMemento { get; }
+    string Pasture_StudyLive { get; }
+    string Pasture_StudyWorkbench { get; }
+    string Pasture_StudyList { get; }
+    string Pasture_StudyInbox { get; }
+    string Pasture_StudyFind { get; }
+    string Pasture_StudyOverview { get; }
+    string Pasture_StudyAttention { get; }
+    string Pasture_StudyConnectivity { get; }
+    string Pasture_StudyInspect { get; }
+    string Pasture_StudyLocate { get; }
+    string Pasture_StudyRead { get; }
+    string Pasture_StudyQuestion { get; }
+    string Pasture_StudyPermission { get; }
+    string Pasture_CutawayQuestion { get; }
+    string Pasture_CutawayPermission { get; }
+    string Pasture_StudyError { get; }
+    string Pasture_StudyStale { get; }
+    string Pasture_StudyLiveStatus { get; }
+    string Pasture_StudyUnavailable { get; }
+    string Pasture_StudyNoContent { get; }
+    string Pasture_StudySample { get; }
+    string Pasture_StudyFiles { get; }
+    string Pasture_StudyConversation { get; }
+    string Pasture_StudyLogs { get; }
+    string Pasture_StudyDiff { get; }
+    string Pasture_StudyOverlay { get; }
+    string Pasture_StudyZoom { get; }
+    string Pasture_StudyNoResults { get; }
     string Pasture_Empty { get; }
     string Pasture_NoAgents { get; }
     string Pasture_DogBeside { get; }
