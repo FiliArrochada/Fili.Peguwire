@@ -31,4 +31,8 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Start again brings a Copilot back to its session.** Starting an ended Copilot terminal again
+  resumed nothing and opened a new session; it now continues the session it was in, as a Claude
+  already did, once Copilot's reporting is set up in Settings › Agents.
+
 ## Before you update

@@ -95,14 +95,24 @@ public static class ClaudeSessions
     /// <paramref name="argv"/> resuming conversation <paramref name="id"/>: any <c>--resume</c>/<c>-r</c>
     /// (and the value after it), <c>--continue</c>/<c>-c</c> or <c>--session-id</c> it had gives way to
     /// <c>--resume &lt;id&gt;</c> at the end, and a starting prompt that is then all that follows the
-    /// program (<c>claude "do X"</c>) is dropped, so the conversation does not get it twice.
+    /// program (<c>claude "do X"</c>) is dropped, so the conversation does not get it twice. Copilot takes the
+    /// same <c>--resume &lt;id&gt;</c>; its starting prompt, <c>-i &lt;prompt&gt;</c>, is dropped too.
     /// </summary>
     public static IReadOnlyList<string> Resuming(IReadOnlyList<string> argv, string id)
     {
         var result = new List<string> { argv[0] };
+        var copilot = argv[0][(argv[0].LastIndexOfAny(['\\', '/']) + 1)..].StartsWith("copilot", StringComparison.OrdinalIgnoreCase);
         for (var i = 1; i < argv.Count; i++)
         {
             var a = argv[i];
+            // Copilot's starting prompt (copilot -i "do X") would be sent again into the resumed session.
+            if (copilot && a is "-i" or "--interactive")
+            {
+                i++;
+                continue;
+            }
+            if (copilot && a.StartsWith("--interactive=", StringComparison.Ordinal))
+                continue;
             if (a is "--resume" or "-r")
             {
                 // Its optional value (an id, or words to search for) goes with it, as Claude reads it.

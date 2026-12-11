@@ -1474,7 +1474,7 @@ public sealed partial class MainViewModel : ObservableObject
             var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
             // Read here from the processes first; else the conversation the Claude itself reported, which is
             // all another computer's Claude has. Only when the program recorded is that Claude.
-            if (ClaudeSessions.ResumedIn(program.Argv) is null && reported is not null && IsClaude(program.Argv))
+            if (ClaudeSessions.ResumedIn(program.Argv) is null && reported is not null && RunsAgent(program.Argv, item.Agent!.Agent!))
                 program = program with { Argv = ClaudeSessions.Resuming(program.Argv, reported) };
             var seen = ClaudeSessions.ResumedIn(program.Argv);
             if (seen is not null && agentStarted is { } started)
@@ -1496,14 +1496,21 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each terminal's Claude conversation last reported, so a new one records what runs again.</summary>
     readonly Dictionary<(Machine, string), string?> _lastSession = [];
 
-    /// <summary>The conversation a Claude reported it is in, when it is one <c>--resume</c> takes (an id); null otherwise.</summary>
+    /// <summary>
+    /// The conversation an agent reported it is in, when <c>&lt;agent&gt; --resume &lt;id&gt;</c> brings it back
+    /// (an id): Claude, and Copilot, whose hooks report the session id its <c>--resume</c> takes (seen in
+    /// <c>copilot --help</c>, 1.0.124). Null otherwise.
+    /// </summary>
     internal static string? ReportedConversation(AgentReport? agent) =>
-        agent is { Agent: "claude", Session: { } id } && Guid.TryParse(id, out _) ? id : null;
+        agent is { Agent: "claude" or "copilot", Session: { } id } && Guid.TryParse(id, out _) ? id : null;
 
-    /// <summary>A Claude's command: <c>claude</c> by name, or a script naming it (<c>node …/claude-code/cli.js</c>).</summary>
-    static bool IsClaude(IReadOnlyList<string> argv) =>
-        argv.Count > 0 && (ProgramName(argv[0]).Contains("claude", StringComparison.OrdinalIgnoreCase)
-            || argv.Skip(1).Any(a => a.Contains("claude", StringComparison.OrdinalIgnoreCase)));
+    /// <summary>
+    /// <paramref name="argv"/> runs <paramref name="agent"/>: by name (<c>copilot.exe</c>), or a script naming it
+    /// (<c>node …/claude-code/cli.js</c>).
+    /// </summary>
+    static bool RunsAgent(IReadOnlyList<string> argv, string agent) =>
+        argv.Count > 0 && (ProgramName(argv[0]).Contains(agent, StringComparison.OrdinalIgnoreCase)
+            || argv.Skip(1).Any(a => a.Contains(agent, StringComparison.OrdinalIgnoreCase)));
 
     async Task WriteProgramAsync(Machine machine, string address, TerminalProgram program)
     {

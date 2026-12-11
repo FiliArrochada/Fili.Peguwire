@@ -665,6 +665,8 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     [InlineData("claude|-r|--verbose", "claude|--verbose|--resume|ID")]
     [InlineData("claude|--session-id|x|--continue|-p", "claude|-p|--resume|ID")]
     [InlineData("claude|--resume=x", "claude|--resume|ID")]
+    [InlineData(@"C:\bin\copilot.exe|-i|do X|--model|gpt", @"C:\bin\copilot.exe|--model|gpt|--resume|ID")]
+    [InlineData("copilot|--interactive=do X|--continue", "copilot|--resume|ID")]
     public void Resuming_replaces_whatever_chose_the_conversation(string argv, string expected) =>
         Assert.Equal(expected.Split('|'), ClaudeSessions.Resuming(argv.Split('|'), "ID"));
 
@@ -735,10 +737,24 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal([@"C:\Users\me\.local\bin\claude.exe", "--resume", cleared], _store.Document.Programs!["t1"].Argv);
     }
 
+    [Fact]
+    public async Task A_copilot_is_recorded_resuming_the_session_its_hooks_report()
+    {
+        const string session = "0d76938b-0fdb-49d1-8738-951ea1092400";
+        var copilot = Claude with { Name = "copilot.exe", Argv = [@"C:\Users\me\AppData\Local\copilot.exe", "-i", "do X"] };
+        var reported = AgentReportTests.WithReport(Agent("t1", "done", copilot, app: "copilot"),$$"""{"v":1,"agent":"copilot","session":"{{session}}"}""");
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = reported });
+        await Task.Yield();
+
+        Assert.Equal([@"C:\Users\me\AppData\Local\copilot.exe", "--resume", session], _store.Document.Programs!["t1"].Argv);
+    }
+
     [Theory]
     [InlineData("claude", "not-an-id")] // only what --resume takes
-    [InlineData("gemini", "b6fe5ed3-baf1-4383-9906-9a7bb3c14885")] // another agent's session is not a Claude conversation
-    public async Task Only_a_claude_conversation_id_is_taken_from_a_report(string agent, string session)
+    [InlineData("gemini", "b6fe5ed3-baf1-4383-9906-9a7bb3c14885")] // an agent whose --resume is not known to take it
+    [InlineData("copilot", "b6fe5ed3-baf1-4383-9906-9a7bb3c14885")] // another agent's session, not the program's
+    public async Task Only_a_resumable_conversation_id_is_taken_from_a_report(string agent, string session)
     {
         var reported = AgentReportTests.WithReport(Agent("t1", "done", Claude), $$"""{"v":1,"agent":"{{agent}}","session":"{{session}}"}""");
 
