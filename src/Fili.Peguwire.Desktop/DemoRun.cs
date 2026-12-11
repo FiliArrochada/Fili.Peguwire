@@ -39,6 +39,12 @@ static class DemoRun
     /// <summary>True when <c>--demo</c> was passed to a debug build.</summary>
     public static bool Asked(string[] args) => IsDebug && args.Contains("--demo");
 
+    /// <summary>
+    /// True when <c>--valley-alpha</c> was passed to a debug build: the Valley is not in release builds
+    /// (owner, 2026-12-11), so a release ignores the switch.
+    /// </summary>
+    public static bool ValleyAlphaAsked(string[] args) => IsDebug && args.Contains("--valley-alpha");
+
 #if DEBUG
     const bool IsDebug = true;
 #else

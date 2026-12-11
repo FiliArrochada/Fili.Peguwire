@@ -104,7 +104,7 @@ internal static class Program
             return 2;
         }
         var companion = DesktopCompanion.Asked(args) || (demo && !research);
-        var valley = demo || args.Contains("--valley-alpha");
+        var valley = demo || DemoRun.ValleyAlphaAsked(args); // debug builds only, as the demo
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo" and not "--companion" and not "--valley-alpha" and not "--valley-research")], DisableDefaults = false,
             ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
         var fixture = research ? builder.Configuration["valley-demo-instance"] : null;

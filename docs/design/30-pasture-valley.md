@@ -76,8 +76,9 @@ reads Connection. The demo starts on the Pasture, in the cutaway layout (design 
 sidebar collapsed; the menu shows it again. East Farm puts `birch` (a question) in Greenhouse,
 `ash` (permission) in Workshop and `alder` (idle) in Field. Try opening `birch` and returning to
 the map. To try the alpha
-with normal settings, close any existing Peguwire window using those settings and launch with
-`--valley-alpha`. Omit the flag for the original Pasture.
+with normal settings, close any existing Peguwire window using those settings and launch a debug build with
+`--valley-alpha` (a release build ignores it: the Valley is in debug builds only, owner 2026-12-11).
+Omit the flag for the original Pasture.
 
 1. With five people new to the Valley, alternate which view they try first. Start on the local
    farm or the local workspace. Ask them to open the agent waiting on a question, then return to their
