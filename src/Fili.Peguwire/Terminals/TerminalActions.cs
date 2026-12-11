@@ -309,18 +309,24 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
     {
         if (supervisor.Current is not { } core)
             return NotConnected;
+        // Ending and removing are kept in the default log (warnings), so a terminal that went is always
+        // traceable to Peguwire or not (RemovalWatch, owner 2026-12-11).
+        var level = Destructive(method) ? LogLevel.Warning : LogLevel.Information;
         try
         {
             await call(core).ConfigureAwait(false);
-            logger.LogInformation("{Method} {Terminal}", method, address); // never the parameters
+            logger.Log(level, "{Method} {Terminal}", method, address); // never the parameters
             return null;
         }
         catch (HerdrException e)
         {
-            logger.LogInformation("{Method} {Terminal} failed: {Kind}", method, address, (e as HerdrRpcException)?.Kind ?? "connection");
+            logger.Log(level, "{Method} {Terminal} failed: {Kind}", method, address, (e as HerdrRpcException)?.Kind ?? "connection");
             return Describe(e);
         }
     }
+
+    /// <summary>Whether <paramref name="method"/> ends a program or drops a record.</summary>
+    internal static bool Destructive(string method) => method is HerdrMethods.TerminalKill or HerdrMethods.TerminalRm;
 
     static string Describe(HerdrException e) =>
         e is HerdrRpcException { Hint: { Length: > 0 } hint } rpc ? $"{rpc.RpcMessage} ({hint})" : e is HerdrRpcException r ? r.RpcMessage : e.Message;

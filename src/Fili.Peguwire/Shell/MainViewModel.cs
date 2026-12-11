@@ -153,6 +153,7 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Synced += Refresh;
         machine.Terminals.Synced += _seen.TerminalsChanged;
         machine.Terminals.Synced += () => RememberPrograms(machine);
+        machine.Terminals.Gone += gone => SayGone(machine, gone, DateTimeOffset.UtcNow);
         machine.Store.Changed += Refresh;
         // Its flock names the sheep in the Pasture (design 23 §D).
         if (machine.Flock is { } flock)
@@ -1304,10 +1305,33 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Terminals that left <paramref name="machine"/>'s list without Peguwire removing them (<see cref="RemovalWatch"/>):
+    /// each is logged; two or more in one burst are said too, as the person may think their own click did it.
+    /// </summary>
+    internal void SayGone(Machine machine, IReadOnlyList<Terminal> gone, DateTimeOffset now)
+    {
+        var (unasked, burst) = machine.Removals.Seen(gone, now);
+        foreach (var t in unasked)
+            _logger.LogWarning("{Computer} {Terminal} was removed, not by Peguwire (it was {State}, {Reason})", machine.Key, t.Address, t.State, t.Reason ?? "-");
+        if (burst is null)
+            return;
+        _logger.LogWarning("{Computer} lost {Count} terminals in one burst, not by Peguwire", machine.Key, burst.Count);
+        var addresses = burst.OrderBy(TerminalDisplayRules.Number).ThenBy(a => a, StringComparer.Ordinal);
+        ShowNotice(Fmt(Tr.Notice_RemovedNotByUs, burst.Count, machine.Name, string.Join(", ", addresses)), TimeSpan.FromSeconds(20));
+    }
+
+    /// <summary>Removes <paramref name="address"/>'s record on <paramref name="owner"/>, telling its <see cref="RemovalWatch"/> first.</summary>
+    static Task<string?> RemoveOnAsync(Machine owner, string address, ITerminalActions? actions = null)
+    {
+        owner.Removals.Requested(address, DateTimeOffset.UtcNow);
+        return (actions ?? owner.Actions).RemoveAsync(address);
+    }
+
     /// <summary>Removes a finished terminal's record and empties the panes that showed it. Only from the confirmation dialog.</summary>
     public async Task RemoveConfirmedAsync(TerminalItemViewModel item)
     {
-        if (await ActionsOf(item).RemoveAsync(item.Address) is { } error)
+        if (await RemoveOnAsync(OwnerOf(item), item.Address, ActionsOf(item)) is { } error)
         {
             ShowError(error);
             return;
@@ -1656,7 +1680,7 @@ public sealed partial class MainViewModel : ObservableObject
         // only thing that says, and the new one is a bare shell.
         if (program is null && item.Terminal.Reported)
             return sent;
-        if (await owner.Actions.RemoveAsync(item.Address) is { } removeError)
+        if (await RemoveOnAsync(owner, item.Address) is { } removeError)
             return sent ?? removeError;
         await owner.Store.UpdateAsync(d => d.ForgetTerminal(item.Address));
         return sent;

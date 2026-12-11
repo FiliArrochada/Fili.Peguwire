@@ -94,6 +94,12 @@ Try a packed build from its portable zip unpacked in a scratch folder: it behave
   *Start fresh* (owner, 2026-12-04): its confirmation says the old terminal will be ended, and
   `StartFreshConfirmedAsync` ends it (kill only, never rm: it stays listed, ended) once the fresh agent
   is `Outcome.Ready`, its handoff given; anything short of that leaves the old one running.
+  **Every removal Peguwire sends is told to its computer's `RemovalWatch` first** (`MainViewModel.RemoveOnAsync`),
+  and kill and rm are logged at warning level (`CoreTerminalActions.Destructive`), so the default log
+  always has them. A row that leaves the list without one (`TerminalListViewModel.Gone`) is logged, and
+  two or more within `RemovalWatch.Burst` are said in a notice (owner, 2026-12-11: ended terminals
+  vanished from a rebooted computer's core when one terminal was ended and removed, and it was never
+  reproduced). The watch only tells; it never changes what is removed.
 - **Pairing offers several ways in, each a project** (ADR-0019): `Fili.Peguwire.Transport.<type>`
   (client, every head that can run it) and `.Host`/`.Server` for a side only one end runs. What they
   share is `Fili.Peguwire.Transport` (namespace `Fili.Peguwire.Transport`, no UI): the contracts, the

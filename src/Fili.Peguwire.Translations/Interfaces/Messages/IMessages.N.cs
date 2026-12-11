@@ -30,6 +30,9 @@ public partial interface IMessages
     string Notice_Recent { get; }
     string Notice_Dismiss { get; }
     string Notice_NotStarted { get; }
+
+    /// <summary>{0} how many terminals, {1} the computer, {2} their addresses: removed from its core, not by Peguwire.</summary>
+    string Notice_RemovedNotByUs { get; }
     string Notice_UnsafeCommand { get; }
     string Notice_EndedNotRemoved { get; }
     string Notice_NothingNeedsYou { get; }

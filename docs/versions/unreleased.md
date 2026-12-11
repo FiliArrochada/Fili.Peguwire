@@ -23,6 +23,11 @@ do first. The rules are in README.md. -->
 - **The phone keeps a small log too.** As on the desktop: warnings and how pairing and connections
   went, for a week, never what your terminals show. *Copy diagnostics* in Settings copies its last
   lines to paste where you ask for help, and *Detailed log* records more while something goes wrong.
+- **Peguwire says when terminals disappear without it removing them.** If two or more terminals
+  leave the list within a few seconds and Peguwire did not remove them, a notice names them and
+  says Peguwire did not do it, so a click on one terminal is not mistaken for the cause. The log
+  now always records every terminal Peguwire ends or removes, and every one that goes without it,
+  so a report of vanished terminals can show where they went.
 
 ### Fixed
 

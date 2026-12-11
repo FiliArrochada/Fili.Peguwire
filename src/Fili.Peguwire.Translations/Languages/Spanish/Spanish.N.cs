@@ -26,6 +26,7 @@ public partial class Spanish
     public string Notice_Recent => "Mensajes recientes";
     public string Notice_Dismiss => "Cerrar";
     public string Notice_NotStarted => "Herdr Core no inició el terminal.";
+    public string Notice_RemovedNotByUs => "Se quitaron {0} terminales en {1}, y no fue Peguwire: {2}. Los quitó Herdr Core u otro programa.";
     public string Notice_UnsafeCommand => "Peguwire no puede escribir con seguridad en su shell el comando que inicia {0}: un argumento tiene un carácter que esa shell leería como algo más que texto. No se ha escrito ni iniciado nada.";
     public string Notice_EndedNotRemoved => "{0} se finalizó pero aún no ha terminado, así que sigue en la lista. Quítalo cuando termine.";
     public string Notice_NothingNeedsYou => "Nada requiere acción.";

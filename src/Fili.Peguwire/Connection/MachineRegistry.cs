@@ -32,6 +32,9 @@ public sealed class Machine
     public MachinesViewModel Joined { get; }
     public ITerminalActions Actions { get; }
 
+    /// <summary>The removals Peguwire asked of its core, to tell them from those it did not (<see cref="RemovalWatch"/>).</summary>
+    public RemovalWatch Removals { get; } = new();
+
     /// <summary>Its core's flock (<c>peguwire.flock</c>, kept in step with its terminals); null where none is kept (tests).</summary>
     public Pasture.FlockStore? Flock { get; }
 

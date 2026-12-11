@@ -88,8 +88,14 @@ public sealed partial class TerminalListViewModel : ObservableObject
     {
         Follow(null);
         _syncedMirror = null;
-        Sync(new Dictionary<string, Terminal>());
+        Sync(new Dictionary<string, Terminal>(), announceGone: false);
     }
+
+    /// <summary>
+    /// Raised on the UI thread with the terminals a sync took off the list: the core removed them, or a new
+    /// connection's list no longer has them. Not for <see cref="Clear"/>, which removes nothing from a core.
+    /// </summary>
+    public event Action<IReadOnlyList<Terminal>>? Gone;
 
     void RequestSync()
     {
@@ -103,12 +109,16 @@ public sealed partial class TerminalListViewModel : ObservableObject
     }
 
     /// <summary>Makes <see cref="Items"/> match <paramref name="terminals"/>: updates rows in place, adds, removes, sorts.</summary>
-    internal void Sync(IReadOnlyDictionary<string, Terminal> terminals, TerminalMirror? from = null)
+    internal void Sync(IReadOnlyDictionary<string, Terminal> terminals, TerminalMirror? from = null, bool announceGone = true)
     {
+        var gone = new List<Terminal>();
         for (var i = Items.Count - 1; i >= 0; i--)
         {
             if (!terminals.ContainsKey(Items[i].Address))
+            {
+                gone.Add(Items[i].Terminal);
                 Items.RemoveAt(i);
+            }
         }
 
         var known = Items.ToDictionary(i => i.Address);
@@ -151,6 +161,8 @@ public sealed partial class TerminalListViewModel : ObservableObject
         }
 
         _syncedMirror = from;
+        if (announceGone && gone.Count > 0)
+            Gone?.Invoke(gone);
         Synced?.Invoke();
     }
 
