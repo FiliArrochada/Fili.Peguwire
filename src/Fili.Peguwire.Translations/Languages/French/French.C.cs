@@ -278,9 +278,9 @@ public partial class French
     public string Companion_UseKeyed => "Utiliser ce fournisseur";
     public string Companion_KeyedSet => "Fournisseur défini. Activez son chemin avant de lui poser une question.";
     public string Companion_KeyedRemoved => "Fournisseur et sa clé supprimés.";
-    public string Companion_KeyedRefused => "Cette adresse ne peut pas être utilisée avec une clé : indiquez une adresse https.";
+    public string Companion_KeyedRefused => "Cette adresse ne peut pas être utilisée avec une clé : indiquez une adresse https.";
     public string Companion_KeyedIncomplete => "Indiquez l’adresse du fournisseur, un modèle et votre clé.";
     public string Companion_KeyNotKept => "Cet appareil n’a pas pu garder la clé en sécurité, donc rien n’a été défini.";
-    public string Companion_MaySlow => "Les réponses peuvent être lentes : les clés gratuites prennent souvent 10 à 30 secondes.";
+    public string Companion_MaySlow => "Les réponses peuvent être lentes : les clés gratuites prennent souvent 10 à 30 secondes.";
     public string Companion_SpeakAlerts => "Dire à voix haute : les alertes quand Peguwire n'est pas au premier plan, et les propositions à leur ouverture";
 }

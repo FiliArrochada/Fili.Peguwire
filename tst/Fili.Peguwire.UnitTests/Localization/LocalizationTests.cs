@@ -108,11 +108,15 @@ public partial class LocalizationTests
         }
     }
 
+    /// <summary>A plain space there lets the line break between the word and its colon.</summary>
     [Fact]
-    public void French_keeps_a_no_break_space_before_a_colon()
+    public void French_puts_a_no_break_space_before_high_punctuation()
     {
         var french = LanguageCache.Find("fra")!;
         Assert.Contains(" :", french.Main_EmptyPane);
-        Assert.DoesNotContain(" :", french.Main_EmptyPane);
+        var plain = Keys.Select(k => (k.Name, Text: (string)k.GetValue(french)!))
+            .Where(k => k.Text.Contains(" :") || k.Text.Contains(" ;") || k.Text.Contains(" ?") || k.Text.Contains(" !"))
+            .Select(k => $"{k.Name}: {k.Text}");
+        Assert.Empty(plain);
     }
 }
