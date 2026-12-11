@@ -47,7 +47,13 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
     Machine Make(string key, ConnectionProfile? profile, Recording actions)
     {
-        var supervisor = new ConnectionSupervisor(new HerdrOptions());
+        // A scratch session nobody runs, reached only directly: a supervisor started here (Reconcile starts
+        // a new computer's) finds no core, and never reaches the person's own or starts one (hc connect would).
+        var supervisor = new ConnectionSupervisor(new HerdrOptions
+        {
+            Session = "peguwire-unit-" + Guid.NewGuid().ToString("N"),
+            Transport = HerdrTransportPreference.Direct,
+        });
         _supervisors.Add(supervisor);
         var active = new ActiveConnection(profile);
         return new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, _ui, active),
@@ -344,6 +350,9 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
         var vm = new MainViewModel(new MachineRegistry(_here, () => [profile], _ => _box), _settings, _ui, () => new QuietView(),
             NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        // The registry started box connecting; stopped before the test sets its state, or a late attempt's
+        // state change refreshes the window on the supervisor's thread mid-test.
+        await _box.Supervisor.DisposeAsync();
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         Assert.True(vm.IsOneList);
         Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
