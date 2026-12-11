@@ -21,7 +21,11 @@ login or an elevated terminal, and Windows keeps Peguwire's window out of it. Ch
 Core here* and confirm: Windows asks for permission once, and the core starts again for this window.
 
 **My terminals are gone after logging out (Linux).** Programs stop when your last login ends, unless
-your account lingers: `loginctl enable-linger <your user>`.
+your account lingers: `loginctl enable-linger <your user>`. The same applies to a core started over
+SSH: it stops when that login ends unless your account lingers.
+
+**The AppImage stops with a message about FUSE (Linux).** An AppImage needs FUSE's `fusermount`,
+which a minimal install lacks. Install your system's `fuse3` package, then start Peguwire again.
 
 ## Pairing
 

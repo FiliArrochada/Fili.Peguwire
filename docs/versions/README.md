@@ -39,7 +39,10 @@ into the update, which installed copies read, are both made from it by `build/re
 - **`## Before you update`**, when there is something a person must know or do first: the Herdr
   Core version needed, pairing codes or paired devices that stop working, a relay to update first.
   Leave it empty otherwise.
-- **Markdown only.** Raw HTML fails, as the notes are shown as Markdown and never as HTML.
+- **Markdown only.** Raw HTML fails, as the notes are shown as Markdown and never as HTML:
+  Velopack's `NotesHTML` copy is not sanitised, so the app may only ever show `NotesMarkdown`. Only
+  `build/release-notes.cs` reads a page; through `pack.cs` it also writes the update's notes
+  (`vpk --releaseNotes`, into the feed). Write only what the history shows.
   Comments (`<!-- -->`) are dropped. A relative link must lead to a file in the repository. It is
   pointed at that file at the release's tag.
 - **The bump** (`dotnet run build/bump.cs -- --version <version>`) checks the page, saves it as

@@ -51,6 +51,14 @@ exactly the case after a restart.
   yes, one elevated step (Windows asks) runs `hc server stop`, and under the same prompt gives the
   administrators' file's device lines the helper; then `hc server start` runs as the person. Its
   programs end (kept terminals come back as shells), which the confirmation says (ADR-0009).
+- **Where it lives.** The helper is `src/Fili.Peguwire.HcConnect`, referenced by the desktop so it
+  ships beside it; `pack.cs` builds it into `hcconnect/` and `BridgeCopy.HelperExecutable` names the
+  copy a key line runs. Unelevated starts go through `Unelevated.Start`. The lockout is
+  `ICoreLockout` (`ElevatedCoreLockout` on Windows), and the restart's rewrite of older device lines is
+  `AdminKeysScript.SetCommand`. Why the restricted token: an administrator's SSH token has elevation
+  type *default* and no linked token, and a Safer "normal user" token still reports
+  `TokenIsElevated`, so Herdr Core asks for a High pipe label a Medium token may not set (`core.log`:
+  ERROR_PRIVILEGE_NOT_HELD).
 
 **Proven again for the amendment** (2026-11-29, Windows 11, OpenSSH for Windows 10.0p2, hc 0.1.21):
 a throwaway key in `administrators_authorized_keys` ran the dev build's helper on a scratch session

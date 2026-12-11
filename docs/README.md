@@ -9,11 +9,12 @@ Start with the first two pages; the rest is detail behind them.
 | [guide/](guide/README.md) | The user guide: task pages for people using Peguwire |
 | [versions/](versions/README.md) | Release notes, one page per version; [unreleased.md](versions/unreleased.md) is what `master` adds |
 | [relay.md](relay.md) | Running the relay |
+| [live-testing.md](live-testing.md) | Trying the app live: scratch cores, driving the UI, phones, the browser, Remote Desktop |
 | [adr/](adr/README.md) | Architecture decisions: one per file, with the alternatives weighed |
 | [design/](#design-pages) | Research, designs and reviews, below |
 | [upstream/](upstream/herdr-core-elevated-ssh-autostart.md) | Issues raised with projects Peguwire depends on |
 
-The repo's own rules for working on the code are in [`CLAUDE.md`](../CLAUDE.md).
+The repo's own rules for working on the code are in [`AGENTS.md`](../AGENTS.md).
 
 ## Design pages
 

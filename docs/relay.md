@@ -118,6 +118,15 @@ In Peguwire, set the relay to `http://127.0.0.1:8080` and that key. Plain `http`
 this computer's own address. The key is in the repository, so never use it for a relay others can reach.
 This relay serves no browser page (the page is in the release's builds, from `build/relay.cs`).
 
+## Building it
+
+`dotnet run build/relay.cs -- [--version <v>] [--site none]` makes the release's programs in
+`artifacts/relay`: self-contained single files for win-x64, linux-x64 and linux-arm64. They are
+**not trimmed**: trimming removes a type Kestrel loads at start, with no warning. `--site` puts the
+browser page (built as `build/pack.cs` builds it) in every archive and leaves it in
+`artifacts/relay/browser`, which the image takes as build context `site`; `--site none` skips it and
+its wasm-tools workload. The image is built from the relay's Dockerfile by CI.
+
 ## In Peguwire
 
 On the computer whose terminals you want to reach: *Pair a device* → *Give access* → *Relay*. The

@@ -77,6 +77,24 @@ platform). *Seen live* records where a person or a live run saw it work.
   the focused pane rather than replacing one. A terminal in no workspace opens on its own. A
   workspace's menu renames, recolours or removes it (its terminals become unassigned; nothing ends).
   A layout written by a newer Peguwire is shown read-only. Which workspace shows is per device.
+- **Membership:** a workspace's split holds only its own terminals: a terminal in no workspace dropped
+  into its panes joins it (`JoinIfLooseAsync`), and leaving a workspace empties its pane there
+  (`MoveToWorkspaceAsync`). A terminal in no workspace, or another computer's, opens on its own
+  (`ShowLoose`): one pane outside every workspace, never stored (`IsLoose`); the workspace on screen
+  comes back when that pane closes, a workspace opens or the terminal joins one.
+- **Sidebar drop:** a terminal dropped on the sidebar goes where it lands (`MainViewModel.SidebarDropTarget`):
+  on a workspace or a terminal in it, into that workspace; on a terminal in no workspace or the empty
+  area, out of its workspace. Never across computers; where it already is, nothing is sent. The drop
+  sets the group, never the place in it: the list keeps its own order (pinned, live, then by number),
+  so a drag outlines the whole destination (`DropHighlight`), with no drop zone and no message (owner).
+  The moved row is scrolled to and marked (`justMoved`), not selected. A drag held at the list's edge
+  scrolls it (`ScrollWhileDragging`); the row under a drag is hit-tested at the pointer, as the
+  event's source is stale once the list has scrolled.
+- **Splitting and dividers:** with every pane full, `LayoutPlanner.Place` splits the focused pane along
+  its longer side (`PaneAreaAspect`, set by the view); only a lone pane is replaced, and at `MaxPanes`
+  the focused one, with a notice. A dragged divider leaves `Dividers` alone until it is let go and
+  stored. A double-click resets a divider to the middle (`SplitNode.DefaultRatio`) or the sidebar to
+  its default width; the sidebar's width is `settings.json` `SidebarWidth`, within `SidebarWidths`.
 - **Code:** `Workspaces/` (`WorkspaceDocument`, `WorkspaceStore`, `LayoutPlanner`, `SplitLayout`,
   `WorkspaceTreeViewModel`, `PaneRef`), `Shell/UnitPanel.cs`, `PaneSlotViewModel.cs`, `MainViewModel`.
   Tests: `WorkspaceDocumentTests`, `WorkspaceStoreTests`, `LayoutPlannerTests`, `SplitLayoutTests`,
@@ -112,8 +130,24 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Does:** *End terminal…*, *Remove from list…* and *End and remove* only through a confirmation.
   *Start again* restarts an ended terminal's command in the same folder, name, workspace and pane,
   resumes a Claude conversation by id, and removes the ended record once the new one runs. A
-  workspace's menu restarts all its ended terminals.
-- **Code:** `Terminals/TerminalActions.cs`, `MainViewModel` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
+  workspace's menu restarts all its ended terminals. A failed start leaves the ended record, and so
+  does a terminal where an agent reported but nothing was recorded.
+- **Removal watch:** every removal Peguwire sends is told to that computer's `RemovalWatch` first
+  (`MainViewModel.RemoveOnAsync`), and kill and rm are logged at warning level
+  (`CoreTerminalActions.Destructive`), so the default log always has them. A row that leaves the list
+  with no removal from Peguwire (`TerminalListViewModel.Gone`) is logged, and two or more within
+  `RemovalWatch.Burst` (5 s) are said in a notice. The watch only reports; it never changes what is
+  removed. It was added after ended terminals vanished from a rebooted computer's core (owner,
+  2026-12-11), never reproduced.
+- **Which program to start again:** on Windows the core's `foreground` is always the shell and its
+  `cwd` the folder at the last prompt, so what an agent ran comes from the processes under the shell on
+  this computer (`ILocalProcesses`). A Claude is recorded as `--resume <id>` (`ClaudeSessions`): first
+  from `sessions\<pid>.json` in its `CLAUDE_CONFIG_DIR` (else `~\.claude`), trusted only when its
+  `procStart` is the process's creation time; else from `CLAUDE_CODE_SESSION_ID`, which Claude gives
+  the programs it starts (the newest says the conversation). This computer's terminals are looked at
+  again every 30 s at a sync (`RecheckEvery`). A plain `claude` keeps a recorded id only while it is
+  the same process. Those two variables are the only ones the reader keeps.
+- **Code:** `Terminals/TerminalActions.cs`, `Terminals/RemovalWatch.cs`, `MainViewModel` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
   `StartAgainCoreAsync`), `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
   `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`.
 - **Docs:** ADR-0009; design 22 §A, D22.
@@ -172,7 +206,8 @@ platform). *Seen live* records where a person or a live run saw it work.
 
 ### State pictures and motion
 - **Does:** each state is a 12-pixel picture with its own shape, drawn on whole screen pixels. The word
-  is always the tooltip and the accessible name, and beside the picture in the pane header. Only working
+  is always the tooltip and the accessible name, and beside the picture in the pane header (`StateTag`
+  alone in dense places, `StateTagWord` in the header). Icons in bars use `Button.icon small`. Only working
   and needs-you move, under three changes a second. Settings › Motion: as the system says / on / off.
 - **Code:** `Icons/StateArt.cs`, `PixelIcon.cs`, `PixelMotion.cs`, `Common/PlatformDefaults.cs`
   (Windows and Linux motion settings). Every other icon is a Material `PathIcon`. Tests:
@@ -252,7 +287,12 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Limits:** a remote is dialled at most 3 times before its first connection, then (and after any
   loss, or a refused key) waits for *Reconnect*. Two exceptions redial by themselves: Remote Desktop
   when its window opens, and a phone coming back to the front. A phone holds one computer at a time and
-  switches (never seen switching on a phone).
+  switches (never seen switching on a phone; `ComputerPairing.Switch`, HerdrNet's
+  `ConnectionSupervisor.Reconnect`). The Remote Desktop exception is a carrier that can see its
+  computer without dialling (`Transport.IReachableCarrier`; `RdpCarrier` lists the pipes, never opens
+  one), watched by `CarrierWatch`; the phone's is `Connection/ResumeReconnect`. This computer's badge is
+  Settings `LocalBadge`/`LocalAccent`, applied through `Machine.SetBadge`; a connection is made again
+  only when its name or command changes (`ConnectionProfile.SameReach`).
 
 ### Machines a core added (`hc machine add`)
 - **Does:** the sidebar's *Machines* lists the machines the connected core added, each with the host it
@@ -277,6 +317,8 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Shipped:** 0.1.0; failures in words 0.4.0.
 - **Limits:** needs OpenSSH 8.4+. A changed host key is refused with no question: fix `known_hosts` by
   hand. Seen live: host-key and password questions answered through the app from Windows and Debian 13.
+  A declined question stays declined for that connection until `ConnectionViewModel.Retry`
+  (`SshQuestions.Reset`). ssh's words are shown untranslated.
 
 ### Pairing: Give access / Get access, four ways
 - **Does:** *Pair* (the + beside *Computers*, or the palette) has two sides. *Give access* makes a code
@@ -293,12 +335,31 @@ platform). *Seen live* records where a person or a live run saw it work.
     `administrators_authorized_keys` after one UAC prompt. The address shows the sshd port, network and
     firewall notes, and sshd's log while the code waits (Windows).
   - **Web gateway:** TLS on port 8822 with a pinned self-signed certificate, only while the app runs and
-    a device uses it; it also serves the browser page. Unpairing closes that device's sockets, and a
-    phone or page forgets the computer (a desktop joined this way does not yet).
+    a device uses it; it also serves the browser page. Unpairing closes that device's sockets with
+    status 4001 (`WebCode.UnpairedCloseStatus`, frozen once published), and a phone or page that hears
+    it forgets the computer (a desktop joined this way does not yet); any other close forgets nothing,
+    as a computer asleep looks the same.
   - **Relay:** both ends dial out to a relay the person runs ([relay.md](relay.md)); TLS runs through
     it, pinned, so the relay sees only ciphertext. It also serves the browser page without a warning.
   - **Remote Desktop:** a virtual channel inside an open mstsc session (Windows both ends), no port and
     no server; the device redials when a Remote Desktop window to that computer opens.
+- **How the pieces fit:** each transport reads its own codes (`IPairingTransport.Read`); the stored
+  `PairedMachine.Kind` (SSH too) picks the transport in `ComputerPairing`/`JoinedComputers`.
+  *Give access* polls this computer's core for the device's arrival (`CoreDeviceArrivals`). A computer
+  not reached is explained by `Unreachable.Explain` (no answer, refused, unknown name). SSH:
+  `SshCarrier`, `ServerKey`, `SshTransport`; every SSH failure is a `HerdrConnectionException` in
+  words. Web: `Fili.Peguwire.Transport.Web.Host` (`WebGateway`, `WebPairingMethod`); the carrier hears
+  the unpair close through `IUnpairingCarrier`; the code carries the certificate's SHA-256
+  (`PairedMachine.HostKey`); no secret store means no web way (`Pair_WebNoStore`). The gateway serves
+  most page files only as `.br` (`index.html` too), decompressed for a browser without `br`, and only
+  files of a known type; a page keeps its token in `SiteSecretStore` (`Peguwire.secret.<id>`). Relay:
+  `/wait` and `/accept` need the key (`Authorization: Bearer`), `/join` does not; `RelayCarrier` runs
+  TLS through the relay, `RelayListener` and `RelayPairingMethod` (`.Relay.Host`) wait on it only
+  while a device is let in that way; the offer names the page (`RelayAddress.Page`, built by
+  `relay.cs --site`). Remote Desktop: `Fili.Peguwire.Transport.Rdp.Host` (`RdpPairingMethod`,
+  `RdpListener`, `RdpChannels`) keeps one channel `Peguwire::Core` open per device (`RdpDevices`,
+  token hashes), its first message naming the computer (`RdpComputer`); the plug-in offers it on pipe
+  `peguwire-rdp-<id>`, current user only.
 - **Code:** `Pairing/` (`PairingDialogs`, `ComputerPairing`, `JoinedComputers`, `DeviceArrival`,
   `PairingCheck`); `src/Fili.Peguwire.Transport*` (one project per way, `.Host` for the giving side,
   `.Relay.Server` for the relay). Tests: `ComputerPairingTests`, `JoinedComputersTests`,
@@ -351,6 +412,16 @@ platform). *Seen live* records where a person or a live run saw it work.
   numbers and ids only and puts them on the terminal as label `peguwire.agent`, only when something
   changed. A hook call always exits 0, prints nothing and ends within 6 s; the status line form prints
   the person's own status line unchanged.
+- **Inside:** Claude's status line runs `--statusline -- <the person's command>`. The formats are
+  `AgentRecord` (`ToLabel`/`FromLabel`), `HistoryDocument`/`HistoryEntry`, `Origins`, `SessionRef` and
+  `ProjectId`. `RecordStore` writes each terminal's record whole through a temporary file; the label
+  goes on after, always the newest record (`Publish`), so a failed `hc label` loses no count. A fresh
+  start passes the session it replaces in `PEGUWIRE_FROM` (`<agent>:<session>`). `project` and `tree`
+  are HMACs under `project.salt` beside the reporter (the tree's root found by looking for `.git`
+  upwards, never running `git`). A failed call counts only from a stated failure (Claude's
+  `PostToolUseFailure`, Gemini's `tool_response.error`), under a key (`IAgentFiles.KeyOf`) kept in the
+  store file; the label carries only `sameFails`. `hc` has no document command, so the reporter
+  writes `peguwire.history` itself (`CoreHistory`), again on a conflict.
 - **Code:** `src/Fili.Peguwire.Command` (assembly `peguwire`, NativeAOT; one adapter per agent); formats
   in `src/Fili.Peguwire.Agents`. Built per system by `build/reporters.cs`; the desktop ships them in
   `reporters/<rid>`. Tests: `ReporterTests`, `RecordStoreTests`, `RecordStoreFileTests`, `HookCallTests`,
@@ -416,6 +487,11 @@ have no adapter.
   offers *Keep running in the background*, and Settings says when Android blocks the app's notifications
   (`ISystemNotifications.Blocked`), with a button to Android's page for them. The Windows taskbar badge
   counts agents needing you and done.
+- **Routing:** `AgentAlertWatch.Route` sends each alert to a system notification of its own (keyed by
+  `AgentAlertWatch.SystemKey`) only while the window is not in front (`MainViewModel.WindowActive`; a
+  phone's background through `IActivatableLifetime`). A head whose service fails tries again after
+  `RetryGate.Wait`. Windows calls WinRT as COM (app id `FiliArrochada.Peguwire`, registered under HKCU at
+  the first notification); Linux uses `org.freedesktop.Notifications` over D-Bus.
 - **Code:** `Terminals/AgentAlerts.cs` (`AgentAlertWatch`), `AlertDesk.cs`, `Common/NotificationLink.cs`,
   `RetryGate.cs`; Desktop `WindowsNotifications`, `LinuxNotifications`, `WindowsTaskbarBadge`; Android
   `AndroidNotifications`, `KeepRunningService`. Tests: `AgentAlertTests`, `HiddenAlertTests`,
@@ -439,6 +515,9 @@ have no adapter.
   conversation, more of which a smaller session saves) and prices a cache write by the cache's lifetime
   (2× for the one-hour cache); a cold cache is said in the tooltip and the confirmation, never a
   reason by itself (D30).
+  The fresh terminal takes the old one's place through `TakePlaceAsync`, as *Start again* does.
+  Success is the file, never the turn's end (an agent may decline). Nothing happens at compaction:
+  Claude gives the agent no turn at `PreCompact`.
 - **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`, `Icons/TraceOutline.cs`. Tests:
   `StartFreshTests`, `FreshCueTests`, `MainViewModelTests`, a view test.
 - **Docs:** design 22 §L, D11, D19, D21, D30, D31; guide 03.
@@ -584,7 +663,8 @@ have no adapter.
   panes back. One fenced paddock per workspace, a hillside for terminals in no workspace, a barn per
   computer for ended agents, the Shepherd's house for the Pasture's settings. Working sheep graze,
   needs-you calls, done lies down, with the state picture on a bubble. Over 40 sheep it collapses to
-  state pictures.
+  state pictures. It shows in place of the panes (`PaneArea`/`PastureHost`, `ShowPastureOrPanes`); the
+  app bar's sheep, the palette and Ctrl+Shift+H switch (`SwitchPastureCommand`), Back and Escape go back.
 - **Code:** `Pasture/` (`PastureView`, `PastureViewModel`, `PastureScene`, `PastureBuildings`,
   `PastureSprites`), `Shell/MainView.axaml(.cs)` (`ShowPastureOrPanes`). Tests: `PastureViewModelTests`,
   `PastureSpritesTests`, `PastureSettingsTests`, view tests.
@@ -598,7 +678,9 @@ have no adapter.
   restarts, the same for every viewer (core document `peguwire.flock`). A click or Enter opens its card
   (name, state, report, *Open terminal*, *Start again* when ended, name, fleece and breed); a
   double-click opens the terminal. The dog sits by the sheep that has needed you longest; a sheep asking
-  permission stands behind a shut gate. Drag a sheep to another paddock to move its terminal.
+  permission stands behind a shut gate. Drag a sheep to another paddock to move its terminal. A sheep
+  with no terminal is retired, not deleted at once: the newest `FlockDocument.RetiredKept` (100) are
+  kept. *Start again* carries the sheep's label (`AgainOptions`).
 - **Code:** `Pasture/FlockDocument.cs`, `FlockStore.cs`, `SheepCard.cs`, `Terminals/NeedsYouOrder.cs`.
   Tests: `FlockTests`, view tests.
 - **Docs:** design 23 §P, §I, G4, G21.
@@ -649,6 +731,12 @@ have no adapter.
 
 Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; design 15.
 
+Rendering on Linux without a GPU: Avalonia loads Mesa's llvmpipe for GLX and then refuses it, so the
+app draws on the processor anyway while carrying about 70 MB of GL libraries. *Rendering: Automatic*
+records that (`Rendering`, `App`) and skips the load from the next start. Avalonia logs such refusals
+only to Trace; a throwaway build with `.LogToTextWriter(Console.Error, LogEventLevel.Debug, "OpenGL")`
+shows them.
+
 ## Settings, updates and releases
 
 ### Settings
@@ -676,7 +764,8 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
   (at once) or `--log-level detailed` (one run) keeps everything. *Open log folder* (a computer only: a
   phone's sits inside the app's sandbox); *Copy diagnostics*
   copies, in English, the version and system, each computer (name, connected, kind of way in and
-  address, never an account or command), the log level and the log's last 60 lines.
+  address, never an account or command), the log level and the log's last 60 lines. Files are named
+  `peguwire-<start>-<process>.log`.
 - **Code:** `Common/AppLog.cs`, `RunLog.cs`, `FileLoggerProvider.cs`, `Diagnostics.cs`. Tests:
   `AppLogTests`, `RunLogTests`.
 - **Docs:** guide 09.
@@ -695,7 +784,7 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
 - **Code:** Desktop `Program.cs`, `DemoRun.cs`, `BridgeCommand.cs`; `Common/SingleInstance.cs`,
   `NotificationLink.cs`, `UiLagMonitor.cs`. Tests: `SingleInstanceTests`, `NotificationLinkTests`,
   `DesktopStartTests`.
-- **Docs:** README *Run*; repo `CLAUDE.md` *Commands*.
+- **Docs:** README *Run*; repo `AGENTS.md` *Commands*.
 - **Shipped:** 0.1.0; `--open` and the single window 0.3.0; `--log-level` 0.4.0.
 - **Limits:** command-line errors are English only. `--profile` with an unknown name exits 2.
 
@@ -735,9 +824,23 @@ Code: `src/Fili.Peguwire.Desktop`, `.Android`, `.iOS`, `.Browser`; ADR-0013; des
   tests every push and pull request to `master` on Windows and Linux; a pushed tag `v<Version>` packs and
   publishes, with notes from [versions/](versions/README.md), the relay's binaries and image, the
   reporters per system, and the signed Android APK. Third-party notices are generated per head.
+- **Release workflow:** `release.yml` tests again, checks the tag is on master and matches
+  `<Version>`, waits in environment `release`, packs Windows and Linux on a Windows runner and
+  publishes one release with both channels' feeds (`vpk upload github`, Linux merged in). It then
+  writes the notes with `build/release-notes.cs` (the test job checks the page first) and deletes
+  `RELEASES`, the legacy Squirrel feed vpk uploads too. The `android` job attaches
+  `Peguwire-android-arm64.apk`, signed with the release key from four repository secrets
+  (`PEGUWIRE_ANDROID_*`; without them it warns and attaches nothing), and renders the notes again
+  with its Download row (`release-notes.cs --android true`). The APK's `versionCode` is made from
+  `<Version>` (major × 10000 + minor × 100 + patch), never by hand; a release signed with another key
+  cannot update installed phones, and the release's APK build gets `-p:PeguwireUpdateUrl`. The
+  `.nupkg` and `releases.<os>.json` files stay: installed copies update from them. Every action is
+  pinned to a commit, its release in a comment. `build.yml` builds the relay image on every push and
+  `release.yml` pushes it to `ghcr.io/filiarrochada/peguwire-relay` after the approved publish job
+  (linux/amd64 and linux/arm64, the build stage compiling for the target, so no emulation).
 - **Code:** `build/*.cs` (`pack`, `notices`, `release-notes`, `bump`, `relay`, `reporters`, `icon`),
   `.github/workflows/build.yml`, `release.yml`. Tests: `ReleaseNotesTests`.
-- **Docs:** [versions/README.md](versions/README.md); repo `CLAUDE.md` (CI and notes rules).
+- **Docs:** [versions/README.md](versions/README.md); repo `AGENTS.md` (CI and notes rules).
 - **Shipped:** v0.1.0 (2026-11-17) to v0.5.0 (2026-12-04): eleven tagged releases. The approved icon 0.3.0;
   the Android APK 0.3.1 (both marked `no-release-note`). 0.2.3 has a notes page but was never tagged;
   its changes first shipped in 0.3.0, whose notes do not list them.
