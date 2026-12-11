@@ -94,8 +94,10 @@ public static class UserOnlyFolder
             return FolderRefusal.NotOwned;
         if (!IsUserOnly(current, me))
         {
+            // Only the access list is written: the owner is already this user, and writing it again needs the
+            // take-ownership right, which an owner holds only where a rule grants it (a folder that gives users
+            // Modify, not full control, refuses it).
             var security = new DirectorySecurity();
-            security.SetOwner(me);
             security.AddAccessRule(new FileSystemAccessRule(me, FileSystemRights.FullControl,
                 InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
             security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);

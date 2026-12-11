@@ -357,6 +357,34 @@ public class ContainmentTests
         Assert.True(UserOnlyFolder.IsUserOnly(new DirectoryInfo(folder).GetAccessControl(), me));
     }
 
+    /// <summary>
+    /// A folder the user owns but holds only Modify on (a drive whose root gives Authenticated Users Modify):
+    /// the owner may rewrite the access list, not the owner, so making it user-only must not touch the owner.
+    /// </summary>
+    [Fact]
+    public void OnWindowsAFolderTheUserMayOnlyModifyIsMadeTheUsersAlone()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        using var dir = new ScratchDir();
+        var folder = new DirectoryInfo(Path.Combine(dir.Path, "f"));
+        folder.Create();
+        var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var modifyOnly = new System.Security.AccessControl.DirectorySecurity();
+        modifyOnly.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(me,
+            System.Security.AccessControl.FileSystemRights.Modify | System.Security.AccessControl.FileSystemRights.Synchronize,
+            System.Security.AccessControl.InheritanceFlags.ContainerInherit | System.Security.AccessControl.InheritanceFlags.ObjectInherit,
+            System.Security.AccessControl.PropagationFlags.None, System.Security.AccessControl.AccessControlType.Allow));
+        modifyOnly.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+            new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null),
+            System.Security.AccessControl.FileSystemRights.ReadAndExecute, System.Security.AccessControl.AccessControlType.Allow));
+        modifyOnly.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        folder.SetAccessControl(modifyOnly);
+
+        Assert.Equal(FolderRefusal.None, UserOnlyFolder.Ensure(folder.FullName));
+        Assert.True(UserOnlyFolder.IsUserOnly(folder.GetAccessControl(), me));
+    }
+
     [Fact]
     public async Task OnLinuxAFolderIsMadeTheUsersAlone()
     {
