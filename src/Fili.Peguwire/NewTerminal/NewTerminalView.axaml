@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:nt="using:Fili.Peguwire.NewTerminal"
@@ -25,12 +26,12 @@
 
 		<!-- Which computer runs it, when more than one is connected (docs/design/16); it shows here either way. -->
 		<StackPanel Classes="section" IsVisible="{Binding ChoosesComputer}">
-			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" HorizontalAlignment="Stretch"
+			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Computer}" ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
 					  AutomationProperties.Name="{loc:Localize NewTerminal_Computer}" />
 		</StackPanel>
 
 		<StackPanel Classes="section">
-			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Workspace}" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace}" HorizontalAlignment="Stretch"
+			<ComboBox PlaceholderText="{loc:Localize NewTerminal_Workspace}" ItemsSource="{Binding Workspaces}" SelectedItem="{Binding Workspace, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
 					  AutomationProperties.Name="{loc:Localize NewTerminal_Workspace}" />
 		</StackPanel>
 
@@ -52,7 +53,7 @@
 								ToolTip.Tip="{loc:Localize Template_New}" AutomationProperties.Name="{loc:Localize Template_New}">
 							<PathIcon Data="{icons:PeguIcon Plus}" />
 						</Button>
-						<ComboBox x:Name="SavedTemplateChoice" ItemsSource="{Binding SavedTemplates}" SelectedItem="{Binding SavedTemplate}" HorizontalAlignment="Stretch"
+						<ComboBox x:Name="SavedTemplateChoice" ItemsSource="{Binding SavedTemplates}" SelectedItem="{Binding SavedTemplate, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
 								  ToolTip.Tip="{loc:Localize NewTerminal_TemplateNote}" AutomationProperties.Name="{loc:Localize NewTerminal_Template}">
 							<ComboBox.ItemTemplate>
 								<DataTemplate x:DataType="nt:SavedTemplateChoice">
@@ -63,7 +64,7 @@
 					</DockPanel>
 					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
 							   IsVisible="{Binding SavedTemplateNote.Length}" Text="{Binding SavedTemplateNote}" />
-					<ComboBox ItemsSource="{Binding Agents}" SelectedItem="{Binding Agent}" HorizontalAlignment="Stretch"
+					<ComboBox ItemsSource="{Binding Agents}" SelectedItem="{Binding Agent, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
 							  AutomationProperties.Name="{loc:Localize NewTerminal_AgentChoose}">
 						<ComboBox.ItemTemplate>
 							<DataTemplate x:DataType="nt:AgentChoice">

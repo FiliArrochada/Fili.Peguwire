@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:c="using:Fili.Peguwire.Companion"
@@ -161,7 +162,7 @@
         <!-- The companion's settings: the brain and its declaration (FR-10), the path (D28), local only (FR-14), the store. -->
         <Expander Header="{loc:Localize Companion_Settings}" HorizontalAlignment="Stretch">
           <StackPanel Spacing="8">
-            <ComboBox x:Name="BrainBox" ItemsSource="{Binding Brains}" SelectedItem="{Binding SelectedBrain}" HorizontalAlignment="Stretch"
+            <ComboBox x:Name="BrainBox" ItemsSource="{Binding Brains}" SelectedItem="{Binding SelectedBrain, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
                       AutomationProperties.Name="{loc:Localize Companion_Brain}" />
             <Button x:Name="TestClaudeButton" Classes="outlined" Command="{Binding TestClaudeCommand}" IsVisible="{Binding CanTestClaude}" HorizontalAlignment="Left"
                     AutomationProperties.Name="{loc:Localize Companion_TestClaude}">

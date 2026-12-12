@@ -308,6 +308,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
 - **`terminal.run` with no `cwd` starts in the app's own folder**: the new-terminal dialog always sends one.
 - `dt.sh` doesn't list Avalonia XAML errors or warnings (`AVLN…`): on `exit=1` with no errors shown,
   grep the log it names; `dotnet build -v q` shows AVLN warnings (`Watermark` is now `PlaceholderText`).
+- **A ComboBox whose list is replaced writes null into its bound choice** before the view model chooses
+  from the new list. Every ComboBox's `SelectedItem` binding takes `ShellConverters.KeepChoice`, which
+  keeps that null out (`ComboBoxTests` checks every view); never guard each view model by hand.
 - **A right press selects a `TreeView`/`ListBox` item**, and selecting a row opens it: the tree
   swallows right presses in a tunnel handler.
 - **Velopack restarts without the command line** unless `WaitExitThenApplyUpdates` gets it back

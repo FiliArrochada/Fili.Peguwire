@@ -404,6 +404,38 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public void The_agent_chosen_stays_chosen_and_shown_when_the_computer_answers_again()
+    {
+        // The list of agents is replaced each time the computer answers; its ComboBox writes null into the
+        // choice first, which once broke every binding on the chosen agent.
+        App.ApplyTheme(Themes.Dark);
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false)], computer: "local") { IsAgent = true };
+        var window = Show(new NewTerminalView { DataContext = dialog }, 560, 760);
+        try
+        {
+            var agents = window.GetVisualDescendants().OfType<ComboBox>().Single(c => ReferenceEquals(c.ItemsSource, dialog.Agents));
+            dialog.Agent = dialog.Agents.Single(a => a.Template.Row.Agent == "kimi");
+            Settle();
+            // Avalonia logs a broken binding only as a warning, which AssertNoProblems does not see: count the nulls.
+            var nulls = 0;
+            dialog.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(dialog.Agent) && dialog.Agent is null) nulls++; };
+
+            dialog.SetAgents(new HashSet<string> { "kimi" }, windows: true);
+            Settle();
+            dialog.SetAgents(new HashSet<string> { "kimi" }, windows: true);   // an equal answer: an equal choice
+            Settle();
+
+            Assert.Equal(0, nulls);
+            Assert.Equal("kimi", dialog.Agent.Template.Row.Agent);
+            Assert.Equal(dialog.Agent, agents.SelectedItem);   // shown, not left empty
+            Assert.False(dialog.AgentTakesTask);
+            AssertNoProblems();
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void An_agent_from_its_template_shows_the_line_it_runs_word_for_word()
     {
         // Design 33 §4.2: the line its computer's shell runs is shown before Start, and a task file is said.

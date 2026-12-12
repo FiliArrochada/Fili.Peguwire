@@ -12,6 +12,21 @@ namespace Fili.Peguwire.Shell;
 /// <summary>Converters the shell's bindings use.</summary>
 public static class ShellConverters
 {
+    /// <summary>
+    /// Every ComboBox's <c>SelectedItem</c> binding (<c>ComboBoxTests</c>): a list replaced under a ComboBox clears its
+    /// selection and would write null into the choice, breaking whatever reads it. The null never reaches the
+    /// view model, which chooses from the new list itself.
+    /// </summary>
+    public static readonly IValueConverter KeepChoice = new KeepChoiceConverter();
+
+    sealed class KeepChoiceConverter : IValueConverter
+    {
+        public object? Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => value;
+
+        public object? ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+            value ?? Avalonia.Data.BindingOperations.DoNothing;
+    }
+
     /// <summary>A stored theme word (<c>system</c>, <c>light</c>, <c>dark</c>, <c>high-contrast</c>) in the current language; the stored value is unchanged.</summary>
     public static readonly IValueConverter ThemeName = new FuncValueConverter<string?, string?>(word => word switch
     {

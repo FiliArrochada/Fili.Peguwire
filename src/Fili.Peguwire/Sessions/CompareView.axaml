@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:sessions="using:Fili.Peguwire.Sessions"
              x:Class="Fili.Peguwire.Sessions.CompareView"
@@ -27,9 +28,9 @@
 
     <StackPanel DockPanel.Dock="Top" Spacing="12">
       <WrapPanel Orientation="Horizontal">
-        <ComboBox ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer}" MinWidth="200" Margin="0,0,12,8"
+        <ComboBox ItemsSource="{Binding Computers}" SelectedItem="{Binding Computer, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200" Margin="0,0,12,8"
                   AutomationProperties.Name="{loc:Localize Compare_Computer}" ToolTip.Tip="{loc:Localize Compare_Computer}" />
-        <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period}" MinWidth="160" Margin="0,0,0,8"
+        <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding Period, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="160" Margin="0,0,0,8"
                   AutomationProperties.Name="{loc:Localize Compare_Period}" ToolTip.Tip="{loc:Localize Compare_Period}" />
       </WrapPanel>
       <TabStrip x:Name="Tabs" SelectedIndex="{Binding Tab}">

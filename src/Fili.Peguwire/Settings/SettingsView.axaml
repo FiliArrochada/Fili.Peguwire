@@ -49,7 +49,7 @@
           <StackPanel Classes="page">
 
             <StackPanel Classes="section">
-              <ComboBox PlaceholderText="{loc:Localize Settings_Language}" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Language}" ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding Language, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Language}">
                 <ComboBox.ItemTemplate>
                   <!-- Each language's flag beside its name; the system's choice its glyph. -->
@@ -68,7 +68,7 @@
             </StackPanel>
 
             <StackPanel Classes="section">
-              <ComboBox PlaceholderText="{loc:Localize Settings_Theme}" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Theme}" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding Theme, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Theme}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
@@ -80,7 +80,7 @@
 
             <!-- Moving state icons (WCAG 2.2.2: what moves can be stopped); by default the system's choice. -->
             <StackPanel Classes="section">
-              <ComboBox PlaceholderText="{loc:Localize Settings_Motion}" ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding Motion}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Motion}" ItemsSource="{Binding MotionChoices}" SelectedItem="{Binding Motion, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Motion}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:MotionChoice">
@@ -106,7 +106,7 @@
 
             <!-- The sidebar's shape and updates exist only on a computer: a phone or a browser does not show them. -->
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-              <ComboBox PlaceholderText="{loc:Localize Settings_Sidebar}" ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Sidebar}" ItemsSource="{Binding SidebarChoices}" SelectedItem="{Binding Sidebar, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Sidebar}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:SidebarChoice">
@@ -124,7 +124,7 @@
               <TextBlock Classes="section" Text="{loc:Localize Pasture_Title}" />
               <CheckBox Content="{loc:Localize Settings_PastureAtStart}" IsChecked="{Binding PastureAtStart}" />
               <CheckBox Content="{loc:Localize Settings_PastureBells}" IsChecked="{Binding PastureBells}" />
-              <ComboBox PlaceholderText="{loc:Localize Settings_PastureSeasons}" ItemsSource="{Binding SeasonChoices}" SelectedItem="{Binding PastureSeasons}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_PastureSeasons}" ItemsSource="{Binding SeasonChoices}" SelectedItem="{Binding PastureSeasons, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_PastureSeasons}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:SeasonChoice">
@@ -135,7 +135,7 @@
               <CheckBox Content="{loc:Localize Settings_PastureDayNight}" IsChecked="{Binding PastureDayNight}" />
               <CheckBox Content="{loc:Localize Settings_PastureBleat}" IsChecked="{Binding PastureBleat}" />
               <CheckBox Content="{loc:Localize Settings_PastureQuiet}" IsChecked="{Binding PastureQuiet}" />
-              <ComboBox PlaceholderText="{loc:Localize Settings_PastureShirt}" ItemsSource="{Binding ShirtChoices}" SelectedItem="{Binding PastureShirt}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_PastureShirt}" ItemsSource="{Binding ShirtChoices}" SelectedItem="{Binding PastureShirt, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_PastureShirt}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:ShirtChoice">
@@ -178,7 +178,7 @@
             </StackPanel>
 
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
-              <ComboBox PlaceholderText="{loc:Localize Settings_Rendering}" ItemsSource="{Binding RenderingChoices}" SelectedItem="{Binding Rendering}" MinWidth="200"
+              <ComboBox PlaceholderText="{loc:Localize Settings_Rendering}" ItemsSource="{Binding RenderingChoices}" SelectedItem="{Binding Rendering, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_Rendering}">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="s:RenderingChoice">
@@ -237,7 +237,7 @@
                 <Grid ColumnDefinitions="140,8,96,8,160">
                   <TextBlock Classes="body2" Text="{loc:Localize Main_ThisComputer}" VerticalAlignment="Bottom" Margin="0,0,0,10" />
                   <TextBox Grid.Column="2" Text="{Binding LocalBadge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
-                  <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding LocalAccent}" ItemTemplate="{StaticResource AccentItem}"
+                  <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding LocalAccent, Converter={x:Static shell:ShellConverters.KeepChoice}}" ItemTemplate="{StaticResource AccentItem}"
                             HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                             AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
                 </Grid>
@@ -263,7 +263,7 @@
                       <!-- Its badge on a line of its own: the command needs the width. -->
                       <Grid ColumnDefinitions="140,8,96,8,160">
                         <TextBox Grid.Column="2" Text="{Binding Badge}" MaxLength="3" PlaceholderText="{loc:Localize Settings_Badge}" />
-                        <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding Accent}" ItemTemplate="{StaticResource AccentItem}"
+                        <ComboBox Grid.Column="4" ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding Accent, Converter={x:Static shell:ShellConverters.KeepChoice}}" ItemTemplate="{StaticResource AccentItem}"
                                   HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                   AutomationProperties.Name="{loc:Localize Settings_BadgeColour}" ToolTip.Tip="{loc:Localize Settings_BadgeColour}" />
                       </Grid>
