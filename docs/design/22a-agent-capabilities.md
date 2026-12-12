@@ -3,7 +3,8 @@
 > **Status:** research (2026-11-28), evidence for design [22](22-agent-observability.md), which is
 > built. The cells are as researched then; what Peguwire reads from each agent today is in
 > [built.md](../built.md#what-each-agent-reports). Adapters not built (Qwen Code, Antigravity, Cursor,
-> Aider) are in [plan.md](../plan.md#agents).
+> Aider) are in [plan.md](../plan.md#agents). Hermes and Reasonix were added on 2026-12-11 for design
+> [32](32-resuming-agents.md), which lists every agent's resume.
 
 Research date: 2026-11-28. Purpose: what a desktop app (Peguwire) that watches agents running inside
 Herdr Core (`hc`) terminals can learn about each agent, and at what cost (passive, launch-time, or
@@ -160,6 +161,71 @@ forum report on statusLine: <https://forum.cursor.com/t/cursor-cli-custom-status
 ### Aider
 Source: <https://aider.chat/docs/config/options.html>.
 `--notifications` (bell when reply ready) / `--notifications-command`; `--chat-history-file` (`.aider.chat.history.md`), `--input-history-file`, `--llm-history-file`, `--restore-chat-history`; `--analytics-log <file>`; `-m/--message`, `--message-file`, `--load`, `--read`. No hooks, OTel, JSON output, session ids or limits found [?]. The weakest candidate for structured observation.
+
+### Hermes Agent (Nous Research; 1.0.2, tag v2026.9.24; added 2026-12-11)
+Sources: the repo at github.com/NousResearch/hermes-agent (main, 2026-12-11):
+`apps/docs/content/en/user-guide/features/hooks.md`, `user-guide/cli.mdx`, `user-guide/sessions.mdx`,
+`user-guide/configuration.mdx`, `reference/cli-commands.md`, `hermes_cli/terminal_notify.py`,
+`ui-tui/src/lib/programStatus.ts`.
+
+- **Shell hooks** [D]: a `hooks:` block in `~/.hermes/config.yaml`, `event: [{matcher, command, timeout,
+  fail_closed}]`, run in the CLI, TUI, desktop app and gateway. Three other systems (Python plugin
+  hooks, gateway `HOOK.yaml`, signed HTTP webhooks) need nothing an outside tool can use.
+- **Approval** [D]: each event and command pair is approved once, in
+  `~/.hermes/shell-hooks-allowlist.json`. `--accept-hooks`, `HERMES_ACCEPT_HOOKS=1` or
+  `hooks_auto_accept: true` approve up front. The gateway never asks, so it skips any hook not yet
+  approved.
+- **Events** [D]:
+  - session: `on_session_start` (first turn only), `on_session_open` (`reason` create or resume),
+    `on_session_finalize`;
+  - turn: `pre_llm_call` (turn starts), `post_llm_call` (successful turns only), `on_session_end`
+    (every turn's end, `completed`/`interrupted`);
+  - blocked: `pre_approval_request`, `post_approval_response`, `on_human_input_request`/`_resolved`;
+  - compaction: `post_compaction`.
+- **Payload** [D]: JSON on stdin, `{"hook_event_name", "tool_name", "tool_input", "session_id", "cwd",
+  "profile", "extra"}`; the hook runs with the agent's `HERMES_HOME`.
+- **Output** [D]: stdout is parsed as JSON. `pre_llm_call` may return `{"context": …}`, which goes
+  into the turn, and `pre_tool_call` may block or change a call.
+- **Timing** [D]: timeout 60 s by default, at most 300. A hook fails open (errors and timeouts are
+  logged, the agent goes on). The agent waits for each hook up to its timeout [I].
+- **Sessions** [D]: ids like `20260225_143052_a1b2c3`, in SQLite `~/.hermes/state.db` with the model,
+  input and output tokens, times and the parent id. Cost: only `hermes insights` estimates and
+  `sessions prune --max-cost` [I].
+- **Resume** [D]: `--resume <id|title|latest>`/`-r`, `--continue [name]`/`-c`; `hermes chat -q "…"`
+  seeds an interactive session.
+- **OSC 7501** [D, source]: emits it on its own, on by default (`display.program_status: true`):
+  `state=idle|working|done|blocked|error`, `app=hermes`, `kind=permission|question|auth`, `msg`
+  base64, and `state=clear` on exit; no session id. Also OSC 7577 (a resume command, needs
+  `OSC7577_TOKEN`), OSC 9 and OSC 777 (Warp's, carrying `session_id`).
+- Install: `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`; it takes about 3 GB.
+
+### Reasonix (DeepSeek; 2.61.0; added 2026-12-11)
+Sources: the repo at github.com/esengine/DeepSeek-Reasonix (main-v2, 2026-11-02):
+`internal/hook/hook.go`, `internal/hook/runner.go`, `internal/session/store.go`, `docs/CLI.md`,
+`docs/CONFIG_PATHS.md`, `docs/GUIDE.md`, `docs/USAGE_CATALOG.md`, `reasonix.example.toml`.
+**Unmaintained since 2026-11-12** (its README); 2.61.0 is the last release.
+
+- **Shell hooks** [D, source]: `settings.json` in `~/.reasonix` and `<project>/.reasonix`,
+  `{"hooks": {"Stop": [{"match", "command", "timeout" (ms), "env"}]}}`. Claude's
+  `.claude/settings.json` hooks are imported too. `reasonix hook list --json` lists them.
+- **Events** [source]: `SessionStart` (new, resumed or `/new`), `UserPromptSubmit`, `Stop`,
+  `StopFailure`, `PermissionRequest`, `Notification` (an approval waiting), `PreCompact`,
+  `SessionEnd`; also `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PostLLMCall`,
+  `SubagentStop`.
+- **Payload** [source]: JSON on stdin, `{"event", "sessionId", "cwd", "lastAssistantText", "turn", …}`:
+  `sessionId` in camelCase, `session_id` for imported Claude hooks. Planner and subagent sessions
+  arrive as `<id>:<role>`.
+- **Output** [D]: exit 2 blocks, only on `PreToolUse` and `UserPromptSubmit`. Stdout is shown to the
+  person; on `SessionStart` it goes into the next turn, on `PreCompact` into the summary, on
+  `PostLLMCall` it replaces the stored reasoning.
+- **Timing** [source]: hooks run synchronously; 5 s timeout on gating events, 30 s on the rest.
+- **Sessions** [D]: under `~/.reasonix/sessions/`; new ids are 32 hex characters [I, from
+  `randomID`]. Usage is in daily JSONL statistics and `<cache>/usage-catalog/v1.sqlite`, by model and
+  provider; whether the session files hold it too [?].
+- **Resume** [D]: `--resume <id|path|title>`/`-r` (bare: a picker), `--continue`/`-c`, `--copy` (a
+  writable copy). The starting prompt is positional [I]; one-shot is `reasonix run`.
+- **OSC 7501**: none found; only OSC 11 and OSC 1337 [source].
+- Install: `npm i -g reasonix`.
 
 ### Minor agents
 - **Amp**: <https://ampcode.com/docs/cli/streaming-json> — `--execute --stream-json` (Claude Code compatible), `--stream-json-input`, `amp threads continue`.
