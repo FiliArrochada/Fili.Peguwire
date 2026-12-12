@@ -97,6 +97,56 @@ public class ReporterTests
     }
 
     [Fact]
+    public void A_hook_without_a_terminal_reports_on_the_one_its_nearest_ancestor_writes_to()
+    {
+        // As Cursor ran it (seen live, 2026-12-12): hook 30 under bash 20 (a session of its own, no terminal)
+        // under cursor-agent 10, whose terminal is /dev/pts/7, under the core's holder 5 (none).
+        const int pts7 = 136 << 8 | 7;
+        var procs = new Dictionary<int, (int Parent, int Tty)> { [30] = (20, 0), [20] = (10, 0), [10] = (5, pts7), [5] = (1, 0), [1] = (0, 0) };
+        (int, int)? Stat(int p) => procs.TryGetValue(p, out var s) ? s : null;
+
+        Assert.Equal("/dev/pts/7", TerminalStatus.AncestorTerminal(30, Stat));
+        // Run by the agent itself, its parent's terminal; the nearer one where two have one.
+        procs = new() { [30] = (10, 0), [10] = (5, pts7), [5] = (1, 136 << 8 | 2) };
+        Assert.Equal("/dev/pts/7", TerminalStatus.AncestorTerminal(30, Stat));
+        // Only a few processes up: never a terminal far above (the one a whole desktop session started in).
+        procs = new() { [30] = (29, 0), [29] = (28, 0), [28] = (27, 0), [27] = (26, 0), [26] = (10, 0), [10] = (1, pts7) };
+        Assert.Null(TerminalStatus.AncestorTerminal(30, Stat));
+        // Nor init's.
+        procs = new() { [30] = (1, 0), [1] = (0, pts7) };
+        Assert.Null(TerminalStatus.AncestorTerminal(30, Stat));
+        // A terminal that is no pty (a console, /dev/tty1: major 4) is none of an agent's.
+        procs = new() { [30] = (10, 0), [10] = (5, 4 << 8 | 1) };
+        Assert.Null(TerminalStatus.AncestorTerminal(30, Stat));
+        // Minor numbers past 255 (/dev/pts/300 is major 137, minor 44).
+        Assert.Equal("/dev/pts/300", TerminalStatus.Pts(137 << 8 | 44));
+    }
+
+    [Fact]
+    public void A_claude_hook_that_grok_runs_labels_nothing_but_grok_s_own_does()
+    {
+        // Grok runs ~/.claude/settings.json's hooks too, and says so in each hook's environment.
+        _files.Vars["GROK_HOOK_EVENT"] = "Stop";
+        Reporter.Report(new ClaudeAdapter(), Call.Of("Stop", """{"session_id":"s-1"}"""));
+        Assert.Empty(_labels.Set);
+
+        Reporter.Report(Reporter.Adapters["grok"], Call.Of("Stop", """{"session_id":"01a26669-d6a5-7070-bd83-facd9ebfc1ee"}"""));
+        Assert.Contains("\"agent\":\"grok\"", _labels.LastJson);
+    }
+
+    [Fact]
+    public void A_claude_hook_that_reasonix_runs_labels_nothing_but_reasonix_s_own_does()
+    {
+        // Reasonix runs ~/.claude/settings.json's hooks too; every hook it runs has REASONIX_AGENT_CHILD.
+        _files.Vars["REASONIX_AGENT_CHILD"] = "1";
+        Reporter.Report(new ClaudeAdapter(), Call.Of("Stop", """{"session_id":"20261212-150158.198893509-gemini-3.5-flash-lite"}"""));
+        Assert.Empty(_labels.Set);
+
+        Reporter.Report(Reporter.Adapters["reasonix"], Call.Of("Stop", """{"sessionId":"20261212-150158.198893509-gemini-3.5-flash-lite","turn":1}"""));
+        Assert.Contains("\"agent\":\"reasonix\"", _labels.LastJson);
+    }
+
+    [Fact]
     public void A_label_that_failed_is_tried_again_next_call()
     {
         _labels.Succeeds = false;
@@ -125,6 +175,15 @@ public class ReporterTests
 
         Assert.All(_labels.Set, l => Assert.DoesNotContain("leak", Encoding.UTF8.GetString(Convert.FromBase64String(l.Value))));
     }
+
+    [Theory]
+    [InlineData("01a26669-d6a5-7070-bd83-facd9ebfc1ee", true)]
+    [InlineData("claude-opus-5-5", true)]
+    [InlineData("-rf", false)] // typed into --resume, it would be an option
+    [InlineData("ses_x\n", false)]
+    [InlineData("two words", false)]
+    public void An_id_is_its_own_characters_and_never_starts_as_an_option(string value, bool kept) =>
+        Assert.Equal(kept ? value : null, Reporter.Id(value));
 }
 
 public class ReadCallTests

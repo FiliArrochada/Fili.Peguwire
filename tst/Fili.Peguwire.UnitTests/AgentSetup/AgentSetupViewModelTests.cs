@@ -25,7 +25,7 @@ public class AgentSetupViewModelTests
 
         var computer = Assert.Single(tab.Computers);
         Assert.Equal("", computer.Status);
-        Assert.Equal(["Claude Code", "Codex", "Gemini CLI", "OpenCode", "Copilot CLI"], computer.Agents.Select(a => a.Title));
+        Assert.Equal(["Claude Code", "Codex", "Gemini CLI", "OpenCode", "Copilot CLI", "Kilo CLI", "Qwen Code", "Droid", "Grok Build", "Kimi Code", "Mistral Vibe", "Cursor CLI", "Kiro CLI", "Pi", "Junie", "Goose", "OpenHands CLI", "Hermes Agent", "Cline", "Reasonix", "Antigravity CLI"], computer.Agents.Select(a => a.Title));
         var claude = computer.Agents[0];
         Assert.Equal(("not reporting", true, false), (claude.StateText, claude.CanSetUp, claude.CanRemove));
         Assert.Equal("Claude Code, not reporting", claude.AccessibleName);

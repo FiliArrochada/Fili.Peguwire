@@ -186,6 +186,7 @@ public class SetupPlansTests
     [Theory]
     [InlineData(SetupAgent.OpenCode)]
     [InlineData(SetupAgent.Copilot)]
+    [InlineData(SetupAgent.Kilo)]
     public void An_own_file_is_written_whole_and_only_over_one_of_ours(SetupAgent agent)
     {
         var fresh = SetupPlans.Plan(agent, null, Reporter).Change!;
@@ -207,6 +208,254 @@ public class SetupPlansTests
         Assert.Contains("const reporter = \"C:/Users/Zoë/AppData/Local/Peguwire/bin/peguwire.exe\"", plugin);
         Assert.Contains("[\"report\", \"opencode\", type]", plugin);
         Assert.Contains("if (events.has(event.type)) report(event.type, event)", plugin);
+    }
+
+    [Fact]
+    public void Qwen_gets_a_hook_for_each_event_the_reporter_reads()
+    {
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.Events, SetupPlans.HookAgentEvents);
+        var after = SetupPlans.Plan(SetupAgent.Qwen, "{\n  \"model\": {\"name\": \"x\"}\n}\n", Reporter).Change!.After;
+        foreach (var ev in SetupPlans.HookAgentEvents)
+            Assert.Contains($"report qwen {ev}", after);
+        Assert.Contains("\"model\": {\"name\": \"x\"}", after);
+    }
+
+    [Fact]
+    public void Each_dialects_events_are_the_ones_the_reporter_reads()
+    {
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Vibe), SetupPlans.VibeEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Cursor), SetupPlans.CursorEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Kiro), SetupPlans.KiroEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Junie), SetupPlans.JunieEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Hermes), SetupPlans.HermesEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Cline), SetupPlans.ClineEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Reasonix), SetupPlans.ReasonixEvents);
+        Assert.Equal(Fili.Peguwire.Command.Reporting.HookAgentAdapter.EventsOf(Fili.Peguwire.Command.Reporting.HookDialect.Antigravity), SetupPlans.AntigravityEvents);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{\r\n  \"lint\": {\r\n    \"PostToolUse\": [{\"matcher\": \"*\", \"hooks\": [{\"command\": \"./lint.sh\"}]}]\r\n  }\r\n}\r\n")]
+    public void Antigravity_gets_a_named_hook_of_its_own_beside_the_persons(string? own)
+    {
+        var change = SetupPlans.Plan(SetupAgent.Antigravity, own, Reporter).Change!;
+        Assert.False(change.OwnFile);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        var ours = doc.RootElement.GetProperty(SetupPlans.AntigravityHookName);
+        Assert.Equal(SetupPlans.AntigravityEvents, ours.EnumerateObject().Select(p => p.Name));
+        foreach (var ev in ours.EnumerateObject())
+        {
+            var handler = Assert.Single(ev.Value.EnumerateArray());
+            Assert.EndsWith($" report antigravity {ev.Name}", handler.GetProperty("command").GetString());
+            Assert.Equal(SetupPlans.AntigravityTimeoutSeconds, handler.GetProperty("timeout").GetInt32());
+        }
+        Assert.True(TimeSpan.FromSeconds(SetupPlans.AntigravityTimeoutSeconds) > Fili.Peguwire.Command.Program.HookDeadline);
+        if (own is not null)
+            Assert.Equal("./lint.sh", doc.RootElement.GetProperty("lint").GetProperty("PostToolUse")[0].GetProperty("hooks")[0].GetProperty("command").GetString());
+        Assert.Equal(own ?? "", SetupPlans.Undo(change.After, change.Undo));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Antigravity, change.After, Reporter).Problem);
+    }
+
+    [Fact]
+    public void An_antigravity_hook_of_peguwires_name_that_is_not_its_own_is_never_replaced() =>
+        Assert.Equal(SetupProblem.HooksInAnotherShape,
+            SetupPlans.Plan(SetupAgent.Antigravity, "{\"peguwire\": {\"Stop\": [{\"command\": \"mine\"}]}}", Reporter).Problem);
+
+    [Fact]
+    public void Reasonix_gets_a_command_per_event_that_it_waits_for_longer_than_the_reporter_runs()
+    {
+        // The person's own hook and setting stay; Peguwire's go in beside them, each with its timeout.
+        const string own = "{\n  \"hooks\": {\n    \"Stop\": [{\"command\": \"notify-send done\"}]\n  },\n  \"theme\": \"dark\"\n}\n";
+        var change = SetupPlans.Plan(SetupAgent.Reasonix, own, Reporter).Change!;
+        Assert.False(change.OwnFile);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        var hooks = doc.RootElement.GetProperty("hooks");
+        Assert.Equal("dark", doc.RootElement.GetProperty("theme").GetString());
+        Assert.Contains(hooks.GetProperty("Stop").EnumerateArray(), e => e.GetProperty("command").GetString() == "notify-send done");
+        foreach (var ev in SetupPlans.ReasonixEvents)
+        {
+            var ours = hooks.GetProperty(ev).EnumerateArray().Single(e => e.GetProperty("command").GetString()!.EndsWith($" report reasonix {ev}", StringComparison.Ordinal));
+            Assert.Equal(SetupPlans.ReasonixTimeoutMs, ours.GetProperty("timeout").GetInt32());
+        }
+        Assert.True(TimeSpan.FromMilliseconds(SetupPlans.ReasonixTimeoutMs) > Fili.Peguwire.Command.Program.HookDeadline);
+        Assert.Equal(own, SetupPlans.Undo(change.After, change.Undo));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Reasonix, change.After, Reporter).Problem);
+    }
+
+    [Fact]
+    public void Goose_gets_hooks_of_its_own_in_a_plugin_whose_manifest_says_it_is_peguwires()
+    {
+        var change = SetupPlans.Plan(SetupAgent.Goose, null, Reporter).Change!;
+        Assert.True(change.OwnFile);
+        Assert.Contains(SetupPlans.OwnMark, change.After[..200]);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        var hooks = doc.RootElement.GetProperty("hooks");
+        Assert.Equal(SetupPlans.GooseEvents, hooks.EnumerateObject().Select(p => p.Name));
+        foreach (var ev in hooks.EnumerateObject())
+        {
+            Assert.Contains(ev.Name, Fili.Peguwire.Command.Reporting.HookAgentAdapter.Events);
+            Assert.EndsWith($"report goose {ev.Name}", ev.Value[0].GetProperty("hooks")[0].GetProperty("command").GetString());
+        }
+        Assert.Contains(SetupPlans.GooseEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["goose"].TurnEnds.Contains(e));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Goose, change.After, Reporter).Problem);
+
+        var manifest = SetupPlans.Companion(SetupAgent.Goose, Reporter)!;
+        using var m = System.Text.Json.JsonDocument.Parse(manifest);
+        Assert.Equal("peguwire", m.RootElement.GetProperty("name").GetString());
+        Assert.True(SetupPlans.IsOurs(manifest));
+        Assert.Null(SetupPlans.Companion(SetupAgent.Grok, Reporter));
+    }
+
+    [Fact]
+    public void Cline_gets_a_program_of_peguwires_own_for_each_end_of_a_turn()
+    {
+        const string reporter = "/home/o'neil/.local/share/peguwire/bin/peguwire";
+        var change = SetupPlans.Plan(SetupAgent.Cline, null, reporter).Change!;
+        Assert.True(change.OwnFile);
+        Assert.StartsWith("#!/bin/sh\n", change.After);
+        Assert.True(SetupPlans.IsOurs(change.After));
+        // sh reads the reporter as one word, quote and all.
+        Assert.EndsWith("\nexec '/home/o'\\''neil/.local/share/peguwire/bin/peguwire' report cline TaskComplete\n", change.After);
+        var start = SetupPlans.Companion(SetupAgent.Cline, reporter)!;
+        Assert.True(SetupPlans.IsOurs(start));
+        Assert.EndsWith(" report cline TaskStart\n", start);
+        // The two it writes are the reporter's start and end of a turn.
+        var cline = Fili.Peguwire.Command.Reporting.Reporter.Adapters["cline"];
+        Assert.Contains("TaskComplete", cline.TurnEnds);
+        Assert.True(SetupPlans.Executable(SetupAgent.Cline));
+        Assert.False(SetupPlans.Executable(SetupAgent.Goose));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Cline, change.After, reporter).Problem);
+        // A hook program of the person's own is never written over.
+        Assert.Equal(SetupProblem.NotOurs, SetupPlans.Plan(SetupAgent.Cline, "#!/bin/sh\nnotify-send done\n", reporter).Problem);
+    }
+
+    [Fact]
+    public void Hermes_gets_a_hooks_map_appended_to_its_config_and_taken_away_again()
+    {
+        const string before = "model:\n  default: \"x\"\nterminal:\n  hooks_dir: none\n";
+        var change = SetupPlans.Plan(SetupAgent.Hermes, before, "/home/o'neil/.local/share/peguwire/bin/peguwire").Change!;
+        Assert.False(change.OwnFile);
+        Assert.StartsWith(before, change.After);
+        foreach (var ev in SetupPlans.HermesEvents)
+            Assert.Contains($"\n  {ev}:\n    - command: '\"/home/o''neil/.local/share/peguwire/bin/peguwire\" report hermes {ev}'\n", change.After);
+        Assert.Equal(before, SetupPlans.Undo(change.After, change.Undo));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Hermes, change.After, "/home/o'neil/.local/share/peguwire/bin/peguwire").Problem);
+        // A hooks map of the person's own: a second one would be a duplicate key.
+        Assert.Equal(SetupProblem.HooksInAnotherShape, SetupPlans.Plan(SetupAgent.Hermes, before + "hooks:\n  on_session_start: []\n", Reporter).Problem);
+        Assert.Contains(SetupPlans.HermesEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["hermes"].TurnEnds.Contains(e));
+    }
+
+    [Fact]
+    public void OpenHands_gets_only_events_its_hooks_file_allows()
+    {
+        var change = SetupPlans.Plan(SetupAgent.OpenHands, null, Reporter).Change!;
+        Assert.False(change.OwnFile);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        // It forbids any other top-level member and any event name of its own list's.
+        Assert.Equal(["hooks"], doc.RootElement.EnumerateObject().Select(p => p.Name));
+        var hooks = doc.RootElement.GetProperty("hooks");
+        Assert.Equal(SetupPlans.OpenHandsEvents, hooks.EnumerateObject().Select(p => p.Name));
+        Assert.All(SetupPlans.OpenHandsEvents, e => Assert.Contains(e, new[] { "PreToolUse", "PostToolUse", "UserPromptSubmit", "SessionStart", "SessionEnd", "Stop" }));
+        foreach (var ev in hooks.EnumerateObject())
+        {
+            Assert.Contains(ev.Name, Fili.Peguwire.Command.Reporting.HookAgentAdapter.Events);
+            Assert.EndsWith($"report openhands {ev.Name}", ev.Value[0].GetProperty("hooks")[0].GetProperty("command").GetString());
+        }
+        Assert.Contains(SetupPlans.OpenHandsEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["openhands"].TurnEnds.Contains(e));
+        Assert.Equal("", SetupPlans.Undo(change.After, change.Undo));
+    }
+
+    [Fact]
+    public void Junie_s_hooks_go_into_its_own_config_and_come_out_again()
+    {
+        const string before = "{\n  \"provider\": \"google\"\n}\n";
+        var change = SetupPlans.Plan(SetupAgent.Junie, before, Reporter).Change!;
+        Assert.False(change.OwnFile);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        Assert.Equal("google", doc.RootElement.GetProperty("provider").GetString());
+        var hooks = doc.RootElement.GetProperty("hooks");
+        Assert.Equal(SetupPlans.JunieEvents, hooks.EnumerateObject().Select(p => p.Name));
+        foreach (var ev in hooks.EnumerateObject())
+            Assert.EndsWith($"report junie {ev.Name}", ev.Value[0].GetProperty("hooks")[0].GetProperty("command").GetString());
+        Assert.Equal(before, SetupPlans.Undo(change.After, change.Undo));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Junie, change.After, Reporter).Problem);
+    }
+
+    [Fact]
+    public void Pi_gets_an_extension_of_its_own_passing_events_the_reporter_reads()
+    {
+        var change = SetupPlans.Plan(SetupAgent.Pi, null, Reporter).Change!;
+        Assert.True(change.OwnFile);
+        Assert.StartsWith("// " + SetupPlans.OwnMark, change.After);
+        Assert.Contains("[\"report\", \"pi\", type]", change.After);
+        foreach (var (pi, reported) in SetupPlans.PiEvents)
+        {
+            Assert.Contains($"{pi}: \"{reported}\"", change.After);
+            Assert.Contains(reported, Fili.Peguwire.Command.Reporting.HookAgentAdapter.Events);
+        }
+        // The turn's end is among them, or Pi would never be done.
+        Assert.Contains(SetupPlans.PiEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["pi"].TurnEnds.Contains(e.Reported));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Pi, change.After, Reporter).Problem);
+    }
+
+    [Fact]
+    public void Kiro_gets_a_hooks_file_of_its_own_in_its_v1_shape_marked_as_peguwires()
+    {
+        var change = SetupPlans.Plan(SetupAgent.Kiro, null, Reporter).Change!;
+        Assert.True(change.OwnFile);
+        using var doc = System.Text.Json.JsonDocument.Parse(change.After);
+        Assert.Equal("v1", doc.RootElement.GetProperty("version").GetString());
+        var hooks = doc.RootElement.GetProperty("hooks").EnumerateArray().ToList();
+        Assert.Equal(SetupPlans.KiroEvents, hooks.Select(h => h.GetProperty("trigger").GetString()));
+        foreach (var h in hooks)
+        {
+            Assert.Equal("command", h.GetProperty("action").GetProperty("type").GetString());
+            Assert.EndsWith($"report kiro {h.GetProperty("trigger").GetString()}", h.GetProperty("action").GetProperty("command").GetString());
+        }
+        // Peguwire's own, so Remove may delete it; set up already, so not again.
+        Assert.Contains(SetupPlans.OwnMark, change.After[..200]);
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Kiro, change.After, Reporter).Problem);
+    }
+
+    [Theory]
+    [InlineData(SetupAgent.Kimi, "event = \"Stop\"")]
+    [InlineData(SetupAgent.Vibe, "type = \"post_agent\"\nmatch = \"main\"")]
+    public void Toml_hooks_are_tables_appended_and_taken_away_again(SetupAgent agent, string piece)
+    {
+        const string text = "default_model = \"x\"\n\n[providers.google]\ntype = \"google-genai\"\n";
+        var change = SetupPlans.Plan(agent, text, Reporter).Change!;
+        Assert.StartsWith(text, change.After);
+        Assert.Contains(piece, change.After);
+        Assert.Contains("[[hooks]]", change.After);
+        Assert.Equal(text, SetupPlans.Undo(change.After, change.Undo));
+        Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(agent, change.After, Reporter).Problem);
+        // Hooks kept as a key: tables after it would break the file.
+        Assert.Equal(SetupProblem.HooksInAnotherShape, SetupPlans.Plan(agent, "hooks = []\n", Reporter).Problem);
+    }
+
+    [Fact]
+    public void Grok_and_cursor_get_hooks_files_of_their_own()
+    {
+        var grok = SetupPlans.Plan(SetupAgent.Grok, null, Reporter).Change!;
+        Assert.True(grok.OwnFile);
+        foreach (var ev in SetupPlans.HookAgentEvents)
+            Assert.Contains($"report grok {ev}", grok.After);
+        var cursor = SetupPlans.Plan(SetupAgent.Cursor, null, Reporter).Change!;
+        Assert.Contains("\"version\": 1", cursor.After);
+        foreach (var ev in SetupPlans.CursorEvents)
+            Assert.Contains($"\"{ev}\": [{{\"command\": ", cursor.After);
+        // Both are JSON.
+        System.Text.Json.JsonDocument.Parse(grok.After).Dispose();
+        System.Text.Json.JsonDocument.Parse(cursor.After).Dispose();
+    }
+
+    [Fact]
+    public void Kilo_gets_the_opencode_plugin_reporting_under_its_own_name()
+    {
+        var plan = SetupPlans.Plan(SetupAgent.Kilo, null, Reporter);
+        Assert.Contains("[\"report\", \"kilo\", type]", plan.Change!.After);
+        Assert.DoesNotContain("\"opencode\"", plan.Change.After);
+        Assert.Equal(SetupPlans.OpenCodePlugin(Reporter, "kilo"), plan.Change.After);
     }
 
     [Fact]

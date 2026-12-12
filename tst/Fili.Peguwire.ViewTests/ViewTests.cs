@@ -3181,11 +3181,11 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Capture(settingsWindow, "settings-agents-dark");
 
-            // Five agents; only Claude, whose folder is there, offers Set up.
+            // A row per agent; only Claude, whose folder is there, offers Set up.
             var setUp = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content as string == "Set up…").ToList();
             Assert.Equal("Claude Code", ((Fili.Peguwire.AgentSetup.AgentSetupRowViewModel)Assert.Single(setUp).DataContext!).Title);
             var rows = view.GetVisualDescendants().OfType<Grid>().Where(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel).ToList();
-            Assert.Equal(5, rows.Count);
+            Assert.Equal(Enum.GetValues<Fili.Peguwire.AgentSetup.SetupAgent>().Length, rows.Count);
             Assert.Equal("Claude Code, not reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
 
             // Set up… shows the change in the main view's dialog; nothing is written until Set up.

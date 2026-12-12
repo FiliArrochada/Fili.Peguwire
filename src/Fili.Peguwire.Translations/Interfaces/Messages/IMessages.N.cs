@@ -34,6 +34,7 @@ public partial interface IMessages
     /// <summary>{0} how many terminals, {1} the computer, {2} their addresses: removed from its core, not by Peguwire.</summary>
     string Notice_RemovedNotByUs { get; }
     string Notice_UnsafeCommand { get; }
+    string Notice_NotResumable { get; }
     string Notice_EndedNotRemoved { get; }
     string Notice_NothingNeedsYou { get; }
     string Notice_SharedTree { get; }

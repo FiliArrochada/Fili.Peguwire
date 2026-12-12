@@ -92,6 +92,29 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   Needs: a way to count commits and a common test signal.
 - **More adapters**: Qwen Code, Antigravity (`agy`), Cursor. Source: design 22 §L, D16, 22a. State: Qwen
   planned (needs a working model past sign-in); the others researched only.
+- ***Start again* resumes every agent that reports a session**: one table of resume syntax per agent
+  (`AgentSessions`), Gemini, Codex and OpenCode first, then Hermes and Reasonix with their adapters,
+  then the rest; with no resumable id the button is disabled and says why, never `--continue`.
+  Source: design 32 §3, §5, decisions §6. State: the table is built (`Common/AgentSessions.cs`, strict
+  ids in `SessionIds`) with Claude, Copilot, Gemini, Codex, OpenCode, Kilo, Qwen, Droid, Grok, Kimi,
+  Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes, Cline, Reasonix and Antigravity (unreleased, reporting set up for each), and checked live through *Start again* for
+  all but Claude and Copilot (2026-12-12), and with no resumable id the button is disabled with its
+  reason (`ResumesNothing`, checked live 2026-12-12). Hermes and Cline run their hooks in a shared
+  daemon, so the reporter finds the terminal running the agent (`ClientTerminals`, design 32 §5).
+  Reasonix and Antigravity run on a free Gemini key (design 32 §5). Left: Amp (its account runs on a
+  credit balance, not free); Auggie (no free plan); Codebuff's free Freebuff, which needs the owner's
+  own GitHub sign-in; Warp's Oz, which runs one task per prompt and has no hooks; Crush has only a `PreToolUse` hook and Aider no hooks.
+- **Start an agent from a template**: *New terminal* › *Agent* offers one built-in template per known
+  agent on any computer; the person gives folder, options and task, and sees the line before *Start*.
+  The task goes through the agent's starting-prompt argument, or a `.peguwire/task-…md` file. Then
+  saved templates (agent, options, instructions, no folder) in core document `peguwire.templates`,
+  kept in step on every computer. Herdr Core's *Template* choice is dropped. Source: design 33.
+  State: proposed, decisions taken, spike passed for all five adapter agents (§5.1); the
+  starting-prompt column is built (`AgentSessions.WithFirstPrompt`); next *Agent* in *New terminal*
+  (§7.3).
+- **`oz` is too short for `AgentProgram`** unless it has a row: a two-letter name counts only as a
+  known agent's (done for Pi, 2026-12-12). Source: design 32 §4. State: open; matters once Oz has an
+  adapter.
 - **Same-call failures for Codex, Copilot, OpenCode**, only if their payload states a failure; Gemini's
   failing shell commands are not counted either. Source: design 27 §2, §8. State: parked.
 - ***Show both*** on the shared-tree and *may be stuck* notices (open both terminals side by side). Source:

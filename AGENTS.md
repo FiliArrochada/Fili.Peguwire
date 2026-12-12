@@ -146,7 +146,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   `herdr.pinned` labels (`TerminalDisplayRules`, ADR-0007). No status is "no status", never "idle".
 - **Agents report through the `peguwire` command** (`src/Fili.Peguwire.Command`, ADR-0023; built.md
   *The `peguwire report` reporter*). It puts label `peguwire.agent` (`AgentRecord` v1) on
-  `HC_TERMINAL_ID` through `hc label`. **Formats live only in `src/Fili.Peguwire.Agents`** (references
+  `HC_TERMINAL_ID` through `hc label`; an agent whose hooks run in a shared daemon
+  (`IAgentAdapter.Shared`: Hermes, Cline) inherits another terminal's variables, so its terminal is the
+  one running it (`ClientTerminals`), and with none or two nothing is labelled, never a guess. **Formats live only in `src/Fili.Peguwire.Agents`** (references
   nothing, AOT-safe, one source-generated `AgentJson`): never spell a field name by hand. A field is
   added, never renamed or retyped (`AgentContractTests`); reading is lenient per field (`Lenient.cs`).
   **Numbers and ids only**: never a prompt, message, title or path; a non-id session or model is

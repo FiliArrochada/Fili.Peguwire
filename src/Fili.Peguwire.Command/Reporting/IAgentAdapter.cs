@@ -46,6 +46,16 @@ internal interface IAgentAdapter
     /// Null for anything else, an interrupt included, and for an agent whose payload states no failure (Codex).
     /// </summary>
     string? FailedCall(ReportInput input) => null;
+
+    /// <summary>
+    /// Whether the agent runs its hooks in a process of its own that outlives the terminal it started in and
+    /// serves every client (Hermes' gateway, Cline's hub): the call's environment then names whichever
+    /// terminal started that process, so the terminal is found from what runs in it (<see cref="ITerminalFinder"/>).
+    /// </summary>
+    bool Shared => false;
+
+    /// <summary>For a <see cref="Shared"/> agent, the folder the call's client runs in, when the call says it.</summary>
+    string? ClientFolder(ReportInput input) => null;
 }
 
 /// <summary>The agent's own files and environment, behind a seam for tests.</summary>

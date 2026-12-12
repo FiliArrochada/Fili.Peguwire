@@ -158,7 +158,8 @@ public class StartFreshTests
     public void A_plan_whose_command_cannot_be_typed_safely_does_nothing_at_all()
     {
         var core = new Core();
-        var forged = new TerminalProgram { Argv = ["claude", "a\rcalc"], Cwd = "C:/src/app/web" };
+        // An option's value, which a fresh start keeps (a lone word after claude is its old prompt, dropped).
+        var forged = new TerminalProgram { Argv = ["claude", "--model", "a\rcalc"], Cwd = "C:/src/app/web" };
         var plan = StartFresh.PlanFor(Agent(), forged, At)!;
 
         var outcome = StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause).Result;
@@ -317,8 +318,13 @@ public class StartFreshTests
     [InlineData("/usr/bin/codex", "codex", true)]               // the terminal's own program
     [InlineData(@"C:\Users\u\.local\bin\claude.exe", "claude", true)]
     [InlineData("CODEX", "codex", true)]
+    // The core names the agent; its process is node running npm's bin link (seen live on Linux, 2026-12-12).
+    [InlineData("gemini|--approval-mode|default", "node|/home/dev/.local/node/bin/gemini|--approval-mode|default", true)]
+    [InlineData("/bin/bash", "node|/home/dev/.local/node/bin/gemini", false)]
+    [InlineData("gemini", "codex", false)]
     public void An_agent_runs_itself_when_it_is_the_terminals_own_program(string own, string recorded, bool itself) =>
-        Assert.Equal(itself, Fili.Peguwire.Shell.MainViewModel.RunsItself(Agent() with { Argv = [own] }, new TerminalProgram { Argv = [recorded] }));
+        Assert.Equal(itself, Fili.Peguwire.Shell.MainViewModel.RunsItself(
+            Agent() with { Argv = own.Split('|') }, new TerminalProgram { Argv = recorded.Split('|') }));
 
     [Theory]
     [InlineData(true, "done", true)]

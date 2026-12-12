@@ -127,11 +127,14 @@ public partial class Portuguese
     public string Setup_ConfirmNewFile => "Isto cria o ficheiro; Remover apaga-o de novo.";
     public string Setup_StatusLineKept => "A sua própria linha de estado continua a correr: recebe os mesmos dados e mostra o mesmo.";
     public string Setup_CodexTrust => "O Codex pede-lhe que reveja os novos hooks da próxima vez que arrancar: aceite-os aí.";
+    public string Setup_HermesConsent => "O Hermes pede-lhe que autorize cada hook novo da próxima vez que arrancar: autorize-os aí.";
+    public string Setup_ConfirmCompanion => "Também escreve {0}, que Remover volta a apagar:\n{1}";
     public string Setup_StartAgain => "Feito. Os agentes leem as definições ao arrancar: inicie {0} de novo para que reporte.";
     public string Setup_Failed => "Não funcionou: {0}";
     public string Setup_ChangedWhileShown => "O ficheiro mudou depois de o Peguwire o ler, por isso nada foi escrito. Veja a alteração de novo.";
     public string Setup_AlreadySetUp => "O relato já está configurado neste ficheiro.";
     public string Setup_OtherHooks => "Este ficheiro tem hooks numa forma que o Peguwire teria de reescrever: configure-os à mão.";
+    public string Setup_NotOnThisSystem => "O Peguwire só consegue configurar os relatórios deste agente em Linux e macOS.";
     public string Setup_NotOurs => "Já existe um ficheiro que o Peguwire não escreveu, por isso fica como está.";
     public string Setup_ChangedSince => "O que o Peguwire acrescentou foi alterado entretanto: Remover teria de adivinhar e não toca no ficheiro. Ficou guardado como estava em {0}.";
     public string Setup_ChangedSinceNoBackup => "O que o Peguwire acrescentou foi alterado entretanto: Remover teria de adivinhar e não toca no ficheiro.";

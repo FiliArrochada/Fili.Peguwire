@@ -1500,7 +1500,18 @@ public partial class MainView : UserControl
                 items.Add(Item(Tr.Menu_CopyAddress, () => vm.UseClipboardAsync(() => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask), icon: MaterialIconKind.ContentCopy));
                 items.Add(new Separator());
                 // Ended (a reboot, say): a new terminal with its command and folder takes its place.
-                items.Add(Item(Tr.Menu_StartAgain, () => vm.StartAgainAsync(terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.Restart));
+            {
+                // An agent whose session was never recorded: off, and its tooltip says why (design 32 §6).
+                var why = terminal.IsEnded ? vm.NotResumable(terminal) : null;
+                var again = Item(Tr.Menu_StartAgain, () => vm.StartAgainAsync(terminal), enabled: terminal.IsEnded && why is null, icon: MaterialIconKind.Restart);
+                if (why is not null)
+                {
+                    ToolTip.SetTip(again, why);
+                    ToolTip.SetShowOnDisabled(again, true);
+                    AutomationProperties.SetHelpText(again, why);
+                }
+                items.Add(again);
+            }
                 // A reporting agent between turns: it writes a handoff and starts fresh beside itself (docs/design/22 D19).
                 if (StartFresh.Offered(terminal))
                     items.Add(Item(Tr.Handoff_Menu, () => ConfirmStartFreshAsync(vm, terminal), icon: MaterialIconKind.Autorenew));

@@ -45,6 +45,9 @@ internal interface ILabelSink
 internal interface IStatusOut
 {
     void Write(string state, string? kind, string app);
+
+    /// <summary>Writes it to the terminal process <paramref name="pid"/> runs on (Linux), for a call that is not in it.</summary>
+    void WriteTo(int pid, string state, string? kind, string app);
 }
 
 /// <summary>
@@ -53,16 +56,43 @@ internal interface IStatusOut
 /// Outside a Herdr Core terminal (no <c>HC_TERMINAL_ID</c>) nothing happens. A turn's end of a session
 /// with an id also goes into the history document (<paramref name="history"/>, design 22 step 5).
 /// </summary>
-internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, ILabelSink labels, IStatusOut status, IHistorySink? history = null)
+internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, ILabelSink labels, IStatusOut status, IHistorySink? history = null, ITerminalFinder? finder = null)
 {
     public static readonly IReadOnlyDictionary<string, IAgentAdapter> Adapters =
-        new IAgentAdapter[] { new ClaudeAdapter(), new CodexAdapter(), new GeminiAdapter(), new OpenCodeAdapter(), new CopilotAdapter() }
+        new IAgentAdapter[] { new ClaudeAdapter(), new CodexAdapter(), new GeminiAdapter(), new OpenCodeAdapter(), new CopilotAdapter(), new OpenCodeAdapter("kilo"),
+            new HookAgentAdapter("qwen"), new HookAgentAdapter("droid"), new HookAgentAdapter("grok"),
+            new HookAgentAdapter("kimi"), new HookAgentAdapter("vibe", HookDialect.Vibe),
+            new HookAgentAdapter("cursor", HookDialect.Cursor), new HookAgentAdapter("kiro", HookDialect.Kiro),
+            // Pi's extension passes its events in Claude's names (SetupPlans.PiEvents).
+            new HookAgentAdapter("pi"), new HookAgentAdapter("junie", HookDialect.Junie),
+            // Goose's plugin hooks carry Claude's names (the event as "event", read from the command line here).
+            new HookAgentAdapter("goose"),
+            // OpenHands' hooks carry Claude's names (the event as "event_type", read from the command line here).
+            new HookAgentAdapter("openhands"), new HookAgentAdapter("hermes", HookDialect.Hermes),
+            // Cline runs a program per event, named after it (TaskStart, TaskComplete).
+            new HookAgentAdapter("cline", HookDialect.Cline), new HookAgentAdapter("reasonix", HookDialect.Reasonix),
+            // Antigravity CLI (agy) names itself so in its own OSC 7501.
+            new HookAgentAdapter("antigravity", HookDialect.Antigravity) }
             .ToDictionary(a => a.Agent);
 
     public void Report(IAgentAdapter adapter, ReportInput input)
     {
         var terminal = files.Env("HC_TERMINAL_ID");
+        // A shared process's environment names the terminal that started it, not the call's: the one
+        // running the agent (in the client's folder) is looked up, and with none or two nothing happens.
+        ClientTerminal? client = null;
+        if (adapter.Shared)
+        {
+            client = finder?.Find(adapter.Agent, adapter.ClientFolder(input));
+            if (client is null) return;
+            terminal = client.Address;
+        }
         if (string.IsNullOrEmpty(terminal)) return;
+        // Grok runs Claude's and Cursor's hooks too (its docs, Hook Locations): one it runs for another agent
+        // would label Grok as that agent. Grok names its own hook calls (GROK_HOOK_EVENT, seen live 2026-12-12).
+        if (adapter.Agent != "grok" && !string.IsNullOrEmpty(files.Env("GROK_HOOK_EVENT"))) return;
+        // Reasonix runs Claude's hooks too (its guide): every hook it runs has REASONIX_AGENT_CHILD (seen live 2026-12-12).
+        if (adapter.Agent != "reasonix" && !string.IsNullOrEmpty(files.Env("REASONIX_AGENT_CHILD"))) return;
 
         string? state = null, kind = null;
         AgentRecord? ended = null;
@@ -91,9 +121,10 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
                 Session = Id(result.Record.Session), Model = Id(result.Record.Model),
                 Began = previous.Began ?? input.Now,
                 // Once per session: the folder it began in (D24), as an id.
-                Project = previous.Project ?? files.Project(),
+                // A shared process runs in a folder of its own, not the session's: none is said.
+                Project = previous.Project ?? (client is null ? files.Project() : null),
                 // Its working tree too (design 26), once, as the project is.
-                Tree = previous.Tree ?? (previous.Project is null ? files.Tree() : null),
+                Tree = previous.Tree ?? (previous.Project is null && client is null ? files.Tree() : null),
                 SameFails = fails?.Values.Max() is >= 2 and var most ? most : null,
             };
             record = Began(record, adapter.StartedBy(input), firstInTerminal: stored is null);
@@ -120,7 +151,11 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
         store.Publish(key, record =>
             labels.Set(terminal, AgentRecord.Label, record.ToLabel()));
 
-        if (state is not null) status.Write(state, kind, adapter.Agent);
+        if (state is not null)
+        {
+            if (client is null) status.Write(state, kind, adapter.Agent);
+            else if (client.Pid is { } pid) status.WriteTo(pid, state, kind, adapter.Agent);
+        }
 
         // After the label: the viewer's state first, the history (a connection of its own) after.
         if (history is not null && ended is { Session.Length: > 0 })
@@ -166,10 +201,14 @@ internal sealed partial class Reporter(IAgentFiles files, IRecordStore store, IL
     internal static string? From(string? value) =>
         SessionRef.Parse(value) is { } from && Adapters.ContainsKey(from.Agent) ? value : null;
 
-    /// <summary>A session id or model name as an id: its own characters only, else null (never an agent's prose).</summary>
+    /// <summary>
+    /// A session id or model name as an id: its own characters only, else null (never an agent's prose).
+    /// Never a leading <c>-</c>, which a command line would read as an option (a session id is typed into
+    /// <c>--resume</c>; design 32 §4), and nothing after the last character (<c>$</c> would let a newline by).
+    /// </summary>
     internal static string? Id(string? value) => value is not null && IdShape().IsMatch(value) ? value : null;
 
-    [GeneratedRegex(@"^[A-Za-z0-9._:/@+\[\]-]{1,128}$")]
+    [GeneratedRegex(@"\A(?!-)[A-Za-z0-9._:/@+\[\]-]{1,128}\z")]
     private static partial Regex IdShape();
 
     /// <summary>Equal in everything a viewer shows (the sequence and time aside).</summary>

@@ -5,11 +5,12 @@ namespace Fili.Peguwire.Command.Reporting;
 /// the session the person works in (not a subagent's). It reports no state of its own, so the
 /// events report it: <c>session.status</c> busy working / idle done, <c>permission.asked</c> blocked.
 /// Tokens and cost come from <c>session.updated</c>, the model and the context in use from the
-/// assistant's <c>message.updated</c>.
+/// assistant's <c>message.updated</c>. Kilo CLI, made from OpenCode, raises the same events with the
+/// same fields and ids (seen live, 7.8.40, 2026-12-12): it is this adapter under its own name.
 /// </summary>
-internal sealed class OpenCodeAdapter : IAgentAdapter
+internal sealed class OpenCodeAdapter(string agent = "opencode") : IAgentAdapter
 {
-    public string Agent => "opencode";
+    public string Agent => agent;
 
     public IReadOnlySet<string> TurnEnds { get; } = new HashSet<string>(["session.idle"], StringComparer.Ordinal);
 

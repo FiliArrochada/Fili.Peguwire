@@ -203,6 +203,186 @@ public class GeminiAdapterTests
     }
 }
 
+public class HookAgentAdapterTests
+{
+    // As Qwen Code 0.29 sent them (seen live, 2026-12-12), paths and wording left out.
+    const string Sid = "32c626e5-284d-473b-b1f8-a6c0c41788ed";
+
+    [Theory]
+    [InlineData("SessionStart", $$"""{"session_id":"{{Sid}}","source":"startup","model":"nemotron"}""", "idle", null)]
+    [InlineData("UserPromptSubmit", $$"""{"session_id":"{{Sid}}"}""", "working", null)]
+    [InlineData("Stop", $$"""{"session_id":"{{Sid}}","stop_hook_active":false}""", "done", null)]
+    [InlineData("Stop", $$"""{"session_id":"{{Sid}}","stop_hook_active":true}""", null, null)] // another hook kept it going
+    [InlineData("Notification", $$"""{"session_id":"{{Sid}}","notification_type":"permission_prompt"}""", "blocked", "permission")]
+    [InlineData("Notification", $$"""{"session_id":"{{Sid}}","notification_type":"idle_prompt"}""", null, null)]
+    public void Hooks_report_the_state_the_agent_does_not(string @event, string json, string? state, string? kind)
+    {
+        var result = new HookAgentAdapter("qwen").Read(Call.Of(@event, json), new AgentRecord(), new FakeFiles());
+        Assert.Equal((state, kind), (result.State, result.Kind));
+        Assert.Equal(Sid, result.Record.Session);
+    }
+
+    [Fact]
+    public void Stop_gives_the_context_in_use_and_the_model_its_start_said()
+    {
+        var adapter = new HookAgentAdapter("qwen");
+        var r = Call.Read(adapter, "SessionStart", $$"""{"session_id":"{{Sid}}","model":"nvidia/nemotron-3-ultra-550b-a55b:free"}""");
+        r = adapter.Read(Call.Of("Stop", $$"""{"session_id":"{{Sid}}","context_usage":0.07049,"context_limit":200000,"input_tokens":14098}"""), r, new FakeFiles()).Record;
+        Assert.Equal("nvidia/nemotron-3-ultra-550b-a55b:free", r.Model);
+        Assert.Equal((14098L, 200000L), (r.Ctx!.Used, r.Ctx.Size));
+        Assert.Equal("qwen", Reporter.Adapters["qwen"].Agent);
+    }
+
+    [Theory]
+    // As Vibe 3.2 and Cursor's CLI 2026.11 sent them (seen live, 2026-12-12), wording left out.
+    [InlineData("vibe", "session_start", """{"session_id":"s","source":"startup","model":"m"}""", "idle", null)]
+    [InlineData("vibe", "pre_agent", """{"session_id":"s","input_kind":"user"}""", "working", null)]
+    [InlineData("vibe", "post_agent", """{"session_id":"s"}""", "done", null)]
+    [InlineData("vibe", "notification", """{"session_id":"s","notification_type":"approval_requested"}""", "blocked", "permission")]
+    [InlineData("vibe", "notification", """{"session_id":"s","notification_type":"question_asked"}""", "blocked", "question")]
+    [InlineData("vibe", "notification", """{"session_id":"s","notification_type":"turn_completed"}""", null, null)]
+    [InlineData("cursor", "sessionStart", """{"session_id":"s","model":"default"}""", "idle", null)]
+    [InlineData("cursor", "beforeSubmitPrompt", """{"session_id":"s"}""", "working", null)]
+    [InlineData("cursor", "stop", """{"session_id":"s","status":"completed","input_tokens":9733}""", "done", null)]
+    [InlineData("kimi", "Stop", """{"session_id":"s","stop_hook_active":false}""", "done", null)]
+    [InlineData("grok", "UserPromptSubmit", """{"session_id":"s","sessionId":"s"}""", "working", null)]
+    // As Kiro CLI 3.10 sent them (seen live, 2026-12-12), wording left out.
+    [InlineData("kiro", "SessionStart", """{"session_id":"s","hook_event_name":"SessionStart","cwd":"/w"}""", "idle", null)]
+    [InlineData("kiro", "UserPromptSubmit", """{"session_id":"s","hook_event_name":"UserPromptSubmit"}""", "working", null)]
+    [InlineData("kiro", "Stop", """{"session_id":"s","hook_event_name":"Stop","running_jobs":[]}""", "done", null)]
+    [InlineData("kiro", "PermissionRequest", """{"session_id":"s","permission":{"capability":"shell"}}""", "blocked", "permission")]
+    [InlineData("kiro", "PostToolUse", """{"session_id":"s","tool_name":"shell"}""", "working", null)]
+    // As Junie 26.12.1 sent them (seen live, 2026-12-12), wording left out; StopFailure as its docs give it.
+    [InlineData("junie", "SessionStart", """{"hook_event_name":"SessionStart","session_id":"s","source":"startup"}""", "idle", null)]
+    [InlineData("junie", "UserPromptSubmit", """{"hook_event_name":"UserPromptSubmit","session_id":"s"}""", "working", null)]
+    [InlineData("junie", "PostToolUse", """{"hook_event_name":"PostToolUse","session_id":"s","tool_name":"answer"}""", "working", null)]
+    [InlineData("junie", "Stop", """{"hook_event_name":"Stop","session_id":"s","stop_hook_active":false}""", "done", null)]
+    [InlineData("junie", "StopFailure", """{"hook_event_name":"StopFailure","session_id":"s","error":"server_error"}""", "done", null)]
+    [InlineData("junie", "PermissionRequest", """{"hook_event_name":"PermissionRequest","session_id":"s"}""", "blocked", "permission")]
+    // As OpenHands 1.16.0 sent them (seen live, 2026-12-12), wording left out.
+    [InlineData("openhands", "SessionStart", """{"event_type":"SessionStart","session_id":"s","working_dir":"/w","metadata":{}}""", "idle", null)]
+    [InlineData("openhands", "UserPromptSubmit", """{"event_type":"UserPromptSubmit","session_id":"s","message":null}""", "working", null)]
+    [InlineData("openhands", "Stop", """{"event_type":"Stop","session_id":"s","tool_name":null,"metadata":{}}""", "done", null)]
+    // As Hermes Agent 1.0.2 sent them (seen live, 2026-12-12), wording and history left out: it writes OSC 7501 itself.
+    [InlineData("hermes", "on_session_start", """{"hook_event_name":"on_session_start","session_id":"s","extra":{"model":"m","platform":"cli"}}""", null, null)]
+    [InlineData("hermes", "pre_llm_call", """{"hook_event_name":"pre_llm_call","session_id":"s","extra":{"is_first_turn":true}}""", null, null)]
+    [InlineData("hermes", "post_api_request", """{"hook_event_name":"post_api_request","session_id":"s","extra":{"finish_reason":"stop"}}""", null, null)]
+    [InlineData("hermes", "on_session_end", """{"hook_event_name":"on_session_end","session_id":"s","extra":{"completed":true,"interrupted":false}}""", null, null)]
+    public void Each_dialect_reports_its_agents_state(string agent, string @event, string json, string? state, string? kind)
+    {
+        var result = Reporter.Adapters[agent].Read(Call.Of(@event, json), new AgentRecord(), new FakeFiles());
+        Assert.Equal((state, kind, "s"), (result.State, result.Kind, result.Record.Session));
+    }
+
+    [Theory]
+    // As Cline 3.0.76 sent them (seen live, 2026-12-12), its words and folders left out.
+    [InlineData("TaskStart", """{"taskId":"conv_1797083047214_tip0byo","sessionContext":{"rootSessionId":"1797083029470_4eeqf"},"hookName":"agent_start","taskStart":{"taskMetadata":{}}}""", "working")]
+    [InlineData("TaskComplete", """{"taskId":"conv_1797083047214_tip0byo","sessionContext":{"rootSessionId":"1797083029470_4eeqf"},"hookName":"agent_end","iteration":1,"turn":{"status":"completed"},"taskComplete":{"taskMetadata":{}}}""", "done")]
+    public void Cline_reports_its_turns_under_the_session_its_id_resumes(string @event, string json, string state)
+    {
+        var cline = Reporter.Adapters["cline"];
+        var result = cline.Read(Call.Of(@event, json), new AgentRecord(), new FakeFiles());
+        Assert.Equal((state, "1797083029470_4eeqf"), (result.State, result.Record.Session));
+        Assert.Equal(@event == "TaskComplete", cline.EndsTurn(Call.Of(@event, json)));
+        Assert.Equal(@event == "TaskStart", cline.StartsTurn(Call.Of(@event, json)));
+    }
+
+    const string ReasonixSession = "20261212-150158.198893509-gemini-3.5-flash-lite";
+
+    [Theory]
+    // As Reasonix 2.61.0 sent them (seen live, 2026-12-12), its words left out; the rest as its source gives them.
+    [InlineData("SessionStart", """{"event":"SessionStart","cwd":"/w","source":"startup"}""", "idle", null)]
+    [InlineData("UserPromptSubmit", """{"event":"UserPromptSubmit","cwd":"/w","turn":2}""", "working", null)]
+    [InlineData("Stop", """{"event":"Stop","cwd":"/w","turn":2}""", "done", null)]
+    [InlineData("StopFailure", """{"event":"StopFailure","cwd":"/w"}""", "done", null)]
+    [InlineData("Notification", """{"event":"Notification","cwd":"/w"}""", "blocked", "permission")]
+    [InlineData("PermissionRequest", """{"event":"PermissionRequest","cwd":"/w"}""", "blocked", "permission")]
+    [InlineData("PostToolUse", """{"event":"PostToolUse","cwd":"/w","toolName":"bash"}""", "working", null)]
+    [InlineData("SessionEnd", """{"event":"SessionEnd","cwd":"/w","reason":"other"}""", null, null)]
+    public void Reasonix_reports_its_state_under_the_session_its_resume_takes(string @event, string json, string? state, string? kind)
+    {
+        var call = Call.Of(@event, json.Replace("\"cwd\"", $"\"sessionId\":\"{ReasonixSession}\",\"cwd\"", StringComparison.Ordinal));
+        var reasonix = Reporter.Adapters["reasonix"];
+        var result = reasonix.Read(call, new AgentRecord(), new FakeFiles());
+        Assert.Equal((state, kind, ReasonixSession), (result.State, result.Kind, result.Record.Session));
+        Assert.Equal(@event is "Stop" or "StopFailure", reasonix.EndsTurn(call));
+        Assert.Equal(@event == "UserPromptSubmit", reasonix.StartsTurn(call));
+    }
+
+    [Theory]
+    [InlineData("UserPromptSubmit")]
+    [InlineData("Stop")]
+    public void A_reasonix_planners_or_subagents_call_changes_nothing(string @event)
+    {
+        var reasonix = Reporter.Adapters["reasonix"];
+        var call = Call.Of(@event, $$"""{"event":"{{@event}}","sessionId":"{{ReasonixSession}}:planner","turn":1}""");
+        var previous = new AgentRecord { Agent = "reasonix", Session = ReasonixSession, Turns = 3 };
+
+        Assert.Equal(new AdapterResult(previous), reasonix.Read(call, previous, new FakeFiles()));
+        Assert.Null(reasonix.Session(call));
+        Assert.False(reasonix.EndsTurn(call));
+        Assert.False(reasonix.StartsTurn(call));
+    }
+
+    const string AntigravityConversation = "e31d9f94-a012-4064-863f-c62999e0bc0b";
+
+    [Theory]
+    // As Antigravity CLI 1.5.29 sent them (seen live, 2026-12-12), its words and paths left out.
+    [InlineData("SessionStart", """{"hookEventName":"SessionStart","modelName":"gemini-3.6-flash-low","cwd":"/w"}""", false, false)]
+    [InlineData("PreInvocation", """{"hookEventName":"PreInvocation","invocationNum":0,"initialNumSteps":1,"modelName":"gemini-3.6-flash-low"}""", true, false)]
+    [InlineData("PreInvocation", """{"hookEventName":"PreInvocation","initialNumSteps":1,"modelName":"gemini-3.6-flash-low"}""", true, false)]
+    [InlineData("PreInvocation", """{"hookEventName":"PreInvocation","invocationNum":2,"modelName":"gemini-3.6-flash-low"}""", false, false)]
+    [InlineData("Stop", """{"hookEventName":"Stop","terminationReason":"NO_TOOL_CALL","fullyIdle":true,"modelName":"gemini-3.6-flash-low"}""", false, true)]
+    public void Antigravity_reports_its_session_and_turns_and_leaves_its_state_to_itself(string @event, string json, bool starts, bool ends)
+    {
+        var call = Call.Of(@event, json.Replace("{\"hookEventName\"", $"{{\"conversationId\":\"{AntigravityConversation}\",\"rootConversationId\":\"{AntigravityConversation}\",\"hookEventName\"", StringComparison.Ordinal));
+        var agy = Reporter.Adapters["antigravity"];
+        var result = agy.Read(call, new AgentRecord(), new FakeFiles());
+        Assert.Equal(((string?)null, (string?)null, AntigravityConversation, "gemini-3.6-flash-low"), (result.State, result.Kind, result.Record.Session, result.Record.Model));
+        Assert.Equal((starts, ends), (agy.StartsTurn(call), agy.EndsTurn(call)));
+    }
+
+    [Fact]
+    public void An_antigravity_sub_conversations_call_changes_nothing()
+    {
+        var agy = Reporter.Adapters["antigravity"];
+        var call = Call.Of("Stop", $$$"""{"conversationId":"0b1c2d3e-4f5a-4b7c-8d9e-0f1a2b3c4d5e","rootConversationId":"{{{AntigravityConversation}}}","hookEventName":"Stop"}""");
+        var previous = new AgentRecord { Agent = "antigravity", Session = AntigravityConversation, Turns = 2 };
+
+        Assert.Equal(new AdapterResult(previous), agy.Read(call, previous, new FakeFiles()));
+        Assert.False(agy.EndsTurn(call));
+    }
+
+    [Fact]
+    public void A_junie_turn_the_provider_failed_ends_and_a_rate_limit_is_dated()
+    {
+        var junie = Reporter.Adapters["junie"];
+        var failed = Call.Of("StopFailure", """{"hook_event_name":"StopFailure","session_id":"s","error":"rate_limit"}""");
+        Assert.True(junie.EndsTurn(failed));
+        Assert.Contains("StopFailure", junie.TurnEnds);
+        Assert.Equal(failed.Now, junie.Read(failed, new AgentRecord(), new FakeFiles()).Record.RateLimitedAt);
+        // Another failure ends the turn without saying rate limited; a later prompt clears it.
+        var other = Call.Of("StopFailure", """{"session_id":"s","error":"server_error"}""");
+        Assert.Null(junie.Read(other, new AgentRecord(), new FakeFiles()).Record.RateLimitedAt);
+        Assert.False(Reporter.Adapters["kiro"].EndsTurn(failed));
+    }
+
+    [Fact]
+    public void The_context_is_read_where_each_agent_says_it()
+    {
+        Assert.Equal(13000, Call.Read(Reporter.Adapters["kimi"], "Stop",
+            """{"session_id":"s","usage":{"inputOther":12000,"inputCacheRead":900,"inputCacheCreation":100,"output":106}}""").Ctx!.Used);
+        Assert.Equal(11192, Call.Read(Reporter.Adapters["vibe"], "post_llm",
+            """{"session_id":"s","usage":{"input_tokens":11192,"output_tokens":3}}""").Ctx!.Used);
+        var hermes = Call.Read(Reporter.Adapters["hermes"], "post_api_request",
+            """{"session_id":"s","extra":{"model":"gemini-3.5-flash-lite","usage":{"input_tokens":11288,"output_tokens":41},"context_length":1048576}}""");
+        Assert.Equal((11288L, 1048576L, "gemini-3.5-flash-lite"), (hermes.Ctx!.Used, hermes.Ctx.Size, hermes.Model));
+        var cursor = Call.Read(Reporter.Adapters["cursor"], "stop", """{"session_id":"s","model":"default","input_tokens":9733}""");
+        Assert.Equal(9733, cursor.Ctx!.Used);
+        Assert.Null(cursor.Model); // "default" names none
+    }
+}
+
 public class OpenCodeAdapterTests
 {
     [Theory]
@@ -241,6 +421,17 @@ public class OpenCodeAdapterTests
         var user = Call.Read(new OpenCodeAdapter(), "message.updated",
             """{"type":"message.updated","properties":{"info":{"sessionID":"o-1","role":"user","modelID":"other","tokens":{"input":1}}}}""");
         Assert.Null(user.Model);
+    }
+
+    [Fact]
+    public void Kilo_is_read_as_opencode_under_its_own_name()
+    {
+        Assert.Equal("kilo", Reporter.Adapters["kilo"].Agent);
+        Assert.Equal("opencode", Reporter.Adapters["opencode"].Agent);
+        // As Kilo 7.8.40 sent it (seen live, 2026-12-12), its own fields aside.
+        var r = Call.Read(Reporter.Adapters["kilo"], "session.status",
+            """{"type":"session.status","properties":{"sessionID":"ses_d963e2d5bffezWPRjjnZQdNYyz","status":{"type":"busy"}}}""");
+        Assert.Equal("ses_d963e2d5bffezWPRjjnZQdNYyz", r.Session);
     }
 }
 

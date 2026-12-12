@@ -87,6 +87,20 @@ sealed class FakeStatus : IStatusOut
     public List<string> Written { get; } = new();
 
     public void Write(string state, string? kind, string app) => Written.Add($"{state}/{kind}/{app}");
+
+    public void WriteTo(int pid, string state, string? kind, string app) => Written.Add($"{pid}:{state}/{kind}/{app}");
+}
+
+/// <summary>Finds the terminal it is given, and keeps what it was asked.</summary>
+sealed class FakeFinder(ClientTerminal? found) : ITerminalFinder
+{
+    public List<string> Asked { get; } = new();
+
+    public ClientTerminal? Find(string agent, string? folder)
+    {
+        Asked.Add($"{agent}@{folder}");
+        return found;
+    }
 }
 
 static class Call

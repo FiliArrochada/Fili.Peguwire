@@ -1,5 +1,6 @@
 using System.Globalization;
 using Fili.Peguwire.Agents;
+using Fili.Peguwire.Common;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
 using static Fili.Peguwire.Localization.Texts;
@@ -53,34 +54,11 @@ public static class StartFresh
         ".peguwire/handoff-" + now.ToLocalTime().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".md";
 
     /// <summary>
-    /// The agent's command without what would bring its old conversation back: <c>--resume &lt;id&gt;</c>,
-    /// <c>-r &lt;id&gt;</c>, <c>--resume=&lt;id&gt;</c>, <c>--continue</c>, <c>-c</c> (Claude, Gemini) and
-    /// Codex's <c>resume [&lt;id&gt;|--last]</c> right after the program.
+    /// The agent's command without what would bring its old conversation back, and without its starting
+    /// prompt (the handoff's request follows): per agent (<see cref="AgentSessions.Fresh"/>), as the same
+    /// letter differs (Codex's <c>-c</c> is <c>--config</c>, kept; OpenCode's <c>-s &lt;id&gt;</c> is a session).
     /// </summary>
-    public static IReadOnlyList<string> FreshArgv(IReadOnlyList<string> argv)
-    {
-        var fresh = new List<string>();
-        for (var i = 0; i < argv.Count; i++)
-        {
-            var a = argv[i];
-            if (i == 1 && a == "resume")
-            {
-                if (i + 1 < argv.Count && (argv[i + 1] == "--last" || !argv[i + 1].StartsWith('-')))
-                    i++;
-                continue;
-            }
-            if (i > 0 && a is "--resume" or "-r")
-            {
-                if (i + 1 < argv.Count && !argv[i + 1].StartsWith('-'))
-                    i++;
-                continue;
-            }
-            if (i > 0 && (a is "--continue" or "-c" || a.StartsWith("--resume=", StringComparison.Ordinal)))
-                continue;
-            fresh.Add(a);
-        }
-        return fresh;
-    }
+    public static IReadOnlyList<string> FreshArgv(IReadOnlyList<string> argv) => AgentSessions.Fresh(argv);
 
     /// <summary>
     /// The new terminal: <paramref name="from"/>'s own program (its shell, when the agent was typed into
@@ -120,13 +98,7 @@ public static class StartFresh
     /// asking whether to trust the folder, and an Enter typed then answered it). Null for any other program.
     /// </summary>
     public static IReadOnlyList<string>? WithFirstPrompt(IReadOnlyList<string> argv, string prompt) =>
-        argv.Count == 0 ? null : Shell.MainViewModel.ProgramName(argv[0]).ToLowerInvariant() switch
-        {
-            "claude" or "codex" => [.. argv, prompt],
-            "copilot" or "gemini" or "qwen" => [.. argv, "-i", prompt],
-            "opencode" => [.. argv, "--prompt", prompt],
-            _ => null,
-        };
+        AgentSessions.WithFirstPrompt(argv, prompt);
 
     /// <summary>
     /// Everything *Start fresh* will type and run, settled before the person is asked (design 22d step 4):

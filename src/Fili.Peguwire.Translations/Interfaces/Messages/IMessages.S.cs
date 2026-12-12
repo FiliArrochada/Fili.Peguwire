@@ -151,12 +151,15 @@ public partial interface IMessages
     string Setup_ConfirmNewFile { get; }
     string Setup_StatusLineKept { get; }
     string Setup_CodexTrust { get; }
+    string Setup_ConfirmCompanion { get; }
+    string Setup_HermesConsent { get; }
     string Setup_StartAgain { get; }
     string Setup_Failed { get; }
     string Setup_ChangedWhileShown { get; }
     string Setup_AlreadySetUp { get; }
     string Setup_OtherHooks { get; }
     string Setup_NotOurs { get; }
+    string Setup_NotOnThisSystem { get; }
     string Setup_ChangedSince { get; }
     string Setup_ChangedSinceNoBackup { get; }
     string Setup_Unreadable { get; }

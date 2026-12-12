@@ -127,11 +127,14 @@ public partial class French
     public string Setup_ConfirmNewFile => "Cela crée le fichier\u00A0; Supprimer l’efface.";
     public string Setup_StatusLineKept => "Votre propre ligne d’état continue de tourner\u00A0: elle reçoit les mêmes données et affiche la même chose.";
     public string Setup_CodexTrust => "Codex vous demandera de vérifier les nouveaux hooks à son prochain démarrage\u00A0: acceptez-les là.";
+    public string Setup_HermesConsent => "Hermes vous demandera d’autoriser chaque nouveau hook à son prochain démarrage\u00A0: autorisez-les là.";
+    public string Setup_ConfirmCompanion => "Il écrit aussi {0}, que Supprimer efface ensuite :\n{1}";
     public string Setup_StartAgain => "Fait. Les agents lisent leurs réglages au démarrage\u00A0: relancez {0} pour qu’il rapporte.";
     public string Setup_Failed => "Cela n’a pas fonctionné\u00A0: {0}";
     public string Setup_ChangedWhileShown => "Le fichier a changé après sa lecture par Peguwire, donc rien n’a été écrit. Revoyez la modification.";
     public string Setup_AlreadySetUp => "Le rapport est déjà configuré dans ce fichier.";
     public string Setup_OtherHooks => "Ce fichier contient des hooks sous une forme que Peguwire devrait réécrire\u00A0: configurez-les à la main.";
+    public string Setup_NotOnThisSystem => "Peguwire ne peut configurer les rapports de cet agent que sous Linux et macOS.";
     public string Setup_NotOurs => "Un fichier que Peguwire n’a pas écrit est déjà là, il n’y touche donc pas.";
     public string Setup_ChangedSince => "Ce que Peguwire a ajouté a été modifié depuis\u00A0: Supprimer devrait deviner et ne touche pas au fichier. Il a été gardé tel qu’il était dans {0}.";
     public string Setup_ChangedSinceNoBackup => "Ce que Peguwire a ajouté a été modifié depuis\u00A0: Supprimer devrait deviner et ne touche pas au fichier.";

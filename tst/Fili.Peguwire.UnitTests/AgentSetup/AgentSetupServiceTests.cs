@@ -130,6 +130,76 @@ public class AgentSetupServiceTests
         Assert.DoesNotContain(_pc.Files.Keys, k => k.StartsWith(Backups, StringComparison.Ordinal));
     }
 
+    const string GooseHooks = "/home/dev/.agents/plugins/peguwire/hooks/hooks.json";
+    const string GooseManifest = "/home/dev/.agents/plugins/peguwire/.goose-plugin/plugin.json";
+
+    [Fact]
+    public async Task Goose_gets_a_plugin_of_peguwires_own_and_remove_takes_all_of_it_away()
+    {
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        Assert.Equal(GooseHooks, places.SettingsFile(SetupAgent.Goose));
+
+        await service.ApplyAsync(places, SetupAgent.Goose, (await service.PlanAsync(places, SetupAgent.Goose)).Change!);
+
+        Assert.Equal(SetupPlans.Companion(SetupAgent.Goose, places.Reporter), _pc.Text(GooseManifest));
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Goose));
+        // Without its manifest Goose loads no plugin: not set up as it was.
+        _pc.Files.Remove(GooseManifest);
+        Assert.Equal(SetupState.Changed, await service.StateAsync(places, SetupAgent.Goose));
+        _pc.Files[GooseManifest] = Encoding.UTF8.GetBytes(SetupPlans.Companion(SetupAgent.Goose, places.Reporter)!);
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Goose));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, SetupAgent.Goose));
+        Assert.False(_pc.Files.ContainsKey(GooseHooks));
+        Assert.False(_pc.Files.ContainsKey(GooseManifest));
+        Assert.Contains("rmdir '/home/dev/.agents/plugins/peguwire/.goose-plugin' '/home/dev/.agents/plugins/peguwire/hooks' '/home/dev/.agents/plugins/peguwire' 2>/dev/null; true", _pc.Shell);
+    }
+
+    [Fact]
+    public async Task Cline_gets_two_executable_hook_programs_and_remove_takes_both_away()
+    {
+        const string end = "/home/dev/.cline/hooks/TaskComplete", start = "/home/dev/.cline/hooks/TaskStart";
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        Assert.Equal(end, places.SettingsFile(SetupAgent.Cline));
+
+        await service.ApplyAsync(places, SetupAgent.Cline, (await service.PlanAsync(places, SetupAgent.Cline)).Change!);
+
+        Assert.EndsWith("report cline TaskComplete\n", _pc.Text(end));
+        Assert.EndsWith("report cline TaskStart\n", _pc.Text(start));
+        Assert.Contains($"chmod 755 '{end}' '{start}'", _pc.Shell);
+        Assert.Equal(SetupState.SetUp, await service.StateAsync(places, SetupAgent.Cline));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveAsync(places, SetupAgent.Cline));
+        Assert.False(_pc.Files.ContainsKey(end));
+        Assert.False(_pc.Files.ContainsKey(start));
+        // Its hooks folder is Cline's: only Goose's plugin folders are taken away.
+        Assert.DoesNotContain(_pc.Shell, s => s.StartsWith("rmdir", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Cline_is_not_set_up_on_windows_where_its_hooks_cannot_be_made_programs()
+    {
+        var places = ComputerPlaces.FromWindows(@"C:\Users\zoe|C:\Users\zoe\AppData\Local|AMD64|%CLAUDE_CONFIG_DIR%|%CODEX_HOME%|%COPILOT_HOME%|%XDG_CONFIG_HOME%")!;
+        Assert.Equal(SetupProblem.NotOnThisSystem, (await Service.PlanAsync(places, SetupAgent.Cline)).Problem);
+    }
+
+    [Fact]
+    public async Task A_manifest_of_the_persons_own_where_goose_s_would_go_is_never_written_over_or_deleted()
+    {
+        var theirs = Encoding.UTF8.GetBytes("{\"name\": \"peguwire\", \"version\": \"9\"}\n");
+        _pc.Files[GooseManifest] = theirs;
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanAsync(places, SetupAgent.Goose)).Problem);
+        // Even a change planned before it appeared.
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ApplyAsync(places, SetupAgent.Goose, SetupPlans.Plan(SetupAgent.Goose, null, places.Reporter).Change!));
+        Assert.Equal(theirs, _pc.Files[GooseManifest]);
+    }
+
     [Theory]
     [InlineData(SetupAgent.Claude, "/home/dev/.claude/settings.json")]
     [InlineData(SetupAgent.Codex, "/home/dev/.codex/config.toml")]

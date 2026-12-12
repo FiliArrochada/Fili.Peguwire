@@ -112,6 +112,11 @@ comes back when it is.
 
 **"… ended: …".** The program exited. *Start again* in the terminal's menu runs it again.
 
+***Start again* is greyed out for an agent.** The agent never told Peguwire which session it was in,
+so starting it again would begin a new session rather than continue the one that ended; the item's
+tooltip says so. Set up reporting for that agent (Settings › Agents) so the next session is
+recorded, and start the agent yourself this time.
+
 **An agent shows no state.** Peguwire shows only what a program reports to Herdr Core. A program
 that does not report has no state ([Agents](03-agents.md)).
 

@@ -104,7 +104,7 @@ public static class AgentStats
     /// The agents whose reporter counts compactions, and stops on a usage limit: elsewhere the history's 0
     /// means "not counted", never "none" (Gemini has no compaction hook; only Claude and Codex say a limit stop).
     /// </summary>
-    internal static readonly HashSet<string> CountsCompactions =["claude", "codex", "copilot", "opencode"];
+    internal static readonly HashSet<string> CountsCompactions = ["claude", "codex", "copilot", "opencode", "kilo"];
     static readonly HashSet<string> CountsLimits = ["claude", "codex"];
 
     /// <summary>One agent session, its archived entries added up (a session begun again after rotation has two).</summary>

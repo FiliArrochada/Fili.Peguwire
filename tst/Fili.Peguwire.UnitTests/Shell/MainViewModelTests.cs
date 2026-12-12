@@ -668,7 +668,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     [InlineData(@"C:\bin\copilot.exe|-i|do X|--model|gpt", @"C:\bin\copilot.exe|--model|gpt|--resume|ID")]
     [InlineData("copilot|--interactive=do X|--continue", "copilot|--resume|ID")]
     public void Resuming_replaces_whatever_chose_the_conversation(string argv, string expected) =>
-        Assert.Equal(expected.Split('|'), ClaudeSessions.Resuming(argv.Split('|'), "ID"));
+        Assert.Equal(expected.Split('|').Select(a => a == "ID" ? AgentSessionsTests.Guid1 : a), AgentSessions.Resuming(argv.Split('|'), AgentSessionsTests.Guid1));
 
     [Fact]
     public async Task A_claude_whose_conversation_is_not_seen_keeps_the_one_seen_before()
@@ -748,6 +748,32 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         await Task.Yield();
 
         Assert.Equal([@"C:\Users\me\AppData\Local\copilot.exe", "--resume", session], _store.Document.Programs!["t1"].Argv);
+    }
+
+    [Fact]
+    public void A_gemini_session_counts_only_once_a_model_has_answered_in_it()
+    {
+        const string session = "06a6dd2c-bc1f-44a4-b675-bf7c64e82295";
+        // Started, or its first turn failed: Gemini has not saved it, so --resume would fail (seen live).
+        Assert.Null(MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Turns = 1 }));
+        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Model = "gemini-3.8-flash" }));
+        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, ContextUsed = 10964 }));
+        // Other agents save a session as it starts.
+        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "codex", Session = session }));
+    }
+
+    [Fact]
+    public async Task A_session_reported_since_replaces_the_one_its_command_line_resumed()
+    {
+        const string resumed = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885", cleared = "0e7a4c1e-58f1-4d2b-9c33-6a1f0d2b7e10";
+        // Started again resuming one session, then /clear: the command line still names the first.
+        var started = Claude with { Argv = [@"C:\Users\me\.local\bin\claude.exe", "--resume", resumed] };
+        var reported = AgentReportTests.WithReport(Agent("t1", "done", started), $$"""{"v":1,"agent":"claude","session":"{{cleared}}"}""");
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = reported });
+        await Task.Yield();
+
+        Assert.Equal([@"C:\Users\me\.local\bin\claude.exe", "--resume", cleared], _store.Document.Programs!["t1"].Argv);
     }
 
     [Theory]
@@ -852,17 +878,18 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task What_an_agent_ran_is_remembered_and_started_again_in_its_shell()
     {
         // Claude reports while it runs: what runs is noted in the layout.
-        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", Claude) });
+        var claude = Claude with { Argv = [@"C:\Users\me\.local\bin\claude.exe", "--resume", "0f8e5a8c-3b1d-4c55-9f0e-2a6d7c1b9e44"] };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", claude) });
         await Task.Yield();
         var noted = Assert.Single(_store.Document.Programs!);
         Assert.Equal(("t1", @"D:\work"), (noted.Key, noted.Value.Cwd));
-        Assert.Equal(Claude.Argv, noted.Value.Argv);
+        Assert.Equal(claude.Argv, noted.Value.Argv);
 
         // It quits; the shell runs something else under the last report it left: not taken for the agent.
         var cat = new ForegroundProcess { Pid = 300, Name = "cat", Argv = ["cat", "claude.md"] };
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", cat) });
         await Task.Yield();
-        Assert.Equal(Claude.Argv, _store.Document.Programs!["t1"].Argv);
+        Assert.Equal(claude.Argv, _store.Document.Programs!["t1"].Argv);
 
         // A reboot ends it. Started again: its shell, where Claude ran, with Claude typed into it.
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", null) with { State = TerminalStates.Finished } });
@@ -872,8 +899,8 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var run = Assert.Single(_actions.Runs);
         Assert.Equal([@"C:\Program Files\PowerShell\7\pwsh.exe", "-NoExit"], run.Argv);
         Assert.Equal(@"D:\work", run.Cwd);
-        Assert.Equal([("t9", @"C:\Users\me\.local\bin\claude.exe --continue")], _actions.Sent);
-        Assert.Equal(Claude.Argv, _store.Document.Programs!["t9"].Argv); // known to the new one, for next time
+        Assert.Equal([("t9", @"C:\Users\me\.local\bin\claude.exe --resume 0f8e5a8c-3b1d-4c55-9f0e-2a6d7c1b9e44")], _actions.Sent);
+        Assert.Equal(claude.Argv, _store.Document.Programs!["t9"].Argv); // known to the new one, for next time
         Assert.False(_vm.HasNotice);
         Assert.Equal(["t1"], _actions.Removed); // what it ran is known: the ended one goes
     }
@@ -882,7 +909,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task An_agent_that_was_its_terminals_own_program_starts_again_as_recorded_and_is_not_typed_into()
     {
         // `hc run claude` on a Linux core: the agent is the program, and what it ran (its conversation) recorded.
-        var recorded = new TerminalProgram { Argv = ["claude", "--resume", "abc-123"], Cwd = "/home/dev/app" };
+        var recorded = new TerminalProgram { Argv = ["claude", "--resume", "0f8e5a8c-3b1d-4c55-9f0e-2a6d7c1b9e44"], Cwd = "/home/dev/app" };
         await _store.UpdateAsync(d => d.WithProgram("t1", recorded));
         _terminals.Sync(new Dictionary<string, Terminal>
         {
@@ -899,17 +926,42 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task An_ended_agent_terminal_whose_program_was_never_recorded_stays_listed()
+    public async Task An_agent_whose_session_was_never_recorded_is_not_started_again_and_says_why()
     {
-        // An agent reported in it, but what it ran was never noted: started again as a bare shell, the
-        // ended one kept, its last screen the only thing that says what ran.
+        // An agent reported in it, but nothing it ran was noted: Start again would begin a new session.
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished) with { Reported = true } });
         _actions.Starts = "t9";
+        Assert.NotNull(_vm.NotResumable(Row("t1")));
         await _vm.StartAgainAsync(Row("t1"));
 
-        Assert.Single(_actions.Runs);
+        Assert.Empty(_actions.Runs);
+        Assert.Empty(_actions.Sent);
+        Assert.True(_vm.HasNotice);
         Assert.Empty(_actions.Removed);
         Assert.NotNull(Row("t1"));
+    }
+
+    [Theory]
+    // An agent's command naming no session, or one it cannot resume by (--continue picks by folder); an
+    // agent with no resume of its own (Hermes reports, but is not in AgentSessions).
+    [InlineData("codex", true)]
+    [InlineData("hermes|--yolo", true)]
+    [InlineData("claude|--continue", true)]
+    [InlineData("gemini|--resume|latest", true)]
+    // Its session recorded: resumable.
+    [InlineData("claude|--resume|0f8e5a8c-3b1d-4c55-9f0e-2a6d7c1b9e44", false)]
+    [InlineData("codex|resume|0199a7c4-5b2e-7c31-9d4f-3e8a1b6c2d70", false)]
+    public void Start_again_is_offered_only_for_an_agent_whose_session_was_recorded(string argv, bool blocked)
+    {
+        var terminal = T("t1", state: TerminalStates.Finished) with { Reported = true };
+        Assert.Equal(blocked, MainViewModel.ResumesNothing(terminal, new TerminalProgram { Argv = argv.Split('|') }));
+    }
+
+    [Fact]
+    public void A_terminal_no_agent_reported_in_starts_again_as_it_was()
+    {
+        Assert.False(MainViewModel.ResumesNothing(T("t1", state: TerminalStates.Finished), null));
+        Assert.True(MainViewModel.ResumesNothing(T("t1", state: TerminalStates.Finished) with { Reported = true }, null));
     }
 
     [Fact]
@@ -943,6 +995,24 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Null(options.Argv); // none recorded: the machine's shell
         Assert.Equal("box", options.On);
         Assert.Null(options.Keep);
+    }
+
+    [Fact]
+    public void Starting_again_leaves_the_old_report_behind_and_keeps_the_other_labels()
+    {
+        var ended = T("t3", state: TerminalStates.Finished) with
+        {
+            Labels = new Dictionary<string, string>
+            {
+                [AgentReport.Label] = "old report",
+                [TerminalDisplayRules.SeenLabel] = "1",
+                ["peguwire.sheep"] = "s",
+            },
+        };
+
+        var labels = MainViewModel.AgainOptions(ended).Labels!;
+
+        Assert.Equal(["peguwire.sheep"], labels.Keys);
     }
 
     [Fact]

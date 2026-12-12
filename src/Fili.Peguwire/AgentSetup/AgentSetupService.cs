@@ -77,6 +77,25 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
         SetupAgent.Codex => CodexDir ?? Join(Home, ".codex"),
         SetupAgent.Gemini => Join(Home, ".gemini"),
         SetupAgent.OpenCode => Join(Config, "opencode"),
+        SetupAgent.Kilo => Join(Config, "kilo"),
+        SetupAgent.Qwen => Join(Home, ".qwen"),
+        SetupAgent.Droid => Join(Home, ".factory"),
+        SetupAgent.Grok => Join(Home, ".grok"),
+        SetupAgent.Kimi => Join(Home, ".kimi-code"),
+        SetupAgent.Vibe => Join(Home, ".vibe"),
+        SetupAgent.Cursor => Join(Home, ".cursor"),
+        SetupAgent.Kiro => Join(Home, ".kiro"),
+        SetupAgent.Pi => Join(Home, ".pi", "agent"),
+        SetupAgent.Junie => Join(Home, ".junie"),
+        // Goose's own settings (installed when there); its hooks go in a plugin under ~/.agents.
+        SetupAgent.Goose => Join(Config, "goose"),
+        SetupAgent.OpenHands => Join(Home, ".openhands"),
+        SetupAgent.Cline => Join(Home, ".cline"),
+        SetupAgent.Hermes => Join(Home, ".hermes"),
+        // Its home: %APPDATA%\reasonix on Windows (its CONFIG_PATHS), ~/.reasonix elsewhere.
+        // Its own folder (installed when there); its hooks are in ~/.gemini/config, which it shares.
+        SetupAgent.Antigravity => Join(Home, ".gemini", "antigravity-cli"),
+        SetupAgent.Reasonix => Windows ? Join(Home, "AppData", "Roaming", "reasonix") : Join(Home, ".reasonix"),
         SetupAgent.Copilot => CopilotDir ?? Join(Home, ".copilot"),
         _ => throw new ArgumentOutOfRangeException(nameof(agent)),
     };
@@ -86,10 +105,31 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
     {
         SetupAgent.Claude => Join(AgentDir(agent), "settings.json"),
         SetupAgent.Codex => Join(AgentDir(agent), "config.toml"),
-        SetupAgent.Gemini => Join(AgentDir(agent), "settings.json"),
-        SetupAgent.OpenCode => Join(AgentDir(agent), "plugin", "peguwire.js"),
+        SetupAgent.Gemini or SetupAgent.Qwen or SetupAgent.Droid => Join(AgentDir(agent), "settings.json"),
+        SetupAgent.Grok => Join(AgentDir(agent), "hooks", "peguwire.json"),
+        SetupAgent.Kimi => Join(AgentDir(agent), "config.toml"),
+        SetupAgent.Vibe => Join(AgentDir(agent), "hooks.toml"),
+        SetupAgent.Cursor => Join(AgentDir(agent), "hooks.json"),
+        SetupAgent.Kiro => Join(AgentDir(agent), "hooks", "peguwire.json"),
+        SetupAgent.Pi => Join(AgentDir(agent), "extensions", "peguwire.js"),
+        SetupAgent.Junie => Join(AgentDir(agent), "config.json"),
+        SetupAgent.Goose => Join(Home, ".agents", "plugins", "peguwire", "hooks", "hooks.json"),
+        SetupAgent.OpenHands => Join(AgentDir(agent), "hooks.json"),
+        SetupAgent.Cline => Join(AgentDir(agent), "hooks", "TaskComplete"),
+        SetupAgent.Hermes => Join(AgentDir(agent), "config.yaml"),
+        SetupAgent.Reasonix => Join(AgentDir(agent), "settings.json"),
+        SetupAgent.Antigravity => Join(Home, ".gemini", "config", "hooks.json"),
+        SetupAgent.OpenCode or SetupAgent.Kilo => Join(AgentDir(agent), "plugin", "peguwire.js"),
         SetupAgent.Copilot => Join(AgentDir(agent), "hooks", "peguwire.json"),
         _ => throw new ArgumentOutOfRangeException(nameof(agent)),
+    };
+
+    /// <summary>Where <see cref="SetupPlans.Companion"/>'s file goes: beside the settings file, in the same plugin.</summary>
+    public string? CompanionFile(SetupAgent agent) => agent switch
+    {
+        SetupAgent.Goose => Join(Home, ".agents", "plugins", "peguwire", ".goose-plugin", "plugin.json"),
+        SetupAgent.Cline => Join(AgentDir(agent), "hooks", "TaskStart"),
+        _ => null,
     };
 
     public string Record(SetupAgent agent) => Join(Peguwire, "setup", Name(agent) + ".json");
@@ -171,7 +211,7 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         {
             var text = await files.ReadAsync(record.Path).ConfigureAwait(false);
             var there = text is not null && (record.OwnFile ? SetupPlans.IsOurs(text) : SetupPlans.StillThere(text, record.Undo));
-            if (!there)
+            if (!there || !await CompanionIsOursAsync(places, agent).ConfigureAwait(false))
                 return SetupState.Changed;
             return UpdateOf(record, text!, places.Reporter) is null ? SetupState.SetUp : SetupState.Outdated;
         }
@@ -179,8 +219,21 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
     }
 
     /// <summary>The change setting up would make, from the file as it is now.</summary>
-    public async Task<SetupPlan> PlanAsync(ComputerPlaces places, SetupAgent agent) =>
-        SetupPlans.Plan(agent, await files.ReadAsync(places.SettingsFile(agent)).ConfigureAwait(false), places.Reporter);
+    public async Task<SetupPlan> PlanAsync(ComputerPlaces places, SetupAgent agent)
+    {
+        // Hook programs are made executable with chmod: not on Windows.
+        if (places.Windows && SetupPlans.Executable(agent))
+            return SetupPlan.Refuse(SetupProblem.NotOnThisSystem);
+        // A companion file there already that is not Peguwire's is the person's: never written over.
+        if (places.CompanionFile(agent) is { } companion && await files.ReadAsync(companion).ConfigureAwait(false) is { } there && !SetupPlans.IsOurs(there))
+            return SetupPlan.Refuse(SetupProblem.NotOurs);
+        return SetupPlans.Plan(agent, await files.ReadAsync(places.SettingsFile(agent)).ConfigureAwait(false), places.Reporter);
+    }
+
+    /// <summary>True when the agent has no companion file, or it is there and Peguwire's own.</summary>
+    async Task<bool> CompanionIsOursAsync(ComputerPlaces places, SetupAgent agent) =>
+        places.CompanionFile(agent) is not { } companion
+        || await files.ReadAsync(companion).ConfigureAwait(false) is { } text && SetupPlans.IsOurs(text);
 
     /// <summary>
     /// The change an *Update* would make (<see cref="SetupState.Outdated"/>), from the file as it is now; a
@@ -267,6 +320,26 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
             await files.WriteAsync(path, Encoding.UTF8.GetBytes(change.After)).ConfigureAwait(false);
         }
 
+        // Its companion (Goose's plugin manifest, Cline's TaskStart) after it, never over one of the person's
+        // (PlanAsync refused that).
+        var companion = places.CompanionFile(agent);
+        if (companion is not null && SetupPlans.Companion(agent, places.Reporter) is { } companionText)
+        {
+            var there = await files.ReadAsync(companion).ConfigureAwait(false);
+            if (there is not null && !SetupPlans.IsOurs(there))
+                throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
+            if (there != companionText)
+                await files.WriteAsync(companion, Encoding.UTF8.GetBytes(companionText)).ConfigureAwait(false);
+        }
+        // Programs the agent runs: a file the core writes is not executable (seen: 664), and one that is not
+        // runs nothing. No record is kept until they are.
+        if (SetupPlans.Executable(agent) && !places.Windows)
+        {
+            var programs = companion is null ? Sh(path) : $"{Sh(path)} {Sh(companion)}";
+            if (await files.ShellAsync($"chmod 755 {programs}").ConfigureAwait(false) is null)
+                throw new InvalidOperationException("the hook programs could not be made executable");
+        }
+
         var record = new SetupRecord(agent, path, created, change.OwnFile, change.Undo, backup);
         await files.WriteAsync(places.Record(agent), Serialize(record)).ConfigureAwait(false);
     }
@@ -298,6 +371,18 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
                 if (!SetupPlans.StillThere(text, record.Undo))
                     return SetupProblem.Changed;
                 await files.EditAsync(record.Path, record.Undo.Select(u => new FileEdit(u.Find, u.Replace)).ToList()).ConfigureAwait(false);
+            }
+        }
+        if (places.CompanionFile(agent) is { } companion && await files.ReadAsync(companion).ConfigureAwait(false) is { } own && SetupPlans.IsOurs(own))
+        {
+            await DeleteAsync(places, companion).ConfigureAwait(false);
+            // Goose's plugin folders go too, when nothing else is in them (rmdir takes only an empty one).
+            if (!places.Windows && agent == SetupAgent.Goose)
+            {
+                var manifestDir = Path.GetDirectoryName(companion)!.Replace('\\', '/');
+                var hooksDir = Path.GetDirectoryName(record.Path)!.Replace('\\', '/');
+                var pluginDir = Path.GetDirectoryName(manifestDir)!.Replace('\\', '/');
+                await files.ShellAsync($"rmdir {Sh(manifestDir)} {Sh(hooksDir)} {Sh(pluginDir)} 2>/dev/null; true").ConfigureAwait(false);
             }
         }
         await DeleteAsync(places, places.Record(agent)).ConfigureAwait(false);

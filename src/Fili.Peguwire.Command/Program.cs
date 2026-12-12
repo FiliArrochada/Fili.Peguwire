@@ -105,7 +105,7 @@ internal static class Program
     }
 
     static Reporter Reporter() =>
-        new(new AgentFiles(), RecordStore.Default, new HcLabels(), new TerminalStatus(), new CoreHistory(Environment.GetEnvironmentVariable("HC_SESSION")));
+        new(new AgentFiles(), RecordStore.Default, new HcLabels(), new TerminalStatus(), new CoreHistory(Environment.GetEnvironmentVariable("HC_SESSION")), new HcTerminals());
 
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 

@@ -321,21 +321,87 @@ internal sealed class HcLabels : ILabelSink
 
 /// <summary>
 /// Writes OSC 7501 to the terminal the agent runs in. Works where the hook still has it (Gemini's
-/// hooks, an OpenCode plugin's child on Linux); where it has not (a hook on a console of its own),
-/// nothing happens.
+/// hooks, an OpenCode plugin's child on Linux). On Linux a hook with no terminal of its own (Cursor's
+/// run in a session of their own; seen live, 2026-12-12) writes to the one its nearest ancestor shows
+/// its output on: the agent's. Elsewhere (a hook on a console of its own), nothing happens.
 /// </summary>
 internal sealed class TerminalStatus : IStatusOut
 {
     public void Write(string state, string? kind, string app)
     {
-        var report = $"\u001b]7501;state={state}{(kind is null ? "" : $":kind={kind}")}:app={app}\u0007";
+        var report = Report(state, kind, app);
+        if (TryWrite(OperatingSystem.IsWindows() ? "CONOUT$" : "/dev/tty", report) || !OperatingSystem.IsLinux())
+            return;
+        if (AncestorTerminal(Environment.ProcessId, Stat) is { } pts)
+            TryWrite(pts, report);
+    }
+
+    public void WriteTo(int pid, string state, string? kind, string app)
+    {
+        if (OperatingSystem.IsLinux() && Stat(pid) is { Tty: not 0 } own && Pts(own.Tty) is { } pts)
+            TryWrite(pts, Report(state, kind, app));
+    }
+
+    static byte[] Report(string state, string? kind, string app) =>
+        Encoding.ASCII.GetBytes($"\u001b]7501;state={state}{(kind is null ? "" : $":kind={kind}")}:app={app}\u0007");
+
+    static bool TryWrite(string path, byte[] report)
+    {
         try
         {
-            using var tty = new FileStream(OperatingSystem.IsWindows() ? "CONOUT$" : "/dev/tty", FileMode.Open, FileAccess.Write);
-            tty.Write(Encoding.ASCII.GetBytes(report));
+            using var tty = new FileStream(path, FileMode.Open, FileAccess.Write);
+            tty.Write(report);
+            return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
+            return false;
+        }
+    }
+
+    /// <summary>The ancestors searched for a terminal: the agent is a parent or two up.</summary>
+    internal const int Depth = 4;
+
+    /// <summary>
+    /// The <c>/dev/pts/*</c> that is the controlling terminal of the nearest of <paramref name="pid"/>'s
+    /// ancestors to have one, at most <see cref="Depth"/> up; null when none has. From <c>/proc/&lt;pid&gt;/stat</c>,
+    /// which stays readable where an agent hides its file descriptors (Cursor's is not dumpable).
+    /// </summary>
+    internal static string? AncestorTerminal(int pid, Func<int, (int Parent, int Tty)?> stat)
+    {
+        for (var i = 0; i < Depth && stat(pid) is { Parent: > 1 } own; i++)
+        {
+            pid = own.Parent;
+            if (stat(pid) is { Tty: not 0 } parent && Pts(parent.Tty) is { } pts)
+                return pts;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// <c>/dev/pts/N</c> for a <c>tty_nr</c> whose major is a Unix98 pty's (136–143), else null: the
+    /// minor is bits 0–7 and 20–31, the major bits 8–19.
+    /// </summary>
+    internal static string? Pts(int ttyNr)
+    {
+        var major = (ttyNr >> 8) & 0xfff;
+        var minor = (ttyNr & 0xff) | ((ttyNr >> 12) & ~0xff);
+        return major is >= 136 and <= 143 ? $"/dev/pts/{(major - 136) * 256 + minor}" : null;
+    }
+
+    static (int Parent, int Tty)? Stat(int pid)
+    {
+        try
+        {
+            // /proc/<pid>/stat: pid (comm) state ppid pgrp session tty_nr …; comm may hold spaces and parentheses.
+            var stat = File.ReadAllText($"/proc/{pid}/stat");
+            var fields = stat[(stat.LastIndexOf(')') + 2)..].Split(' ');
+            return fields.Length > 4 && int.TryParse(fields[1], out var ppid) && int.TryParse(fields[4], out var tty)
+                ? (ppid, tty) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
         }
     }
 }

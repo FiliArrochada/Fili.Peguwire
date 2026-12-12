@@ -124,6 +124,22 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         SetupAgent.Gemini => "Gemini CLI",
         SetupAgent.OpenCode => "OpenCode",
         SetupAgent.Copilot => "Copilot CLI",
+        SetupAgent.Kilo => "Kilo CLI",
+        SetupAgent.Qwen => "Qwen Code",
+        SetupAgent.Droid => "Droid",
+        SetupAgent.Grok => "Grok Build",
+        SetupAgent.Kimi => "Kimi Code",
+        SetupAgent.Vibe => "Mistral Vibe",
+        SetupAgent.Cursor => "Cursor CLI",
+        SetupAgent.Kiro => "Kiro CLI",
+        SetupAgent.Pi => "Pi",
+        SetupAgent.Junie => "Junie",
+        SetupAgent.Goose => "Goose",
+        SetupAgent.OpenHands => "OpenHands CLI",
+        SetupAgent.Cline => "Cline",
+        SetupAgent.Reasonix => "Reasonix",
+        SetupAgent.Antigravity => "Antigravity CLI",
+        SetupAgent.Hermes => "Hermes Agent",
         _ => Agent.ToString(),
     };
 
@@ -203,6 +219,11 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
                 notes.Add(Tr.Setup_StatusLineKept);
             if (Agent == SetupAgent.Codex)
                 notes.Add(Tr.Setup_CodexTrust);
+            if (Agent == SetupAgent.Hermes)
+                notes.Add(Tr.Setup_HermesConsent);
+            // The second file, word for word, as the change shows the first.
+            if (!update && places.CompanionFile(Agent) is { } companion && SetupPlans.Companion(Agent, places.Reporter) is { } companionText)
+                notes.Add(Fmt(Tr.Setup_ConfirmCompanion, companion, companionText.TrimEnd()));
             var preview = new SetupPreview(Fmt(update ? Tr.Setup_UpdateTitle : Tr.Setup_ConfirmTitle, Title),
                 Fmt(Tr.Setup_ConfirmBody, places.Reporter, Path), TextDiff.Lines(change.Before, change.After), notes);
             if (!await _computer.Confirm(preview))
@@ -252,6 +273,7 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         SetupProblem.AlreadySetUp => Tr.Setup_AlreadySetUp,
         SetupProblem.HooksInAnotherShape => Tr.Setup_OtherHooks,
         SetupProblem.NotOurs => Tr.Setup_NotOurs,
+        SetupProblem.NotOnThisSystem => Tr.Setup_NotOnThisSystem,
         SetupProblem.Changed => backup is { } b ? Fmt(Tr.Setup_ChangedSince, b) : Tr.Setup_ChangedSinceNoBackup,
         _ => Tr.Setup_Unreadable,
     };

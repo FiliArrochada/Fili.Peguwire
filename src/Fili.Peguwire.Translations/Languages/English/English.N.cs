@@ -27,6 +27,7 @@ public partial class English
     public string Notice_Dismiss => "Dismiss";
     public string Notice_NotStarted => "Herdr Core did not start the terminal.";
     public string Notice_RemovedNotByUs => "{0} terminals on {1} were removed, and not by Peguwire: {2}. Herdr Core or another program removed them.";
+    public string Notice_NotResumable => "{0} can't be started again: its agent never said which session it was in, so it would begin a new one. Start the agent yourself if that is what you want.";
     public string Notice_UnsafeCommand => "Peguwire can't type the command that starts {0} into its shell safely: an argument holds a character that shell would read as more than text. Nothing was typed or started.";
     public string Notice_EndedNotRemoved => "{0} was ended but has not finished yet, so it is still listed. Remove it once it has.";
     public string Notice_NothingNeedsYou => "Nothing needs action.";

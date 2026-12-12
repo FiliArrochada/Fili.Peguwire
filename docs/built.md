@@ -130,8 +130,12 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Does:** *End terminal…*, *Remove from list…* and *End and remove* only through a confirmation.
   *Start again* restarts an ended terminal's command in the same folder, name, workspace and pane,
   resumes a Claude conversation by id, and removes the ended record once the new one runs. A
-  workspace's menu restarts all its ended terminals. A failed start leaves the ended record, and so
-  does a terminal where an agent reported but nothing was recorded.
+  workspace's menu restarts all its ended terminals. A failed start leaves the ended record. An agent
+  whose session was never recorded is not started again (design 32 §6): an ended terminal that
+  reported (OSC 7501) with no command recorded, or whose recorded command names no session
+  (`ResumesNothing`), has *Start again* greyed out in its menu with the reason as its tooltip, and a
+  press anywhere else (the pane's note, the Pasture, a workspace's *Start all again*) starts nothing
+  and says why (`NotResumable`). A program no agent reported in starts again as it was.
 - **Removal watch:** every removal Peguwire sends is told to that computer's `RemovalWatch` first
   (`MainViewModel.RemoveOnAsync`), and kill and rm are logged at warning level
   (`CoreTerminalActions.Destructive`), so the default log always has them. A row that leaves the list
@@ -153,17 +157,30 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Docs:** ADR-0009; design 22 §A, D22.
 - **Shipped:** end/remove 0.1.0; *End and remove* and Start again 0.1.2; the right Claude conversation
   and tidy-up 0.3.0; unsafe command lines refused 0.4.0.
-- **Limits:** only Claude gets a resume id. On another computer the command falls back to the reporting
-  agent's name in the shell's folder.
+- **Resume:** one row per agent in `Common/AgentSessions.cs` (Claude, Copilot, Gemini, Codex, OpenCode,
+  Kilo, Qwen, Droid, Grok, Kimi, Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes, Cline, Reasonix, Antigravity) says how its command line resumes, what *Start fresh*
+  drops and how it takes a first prompt; `Fili.Peguwire.Agents/SessionIds` takes only each agent's
+  exact id shape. An agent run under an interpreter is known by its package folder or npm's bin link
+  (`node …/bin/gemini`). A terminal whose own program is the agent is recorded by the command it was
+  started with (not the process under it, its renamed title or a missing foreground) and started
+  again directly, never typed into (`RunsItself`). A session the agent reported since replaces the
+  one its command line named; a Gemini session counts only once a model answered in it. Tests:
+  `AgentSessionsTests`, `StartFreshTests`, `AgentProgramTests`.
+- **Limits:** only those fourteen agents resume; design 32 covers the rest. All but Claude and Copilot
+  were resumed live through *Start again* on Linux (design 32 §5, 2026-12-12). On another computer
+  the command falls back to the reporting agent's name in the shell's folder.
 
 ### New terminal and templates
-- **Does:** start a shell, a command or a Herdr Core template, with folder (always sent), name,
-  workspace and an optional task as the agent's first message, on any computer. *Run as administrator*
-  types `sudo`. **+** and the pencil make and edit templates on the computer the terminal starts on.
+- **Does:** start a shell or a command, with folder (always sent), name and workspace, on any computer.
+  *Run as administrator* types `sudo`. The *Template* choice (a Herdr Core template, its task, and **+**
+  and the pencil to make and edit one) is built but hidden since 0.5.2 (`TemplatesOffered`): Herdr Core
+  starts templates with `sh -c`, which fails on Windows (herdr-core#245). Design 33 proposes
+  Peguwire's own agent templates instead.
 - **Code:** `NewTerminal/`, `Templates/` (`TemplateEditorViewModel`, `TemplateDocument`, `CoreTemplateFiles`).
   Tests: `NewTerminalViewModelTests`, `TemplateDocumentTests`, `TemplateFolderTests`, `TemplateEditorTests`.
-- **Docs:** guide 02.
-- **Shipped:** dialog 0.1.0; run as administrator 0.1.2; template editor and task box 0.2.0.
+- **Docs:** guide 02; design 33.
+- **Shipped:** dialog 0.1.0; run as administrator 0.1.2; template editor and task box 0.2.0; templates
+  hidden 0.5.2.
 - **Limits:** Windows' `sudo` must be switched on (*Inline*) and asks on that computer's own screen.
   *Run as administrator* and the template editor were never recorded live; New terminal from a phone
   was (BlueStacks, 2026-11-13).
@@ -449,8 +466,38 @@ platform). *Seen live* records where a person or a live run saw it work.
 
 Seen live: set up and *Remove* for all five on the Linux VM in a scratch home (2026-11-29), and Claude's
 wrapped status line on Windows; *Start fresh* for Claude on Windows (2026-11-29) and the other four on
-the VM (2026-11-30). Claude was never signed in on the VM. Qwen Code, Antigravity, Cursor and Aider
-have no adapter.
+the VM (2026-11-30). Claude was never signed in on the VM.
+
+**Kilo CLI** reports through OpenCode's plugin under its own name (`OpenCodeAdapter("kilo")`), so it
+reports what OpenCode does. **Qwen Code, Droid, Grok Build, Kimi Code, Mistral Vibe, Cursor CLI and
+Kiro CLI, Junie, Goose, OpenHands CLI, Hermes Agent, Cline, Reasonix and Antigravity CLI** report through hooks (`HookAgentAdapter`, in Claude's, Vibe's, Cursor's, Kiro's,
+Junie's, Hermes', Cline's, Reasonix's or Antigravity's dialect; Junie's `StopFailure` ends a turn its provider failed and dates a rate limit),
+and **Pi** through an extension that passes its events in Claude's names:
+state from hooks (waiting on a permission or, for Vibe, a question too), the model where named, compactions not
+counted, failing calls from a stated tool failure. Context used where the payload says it: Qwen with
+its size, Kimi (its input and cache counts), Vibe (each request's usage), Cursor and Pi (with its
+size), Hermes (each request's usage, with its size); none from Droid, Grok, Kiro, Junie, Goose, OpenHands, Cline, Reasonix or Antigravity. Goose reads hooks only from a plugin, so its set-up writes
+two files of Peguwire's own, the hooks and the plugin's manifest (`SetupPlans.Companion`), shows both and *Remove*
+deletes both. Cline runs a program per event, so its set-up writes two scripts of Peguwire's own
+(`~/.cline/hooks/TaskComplete` and `TaskStart`, made executable; not on Windows); Hermes' is a
+`hooks:` map appended to `~/.hermes/config.yaml`, which Hermes asks the person to allow once (Peguwire
+never allows it). Hermes writes OSC 7501 itself, so the reporter writes no state for it.
+**Hermes and Cline run their hooks in a shared process** (Hermes' gateway, Cline's hub) that has the
+environment of whichever terminal started it, so for them (`IAgentAdapter.Shared`) the reporter
+ignores `HC_TERMINAL_ID`: `ClientTerminals` lists the core's live terminals (`hc ls`, at most 32,
+each `hc get` within a second) and takes the one whose foreground runs the agent, for Cline in the
+folder the call names (`workspaceInfo.rootPath`); with none or two it reports nothing. Cline's state
+goes to that foreground's pts (Linux). No project or tree is recorded for them: the process's folder
+is not the session's. **Reasonix** inserts into `~/.reasonix/settings.json` (`%APPDATA%\reasonix` on
+Windows) entries `{command, timeout: 10000}`, as its own 5 s on a prompt going in is under the
+reporter's deadline; a planner's or subagent's `<id>:<role>` session is not read, and a hook run under
+`REASONIX_AGENT_CHILD` for another agent (Reasonix runs Claude's hooks too) labels nothing.
+**Antigravity CLI** gets a named hook `peguwire` in `~/.gemini/config/hooks.json` (timeout 10 s); it
+writes OSC 7501 itself, so the reporter writes none, and it reports as `antigravity` though its
+command is `agy` (`AgentProgram` takes a program its `AgentSessions` row names). Set up and *Remove*
+for all sixteen were seen live on the VM (2026-12-12), and *Start again* for Hermes and Cline with a
+second one running beside it. Crush
+(only a `PreToolUse` hook) and Aider have no adapter.
 
 ### Set up reporting (Settings › Agents)
 - **Does:** per computer and agent, shows the change line by line, backs the file up, inserts Peguwire's

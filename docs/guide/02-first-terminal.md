@@ -6,7 +6,6 @@ Choose *New terminal* (the `>_` button at the top, or `Ctrl+Shift+T`). Pick what
 
 - **Shell**: your usual shell.
 - **Command**: any command line, run by the computer's shell, such as `claude` or `npm run dev`.
-- **Template**: one of Herdr Core's saved templates, if you have any.
 
 You can also give it a **Folder** to start in, a **Name** (shown in the sidebar), the **Workspace**
 it goes into and, with several computers, the **Computer** it runs on. Choose *Start*.

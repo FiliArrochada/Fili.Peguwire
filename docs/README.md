@@ -7,6 +7,7 @@ Start with the first two pages; the rest is detail behind them.
 | [built.md](built.md) | **What Peguwire does today**, area by area: what each feature does, its code, its docs, the release that shipped it, its limits |
 | [plan.md](plan.md) | **What is left**: planned work, open bugs, what waits on the owner or hardware, docs to bring up to date |
 | [guide/](guide/README.md) | The user guide: task pages for people using Peguwire |
+| [agents.md](agents.md) | **Peguwire and agents**: how Peguwire learns about agents, what it does with them, what it never does, what each agent gets |
 | [versions/](versions/README.md) | Release notes, one page per version; [unreleased.md](versions/unreleased.md) is what `master` adds |
 | [relay.md](relay.md) | Running the relay |
 | [live-testing.md](live-testing.md) | Trying the app live: scratch cores, driving the UI, phones, the browser, Remote Desktop |
@@ -41,6 +42,8 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [29](design/29-companion/00-map.md) | An AI companion: the study (a folder of pages) | study, Stage 1b |
 | [30](design/30-pasture-valley.md) | Pasture Valley | opt-in desktop alpha and playtest |
 | [31](design/31-pasture-workbench-study.md) | Pasture and Workbench | debug comparison and study protocol |
+| [32](design/32-resuming-agents.md) | Resuming agents on *Start again*: every agent's resume and hooks | table built for Claude, Copilot, Gemini, Codex, OpenCode; the other agents studied |
+| [33](design/33-agent-templates.md) | Starting an agent from a template (Peguwire's own, as Herdr Core's fail on Windows) | proposed |
 
 Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
 terminal bake-off, SDK API, wireframes, MVP scope, roadmap, blueprint, scorecard) were retired on

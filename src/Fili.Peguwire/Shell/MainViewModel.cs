@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.NewTerminal;
@@ -1381,8 +1382,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// its place in every layout that showed it. When an agent reported in it, the command it ran is typed
     /// into the new shell (<see cref="RememberPrograms"/>). Once the new one runs, the ended one's record is removed:
     /// the press is the person's explicit action (ADR-0009), and nothing ends, as its program had finished.
-    /// A start that fails leaves it listed, and so does one where an agent reported but what it ran was
-    /// never recorded (its last screen is all that says).
+    /// A start that fails leaves it listed. An agent whose session was never recorded is not started again
+    /// at all (<see cref="NotResumable(TerminalItemViewModel)"/>): it would begin a new one.
     /// </summary>
     public async Task StartAgainAsync(TerminalItemViewModel item)
     {
@@ -1402,6 +1403,25 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private Task StartAgain(TerminalItemViewModel? item) => item is null ? Task.CompletedTask : StartAgainAsync(item);
+
+    /// <summary>
+    /// Why *Start again* cannot bring back <paramref name="item"/>'s agent, for its menu item's tooltip and the
+    /// message a press shows; null when it can start it (design 32 §6).
+    /// </summary>
+    public string? NotResumable(TerminalItemViewModel item) =>
+        ResumesNothing(item.Terminal, OwnerOf(item).Store.Document.Programs?.GetValueOrDefault(item.Address))
+            ? Fmt(Tr.Notice_NotResumable, item.Title) : null;
+
+    /// <summary>
+    /// True when an agent ran in <paramref name="terminal"/> but no session it can resume was recorded: it
+    /// reported (OSC 7501) with nothing recorded, or what was recorded names no session
+    /// (<see cref="AgentSessions.ResumedIn"/>; an agent with no resume of its own names none). Only an agent
+    /// that reported has a command recorded (<see cref="RememberPrograms"/>). Started again it would begin a
+    /// new session, never the one that ended; and <c>--continue</c> opens the wrong one when two share a
+    /// folder (owner, 2026-12-11). A program no agent reported in starts again as it was.
+    /// </summary>
+    internal static bool ResumesNothing(Terminal terminal, TerminalProgram? program) =>
+        program is { Argv.Count: > 0 } ? AgentSessions.ResumedIn(program.Argv) is null : terminal.Reported;
 
     /// <summary>
     /// What *Start fresh* would type and run for <paramref name="item"/> (<see cref="StartFresh.PlanFor"/>),
@@ -1497,20 +1517,26 @@ public sealed partial class MainViewModel : ObservableObject
                 || (recheck && agentStarted is null))
                 continue;
             var known = machine.Store.Document.Programs?.GetValueOrDefault(item.Address);
-            // Read here from the processes first; else the conversation the Claude itself reported, which is
-            // all another computer's Claude has. Only when the program recorded is that Claude.
-            if (ClaudeSessions.ResumedIn(program.Argv) is null && reported is not null && RunsAgent(program.Argv, item.Agent!.Agent!))
-                program = program with { Argv = ClaudeSessions.Resuming(program.Argv, reported) };
-            var seen = ClaudeSessions.ResumedIn(program.Argv);
+            // Read here from the processes first (Claude); else the session the agent itself reported, which is
+            // all another computer's agent has. Only when the program recorded runs that agent (AgentSessions).
+            // A command line that names a session itself (started with --resume, then /clear) gives way to the
+            // reported one, unless the processes said it (agentStarted: read here, as fresh as a report).
+            if ((AgentSessions.ResumedIn(program.Argv) is not { } named || named != reported && agentStarted is null)
+                && reported is not null
+                && AgentSessions.Of(program.Argv)?.Agent == item.Agent!.Agent
+                && AgentSessions.Resuming(program.Argv, reported) is { } resuming)
+                program = program with { Argv = resuming };
+            var seen = AgentSessions.ResumedIn(program.Argv);
             if (seen is not null && agentStarted is { } started)
                 _claudeSeen[key] = (started, seen);
-            // A Claude whose conversation was not seen this time keeps the one seen before, but only the
-            // same Claude: one started since (a new conversation) must not inherit the last one's. Read
-            // here, that is the same process; from a core's report alone, the same program.
-            if (seen is null && known is not null && ClaudeSessions.ResumedIn(known.Argv) is { } before
+            // An agent whose session was not seen this time keeps the one seen before, but only the same
+            // agent: one started since (a new session) must not inherit the last one's. Read here, that is
+            // the same process; from a core's report alone, the same program.
+            if (seen is null && known is not null && AgentSessions.ResumedIn(known.Argv) is { } before
                 && ProgramName(known.Argv[0]) == ProgramName(program.Argv[0])
-                && (agentStarted is null || _claudeSeen.GetValueOrDefault(key) == (agentStarted.Value, before)))
-                program = program with { Argv = ClaudeSessions.Resuming(program.Argv, before) };
+                && (agentStarted is null || _claudeSeen.GetValueOrDefault(key) == (agentStarted.Value, before))
+                && AgentSessions.Resuming(program.Argv, before) is { } kept)
+                program = program with { Argv = kept };
             if (known is not null && known.Argv.SequenceEqual(program.Argv) && known.Cwd == program.Cwd)
                 continue;
             if (_programWrites.Add(key))
@@ -1522,20 +1548,15 @@ public sealed partial class MainViewModel : ObservableObject
     readonly Dictionary<(Machine, string), string?> _lastSession = [];
 
     /// <summary>
-    /// The conversation an agent reported it is in, when <c>&lt;agent&gt; --resume &lt;id&gt;</c> brings it back
-    /// (an id): Claude, and Copilot, whose hooks report the session id its <c>--resume</c> takes (seen in
-    /// <c>copilot --help</c>, 1.0.124). Null otherwise.
+    /// The session an agent reported it is in, when its resume takes that id (<see cref="SessionIds"/>):
+    /// Claude, Copilot, Gemini and Codex by GUID, OpenCode by its <c>ses_</c> id, each resume seen live
+    /// (design 32 §5). Null otherwise.
     /// </summary>
     internal static string? ReportedConversation(AgentReport? agent) =>
-        agent is { Agent: "claude" or "copilot", Session: { } id } && Guid.TryParse(id, out _) ? id : null;
-
-    /// <summary>
-    /// <paramref name="argv"/> runs <paramref name="agent"/>: by name (<c>copilot.exe</c>), or a script naming it
-    /// (<c>node …/claude-code/cli.js</c>).
-    /// </summary>
-    static bool RunsAgent(IReadOnlyList<string> argv, string agent) =>
-        argv.Count > 0 && (ProgramName(argv[0]).Contains(agent, StringComparison.OrdinalIgnoreCase)
-            || argv.Skip(1).Any(a => a.Contains(agent, StringComparison.OrdinalIgnoreCase)));
+        agent is { Agent: { } name, Session: { } id } && SessionIds.Resumable(name, id)
+        // Gemini saves a session only once a model call has answered: before that its id resumes nothing
+        // (Invalid session identifier, exit 42; seen live 2026-12-12). An answer leaves its model on the label.
+        && (name != "gemini" || agent.Model is not null || agent.ContextUsed is > 0) ? id : null;
 
     async Task WriteProgramAsync(Machine machine, string address, TerminalProgram program)
     {
@@ -1575,8 +1596,21 @@ public sealed partial class MainViewModel : ObservableObject
     {
         agentStarted = null;
         seen = true;
-        if (!terminal.IsLive || terminal.Status?.App is not { } app || Plain(app) is not { Length: >= 3 } named
-            || terminal.Foreground is not { Argv.Count: > 0 } foreground)
+        // A name shorter than three letters only as a known agent's own (Pi's pi), and then matched whole:
+        // inside other names it would be found everywhere (api, pip).
+        if (!terminal.IsLive || terminal.Status?.App is not { } app || Plain(app) is not { } named
+            || named.Length < 3 && AgentSessions.ForAgent(named) is null)
+            return null;
+        // The terminal's own program is the agent (hc run -- codex …): the command it was started with, not
+        // the process under it, which npm's codex makes a vendored binary whose path every update changes
+        // (seen live, 2026-12-12). Only when the core names it (Linux); on Windows it is the shell. Also when
+        // it is that very process: Kimi renames itself kimi-code, and Qwen is node …/bin/qwen in a thread
+        // called MainThread, neither of them a command; and when the core names no foreground at all, as
+        // for Cursor's, whose process it may not read (seen live, 2026-12-12): then in the terminal's folder.
+        if (terminal.Argv.Count > 0
+            && (ByName(ProgramName(terminal.Argv[0]), terminal.Argv) || AgentSessions.Of(terminal.Argv) is not null && ByScript(terminal.Argv)))
+            return Program(terminal.Argv, terminal.Foreground?.Cwd ?? terminal.Cwd);
+        if (terminal.Foreground is not { Argv.Count: > 0 } foreground)
             return null;
         if (foreground.Pid != terminal.Pid)
             return ByName(foreground.Name, foreground.Argv) || ByScript(foreground.Argv) ? Program(foreground.Argv, foreground.Cwd) : null;
@@ -1596,7 +1630,7 @@ public sealed partial class MainViewModel : ObservableObject
             agentStarted = agent.Started;
             // The file a Claude keeps about itself says, idle or not; else the newest program it started.
             var id = named.Contains("claude") ? local!.ClaudeConversation(agent) ?? ClaudeSessions.Of(under, agent) : null;
-            return Program(id is not null ? ClaudeSessions.Resuming(agent.Argv, id) : agent.Argv, agent.Cwd);
+            return Program(id is not null ? AgentSessions.Resuming(agent.Argv, id) ?? agent.Argv : agent.Argv, agent.Cwd);
         }
         // Elsewhere, the reporting app's own name is the command, in the shell's folder at its last
         // prompt. Only a name that is a command.
@@ -1606,11 +1640,13 @@ public sealed partial class MainViewModel : ObservableObject
         bool ByName(string name, IReadOnlyList<string> argv)
         {
             var plain = Plain(ProgramName(name.Length > 0 ? name : argv.FirstOrDefault() ?? ""));
-            return plain.Length >= 3 && (plain.Contains(named) || named.Contains(plain));
+            return plain == named || plain.Length >= 3 && named.Length >= 3 && (plain.Contains(named) || named.Contains(plain))
+                // A program its row names, whatever the agent calls itself (agy reports as antigravity).
+                || AgentSessions.ForAgent(named) is { } row && row.Programs.Any(p => Plain(p) == plain);
         }
 
         // A script run by an interpreter (node …/claude-code/cli.js) names the app in its arguments.
-        bool ByScript(IReadOnlyList<string> argv) => argv.Skip(1).Any(a => Plain(a).Contains(named));
+        bool ByScript(IReadOnlyList<string> argv) => named.Length >= 3 && argv.Skip(1).Any(a => Plain(a).Contains(named));
 
         static TerminalProgram? Program(IReadOnlyList<string> argv, string? cwd) =>
             argv.Count > 0 ? new TerminalProgram { Argv = argv, Cwd = cwd is { Length: > 0 } ? cwd : null } : null;
@@ -1627,10 +1663,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// True when the agent recorded for <paramref name="terminal"/> is that terminal's own program (<c>hc run
     /// codex</c>; a Linux core names the agent itself) rather than a command typed into its shell. Starting
     /// it again then runs it directly and types nothing: typed, the agent would get its own name as a message.
+    /// The same agent counts too (<see cref="AgentSessions.Of"/>): the core names <c>gemini</c>, its process is
+    /// <c>node …/bin/gemini</c>.
     /// </summary>
     internal static bool RunsItself(Terminal terminal, TerminalProgram? program) =>
         program is { Argv.Count: > 0 } && terminal.Argv.Count > 0
-        && string.Equals(ProgramName(terminal.Argv[0]), ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase);
+        && (string.Equals(ProgramName(terminal.Argv[0]), ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase)
+            || AgentSessions.Of(terminal.Argv) is { } agent && agent == AgentSessions.Of(program.Argv));
 
     internal static string ProgramName(string path)
     {
@@ -1679,6 +1718,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!item.IsEnded)
             return null;
+        if (NotResumable(item) is { } why)
+            return why;
         var owner = OwnerOf(item);
         // A name is unique among live terminals: one already taken (started by hand meanwhile) is left off.
         var nameTaken = item.Terminal.Name is { Length: > 0 } name
@@ -1708,10 +1749,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         // The ended one is gone from the list: pressing Start again is the person's word for it (owner,
         // 2026-11-28). Only once the new one runs; its program had already finished, so nothing ends.
-        // Kept when an agent reported in it but what it ran is not known: its last screen is then the
-        // only thing that says, and the new one is a bare shell.
-        if (program is null && item.Terminal.Reported)
-            return sent;
         if (await RemoveOnAsync(owner, item.Address) is { } removeError)
             return sent ?? removeError;
         await owner.Store.UpdateAsync(d => d.ForgetTerminal(item.Address));
@@ -1744,7 +1781,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal static TerminalRunOptions AgainOptions(Terminal ended, bool nameTaken = false)
     {
-        var labels = ended.Labels.Where(l => l.Key != TerminalDisplayRules.SeenLabel).ToDictionary();
+        // Not the last report either: the new terminal's agent reports its own, and until it does the old one
+        // would show a session (and a state) that may not have come back (design 32 §4).
+        var labels = ended.Labels.Where(l => l.Key != TerminalDisplayRules.SeenLabel && l.Key != AgentReport.Label).ToDictionary();
         var slash = ended.Address.IndexOf('/');
         return new TerminalRunOptions
         {
