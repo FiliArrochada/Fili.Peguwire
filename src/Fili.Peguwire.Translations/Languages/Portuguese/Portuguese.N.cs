@@ -9,7 +9,7 @@ public partial class Portuguese
     public string NewTerminal_NoTemplate => "Sem modelo";
     public string NewTerminal_Command => "Comando";
     public string NewTerminal_Computer => "Computador";
-    public string NewTerminal_CommandHint => "executado pela shell da máquina";
+    public string NewTerminal_CommandHint => "opcional: executado pela shell; deixe vazio para a própria shell";
     public string NewTerminal_Agent => "Agente";
     public string NewTerminal_AgentChoose => "Que agente";
     public string NewTerminal_AgentNotFound => "{0} (não encontrado neste computador)";

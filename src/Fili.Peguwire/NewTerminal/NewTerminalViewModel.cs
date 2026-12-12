@@ -372,9 +372,17 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             TemplateEditRequested?.Invoke(t);
     }
 
+    /// <summary>A line for the shell to run, typed under Shell; empty, the shell itself starts.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private string _commandLine = "";
+
+    // Under Shell, a line typed makes it a command and an emptied one the shell again; an agent stays an agent.
+    partial void OnCommandLineChanged(string value)
+    {
+        if (Program != NewTerminalProgram.Agent)
+            Program = value.Trim().Length > 0 ? NewTerminalProgram.Command : NewTerminalProgram.Shell;
+    }
 
     /// <summary>
     /// On this machine, starts at the person's home folder: left empty, the core uses the folder of
@@ -393,12 +401,19 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>Start the shell as an administrator (<c>sudo</c>, typed into it once it runs).</summary>
     [ObservableProperty] private bool _asAdministrator;
 
-    /// <summary>Only the shell can: an agent or a command is the core's to start as it says.</summary>
-    public bool CanBeAdministrator => IsShell;
+    /// <summary>Only the shell with no command can: an agent or a command is the core's to start as it says.</summary>
+    public bool CanBeAdministrator => Program == NewTerminalProgram.Shell;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _isStarting;
 
-    public bool IsShell { get => Program == NewTerminalProgram.Shell; set { if (value) Program = NewTerminalProgram.Shell; } }
+    /// <summary>Shell is chosen, with or without a command line under it.</summary>
+    public bool IsShell
+    {
+        get => Program != NewTerminalProgram.Agent;
+        set { if (value) Program = CommandLine.Trim().Length > 0 ? NewTerminalProgram.Command : NewTerminalProgram.Shell; }
+    }
+
+    /// <summary>A command line runs: Shell is chosen and a line typed under it.</summary>
     public bool IsCommand { get => Program == NewTerminalProgram.Command; set { if (value) Program = NewTerminalProgram.Command; } }
 
     /// <summary>Why the name can't be used; empty when it can (or is left empty).</summary>
@@ -434,7 +449,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Cwd = Folder.Trim() is { Length: > 0 } f ? f : null,
             Labels = Workspace.Id is { } id ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id } : null,
         };
-        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && IsShell, file);
+        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && CanBeAdministrator, file);
     }
 
     /// <summary>The companion's plan this dialog shows, until it is confirmed, changed or gone.</summary>
@@ -502,6 +517,8 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             {
                 // The plan's command goes with it: a second press must not run it as the person's own.
                 CommandLine = "";
+                // Not the shell either: an empty command runs nothing until the person types or chooses again.
+                Program = NewTerminalProgram.Command;
                 Error = refused;
                 return;
             }

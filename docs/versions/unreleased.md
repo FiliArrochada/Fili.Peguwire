@@ -21,6 +21,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **A command is typed under Shell in New terminal.** The separate Command choice is gone: type a
+  command line in the box under Shell to run it, or leave the box empty for the shell itself.
+
 - **Herdr Core's templates are gone from New terminal.** They could not start on Windows and had
   been hidden since 0.5.2; Peguwire's own templates replace them. Templates you made in Herdr Core
   stay in its folder, untouched.

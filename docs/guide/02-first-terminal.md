@@ -4,15 +4,15 @@
 
 Choose *New terminal* (the `>_` button at the top, or `Ctrl+Shift+T`). Pick what to run:
 
-- **Shell**: your usual shell.
+- **Shell**: your usual shell. To run a command line in it instead, such as `npm run dev`, type it
+  in the box under Shell; leave the box empty for the shell itself.
 - **Agent**: a coding agent, such as Claude Code or Codex, with its options and a first task. The
   dialog shows the exact line it will run. See [Start an agent](03-agents.md#start-an-agent).
-- **Command**: any command line, run by the computer's shell, such as `npm run dev`.
 
 You can also give it a **Folder** to start in, a **Name** (shown in the sidebar), the **Workspace**
 it goes into and, with several computers, the **Computer** it runs on. Choose *Start*.
 
-*Run as administrator* types `sudo` into the new shell. On Windows, sudo must be turned on first:
+*Run as administrator* types `sudo` into the new shell (only with no command under Shell). On Windows, sudo must be turned on first:
 *Settings › System › For developers*, set to *Inline*.
 
 ## Close Peguwire. Your terminal keeps running.

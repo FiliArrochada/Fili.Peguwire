@@ -9,7 +9,7 @@ public partial class French
     public string NewTerminal_NoTemplate => "Aucun modèle";
     public string NewTerminal_Command => "Commande";
     public string NewTerminal_Computer => "Ordinateur";
-    public string NewTerminal_CommandHint => "exécutée par le shell de la machine";
+    public string NewTerminal_CommandHint => "facultatif : exécutée par le shell ; laissez vide pour le shell lui-même";
     public string NewTerminal_Agent => "Agent";
     public string NewTerminal_AgentChoose => "Quel agent";
     public string NewTerminal_AgentNotFound => "{0} (introuvable sur cet ordinateur)";

@@ -121,6 +121,41 @@ public class NewTerminalViewModelTests
     }
 
     [Fact]
+    public void A_command_is_typed_under_Shell_and_an_empty_one_starts_the_shell()
+    {
+        var dialog = Dialog();
+        Assert.True(dialog.IsShell && dialog.CanBeAdministrator);
+
+        dialog.CommandLine = "npm run dev";
+        Assert.True(dialog.IsShell);                              // still Shell: the line is for it
+        Assert.Equal(NewTerminalProgram.Command, dialog.Program);
+        Assert.False(dialog.CanBeAdministrator);                  // the core starts a command as it says
+        dialog.AsAdministrator = true;
+        Assert.Equal("npm run dev", dialog.Build()!.Options.Line);
+        Assert.False(dialog.Build()!.AsAdministrator);
+
+        dialog.CommandLine = "  ";
+        Assert.Equal(NewTerminalProgram.Shell, dialog.Program);
+        Assert.Null(dialog.Build()!.Options.Line);
+        Assert.True(dialog.Build()!.AsAdministrator);
+    }
+
+    [Fact]
+    public void A_line_kept_from_Shell_runs_again_when_Shell_is_chosen_but_never_changes_an_agent()
+    {
+        var dialog = Dialog();
+        dialog.CommandLine = "make test";
+        dialog.IsAgent = true;
+        dialog.CommandLine = "make all";                          // kept for Shell; the agent stays chosen
+        Assert.Equal(NewTerminalProgram.Agent, dialog.Program);
+        Assert.False(dialog.IsShell);
+
+        dialog.IsShell = true;
+        Assert.Equal(NewTerminalProgram.Command, dialog.Program);
+        Assert.Equal("make all", dialog.Build()!.Options.Line);
+    }
+
+    [Fact]
     public void A_shell_in_no_workspace_by_default_and_in_one_when_chosen()
     {
         // No workspace unless one is chosen (owner, 2026-11-19), even with workspaces there.

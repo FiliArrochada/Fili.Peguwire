@@ -35,11 +35,14 @@
 					  AutomationProperties.Name="{loc:Localize NewTerminal_Workspace}" />
 		</StackPanel>
 
-		<!-- Program: the machine's shell, an agent, or a command line. -->
+		<!-- Program: the machine's shell, with a command line for it if one is given, or an agent. -->
 		<StackPanel Classes="section">
 			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Program}" />
 			<StackPanel Spacing="4">
 				<RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Shell}" IsChecked="{Binding IsShell}" />
+				<TextBox x:Name="ShellCommand" Margin="28,0,0,0" IsVisible="{Binding IsShell}" Text="{Binding CommandLine}"
+						 FontFamily="{DynamicResource PeguMonoFontFamily}" PlaceholderText="{loc:Localize NewTerminal_Command}" ToolTip.Tip="{loc:Localize NewTerminal_CommandHint}"
+						 AutomationProperties.Name="{loc:Localize NewTerminal_Command}" />
 				<!-- An agent from its built-in template (design 33): its options and task, and the line it runs, word for word. -->
 				<RadioButton GroupName="program" Content="{loc:Localize NewTerminal_Agent}" IsChecked="{Binding IsAgent}" />
 				<StackPanel x:Name="AgentSection" Spacing="4" Margin="28,0,0,0" IsVisible="{Binding IsAgent}">
@@ -94,12 +97,6 @@
 							   Text="{loc:Localize NewTerminal_AgentTrust}" />
 					<Button Classes="text" HorizontalAlignment="Left" Content="{loc:Localize NewTerminal_EditAsCommand}" Command="{Binding EditAsCommandCommand}" />
 				</StackPanel>
-				<DockPanel>
-					<RadioButton DockPanel.Dock="Left" GroupName="program" Content="{loc:Localize NewTerminal_Command}" IsChecked="{Binding IsCommand}" MinWidth="110"
-								 VerticalAlignment="Bottom" Margin="0,0,0,-4" />
-					<TextBox Text="{Binding CommandLine}" IsEnabled="{Binding IsCommand}" PlaceholderText="{loc:Localize NewTerminal_CommandHint}"
-							 AutomationProperties.Name="{loc:Localize NewTerminal_Command}" />
-				</DockPanel>
 			</StackPanel>
 		</StackPanel>
 

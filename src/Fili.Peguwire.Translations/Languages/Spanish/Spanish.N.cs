@@ -9,7 +9,7 @@ public partial class Spanish
     public string NewTerminal_NoTemplate => "Sin plantilla";
     public string NewTerminal_Command => "Comando";
     public string NewTerminal_Computer => "Ordenador";
-    public string NewTerminal_CommandHint => "ejecutado por la shell de la máquina";
+    public string NewTerminal_CommandHint => "opcional: ejecutado por la shell; déjalo vacío para la propia shell";
     public string NewTerminal_Agent => "Agente";
     public string NewTerminal_AgentChoose => "Qué agente";
     public string NewTerminal_AgentNotFound => "{0} (no encontrado en este equipo)";

@@ -9,7 +9,7 @@ public partial class English
     public string NewTerminal_NoTemplate => "No template";
     public string NewTerminal_Command => "Command";
     public string NewTerminal_Computer => "Computer";
-    public string NewTerminal_CommandHint => "run by the machine’s shell";
+    public string NewTerminal_CommandHint => "optional: run by the shell; leave it empty for the shell itself";
     public string NewTerminal_Agent => "Agent";
     public string NewTerminal_AgentChoose => "Which agent";
     public string NewTerminal_AgentNotFound => "{0} (not found on this computer)";
