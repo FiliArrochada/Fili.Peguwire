@@ -15,6 +15,39 @@ screen, so a program that does not report has no state.
 
 A dot after a terminal means **unread**: it changed since you last looked.
 
+## Start an agent
+
+In *New terminal*, choose **Agent**, then:
+
+1. **The agent.** Peguwire knows 21 agents. Those found on the chosen computer come first; the rest
+   say *(not found on this computer)*.
+2. **Options**, if you want them: added after the agent's program as you type them, such as
+   `--model opus`.
+3. **A task**, for most agents: the agent starts with it as its first message and stays open. Kimi
+   Code, Reasonix, Goose, Junie, Hermes and Cline start without one (the task box is off
+   and says why); type the task in their terminal.
+4. Choose a **Folder**, and *Start*.
+
+*It runs:* shows the exact line that computer's shell will run. A task with more than one line, or
+with characters that shell would read (on Windows `"`, `%` and `!`), is first written to
+`.peguwire/task-<date>-<time>.md` in the folder, and the agent is asked to read that file.
+*Edit as a command* turns the line into a command you can change by hand.
+
+In a folder it has not seen before, an agent may first ask whether to trust it. Answer that in its
+terminal; Peguwire never answers for you.
+
+The next time, *New terminal* opens on the agent, options and folder you last used on that computer.
+
+### Templates
+
+A **template** is a start you use often: a name, the agent, its options and standing
+**instructions**. Choose **+** beside the template list to make one (it starts from the agent and
+options already chosen), or the pencil to edit the one chosen. Choosing a template fills in its agent and options; its instructions are sent before your task.
+
+Templates are kept on every computer you connect to, so each of your devices sees them. A template
+saved while a computer was away reaches it the next time Peguwire connects to both, and a deleted
+one stays deleted.
+
 ## Where states show
 
 - **The *Agents* list** at the foot of the sidebar groups every agent, from every computer, by state.

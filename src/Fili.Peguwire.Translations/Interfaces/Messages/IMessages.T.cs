@@ -25,15 +25,21 @@ public partial interface IMessages
     string Template_Edit { get; }
     string Template_Description { get; }
     string Template_DescriptionNote { get; }
-    string Template_Command { get; }
-    string Template_CommandNote { get; }
     string Template_Instructions { get; }
     string Template_InstructionsNote { get; }
-    string Template_NameError { get; }
+    /// <summary>The agent a saved template starts.</summary>
+    string Template_Agent { get; }
+    /// <summary>Options after the agent's program.</summary>
+    string Template_Options { get; }
+    string Template_OptionsNote { get; }
+    /// <summary>Where a saved template is kept.</summary>
+    string Template_Everywhere { get; }
+    /// <summary>No connected computer could keep it.</summary>
+    string Template_NotSaved { get; }
+    /// <summary>Deletes a saved template, on every computer.</summary>
+    string Template_Delete { get; }
+    /// <summary>The chosen agent takes no task as it starts ({0}, its name).</summary>
+    string Template_NoInstructions { get; }
     /// <summary>A new template's name is in use ({0}, the name).</summary>
     string Template_NameTaken { get; }
-    /// <summary>Where it is written ({0}, the file's path on that computer).</summary>
-    string Template_SavedAs { get; }
-    string Template_NoFolder { get; }
-    string Template_NoFrontmatter { get; }
 }

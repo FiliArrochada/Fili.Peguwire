@@ -9,6 +9,12 @@ public sealed record AppSettings
 {
     public Dictionary<string, Pasture.ValleyYard>? ValleyYards { get; init; }
 
+    /// <summary>
+    /// New terminal › Agent's last start per computer (a machine key): the agent, its options and folder, so the
+    /// next is two taps (design 33 §4.4). This device's memory, never shared.
+    /// </summary>
+    public Dictionary<string, AgentStartMemory>? AgentStarts { get; init; }
+
     /// <summary>The hc session to connect to; null: <c>HC_SESSION</c>, else <c>default</c>.</summary>
     public string? Session { get; init; }
 
@@ -266,6 +272,9 @@ public static class Themes
 
 /// <summary>A workspace and one of its tabs, by id.</summary>
 public sealed record LastView(string? Workspace, string? Tab);
+
+/// <summary>An agent started from its template on one computer: which (its reporting name), its options and folder.</summary>
+public sealed record AgentStartMemory(string Agent, string? Options, string? Folder);
 
 /// <summary>A companion path the person turned on: the destination they saw, and the data classes it may carry.</summary>
 public sealed record CompanionPathConsent(string Destination, int Classes);

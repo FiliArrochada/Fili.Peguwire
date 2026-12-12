@@ -101,19 +101,17 @@ public class NewTerminalViewModelTests
     }
 
     [Fact]
-    public void Choosing_another_computer_drops_this_ones_folder_and_its_templates()
+    public void Choosing_another_computer_drops_this_ones_folder()
     {
         var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("profile:box", "box", true)], computer: "local");
-        dialog.SetTemplates([new TemplateInfo { Name = "claude" }]);
         var asked = new List<string>();
         dialog.ComputerChanged += c => asked.Add(c.Key);
         Assert.True(dialog.ChoosesComputer && dialog.IsLocal && dialog.Folder.Length > 0);
 
         dialog.Computer = dialog.Computers[1];
 
-        Assert.Equal(["profile:box"], asked);                    // its own templates are asked for
-        Assert.Empty(dialog.Templates);
+        Assert.Equal(["profile:box"], asked);                    // its workspaces and agents are asked for
         Assert.False(dialog.IsLocal);
         Assert.Equal("", dialog.Folder);                         // a home folder here means nothing there
         Assert.Equal("profile:box", dialog.Build()!.Computer);
@@ -139,65 +137,6 @@ public class NewTerminalViewModelTests
 
         Assert.Equal("w-a", chosen.Options.Labels![WorkspaceDocument.WorkspaceLabel]);
         Assert.Equal("w-a", chosen.Workspace);
-    }
-
-    [Fact]
-    public void Templates_are_not_offered_while_herdr_core_cannot_start_one_on_windows()
-    {
-        // herdrdev/herdr-core#245: every template needs sh, which Windows lacks. Turned back on with its fix.
-        var dialog = Dialog();
-        dialog.SetTemplates([new TemplateInfo { Name = "claude" }]);
-
-        dialog.IsTemplate = true;                                // the radio button, were it shown
-
-        Assert.False(dialog.OffersTemplates);
-        Assert.True(dialog.IsShell);
-        Assert.Null(dialog.Build()!.Options.Argv);               // the shell, never a template
-    }
-
-    [Fact]
-    public void A_template_runs_by_its_name_and_broken_ones_are_hidden()
-    {
-        var dialog = Dialog();
-        dialog.SetTemplates([new TemplateInfo { Name = "broken", Error = "bad file" }, new TemplateInfo { Name = "claude" }]);
-        dialog.Program = NewTerminalProgram.Template;
-
-        Assert.Equal(["claude"], dialog.Templates.Select(t => t.Name));
-        Assert.Equal(["claude"], dialog.Build()!.Options.Argv!);
-    }
-
-    [Fact]
-    public void A_templates_task_follows_its_name()
-    {
-        // terminal.run: argv[0] names the template, the rest is its task, sent with its instructions.
-        var dialog = Dialog();
-        dialog.SetTemplates([new TemplateInfo { Name = "reviewer" }]);
-        dialog.Program = NewTerminalProgram.Template;
-        Assert.True(dialog.ShowsTemplateNote);
-
-        dialog.TaskText = "  review src/x.rs ";
-        Assert.Equal(["reviewer", "review src/x.rs"], dialog.Build()!.Options.Argv!);
-
-        dialog.TaskText = "   ";
-        Assert.Equal(["reviewer"], dialog.Build()!.Options.Argv!);
-    }
-
-    [Fact]
-    public void No_templates_is_said_only_once_the_computer_answered()
-    {
-        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
-            computers: [new("local", "This computer", false), new("profile:box", "box", true)], computer: "local");
-        Assert.False(dialog.NoTemplates);                       // still asking: no "none" yet
-
-        dialog.SetTemplates([new TemplateInfo { Name = "broken", Error = "bad file" }]);
-        Assert.True(dialog.NoTemplates);                        // only a broken one: none to use
-
-        dialog.Computer = dialog.Computers[1];
-        Assert.False(dialog.NoTemplates);                       // asking the other computer again
-
-        dialog.SetTemplates([new TemplateInfo { Name = "reviewer" }]);
-        Assert.False(dialog.NoTemplates);
-        Assert.False(dialog.ShowsTemplateNote);                 // the shell is chosen
     }
 
     [Fact]

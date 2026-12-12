@@ -1,6 +1,6 @@
 # 33. Starting an agent from a template
 
-**Status:** proposed, not built (2026-12-12). Owner's ask: "aside from the agents' *Start again* there
+**Status:** built (2026-12-12; unreleased): steps 1–5 of §7, what was proved live in §8. Owner's ask: "aside from the agents' *Start again* there
 should be a start agent template if possible (Herdr Core templates are not working, see alternatives)";
 then: "a template that starts Claude could be reused, where I simply state the folder and/or options".
 How this fits the rest of Peguwire's agent work is in [agents.md](../agents.md).
@@ -181,3 +181,60 @@ Every agent read the task file without asking for permission. What the spike fou
 4. Saved templates: `TemplatesDocument` (parse, lenient, `Extra`), keeping copies in step across
    computers, the editor on it; Herdr Core's template code removed.
 5. Guide 02 and 03, built.md, release notes.
+
+## 8. As built (2026-12-12)
+
+- **Agent in New terminal** (§4.1–4.4): `NewTerminal/AgentStart.cs` plans the line; `MainViewModel`
+  finds the computer's agents and system (`FindAgentsAsync`, as Settings › Agents finds them) and writes
+  the task file through the core before `terminal.run`. A computer that does not say its system shows
+  why nothing can start (`AgentNoAnswer`); this computer's own is known without asking.
+- **Saved templates** (§4.5): `Templates/SavedTemplates.cs` (the document and its merge),
+  `SavedTemplatesStore.cs` (one copy per computer, and `SavedTemplatesSync` over them). Building it
+  found two things the merge must hold: an unknown field held differently by two copies must also
+  resolve the same whichever copy is which (else two computers rewrite each other forever), and a save
+  must be dated once and merged into every copy, not dated per copy.
+- **Removed** (§4.6): the *Template* choice, `TemplatesOffered`, `CoreTemplateFiles`, `TemplateFolder`,
+  `TemplateDocument` and the template methods of `ITerminalActions`. No import of Herdr Core templates.
+- **Proved live on this PC:** Copilot started through cmd with `.peguwire/task-….md` holding `%` and `;`
+  (it asked to trust the folder first, then answered the task's word); saved templates across two
+  scratch cores: saved with one alone, copied to the other when both connected, deleted while one was
+  away, and the deletion won when it came back.
+- **The dialog driven on Linux** (test machine, scratch core, a build of this tree, 2026-12-12): Agent ›
+  Grok Build with the task `Don't run anything; reply only with OSPREY, not $HOME.` showed and ran
+  `grok 'Don'\''t run anything; …'`, and Grok got it word for word; reopening remembered agent and
+  folder; *+* saved a template to `peguwire.templates` (Kimi Code was refused instructions); starting
+  from it wrote the task file (instructions, blank line, task) and Grok answered it. Found: *+* started a
+  new template on Claude Code whatever was chosen; it now starts from the dialog's agent and options.
+- **The dialog driven on Windows** (this PC, scratch core, the debug build, in Portuguese, through UI
+  Automation, 2026-12-12): Agente › Claude Code with the task `Reply only with "HERON" & nothing else,
+  not %PATH%.` showed `claude "Lê .peguwire/task-….md e faz o que diz."` and why; *Iniciar* wrote the
+  file byte for byte and the core ran `cmd.exe /d /s /c` with that line in the chosen folder. Claude
+  then asked to trust the folder; that was not answered (it would leave a trust entry behind). A second
+  run with Copilot CLI: *+* opened on Copilot with the dialog's options (the fix above, seen live); the
+  saved template *Heron check* put its instructions and the task (`&`, `100%`, `%USERNAME%`) into the
+  task file, Copilot was told "1. Yes" (this session only) to the folder, read the file and answered
+  "Heron".
+
+### 8.1 Starting task, the other agents (Linux test machine, 2026-12-12)
+
+Each started on a scratch core in a new folder, as `sh -c '<line>'` (what the core runs for a line), with
+"Reply only with the word PONG.". *Proved* means it answered and stayed open; those get `PromptChecked`.
+
+| Agent | Line | Result |
+|---|---|---|
+| Kilo | `kilo --prompt '…'` | proved |
+| Droid | `droid '…'` | proved |
+| Grok Build | `grok '…'` | proved |
+| Mistral Vibe | `vibe '…'` | proved |
+| Cursor CLI | `cursor-agent '…'` | proved; asks to trust a new folder first, and keeps the task |
+| Kiro CLI | `kiro-cli chat '…'` | proved; asks to trust a new folder first, and keeps the task |
+| Pi | `pi '…'` | proved |
+| Qwen Code | `qwen -i '…'` | proved |
+| OpenHands | `openhands -t '…'` | the task arrived as its first message and it stayed open; its model login failed on that machine, so no answer was seen |
+| Antigravity | `agy -i '…'` | proved on the free Gemini key (`--settings '{"modelProvider":"gemini"}' --model gemini-3.8-flash-low`, as design 32 runs it), in a trusted folder and in a new one, where it asks to trust it first and keeps the task. On the test machine's Google sign-in it starts with an empty prompt: that account is refused (403 "Verify your account to continue"), not the flag. A positional prompt is refused (`unexpected argument`) |
+| Kimi Code, Reasonix, Goose | — | no interactive opening prompt (`-p` and `run` are one-shot) |
+| Junie | `junie '…'` | one-shot by its own help (non-interactive mode); not given a task |
+| Hermes, Cline | — | a prompt runs them non-interactively; not given a task |
+
+Fifteen agents now take a task. The trust answers given in the test were removed afterwards
+(Cursor's and Kiro's records for the scratch folders, Antigravity's trusted-folder entry).

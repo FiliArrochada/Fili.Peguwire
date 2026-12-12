@@ -7,15 +7,30 @@ public partial interface IMessages
     string NewTerminal_Template { get; }
     /// <summary>What a template is: the Template choice's tooltip and the note under it.</summary>
     string NewTerminal_TemplateNote { get; }
-    /// <summary>The computer has no templates: how to make one (the + button beside the list).</summary>
-    string NewTerminal_NoTemplatesNote { get; }
-    /// <summary>The task a template starts with, sent with its instructions.</summary>
-    string NewTerminal_Task { get; }
-    string NewTerminal_TaskHint { get; }
+    /// <summary>The template picker's first entry: none.</summary>
+    string NewTerminal_NoTemplate { get; }
     string NewTerminal_Command { get; }
     /// <summary>The new-terminal dialog's choice of computer to run it on.</summary>
     string NewTerminal_Computer { get; }
     string NewTerminal_CommandHint { get; }
+    string NewTerminal_Agent { get; }
+    string NewTerminal_AgentChoose { get; }
+    string NewTerminal_AgentNotFound { get; }
+    string NewTerminal_AgentOptions { get; }
+    string NewTerminal_AgentOptionsHint { get; }
+    string NewTerminal_AgentTask { get; }
+    string NewTerminal_AgentTaskHint { get; }
+    string NewTerminal_AgentNoTask { get; }
+    string NewTerminal_AgentRuns { get; }
+    string NewTerminal_AgentTaskFile { get; }
+    string NewTerminal_AgentNeedsFolder { get; }
+    string NewTerminal_AgentOptionsOneLine { get; }
+    string NewTerminal_AgentTrust { get; }
+    string NewTerminal_AgentChecking { get; }
+    string NewTerminal_AgentNoAnswer { get; }
+    string NewTerminal_EditAsCommand { get; }
+    string NewTerminal_AgentFileFailed { get; }
+    string NewTerminal_ReadTask { get; }
     string NewTerminal_Folder { get; }
     string NewTerminal_FolderNote { get; }
     string NewTerminal_AsAdministrator { get; }

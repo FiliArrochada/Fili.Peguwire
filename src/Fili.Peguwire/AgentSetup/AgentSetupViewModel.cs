@@ -117,7 +117,10 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
     public SetupAgent Agent { get; }
 
     /// <summary>The agent's own name (a product name: the same in every language).</summary>
-    public string Title => Agent switch
+    public string Title => TitleOf(Agent);
+
+    /// <summary><paramref name="agent"/>'s own name, as Settings › Agents and New terminal › Agent show it.</summary>
+    public static string TitleOf(SetupAgent agent) => agent switch
     {
         SetupAgent.Claude => "Claude Code",
         SetupAgent.Codex => "Codex",
@@ -140,7 +143,7 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         SetupAgent.Reasonix => "Reasonix",
         SetupAgent.Antigravity => "Antigravity CLI",
         SetupAgent.Hermes => "Hermes Agent",
-        _ => Agent.ToString(),
+        _ => agent.ToString(),
     };
 
     /// <summary>The file setup changes, on that computer.</summary>

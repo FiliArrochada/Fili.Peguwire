@@ -5,7 +5,9 @@
 Choose *New terminal* (the `>_` button at the top, or `Ctrl+Shift+T`). Pick what to run:
 
 - **Shell**: your usual shell.
-- **Command**: any command line, run by the computer's shell, such as `claude` or `npm run dev`.
+- **Agent**: a coding agent, such as Claude Code or Codex, with its options and a first task. The
+  dialog shows the exact line it will run. See [Start an agent](03-agents.md#start-an-agent).
+- **Command**: any command line, run by the computer's shell, such as `npm run dev`.
 
 You can also give it a **Folder** to start in, a **Name** (shown in the sidebar), the **Workspace**
 it goes into and, with several computers, the **Computer** it runs on. Choose *Start*.

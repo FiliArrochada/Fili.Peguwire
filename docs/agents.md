@@ -26,7 +26,7 @@ line by line and confirmed first, and given back byte for byte by *Remove*
 
 | Stage | What Peguwire does | Where |
 |---|---|---|
-| **Start** | *New terminal* › *Command* runs the agent's command line in a folder, on any computer. Herdr Core's templates fail on Windows and are dropped; [design 33](design/33-agent-templates.md) proposes Peguwire's own: one per known agent, reused on any computer with the folder, options and task given at start. A companion (development builds) can fill the dialog with a proposal | built.md *New terminal*; design 29 |
+| **Start** | *New terminal* › *Agent* starts any of the 21 agents in a folder, on any computer, with its options and, for 15, a first task; the line it runs is shown first. Saved templates (agent, options, instructions) are kept on every computer ([design 33](design/33-agent-templates.md)). Herdr Core's templates, which fail on Windows, are dropped. A companion (development builds) can fill the dialog with a proposal | built.md *New terminal*; design 29 |
 | **Report** | Hooks run the reporter at session start, turn start and end, compaction, failures | built.md *The `peguwire report` reporter* |
 | **Watch** | State everywhere (sidebar, pane title, status bar, every paired device, a sheep on the Pasture); context bar; *Agent details*; usage-limit warnings; alerts and system notifications | guide 03; built.md *Context…*, *Alerts…* |
 | **Advise** | *Start fresh* offer when it pays back; *may be stuck*; two agents in one working tree; the advice log of what followed; *Agent comparisons* | designs 25–28 |

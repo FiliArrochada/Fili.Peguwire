@@ -119,6 +119,8 @@ public sealed partial class MainViewModel : ObservableObject
         // computer's panes must not attach first only to detach at once.
         computers.Reconcile();
         _current = computers.Find(settings.Current.LastComputer ?? "") ?? primary;
+        // Saved templates (design 33 §4.5): a copy on each computer's core, kept in step, shown merged.
+        SavedTemplates = new SavedTemplatesSync(() => _templateStores.Values.ToList());
         foreach (var m in computers.All)
             Follow(m);
         computers.Changed += OnComputersChanged;
@@ -156,6 +158,8 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Synced += () => RememberPrograms(machine);
         machine.Terminals.Gone += gone => SayGone(machine, gone, DateTimeOffset.UtcNow);
         machine.Store.Changed += Refresh;
+        _templateStores[machine] = new SavedTemplatesStore(machine.Supervisor, _ui, _loggers.CreateLogger<SavedTemplatesStore>());
+        SavedTemplates.Watch();
         // Its flock names the sheep in the Pasture (design 23 §D).
         if (machine.Flock is { } flock)
             flock.Changed += Refresh;
@@ -187,6 +191,9 @@ public sealed partial class MainViewModel : ObservableObject
             Follow(m);
         foreach (var gone in _nodes.Keys.Where(m => !Computers.All.Contains(m)).ToList())
             _nodes.Remove(gone);
+        // A computer that left no longer counts among the saved templates' copies.
+        foreach (var gone in _templateStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
+            _templateStores.Remove(gone);
         if (!Computers.All.Contains(_current))
             SetCurrent(Computers.Primary);
         ApplyBadges();
@@ -2331,6 +2338,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A template is to be made or edited (from the new-terminal dialog): the view shows the editor.</summary>
     public event Action<TemplateEditorViewModel>? TemplateEditorRequested;
 
+    /// <summary>The person's saved templates on every connected computer, merged (design 33 §4.5).</summary>
+    public SavedTemplatesSync SavedTemplates { get; }
+
+    /// <summary>Each computer's copy of the saved templates.</summary>
+    readonly Dictionary<Machine, SavedTemplatesStore> _templateStores = [];
+
     /// <summary>
     /// The computer a new terminal starts on: the focused terminal's (docs/design/16), else the shown
     /// computer. It is shown here either way.
@@ -2364,33 +2377,82 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             // A terminal joins a workspace of the computer it starts on: that computer's are offered.
             dialog.SetWorkspaces(WorkspaceChoices(machine));
-            var templates = await machine.Actions.TemplatesAsync();
-            // Only if it is still the choice: a slower answer for the one before must not land.
-            if (dialog.Computer == choice)
-                dialog.SetTemplates(templates);
+            dialog.Recall(_settings.Current.AgentStarts?.GetValueOrDefault(machine.Key), choose: false);
+            _ = FindAgentsAsync(dialog, choice, machine);
         };
-        // A template is made or edited on the computer the dialog starts on; its list is read again after.
-        dialog.TemplateEditRequested += async name =>
+        // Saved templates are every computer's: the list follows them while the dialog is open.
+        dialog.SetSavedTemplates(SavedTemplates.Shown);
+        void TemplatesChanged() => _ui.Post(() => dialog.SetSavedTemplates(SavedTemplates.Shown));
+        SavedTemplates.Changed += TemplatesChanged;
+        dialog.Closed += _ => SavedTemplates.Changed -= TemplatesChanged;
+        // A template is made or edited, kept on every connected computer; the list is set again after, choosing it.
+        dialog.TemplateEditRequested += async editing =>
         {
-            var chosen = dialog.Computer;
-            var machine = Computers.Find(chosen?.Key ?? "") ?? on;
-            var editor = new TemplateEditorViewModel(machine.Actions, name);
-            var saved = new TaskCompletionSource<string?>();
-            editor.Closed += saved.SetResult;
+            var editor = new TemplateEditorViewModel(SavedTemplates.SaveAsync, SavedTemplates.DeleteAsync, SavedTemplates.Shown, editing,
+                dialog.Agent?.Template.Row.Agent, dialog.AgentOptions);
+            var closed = new TaskCompletionSource<SavedTemplate?>();
+            editor.Closed += closed.SetResult;
             TemplateEditorRequested?.Invoke(editor);
-            _ = editor.LoadAsync();
-            if (await saved.Task is not { } savedName)
-                return;
-            var templates = await machine.Actions.TemplatesAsync();
-            if (dialog.Computer == chosen)
-                dialog.SetTemplates(templates, savedName);
+            var saved = await closed.Task;
+            dialog.SetSavedTemplates(SavedTemplates.Shown, saved?.Id);
         };
         if (proposal is not null)
             dialog.Propose(proposal);
+        else
+            dialog.Recall(_settings.Current.AgentStarts?.GetValueOrDefault(on.Key), choose: true);
+        // This device remembers the last agent started on each computer (design 33 §4.4).
+        dialog.AgentStarted += memory =>
+        {
+            var key = dialog.Computer?.Key ?? on.Key;
+            _settings.Update(s => s with { AgentStarts = new Dictionary<string, AgentStartMemory>(s.AgentStarts ?? []) { [key] = memory } });
+        };
         NewTerminalRequested?.Invoke(dialog);
-        var first = await on.Actions.TemplatesAsync();
-        if (dialog.Computer is null || dialog.Computer.Key == on.Key)
-            dialog.SetTemplates(first);
+        await FindAgentsAsync(dialog, dialog.Computer, on);
+    }
+
+    /// <summary>
+    /// Tells the dialog which agents <paramref name="machine"/> has, as Settings › Agents finds them, and whether
+    /// its shell is Windows' (design 33 §4.1). Only if <paramref name="choice"/> is still the dialog's computer:
+    /// a slower answer for the one before must not land. A computer that cannot say leaves every agent offered,
+    /// quoted for a POSIX shell only when it answered as one.
+    /// </summary>
+    static async Task FindAgentsAsync(NewTerminalViewModel dialog, ComputerChoice? choice, Machine machine)
+    {
+        IReadOnlySet<string>? found = null;
+        bool? windows = null;
+        try
+        {
+            var service = new AgentSetup.AgentSetupService(new AgentSetup.CoreComputerFiles(machine.Supervisor), NoReporters.Instance);
+            if (await service.PlacesAsync() is { } places)
+            {
+                windows = places.Windows;
+                var have = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var agent in AgentStart.All)
+                    if (await service.StateAsync(places, agent.Setup) != AgentSetup.SetupState.NotFound)
+                        have.Add(agent.Row.Agent);
+                found = have;
+            }
+        }
+        catch (Exception e) when (e is HerdrException or IOException or InvalidOperationException)
+        {
+            // Not found out: every agent stays offered.
+        }
+        // This computer's system is known without asking; another's only from its answer.
+        if (windows is null && choice is not { Remote: true })
+            windows = OperatingSystem.IsWindows();
+        if (dialog.Computer != choice)
+            return;
+        if (windows is { } isWindows)
+            dialog.SetAgents(found, isWindows);
+        else
+            dialog.AgentNoAnswer = true;
+    }
+
+    /// <summary>No reporter: the dialog only asks where things are and which agents are there.</summary>
+    sealed class NoReporters : AgentSetup.IReporterBinaries
+    {
+        public static readonly NoReporters Instance = new();
+        public byte[]? For(string rid) => null;
     }
 
     /// <summary>The workspaces the new-terminal dialog offers on <paramref name="machine"/>: its own.</summary>
@@ -2411,6 +2473,9 @@ public sealed partial class MainViewModel : ObservableObject
         // kept when the workspace is on the computer it starts on, dropped otherwise.
         var joinsOwn = request.Workspace is { } chosen && on.Store.Document.Find(chosen) is not null;
         var options = on == _current || joinsOwn ? request.Options : request.Options with { Labels = null };
+        // An agent's long task goes into its folder first (design 33 §4.3): without it, nothing starts.
+        if (request.File is { } file && await on.Actions.WriteFileAsync(file.Path, file.Text, options.Cwd) is { } fileError)
+            return Fmt(Tr.NewTerminal_AgentFileFailed, fileError);
         var (started, error) = await on.Actions.RunAsync(options);
         if (started is null)
             return error ?? Tr.Notice_NotStarted;

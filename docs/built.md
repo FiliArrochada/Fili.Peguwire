@@ -171,19 +171,37 @@ platform). *Seen live* records where a person or a live run saw it work.
   the command falls back to the reporting agent's name in the shell's folder.
 
 ### New terminal and templates
-- **Does:** start a shell or a command, with folder (always sent), name and workspace, on any computer.
-  *Run as administrator* types `sudo`. The *Template* choice (a Herdr Core template, its task, and **+**
-  and the pencil to make and edit one) is built but hidden since 0.5.2 (`TemplatesOffered`): Herdr Core
-  starts templates with `sh -c`, which fails on Windows (herdr-core#245). Design 33 proposes
-  Peguwire's own agent templates instead.
-- **Code:** `NewTerminal/`, `Templates/` (`TemplateEditorViewModel`, `TemplateDocument`, `CoreTemplateFiles`).
-  Tests: `NewTerminalViewModelTests`, `TemplateDocumentTests`, `TemplateFolderTests`, `TemplateEditorTests`.
-- **Docs:** guide 02; design 33.
+- **Does:** start a shell, an agent or a command, with folder (always sent), name and workspace, on
+  any computer. *Run as administrator* types `sudo`. **Agent** (design 33): one built-in template per
+  row of `AgentSessions` (21 agents), those the computer has first (found as Settings › Agents finds
+  them); options as typed; a first task for the 15 proved to take one and stay open
+  (`AgentRow.PromptChecked`; design 33 §5.1 and §8.1: all but Kimi, Reasonix, Goose, Junie, Hermes
+  and Cline). The line is built by
+  `AgentStart.Plan`, quoted through `MainViewModel.CommandLine` for that computer's shell (cmd or sh),
+  and shown before *Start*. A task the shell would read (a line break, a leading `-`, cmd's `"` `%` `!`)
+  or too long for Windows (8000) is written first through the core (`file.write`, which makes the
+  folder) to `.peguwire/task-<date>-<time>.md`, and the agent is asked to read it; nothing starts if that
+  fails. The agent, options and folder last used per computer are this device's (`AgentStarts`).
+  **Saved templates** (§4.5): name, description, agent, options, instructions, in core document
+  `peguwire.templates` on every computer (`SavedTemplatesStore`, one per `Machine`), merged per id by
+  `SavedTemplatesSync` (newer `updated` wins; at the same time a deletion, then the larger JSON, so
+  every order of meeting gives one document). A deletion stays as a marker; a save is dated after the
+  copy it replaces, so a slow clock cannot lose an edit. A copy a newer build wrote, or one this build
+  cannot read, is shown but never written or spread. Instructions go before the task. Herdr Core's
+  templates (hidden since 0.5.2, `sh -c` fails on Windows, herdr-core#245) are removed.
+- **Code:** `NewTerminal/` (`AgentStart`, `NewTerminalViewModel`), `Templates/` (`SavedTemplates`,
+  `SavedTemplatesStore`, `TemplateEditorViewModel`). Tests: `AgentStartTests`, `SavedTemplatesTests`,
+  `SavedTemplatesSyncTests`, `TemplateEditorTests`, `DailyUseTests`; view test
+  `An_agent_from_its_template_shows_the_line_it_runs_word_for_word`.
+- **Docs:** guide 02 and 03; design 33.
 - **Shipped:** dialog 0.1.0; run as administrator 0.1.2; template editor and task box 0.2.0; templates
-  hidden 0.5.2.
+  hidden 0.5.2; Agent and saved templates in the next version.
 - **Limits:** Windows' `sudo` must be switched on (*Inline*) and asks on that computer's own screen.
-  *Run as administrator* and the template editor were never recorded live; New terminal from a phone
-  was (BlueStacks, 2026-11-13).
+  *Run as administrator* was never recorded live; New terminal from a phone was (BlueStacks,
+  2026-11-13). Proved live on this PC (2026-12-12): Copilot started through cmd with a task file
+  holding `%` and `;` and read it; saved templates kept in step across two scratch cores, a deletion
+  made while one was away winning when it came back. The dialog itself was not driven live. A wrong
+  clock on one computer can make an older edit win over a newer one made elsewhere.
 
 ### Palette, shortcuts, copy and paste
 - **Does:** Ctrl+Shift+P opens the palette: *Go to* each terminal first, then every action (pin,

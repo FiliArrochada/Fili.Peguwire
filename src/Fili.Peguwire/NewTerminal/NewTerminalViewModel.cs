@@ -12,10 +12,35 @@ public enum NewTerminalProgram
 {
     /// <summary>The machine's shell.</summary>
     Shell,
-    /// <summary>A core template, by name.</summary>
-    Template,
     /// <summary>A line run by the machine's shell.</summary>
     Command,
+    /// <summary>An agent from its built-in template (design 33): a line built from its options and task.</summary>
+    Agent,
+}
+
+/// <summary>
+/// An agent the dialog offers, and whether the chosen computer has it: true, false (listed last, said so) or
+/// null while that is being looked for.
+/// </summary>
+public sealed record AgentChoice(AgentTemplate Template, bool? Found)
+{
+    /// <summary>Its name, and that the computer lacks it when it does.</summary>
+    public string Label => Found == false ? Fmt(Tr.NewTerminal_AgentNotFound, Template.Title) : Template.Title;
+
+    /// <inheritdoc />
+    public override string ToString() => Label;
+}
+
+/// <summary>A saved template the dialog offers (design 33 §4.5); a null one is none.</summary>
+public sealed record SavedTemplateChoice(Templates.SavedTemplate? Template)
+{
+    public string Label => Template?.Name ?? Tr.NewTerminal_NoTemplate;
+
+    /// <summary>Its description; empty for none.</summary>
+    public string Description => Template?.Description ?? "";
+
+    /// <inheritdoc />
+    public override string ToString() => Label;
 }
 
 /// <summary>A workspace the new terminal can join; a null id is none (unassigned).</summary>
@@ -46,10 +71,12 @@ public sealed record ProposedStart(string ComputerKey, string Folder, string Com
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
 /// <param name="Computer">The computer it starts on (a <c>Machine</c> key); null: the one the dialog opened for.</param>
 /// <param name="AsAdministrator">The shell becomes an administrator's, through <c>sudo</c> typed into it.</param>
-public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null, bool AsAdministrator = false);
+/// <param name="File">Written into the folder first, through the core (an agent's long task, design 33 §4.3); nothing starts if that fails.</param>
+public sealed record NewTerminalRequest(TerminalRunOptions Options, string? Workspace, string? Computer = null, bool AsAdministrator = false,
+    TaskFile? File = null);
 
 /// <summary>
-/// The new-terminal dialog (P5): program (shell, template and its task, or command), folder, name,
+/// The new-terminal dialog (P5): program (shell, an agent with its options and task, or command), folder, name,
 /// workspace and where to open it. Start runs it through the given callback; an error from the core
 /// (a name already taken, a folder that doesn't exist) stays in the dialog.
 /// </summary>
@@ -69,9 +96,15 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// dialog then asks, starting at <paramref name="computer"/>.
     /// </param>
     public NewTerminalViewModel(IReadOnlyList<WorkspaceChoice> workspaces, Func<NewTerminalRequest, Task<string?>> start,
-        bool remote = false, IReadOnlyList<ComputerChoice>? computers = null, string? computer = null)
+        bool remote = false, IReadOnlyList<ComputerChoice>? computers = null, string? computer = null, TimeProvider? clock = null)
     {
         _start = start;
+        // A task file is named once, when the dialog opens: what the dialog shows is what Start writes.
+        _opened = (clock ?? TimeProvider.System).GetLocalNow();
+        _agents = AgentStart.All.Select(a => new AgentChoice(a, null)).ToList();
+        _agent = _agents[0];
+        _savedTemplates = [new SavedTemplateChoice(null)];
+        _savedTemplate = _savedTemplates[0];
         Computers = computers is { Count: > 1 } ? computers : [];
         _computer = Computers.FirstOrDefault(c => c.Key == computer) ?? Computers.FirstOrDefault();
         _isLocal = _computer is { } c ? !c.Remote : !remote;
@@ -107,7 +140,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>The computer it starts on (null without a choice).</summary>
     [ObservableProperty] private ComputerChoice? _computer;
 
-    /// <summary>Another computer was chosen: its templates are loaded again (<see cref="SetTemplates"/>).</summary>
+    /// <summary>Another computer was chosen: its workspaces and agents are looked for again.</summary>
     public event Action<ComputerChoice>? ComputerChanged;
 
     partial void OnComputerChanged(ComputerChoice? value)
@@ -119,9 +152,12 @@ public sealed partial class NewTerminalViewModel : ObservableObject
         IsLocal = !value.Remote;
         if (wasDefault)
             Folder = IsLocal ? Home : "";
-        Template = null;
-        Templates = [];
-        TemplatesLoaded = false;
+        // Which agents it has, and how its shell quotes, are looked for again (SetAgents).
+        var chosenAgent = Agent.Template.Row.Agent;
+        Agents = AgentStart.All.Select(a => new AgentChoice(a, null)).ToList();
+        Agent = Agents.First(a => a.Template.Row.Agent == chosenAgent);
+        AgentWindows = null;
+        AgentNoAnswer = false;
         ComputerChanged?.Invoke(value);
     }
 
@@ -134,50 +170,206 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>The workspaces of the computer it starts on, then none.</summary>
     [ObservableProperty] private IReadOnlyList<WorkspaceChoice> _workspaces;
 
-    /// <summary>Templates the core offers (those it can use).</summary>
+    /// <summary>The person's saved templates (design 33 §4.5), none first.</summary>
+    [ObservableProperty] private IReadOnlyList<SavedTemplateChoice> _savedTemplates;
+
+    /// <summary>The saved template chosen; its <see cref="SavedTemplateChoice.Template"/> is null for none.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NoTemplates), nameof(ShowsTemplateNote))]
-    private IReadOnlyList<TemplateInfo> _templates = [];
+    [NotifyPropertyChangedFor(nameof(SavedTemplateNote))]
+    [NotifyCanExecuteChangedFor(nameof(EditTemplateCommand))]
+    private SavedTemplateChoice _savedTemplate;
 
-    /// <summary>The chosen computer's templates have been read (an empty list then means it has none).</summary>
+    /// <summary>What the chosen template is for; empty for none.</summary>
+    public string SavedTemplateNote => SavedTemplate.Description;
+
+    /// <summary>A template chosen fills in its agent and options; its instructions go before the task (<see cref="TaskSent"/>).</summary>
+    partial void OnSavedTemplateChanged(SavedTemplateChoice value)
+    {
+        if (!_refreshing && value.Template is { } template)
+        {
+            if (Agents.FirstOrDefault(a => a.Template.Row.Agent == template.Agent) is { } agent)
+                Agent = agent;
+            AgentOptions = template.Options ?? "";
+        }
+        AgentPlanChanged();
+    }
+
+    /// <summary>
+    /// The saved templates there are now: the one chosen stays chosen (by id); <paramref name="select"/> chooses that
+    /// one (a template just saved), and Agent.
+    /// </summary>
+    public void SetSavedTemplates(IReadOnlyList<Templates.SavedTemplate> templates, string? select = null)
+    {
+        var chosen = select ?? SavedTemplate.Template?.Id;
+        SavedTemplates = new[] { new SavedTemplateChoice(null) }.Concat(templates.Select(t => new SavedTemplateChoice(t))).ToList();
+        var next = SavedTemplates.FirstOrDefault(c => c.Template is { } t && t.Id == chosen) ?? SavedTemplates[0];
+        // The same template, its list merely set again (another device saved one): what the person changed stays.
+        // One just saved is chosen anew, so its agent and options are filled in again.
+        _refreshing = select is null && next.Template is { } same && same.Id == SavedTemplate.Template?.Id;
+        try
+        {
+            SavedTemplate = next;
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+        if (select is not null && next.Template is not null)
+            Program = NewTerminalProgram.Agent;
+    }
+
+    bool _refreshing;
+
+    /// <summary>The chosen template's instructions; null for none, or none given.</summary>
+    string? Instructions => SavedTemplate.Template?.Instructions?.Trim() is { Length: > 0 } i ? i : null;
+
+    /// <summary>What reaches the agent as its first message: the template's instructions, then the task.</summary>
+    string TaskSent
+    {
+        get
+        {
+            var task = AgentTakesTask ? AgentTask : "";
+            return Instructions is { } i ? (task.Trim() is { Length: > 0 } t ? i + "\n\n" + t : i) : task;
+        }
+    }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NoTemplates))]
-    private bool _templatesLoaded;
-
-    /// <summary>The computer answered with no usable template: the dialog says where to add one.</summary>
-    public bool NoTemplates => TemplatesLoaded && Templates.Count == 0;
-
-    /// <summary>A template is chosen and there is one: what it does, and its task.</summary>
-    public bool ShowsTemplateNote => IsTemplate && Templates.Count > 0;
-
-    /// <summary>The task a template starts with: the core sends it with the template's instructions.</summary>
-    [ObservableProperty] private string _taskText = "";
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsTemplate), nameof(IsCommand), nameof(CanBeAdministrator), nameof(ShowsTemplateNote))]
+    [NotifyPropertyChangedFor(nameof(IsShell), nameof(IsCommand), nameof(IsAgent), nameof(CanBeAdministrator))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     private NewTerminalProgram _program;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(EditTemplateCommand))]
-    private TemplateInfo? _template;
+    // ---- an agent from its template (design 33 §4) ----
+
+    readonly DateTimeOffset _opened;
+
+    /// <summary>Every agent with a template, those the computer has first once that is known.</summary>
+    [ObservableProperty] private IReadOnlyList<AgentChoice> _agents;
+
+    /// <summary>The agent chosen.</summary>
+    [ObservableProperty] private AgentChoice _agent;
+
+    /// <summary>Options added after its program, as the person types them.</summary>
+    [ObservableProperty] private string _agentOptions = "";
+
+    /// <summary>Its first message, on its command line or in a task file.</summary>
+    [ObservableProperty] private string _agentTask = "";
+
+    /// <summary>The computer's shell is Windows' (cmd), as it answered; null until it has.</summary>
+    [ObservableProperty] private bool? _agentWindows;
+
+    partial void OnAgentChanged(AgentChoice value) => AgentPlanChanged();
+    partial void OnAgentOptionsChanged(string value) => AgentPlanChanged();
+    partial void OnAgentTaskChanged(string value) => AgentPlanChanged();
+    partial void OnAgentWindowsChanged(bool? value) => AgentPlanChanged();
+    partial void OnAgentNoAnswerChanged(bool value) => AgentPlanChanged();
+
+    /// <summary>The computer did not say which system it runs: no line can be quoted for its shell.</summary>
+    [ObservableProperty] private bool _agentNoAnswer;
+    partial void OnFolderChanged(string value) => AgentPlanChanged();
+
+    void AgentPlanChanged()
+    {
+        OnPropertyChanged(nameof(AgentLine));
+        OnPropertyChanged(nameof(AgentFileNote));
+        OnPropertyChanged(nameof(AgentProblem));
+        OnPropertyChanged(nameof(AgentTakesTask));
+        OnPropertyChanged(nameof(AgentNoTaskNote));
+        OnPropertyChanged(nameof(AgentChecking));
+        StartCommand.NotifyCanExecuteChanged();
+        EditAsCommandCommand.NotifyCanExecuteChanged();
+    }
+
+    public bool IsAgent { get => Program == NewTerminalProgram.Agent; set { if (value) Program = NewTerminalProgram.Agent; } }
+
+    /// <summary>The computer has not said yet which agents it has and which shell it runs a line in.</summary>
+    public bool AgentChecking => AgentWindows is null && !AgentNoAnswer;
+
+    /// <summary>The chosen agent takes a task as it starts (proved live, design 33 §5.1).</summary>
+    public bool AgentTakesTask => Agent.Template.TakesTask;
+
+    /// <summary>Why the task box is off for the chosen agent; empty when it is on.</summary>
+    public string AgentNoTaskNote => AgentTakesTask ? "" : Fmt(Tr.NewTerminal_AgentNoTask, Agent.Template.Title);
+
+    (AgentStartPlan? Plan, string? Error) PlanAgent() => AgentWindows is { } windows
+        ? AgentStart.Plan(Agent.Template, AgentOptions, TaskSent, windows, Folder.Trim().Length > 0, _opened)
+        : (null, null);
+
+    /// <summary>The line its computer's shell will run, word for word (design 33 §4.2); empty while there is none.</summary>
+    public string AgentLine => PlanAgent().Plan?.Line ?? "";
+
+    /// <summary>Where the task is written first, when it is (§4.3); empty when it goes on the line.</summary>
+    public string AgentFileNote => PlanAgent().Plan?.File is { } file ? Fmt(Tr.NewTerminal_AgentTaskFile, file.Path) : "";
+
+    /// <summary>Why it cannot start as it stands (options on several lines, a long task with no folder).</summary>
+    public string AgentProblem => AgentNoAnswer ? Tr.NewTerminal_AgentNoAnswer : PlanAgent().Error ?? "";
+
+    bool CanEditAsCommand() => PlanAgent().Plan is { File: null };
+
+    /// <summary>The agent's line becomes a command to change by hand (a line with a task file is not: the file goes with it).</summary>
+    [RelayCommand(CanExecute = nameof(CanEditAsCommand))]
+    private void EditAsCommand()
+    {
+        if (PlanAgent().Plan is { File: null } plan)
+        {
+            CommandLine = plan.Line;
+            Program = NewTerminalProgram.Command;
+        }
+    }
+
+    /// <summary>Raised after an agent started from its template: what to remember for that computer (§4.4).</summary>
+    public event Action<Settings.AgentStartMemory>? AgentStarted;
+
+    /// <summary>What this start is remembered as: the agent, its options and folder (never the task).</summary>
+    public Settings.AgentStartMemory Remembered =>
+        new(Agent.Template.Row.Agent, AgentOptions.Trim() is { Length: > 0 } o ? o : null, Folder.Trim() is { Length: > 0 } f ? f : null);
 
     /// <summary>
-    /// The person asked to make a template (null) or edit the named one, on the chosen computer; the
-    /// templates are loaded again after (<see cref="SetTemplates"/>, selecting it).
+    /// The last agent started on the chosen computer from this device, filled in again (§4.4): the agent, its
+    /// options, its folder. <paramref name="choose"/>: the dialog opens on Agent, as it was used last there.
     /// </summary>
-    public event Action<string?>? TemplateEditRequested;
+    public void Recall(Settings.AgentStartMemory? memory, bool choose)
+    {
+        if (memory is null || Agents.FirstOrDefault(a => a.Template.Row.Agent == memory.Agent) is not { } agent)
+            return;
+        Agent = agent;
+        AgentOptions = memory.Options ?? "";
+        if (memory.Folder is { Length: > 0 } folder)
+            Folder = folder;
+        if (choose)
+            Program = NewTerminalProgram.Agent;
+    }
+
+    /// <summary>
+    /// The chosen computer answered: which agents it has (by Settings › Agents' finding; null when it could not
+    /// say) and whether its shell is Windows'. Those it has come first; the one chosen stays chosen.
+    /// </summary>
+    public void SetAgents(IReadOnlySet<string>? found, bool windows)
+    {
+        var chosen = Agent.Template.Row.Agent;
+        Agents = AgentStart.All
+            .Select(a => new AgentChoice(a, found?.Contains(a.Row.Agent)))
+            .OrderBy(a => a.Found == false)
+            .ToList();
+        Agent = Agents.First(a => a.Template.Row.Agent == chosen);
+        AgentWindows = windows;
+    }
+
+    /// <summary>
+    /// The person asked to make a saved template (null) or edit the chosen one; the list is set again after
+    /// (<see cref="SetSavedTemplates"/>, selecting it).
+    /// </summary>
+    public event Action<Templates.SavedTemplate?>? TemplateEditRequested;
 
     [RelayCommand]
     private void NewTemplate() => TemplateEditRequested?.Invoke(null);
 
-    bool CanEditTemplate() => Template is not null;
+    bool CanEditTemplate() => SavedTemplate.Template is not null;
 
     [RelayCommand(CanExecute = nameof(CanEditTemplate))]
     private void EditTemplate()
     {
-        if (Template is { } t)
-            TemplateEditRequested?.Invoke(t.Name);
+        if (SavedTemplate.Template is { } t)
+            TemplateEditRequested?.Invoke(t);
     }
 
     [ObservableProperty]
@@ -201,43 +393,16 @@ public sealed partial class NewTerminalViewModel : ObservableObject
     /// <summary>Start the shell as an administrator (<c>sudo</c>, typed into it once it runs).</summary>
     [ObservableProperty] private bool _asAdministrator;
 
-    /// <summary>Only the shell can: a template or a command is the core's to start as it says.</summary>
+    /// <summary>Only the shell can: an agent or a command is the core's to start as it says.</summary>
     public bool CanBeAdministrator => IsShell;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private bool _isStarting;
 
     public bool IsShell { get => Program == NewTerminalProgram.Shell; set { if (value) Program = NewTerminalProgram.Shell; } }
-    public bool IsTemplate { get => Program == NewTerminalProgram.Template; set { if (value && TemplatesOffered) Program = NewTerminalProgram.Template; } }
-
-    /// <summary>
-    /// Whether the dialog offers a core template. Off for now: Herdr Core starts every template's command with
-    /// <c>sh -c</c>, so on Windows any template fails with <c>cannot start "sh": sh: not found on PATH</c>.
-    /// We wait on Herdr Core's fix, https://github.com/herdrdev/herdr-core/issues/245 (pull requests #35 and
-    /// #502 run templates through the machine's shell line, as <c>hc run "line"</c>); turn this back on once a
-    /// release has it. Until then the Command choice starts an agent with its options.
-    /// </summary>
-    public static readonly bool TemplatesOffered = false;
-
-    /// <summary><see cref="TemplatesOffered"/>, for the view.</summary>
-    public bool OffersTemplates => TemplatesOffered;
     public bool IsCommand { get => Program == NewTerminalProgram.Command; set { if (value) Program = NewTerminalProgram.Command; } }
 
     /// <summary>Why the name can't be used; empty when it can (or is left empty).</summary>
     public string NameError => Name.Trim() is { Length: > 0 } n && !NamePattern.IsMatch(n) ? Tr.NewTerminal_NameError : "";
-
-    /// <summary>
-    /// Loads the templates and drops those the core says are broken. The one chosen stays chosen (by name:
-    /// a list read again holds new records); <paramref name="select"/> chooses that one, and a template.
-    /// </summary>
-    public void SetTemplates(IReadOnlyList<TemplateInfo> templates, string? select = null)
-    {
-        var chosen = select ?? Template?.Name;
-        Templates = [.. templates.Where(t => t.Error is null)];
-        Template = Templates.FirstOrDefault(t => t.Name == chosen) ?? Templates.FirstOrDefault();
-        TemplatesLoaded = true;
-        if (select is not null && Template?.Name == select && TemplatesOffered)
-            Program = NewTerminalProgram.Template;
-    }
 
     /// <summary>The request, or null while something is missing or invalid.</summary>
     public NewTerminalRequest? Build()
@@ -246,13 +411,13 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             return null;
         IReadOnlyList<string>? argv = null;
         string? line = null;
+        TaskFile? file = null;
         switch (Program)
         {
-            // The rest of argv is the template's task (terminal.run): the core sends it with the instructions.
-            case NewTerminalProgram.Template when Template is { } t:
-                argv = TaskText.Trim() is { Length: > 0 } task ? [t.Name, task] : [t.Name];
+            case NewTerminalProgram.Agent when PlanAgent().Plan is { } plan:
+                (line, file) = (plan.Line, plan.File);
                 break;
-            case NewTerminalProgram.Template:
+            case NewTerminalProgram.Agent:
                 return null;
             case NewTerminalProgram.Command when CommandLine.Trim() is { Length: > 0 } l:
                 line = l;
@@ -269,7 +434,7 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Cwd = Folder.Trim() is { Length: > 0 } f ? f : null,
             Labels = Workspace.Id is { } id ? new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = id } : null,
         };
-        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && IsShell);
+        return new NewTerminalRequest(options, Workspace.Id, Computer?.Key, AsAdministrator && IsShell, file);
     }
 
     /// <summary>The companion's plan this dialog shows, until it is confirmed, changed or gone.</summary>
@@ -348,7 +513,11 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             if (await _start(request) is { } error)
                 Error = error;
             else
+            {
+                if (IsAgent)
+                    AgentStarted?.Invoke(Remembered);
                 Closed?.Invoke(true);
+            }
         }
         finally
         {

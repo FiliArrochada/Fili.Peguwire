@@ -139,6 +139,14 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   core document `peguwire.flock` (`FlockDocument`, one per `Machine`); both names, every field and
   every look word are frozen once published. Ids derive from the terminal (address, start time), so
   viewers agree. Numbers, ids and the person's own words only; never anything an agent said.
+- **Saved templates are core document `peguwire.templates` on every computer** (design 33 §4.5;
+  `Templates/SavedTemplates.cs`): name and fields frozen once published. Copies are merged per id
+  (`SavedTemplatesDocument.Merge`), which must give the same document whichever copies meet in
+  whichever order, unknown fields included, or two computers rewrite each other forever. A deletion
+  stays a marker; a copy a newer build wrote, or one this build cannot read, is never written.
+- **New terminal › Agent shows the line before it runs** (`AgentStart.Plan`, quoted by
+  `MainViewModel.CommandLine`); a task the shell would read goes into `.peguwire/task-….md` through the
+  core, never escaped by guess. A task only for agents proved to take one (`AgentRow.PromptChecked`).
 - **Display names live in the layout document** (`names`, by address): the core cannot rename.
 - **Unread clears on focus, not on attach** (ADR-0017): `SeenTracker`, 1 s of keyboard focus.
 - **Live runs use a scratch `--session`**, never the person's own core (`docs/live-testing.md`).

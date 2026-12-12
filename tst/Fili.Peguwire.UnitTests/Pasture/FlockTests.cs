@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Fili.Peguwire.Pasture;
 using Fili.Peguwire.Shell;
-using Fili.Peguwire.Templates;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
@@ -381,10 +380,6 @@ public class FlockTests
         public Task<string?> EndAsync(string address) => throw new InvalidOperationException("The flock never ends a terminal.");
         public Task<string?> RemoveAsync(string address) => throw new InvalidOperationException("The flock never removes a terminal.");
         public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, null));
-        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
-        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
-        public Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(TemplateDocument?, string?)>((null, "none"));
-        public Task<string?> SaveTemplateAsync(TemplateDocument template) => Task.FromResult<string?>("none");
         public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 }

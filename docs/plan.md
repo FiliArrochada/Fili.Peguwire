@@ -109,9 +109,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   The task goes through the agent's starting-prompt argument, or a `.peguwire/task-…md` file. Then
   saved templates (agent, options, instructions, no folder) in core document `peguwire.templates`,
   kept in step on every computer. Herdr Core's *Template* choice is dropped. Source: design 33.
-  State: proposed, decisions taken, spike passed for all five adapter agents (§5.1); the
-  starting-prompt column is built (`AgentSessions.WithFirstPrompt`); next *Agent* in *New terminal*
-  (§7.3).
+  State: built (unreleased; built.md *New terminal and templates*), proved live on Windows for the
+  task file and across two cores for saved templates; a starting task proved for 15 agents (design 33
+  §8.1); the dialog driven on Linux and Windows (§8). Nothing left.
 - **`oz` is too short for `AgentProgram`** unless it has a row: a two-letter name counts only as a
   known agent's (done for Pi, 2026-12-12). Source: design 32 §4. State: open; matters once Oz has an
   adapter.

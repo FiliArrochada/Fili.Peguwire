@@ -23,13 +23,14 @@ public partial class French
     public string Template_Edit => "Modifier le modèle";
     public string Template_Description => "Description";
     public string Template_DescriptionNote => "Une ligne, affichée sous le nom dans Nouveau terminal.";
-    public string Template_Command => "Commande";
-    public string Template_CommandNote => "Le programme que lance l’agent, avec ses options et son modèle, comme claude --model opus.";
     public string Template_Instructions => "Instructions";
-    public string Template_InstructionsNote => "Envoyées à l’agent comme premier message, avec la tâche.";
-    public string Template_NameError => "1 à 32 parmi a-z 0-9 - _ ., commençant par une lettre ou un chiffre";
-    public string Template_NameTaken => "Cet ordinateur a déjà un modèle nommé {0}\u00A0: modifiez-le plutôt.";
-    public string Template_SavedAs => "Enregistré sous {0} sur cet ordinateur.";
-    public string Template_NoFolder => "Impossible de savoir où cet ordinateur garde ses modèles.";
-    public string Template_NoFrontmatter => "Ce fichier de modèle n’a pas de frontmatter (il doit commencer par ---), il ne peut donc pas être modifié ici.";
+    public string Template_InstructionsNote => "Envoyées avant la tâche, comme premier message de l’agent.";
+    public string Template_Agent => "Agent";
+    public string Template_Options => "Options";
+    public string Template_OptionsNote => "Ajoutées après le programme de l’agent, telles que vous les tapez, comme --model opus.";
+    public string Template_Everywhere => "Gardé sur chaque ordinateur auquel vous vous connectez, pour que chacun de vos appareils le voie.";
+    public string Template_NotSaved => "Non enregistré\u00A0: aucun ordinateur connecté n’a pu le garder.";
+    public string Template_Delete => "Supprimer le modèle";
+    public string Template_NoInstructions => "{0} ne peut pas recevoir d’instructions au démarrage\u00A0: laissez-les vides ou choisissez un autre agent.";
+    public string Template_NameTaken => "Vous avez déjà un modèle nommé {0}\u00A0: modifiez-le plutôt.";
 }

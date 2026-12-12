@@ -43,7 +43,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [30](design/30-pasture-valley.md) | Pasture Valley | opt-in desktop alpha and playtest |
 | [31](design/31-pasture-workbench-study.md) | Pasture and Workbench | debug comparison and study protocol |
 | [32](design/32-resuming-agents.md) | Resuming agents on *Start again*: every agent's resume and hooks | table built for Claude, Copilot, Gemini, Codex, OpenCode; the other agents studied |
-| [33](design/33-agent-templates.md) | Starting an agent from a template (Peguwire's own, as Herdr Core's fail on Windows) | proposed |
+| [33](design/33-agent-templates.md) | Starting an agent from a template (Peguwire's own, as Herdr Core's fail on Windows) | built |
 
 Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
 terminal bake-off, SDK API, wireframes, MVP scope, roadmap, blueprint, scorecard) were retired on

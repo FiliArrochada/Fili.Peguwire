@@ -23,13 +23,14 @@ public partial class Spanish
     public string Template_Edit => "Editar plantilla";
     public string Template_Description => "Descripción";
     public string Template_DescriptionNote => "Una línea, que se muestra bajo el nombre en Nuevo terminal.";
-    public string Template_Command => "Comando";
-    public string Template_CommandNote => "El programa que ejecuta el agente, con sus opciones y modelo, como claude --model opus.";
     public string Template_Instructions => "Instrucciones";
-    public string Template_InstructionsNote => "Se envían al agente como primer mensaje, con la tarea.";
-    public string Template_NameError => "1 a 32 de a-z 0-9 - _ ., empezando por una letra o un dígito";
-    public string Template_NameTaken => "Ese equipo ya tiene una plantilla llamada {0}: edítala.";
-    public string Template_SavedAs => "Guardada como {0} en ese equipo.";
-    public string Template_NoFolder => "No se pudo saber dónde guarda ese equipo sus plantillas.";
-    public string Template_NoFrontmatter => "Este archivo de plantilla no tiene frontmatter (debe empezar por ---), así que no se puede editar aquí.";
+    public string Template_InstructionsNote => "Se envían antes de la tarea, como primer mensaje del agente.";
+    public string Template_Agent => "Agente";
+    public string Template_Options => "Opciones";
+    public string Template_OptionsNote => "Se añaden tras el programa del agente, tal como las escribe, como --model opus.";
+    public string Template_Everywhere => "Se guarda en todos los equipos a los que se conecta, para que cada uno de sus dispositivos la vea.";
+    public string Template_NotSaved => "No se guardó: ningún equipo conectado pudo guardarla.";
+    public string Template_Delete => "Eliminar plantilla";
+    public string Template_NoInstructions => "No se le pueden dar instrucciones a {0} al iniciar: déjelas vacías o elija otro agente.";
+    public string Template_NameTaken => "Ya tiene una plantilla llamada {0}: edítela.";
 }

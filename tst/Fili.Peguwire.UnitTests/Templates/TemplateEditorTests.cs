@@ -1,197 +1,206 @@
 using Fili.Peguwire.NewTerminal;
 using Fili.Peguwire.Templates;
-using Fili.Peguwire.Terminals;
-using HerdrNet.Model;
+using static Fili.Peguwire.Localization.Texts;
 
-namespace Fili.Peguwire.UnitTests.Templates;
+namespace Fili.Peguwire.UnitTests;
 
-public sealed class TemplateDocumentTests
-{
-    [Fact]
-    public void A_template_is_written_as_the_core_reads_it()
-    {
-        var template = new TemplateDocument("reviewer", "Reviews a diff", "claude --model opus", "Read only.\r\nReport findings.\n\n");
-
-        Assert.Equal("---\nname: reviewer\ndescription: Reviews a diff\ncommand: claude --model opus\n---\nRead only.\nReport findings.\n", template.Render());
-    }
-
-    [Fact]
-    public void Reading_keeps_the_core_settings_it_does_not_edit()
-    {
-        var text = "---\r\nname: reviewer\r\ndescription: Reviews: diffs\r\nsubmit: enter\r\ncommand: claude\r\n---\r\nRead only.\r\n";
-
-        var template = TemplateDocument.Parse(text, "reviewer")!;
-
-        Assert.Equal("Reviews: diffs", template.Description);       // split at the first colon only
-        Assert.Equal("claude", template.Command);
-        Assert.Equal("Read only.", template.Instructions);
-        Assert.Equal(["submit: enter"], template.OtherLines);
-        Assert.Equal("---\nname: reviewer\ndescription: Reviews: diffs\ncommand: claude\nsubmit: enter\n---\nRead only.\n", template.Render());
-    }
-
-    [Theory]
-    [InlineData("name: x\n")]                       // no frontmatter
-    [InlineData("---\nname: x\ncommand: y\n")]       // never closed
-    public void A_file_the_core_cannot_read_is_not_edited(string text) =>
-        Assert.Null(TemplateDocument.Parse(text, "x"));
-
-    [Fact]
-    public void A_file_without_a_name_is_named_by_its_file() =>
-        Assert.Equal("fixer", TemplateDocument.Parse("---\ncommand: pi\n---\n", "fixer")!.Name);
-
-    [Theory]
-    [InlineData("reviewer", true)]
-    [InlineData("impl-2.fast_x", true)]
-    [InlineData("Reviewer", false)]
-    [InlineData(".hidden", false)]
-    [InlineData("../x", false)]
-    [InlineData("a b", false)]
-    [InlineData("", false)]
-    public void A_name_is_a_plain_file_name(string name, bool valid) =>
-        Assert.Equal(valid, TemplateDocument.IsValidName(name));
-}
-
-public sealed class TemplateFolderTests
-{
-    [Fact]
-    public void Windows_keeps_templates_under_app_data()
-    {
-        Assert.Equal(@"C:\Users\ana\AppData\Roaming\herdr-core\templates", TemplateFolder.FromWindows("C:\\Users\\ana\\AppData\\Roaming\r\n"));
-        Assert.Equal(@"C:\Users\ana\AppData\Roaming\herdr-core\templates\reviewer.md",
-            TemplateFolder.FileOf(@"C:\Users\ana\AppData\Roaming\herdr-core\templates", "reviewer"));
-    }
-
-    [Fact]
-    public void Elsewhere_under_the_config_folder()
-    {
-        Assert.Null(TemplateFolder.FromWindows("%APPDATA%\n"));   // sh echoes it as it is
-        Assert.Equal("/home/ana/.config/herdr-core/templates", TemplateFolder.FromUnix("/home/ana/.config"));
-        Assert.Equal("/home/ana/.config/herdr-core/templates/reviewer.md", TemplateFolder.FileOf("/home/ana/.config/herdr-core/templates", "reviewer"));
-        Assert.Null(TemplateFolder.FromUnix(""));
-    }
-}
-
+/// <summary>
+/// The template editor on saved templates (design 33 §4.5): name, description, agent, options and instructions, saved
+/// on every connected computer; and choosing a saved template in New terminal › Agent.
+/// </summary>
 public sealed class TemplateEditorTests
 {
-    [Fact]
-    public async Task A_new_template_needs_a_free_name_a_description_and_a_command()
-    {
-        var core = new TemplateCore { Templates = [new TemplateInfo { Name = "reviewer", Description = "d", Command = "c" }] };
-        var editor = new TemplateEditorViewModel(core);
-        await editor.LoadAsync();
-        string? closed = "not yet";
-        editor.Closed += name => closed = name;
+    readonly List<SavedTemplate> _saved = [];
+    readonly List<string> _deleted = [];
+    bool _takes = true;
 
-        Assert.False(editor.SaveCommand.CanExecute(null));
-        editor.Name = "reviewer";
-        Assert.NotEqual("", editor.NameError);                  // taken
-        editor.Name = "fixer";
-        editor.Description = "Fixes a bug";
-        editor.Command = "claude\n--model opus";                // one line in the file
-        editor.Instructions = "Fix only what the task names.";
-        Assert.Equal("", editor.NameError);
-        Assert.EndsWith("fixer.md", editor.SavedAs.Split(' ').First(p => p.EndsWith(".md")));
+    TemplateEditorViewModel Editor(SavedTemplate? editing = null, params SavedTemplate[] existing) =>
+        new(t => { if (_takes) _saved.Add(t); return Task.FromResult(_takes); },
+            id => { if (_takes) _deleted.Add(id); return Task.FromResult(_takes); },
+            existing, editing);
+
+    static SavedTemplate Reviewer => new()
+    {
+        Id = "r1", Name = "Reviewer", Description = "Reviews a diff", Agent = "codex", Options = "-c a=b", Instructions = "Read only.", Updated = 5,
+    };
+
+    [Fact]
+    public void A_new_template_starts_from_the_agent_and_options_chosen_in_New_terminal_an_edit_from_its_own()
+    {
+        TemplateEditorViewModel Started(SavedTemplate? editing) =>
+            new(_ => Task.FromResult(true), _ => Task.FromResult(true), [], editing, "grok", "--model x");
+
+        var fresh = Started(null);
+        Assert.Equal("grok", fresh.Agent.Row.Agent);
+        Assert.Equal("--model x", fresh.Options);
+
+        var edit = Started(Reviewer with { Options = null });
+        Assert.Equal("codex", edit.Agent.Row.Agent);
+        Assert.Equal("", edit.Options);
+    }
+
+    [Fact]
+    public async Task A_new_template_is_saved_with_a_new_id_and_its_fields_on_one_line()
+    {
+        var editor = Editor();
+        editor.Name = " Reviewer\n";
+        editor.Description = "Reviews\r\na diff";
+        editor.Agent = AgentStart.All.Single(a => a.Row.Agent == "gemini");
+        editor.Options = " --model\n pro ";
+        editor.Instructions = "Read only.\nBe brief.\n";
+        SavedTemplate? closed = null;
+        editor.Closed += t => closed = t;
 
         await editor.SaveCommand.ExecuteAsync(null);
 
-        var saved = Assert.Single(core.Saved);
-        Assert.Equal(("fixer", "claude --model opus"), (saved.Name, saved.Command));
-        Assert.Equal("fixer", closed);
+        var saved = Assert.Single(_saved);
+        Assert.Equal(("Reviewer", "Reviews a diff", "gemini", "--model pro", "Read only.\nBe brief."),
+            (saved.Name, saved.Description, saved.Agent, saved.Options, saved.Instructions));
+        Assert.Equal(32, saved.Id.Length);
+        Assert.Same(saved, closed);
     }
 
     [Fact]
-    public async Task Editing_reads_the_file_and_keeps_its_other_settings()
+    public async Task An_edit_keeps_its_id_and_what_a_newer_build_added()
     {
-        var core = new TemplateCore { Files = { ["reviewer"] = new TemplateDocument("reviewer", "Reviews", "claude", "Read only.") { OtherLines = ["stop: esc"] } } };
-        var editor = new TemplateEditorViewModel(core, "reviewer");
-        await editor.LoadAsync();
+        var extra = new Dictionary<string, System.Text.Json.JsonElement> { ["icon"] = System.Text.Json.JsonDocument.Parse("\"eye\"").RootElement };
+        var editor = Editor(Reviewer with { Extra = extra }, Reviewer);
+        Assert.Equal(("Reviewer", "codex", "-c a=b", "Read only."), (editor.Name, editor.Agent.Row.Agent, editor.Options, editor.Instructions));
 
-        Assert.False(editor.IsNew);
-        Assert.Equal(("Reviews", "claude", "Read only."), (editor.Description, editor.Command, editor.Instructions));
-        editor.Command = "claude --model opus";
+        editor.Options = "";
         await editor.SaveCommand.ExecuteAsync(null);
 
-        var saved = Assert.Single(core.Saved);
-        Assert.Equal("claude --model opus", saved.Command);
-        Assert.Equal(["stop: esc"], saved.OtherLines);
+        var saved = Assert.Single(_saved);
+        Assert.Equal("r1", saved.Id);
+        Assert.Null(saved.Options);
+        Assert.Same(extra, saved.Extra);
     }
 
     [Fact]
-    public async Task Without_its_folder_nothing_can_be_saved()
+    public void A_name_another_template_has_is_refused_but_its_own_is_not()
     {
-        var core = new TemplateCore { Folder = null };
-        var editor = new TemplateEditorViewModel(core);
-        await editor.LoadAsync();
-        (editor.Name, editor.Description, editor.Command) = ("x", "y", "z");
+        var other = new SavedTemplate { Id = "t2", Name = "Tester", Agent = "claude" };
 
-        Assert.True(editor.Failed);
-        Assert.NotEqual("", editor.Error);
+        var fresh = Editor(null, Reviewer, other);
+        fresh.Name = "reviewer";
+        Assert.Equal(Fmt(Tr.Template_NameTaken, "reviewer"), fresh.NameError);
+        Assert.False(fresh.SaveCommand.CanExecute(null));
+
+        var editing = Editor(Reviewer, Reviewer, other);
+        Assert.Equal("", editing.NameError);
+        Assert.True(editing.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Instructions_are_refused_for_an_agent_that_takes_no_task_as_it_starts()
+    {
+        var editor = Editor();
+        editor.Name = "Kimi helper";
+        editor.Agent = AgentStart.All.Single(a => a.Row.Agent == "kimi");
+        Assert.True(editor.SaveCommand.CanExecute(null));
+
+        editor.Instructions = "Be careful.";
+
+        Assert.Equal(Fmt(Tr.Template_NoInstructions, "Kimi Code"), editor.InstructionsError);
         Assert.False(editor.SaveCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task A_failed_save_stays_in_the_editor()
+    public async Task Where_no_computer_keeps_it_the_editor_says_so_and_stays_open()
     {
-        var core = new TemplateCore { SaveError = "io: denied" };
-        var editor = new TemplateEditorViewModel(core);
-        await editor.LoadAsync();
-        (editor.Name, editor.Description, editor.Command) = ("x", "y", "z");
+        _takes = false;
+        var editor = Editor();
+        editor.Name = "Reviewer";
         var closed = false;
         editor.Closed += _ => closed = true;
 
         await editor.SaveCommand.ExecuteAsync(null);
 
-        Assert.Equal("io: denied", editor.Error);
+        Assert.Equal(Tr.Template_NotSaved, editor.Error);
         Assert.False(closed);
     }
 
     [Fact]
-    public void A_saved_template_is_chosen_in_the_new_terminal_dialog()
+    public async Task Delete_is_for_a_template_being_edited()
     {
-        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null));
-        dialog.SetTemplates([new TemplateInfo { Name = "reviewer" }]);
-        string? asked = "none";
-        dialog.TemplateEditRequested += name => asked = name;
+        Assert.False(Editor().DeleteCommand.CanExecute(null));
+        var editor = Editor(Reviewer, Reviewer);
 
-        Assert.False(dialog.IsTemplate);
-        dialog.NewTemplateCommand.Execute(null);
-        Assert.Null(asked);                                     // a new one
-        dialog.EditTemplateCommand.Execute(null);
-        Assert.Equal("reviewer", asked);
+        await editor.DeleteCommand.ExecuteAsync(null);
 
-        dialog.SetTemplates([new TemplateInfo { Name = "fixer" }, new TemplateInfo { Name = "reviewer" }], select: "fixer");
-
-        Assert.Equal("fixer", dialog.Template!.Name);
-        Assert.Equal(NewTerminalViewModel.TemplatesOffered, dialog.IsTemplate);   // a template only while templates are offered
+        Assert.Equal(["r1"], _deleted);
     }
 
-    /// <summary>A core with a templates folder, its files and what was saved.</summary>
-    sealed class TemplateCore : ITerminalActions
+    // ---- in New terminal › Agent ----
+
+    static NewTerminalViewModel Dialog()
     {
-        public string? Folder { get; init; } = "/home/ana/.config/herdr-core/templates";
-        public IReadOnlyList<TemplateInfo> Templates { get; init; } = [];
-        public Dictionary<string, TemplateDocument> Files { get; } = [];
-        public List<TemplateDocument> Saved { get; } = [];
-        public string? SaveError { get; init; }
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null)) { IsAgent = true, Folder = "/w" };
+        dialog.SetAgents(null, windows: false);
+        return dialog;
+    }
 
-        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((Folder, Folder is null ? "no folder" : null));
+    [Fact]
+    public void Choosing_a_template_fills_in_its_agent_and_options_and_its_instructions_go_before_the_task()
+    {
+        var dialog = Dialog();
+        dialog.SetSavedTemplates([Reviewer]);
+        Assert.Null(dialog.SavedTemplate.Template);                       // none until chosen
 
-        public Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) =>
-            Task.FromResult<(TemplateDocument?, string?)>(Files.TryGetValue(name, out var t) ? (t, null) : (null, "not_found"));
+        dialog.SavedTemplate = dialog.SavedTemplates[1];
+        dialog.AgentTask = "check x.cs";
 
-        public Task<string?> SaveTemplateAsync(TemplateDocument template)
-        {
-            if (SaveError is null)
-                Saved.Add(template);
-            return Task.FromResult(SaveError);
-        }
+        Assert.Equal(("codex", "-c a=b"), (dialog.Agent.Template.Row.Agent, dialog.AgentOptions));
+        var request = dialog.Build()!;
+        Assert.Equal("Read only.\n\ncheck x.cs\n", request.File!.Text); // two paragraphs: a line break, so a task file
+        Assert.Equal("Reviews a diff", dialog.SavedTemplateNote);
+    }
 
-        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult(Templates);
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
-        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
-        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
-        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, "no"));
-        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
+    [Fact]
+    public void A_template_whose_agent_takes_no_task_cannot_start_with_its_instructions()
+    {
+        var dialog = Dialog();
+        dialog.SetSavedTemplates([new SavedTemplate { Id = "d", Name = "D", Agent = "kimi", Instructions = "Be careful." }]);
+
+        dialog.SavedTemplate = dialog.SavedTemplates[1];
+
+        Assert.Null(dialog.Build());
+        Assert.Equal(Fmt(Tr.NewTerminal_AgentNoTask, "Kimi Code"), dialog.AgentProblem);
+    }
+
+    [Fact]
+    public void The_list_set_again_keeps_the_choice_and_what_the_person_changed_and_one_just_saved_is_chosen()
+    {
+        var dialog = Dialog();
+        dialog.SetSavedTemplates([Reviewer]);
+        dialog.SavedTemplate = dialog.SavedTemplates[1];
+        dialog.AgentOptions = "-c a=c";
+
+        // Another device saved a template, and edited this one: the list follows, the person's options stay.
+        var tester = new SavedTemplate { Id = "t2", Name = "Tester", Agent = "gemini" };
+        dialog.SetSavedTemplates([Reviewer with { Description = "Reviews a diff, strictly", Updated = 9 }, tester]);
+        Assert.Equal(("r1", "-c a=c"), (dialog.SavedTemplate.Template!.Id, dialog.AgentOptions));
+
+        // One just made in the editor is chosen, its agent filled in.
+        dialog.IsShell = true;
+        dialog.SetSavedTemplates([Reviewer, tester], select: "t2");
+        Assert.True(dialog.IsAgent);
+        Assert.Equal("gemini", dialog.Agent.Template.Row.Agent);
+    }
+
+    [Fact]
+    public void Plus_makes_one_and_the_pencil_edits_the_one_chosen()
+    {
+        var dialog = Dialog();
+        var asked = new List<SavedTemplate?>();
+        dialog.TemplateEditRequested += asked.Add;
+        dialog.SetSavedTemplates([Reviewer]);
+        Assert.False(dialog.EditTemplateCommand.CanExecute(null));
+
+        dialog.NewTemplateCommand.Execute(null);
+        dialog.SavedTemplate = dialog.SavedTemplates[1];
+        dialog.EditTemplateCommand.Execute(null);
+
+        Assert.Equal([null, "r1"], asked.Select(t => t?.Id));
     }
 }

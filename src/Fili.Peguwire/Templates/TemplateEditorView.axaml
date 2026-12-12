@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:t="using:Fili.Peguwire.Templates"
+             xmlns:nt="using:Fili.Peguwire.NewTerminal"
              x:Class="Fili.Peguwire.Templates.TemplateEditorView"
              x:DataType="t:TemplateEditorViewModel">
 
@@ -16,7 +17,7 @@
 		<!-- Section labels rather than placeholders: these fields are usually filled when editing. -->
 		<StackPanel Classes="section">
 			<TextBlock Classes="section" Text="{loc:Localize NewTerminal_Name}" />
-			<TextBox Text="{Binding Name}" IsReadOnly="{Binding !IsNew}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
+			<TextBox Text="{Binding Name}" AutomationProperties.Name="{loc:Localize NewTerminal_Name}" />
 			<TextBlock Classes="caption" Text="{Binding NameError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
 					   IsVisible="{Binding NameError.Length}" />
 		</StackPanel>
@@ -29,10 +30,22 @@
 		</StackPanel>
 
 		<StackPanel Classes="section">
-			<TextBlock Classes="section" Text="{loc:Localize Template_Command}" />
-			<TextBox Text="{Binding Command}" FontFamily="{DynamicResource PeguMonoFontFamily}" AutomationProperties.Name="{loc:Localize Template_Command}" />
+			<TextBlock Classes="section" Text="{loc:Localize Template_Agent}" />
+			<ComboBox x:Name="AgentChoice" ItemsSource="{Binding Agents}" SelectedItem="{Binding Agent}" HorizontalAlignment="Stretch"
+					  AutomationProperties.Name="{loc:Localize Template_Agent}">
+				<ComboBox.ItemTemplate>
+					<DataTemplate x:DataType="nt:AgentTemplate">
+						<TextBlock Classes="body1" Text="{Binding Title}" />
+					</DataTemplate>
+				</ComboBox.ItemTemplate>
+			</ComboBox>
+		</StackPanel>
+
+		<StackPanel Classes="section">
+			<TextBlock Classes="section" Text="{loc:Localize Template_Options}" />
+			<TextBox Text="{Binding Options}" FontFamily="{DynamicResource PeguMonoFontFamily}" AutomationProperties.Name="{loc:Localize Template_Options}" />
 			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-					   Text="{loc:Localize Template_CommandNote}" />
+					   Text="{loc:Localize Template_OptionsNote}" />
 		</StackPanel>
 
 		<StackPanel Classes="section">
@@ -41,17 +54,20 @@
 					 AutomationProperties.Name="{loc:Localize Template_Instructions}" />
 			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
 					   Text="{loc:Localize Template_InstructionsNote}" />
+			<TextBlock Classes="caption" Text="{Binding InstructionsError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
+					   IsVisible="{Binding InstructionsError.Length}" />
 		</StackPanel>
 
-		<TextBlock Classes="caption" Text="{Binding SavedAs}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-				   IsVisible="{Binding SavedAs.Length}" />
+		<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+				   Text="{loc:Localize Template_Everywhere}" />
 		<TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
 				   IsVisible="{Binding Error.Length}" />
 
-		<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-			<Button Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
-			<Button Classes="filled primary" Content="{loc:Localize Common_Save}" Command="{Binding SaveCommand}" />
-		</StackPanel>
+		<DockPanel Margin="0,8,0,0" LastChildFill="False">
+			<Button DockPanel.Dock="Left" Classes="text" Content="{loc:Localize Template_Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding !IsNew}" />
+			<Button DockPanel.Dock="Right" Classes="filled primary" Margin="8,0,0,0" Content="{loc:Localize Common_Save}" Command="{Binding SaveCommand}" />
+			<Button DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+		</DockPanel>
 	</StackPanel>
 
 </UserControl>

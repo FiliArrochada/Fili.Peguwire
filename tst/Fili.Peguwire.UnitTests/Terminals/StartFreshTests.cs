@@ -1,4 +1,3 @@
-using Fili.Peguwire.Templates;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
@@ -96,10 +95,6 @@ public class StartFreshTests
         public Task<string?> KeepAsync(string address, bool keep) => Fail();
         public Task<string?> EndAsync(string address) => Fail(); // nothing ends (ADR-0009)
         public Task<string?> RemoveAsync(string address) => Fail();
-        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
-        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
-        public Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(TemplateDocument?, string?)>((null, "none"));
-        public Task<string?> SaveTemplateAsync(TemplateDocument template) => Task.FromResult<string?>("none");
 
         Task<string?> Fail([System.Runtime.CompilerServices.CallerMemberName] string name = "") =>
             throw new InvalidOperationException($"Start fresh must not call {name}");

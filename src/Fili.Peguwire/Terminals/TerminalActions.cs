@@ -1,5 +1,4 @@
 using System.Globalization;
-using Fili.Peguwire.Templates;
 using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
@@ -32,18 +31,6 @@ public interface ITerminalActions
     /// <summary>Starts a terminal; its address, or the reason it did not start.</summary>
     Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options);
 
-    /// <summary>The core's templates; empty when it cannot say.</summary>
-    Task<IReadOnlyList<TemplateInfo>> TemplatesAsync();
-
-    /// <summary>The folder the core reads its templates from, on its own computer; or why it cannot be found.</summary>
-    Task<(string? Folder, string? Error)> TemplateFolderAsync();
-
-    /// <summary>A template's file, read for editing; or why it cannot be.</summary>
-    Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name);
-
-    /// <summary>Writes a template's file (<c>&lt;name&gt;.md</c>, replacing one there); null when written.</summary>
-    Task<string?> SaveTemplateAsync(TemplateDocument template);
-
     /// <summary>
     /// Types <paramref name="line"/> and presses Enter (<c>terminal.send</c>, once nobody has typed for a
     /// moment): a terminal started again runs the command its agent ran, in its shell.
@@ -71,6 +58,12 @@ public interface ITerminalActions
     /// file there, learnt without any of its text (D19); null when the core cannot say.
     /// </summary>
     Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult<bool?>(null);
+
+    /// <summary>
+    /// Writes <paramref name="text"/> to <paramref name="path"/> (from <paramref name="cwd"/>), making its folders: an
+    /// agent's task, the person's own words (design 33 §4.3). Null when written, else why not.
+    /// </summary>
+    Task<string?> WriteFileAsync(string path, string text, string? cwd) => Task.FromResult<string?>(Tr.Core_NotConnected);
 
     /// <summary>
     /// <paramref name="address"/> as the core says it is now (<c>terminal.get</c>, never the mirror): a
@@ -227,75 +220,14 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
         }
     }
 
-    static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
-
-    public async Task<IReadOnlyList<TemplateInfo>> TemplatesAsync()
-    {
-        try
-        {
-            return supervisor.Current is { } core ? (await core.Templates.ListAsync().ConfigureAwait(false)).Templates : [];
-        }
-        catch (HerdrException e)
-        {
-            logger.LogDebug("{Method} failed: {Message}", HerdrMethods.TemplatesList, e.Message);
-            return [];
-        }
-    }
-
-    // ---- template files (CoreTemplateFiles): the folder is found once per connection ----
-
-    /// <summary>The folder found on a connection; asked again on a new one (the computer may differ).</summary>
-    (HerdrConnection Core, string Folder)? _folder;
-
-    public async Task<(string? Folder, string? Error)> TemplateFolderAsync()
+    public async Task<string?> WriteFileAsync(string path, string text, string? cwd)
     {
         if (supervisor.Current is not { } core)
-            return (null, NotConnected);
-        if (_folder is { } known && known.Core == core)
-            return (known.Folder, null);
+            return NotConnected;
         try
         {
-            if (await CoreTemplateFiles.FindFolderAsync(core).ConfigureAwait(false) is not { } folder)
-            {
-                logger.LogInformation("{Method} found no templates folder", HerdrMethods.MachineExec);
-                return (null, Tr.Template_NoFolder);
-            }
-            _folder = (core, folder);
-            return (folder, null);
-        }
-        catch (HerdrException e)
-        {
-            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.MachineExec, (e as HerdrRpcException)?.Kind ?? "connection");
-            return (null, Describe(e));
-        }
-    }
-
-    public async Task<(TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name)
-    {
-        var (folder, error) = await TemplateFolderAsync().ConfigureAwait(false);
-        if (folder is null || supervisor.Current is not { } core)
-            return (null, error ?? NotConnected);
-        try
-        {
-            var text = await CoreTemplateFiles.ReadAsync(core, folder, name).ConfigureAwait(false);
-            return TemplateDocument.Parse(text, name) is { } template ? (template, null) : (null, Tr.Template_NoFrontmatter);
-        }
-        catch (HerdrException e)
-        {
-            logger.LogInformation("{Method} failed: {Kind}", HerdrMethods.FileRead, (e as HerdrRpcException)?.Kind ?? "connection");
-            return (null, Describe(e));
-        }
-    }
-
-    public async Task<string?> SaveTemplateAsync(TemplateDocument template)
-    {
-        var (folder, error) = await TemplateFolderAsync().ConfigureAwait(false);
-        if (folder is null || supervisor.Current is not { } core)
-            return error ?? NotConnected;
-        try
-        {
-            await CoreTemplateFiles.WriteAsync(core, folder, template).ConfigureAwait(false);
-            logger.LogInformation("{Method} wrote a template", HerdrMethods.FileWrite); // never its name, path or text
+            await core.Files.WriteAsync(path, System.Text.Encoding.UTF8.GetBytes(text), cwd: cwd).ConfigureAwait(false);
+            logger.LogInformation("{Method} wrote a task file", HerdrMethods.FileWrite); // never its path or text
             return null;
         }
         catch (HerdrException e)
@@ -304,6 +236,8 @@ public sealed class CoreTerminalActions(ConnectionSupervisor supervisor, ILogger
             return Describe(e);
         }
     }
+
+    static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
 
     async Task<string?> Call<T>(string method, string address, Func<HerdrConnection, Task<T>> call)
     {

@@ -23,13 +23,14 @@ public partial class English
     public string Template_Edit => "Edit template";
     public string Template_Description => "Description";
     public string Template_DescriptionNote => "One line, shown under the name in New terminal.";
-    public string Template_Command => "Command";
-    public string Template_CommandNote => "The program the agent runs, with its options and model, such as claude --model opus.";
     public string Template_Instructions => "Instructions";
-    public string Template_InstructionsNote => "Sent to the agent as its first message, with the task.";
-    public string Template_NameError => "1-32 of a-z 0-9 - _ ., starting with a letter or digit";
-    public string Template_NameTaken => "That computer already has a template called {0}: edit it instead.";
-    public string Template_SavedAs => "Saved as {0} on that computer.";
-    public string Template_NoFolder => "Could not find where that computer keeps its templates.";
-    public string Template_NoFrontmatter => "This template file has no frontmatter (it must start with ---), so it cannot be edited here.";
+    public string Template_InstructionsNote => "Sent before the task, as the agent's first message.";
+    public string Template_Agent => "Agent";
+    public string Template_Options => "Options";
+    public string Template_OptionsNote => "Added after the agent's program, as you type them, such as --model opus.";
+    public string Template_Everywhere => "Kept on every computer you connect to, so each of your devices sees it.";
+    public string Template_NotSaved => "Not saved: no connected computer could keep it.";
+    public string Template_Delete => "Delete template";
+    public string Template_NoInstructions => "{0} can’t be given instructions as it starts: leave them empty, or choose another agent.";
+    public string Template_NameTaken => "You already have a template called {0}: edit it instead.";
 }

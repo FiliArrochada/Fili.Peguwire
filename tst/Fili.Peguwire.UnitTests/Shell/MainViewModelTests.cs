@@ -1338,10 +1338,6 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
             return Task.FromResult<(string?, string?)>(StartsNext.TryDequeue(out var next) ? (next, null)
                 : Starts is { } address ? (address, null) : (null, "not here"));
         }
-        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
-        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
-        public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
-        public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
 
         /// <summary>For *Start fresh*: whether the handoff file is there afterwards (null: cannot tell).</summary>
         public bool? FileThere { get; set; }
@@ -1356,6 +1352,19 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         }
 
         public Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult(FileThere);
+
+        /// <summary>Files written (an agent's task), with how many starts there had been by then.</summary>
+        public List<(string Path, string Text, string? Cwd, int RunsBefore)> Written { get; } = [];
+
+        /// <summary>Why writing a file fails; null: it is written.</summary>
+        public string? WriteFails { get; set; }
+
+        public Task<string?> WriteFileAsync(string path, string text, string? cwd)
+        {
+            if (WriteFails is null)
+                Written.Add((path, text, cwd, Runs.Count));
+            return Task.FromResult(WriteFails);
+        }
 
         public Task<string?> WaitNotWorkingAsync(string address, TimeSpan limit, CancellationToken cancellationToken = default) =>
             Task.FromResult(ComesUp);

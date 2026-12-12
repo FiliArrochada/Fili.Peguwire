@@ -404,6 +404,43 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public void An_agent_from_its_template_shows_the_line_it_runs_word_for_word()
+    {
+        // Design 33 §4.2: the line its computer's shell runs is shown before Start, and a task file is said.
+        App.ApplyTheme(Themes.Dark);
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false)], computer: "local") { IsAgent = true, Folder = @"D:\work" };
+        var window = Show(new NewTerminalView { DataContext = dialog }, 560, 760);
+        try
+        {
+            var section = window.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "AgentSection");
+            var line = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "AgentLine");
+            Assert.True(section.IsVisible);
+
+            dialog.SetAgents(new HashSet<string> { "claude", "copilot" }, windows: true);
+            dialog.Agent = dialog.Agents.Single(a => a.Template.Row.Agent == "copilot");
+            dialog.AgentOptions = "--model gpt-6";
+            dialog.AgentTask = "Fix the build; then run the tests & report.";
+            Settle();
+
+            Assert.Equal("copilot --model gpt-6 -i \"Fix the build; then run the tests & report.\"", line.Text);
+            Assert.True(line.IsEffectivelyVisible);
+            AssertNoProblems();
+            Capture(window, "new-terminal-agent");
+
+            dialog.AgentTask = "100% of them";
+            Settle();
+            Assert.Contains(".peguwire/task-", dialog.AgentFileNote);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == dialog.AgentFileNote && t.IsEffectivelyVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_controls_answer_to_a_query_goes_as_a_reply_never_as_typing()
     {
         // ADR-0005: an engine reply sent as typed input would count as the person's activity (and mark
@@ -1062,13 +1099,15 @@ public sealed class ViewTests : IAsyncDisposable
         };
         var newTerminal = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
             computers: [new("local", "This computer", false), new("vm", "vm", false)], computer: "local");
-        // A template chosen: its task box, its note and the template buttons show.
-        newTerminal.SetTemplates([new TemplateInfo { Name = "reviewer", Description = "Reviews a diff", Command = "claude" }], select: "reviewer");
-        var editor = new Fili.Peguwire.Templates.TemplateEditorViewModel(new NoActions())
+        // A saved template chosen: the Agent section, its note and the template buttons show.
+        var reviewer = new Fili.Peguwire.Templates.SavedTemplate
         {
-            Name = "reviewer", Description = "Reviews a diff, read-only", Command = "claude --model opus",
+            Id = "r1", Name = "Reviewer", Description = "Reviews a diff, read-only", Agent = "claude", Options = "--model opus",
             Instructions = "Read only; don't edit files.\nReport findings, most serious first.",
         };
+        newTerminal.SetAgents(null, windows: false);
+        newTerminal.SetSavedTemplates([reviewer], select: "r1");
+        var editor = new Fili.Peguwire.Templates.TemplateEditorViewModel(_ => Task.FromResult(true), _ => Task.FromResult(true), [reviewer], reviewer);
 
         var windows = new List<Window>();
         try
@@ -1078,6 +1117,12 @@ public sealed class ViewTests : IAsyncDisposable
             windows.Add(Show(new AboutView("1.0.0", () => { }), 720, 640));
             windows.Add(Show(new Fili.Peguwire.Templates.TemplateEditorView { DataContext = editor }, 600, 760));
             AssertNoProblems();
+            // The editor shows the template's agent, and the dialog its saved template, chosen.
+            var agentChoice = windows[3].GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "AgentChoice");
+            Assert.Equal("claude", Assert.IsType<Fili.Peguwire.NewTerminal.AgentTemplate>(agentChoice.SelectedItem).Row.Agent);
+            var templateChoice = windows[1].GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "SavedTemplateChoice");
+            Assert.True(templateChoice.IsEffectivelyVisible);
+            Assert.Equal("Reviewer", Assert.IsType<Fili.Peguwire.NewTerminal.SavedTemplateChoice>(templateChoice.SelectedItem).Label);
             Capture(windows[1], $"new-terminal-{theme}");
             Capture(windows[3], $"template-editor-{theme}");
             Capture(windows[0], $"settings-{theme}");
@@ -3863,10 +3908,6 @@ public sealed class ViewTests : IAsyncDisposable
         public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
         public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
         public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public Task<IReadOnlyList<TemplateInfo>> TemplatesAsync() => Task.FromResult<IReadOnlyList<TemplateInfo>>([]);
-        public Task<(string? Folder, string? Error)> TemplateFolderAsync() => Task.FromResult<(string?, string?)>((null, "none"));
-        public Task<(Fili.Peguwire.Templates.TemplateDocument? Template, string? Error)> ReadTemplateAsync(string name) => Task.FromResult<(Fili.Peguwire.Templates.TemplateDocument?, string?)>((null, "none"));
-        public Task<string?> SaveTemplateAsync(Fili.Peguwire.Templates.TemplateDocument template) => Task.FromResult<string?>("none");
         public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
 
         /// <summary>A fresh start goes through: the agent ends its turn, its handoff is there, and the new terminal starts.</summary>

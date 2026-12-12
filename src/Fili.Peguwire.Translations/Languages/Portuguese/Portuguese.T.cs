@@ -23,13 +23,14 @@ public partial class Portuguese
     public string Template_Edit => "Editar modelo";
     public string Template_Description => "Descrição";
     public string Template_DescriptionNote => "Uma linha, mostrada sob o nome em Novo terminal.";
-    public string Template_Command => "Comando";
-    public string Template_CommandNote => "O programa que o agente executa, com as suas opções e modelo, como claude --model opus.";
     public string Template_Instructions => "Instruções";
-    public string Template_InstructionsNote => "Enviadas ao agente como primeira mensagem, com a tarefa.";
-    public string Template_NameError => "1 a 32 de a-z 0-9 - _ ., a começar por uma letra ou um algarismo";
-    public string Template_NameTaken => "Esse computador já tem um modelo chamado {0}: edite-o.";
-    public string Template_SavedAs => "Guardado como {0} nesse computador.";
-    public string Template_NoFolder => "Não foi possível saber onde esse computador guarda os modelos.";
-    public string Template_NoFrontmatter => "Este ficheiro de modelo não tem frontmatter (tem de começar por ---), por isso não pode ser editado aqui.";
+    public string Template_InstructionsNote => "Enviadas antes da tarefa, como primeira mensagem do agente.";
+    public string Template_Agent => "Agente";
+    public string Template_Options => "Opções";
+    public string Template_OptionsNote => "Acrescentadas depois do programa do agente, tal como as escreve, como --model opus.";
+    public string Template_Everywhere => "Guardado em todos os computadores a que se liga, para que cada um dos seus dispositivos o veja.";
+    public string Template_NotSaved => "Não guardado: nenhum computador ligado o pôde guardar.";
+    public string Template_Delete => "Eliminar modelo";
+    public string Template_NoInstructions => "Não é possível dar instruções a {0} ao iniciar: deixe-as vazias ou escolha outro agente.";
+    public string Template_NameTaken => "Já tem um modelo chamado {0}: edite-o.";
 }

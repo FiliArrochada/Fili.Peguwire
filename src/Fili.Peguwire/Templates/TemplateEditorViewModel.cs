@@ -1,72 +1,63 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Fili.Peguwire.Terminals;
+using Fili.Peguwire.NewTerminal;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Templates;
 
 /// <summary>
-/// Makes a Herdr Core template, or edits one, on the computer <paramref name="actions"/> reach: its
-/// name, description, command and instructions, written as <c>&lt;name&gt;.md</c> in that core's templates
-/// folder. A template is edited under its own name (another name would be another file). Other
-/// frontmatter lines the file has are kept.
+/// Makes a saved template, or edits one (design 33 §4.5): its name, description, agent, options and instructions,
+/// kept on every connected computer (<see cref="SavedTemplatesSync"/>). No folder and no computer: a template is
+/// reused anywhere, the folder chosen when it starts.
 /// </summary>
-/// <param name="actions">That computer's core.</param>
+/// <param name="save">Saves it everywhere; false when no computer took it.</param>
+/// <param name="delete">Deletes it everywhere, by id; false when no computer took it.</param>
+/// <param name="existing">The templates there are now (a new one's name must not be one of theirs).</param>
 /// <param name="editing">The template to edit; null for a new one.</param>
-public sealed partial class TemplateEditorViewModel(ITerminalActions actions, string? editing = null) : ObservableObject
+/// <param name="startAgent">A new one's agent, as New terminal has it chosen; null for the first.</param>
+/// <param name="startOptions">A new one's options, as New terminal has them typed.</param>
+public sealed partial class TemplateEditorViewModel(Func<SavedTemplate, Task<bool>> save, Func<string, Task<bool>> delete,
+    IReadOnlyList<SavedTemplate> existing, SavedTemplate? editing = null, string? startAgent = null, string? startOptions = null) : ObservableObject
 {
-    IReadOnlyList<string> _taken = [];
-    IReadOnlyList<string> _otherLines = [];
-
-    /// <summary>A new template, not one read from its file.</summary>
+    /// <summary>A new template, not one being edited.</summary>
     public bool IsNew => editing is null;
 
     public string Title => IsNew ? Tr.Template_New : Tr.Template_Edit;
 
+    /// <summary>Every agent Peguwire can start; one a saved template names that this build does not know is kept as it is.</summary>
+    public IReadOnlyList<AgentTemplate> Agents { get; } = AgentStart.All;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(NameError))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private string _name = editing ?? "";
+    private string _name = editing?.Name ?? "";
+
+    [ObservableProperty] private string _description = editing?.Description ?? "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstructionsError))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private string _description = "";
+    private AgentTemplate _agent = AgentStart.All.FirstOrDefault(a => a.Row.Agent == (editing is null ? startAgent : editing.Agent)) ?? AgentStart.All[0];
+
+    [ObservableProperty] private string _options = (editing is null ? startOptions : editing.Options) ?? "";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InstructionsError))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private string _command = "";
-
-    [ObservableProperty] private string _instructions = "";
-
-    /// <summary>Where it is saved, on that computer; empty until found.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SavedAs))]
-    private string _folder = "";
-
-    public string SavedAs => Folder.Length > 0 ? Fmt(Tr.Template_SavedAs, TemplateFolder.FileOf(Folder, Name.Trim() is { Length: > 0 } n ? n : "…")) : "";
-
-    /// <summary>Reading the folder or the file; nothing can be saved until it is done.</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private bool _isLoading = true;
+    private string _instructions = editing?.Instructions ?? "";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(DeleteCommand))]
     private bool _isSaving;
-
-    /// <summary>The folder or the file could not be read: nothing can be saved.</summary>
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
-    private bool _failed;
 
     [ObservableProperty] private string _error = "";
 
-    /// <summary>Raised once: with the template's name when saved, null on Cancel.</summary>
-    public event Action<string?>? Closed;
+    /// <summary>Raised once: with the template when saved, null on Cancel or Delete.</summary>
+    public event Action<SavedTemplate?>? Closed;
 
     bool _closed;
 
-    void Close(string? saved)
+    void Close(SavedTemplate? saved)
     {
         if (_closed)
             return;
@@ -74,75 +65,37 @@ public sealed partial class TemplateEditorViewModel(ITerminalActions actions, st
         Closed?.Invoke(saved);
     }
 
-    /// <summary>Why the name can't be used; empty when it can, or is still empty.</summary>
-    public string NameError
-    {
-        get
-        {
-            var name = Name.Trim();
-            if (name.Length == 0)
-                return "";
-            if (!TemplateDocument.IsValidName(name))
-                return Tr.Template_NameError;
-            return IsNew && _taken.Contains(name, StringComparer.Ordinal) ? Fmt(Tr.Template_NameTaken, name) : "";
-        }
-    }
+    /// <summary>Why the name can't be used: another template has it. Empty when it can, or is still empty.</summary>
+    public string NameError =>
+        Name.Trim() is { Length: > 0 } name
+        && existing.Any(t => t.Id != editing?.Id && string.Equals(t.Name, name, StringComparison.CurrentCultureIgnoreCase))
+            ? Fmt(Tr.Template_NameTaken, name) : "";
 
-    partial void OnNameChanged(string value) => OnPropertyChanged(nameof(SavedAs));
-
-    /// <summary>Finds the folder, the names taken (a new one) or the file (an edit).</summary>
-    public async Task LoadAsync()
-    {
-        try
-        {
-            var (folder, error) = await actions.TemplateFolderAsync();
-            if (folder is null)
-            {
-                Fail(error);
-                return;
-            }
-            Folder = folder;
-            if (editing is null)
-            {
-                _taken = [.. (await actions.TemplatesAsync()).Select(t => t.Name)];
-                OnPropertyChanged(nameof(NameError));
-                return;
-            }
-            var (template, readError) = await actions.ReadTemplateAsync(editing);
-            if (template is null)
-            {
-                Fail(readError);
-                return;
-            }
-            (Description, Command, Instructions, _otherLines) = (template.Description, template.Command, template.Instructions, template.OtherLines);
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    void Fail(string? error)
-    {
-        Failed = true;
-        Error = error ?? Tr.Template_NoFolder;
-    }
+    /// <summary>Instructions for an agent that takes no task as it starts would never reach it.</summary>
+    public string InstructionsError =>
+        Instructions.Trim().Length > 0 && !Agent.TakesTask ? Fmt(Tr.Template_NoInstructions, Agent.Title) : "";
 
     /// <summary>The template as it would be saved; null while something is missing or invalid.</summary>
-    public TemplateDocument? Build()
+    public SavedTemplate? Build()
     {
-        var name = Name.Trim();
-        // One line each: a line break would end the frontmatter value and start another key.
-        var description = OneLine(Description);
-        var command = OneLine(Command);
-        if (name.Length == 0 || NameError.Length > 0 || description.Length == 0 || command.Length == 0)
+        var name = OneLine(Name);
+        if (name.Length == 0 || NameError.Length > 0 || InstructionsError.Length > 0)
             return null;
-        return new TemplateDocument(name, description, command, Instructions) { OtherLines = _otherLines };
+        // Kept: the id, and fields a newer build added.
+        return (editing ?? new SavedTemplate { Id = SavedTemplate.NewId() }) with
+        {
+            Name = name,
+            Description = OneLine(Description) is { Length: > 0 } d ? d : null,
+            // An agent this build does not know stays the one it was until another is chosen.
+            Agent = editing is { } e && AgentStart.All.All(a => a.Row.Agent != e.Agent) && Agent == AgentStart.All[0] ? e.Agent : Agent.Row.Agent,
+            Options = OneLine(Options) is { Length: > 0 } o ? o : null,
+            Instructions = Instructions.Trim() is { Length: > 0 } i ? i : null,
+        };
     }
 
-    static string OneLine(string text) => string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+    static string OneLine(string text) => string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
-    bool CanSave() => !IsLoading && !IsSaving && !Failed && Build() is not null;
+    bool CanSave() => !IsSaving && Build() is not null;
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
@@ -153,10 +106,32 @@ public sealed partial class TemplateEditorViewModel(ITerminalActions actions, st
         Error = "";
         try
         {
-            if (await actions.SaveTemplateAsync(template) is { } error)
-                Error = error;
+            if (await save(template))
+                Close(template);
             else
-                Close(template.Name);
+                Error = Tr.Template_NotSaved;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    bool CanDelete() => !IsNew && !IsSaving;
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        if (editing is null)
+            return;
+        IsSaving = true;
+        Error = "";
+        try
+        {
+            if (await delete(editing.Id))
+                Close(null);
+            else
+                Error = Tr.Template_NotSaved;
         }
         finally
         {
