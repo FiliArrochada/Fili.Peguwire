@@ -36,6 +36,9 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Peguwire no longer closes when a computer reached over SSH drops the connection.** That
+  computer now shows as disconnected, with *Reconnect*, like any other lost connection.
+
 ## Before you update
 
 - The old Pasture is gone, and with it the sheep's cards (names, fleece and breed), the barn, the

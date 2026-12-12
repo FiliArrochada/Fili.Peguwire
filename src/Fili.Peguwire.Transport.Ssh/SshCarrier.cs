@@ -120,13 +120,27 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
-        public override int Read(byte[] buffer, int offset, int count) => Checked(output.Read(buffer, offset, count));
+        // SSH.NET says a dropped session with its own exceptions ("Client not connected."), which no
+        // reader of a Stream expects: HerdrNet ends a connection on IOException, and anything else left
+        // the call that hit it unhandled. Every use of the session below says it as an IOException.
+        static IOException Lost(Exception e) => new(e.Message, e);
 
-        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            Checked(await output.ReadAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false));
+        static bool IsSessionGone(Exception e) => e is Renci.SshNet.Common.SshException or System.Net.Sockets.SocketException;
 
-        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            Checked(await output.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            try { return Checked(output.Read(buffer, offset, count)); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            try { return Checked(await output.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
 
         // The end of the output: a clean exit stays an end; a failure says why, in the command's own words.
         int Checked(int read)
@@ -144,17 +158,32 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
         (int?, string) Ended() =>
             running is { IsCompleted: true } && command is not null ? (command.ExitStatus, command.Error) : (null, "");
 
-        public override void Write(byte[] buffer, int offset, int count) => input.Write(buffer, offset, count);
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            try { input.Write(buffer, offset, count); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
 
-        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
-            input.WriteAsync(buffer, cancellationToken);
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            try { await input.WriteAsync(buffer, cancellationToken).ConfigureAwait(false); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
 
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            input.WriteAsync(buffer, offset, count, cancellationToken);
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-        public override void Flush() => input.Flush();
+        public override void Flush()
+        {
+            try { input.Flush(); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
 
-        public override Task FlushAsync(CancellationToken cancellationToken) => input.FlushAsync(cancellationToken);
+        public override async Task FlushAsync(CancellationToken cancellationToken)
+        {
+            try { await input.FlushAsync(cancellationToken).ConfigureAwait(false); }
+            catch (Exception e) when (IsSessionGone(e)) { throw Lost(e); }
+        }
 
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
 
@@ -164,15 +193,24 @@ public sealed class SshCarrier(PairedMachine machine, string privateKey) : IHerd
         {
             if (disposing)
             {
-                // Closing stdin is hc connect's end of input; then the session goes.
-                input.Dispose();
-                if (running is { IsCompleted: false })
-                    command?.CancelAsync();
-                command?.Dispose();
-                client?.Dispose();
+                // Closing stdin is hc connect's end of input; then the session goes. Each step may find the
+                // session already dropped (the computer closed it): that is the end being asked for, not a fault.
+                Quietly(input.Dispose);
+                if (running is { IsCompleted: false } && command is not null)
+                    Quietly(() => command.CancelAsync());
+                if (command is not null)
+                    Quietly(command.Dispose);
+                if (client is not null)
+                    Quietly(client.Dispose);
             }
 
             base.Dispose(disposing);
+        }
+
+        static void Quietly(Action step)
+        {
+            try { step(); }
+            catch (Exception e) when (IsSessionGone(e) || e is IOException or ObjectDisposedException or InvalidOperationException) { }
         }
     }
 }

@@ -57,6 +57,45 @@ public sealed class SshCommandEndTests
         Assert.Equal(127, failure.ExitCode);
     }
 
+    // An input SSH.NET has already dropped: every use says so its own way, as the computer closing the session does.
+    sealed class DroppedInput : MemoryStream
+    {
+        static Renci.SshNet.Common.SshConnectionException Gone() => new("Client not connected.");
+        public override void Write(byte[] buffer, int offset, int count) => throw Gone();
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) => throw Gone();
+        public override void Flush() => throw Gone();
+        public override Task FlushAsync(CancellationToken cancellationToken) => throw Gone();
+        protected override void Dispose(bool disposing) => throw Gone();
+    }
+
+    static Stream Dropped() => new SshCarrier.ChannelStream(null, null, new MemoryStream(), new DroppedInput(), null, () => (null, ""));
+
+    [Fact]
+    public async Task A_session_the_computer_dropped_is_a_lost_stream_and_closing_it_is_quiet()
+    {
+        var stream = Dropped();
+        var ct = TestContext.Current.CancellationToken;
+
+        // An IOException is what every reader of a Stream (HerdrNet's included) takes as the link gone.
+        Assert.IsType<Renci.SshNet.Common.SshConnectionException>((await Assert.ThrowsAsync<IOException>(() => stream.WriteAsync(new byte[4], ct).AsTask())).InnerException);
+        Assert.Throws<IOException>(() => stream.Write(new byte[4], 0, 4));
+        await Assert.ThrowsAsync<IOException>(() => stream.FlushAsync(ct));
+        Assert.Throws<IOException>(stream.Flush);
+
+        // Closing a session that is already gone is the end asked for, not a fault.
+        stream.Dispose();
+    }
+
+    [Fact]
+    public async Task A_dropped_session_comes_out_of_HerdrNet_as_a_lost_connection()
+    {
+        var failure = await Assert.ThrowsAsync<HerdrConnectionException>(() =>
+            HerdrConnection.ConnectAsync(new StreamTransport(Dropped()), cancellationToken: TestContext.Current.CancellationToken)
+                .WaitAsync(Timeout, TestContext.Current.CancellationToken));
+
+        Assert.IsType<IOException>(failure.InnerException);
+    }
+
     [Fact]
     public void A_paired_computers_banner_says_it_in_the_apps_language_with_its_own_hint()
     {
