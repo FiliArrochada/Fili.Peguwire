@@ -18,9 +18,9 @@ namespace Fili.Peguwire.Desktop;
 /// compactions as the <c>peguwire</c> reporter would (<see cref="Reported"/>), and the done and idle ones
 /// answer what is typed into them, so <i>Start fresh with handoff</i> runs through; the long Claude session
 /// reports only some seconds into each run, so its offer appears in view (<see cref="OfferFreshLater"/>). Settings live in the repo's gitignored <c>artifacts/demo/settings.json</c>,
-/// so a theme or language tried there never touches the person's own. The same run is the Valley's demo:
-/// <see cref="FillEast"/> adds East Farm, a second core on this computer, and the window shows both, in
-/// the Pasture's cutaway, with the companion. The desktop's <i>Demo</i> launch profile passes <c>--demo</c>;
+/// so a theme or language tried there never touches the person's own. The same run is the Pasture's demo:
+/// <see cref="FillEast"/> adds East Farm, a second core on this computer, and the window shows both in
+/// the Pasture, with the companion. The desktop's <i>Demo</i> launch profile passes <c>--demo</c>;
 /// <c>HC_SESSION=peguwire-demo hc server stop</c> and <c>HC_SESSION=peguwire-demo-east hc server stop</c>
 /// clear the cores.
 /// </summary>
@@ -30,20 +30,12 @@ static class DemoRun
     public const string Session = "peguwire-demo";
     /// <summary>East Farm's core, the demo's second computer.</summary>
     public const string EastSession = "peguwire-demo-east";
-    public const string ValleyWest = "peguwire-valley-west";
-    public const string ValleyEast = "peguwire-valley-east";
 
     const string AppWorkspace = "w-demo-app";
     const string OpsWorkspace = "w-demo-ops";
 
     /// <summary>True when <c>--demo</c> was passed to a debug build.</summary>
     public static bool Asked(string[] args) => IsDebug && args.Contains("--demo");
-
-    /// <summary>
-    /// True when <c>--valley-alpha</c> was passed to a debug build: the Valley is not in release builds
-    /// (owner, 2026-12-11), so a release ignores the switch.
-    /// </summary>
-    public static bool ValleyAlphaAsked(string[] args) => IsDebug && args.Contains("--valley-alpha");
 
 #if DEBUG
     const bool IsDebug = true;
@@ -107,39 +99,6 @@ static class DemoRun
             Sheep(target, "Greenhouse", "codex", "blocked", "question", Pasture.ValleyStudySample.Question),
             Sheep("ash", "Workshop", "gemini", "blocked", "permission", Pasture.ValleyStudySample.Permission),
             Sheep("alder", "Field", "claude", "idle", "", ""));
-    }
-
-    /// <summary>
-    /// <c>--demo --valley-research</c>: the Valley study's four farms of <paramref name="studySize"/> sessions
-    /// in all, each its own disposable core; the study settings start in the Pasture.
-    /// </summary>
-    public static void FillStudy(string hc, SettingsStore settings, string target, string west, string east, int studySize)
-    {
-        var north = west + "-north";
-        var south = west + "-south";
-        settings.Update(s => s with
-        {
-            Connections = [Farm(hc, "East Farm", east), Farm(hc, "North Farm", north), Farm(hc, "South Farm", south)],
-            Motion = s.Motion ?? false,
-            CheckForUpdates = false,
-            PastureAtStart = true,
-        });
-        var folder = ValleyFolder(settings);
-        const string garden = "Garden", orchard = "Orchard", api = "API";
-        void StudyFarm(string session, params Planned[] opening)
-        {
-            var fillers = Enumerable.Range(opening.Length, studySize / 4 - opening.Length)
-                .Select(i => Sheep($"watch-{i + 1:00}", i % 3 == 0 ? garden : i % 3 == 1 ? orchard : api,
-                    i % 2 == 0 ? "codex" : "claude", i % 2 == 0 ? "idle" : "working", "", ""));
-            FillFarm(hc, folder, session, [.. opening, .. fillers]);
-        }
-        StudyFarm(west, Sheep("clover", garden, "claude", "blocked", "question", "Should the list cache be shared between API versions?"),
-            Sheep("fern", orchard, "gemini", "working", "40", "Reviewing migration tests"),
-            Sheep("spruce", api, "codex", "blocked", "question", "May I remove the unused compatibility fixture?"));
-        StudyFarm(east, Sheep(target, garden, "codex", "blocked", "question", Pasture.ValleyStudySample.Question),
-            Sheep("ash", garden, "gemini", "blocked", "permission", Pasture.ValleyStudySample.Permission));
-        StudyFarm(north, Sheep("ash", garden, "codex", "blocked", "question", "What is the expected pagination limit for older clients?"));
-        StudyFarm(south, Sheep("hazel", api, "claude", "blocked", "permission", Pasture.ValleyStudySample.Permission));
     }
 
     /// <summary>A farm another core on this computer stands for, reached through <c>hc connect --session</c>.</summary>

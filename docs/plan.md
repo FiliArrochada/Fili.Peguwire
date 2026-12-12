@@ -157,19 +157,15 @@ the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/2
   repo `CLAUDE.md` (web gateway rule). State: later.
 
 ### The Pasture
-The fixes from design 24 are listed under [open bugs](#the-pasture-design-24-findings). Beyond them:
-- **A legend card** ("What you see"). Source: design 24 PR-12. State: recommended first among the looks.
-- **A board service for trackers** (one read at a time, cancel, cache, named failures; PR-08, when
-  trackers get their next round) and **labels on the four trackers never run** (PR-09, now).
-- **Keepsakes as dated items**, not a score. Source: PR-10.
-- **The dog and the shepherd walking** (today the dog sits at once and the shepherd stands). Source:
-  design 23 §D, §N, ADR-0024. State: decided, built without it.
-- **Weather** (cosmetic, never rain on failure), **wildlife, ear flicks**. Source: design 23 §F, §N,
-  ADR-0024. State: decided, not built. Needs: the owner to ask, or drop from ADR-0024.
-- **A day's tally**, **sheep journal**, **"also rename the terminal" on the card**, **more accessories
-  and the ram** (its sheet is catalogued, unused), **campaigns**, **photo mode**, **shared farms**.
-  Source: design 20 §3, 23 §D, §F, §J. State: proposed or later.
-- **Gitea keepsakes**. Source: design 23 §Q. State: parked. Needs: someone with `tea`.
+The cutaway (design 31) is the Pasture since 2026-12-12 (owner): every other layout was removed, and the
+Pasture continues from it. Open:
+- **A lone workspace leaves half a farm empty**: a paddock takes one of a farm's two room columns.
+  Source: the one-computer check, 2026-12-12.
+- **Pasture settings on a phone or a page**: Settings hides the section there, and the house that held
+  them went with the old Pasture. Source: the cutaway switch, 2026-12-12.
+- **The cutaway on a phone and a page**: never seen live. Source: built.md *The Pasture view*.
+- **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
+  dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
 
 ## Open bugs and leftovers
 
@@ -208,19 +204,13 @@ The fixes from design 24 are listed under [open bugs](#the-pasture-design-24-fin
 - The *Increase*/*Decrease* arrows of the font-size box may still be English (unconfirmed).
 
 ### The Pasture (design 24 findings)
-PR-01 is fixed (an unreadable `peguwire.flock` is left as it is, never overwritten); the other 28
-findings stand. The ones most worth doing first:
+Design 24 reviewed the Pasture before the cutaway replaced it; PR-01 is fixed (an unreadable
+`peguwire.flock` is left as it is, never overwritten), and findings about the removed scene (cards,
+house, quest board, sheep buttons) went with it. Still open:
 - **PR-02** needs-you is never said in the window's notice while the Pasture shows.
-- **PR-03** a needs-you sheep can be scrolled out of sight.
-- **PR-04** sheep buttons are 24 px, not 48 px on touch.
-- **PR-05** the house and quest cards never take keyboard focus.
-- **PR-06** Escape or Back with a card open leaves the Pasture instead of closing the card.
-- **PR-15/16** the Pasture keeps ticking while hidden, and syncs on every refresh even if never opened.
+- **PR-16** the Pasture syncs on every refresh even if never opened.
 - **PR-18** no size budget for the flock document.
 - **PR-19** the Linux bleat writes a predictable file in shared `/tmp` and never deletes it.
-
-The rest (PR-07 … PR-29: metaphors, score-like keepsakes, structure, translations, High Contrast wash,
-focus on switching in) are in [design 24](design/24-pasture-review.md).
 
 ### Repo hygiene
 - `src/Fili.Peguwire.Ssh/` is an untracked leftover holding only `obj/` (safe to delete locally).
@@ -239,7 +229,7 @@ Each line points at items above or names what only the owner can do.
   `PEGUWIRE_ANDROID_*` secrets (the APK is attached since 0.3.1).
 - **Decisions**: design 21 §8 Q2–Q4 (agent control); design 19 §6 Q2 (checklist step 3; Q1 and
   Q4 answered 2026-11-21, Q3 settled by *Away from home*); new terminals in the shown
-  workspace; design 24 PR-13 (whether quests, names and looks may live only in the Pasture).
+  workspace.
 - **An SSH pairing on a real phone**: BlueStacks paired over SSH (2026-11-13) and an Android phone
   joined through the gateway (2026-11-30), but no real phone over SSH is recorded. Confirm, then update
   ADR-0014.
@@ -255,8 +245,8 @@ Each line points at items above or names what only the owner can do.
   Windows and Linux; Alt and ⇧Tab on a phone; one typing, flood and touch pass on the published
   terminal control (2026.3.8, the same code as the fork, but never run by hand as a package).
 - **Time**: real agent history before *Agent comparisons* means anything; the owner's week with the
-  Pasture (design 24 *Questions*), which decides PR-07 and PR-20; a five-second newcomer test for PR-11.
-- **Accounts and tools**: Qwen Code past sign-in; `glab`, `tea`, `jira`, `az` with real accounts.
+  cutaway Pasture.
+- **Accounts and tools**: Qwen Code past sign-in.
 - **Upstream**: the Devolutions terminal pull request (merge, or keep the fork); herdr-core's elevated
   SSH autostart ([upstream note](upstream/herdr-core-elevated-ssh-autostart.md)).
 - **Licences**: the theme package's MS-PL parts, and Velopack's native dependencies in the notices.

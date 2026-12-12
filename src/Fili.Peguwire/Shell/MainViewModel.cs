@@ -177,8 +177,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (machine == Computers.Primary)
                 ComputerList.SetConnected(machine.Connection.IsConnected);
             // Its node greys or lights up; in one list its workspaces come or go; a core's machine that is
-            // this computer lists its terminals again, or no longer (ShownItems).
-            if ((Valley is not null || Computers.ShowsComputers || Computers.All.Any(m => m.Joined.HasMachines)) && !_refreshing)
+            // this computer lists its terminals again, or no longer (ShownItems); its farm in the Pasture says so.
+            if (!_refreshing)
                 Refresh();
             if (machine == Computers.Primary)
                 OnPropertyChanged(nameof(TreeConnected));
@@ -479,17 +479,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The Pasture: every computer's agents as a flock (docs/design/20), synced with the tree.</summary>
     public Pasture.PastureViewModel Pasture { get; } = new();
 
-    internal Pasture.ValleyState? Valley { get; private set; }
-
-    internal void SaveValleyYard(string key, Pasture.ValleyYard value) =>
-        _settings.Update(s => s with
-        {
-            ValleyYards = new Dictionary<string, Pasture.ValleyYard>(s.ValleyYards ?? []) { [key] = value },
-        });
+    /// <summary>
+    /// What the Pasture shows: one farm per computer, cut open (docs/design/31), on every head. The demo replaces it
+    /// with one that also shows its sample session (<see cref="EnableValley"/>).
+    /// </summary>
+    internal Pasture.ValleyState Valley { get; private set; } = new(Fili.Peguwire.Pasture.ValleyFarm.HasLiveSnapshot);
 
     internal void EnableValley(Pasture.ValleyState valley)
     {
-        Valley ??= valley;
+        Valley = valley;
         Refresh();
     }
 
@@ -501,32 +499,21 @@ public sealed partial class MainViewModel : ObservableObject
         ValleyResearchNavigation?.Invoke(inbox);
     }
 
-    internal void LogValleyStudy(string layout, string action, bool? focused = null, double? milliseconds = null) =>
-        _logger.LogDebug("Valley study: {Layout} {Action}; pane focused {Focused}; action elapsed ms {Elapsed}",
-            layout, action, focused, milliseconds);
-
-    internal Task OpenValleyTerminalAsync(TerminalItemViewModel item) => TryOpenValleyTerminalAsync(item);
+    internal void LogValleyStudy(string action, bool? focused = null, double? milliseconds = null) =>
+        _logger.LogDebug("Pasture: {Action}; pane focused {Focused}; action elapsed ms {Elapsed}",
+            action, focused, milliseconds);
 
     internal async Task<bool> TryOpenValleyTerminalAsync(TerminalItemViewModel item)
     {
         if (item.Owner is not { } owner)
             return false;
         var key = Fili.Peguwire.Pasture.ValleySessionKey.Of(owner, item);
-        bool Current() => Valley?.CanOpen(owner) == true && item.Terminal.IsLive &&
+        bool Current() => Valley.CanOpen(owner) && item.Terminal.IsLive &&
             Fili.Peguwire.Pasture.ValleySessionKey.Of(owner, item) == key && ReferenceEquals(owner.Terminals.Find(item.Address), item);
         if (!Current())
             return false;
         await OpenAsync(item, Current);
         return Current() && !ShowsPasture && ReferenceEquals(FocusedTerminal, item);
-    }
-
-    internal void OpenValleyWorkspace(Pasture.PaddockViewModel paddock)
-    {
-        if (paddock.WorkspaceId is not { } id || paddock.Owner is not { } owner ||
-            Valley?.CanOpen(owner) != true || owner.Store.Document.Find(id) is null)
-            return;
-        SetCurrent(owner);
-        Show(id, null, 0);
     }
 
     /// <summary>Opens an agent's terminal from the agents section, as a sidebar row would.</summary>
@@ -799,8 +786,8 @@ public sealed partial class MainViewModel : ObservableObject
             var needYou = all.Count(i => i.State == TerminalDisplayState.NeedsYou);
             WindowTitle = needYou > 0 ? $"{_baseTitle} — {Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : _baseTitle;
             Agents.Sync(all);
-            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: Valley is not null);
-            Valley?.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
+            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
+            Valley.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
             (Summary, NeedsYouText) = StatusSummary(all);
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
@@ -1249,26 +1236,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public Task DropOnSidebarAsync(string pane, object? row) =>
         SidebarDropTarget(pane, row) is { } target && ItemOf(pane) is { } item
-            ? MoveToWorkspaceAsync(item, target.Length == 0 ? null : target)
-            : Task.CompletedTask;
-
-    /// <summary>
-    /// Where a terminal (a pane value) dragged onto a paddock of the Pasture would go, by the sidebar's
-    /// rules (<see cref="SidebarDropTarget"/>): the paddock's workspace, or "" (none) for the hillside;
-    /// null when it would change nothing or the paddock is another computer's.
-    /// </summary>
-    public string? PaddockDropTarget(string pane, Pasture.PaddockViewModel paddock)
-    {
-        if (ItemOf(pane) is not { } item || paddock.Owner is { } owner && owner != OwnerOf(item))
-            return null;
-        if (paddock.WorkspaceId is not { } id)
-            return SidebarDropTarget(pane, null);
-        return OwnerOf(item).Tree.Find(id) is { } group ? SidebarDropTarget(pane, group) : null;
-    }
-
-    /// <summary>A terminal dropped on a paddock: into its workspace, or out of any for the hillside.</summary>
-    public Task DropOnPaddockAsync(string pane, Pasture.PaddockViewModel paddock) =>
-        PaddockDropTarget(pane, paddock) is { } target && ItemOf(pane) is { } item
             ? MoveToWorkspaceAsync(item, target.Length == 0 ? null : target)
             : Task.CompletedTask;
 
@@ -2108,8 +2075,8 @@ public sealed partial class MainViewModel : ObservableObject
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = saved.Connections,
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
-            PastureAtStart = saved.PastureAtStart, PastureBells = saved.PastureBells, PastureSeasons = saved.PastureSeasons,
-            PastureDayNight = saved.PastureDayNight, PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
+            PastureAtStart = saved.PastureAtStart, PastureSeasons = saved.PastureSeasons,
+            PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
             Notifications = saved.Notifications, KeepRunning = saved.KeepRunning, DetailedLog = saved.DetailedLog,
         });
         // The log follows at once (RunLog): no restart for a detailed log.
@@ -2130,21 +2097,6 @@ public sealed partial class MainViewModel : ObservableObject
         Computers.All.Select(m => new DiagnosticsComputer(m.Name, m.Connection.IsConnected,
             Common.Diagnostics.Way(m.Active.Profile?.Paired, m.Active.Profile is not null))),
         Log, DateTimeOffset.Now);
-
-    /// <summary>This device's settings as they are now (the Shepherd's house reads the Pasture's from them).</summary>
-    public AppSettings CurrentSettings => _settings.Current;
-
-    /// <summary>
-    /// Changes the Pasture's own settings from the Shepherd's house (design 23, G12) and applies them at once, as
-    /// Settings' Save would: looks, and whether its window stays on top. Only those fields: the rest stay as they are.
-    /// </summary>
-    public void ChangePastureSettings(Func<AppSettings, AppSettings> change)
-    {
-        _settings.Update(change);
-        // The looks first, whoever listens: a Pasture shown without the main view still dresses.
-        Fili.Peguwire.Pasture.PastureLooks.Apply(_settings.Current);
-        SettingsApplied?.Invoke(_settings.Current);
-    }
 
     /// <summary>
     /// Shows a planned settings change and asks before it is made (the view's dialog). Null: no view
@@ -2610,12 +2562,9 @@ public sealed partial class MainViewModel : ObservableObject
         // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
         commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),
             () => { SwitchPasture(); return Task.CompletedTask; }));
-        if (Valley?.Research is { } research)
-        {
-            commands.Insert(4, new(Tr.Pasture_StudyFind, null, () => { OpenValleyResearch(inbox: false); return Task.CompletedTask; }));
-            commands.Insert(5, new(Fmt(Tr.Pasture_StudyInbox, research.Sessions.Count(s => s.NeedsAttention)), null,
-                () => { OpenValleyResearch(inbox: true); return Task.CompletedTask; }));
-        }
+        commands.Insert(4, new(Tr.Pasture_StudyFind, null, () => { OpenValleyResearch(inbox: false); return Task.CompletedTask; }));
+        commands.Insert(5, new(Fmt(Tr.Pasture_StudyInbox, Valley.Research.Sessions.Count(s => s.NeedsAttention)), null,
+            () => { OpenValleyResearch(inbox: true); return Task.CompletedTask; }));
         // A pane with tabs (ADR-0020): its next and previous, with their keys.
         if (FocusedTabCount > 1)
         {

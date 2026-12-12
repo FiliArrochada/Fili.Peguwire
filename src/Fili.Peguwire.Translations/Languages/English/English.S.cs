@@ -74,12 +74,10 @@ public partial class English
     public string Settings_KeepRunning => "Keep running in the background";
     public string Settings_KeepRunningNote => "Keeps the connection open while Peguwire is out of sight, so notifications still arrive. Android shows a notice of its own meanwhile, and asks once to leave Peguwire out of battery optimisation. Some phones (Honor, Huawei, Xiaomi) also need Peguwire allowed to run in the background in their own battery or app launch settings.";
     public string Settings_PastureNote => "The Pasture shows each agent as a sheep, in place of the terminals. Switch between the two with the sheep at the top, the command palette or its shortcut; opening a terminal goes back to the terminals.";
-    public string Settings_PastureBells => "Bells on the sheep";
     public string Settings_PastureSeasons => "Seasons in the field";
     public string Settings_SeasonsOff => "No seasons";
     public string Settings_SeasonsNorth => "Seasons of the northern hemisphere";
     public string Settings_SeasonsSouth => "Seasons of the southern hemisphere";
-    public string Settings_PastureDayNight => "Day and night follow the clock";
     public string Settings_PastureBleat => "A bleat when an agent needs you while Peguwire is out of sight";
     public string Settings_PastureQuiet => "Quiet: the sheep stand still and nothing bleats";
     public string Settings_PastureShirt => "The shepherd’s shirt";

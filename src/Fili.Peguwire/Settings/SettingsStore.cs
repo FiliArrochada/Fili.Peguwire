@@ -7,8 +7,6 @@ namespace Fili.Peguwire.Settings;
 /// <summary>What Peguwire keeps on this machine. Never in the core: this is per device.</summary>
 public sealed record AppSettings
 {
-    public Dictionary<string, Pasture.ValleyYard>? ValleyYards { get; init; }
-
     /// <summary>
     /// New terminal › Agent's last start per computer (a machine key): the agent, its options and folder, so the
     /// next is two taps (design 33 §4.4). This device's memory, never shared.
@@ -90,9 +88,6 @@ public sealed record AppSettings
     /// </summary>
     public bool? PastureAtStart { get; init; }
 
-    /// <summary>The Pasture's sheep wear bells; null is no.</summary>
-    public bool? PastureBells { get; init; }
-
     /// <summary>The companion's brain by kind (design 29: <c>br5</c>, <c>agent.claude</c>); null is BR5.</summary>
     public string? CompanionBrain { get; init; }
 
@@ -119,9 +114,6 @@ public sealed record AppSettings
 
     /// <summary>The Pasture's field follows the seasons of <c>north</c> or <c>south</c> (<c>PastureLooks</c>); null: no seasons.</summary>
     public string? PastureSeasons { get; init; }
-
-    /// <summary>The Pasture's light follows this device's clock: dawn, day, dusk and night (<c>PastureLooks</c>); null is no.</summary>
-    public bool? PastureDayNight { get; init; }
 
     /// <summary>The Pasture's shepherd wears this shirt, a dye's word (<c>PastureDyes.Shirts</c>); null: undyed.</summary>
     public string? PastureShirt { get; init; }

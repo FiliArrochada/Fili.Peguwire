@@ -13,15 +13,17 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Pasture;
 
+/// <summary>
+/// The Pasture (docs/design/31): the farms cut open, the inbox of agents waiting on the person, a search of every
+/// session and a reader for one, which opens its terminal.
+/// </summary>
 internal sealed class ValleyStudyView : UserControl
 {
-    enum Layout { Live, Workbench, List }
     enum Page { Map, Queue, Sessions, Reader }
 
     readonly ValleyState _state;
     readonly MainViewModel _main;
-    readonly ValleyView _map;
-    readonly ValleyCutawayView? _cutaway;
+    readonly ValleyCutawayView _cutaway;
     readonly Grid _body = new() { ColumnDefinitions = new("*,0,0") };
     readonly GridSplitter _split = new() { ResizeDirection = GridResizeDirection.Columns, ResizeBehavior = GridResizeBehavior.PreviousAndNext };
     readonly TextBox _query = new() { PlaceholderText = Tr.Pasture_StudyFind };
@@ -43,18 +45,13 @@ internal sealed class ValleyStudyView : UserControl
     readonly List<ValleySessionKey> _queueOrder = [];
     readonly Dictionary<ValleySessionKey, (ValleySession Data, Control Row)> _rowCache = [];
     readonly Dictionary<string, Control> _groupCache = new(StringComparer.Ordinal);
-    readonly ComboBox _overlay;
-    readonly ComboBox _zoom;
     readonly ComboBox _filter;
-    readonly ComboBox _layout;
-    Layout _mode;
     Page _page;
     Page _returnPage;
     ValleySessionKey? _selected;
     ValleySession? _rendered;
     bool _fullReader;
     bool _side;
-    bool _workbenchSplit;
     ValleySessionKey? _marked;
     Vector? _beforeReader;
     (Vector Map, Vector Queue, Vector Reader)? _returnOffsets;
@@ -62,29 +59,15 @@ internal sealed class ValleyStudyView : UserControl
     public ValleyStudyView(MainViewModel main, ValleyState state)
     {
         (_main, _state) = (main, state);
-        _map = new(main, state);
-        _map.Inspect += key => Inspect(key, full: false);
-        _map.OpenResearchTerminal += Open;
-        if (state.Cutaway)
-        {
-            _cutaway = new(state, main);
-            _cutaway.OpenTerminal += Open;
-            _cutaway.Read += key => Inspect(key, full: true);
-        }
-        _layout = Picker(Tr.Pasture_Valley, [Tr.Pasture_StudyLive, Tr.Pasture_StudyWorkbench, Tr.Pasture_StudyList]);
-        _overlay = Picker(Tr.Pasture_StudyOverlay, [Tr.Pasture_StudyOverview, Tr.Pasture_StudyAttention, Tr.Pasture_StudyConnectivity]);
-        _zoom = Picker(Tr.Pasture_StudyZoom, ["100%", "125%", "150%"]);
+        _cutaway = new(state, main);
+        _cutaway.OpenTerminal += Open;
+        _cutaway.Read += key => Inspect(key, full: true);
         _filter = Picker(Tr.Pasture_StudyAttention, [Tr.Pasture_StudyOverview, Tr.Pasture_StudyQuestion, Tr.Pasture_StudyPermission]);
         _back = Action(Tr.Common_Back, () =>
         {
             var wasReader = _page == Page.Reader;
-            if (wasReader)
-                _page = _returnPage;
-            else if (_mode == Layout.List)
-                _page = Page.Sessions;
-            else
-                _page = Page.Map;
-            var returnToAnchor = wasReader && _cutaway is not null && _page == Page.Map ? _selected : null;
+            _page = wasReader ? _returnPage : Page.Map;
+            var returnToAnchor = wasReader && _page == Page.Map ? _selected : null;
             if (_page == Page.Map)
                 _selected = null;
             _fullReader = false;
@@ -93,17 +76,12 @@ internal sealed class ValleyStudyView : UserControl
                 RestoreMap();
             FocusEntry();
             if (returnToAnchor is { } anchor)
-                Dispatcher.UIThread.Post(() => _cutaway!.ShowPreview(anchor), DispatcherPriority.Loaded);
+                Dispatcher.UIThread.Post(() => _cutaway.ShowPreview(anchor), DispatcherPriority.Loaded);
         });
-        var map = Action(Tr.Pasture_Valley, () => Navigate(Page.Map));
-        var workbench = Action(Tr.Pasture_StudyWorkbench, () => Navigate(Page.Queue));
-        var sessions = Action(Tr.Pasture_StudyList, () => Navigate(Page.Sessions));
         _inbox.Click += (_, _) => Navigate(Page.Queue);
         var find = Action(Tr.Pasture_StudyFind, Find);
         _expand = Action(Tr.Pasture_StudyRead, () =>
         {
-            if (_mode == Layout.Workbench)
-                _page = Page.Reader;
             _fullReader = true;
             Refresh();
         });
@@ -112,15 +90,6 @@ internal sealed class ValleyStudyView : UserControl
         _locate = Action(Tr.Pasture_StudyLocate, () => { if (_selected is { } key) Locate(key); });
         _query.TextChanged += (_, _) => RefreshRows();
         AutomationProperties.SetName(_query, Tr.Pasture_StudyFind);
-        _layout.SelectionChanged += (_, _) =>
-        {
-            _mode = (Layout)Math.Max(0, _layout.SelectedIndex);
-            workbench.IsVisible = _mode == Layout.Workbench;
-            map.IsVisible = _mode != Layout.List;
-            Navigate(_mode == Layout.List ? Page.Sessions : Page.Map);
-        };
-        _overlay.SelectionChanged += (_, _) => Refresh();
-        _zoom.SelectionChanged += (_, _) => _map.SetResearchZoom(1 + Math.Max(0, _zoom.SelectedIndex) * 0.25);
         _filter.SelectionChanged += (_, _) => RefreshRows();
 
         _queue = new() { Content = _rows, Margin = new Thickness(12, 4) };
@@ -136,18 +105,17 @@ internal sealed class ValleyStudyView : UserControl
         _reader.Bind(Border.BackgroundProperty, _reader.GetResourceObservable("FiliSurfaceBrush"));
         AutomationProperties.SetName(_split, Tr.Pasture_StudyInspect);
         _split.Focusable = true;
-        _body.Children.Add((Control?)_cutaway ?? _map);
+        _body.Children.Add(_cutaway);
         _body.Children.Add(_queue);
         _body.Children.Add(_split);
         _body.Children.Add(_reader);
-        workbench.IsVisible = false;
         var header = new StackPanel
         {
             Margin = new Thickness(12, 4), Spacing = 4,
             Children =
             {
-                _cutaway is null ? Bar(_layout, map, workbench, _inbox, find, _back) : Bar(_inbox, find, _back),
-                _cutaway is null ? Bar(_overlay, _zoom, _filter, sessions) : Bar(_filter),
+                Bar(_inbox, find, _back),
+                Bar(_filter),
                 _query, _notice,
             },
         };
@@ -159,12 +127,11 @@ internal sealed class ValleyStudyView : UserControl
 
     ValleyResearch Data => _state.Research!;
     bool Wide => Bounds.Width >= 720;
-    bool SplitWorkbench => Wide && _mode == Layout.Workbench && _page == Page.Reader;
     bool ShowReader => _selected is not null && (_page == Page.Reader || _page == Page.Map);
     Vector Camera
     {
-        get => _cutaway?.Offset ?? _map.Camera;
-        set { if (_cutaway is not null) _cutaway.Offset = value; else _map.Camera = value; }
+        get => _cutaway.Offset;
+        set => _cutaway.Offset = value;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -188,16 +155,14 @@ internal sealed class ValleyStudyView : UserControl
             _query.Focus(NavigationMethod.Tab);
         else if (_page == Page.Queue)
             _inbox.Focus(NavigationMethod.Tab);
-        else if (_cutaway is not null)
-            _cutaway.FocusEntry();
         else
-            _map.FocusEntry();
+            _cutaway.FocusEntry();
         if (_returnOffsets is { } offsets)
         {
             _returnOffsets = null;
             Dispatcher.UIThread.Post(() =>
             {
-                if ((_cutaway?.IsVisible ?? _map.IsVisible))
+                if (_cutaway.IsVisible)
                     Camera = offsets.Map;
                 _queue.Offset = offsets.Queue;
                 _readerScroll.Offset = offsets.Reader;
@@ -215,14 +180,14 @@ internal sealed class ValleyStudyView : UserControl
 
     void Navigate(Page page)
     {
-        _cutaway?.DismissPreview();
+        _cutaway.DismissPreview();
         if (_page == Page.Map && _selected is not null && _beforeReader is null)
             _beforeReader = Camera;
         _page = page;
         _selected = null;
         _fullReader = false;
         _notice.Text = "";
-        _main.LogValleyStudy(_mode.ToString(), page.ToString());
+        _main.LogValleyStudy(page.ToString());
         Refresh();
         if (page == Page.Map)
             RestoreMap();
@@ -245,31 +210,20 @@ internal sealed class ValleyStudyView : UserControl
         _selected = key;
         _marked = key;
         _fullReader = full;
-        if (_page != Page.Map || _cutaway is not null)
-        {
-            if (_page != Page.Reader)
-                _returnPage = _page;
-            _page = Page.Reader;
-        }
-        else
-            _returnPage = Page.Map;
+        if (_page != Page.Reader)
+            _returnPage = _page;
+        _page = Page.Reader;
         _notice.Text = "";
-        _main.LogValleyStudy(_mode.ToString(), "inspect");
+        _main.LogValleyStudy("inspect");
         Refresh();
         FocusEntry();
     }
 
     void Locate(ValleySessionKey key)
     {
-        if (_mode == Layout.List)
-            _layout.SelectedIndex = 0;
         _marked = key;
         Navigate(Page.Map);
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_cutaway is not null) _cutaway.Locate(key);
-            else _map.Locate(key);
-        }, DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(() => _cutaway.Locate(key), DispatcherPriority.Loaded);
     }
 
     async Task Open(ValleySessionKey key)
@@ -279,7 +233,7 @@ internal sealed class ValleyStudyView : UserControl
         _returnOffsets = offsets;
         var focused = _state.CanOpen(key.Machine) && Data.Find(key) is { Live: true, Target: { } item } &&
             ValleySessionKey.Of(key.Machine, item) == key && await _main.TryOpenValleyTerminalAsync(item);
-        _main.LogValleyStudy(_mode.ToString(), "open", focused, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        _main.LogValleyStudy("open", focused, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         if (!focused && _main.ShowsPasture)
         {
             _returnOffsets = null;
@@ -295,32 +249,25 @@ internal sealed class ValleyStudyView : UserControl
         _notice.IsVisible = _notice.Text?.Length > 0;
         RefreshRows();
         RenderReader(_selected is { } key ? Data.Find(key) : null);
-        _map.SetResearchContext((ValleyOverlay)_overlay.SelectedIndex, _marked);
-        _cutaway?.Refresh();
+        _cutaway.Refresh();
         ArrangePages();
     }
 
     void ArrangePages()
     {
-        _map.SetResearchViewportWidth(Bounds.Width);
         var show = ShowReader;
         var sample = HasSample(_rendered);
-        var preview = _page == Page.Map && (_mode == Layout.Workbench || !Wide && !_fullReader);
-        var side = Wide && (SplitWorkbench || show && _page == Page.Map && _mode == Layout.Live);
-        if (_side != side || _workbenchSplit != SplitWorkbench)
+        var preview = _page == Page.Map && !Wide && !_fullReader;
+        var side = Wide && show && _page == Page.Map;
+        if (_side != side)
         {
             _side = side;
-            _workbenchSplit = SplitWorkbench;
             _body.ColumnDefinitions[1].Width = side ? new GridLength(8) : new GridLength(0);
             _body.ColumnDefinitions[2].Width = side ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
-            _body.ColumnDefinitions[0].Width = new GridLength(_workbenchSplit ? 1 : 3, GridUnitType.Star);
+            _body.ColumnDefinitions[0].Width = new GridLength(3, GridUnitType.Star);
         }
-        _map.IsVisible = _page == Page.Map && !(show && _fullReader && !Wide);
-        if (_cutaway is not null)
-            _cutaway.IsVisible = _page == Page.Map;
-        _overlay.IsVisible = _page == Page.Map;
-        _zoom.IsVisible = _overlay.IsVisible;
-        _queue.IsVisible = _page is Page.Queue or Page.Sessions || SplitWorkbench;
+        _cutaway.IsVisible = _page == Page.Map;
+        _queue.IsVisible = _page is Page.Queue or Page.Sessions;
         _filter.IsVisible = _query.IsVisible = _queue.IsVisible;
         _reader.IsVisible = show;
         if (Grid.GetColumn(_reader) != (side ? 2 : 0))
@@ -328,21 +275,21 @@ internal sealed class ValleyStudyView : UserControl
         Grid.SetColumn(_split, 1);
         Grid.SetColumnSpan(_reader, side ? 1 : 3);
         _split.IsVisible = side;
-        var sheet = preview && (!Wide || _mode == Layout.Workbench);
+        var sheet = preview && !Wide;
         _reader.VerticalAlignment = sheet ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
-        _reader.HorizontalAlignment = sheet && Wide ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
-        _reader.MaxWidth = sheet && Wide ? Math.Min(440, Bounds.Width * 0.55) : double.PositiveInfinity;
+        _reader.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _reader.MaxWidth = double.PositiveInfinity;
         _reader.MaxHeight = sheet ? Math.Max(220, _body.Bounds.Height * 0.55) : double.PositiveInfinity;
         for (var i = 1; i < _reading.Children.Count; i++)
             _reading.Children[i].IsVisible = !preview;
-        _expand.IsVisible = preview && (sample || _mode == Layout.Workbench);
+        _expand.IsVisible = preview && sample;
         _source.IsVisible = sample && !preview;
-        _back.IsVisible = show || _page == Page.Queue || (_page == Page.Sessions && _mode != Layout.List);
+        _back.IsVisible = show || _page is Page.Queue or Page.Sessions;
     }
 
     void RefreshRows()
     {
-        if (_page is not (Page.Queue or Page.Sessions) && !SplitWorkbench)
+        if (_page is not (Page.Queue or Page.Sessions))
             return;
         var queue = _page != Page.Sessions;
         var entries = Data.Sessions.Where(s => !queue || s.NeedsAttention || !s.Live && s.Activity is

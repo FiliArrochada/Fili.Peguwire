@@ -46,6 +46,11 @@ window in place of the panes, on every head (design 20, D2). The "later" items c
 workspace's quests can follow a tracker (GitHub, GitLab, Gitea, Jira or Azure DevOps, read with the person's own
 command-line tool on that computer, `QuestSources`), and keepsakes are earned from GitHub's and
 GitLab's verified events (`IKeepsakeSource`).
+2026-12-12: the owner made the cutaway (design 31) the Pasture everywhere, release builds included, and
+removed every other layout. The life layer, quests, keepsakes, trackers, bells, day and night and the
+code-drawn art went with the scene that drew them; what stands from this decision is the sprite
+sheets and their palette swaps, seasons, the shirt, the bleat, and the sheep as a logical agent in
+`peguwire.flock`, whose fields (quests and looks included) stay frozen and are kept as they are.
 
 **Alternatives.** Extend the Pasture inside the 2026-11-26 rules (recommended in discovery, not
 chosen). Code-drawn art only (no licence risk, plainer look). A walkable, steerable shepherd (slows

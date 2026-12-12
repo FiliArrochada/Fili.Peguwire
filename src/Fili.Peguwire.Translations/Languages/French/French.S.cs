@@ -74,12 +74,10 @@ public partial class French
     public string Settings_KeepRunning => "Continuer en arrière-plan";
     public string Settings_KeepRunningNote => "Garde la connexion ouverte quand Peguwire n’est pas visible, pour que les notifications arrivent quand même. Android affiche alors sa propre notification et demande une fois d’exclure Peguwire de l’optimisation de la batterie. Certains téléphones (Honor, Huawei, Xiaomi) demandent aussi d’autoriser Peguwire à s’exécuter en arrière-plan dans leurs propres réglages de batterie ou de lancement des applications.";
     public string Settings_PastureNote => "Le pâturage montre chaque agent comme un mouton, à la place des terminaux. Passez de l’un à l’autre avec le mouton en haut, la palette de commandes ou son raccourci ; ouvrir un terminal ramène aux terminaux.";
-    public string Settings_PastureBells => "Des cloches aux moutons";
     public string Settings_PastureSeasons => "Les saisons dans le pré";
     public string Settings_SeasonsOff => "Pas de saisons";
     public string Settings_SeasonsNorth => "Saisons de l’hémisphère nord";
     public string Settings_SeasonsSouth => "Saisons de l’hémisphère sud";
-    public string Settings_PastureDayNight => "Le jour et la nuit suivent l’horloge";
     public string Settings_PastureBleat => "Un bêlement quand un agent a besoin de vous et que Peguwire n’est pas au premier plan";
     public string Settings_PastureQuiet => "Calme : les moutons restent immobiles et rien ne bêle";
     public string Settings_PastureShirt => "La chemise du berger";

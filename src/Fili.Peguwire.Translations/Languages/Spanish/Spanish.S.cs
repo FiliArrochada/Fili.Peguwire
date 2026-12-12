@@ -74,12 +74,10 @@ public partial class Spanish
     public string Settings_KeepRunning => "Seguir en segundo plano";
     public string Settings_KeepRunningNote => "Mantiene la conexión abierta cuando Peguwire no está a la vista, para que las notificaciones sigan llegando. Mientras tanto, Android muestra una notificación propia y pide una vez dejar Peguwire fuera de la optimización de batería. Algunos teléfonos (Honor, Huawei, Xiaomi) también necesitan que Peguwire pueda ejecutarse en segundo plano en sus propios ajustes de batería o de inicio de aplicaciones.";
     public string Settings_PastureNote => "El pasto muestra cada agente como una oveja, en lugar de los terminales. Cambie entre los dos con la oveja de arriba, la paleta de comandos o su atajo; abrir un terminal vuelve a los terminales.";
-    public string Settings_PastureBells => "Cencerros en las ovejas";
     public string Settings_PastureSeasons => "Estaciones en el campo";
     public string Settings_SeasonsOff => "Sin estaciones";
     public string Settings_SeasonsNorth => "Estaciones del hemisferio norte";
     public string Settings_SeasonsSouth => "Estaciones del hemisferio sur";
-    public string Settings_PastureDayNight => "El día y la noche siguen el reloj";
     public string Settings_PastureBleat => "Un balido cuando un agente te necesita y Peguwire no está a la vista";
     public string Settings_PastureQuiet => "Calma: las ovejas se quedan quietas y nada bala";
     public string Settings_PastureShirt => "La camisa del pastor";

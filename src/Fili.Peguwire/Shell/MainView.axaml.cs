@@ -706,9 +706,7 @@ public partial class MainView : UserControl
     void ShowPastureOrPanes(MainViewModel vm, bool moveFocus)
     {
         if (vm.ShowsPasture && PastureHost.Children.Count == 0)
-            PastureHost.Children.Add(vm.Valley is { } valley
-                ? valley.Research is not null ? new Pasture.ValleyStudyView(vm, valley) : new Pasture.ValleyView(vm, valley)
-                : new Pasture.PastureView(vm.Pasture, new Pasture.MainPastureHost(vm)));
+            PastureHost.Children.Add(new Pasture.ValleyStudyView(vm, vm.Valley));
         PastureHost.IsVisible = vm.ShowsPasture;
         PaneArea.IsVisible = !vm.ShowsPasture;
         if (!moveFocus)
@@ -717,13 +715,7 @@ public partial class MainView : UserControl
         {
             if (vm.ShowsPasture)
             {
-                if (PastureHost.Children.FirstOrDefault() is Pasture.ValleyView valleyView)
-                    valleyView.FocusEntry();
-                else if (PastureHost.Children.FirstOrDefault() is Pasture.ValleyStudyView study)
-                    study.FocusEntry();
-                else
-                    PastureHost.Children.FirstOrDefault()?.GetSelfAndVisualDescendants().OfType<InputElement>()
-                        .FirstOrDefault(c => c.Focusable && c.IsEffectivelyVisible)?.Focus(NavigationMethod.Tab);
+                (PastureHost.Children.FirstOrDefault() as Pasture.ValleyStudyView)?.FocusEntry();
             }
             else
                 vm.RefocusPane();

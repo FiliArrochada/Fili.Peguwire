@@ -215,10 +215,13 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   `Companion/ShepherdPicture`); a count shown as a picture keeps its words as tooltip and name.
 - **The Pasture or the panes, never both** (owner; design 20): `MainView` swaps them while
   `MainViewModel.ShowsPasture`; any `Show`/`ShowLoose` brings the panes back. Never a Pasture window.
-- **The Pasture is a sprite scene** (ADR-0024): free CC0 sheets only, catalogued in `PastureSprites`
-  and credited in `ASSET_CREDITS.md` (both tested); looks come from palette swaps of the sheets
-  (`PastureDyes`, `PastureWool`), never new art per combination. Never add to the code-drawn Pasture
-  beyond what High Contrast needs. A look is never said to a screen reader; a fact always is.
+- **The Pasture is the cutaway** (design 31; owner, 2026-12-12): `ValleyStudyView` hosting
+  `ValleyCutawayView`, the same on every head and in release builds; `MainViewModel.Valley` always
+  exists. There is no other layout and no switch to one; the Pasture grows from the cutaway. Its
+  sprites are free CC0 sheets only, catalogued in `PastureSprites` and credited in `ASSET_CREDITS.md`
+  (both tested); looks come from palette swaps of the sheets (`PastureDyes`, `PastureWool`), never new
+  art per combination. High Contrast shows the words alone. A look is never said to a screen reader; a
+  fact always is.
 - **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching.
 - **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →
   AUTOMATIC_INPUT, `FocusChanged` → FOCUS, `Resized` → RESIZE. One ordered queue for typed and replied.

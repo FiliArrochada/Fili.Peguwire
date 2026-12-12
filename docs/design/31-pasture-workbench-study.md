@@ -1,9 +1,13 @@
 # Pasture research: the map and the work
 
+**Status: the cutaway is the Pasture** on every head and in release builds (owner, 2026-12-12); the
+comparison layouts, the research fixture (`--valley-research`) and the other Pasture views were removed.
+The sections after the cutaway are the record of the study that led to it.
+
 ## Cutaway follow-up
 
 The comparison layouts changed how people reached the text, but kept much of the old map's panel
-layout. The cutaway tries a different scene, and is what the **Demo** debug profile opens: rooms
+layout. The cutaway tries a different scene, and is now what every run opens: rooms
 share the farm's landscape instead of appearing as sidebar panels. The furniture, floors and
 bridge are original art from the approved browser study; live sheep, names and workspace
 membership are projected from the same desktop model used by the comparison.
@@ -15,8 +19,7 @@ dotnet run --project .\src\Fili.Peguwire.Desktop --launch-profile Demo
 Click Birch in **East Farm / Greenhouse** for the question or Ash in **East Farm / Workshop**
 for the permission request. **Read full request** uses the existing reader; **Back** returns to
 the same room and reopens its preview. **Open terminal** uses the same guarded terminal route
-as the research layouts. Inbox and Finder remain available without introducing tabs. The
-default desktop is unchanged.
+as the research layouts. Inbox and Finder remain available without introducing tabs.
 
 The cutaway demo starts with the normal sidebar collapsed so the scene gets the full width.
 The menu can still reveal the sidebar. The room markers label questions and permissions

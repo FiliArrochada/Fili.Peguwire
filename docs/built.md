@@ -723,65 +723,55 @@ second one running beside it. Crush
 ## The Pasture
 
 ### The Pasture view
-- **Does:** shows every agent as a sheep in a pixel farm, in place of the panes. The app bar's sheep, the
-  palette and Ctrl+Shift+H switch; Escape (Back on a phone) goes back; opening any terminal brings the
-  panes back. One fenced paddock per workspace, a hillside for terminals in no workspace, a barn per
-  computer for ended agents, the Shepherd's house for the Pasture's settings. Working sheep graze,
-  needs-you calls, done lies down, with the state picture on a bubble. Over 40 sheep it collapses to
-  state pictures. It shows in place of the panes (`PaneArea`/`PastureHost`, `ShowPastureOrPanes`); the
-  app bar's sheep, the palette and Ctrl+Shift+H switch (`SwitchPastureCommand`), Back and Escape go back.
-- **Code:** `Pasture/` (`PastureView`, `PastureViewModel`, `PastureScene`, `PastureBuildings`,
-  `PastureSprites`), `Shell/MainView.axaml(.cs)` (`ShowPastureOrPanes`). Tests: `PastureViewModelTests`,
-  `PastureSpritesTests`, `PastureSettingsTests`, view tests.
-- **Docs:** design 20, 23; ADR-0021, 0024; guide 03.
-- **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0.
-- **Limits:** seen live on Windows only (2026-11-30); never on a phone or a page. See the open findings
-  of design 24 in [plan.md](plan.md#the-pasture-design-24-findings).
+- **Does:** shows every agent in place of the panes as a sheep in a cutaway of farms: one farm per
+  computer, a room per workspace, an open field for agents in no workspace, a bridge to each remote
+  farm with its kind of connection. With one computer its farm takes the whole width. A sheep's tag
+  says when it waits on a question or a permission; a click opens its card (the request, *Open
+  terminal*, *Read full request*), and *Read full request* opens the reader, from which *Back* returns
+  to the same room. *Inbox* lists the sessions waiting on you, *Find sessions* searches every farm. A
+  farm whose connection dropped keeps its last-known flock under fog, says so, offers *Reconnect* and no
+  terminal. The companion, when on, is the shepherd by this computer's house. It shows in place of the
+  panes (`PaneArea`/`PastureHost`, `ShowPastureOrPanes`); the app bar's sheep, the palette and
+  Ctrl+Shift+H switch (`SwitchPastureCommand`); Back, Escape and opening any terminal go back. The
+  same on every head and in release builds (owner, 2026-12-12).
+- **Code:** `Pasture/` (`ValleyStudyView`, `ValleyCutawayView`, `ValleyPictures`, `ValleyAlpha`
+  (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
+  (`ShowPastureOrPanes`), `MainViewModel.Valley`. Tests: `PastureViewModelTests`, view tests
+  (`Cutaway_anchors_live_agents_to_rooms_â€¦`, `The_app_bars_sheep_switches_â€¦`).
+- **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
+- **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
+  other layout, next version.
+- **Limits:** the cutaway has been seen live on Windows only; never on a phone or a page. A paddock
+  takes one of a farm's two room columns, so one workspace leaves the other column empty.
 
-### Sheep, card, dog and gate
-- **Does:** a sheep is a logical agent: it keeps its name and looks across *Start again* and core
-  restarts, the same for every viewer (core document `peguwire.flock`). A click or Enter opens its card
-  (name, state, report, *Open terminal*, *Start again* when ended, name, fleece and breed); a
-  double-click opens the terminal. The dog sits by the sheep that has needed you longest; a sheep asking
-  permission stands behind a shut gate. Drag a sheep to another paddock to move its terminal. A sheep
-  with no terminal is retired, not deleted at once: the newest `FlockDocument.RetiredKept` (100) are
-  kept. *Start again* carries the sheep's label (`AgainOptions`).
-- **Code:** `Pasture/FlockDocument.cs`, `FlockStore.cs`, `SheepCard.cs`, `Terminals/NeedsYouOrder.cs`.
-  Tests: `FlockTests`, view tests.
-- **Docs:** design 23 §P, §I, G4, G21.
-- **Shipped:** drag 0.2.0; the rest 0.3.0.
-- **Limits:** retired sheep are capped at 100. The dog and the shepherd never walk. A sheep's button is 24 px at least, on touch too (PR-04).
-
-### Life and looks
-- **Does:** idle sheep amble in their spot (six at most at once); the shepherd stands by the sheep you
-  opened; lambs are terminals an agent started. Fleece grows with context, is shorn at a compaction, and a
-  dry trough stands by a rate-limited sheep. Cosmetic only, never spoken: bells, seasons, day and night,
-  fleece colour, breed, shirt. *Quiet* stops ambling and the bleat; an opt-in bleat sounds when a sheep
-  comes to need you while no window is active (desktop).
-- **Code:** `Pasture/SheepLife.cs`, `PastureWool.cs`, `PastureDyes.cs`, `PastureLooks.cs`,
-  `PastureBleat.cs`, Desktop `DesktopPastureSound.cs`. Tests: `SheepLifeTests`, `PastureWoolTests`,
-  `PastureLooksTests`, `PastureBleatTests`.
-- **Docs:** design 23 §Q.
-- **Shipped:** bells and seasons 0.2.0; the rest 0.3.0.
-- **Limits:** the bleat has never been heard by a person; no phone or browser sound.
-
-### Quests and keepsakes
-- **Does:** each workspace paddock has a quest board: a local list (add, tick, remove, give to a sheep),
-  or a project followed in GitHub, GitLab, Gitea, Jira or Azure DevOps through that tool on the
-  workspace's computer. Keepsakes count merged PRs/MRs (GitHub, GitLab) and green release tags (GitHub).
-- **Code:** `Pasture/PastureQuests.cs`, `QuestSources.cs`. Tests: `QuestSourcesTests`, view tests.
-- **Docs:** design 23 §Q, G10, G13, G16.
+### Sheep and the flock
+- **Does:** a sheep is a logical agent: its id (label `peguwire.sheep`) survives *Start again* and core
+  restarts, the same for every viewer (core document `peguwire.flock`). The flock document also keeps
+  the names, looks, quests and keepsakes earlier Pastures wrote, untouched; the cutaway labels a sheep
+  by its terminal's name.
+- **Code:** `Pasture/FlockDocument.cs`, `FlockStore.cs`. Tests: `FlockTests`.
+- **Docs:** design 23 Â§P, G4, G21; ADR-0024.
 - **Shipped:** 0.3.0.
-- **Limits:** only GitHub was checked, against the real `gh` (2026-12-01); GitLab, Gitea, Jira and Azure
-  DevOps from their documentation only. No Gitea keepsakes.
+- **Limits:** retired sheep are capped at 100 (`FlockDocument.RetiredKept`).
+
+### Looks and the bleat
+- **Does:** cosmetic only, never spoken: the ground follows the seasons, and the shepherd's shirt. An
+  opt-in bleat sounds when a sheep comes to need you while no window is active (desktop); *Quiet*
+  stops it.
+- **Code:** `Pasture/PastureLooks.cs`, `PastureDyes.cs`, `PastureWool.cs`, `PastureBleat.cs`, Desktop
+  `DesktopPastureSound.cs`. Tests: `PastureLooksTests`, `PastureWoolTests`, `PastureBleatTests`.
+- **Docs:** design 23 Â§Q.
+- **Shipped:** seasons 0.2.0; the rest 0.3.0.
+- **Limits:** the bleat has never been heard by a person; no phone or browser sound. On a phone or a
+  page the Pasture has no settings, as Settings hides its section there.
 
 ### Art
-- **Does:** CC0 sheets (Mini World, Kenney, monogram) plus art drawn for Peguwire, catalogued and credited.
-  High Contrast uses code-drawn art.
-- **Code:** `Assets/Pasture/`, `Pasture/PastureSprites.cs`, `PastureArt.cs`; credits in
-  [ASSET_CREDITS.md](../ASSET_CREDITS.md). Tests: `PastureSpritesTests`, `PastureArtTests`.
+- **Does:** CC0 sheets (Mini World, Kenney, monogram) plus art drawn for Peguwire, catalogued and
+  credited. High Contrast shows the words alone.
+- **Code:** `Assets/Pasture/`, `Pasture/PastureSprites.cs`; credits in
+  [ASSET_CREDITS.md](../ASSET_CREDITS.md). Tests: `PastureSpritesTests`.
 - **Shipped:** 0.3.0.
-- **Limits:** much of the catalogued art is not drawn yet (see ASSET_CREDITS).
+- **Limits:** much of the catalogued art is not drawn.
 
 ## Platforms
 
@@ -806,7 +796,7 @@ shows them.
 
 ### Settings
 - **Does:** *General*: theme, language, motion, terminal font and size, the sidebar's look (a node per
-  computer or one list), the Pasture (open at start, bells, seasons, day and night, bleat, quiet,
+  computer or one list), the Pasture (open at start, seasons, bleat, quiet,
   shirt), notifications and *Keep running in the background*, update check, rendering
   (Automatic/GPU/processor), the log. *Connections*: `hc` path, saved connections, this computer's name
   and badges. *Agents*: set up reporting, clear the advice log. *Shortcuts*. Desktop-only sections are

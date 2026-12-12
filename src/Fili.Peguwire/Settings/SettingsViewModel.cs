@@ -149,8 +149,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         _hcPath = current.HcPath ?? "";
         _checkForUpdates = current.CheckForUpdates != false;
         _pastureAtStart = current.PastureAtStart == true;
-        _pastureBells = current.PastureBells == true;
-        _pastureDayNight = current.PastureDayNight == true;
         _pastureQuiet = current.PastureQuiet == true;
         _pastureBleat = current.PastureBleat == true;
         SeasonChoices =
@@ -244,10 +242,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _checkForUpdates;
     /// <summary>The window opens on the Pasture rather than the panes (docs/design/20).</summary>
     [ObservableProperty] private bool _pastureAtStart;
-    /// <summary>The Pasture's sheep wear bells.</summary>
-    [ObservableProperty] private bool _pastureBells;
-    /// <summary>The Pasture's light follows the clock.</summary>
-    [ObservableProperty] private bool _pastureDayNight;
     /// <summary>The Pasture is quiet: no ambling, no bleat.</summary>
     [ObservableProperty] private bool _pastureQuiet;
     /// <summary>A bleat when an agent comes to need the person while Peguwire is out of sight.</summary>
@@ -390,9 +384,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             HcPath = hcPath.Length > 0 ? hcPath : null,
             CheckForUpdates = CheckForUpdates ? null : false,
             PastureAtStart = PastureAtStart ? true : null,
-            PastureBells = PastureBells ? true : null,
             PastureSeasons = PastureSeasons.Value,
-            PastureDayNight = PastureDayNight ? true : null,
             PastureShirt = PastureShirt.Value,
             PastureQuiet = PastureQuiet ? true : null,
             PastureBleat = PastureBleat ? true : null,

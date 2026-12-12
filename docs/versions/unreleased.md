@@ -24,6 +24,12 @@ do first. The rules are in README.md. -->
 - **A command is typed under Shell in New terminal.** The separate Command choice is gone: type a
   command line in the box under Shell to run it, or leave the box empty for the shell itself.
 
+- **A new Pasture.** It shows each computer as a farm, with a room for each workspace and a bridge to
+  each remote computer. A sheep waiting on a question or a permission carries a tag saying so; click it
+  to read what it asked and open its terminal. *Inbox* lists what waits on you, *Find sessions*
+  searches every farm, and a computer that lost its connection keeps its last-known sheep under fog
+  until it is back. With one computer, its farm takes the whole width.
+
 - **Herdr Core's templates are gone from New terminal.** They could not start on Windows and had
   been hidden since 0.5.2; Peguwire's own templates replace them. Templates you made in Herdr Core
   stay in its folder, untouched.
@@ -31,3 +37,7 @@ do first. The rules are in README.md. -->
 ### Fixed
 
 ## Before you update
+
+- The old Pasture is gone, and with it the sheep's cards (names, fleece and breed), the barn, the
+  Shepherd's house, quest boards and keepsakes, and the *Bells* and *Day and night* settings. What
+  you saved there (names, looks, quests) stays on your computers, untouched, though nothing shows it now.

@@ -94,39 +94,17 @@ internal static class Program
 
         // Bare switches must not be handed to the key/value configuration parser.
         var local = args.Contains("--local");
-        // --demo is the one demo: made-up terminals on this computer, East Farm beside it, the Pasture's
-        // cutaway and the companion. --valley-research swaps it for the Valley study's four larger farms.
+        // --demo is the one demo: made-up terminals on this computer, East Farm beside it, and the companion.
         var demo = DemoRun.Asked(args);
-        var research = args.Contains("--valley-research");
-        if (research && !demo)
-        {
-            Console.Error.WriteLine("Valley research requires --demo in a debug build.");
-            return 2;
-        }
-        var companion = DesktopCompanion.Asked(args) || (demo && !research);
-        var valley = demo || DemoRun.ValleyAlphaAsked(args); // debug builds only, as the demo
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = [.. args.Where(a => a is not "--local" and not "--demo" and not "--companion" and not "--valley-alpha" and not "--valley-research")], DisableDefaults = false,
+        var companion = DesktopCompanion.Asked(args) || demo;
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args.Where(a => a is not "--local" and not "--demo" and not "--companion").ToArray(), DisableDefaults = false,
             ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
-        var fixture = research ? builder.Configuration["valley-demo-instance"] : null;
-        var size = research ? builder.Configuration["valley-research-size"] ?? "24" : "0";
-        if (research && size is not ("24" or "60"))
-        {
-            Console.Error.WriteLine("Use 24 or 60 for the Valley research fixture size.");
-            return 2;
-        }
-        if (fixture is not null && (fixture.Length is 0 or > 16 || !fixture.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c))))
-        {
-            Console.Error.WriteLine("Use 1 to 16 lowercase letters or digits for the Valley demo instance.");
-            return 2;
-        }
-        var suffix = "-study" + (size == "60" ? "large" : "") + (fixture is null ? "" : "-" + fixture);
-        var settingsFile = research ? Path.Combine(Path.GetDirectoryName(DemoRun.SettingsFile())!, $"valley{suffix}-settings.json")
-            : builder.Configuration["settings"] is { Length: > 0 } file
+        var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
             ? file
             : demo ? DemoRun.SettingsFile()
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
         var settings = new SettingsStore(settingsFile);
-        var session = research ? DemoRun.ValleyWest + suffix : builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
+        var session = builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
         var hcPath = builder.Configuration["hc"] ?? settings.Current.HcPath;
         if (demo)
         {
@@ -135,14 +113,8 @@ internal static class Program
                 var target = builder.Configuration["valley-target"] ?? "birch";
                 if (target is not ("birch" or "willow"))
                     throw new InvalidOperationException("The Valley demo target must be birch or willow.");
-                if (research)
-                    DemoRun.FillStudy(hcPath ?? "hc", settings, target, session!, DemoRun.ValleyEast + suffix,
-                        int.Parse(size, System.Globalization.CultureInfo.InvariantCulture));
-                else
-                {
-                    DemoRun.Fill(hcPath ?? "hc");
-                    DemoRun.FillEast(hcPath ?? "hc", settings, target);
-                }
+                DemoRun.Fill(hcPath ?? "hc");
+                DemoRun.FillEast(hcPath ?? "hc", settings, target);
             }
             catch (Exception e) when (e is IOException or InvalidOperationException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception)
             {
@@ -214,8 +186,8 @@ internal static class Program
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
-        if (valley)
-            builder.Services.AddSingleton(new Pasture.ValleyAlpha(demo, research, Cutaway: demo && !research));
+        if (demo)
+            builder.Services.AddSingleton(new Pasture.ValleyAlpha(demo));
         // The companion (design 29), only when asked for in a debug build until the MVP gate (16, owner decision 5).
         if (companion)
             DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"]);

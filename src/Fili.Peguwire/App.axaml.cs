@@ -89,7 +89,7 @@ public partial class App : Application
             desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             if (_services.GetService<Pasture.ValleyAlpha>() is { } valley)
-                desktopMain.EnableValley(new Pasture.ValleyState(Pasture.ValleyFarm.HasLiveSnapshot, valley.Demo, valley.Research, valley.Cutaway));
+                desktopMain.EnableValley(new Pasture.ValleyState(Pasture.ValleyFarm.HasLiveSnapshot, valley.Demo));
             UseProposals(desktopMain);
             StartHistoryArchive();
             var window = new MainWindow
@@ -197,7 +197,7 @@ public partial class App : Application
 
     /// <summary>
     /// Lets the state icons move, or not, as the settings and the system say, and takes the Pasture's
-    /// looks (bells, seasons); at start and whenever the settings are saved.
+    /// looks (seasons, the shepherd's shirt, the bleat); at start and whenever the settings are saved.
     /// </summary>
     public static void ApplyMotion(AppSettings settings)
     {

@@ -187,16 +187,20 @@ a prompt, a path or a name. *Clear the advice log*, in *Settings › Agents*, de
 
 ## The Pasture
 
-The Pasture shows every agent as a sheep on a pixel farm, in place of the panes: a paddock per
-workspace, a barn for ended agents. A working sheep grazes, one that needs you calls, a done one lies
-down, each with its state picture above it, and the sheepdog sits by the one that has waited longest.
+The Pasture shows every agent as a sheep, in place of the panes: a farm for each computer, a room for
+each workspace and an open field for agents in no workspace. A remote computer's farm sits across a
+bridge that names how it is reached. A sheep waiting on a question or a permission carries a tag
+saying so.
 
 - **Switch** with the sheep button at the top of the window, *Show the Pasture* in the command
   palette, or `Ctrl+Shift+H`. *Back to the terminals*, `Ctrl+Shift+H` again or Escape (Back on a
   phone) return to the panes, and so does opening any terminal.
-- **Click a sheep** for its card, with *Open terminal* and its name and looks. Double-click opens its
-  terminal. Drag a sheep to another paddock to move its terminal to that workspace.
-- **Its settings** are in *Settings › General › Pasture* on a computer, and in the *Shepherd's house*
-  in the Pasture itself. *Open on the Pasture when Peguwire starts* opens it first.
+- **Click a sheep** for its card: what it asked, *Open terminal* and *Read full request*. *Back* in
+  the reader returns to the same room.
+- **Inbox** lists the sessions waiting on you; **Find sessions** searches every farm.
+- **A computer whose connection dropped** keeps its last-known sheep under fog, with *Reconnect*;
+  nothing there opens until it is back.
+- **Its settings** are in *Settings â€º General â€º Pasture* on a computer: seasons, the shepherd's shirt,
+  the bleat, *Quiet*, and *Open on the Pasture when Peguwire starts*.
 
 Next: [Workspaces, panes and tabs](04-workspaces-panes-tabs.md).

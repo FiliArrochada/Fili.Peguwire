@@ -41,82 +41,18 @@ public class PastureLooksTests
     }
 
     [Fact]
-    public void Every_sheep_but_a_gone_one_has_a_bell_with_a_dark_hook_and_its_workspaces_colour()
-    {
-        foreach (var pose in new[] { PastureArt.Standing, PastureArt.Grazing, PastureArt.Calling, PastureArt.LyingDown })
-        {
-            var bell = PastureArt.Bell(pose);
-            Assert.NotNull(bell);
-            Assert.False(bell.IsMoving); // a bell never moves, or rings
-            Assert.Equal([SpriteInk.Outline, SpriteInk.Mark], bell.Layers.Select(l => l.Ink));
-        }
-        Assert.Null(PastureArt.Bell(PastureArt.Gone));
-    }
-
-    [Fact]
-    public void A_bell_hangs_against_its_sheep_never_in_the_air()
-    {
-        // At least one of a bell's pixels touches (or covers) one of its sheep's: it hangs at the neck.
-        foreach (var pose in new[] { PastureArt.Standing, PastureArt.Grazing, PastureArt.Calling, PastureArt.LyingDown })
-        {
-            var sheep = pose.Silhouette(0);
-            var bell = PastureArt.Bell(pose)!.Silhouette(0);
-            Assert.Contains(bell, p => sheep.Contains(p) || sheep.Contains((p.X - 1, p.Y)) || sheep.Contains((p.X + 1, p.Y)) || sheep.Contains((p.X, p.Y - 1)));
-        }
-    }
-
-    [Fact]
-    public void Bells_and_seasons_are_off_until_chosen_and_kept_when_saved()
+    public void Seasons_are_off_until_chosen_and_kept_when_saved()
     {
         var saved = new List<AppSettings>();
         var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: false);
-        Assert.False(vm.PastureBells);
         Assert.Null(vm.PastureSeasons.Value);
         Assert.Equal([null, PastureLooks.North, PastureLooks.South], vm.SeasonChoices.Select(c => c.Value));
 
-        vm.PastureBells = true;
         vm.PastureSeasons = vm.SeasonChoices.Single(c => c.Value == PastureLooks.South);
         vm.SaveCommand.Execute(null);
 
-        Assert.True(Assert.Single(saved).PastureBells);
-        Assert.Equal(PastureLooks.South, saved[0].PastureSeasons);
+        Assert.Equal(PastureLooks.South, Assert.Single(saved).PastureSeasons);
         Assert.Equal(PastureLooks.South, new SettingsViewModel(saved[0], _ => { }, mac: false).PastureSeasons.Value);
-    }
-
-    [Theory]
-    [InlineData(4, 59, DayLight.Night)]
-    [InlineData(5, 0, DayLight.Dawn)]
-    [InlineData(6, 59, DayLight.Dawn)]
-    [InlineData(7, 0, DayLight.Day)]
-    [InlineData(17, 59, DayLight.Day)]
-    [InlineData(18, 0, DayLight.Dusk)]
-    [InlineData(19, 59, DayLight.Dusk)]
-    [InlineData(20, 0, DayLight.Night)]
-    [InlineData(0, 0, DayLight.Night)]
-    public void The_light_follows_the_hour_of_the_clock(int hour, int minute, DayLight expected) =>
-        Assert.Equal(expected, PastureLooks.LightAt(new DateTime(2026, 12, 1, hour, minute, 0)));
-
-    [Fact]
-    public void Only_dawn_dusk_and_night_wash_the_field_and_night_darkens_it_most()
-    {
-        Assert.Null(PastureLooks.Wash(DayLight.Day));
-        var (dawn, dusk, night) = (PastureLooks.Wash(DayLight.Dawn)!.Value, PastureLooks.Wash(DayLight.Dusk)!.Value, PastureLooks.Wash(DayLight.Night)!.Value);
-        Assert.True(night.A > dusk.A && dusk.A >= dawn.A);
-        Assert.True(night.R + night.G + night.B < dusk.R + dusk.G + dusk.B); // a dark wash, not a coloured one
-    }
-
-    [Fact]
-    public void Day_and_night_is_off_until_chosen_and_kept_when_saved()
-    {
-        var saved = new List<AppSettings>();
-        var vm = new SettingsViewModel(new AppSettings(), saved.Add, mac: false);
-        Assert.False(vm.PastureDayNight);
-
-        vm.PastureDayNight = true;
-        vm.SaveCommand.Execute(null);
-
-        Assert.True(Assert.Single(saved).PastureDayNight);
-        Assert.True(new SettingsViewModel(saved[0], _ => { }, mac: false).PastureDayNight);
     }
 
     [Fact]

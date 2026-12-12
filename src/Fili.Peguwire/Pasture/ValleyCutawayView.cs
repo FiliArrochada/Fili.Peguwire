@@ -39,7 +39,7 @@ internal sealed class ValleyCutawayView : UserControl
     readonly Dictionary<ValleyFarm, FarmSite> _farms = [];
     readonly Dictionary<ValleySessionKey, Button> _agents = [];
     readonly List<Control> _rivers = [];
-    readonly ValleyView.GrassPicture _meadow = new();
+    readonly ValleyPictures.GrassPicture _meadow = new();
     ValleyFarm[] _layout = [];
     Flyout? _card;
     ValleySessionKey? _selection;
@@ -160,13 +160,21 @@ internal sealed class ValleyCutawayView : UserControl
                     _farms[farm] = new FarmSite(this, farm);
             var left = locations.Take(1).ToArray();
             var right = locations.Skip(1).ToArray();
+            // This computer alone: its farm takes the whole land, with no river and nothing across it.
+            var across = right.Length > 0;
+            _land.ColumnDefinitions = new(across ? "*,88,*" : "*,0,0");
+            _land.MinWidth = across ? 780 : 360;
+            _land.Width = Math.Max(_land.MinWidth, _scroll.Bounds.Width);
             for (var i = 0; i < Math.Max(left.Length, right.Length); i++)
             {
-                var river = River();
                 _land.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                Grid.SetRow(river, i);
-                Grid.SetColumn(river, 1);
-                _land.Children.Add(river);
+                if (across)
+                {
+                    var river = River();
+                    Grid.SetRow(river, i);
+                    Grid.SetColumn(river, 1);
+                    _land.Children.Add(river);
+                }
                 if (i < left.Length)
                     Place(_farms[left[i]].Root, i, 0);
                 if (i < right.Length)
@@ -178,11 +186,15 @@ internal sealed class ValleyCutawayView : UserControl
             }
             if (_land.RowDefinitions.Count != 0)
             {
-                var river = River();
+                // The rest of the height: the meadow reaches the bottom, and the river with it.
                 _land.RowDefinitions.Add(new RowDefinition(GridLength.Star));
-                Grid.SetRow(river, _land.RowDefinitions.Count - 1);
-                Grid.SetColumn(river, 1);
-                _land.Children.Add(river);
+                if (across)
+                {
+                    var river = River();
+                    Grid.SetRow(river, _land.RowDefinitions.Count - 1);
+                    Grid.SetColumn(river, 1);
+                    _land.Children.Add(river);
+                }
             }
         }
         _agents.Clear();
@@ -252,7 +264,7 @@ internal sealed class ValleyCutawayView : UserControl
         readonly Grid _rooms = new() { ColumnDefinitions = new("*,*"), ColumnSpacing = 5, RowSpacing = 8 };
         readonly Border _fog = new() { IsHitTestVisible = false, Background = Fog };
         readonly Dictionary<PaddockViewModel, Room> _sites = [];
-        readonly ValleyView.BridgePicture _bridge = new();
+        readonly ValleyPictures.BridgePicture _bridge = new();
         readonly TextBlock _routeText = new() { FontSize = 11, FontWeight = FontWeight.Bold };
         readonly Border _route = new()
         {
@@ -260,7 +272,7 @@ internal sealed class ValleyCutawayView : UserControl
         };
         readonly Border _path = new()
         {
-            IsHitTestVisible = false, Background = ValleyView.PathColor, Height = PathHeight,
+            IsHitTestVisible = false, Background = ValleyPictures.PathColor, Height = PathHeight,
             VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, PathTop, 0, 0),
         };
         PaddockViewModel[] _placed = [];
@@ -344,7 +356,7 @@ internal sealed class ValleyCutawayView : UserControl
             _house.Opacity = _farm.IsLive ? 1 : 0.42;
             _bridge.IsVisible = sprites;
             _bridge.SetLive(_farm.IsLive);
-            _routeText.Text = ValleyView.Route(_farm);
+            _routeText.Text = ValleyPictures.Route(_farm);
             _route.Background = sprites ? Sign : null;
             _route.Opacity = _farm.IsLive ? 1 : 0.7;
             SetInk(_routeText, sprites ? Lettering : null);
@@ -509,7 +521,7 @@ internal sealed class ValleyCutawayView : UserControl
     internal sealed class HutYard : Control
     {
         const int Scale = 2;
-        const int Cell = PaddockField.Fence;
+        const int Cell = PastureScene.Fence;
         /// <summary>Screen pixels from a side or the bottom to inside the fence's rail.</summary>
         public const double Inset = 11 * Scale;
         /// <summary>Screen pixels the hut takes at the top.</summary>
@@ -537,7 +549,7 @@ internal sealed class ValleyCutawayView : UserControl
         internal static IEnumerable<int> TopRail(int width)
         {
             var hut = HutAt(width);
-            return PaddockField.Cells(width - Cell).Where(x => x + Cell <= hut || x >= hut + Cell);
+            return PastureScene.Cells(width - Cell).Where(x => x + Cell <= hut || x >= hut + Cell);
         }
 
         public override void Render(DrawingContext context)
@@ -551,9 +563,9 @@ internal sealed class ValleyCutawayView : UserControl
             {
                 foreach (var x in TopRail(w))
                     PastureScene.Draw(context, PastureSprites.FenceAcross, 0, x, 0);
-                foreach (var x in PaddockField.Cells(right).Where(x => x != hut))
+                foreach (var x in PastureScene.Cells(right).Where(x => x != hut))
                     PastureScene.Draw(context, PastureSprites.FenceAcross, 0, x, bottom);
-                foreach (var y in PaddockField.Cells(bottom).Where(y => y > 0 && y < bottom))
+                foreach (var y in PastureScene.Cells(bottom).Where(y => y > 0 && y < bottom))
                 {
                     PastureScene.Draw(context, PastureSprites.FenceDown, 0, 0, y);
                     PastureScene.Draw(context, PastureSprites.FenceDown, 0, right, y);

@@ -86,12 +86,10 @@ public partial interface IMessages
     string Settings_KeepRunning { get; }
     string Settings_KeepRunningNote { get; }
     string Settings_PastureNote { get; }
-    string Settings_PastureBells { get; }
     string Settings_PastureSeasons { get; }
     string Settings_SeasonsOff { get; }
     string Settings_SeasonsNorth { get; }
     string Settings_SeasonsSouth { get; }
-    string Settings_PastureDayNight { get; }
     string Settings_PastureBleat { get; }
     string Settings_PastureQuiet { get; }
     string Settings_PastureShirt { get; }
