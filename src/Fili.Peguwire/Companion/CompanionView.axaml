@@ -77,9 +77,11 @@
         <!-- The consent card (FR-15): exactly the items that would go, and where. -->
         <Border x:Name="CardBox" Classes="paper elevation4" Padding="12" IsVisible="{Binding Card, Converter={x:Static ObjectConverters.IsNotNull}}">
           <StackPanel Spacing="8">
-            <TextBlock Classes="subtitle2" Text="{Binding Card.Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
-            <TextBlock Classes="body2" Text="{Binding Card.Lead, FallbackValue={x:Null}}" TextWrapping="Wrap" />
-            <ItemsControl x:Name="CardItems" AutomationProperties.Name="{loc:Localize Companion_CardTitle}" ItemsSource="{Binding Card.Items, FallbackValue={x:Null}}">
+            <!-- Scoped to the card, null while none is asked: a null DataContext is not logged. -->
+            <StackPanel Spacing="8" DataContext="{Binding Card}" x:DataType="c:ConsentCardViewModel">
+            <TextBlock Classes="subtitle2" Text="{Binding Title, FallbackValue={x:Null}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Classes="body2" Text="{Binding Lead, FallbackValue={x:Null}}" TextWrapping="Wrap" />
+            <ItemsControl x:Name="CardItems" AutomationProperties.Name="{loc:Localize Companion_CardTitle}" ItemsSource="{Binding Items, FallbackValue={x:Null}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
                   <SelectableTextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" FontFamily="{DynamicResource PeguMonoFontFamily}" Margin="0,0,0,4" />
@@ -87,7 +89,8 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Classes="caption" Text="{loc:Localize Companion_CardFresh}" TextWrapping="Wrap"
-                       IsVisible="{Binding Card.FreshAfter, FallbackValue=False}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                       IsVisible="{Binding FreshAfter, FallbackValue=False}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
               <Button Classes="text" Content="{loc:Localize Companion_CardRefuse}" Command="{Binding RefuseCardCommand}" IsDefault="True" />
               <Button Classes="outlined" Content="{loc:Localize Companion_CardShare}" Command="{Binding ShareCardCommand}" />

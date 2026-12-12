@@ -281,10 +281,11 @@
            carries the reporter. These act at once on that computer, not on Save, and say so. -->
       <TabItem x:Name="AgentsPage" Header="{loc:Localize Setup_Tab}" IsVisible="{Binding HasAgentSetup}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Classes="page">
+          <!-- Scoped to the setup, null where the app carries no reporter: a null DataContext is not logged. -->
+          <StackPanel Classes="page" DataContext="{Binding AgentSetup}" x:DataType="setup:AgentSetupViewModel">
             <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                        Text="{loc:Localize Setup_Note}" />
-            <ItemsControl ItemsSource="{Binding AgentSetup.Computers, FallbackValue={x:Null}}">
+            <ItemsControl ItemsSource="{Binding Computers, FallbackValue={x:Null}}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="setup:ComputerSetupViewModel">
                   <StackPanel Classes="section" Margin="0,0,0,12">
@@ -321,13 +322,13 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <!-- The advice log (design 28 §3): said it exists, with a way to delete it. -->
-            <StackPanel Classes="section" Spacing="6" IsVisible="{Binding AgentSetup.CanClearAdvice, FallbackValue=False}">
+            <StackPanel Classes="section" Spacing="6" IsVisible="{Binding CanClearAdvice, FallbackValue=False}">
               <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                          Text="{loc:Localize Setup_AdviceLog}" />
               <Button x:Name="ClearAdviceButton" Classes="outlined" HorizontalAlignment="Left" Content="{loc:Localize Setup_ClearAdvice}"
-                      Command="{Binding AgentSetup.ClearAdviceLogCommand, FallbackValue={x:Null}}" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding AgentSetup.AdviceMessage, FallbackValue={x:Null}}"
-                         IsVisible="{Binding AgentSetup.AdviceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+                      Command="{Binding ClearAdviceLogCommand, FallbackValue={x:Null}}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding AdviceMessage, FallbackValue={x:Null}}"
+                         IsVisible="{Binding AdviceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

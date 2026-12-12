@@ -333,7 +333,9 @@ internal sealed class ValleyCutawayView : UserControl
         static Button Shepherd(MainViewModel main)
         {
             var picture = new Companion.ShepherdPicture { Height = 42 };
-            picture.Bind(Companion.ShepherdPicture.ActiveProperty, new Binding("Companion.Active") { FallbackValue = false });
+            // Scoped to the companion, null where it is off: a null DataContext is not logged, a path through one is.
+            picture.Bind(DataContextProperty, new Binding(nameof(MainViewModel.Companion)));
+            picture.Bind(Companion.ShepherdPicture.ActiveProperty, new Binding(nameof(Companion.CompanionViewModel.Active)) { FallbackValue = false });
             var icon = new PathIcon { Data = Icons.PeguIcons.Get(Material.Icons.MaterialIconKind.ChatOutline) };
             icon.Bind(IsVisibleProperty, new Binding("!IsVisible") { Source = picture });
             var button = new Button

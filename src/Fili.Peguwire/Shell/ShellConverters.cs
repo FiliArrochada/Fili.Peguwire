@@ -44,12 +44,13 @@ public static class ShellConverters
     /// <summary>
     /// A pane note shows (has text, at foot, banner shown) unless it would sit at the foot under the
     /// connection banner, which already says what happened (and the row says how the terminal ended),
-    /// or while the pane's own computer is away (fourth value): its card says so and offers Reconnect.
+    /// or while the pane's own computer is away (every value from the fourth on true: its card shown),
+    /// which says so and offers Reconnect.
     /// </summary>
     public static readonly IMultiValueConverter PaneNoteVisible = new FuncMultiValueConverter<object?, bool>(values =>
     {
         var v = values.Select(x => x is true).ToArray();
-        return v.Length >= 3 && v[0] && !(v[1] && v[2]) && !(v.Length > 3 && v[3]);
+        return v.Length >= 3 && v[0] && !(v[1] && v[2]) && !(v.Length > 3 && v.Skip(3).All(x => x));
     });
 
     /// <summary>A pane note's place: its foot when true, else its top.</summary>

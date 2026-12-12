@@ -61,6 +61,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>The computer it is on (docs/design/16): its actions go to that core; its badge says which.</summary>
     public Connection.Machine? Owner { get; init; }
 
+    /// <summary>Its computer's badge; null on a one-computer run. Views bind this, not <c>Owner.Badge</c>, whose null Owner is logged.</summary>
+    public Connection.MachineBadge? Badge => Owner?.Badge;
+
     /// <summary>The facts this row shows.</summary>
     public Terminal Terminal { get; private set; }
 

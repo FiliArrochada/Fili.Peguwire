@@ -1457,6 +1457,47 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_pane_before_its_row_is_listed_keeps_its_title_and_shows_nothing_of_the_row()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var slot = _vm.Slots.First(s => s.Item is not null);
+            var item = slot.Item!;
+            var card = view.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PaneCard" && b.DataContext == slot);
+            // The title row's own part (not its close button): scoped to the row, which may not be listed yet.
+            var row = card.GetVisualDescendants().OfType<DockPanel>().First(d => d.Classes.Contains("paneTitle"))
+                .GetVisualDescendants().OfType<DockPanel>().First();
+            int Marks() => row.GetVisualDescendants().OfType<Control>().Count(c => c is PathIcon or Button && c.IsEffectivelyVisible);
+            TextBlock Title() => row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == slot.Title && t.IsEffectivelyVisible);
+
+            Assert.True(Marks() > 0, "with its row, the pane says what runs there");
+            Title();
+
+            // Before the list has its row (a terminal just opened): the title stays, nothing of the row shows,
+            // and none of it is a fallback-only binding (the problem sink would say so).
+            slot.Item = null;
+            Settle();
+            Assert.Equal(0, Marks());
+            Title();
+            // This computer's own terminal: no away card, whatever its absent computer's bindings give.
+            Assert.False(card.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "AwayHost").IsEffectivelyVisible);
+
+            slot.Item = item;
+            Settle();
+            Assert.True(Marks() > 0, "the row back, its marks are back");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Between_turns_a_compacted_agent_s_header_offers_a_fresh_start_with_what_it_saves()
     {
         App.ApplyTheme(Themes.Dark);
@@ -2368,9 +2409,11 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// Avalonia reports a failed binding or a broken template to its log, never as an exception. Errors
-    /// only: a warning is mostly a path through something null for now (no remote computer, no owner yet),
-    /// which the bindings' fallbacks are there for.
+    /// Avalonia reports a failed binding or a broken template to its log, never as an exception. A binding's
+    /// warning counts too: a path through something null for now (no companion, a pane's row not listed yet,
+    /// a terminal on this computer) is still logged with a fallback, once per element, and filled the
+    /// debug output at every start. Such a binding is scoped to its object's own DataContext instead, whose
+    /// absence Avalonia does not report.
     /// </summary>
     sealed class ProblemSink : ILogSink, IDisposable
     {
@@ -2379,7 +2422,8 @@ public sealed class ViewTests : IAsyncDisposable
 
         public ProblemSink() => Logger.Sink = this;
 
-        public bool IsEnabled(LogEventLevel level, string area) => level >= LogEventLevel.Error;
+        public bool IsEnabled(LogEventLevel level, string area) =>
+            level >= LogEventLevel.Error || (level == LogEventLevel.Warning && area == LogArea.Binding);
 
         public void Log(LogEventLevel level, string area, object? source, string messageTemplate) =>
             Seen.Add($"{level} {area} {source?.GetType().Name}: {messageTemplate}");

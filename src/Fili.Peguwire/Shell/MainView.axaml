@@ -9,6 +9,7 @@
              xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:c="using:Fili.Peguwire.Companion"
              xmlns:pairing="using:Fili.Peguwire.Pairing"
+             xmlns:pane="using:Fili.Peguwire.TerminalPane"
              x:Class="Fili.Peguwire.Shell.MainView"
              x:DataType="shell:MainViewModel">
 
@@ -622,12 +623,13 @@
           <Button x:Name="CompanionButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
                   IsVisible="{Binding Companion, Converter={x:Static ObjectConverters.IsNotNull}}"
                   ToolTip.Tip="{loc:Localize Companion_Title}" AutomationProperties.Name="{loc:Localize Companion_Title}">
-            <Panel>
+            <!-- Scoped to the companion, which is null where it is off: a null DataContext is not a binding error. -->
+            <Panel DataContext="{Binding Companion}" x:DataType="c:CompanionViewModel">
               <!-- Its mascot, the Pasture's shepherd (owner, 2026-12-09); the chat icon in High Contrast, where it hides. -->
-              <c:ShepherdPicture x:Name="CompanionShepherd" Width="20" Height="20" Active="{Binding Companion.Active, FallbackValue=False}" />
+              <c:ShepherdPicture x:Name="CompanionShepherd" Width="20" Height="20" Active="{Binding Active, FallbackValue=False}" />
               <PathIcon Data="{icons:PeguIcon ChatOutline}" IsVisible="{Binding !#CompanionShepherd.IsVisible}" />
               <Ellipse x:Name="CompanionBadge" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
-                       Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding Companion.HasNews, FallbackValue=False}"
+                       Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding HasNews, FallbackValue=False}"
                        ToolTip.Tip="{loc:Localize Companion_Badge}" AutomationProperties.AccessibilityView="Raw" />
             </Panel>
           </Button>
@@ -927,7 +929,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="shell:PaneSlotViewModel">
               <!-- Each pane is a card on the canvas: 4 px each side makes 8 px gutters, where the dividers' grips sit. -->
-              <Border Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PeguRadiusSurface}" ClipToBounds="True"
+              <Border x:Name="PaneCard" Margin="4" BorderThickness="1" CornerRadius="{DynamicResource PeguRadiusSurface}" ClipToBounds="True"
                       Background="{DynamicResource FiliSurfaceBrush}"
                       BorderBrush="{Binding ShowsFocus, Converter={x:Static shell:ShellConverters.FocusBrush}}">
                 <DockPanel>
@@ -945,36 +947,39 @@
                     </Button>
                     <Panel>
                       <!-- One terminal: what it is, where it runs and its state in words. -->
-                      <DockPanel IsVisible="{Binding ShowsTitle}">
-                        <ContentControl DockPanel.Dock="Right" Margin="0,0,8,0" Content="{Binding Item, FallbackValue={x:Null}}"
-                                        ContentTemplate="{StaticResource StateTagWord}" IsVisible="{Binding Item.HasState, FallbackValue=False}" />
+                      <!-- Scoped to the pane's sidebar row, null until the list has it: a null DataContext is not
+                           a binding error, where a path through a null Item was logged once per element. -->
+                      <Panel IsVisible="{Binding ShowsTitle}">
+                      <DockPanel DataContext="{Binding Item}" x:DataType="terminals:TerminalItemViewModel">
+                        <ContentControl DockPanel.Dock="Right" Margin="0,0,8,0" Content="{Binding}"
+                                        ContentTemplate="{StaticResource StateTagWord}" IsVisible="{Binding HasState, FallbackValue=False}" />
                         <!-- Its agent shares its working tree with another (design 26): in words when pointed at or read. -->
                         <PathIcon DockPanel.Dock="Right" Classes="sharedTree" Margin="0,0,8,0"
-                                  Classes.working="{Binding Item.SharesTreeWorking, FallbackValue=False}"
-                                  IsVisible="{Binding Item.SharesTree, FallbackValue=False}"
-                                  ToolTip.Tip="{Binding Item.SharedTreeText, FallbackValue={x:Null}}"
-                                  AutomationProperties.Name="{Binding Item.SharedTreeText, FallbackValue={x:Null}}" />
+                                  Classes.working="{Binding SharesTreeWorking, FallbackValue=False}"
+                                  IsVisible="{Binding SharesTree, FallbackValue=False}"
+                                  ToolTip.Tip="{Binding SharedTreeText, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding SharedTreeText, FallbackValue={x:Null}}" />
                         <!-- Its agent may be stuck (design 27): in words when pointed at or read. -->
                         <PathIcon DockPanel.Dock="Right" Classes="mayBeStuck" Margin="0,0,8,0"
-                                  IsVisible="{Binding Item.MayBeStuck, FallbackValue=False}"
-                                  ToolTip.Tip="{Binding Item.StuckText, FallbackValue={x:Null}}"
-                                  AutomationProperties.Name="{Binding Item.StuckText, FallbackValue={x:Null}}" />
+                                  IsVisible="{Binding MayBeStuck, FallbackValue=False}"
+                                  ToolTip.Tip="{Binding StuckText, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding StuckText, FallbackValue={x:Null}}" />
                         <!-- The offer to start fresh (design 22 D21): from context 50% or a compaction, with what a
                              fresh session here began at; a click asks first, as the row menu's entry does. -->
                         <!-- The first time it appears for a terminal a line runs round it twice (TraceOutline), if motion is on. -->
                         <Panel DockPanel.Dock="Right" Margin="0,0,6,0" VerticalAlignment="Center"
-                               IsVisible="{Binding Item.HasFreshCue, FallbackValue=False}">
+                               IsVisible="{Binding HasFreshCue, FallbackValue=False}">
                           <Button x:Name="FreshCueButton" Classes="text freshCue" Padding="6,0" Height="24" MinWidth="0"
-                                  ToolTip.Tip="{Binding Item.FreshTip, FallbackValue={x:Null}}"
-                                  AutomationProperties.Name="{Binding Item.FreshTip, FallbackValue={x:Null}}">
+                                  ToolTip.Tip="{Binding FreshTip, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding FreshTip, FallbackValue={x:Null}}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                               <PathIcon Width="12" Height="12" Data="{icons:PeguIcon Autorenew}" VerticalAlignment="Center"
                                         Foreground="{DynamicResource FiliWarningTextBrush}" />
-                              <TextBlock Classes="caption" Text="{Binding Item.FreshCue, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                              <TextBlock Classes="caption" Text="{Binding FreshCue, FallbackValue={x:Null}}" VerticalAlignment="Center"
                                          Foreground="{DynamicResource FiliWarningTextBrush}" />
                             </StackPanel>
                           </Button>
-                          <icons:TraceOutline Since="{Binding Item.FreshCueSince, FallbackValue={x:Null}}"
+                          <icons:TraceOutline Since="{Binding FreshCueSince, FallbackValue={x:Null}}"
                                               Stroke="{DynamicResource FiliWarningTextBrush}"
                                               CornerRadius="{Binding #FreshCueButton.CornerRadius}"
                                               AutomationProperties.AccessibilityView="Raw" />
@@ -982,25 +987,28 @@
                         <!-- What runs here: a robot for an agent (it reports its status), else a terminal. -->
                         <PathIcon DockPanel.Dock="Left" Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
                                          Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                                         IsVisible="{Binding Item, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                         Data="{Binding Item.HasState, FallbackValue={icons:PeguIcon ConsoleLine}, Converter={x:Static shell:ShellConverters.ProgramIcon}}" />
+                                         IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                         Data="{Binding HasState, FallbackValue={icons:PeguIcon ConsoleLine}, Converter={x:Static shell:ShellConverters.ProgramIcon}}" />
                         <!-- Which computer the pane's terminal is on (docs/design/16). -->
                         <ContentControl DockPanel.Dock="Left" Margin="0,0,6,0" VerticalAlignment="Center"
-                                        Content="{Binding Item.Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
-                        <TextBlock DockPanel.Dock="Left" Classes="caption" Classes.struck="{Binding Item.IsEnded, FallbackValue=False}" Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        Content="{Binding Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
+                        <!-- The title is the slot's: it is there before the row is. -->
+                        <TextBlock DockPanel.Dock="Left" Classes="caption" Classes.struck="{Binding IsEnded, FallbackValue=False}"
+                                   Text="{Binding #PaneCard.((shell:PaneSlotViewModel)DataContext).Title, FallbackValue={x:Null}}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <!-- What its hooks reported (docs/design/22 §J, D21): context, what each turn re-reads
                              and cost, compactions, in the room the title leaves (which terminal this is comes
                              first), cut short with an ellipsis; a click opens every reported fact
                              (OnAgentDetailsClick), which says the whole line. -->
                         <Button Classes="text agentSummary" Padding="6,0" Height="24" MinWidth="0" Margin="8,0,6,0" VerticalAlignment="Center"
                                 HorizontalAlignment="Right"
-                                IsVisible="{Binding Item.HasAgent, FallbackValue=False}"
+                                IsVisible="{Binding HasAgent, FallbackValue=False}"
                                 ToolTip.Tip="{loc:Localize Agent_Details}" AutomationProperties.Name="{loc:Localize Agent_Details}"
-                                AutomationProperties.HelpText="{Binding Item.AgentSummary, FallbackValue={x:Null}}">
-                          <TextBlock Classes="caption" Text="{Binding Item.AgentSummary, FallbackValue={x:Null}}" VerticalAlignment="Center"
+                                AutomationProperties.HelpText="{Binding AgentSummary, FallbackValue={x:Null}}">
+                          <TextBlock Classes="caption" Text="{Binding AgentSummary, FallbackValue={x:Null}}" VerticalAlignment="Center"
                                      TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                         </Button>
                       </DockPanel>
+                      </Panel>
                       <!-- Several terminals (ADR-0020): a tab each, its state art and unread mark shown even
                            while hidden, so one that needs the person is never out of sight. × detaches. -->
                       <ScrollViewer IsVisible="{Binding HasTabs}" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
@@ -1062,46 +1070,57 @@
                     <TextBlock Classes="body2" Text="{loc:Localize Main_EmptyPane}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"
                                Foreground="{DynamicResource FiliTextSecondaryBrush}" IsVisible="{Binding IsEmpty}" />
-                    <ContentControl Content="{Binding Pane.View, FallbackValue={x:Null}}" />
+                    <ContentControl Content="{Binding View}" />
+                    <!-- The terminal's note, scoped to its pane (none in an empty one: a null DataContext is not logged). -->
                     <Border Classes="paper elevation4" Padding="16,8" HorizontalAlignment="Center" Margin="16"
-                            VerticalAlignment="{Binding Pane.OverlayAtFoot, FallbackValue=Top, Converter={x:Static shell:ShellConverters.FootOrTop}}">
+                            DataContext="{Binding Pane}" x:DataType="pane:TerminalPaneViewModel"
+                            VerticalAlignment="{Binding OverlayAtFoot, FallbackValue=Top, Converter={x:Static shell:ShellConverters.FootOrTop}}">
                       <Border.IsVisible>
                         <MultiBinding Converter="{x:Static shell:ShellConverters.PaneNoteVisible}">
-                          <Binding Path="Pane.HasOverlay" FallbackValue="False" />
-                          <Binding Path="Pane.OverlayAtFoot" FallbackValue="False" />
+                          <Binding Path="HasOverlay" FallbackValue="False" />
+                          <Binding Path="OverlayAtFoot" FallbackValue="False" />
                           <Binding Path="$parent[shell:MainView].((shell:MainViewModel)DataContext).Connection.HasBanner" FallbackValue="False" />
-                          <Binding Path="!Away.Connection.IsConnected" FallbackValue="False" />
+                          <!-- The away card shown: its computer known and not connected. -->
+                          <Binding Path="#AwayHost.IsVisible" />
+                          <Binding Path="#AwayCard.IsVisible" />
                         </MultiBinding>
                       </Border.IsVisible>
                       <!-- An ended terminal's note offers to start it again in its place (a reboot ends them all). -->
                       <DockPanel>
                         <Button DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Menu_StartAgain}" VerticalAlignment="Center" Margin="12,0,0,0"
-                                IsVisible="{Binding Item.IsEnded, FallbackValue=False}"
+                                DataContext="{Binding #PaneCard.((shell:PaneSlotViewModel)DataContext).Item, FallbackValue={x:Null}}"
+                                x:DataType="terminals:TerminalItemViewModel"
+                                IsVisible="{Binding IsEnded, FallbackValue=False}"
                                 Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).StartAgainCommand, FallbackValue={x:Null}}"
-                                CommandParameter="{Binding Item}" />
-                        <TextBlock Classes="body2" Text="{Binding Pane.Overlay, FallbackValue={x:Null}}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                CommandParameter="{Binding}" />
+                        <TextBlock Classes="body2" Text="{Binding Overlay, FallbackValue={x:Null}}" TextWrapping="Wrap" VerticalAlignment="Center" />
                       </DockPanel>
                     </Border>
                     <!-- Another computer's terminal (docs/design/16): while that computer is away the pane keeps
-                         its place, says so and offers that computer's Reconnect. -->
-                    <Border Classes="paper elevation4" Padding="16,10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"
-                            IsVisible="{Binding !Away.Connection.IsConnected, FallbackValue=False}">
-                      <StackPanel Orientation="Horizontal" Spacing="10">
-                        <TextBlock Classes="body2" Text="{Binding AwayText}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   ToolTip.Tip="{Binding Away.Connection.Banner, FallbackValue={x:Null}}" />
-                        <!-- The way back in words beside its glyph: a recovery action is never a bare icon. -->
-                        <Button Classes="text" VerticalAlignment="Center"
-                                IsVisible="{Binding Away.Connection.HasAction, FallbackValue=False}"
-                                Command="{Binding Away.Connection.RetryCommand, FallbackValue={x:Null}}"
-                                AutomationProperties.Name="{Binding Away.Connection.ActionText, FallbackValue={x:Null}}">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <PathIcon Width="18" Height="18" VerticalAlignment="Center"
-                                             Data="{Binding Away.Connection.ActionIcon, FallbackValue={x:Null}, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
-                            <TextBlock Text="{Binding Away.Connection.ActionText, FallbackValue={x:Null}}" VerticalAlignment="Center" />
-                          </StackPanel>
-                        </Button>
-                      </StackPanel>
-                    </Border>
+                         its place, says so and offers that computer's Reconnect. Scoped to that computer, which
+                         is null for this computer's own terminals (not logged, where a path through it was). -->
+                    <Panel x:Name="AwayHost" IsVisible="{Binding Away, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <Border x:Name="AwayCard" Classes="paper elevation4" Padding="16,10" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"
+                              DataContext="{Binding Away}" x:DataType="connection:Machine"
+                              IsVisible="{Binding !Connection.IsConnected, FallbackValue=False}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock Classes="body2" Text="{Binding #PaneCard.((shell:PaneSlotViewModel)DataContext).AwayText, FallbackValue={x:Null}}"
+                                     VerticalAlignment="Center" TextWrapping="Wrap"
+                                     ToolTip.Tip="{Binding Connection.Banner, FallbackValue={x:Null}}" />
+                          <!-- The way back in words beside its glyph: a recovery action is never a bare icon. -->
+                          <Button Classes="text" VerticalAlignment="Center"
+                                  IsVisible="{Binding Connection.HasAction, FallbackValue=False}"
+                                  Command="{Binding Connection.RetryCommand, FallbackValue={x:Null}}"
+                                  AutomationProperties.Name="{Binding Connection.ActionText, FallbackValue={x:Null}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <PathIcon Width="18" Height="18" VerticalAlignment="Center"
+                                               Data="{Binding Connection.ActionIcon, FallbackValue={x:Null}, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                              <TextBlock Text="{Binding Connection.ActionText, FallbackValue={x:Null}}" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Button>
+                        </StackPanel>
+                      </Border>
+                    </Panel>
                     <!-- A terminal on a computer this window does not have. -->
                     <TextBlock Classes="body2" Text="{Binding Note}" IsVisible="{Binding HasNote}" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16"
@@ -1176,7 +1195,7 @@
                                       IsVisible="{Binding Terminal, Converter={x:Static ObjectConverters.IsNotNull}}" />
                       <!-- A terminal's computer (docs/design/16): the palette lists every computer's. -->
                       <ContentControl DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"
-                                      Content="{Binding Terminal.Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" />
+                                      Content="{Binding Badge}" ContentTemplate="{StaticResource BadgeChip}" />
                       <TextBlock Classes="body2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                   </DataTemplate>

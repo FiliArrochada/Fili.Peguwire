@@ -14,6 +14,9 @@ public sealed record PaletteCommand(string Title, string? Shortcut, Func<Task> R
     /// <summary>True when the chord is shown.</summary>
     public bool HasShortcut => Shortcut is { Length: > 0 };
 
+    /// <summary>The terminal's computer badge, if any: a path through a null terminal would be logged.</summary>
+    public Connection.MachineBadge? Badge => Terminal?.Badge;
+
     /// <summary>What the query matches: the title, and a terminal's state in words ("needs" finds who needs you).</summary>
     public string SearchText => Terminal is { HasState: true } t ? $"{Title} {t.StateText}" : Title;
 }
