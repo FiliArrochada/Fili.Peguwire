@@ -415,17 +415,23 @@ internal sealed class ValleyCutawayView : UserControl
         {
             _label.Child = _name;
             // The floor starts one tile in from the fence, so every sheep stands on a tile the fence is drawn on, and
-            // the yard is as tall as its sheep need: the rails and their rows (one, when it has none).
+            // the yard is as big as its sheep need: the rails round their rows, as wide as the widest (one tile, when it
+            // has none; never narrower than its name), wrapping where its column ends.
             var floor = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(HutYard.Tile),
                 MinHeight = HutYard.Tile,
+                MinWidth = HutYard.Tile,
                 Children = { _floor },
             };
             Grid.SetRow(Yard, 1);
             Grid.SetRow(floor, 1);
-            var root = new Grid { VerticalAlignment = VerticalAlignment.Top, RowDefinitions = new("Auto,*"), Children = { _label, Yard, floor } };
+            var root = new Grid
+            {
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                RowDefinitions = new("Auto,*"), Children = { _label, Yard, floor },
+            };
             root.SizeChanged += (_, _) => OverHut();
             _label.SizeChanged += (_, _) => OverHut();
             return root;

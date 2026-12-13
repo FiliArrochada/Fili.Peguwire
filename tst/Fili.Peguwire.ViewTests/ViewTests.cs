@@ -2605,6 +2605,9 @@ public sealed class ViewTests : IAsyncDisposable
                     Assert.Equal(pose, sheep.GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single().Pose);
                     Assert.True(at.X > 0 && at.X % tile == 0 && at.Y % tile == 0, $"a sheep stands at {at}, off the fence's tiles");
                     Assert.Equal(3 * tile, yard.Bounds.Height);
+                    // ...and as wide as its row of sheep and the two side rails, not its whole column.
+                    var row = sheep.GetVisualAncestors().OfType<WrapPanel>().First();
+                    Assert.Equal((2 + row.Children.Count) * tile, yard.Bounds.Width);
                 }
                 // The done sheep hops in the yard: over one round of the clock it is both up and on the ground.
                 var hopper = AgentAt("Pine", "This computer / Greenhouse").GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single();

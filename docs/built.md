@@ -725,8 +725,12 @@ second one running beside it. Crush
 ### The Pasture view
 - **Does:** shows every agent in place of the panes as a sheep in a cutaway of farms: one farm per
   computer, a room per workspace, an open field for agents in no workspace, a bridge to each remote
-  farm with its kind of connection. With one computer its farm takes the whole width. A sheep's tag
-  says when it waits on a question or a permission; a click opens its card (the request, *Open
+  farm with its kind of connection. With one computer its farm takes the whole width. A room's yard is
+  fenced on a grid of tiles and only as big as its sheep need (wrapping where its column ends); each
+  sheep stands on one tile, side by side with no gaps, carries its terminal's state icon (the sidebar's,
+  in the same colour) and moves with its state on the pixel clock, still while motion is off: working
+  grazes side-on, needs-you paces two steps each way, done hops three times every 5 s (owner,
+  2026-12-13). What it waits on is its tooltip and accessible status; a click opens its card (the request, *Open
   terminal*, *Read full request*), and *Read full request* opens the reader, from which *Back* returns
   to the same room. *Inbox* lists the sessions waiting on you, *Find sessions* searches every farm. A
   farm whose connection dropped keeps its last-known flock under fog, says so, offers *Reconnect* and no
@@ -736,7 +740,8 @@ second one running beside it. Crush
   same on every head and in release builds (owner, 2026-12-12).
 - **Code:** `Pasture/` (`ValleyStudyView`, `ValleyCutawayView`, `ValleyPictures`, `ValleyAlpha`
   (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
-  (`ShowPastureOrPanes`), `MainViewModel.Valley`. Tests: `PastureViewModelTests`, view tests
+  (`ShowPastureOrPanes`), `MainViewModel.Valley`; a yard's sheep are `ValleyCutawayView.PenSheep` on
+  `HutYard.Tile`. Tests: `PastureViewModelTests`, `PenSheepTests`, view tests
   (`Cutaway_anchors_live_agents_to_rooms_â€¦`, `The_app_bars_sheep_switches_â€¦`).
 - **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
 - **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
