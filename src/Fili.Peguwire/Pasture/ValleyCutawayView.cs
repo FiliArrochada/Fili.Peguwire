@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -9,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Fili.Peguwire.Shell;
+using Fili.Peguwire.Terminals;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Pasture;
@@ -20,10 +22,6 @@ internal sealed class ValleyCutawayView : UserControl
     static readonly IBrush Sign = Brush("#30483a");
     static readonly IBrush Lettering = Brush("#fff1cb");
     static readonly IBrush Fog = Brush("#a9bfba");
-    static readonly IBrush Cleared = Brush("#d0d5c6");
-    static readonly IBrush Permission = Brush("#f5ab97");
-    static readonly IBrush Attention = Brush("#fee2a0");
-    static readonly IBrush Ink = Brush("#25232d");
     static void SetInk(TextBlock text, IBrush? brush)
     {
         if (brush is null)
@@ -388,7 +386,6 @@ internal sealed class ValleyCutawayView : UserControl
                         _sites[field] = room = new Room(_view);
                     var outdoors = i >= 2;
                     room.Yard.Hut = outdoors ? PastureSprites.StrawHut : _farm.Machine.Active.IsRemote ? PastureSprites.TimberHut : PastureSprites.WindowHut;
-                    room.Root.MinHeight = outdoors ? 140 : 186;
                     if (i % 2 == 0 || outdoors)
                         _rooms.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                     Grid.SetRow(room.Root, outdoors && i >= 2 ? i - 1 : i / 2);
@@ -406,26 +403,29 @@ internal sealed class ValleyCutawayView : UserControl
     {
         public HutYard Yard { get; } = new();
         readonly TextBlock _name = new() { FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
-        readonly WrapPanel _floor = new() { ItemWidth = 76, ItemHeight = 58 };
+        readonly WrapPanel _floor = new();
         readonly Border _label = new() { Background = Sign, Padding = new Thickness(6, 2), HorizontalAlignment = HorizontalAlignment.Left };
-        readonly Dictionary<ValleySessionKey, (Button Button, TextBlock Cue, Control Sheep)> _buttons = [];
+        readonly Dictionary<ValleySessionKey, (Button Button, Border Badge, Icons.PixelIcon Icon, TextBlock Name, PenSheep Sheep)> _buttons = [];
         Grid? _root;
-        (ValleySessionKey Key, int Spot)[] _ordered = [];
+        ValleySessionKey[] _ordered = [];
 
         public Grid Root => _root ??= Build();
 
         Grid Build()
         {
             _label.Child = _name;
+            // The floor starts one tile in from the fence, so every sheep stands on a tile the fence is drawn on, and
+            // the yard is as tall as its sheep need: the rails and their rows (one, when it has none).
             var floor = new StackPanel
             {
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(HutYard.Inset, HutYard.Roof, HutYard.Inset, HutYard.Inset),
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(HutYard.Tile),
+                MinHeight = HutYard.Tile,
                 Children = { _floor },
             };
             Grid.SetRow(Yard, 1);
             Grid.SetRow(floor, 1);
-            var root = new Grid { MinHeight = 186, RowDefinitions = new("Auto,*"), Children = { _label, Yard, floor } };
+            var root = new Grid { VerticalAlignment = VerticalAlignment.Top, RowDefinitions = new("Auto,*"), Children = { _label, Yard, floor } };
             root.SizeChanged += (_, _) => OverHut();
             _label.SizeChanged += (_, _) => OverHut();
             return root;
@@ -449,69 +449,241 @@ internal sealed class ValleyCutawayView : UserControl
             OverHut();
             Yard.Opacity = live ? 1 : 0.42;
             Yard.Accent = report.Field.Accent;
-            _floor.ItemWidth = sprites ? 76 : 140;
-            var spots = report.Sheep.OrderBy(s => s.Spot).Where(s => data.Find(s.Key) is not null).Select(s => (s.Key, s.Spot)).ToArray();
+            // With the art each sheep sizes itself in whole tiles; the words alone keep even columns.
+            _floor.ItemWidth = sprites ? double.NaN : 140;
+            _floor.ItemHeight = sprites ? double.NaN : 58;
+            // Spot keeps the order stable; the sheep stand side by side, a missing one leaving no gap.
+            var spots = report.Sheep.OrderBy(s => s.Spot).Where(s => data.Find(s.Key) is not null).Select(s => s.Key).ToArray();
             if (!_ordered.SequenceEqual(spots))
             {
                 _ordered = spots;
                 _floor.Children.Clear();
-                foreach (var key in _buttons.Keys.Except(spots.Select(s => s.Key)).ToArray())
+                foreach (var key in _buttons.Keys.Except(spots).ToArray())
                     _buttons.Remove(key);
-                foreach (var (key, spot) in spots)
+                foreach (var key in spots)
                 {
-                    while (_floor.Children.Count < spot)
-                        _floor.Children.Add(new Border { IsHitTestVisible = false });
                     if (!_buttons.TryGetValue(key, out var marker))
                     {
-                        var cue = new TextBlock
-                        {
-                            FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center,
-                            Padding = new Thickness(2, 1), TextTrimming = TextTrimming.CharacterEllipsis,
-                        };
-                        var sheep = new BuildingPicture(PastureSprites.SheepStill, tree: false)
-                        { Width = 32, Height = 32, HorizontalAlignment = HorizontalAlignment.Center };
-                        var button = new Button { Padding = new Thickness(2), Background = Brushes.Transparent,
-                            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                            Content = new StackPanel { Children = { cue, sheep } } };
+                        // The terminal's state icon, as the sidebar draws it, on a patch of the theme's surface so it reads on grass.
+                        var icon = new Icons.PixelIcon { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                        var badge = new Border { Padding = new Thickness(1), Child = icon };
+                        badge.Bind(Border.BackgroundProperty, badge.GetResourceObservable("FiliSurfaceBrush"));
+                        AutomationProperties.SetAccessibilityView(badge, AccessibilityView.Raw);
+                        AutomationProperties.SetAccessibilityView(icon, AccessibilityView.Raw);
+                        var name = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                        var sheep = new PenSheep();
+                        // The sheep fills its tile, its state icon on the top-right corner; without the art, the icon and the name.
+                        var button = new Button { MinWidth = 0, MinHeight = 0, Background = Brushes.Transparent,
+                            HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
+                            Content = new Panel { Children = { sheep, badge, name } } };
                         button.Click += (_, _) => view.ShowPreview(key);
-                        _buttons[key] = marker = (button, cue, sheep);
+                        _buttons[key] = marker = (button, badge, icon, name, sheep);
                     }
                     _floor.Children.Add(marker.Button);
                 }
             }
-            foreach (var (key, _) in spots)
+            for (var place = 0; place < spots.Length; place++)
             {
-                var (button, cue, sheep) = _buttons[key];
+                var key = spots[place];
+                var (button, badge, icon, name, sheep) = _buttons[key];
+                sheep.GrazesLeft = PenSheep.GrazesLeftAt(place);
                 var session = data.Find(key)!;
-                var glyph = session.Activity switch
-                {
-                    ValleyActivity.Question => "?", ValleyActivity.Permission => "!", ValleyActivity.Error => "×",
-                    ValleyActivity.Blocked => "…", ValleyActivity.Working => "›", ValleyActivity.Done => "✓", _ => "",
-                };
-                var label = session.Activity switch
-                {
-                    ValleyActivity.Question => Tr.Pasture_CutawayQuestion,
-                    ValleyActivity.Permission => Tr.Pasture_CutawayPermission,
-                    _ => "",
-                };
-                cue.Text = !sprites ? $"{glyph} {session.Name}" : label.Length == 0 ? glyph : $"{glyph} {label}";
-                cue.MinHeight = 20;
-                cue.MinWidth = sprites && glyph.Length != 0 ? 20 : 0;
-                cue.TextAlignment = TextAlignment.Center;
-                cue.Background = !sprites || glyph.Length == 0 ? null : !live ? Cleared :
-                    session.Activity == ValleyActivity.Permission ? Permission :
-                    session.NeedsAttention ? Attention : Cleared;
-                SetInk(cue, sprites ? Ink : null);
-                cue.FontSize = sprites ? 10 : 14;
-                cue.MaxWidth = sprites ? 72 : 136;
+                // The same icon and colour as the terminal's row in the sidebar (quiet while its farm is out of reach);
+                // the words are the button's status and tooltip.
+                icon.Art = ShellConverters.StatePixelArt(session.State);
+                icon.Foreground = ShellConverters.StateBrush.Convert(live ? session.State : TerminalDisplayState.NoStatus,
+                    typeof(IBrush), null, CultureInfo.InvariantCulture) as IBrush;
+                badge.IsVisible = icon.Art is not null;
+                badge.HorizontalAlignment = sprites ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+                badge.VerticalAlignment = sprites ? VerticalAlignment.Top : VerticalAlignment.Center;
+                name.IsVisible = !sprites;
+                name.Text = session.Name;
+                name.Margin = new Thickness(badge.IsVisible ? 18 : 0, 0, 0, 0);
+                name.MaxWidth = 136 - name.Margin.Left;
+                button.Padding = new Thickness(sprites ? 0 : 2);
                 sheep.IsVisible = sprites;
                 sheep.Opacity = live ? 1 : 0.55;
+                sheep.Pose = sprites ? PenSheep.Of(session.Activity, live) : PenSheep.Poses.Still;
+                button.Width = sprites ? HutYard.Tile : double.NaN;
+                button.Height = sprites ? HutYard.Tile : double.NaN;
                 var state = $"{ValleyStudyView.Connection(session)} · {ValleyStudyView.Status(session.Activity)}";
                 AutomationProperties.SetName(button, $"{session.Name} · {session.Location}");
                 AutomationProperties.SetItemStatus(button, state);
                 ToolTip.SetTip(button, $"{session.Caption}\n{state}");
                 view._agents[key] = button;
             }
+        }
+    }
+
+    /// <summary>
+    /// A sheep in its yard, drawn sharp at the fence's two screen pixels to an art pixel: standing still, grazing
+    /// side-on while its agent works, pacing two steps to and fro on its tile while it waits for the person, or
+    /// hopping three times every five seconds once its agent is done (owner, 2026-12-13). They move on
+    /// <see cref="Icons.PixelMotion"/> (still while motion is off); decoration only, so a screen reader skips it and
+    /// its button says the facts.
+    /// </summary>
+    internal sealed class PenSheep : Control, Icons.IPixelStepper
+    {
+        internal enum Poses { Still, Graze, Pace, Hop }
+
+        const int Scale = 2, Cell = SpriteSheet.Cell;
+        /// <summary>
+        /// Art pixels a pacing sheep moves a step, and clock steps per step. Its art leaves two empty pixels each side
+        /// of the cell, so a step either way from the middle keeps it on its own tile.
+        /// </summary>
+        const int Stride = 2, StepTicks = 2;
+        /// <summary>A pace, from the middle: a step right and back, a step left and back (two steps each way, round).</summary>
+        static readonly int[] Walk = [0, Stride, 0, -Stride];
+        /// <summary>Steps per frame of a grazing jaw: slower than the clock, a chew, not a flicker.</summary>
+        const int Chew = 3;
+        /// <summary>
+        /// One hop, a clock step a frame: art pixels the sheep is lifted, from the ground and back.
+        /// </summary>
+        static readonly int[] Hop = [0, -2, -HopHeight, -2];
+        /// <summary>
+        /// The highest a hop goes, in art pixels, and it touches no other drawing: the standing art leaves two empty
+        /// rows above it, a sheep's art two below it in the tile above, and the fence's rail five inside its own.
+        /// </summary>
+        internal const int HopHeight = 4;
+        /// <summary>Hops in a burst, and the clock steps it then stands: 36 × 140 ms, about five seconds.</summary>
+        const int Hops = 3, RestTicks = 36;
+        static readonly SpriteAnimation WalkRight = new(PastureSprites.Sheep, (int)Facing.Right, 4);
+        static readonly SpriteAnimation WalkLeft = new(PastureSprites.Sheep, (int)Facing.Left, 4);
+
+        Poses _pose;
+        bool _attached;
+        /// <summary>The clock step it started hopping at, so it hops at once and in its own time; and the lift last drawn.</summary>
+        long _hopSince;
+        int _drawnLift;
+
+        public PenSheep()
+        {
+            IsHitTestVisible = false;
+            AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        }
+
+        internal Poses Pose
+        {
+            get => _pose;
+            set
+            {
+                if (_pose == value)
+                    return;
+                _pose = value;
+                _hopSince = Icons.PixelMotion.Tick;
+                Listen();
+                InvalidateMeasure();
+                InvalidateVisual();
+            }
+        }
+
+        bool _grazesLeft;
+
+        /// <summary>Which way it faces to graze; see <see cref="GrazesLeftAt"/>.</summary>
+        internal bool GrazesLeft
+        {
+            get => _grazesLeft;
+            set
+            {
+                if (_grazesLeft == value)
+                    return;
+                _grazesLeft = value;
+                InvalidateVisual();
+            }
+        }
+
+        /// <summary>Grazing sheep take turns which way they face along a yard's row (first right), so neighbours face each other.</summary>
+        internal static bool GrazesLeftAt(int place) => place % 2 == 1;
+
+        /// <summary>A working agent's sheep grazes, one waiting for the person paces, a done one hops; on a farm out of reach, all stand still.</summary>
+        internal static Poses Of(ValleyActivity activity, bool live) => !live ? Poses.Still : activity switch
+        {
+            ValleyActivity.Working => Poses.Graze,
+            ValleyActivity.Question or ValleyActivity.Permission or ValleyActivity.Blocked => Poses.Pace,
+            ValleyActivity.Done => Poses.Hop,
+            _ => Poses.Still,
+        };
+
+        /// <summary>
+        /// How high a hopping sheep is lifted (art pixels, negative up) <paramref name="ticks"/> clock steps after it
+        /// started: three hops, then it stands about five seconds, round again.
+        /// </summary>
+        internal static int HopAt(long ticks)
+        {
+            var at = (int)(Math.Max(0, ticks) % (Hops * Hop.Length + RestTicks));
+            return at < Hops * Hop.Length ? Hop[at % Hop.Length] : 0;
+        }
+
+        /// <summary>The lift to draw now: none while motion is off.</summary>
+        internal int Lift => Icons.PixelMotion.Enabled ? HopAt(Icons.PixelMotion.Tick - _hopSince) : 0;
+
+        /// <summary>
+        /// Where a pacing sheep stands at clock step <paramref name="tick"/>, in art pixels from the middle of its tile,
+        /// and whether it faces right (the way it just walked): two steps one way, two back, never off its own tile.
+        /// It rests in the middle, facing right, while motion is off.
+        /// </summary>
+        internal static (int X, bool Right) PaceAt(long tick)
+        {
+            var step = (int)(tick / StepTicks % Walk.Length);
+            return (Walk[step], step < 2);
+        }
+
+        protected override Size MeasureOverride(Size availableSize) => new(HutYard.Tile, HutYard.Tile);
+
+        public override void Render(DrawingContext context)
+        {
+            var tick = Icons.PixelMotion.Tick;
+            using (context.PushRenderOptions(PastureScene.Nearest))
+            using (context.PushTransform(Matrix.CreateScale(Scale, Scale)))
+            {
+                switch (_pose)
+                {
+                    case Poses.Graze:
+                        PastureScene.Draw(context, _grazesLeft ? PastureSprites.GrazeLeft : PastureSprites.GrazeRight, (int)(tick / Chew), 0, 0);
+                        break;
+                    case Poses.Pace:
+                        var (x, right) = PaceAt(tick);
+                        PastureScene.Draw(context, right ? WalkRight : WalkLeft, (int)tick, x, 0);
+                        break;
+                    case Poses.Hop:
+                        _drawnLift = Lift;
+                        PastureScene.Draw(context, PastureSprites.SheepStill, 0, 0, _drawnLift);
+                        break;
+                    default:
+                        PastureScene.Draw(context, PastureSprites.SheepStill, 0, 0, 0);
+                        break;
+                }
+            }
+        }
+
+        public void Step()
+        {
+            // A hopping sheep standing between bursts looks the same each step: redraw only when it moves.
+            if (!PastureScene.Hidden(this) && (_pose != Poses.Hop || Lift != _drawnLift))
+                InvalidateVisual();
+        }
+
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            _attached = true;
+            Listen();
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            _attached = false;
+            Listen();
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        /// <summary>Only a sheep on screen that moves keeps the clock running.</summary>
+        void Listen()
+        {
+            if (_attached && _pose != Poses.Still)
+                Icons.PixelMotion.Register(this);
+            else
+                Icons.PixelMotion.Unregister(this);
         }
     }
 
@@ -524,10 +696,8 @@ internal sealed class ValleyCutawayView : UserControl
     {
         const int Scale = 2;
         const int Cell = PastureScene.Fence;
-        /// <summary>Screen pixels from a side or the bottom to inside the fence's rail.</summary>
-        public const double Inset = 11 * Scale;
-        /// <summary>Screen pixels the hut takes at the top.</summary>
-        public const double Roof = Cell * Scale;
+        /// <summary>One fence tile in screen pixels: the rail round the yard takes one, and a sheep stands on one.</summary>
+        public const double Tile = Cell * Scale;
 
         SpriteAnimation _hut = PastureSprites.WindowHut;
         int? _accent;

@@ -34,8 +34,6 @@ public partial interface IMessages
     string Pasture_StudyRead { get; }
     string Pasture_StudyQuestion { get; }
     string Pasture_StudyPermission { get; }
-    string Pasture_CutawayQuestion { get; }
-    string Pasture_CutawayPermission { get; }
     string Pasture_StudyError { get; }
     string Pasture_StudyStale { get; }
     string Pasture_StudyLiveStatus { get; }

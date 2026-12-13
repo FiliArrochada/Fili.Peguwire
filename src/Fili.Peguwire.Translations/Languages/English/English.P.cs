@@ -32,8 +32,6 @@ public partial class English
     public string Pasture_StudyRead => "Read full request";
     public string Pasture_StudyQuestion => "Waiting for input";
     public string Pasture_StudyPermission => "Waiting for permission";
-    public string Pasture_CutawayQuestion => "Question";
-    public string Pasture_CutawayPermission => "Permission";
     public string Pasture_StudyError => "Error reported";
     public string Pasture_StudyStale => "Stale · last live snapshot {0}";
     public string Pasture_StudyLiveStatus => "Live";

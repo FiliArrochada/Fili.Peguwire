@@ -15,7 +15,7 @@ internal readonly record struct ValleySessionKey(Machine Machine, string? Core, 
 
 internal sealed record ValleySession(ValleySessionKey Key, string Name, string? WorkspaceId, string Workspace,
     string? Agent, string? Folder, string? Preview, ValleyActivity Activity, bool OnMap, bool Live, DateTimeOffset Seen,
-    TerminalItemViewModel? Target)
+    TerminalItemViewModel? Target, TerminalDisplayState State)
 {
     public string Location => $"{Key.Machine.Name} / {Workspace}";
     public string Caption => $"{Location} · {Name} · {Key.Address}";
@@ -50,7 +50,7 @@ internal sealed record ValleySession(ValleySessionKey Key, string Name, string? 
             workspace is not null ? document.Find(workspace)?.Name ?? Tr.Workspaces_None : Tr.Workspaces_None,
             item.Agent?.Agent ?? item.Terminal.Status?.App, item.Terminal.Cwd, item.Terminal.Status?.Message,
             ActivityOf(item), !item.IsEnded && (PastureViewModel.IsSheep(item) || item.Agent is not null),
-            true, now, item.Terminal.IsLive ? item : null);
+            true, now, item.Terminal.IsLive ? item : null, item.State);
     }
 }
 

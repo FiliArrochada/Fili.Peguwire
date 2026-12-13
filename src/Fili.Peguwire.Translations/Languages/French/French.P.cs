@@ -32,8 +32,6 @@ public partial class French
     public string Pasture_StudyRead => "Lire la demande complète";
     public string Pasture_StudyQuestion => "En attente d’une réponse";
     public string Pasture_StudyPermission => "En attente d’une autorisation";
-    public string Pasture_CutawayQuestion => "Question";
-    public string Pasture_CutawayPermission => "Permission";
     public string Pasture_StudyError => "Erreur signalée";
     public string Pasture_StudyStale => "Périmé · dernier état reçu le {0}";
     public string Pasture_StudyLiveStatus => "En direct";

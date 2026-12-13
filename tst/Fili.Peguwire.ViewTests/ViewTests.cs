@@ -2537,7 +2537,11 @@ public sealed class ViewTests : IAsyncDisposable
             };
         var birch = Agent("t1", "Birch", "green", "question", Pasture.ValleyStudySample.Question);
         var ash = Agent("t2", "Ash", "shop", "permission", Pasture.ValleyStudySample.Permission);
-        west.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch });
+        Terminal Grazer(string address, string name) =>
+            T(address, status: "working") with { Name = name, Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "green" } };
+        // Done: it reported idle after a turn nobody has looked at yet.
+        var pine = T("t6", status: "idle", turn: 1) with { Name = "Pine", Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "green" } };
+        west.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch, ["t4"] = Grazer("t4", "Oak"), ["t5"] = Grazer("t5", "Elm"), ["t6"] = pine });
         void Report(Terminal report) => east.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch, ["t2"] = report });
         Report(ash);
         var sidebarWasHidden = vm.SidebarHidden;
@@ -2557,14 +2561,65 @@ public sealed class ViewTests : IAsyncDisposable
                 window.UpdateLayout();
                 Settle();
             }
+            // Alder takes the Workshop's first spot and Ash the next; when Alder leaves, Ash moves up, no gap left behind.
+            var alder = Agent("t0", "Alder", "shop", "question", "?");
+            east.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch, ["t0"] = alder });
+            window.UpdateLayout();
+            Settle();
+            east.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = birch, ["t0"] = alder, ["t2"] = ash });
+            window.UpdateLayout();
+            Settle();
+            AgentAt("Alder", "East Farm / Workshop");
+            Report(ash);
+            window.UpdateLayout();
+            Settle();
             var marker = AgentAt("Birch", "East Farm / Greenhouse");
             var permission = AgentAt("Ash", "East Farm / Workshop");
+            Assert.DoesNotContain(cutaway.GetVisualDescendants().OfType<Button>(), b => (AutomationProperties.GetName(b) ?? "").StartsWith("Alder", StringComparison.Ordinal));
+            Assert.All(cutaway.GetVisualDescendants().OfType<WrapPanel>().Where(p => p.Children.Contains(permission)),
+                floor => Assert.All(floor.Children, c => Assert.IsType<Button>(c)));
             Assert.Contains(Tr.Pasture_StudyQuestion, AutomationProperties.GetItemStatus(marker));
             Assert.Contains(Tr.Pasture_StudyPermission, AutomationProperties.GetItemStatus(permission));
             if (theme == Themes.Dark)
             {
-                Assert.Contains(marker.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == $"? {Tr.Pasture_CutawayQuestion}");
-                Assert.Contains(permission.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == $"! {Tr.Pasture_CutawayPermission}");
+                // A sheep's state icon is the sidebar's: a question and a permission are both "needs you", working is working.
+                Icons.PixelArt? StateIcon(Button sheep) =>
+                    Assert.Single(sheep.GetVisualDescendants().OfType<Icons.PixelIcon>(), i => i.IsEffectivelyVisible).Art;
+                Assert.Same(Icons.StateArt.NeedsYou, StateIcon(marker));
+                Assert.Same(Icons.StateArt.NeedsYou, StateIcon(permission));
+                Assert.Same(Icons.StateArt.Working, StateIcon(AgentAt("Oak", "This computer / Greenhouse")));
+                // Each sheep stands on one tile of the grid the fence is drawn on, whether it paces, grazes or stands;
+                // and each yard is as tall as its sheep need (rails and one row), no taller.
+                const double tile = Pasture.ValleyCutawayView.HutYard.Tile;
+                foreach (var (sheep, tiles, pose) in new[]
+                {
+                    (marker, 1, Pasture.ValleyCutawayView.PenSheep.Poses.Pace), (permission, 1, Pasture.ValleyCutawayView.PenSheep.Poses.Pace),
+                    (AgentAt("Oak", "This computer / Greenhouse"), 1, Pasture.ValleyCutawayView.PenSheep.Poses.Graze),
+                    (AgentAt("Pine", "This computer / Greenhouse"), 1, Pasture.ValleyCutawayView.PenSheep.Poses.Hop),
+                })
+                {
+                    var room = sheep.GetVisualAncestors().OfType<Grid>().First(g => g.Children.OfType<Pasture.ValleyCutawayView.HutYard>().Any());
+                    var yard = room.Children.OfType<Pasture.ValleyCutawayView.HutYard>().Single();
+                    var at = sheep.TranslatePoint(default, yard)!.Value;
+                    Assert.Equal((tiles * tile, tile), (sheep.Bounds.Width, sheep.Bounds.Height));
+                    Assert.Equal(pose, sheep.GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single().Pose);
+                    Assert.True(at.X > 0 && at.X % tile == 0 && at.Y % tile == 0, $"a sheep stands at {at}, off the fence's tiles");
+                    Assert.Equal(3 * tile, yard.Bounds.Height);
+                }
+                // The done sheep hops in the yard: over one round of the clock it is both up and on the ground.
+                var hopper = AgentAt("Pine", "This computer / Greenhouse").GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single();
+                var lifts = new List<int>();
+                for (var step = 0; step < 48; step++)
+                {
+                    Icons.PixelMotion.Advance();
+                    lifts.Add(hopper.Lift);
+                }
+                Assert.Contains(-Pasture.ValleyCutawayView.PenSheep.HopHeight, lifts);
+                Assert.Contains(0, lifts);
+                // Two grazing neighbours face opposite ways.
+                bool GrazesLeft(string name) =>
+                    AgentAt(name, "This computer / Greenhouse").GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single().GrazesLeft;
+                Assert.NotEqual(GrazesLeft("Oak"), GrazesLeft("Elm"));
                 Assert.Contains(cutaway.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "SSH" && t.IsEffectivelyVisible);
             }
             // The companion is the shepherd by this computer's house, and only there; it opens and closes its panel.
@@ -2584,6 +2639,11 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.False(companion.IsOpen);
             Assert.False(CompanionShown().IsVisible);
             Capture(window, $"pasture-native-cutaway-{width}-{theme}");
+            for (var step = 1; step <= 48 && theme == Themes.Dark; step++)
+            {
+                Icons.PixelMotion.Advance();
+                Capture(window, $"pasture-native-cutaway-{width}-{theme}-step{step}");
+            }
             Click(marker);
             Assert.Contains(cutaway.PreviewContent!.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == Pasture.ValleyStudySample.Question);
             Click(CardAction(Tr.Pasture_OpenTerminal));

@@ -221,7 +221,10 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   sprites are free CC0 sheets only, catalogued in `PastureSprites` and credited in `ASSET_CREDITS.md`
   (both tested); looks come from palette swaps of the sheets (`PastureDyes`, `PastureWool`), never new
   art per combination. High Contrast shows the words alone. A look is never said to a screen reader; a
-  fact always is.
+  fact always is. **A yard's sheep stand on the fence's tiles, one each** (`HutYard.Tile`), with the
+  terminal's own state icon on its corner, and move with its state (`PenSheep`, on `PixelMotion`):
+  working grazes, needs-you paces two steps each way, and **done hops three times every 5 s** (owner,
+  2026-12-13: the one state that moves without needing you); the rest stand. No move leaves its tile.
 - **Attach at the measured size** (ADR-0008): `TerminalSession` measures the view before attaching.
 - **Input is routed by source** (ADR-0005): `ITerminalView.Typed` → DATA, `Replied` →
   AUTOMATIC_INPUT, `FocusChanged` → FOCUS, `Resized` → RESIZE. One ordered queue for typed and replied.
