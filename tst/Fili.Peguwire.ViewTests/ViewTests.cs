@@ -372,6 +372,123 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// A phone's or a page's dialog is an overlay in the one view: it takes keyboard focus, Tab goes round
+    /// it and never reaches what is behind the scrim, and Escape closes it with focus back where it was.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task An_overlay_dialog_keeps_the_keyboard_and_gives_it_back_on_escape()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var behind = new Button { Content = "Behind" };
+        var layer = new Panel { IsVisible = false };
+        var window = Show(new Panel { Children = { new StackPanel { Children = { behind, new Button { Content = "Also behind" } } }, layer } }, 400, 700);
+        try
+        {
+            behind.Focus(NavigationMethod.Tab);
+            var host = new OverlayDialogHost(layer);
+            var field = new TextBox { Text = "name" };
+            var shown = host.ShowAsync("Rename", _ => new StackPanel { Children = { field, new Button { Content = "Cancel" }, new Button { Content = "Rename" } } });
+            Settle();
+            Visual? Focused() => window.FocusManager?.GetFocusedElement() as Visual;
+            Assert.Same(field, Focused());
+
+            // Round the dialog forwards past its last stop, then backwards past its first.
+            var stops = new List<string>();
+            foreach (var back in new[] { false, false, false, false, true, true, true, true })
+            {
+                window.KeyPressQwerty(PhysicalKey.Tab, back ? RawInputModifiers.Shift : RawInputModifiers.None);
+                Settle();
+                var now = Focused();
+                stops.Add(now is ContentControl { Content: string words } ? words : now is TextBox ? "field" : now?.GetType().Name ?? "nothing");
+                Assert.True(now is not null && layer.IsVisualAncestorOf(now), $"Tab went behind the dialog: {string.Join(", ", stops)}");
+            }
+            Assert.Equal(["Cancel", "Rename", "field", "Cancel", "field", "Rename", "Cancel", "field"], stops);
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.True(shown.IsCompleted);
+            Assert.Null(await shown);
+            Assert.False(layer.IsVisible);
+            Assert.Same(behind, Focused());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>On a phone-width view, Tab from the drawer button reaches the settings gear (an unconfirmed report said never).</summary>
+    [AvaloniaFact]
+    public async Task On_a_narrow_view_tab_reaches_the_settings_gear()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, 400, 800);
+        try
+        {
+            var menu = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "MenuButton");
+            Assert.True(menu.IsEffectivelyVisible); // narrow: the sidebar is a drawer
+            Assert.True(menu.Focus(NavigationMethod.Tab));
+            var stops = new List<string>();
+            for (var i = 0; i < 12 && !stops.Contains(Tr.Main_Settings); i++)
+            {
+                window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.None);
+                Settle();
+                var now = window.FocusManager?.GetFocusedElement() as Control;
+                stops.Add(now is null ? "nothing" : AutomationProperties.GetName(now) is { Length: > 0 } name ? name : now.GetType().Name);
+            }
+            Assert.True(stops.Contains(Tr.Main_Settings), $"Tab went {string.Join(", ", stops)}");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// Android's Back arrives as Escape at what has focus: with a row's menu open in the drawer, it closes
+    /// the menu and keeps the drawer; the next one closes the drawer (design 14, rows 85 and 91).
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Back_closes_a_rows_menu_first_and_then_the_drawer()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, 400, 800);
+        try
+        {
+            var drawer = view.FindControl<Panel>("DrawerLayer")!;
+            view.FindControl<Button>("MenuButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.True(drawer.IsVisible);
+
+            var dots = drawer.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rowMenu") && b.DataContext is TerminalItemViewModel);
+            dots.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            var menu = (ContextMenu?)typeof(MainView).GetField("_openMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view);
+            Assert.True(menu is { IsOpen: true });
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.False(menu!.IsOpen);
+            Assert.True(drawer.IsVisible); // the menu only
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.False(drawer.IsVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(1000, true)]  // the panes' room left by the sidebar (and, at 1280, the companion's panel)
     [InlineData(1600, false)]

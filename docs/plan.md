@@ -200,8 +200,13 @@ Pasture continues from it. Open:
   keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
   a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer
   on it.
-- Unconfirmed (handoff note of 2026-11-18): on a phone, Tab never reaching the settings gear, and the overlay dialog not keeping
-  keyboard focus; Back with a row's menu open (design 14, pass 21).
+- Unconfirmed on a device (handoff note of 2026-11-18), tested headless since 2026-12-14: at phone
+  width Tab from the drawer button reaches the settings gear
+  (`On_a_narrow_view_tab_reaches_the_settings_gear`), and an overlay dialog takes focus, Tab and
+  Shift+Tab go round it, Escape gives focus back
+  (`An_overlay_dialog_keeps_the_keyboard_and_gives_it_back_on_escape`). Back with a row's menu open,
+  the third, was seen on a device (design 14, row 91) and is now tested too
+  (`Back_closes_a_rows_menu_first_and_then_the_drawer`).
 
 ### Agents
 - **Spanish says *usted* throughout** since 2026-12-14 (the majority's and the guide's register; 65
