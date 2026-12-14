@@ -60,6 +60,9 @@ do first. The rules are in README.md. -->
   reconnect; it now says the connection is lost, and goes back once it is connected again.
 - **While the Pasture shows, the window says when an agent comes to need you.** Its notice names the
   terminal and what it is waiting for, as a line a screen reader also reads out, once each time.
+- **A terminal dropped on a pane that shows a terminal lands there.** Dropping a tab or a sidebar row
+  onto such a pane's middle or edge did nothing; only a pane's title or an empty pane took it. Its
+  drop preview also goes away when the drag leaves the panes.
 - **On Linux, the Pasture's bleat no longer leaves a file in the shared temporary folder.** Its sound
   is kept in your own folder, readable only by you, and deleted when Peguwire closes.
 - **A phone just brought back no longer notifies you of what is already on its screen.** Work

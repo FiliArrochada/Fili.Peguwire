@@ -1426,6 +1426,55 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_terminal_dropped_on_a_pane_showing_a_terminal_lands_though_the_terminal_takes_drags()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            WorkspaceTab Tab() => _store.Document.Workspaces[0].Tabs[0];
+            Assert.DoesNotContain("t3", Tab().Panes);
+
+            var left = window.GetVisualDescendants().OfType<DragEater>().Where(e => e.IsEffectivelyVisible)
+                .OrderBy(e => e.TranslatePoint(default, window)!.Value.X).First();
+            var middle = left.TranslatePoint(new Point(left.Bounds.Width / 2, left.Bounds.Height / 2), window)!.Value;
+
+            // Over a terminal the drop is previewed, and the preview goes when the drag leaves.
+            var preview = view.FindControl<Border>("DropPreview")!;
+            Drag(window, middle, "t3", RawDragEventType.DragEnter);
+            Drag(window, middle, "t3", RawDragEventType.DragOver);
+            Assert.True(preview.IsVisible);
+            Drag(window, middle, "t3", RawDragEventType.DragLeave);
+            Assert.False(preview.IsVisible);
+
+            // Onto the left edge of the left pane's terminal: a new pane there, beside t1.
+            Drop(window, left.TranslatePoint(new Point(4, left.Bounds.Height / 2), window)!.Value, "t3");
+            Assert.True(PumpUntil(() => Tab().Panes.Contains("t3")));
+            Assert.Contains("t1", Tab().Panes);
+
+            // Something else dragged over a terminal (text, a file): the terminal's answer stands.
+            DragDropEffects? said = null;
+            window.AddHandler(DragDrop.DragOverEvent, (_, e) => said = e.DragEffects, handledEventsToo: true);
+            var text = new DataTransfer();
+            text.Add(DataTransferItem.CreateText("echo hi"));
+            var over = left.TranslatePoint(new Point(left.Bounds.Width / 2, left.Bounds.Height / 2), window)!.Value;
+            window.DragDrop(over, RawDragEventType.DragEnter, text, DragDropEffects.Copy, RawInputModifiers.LeftMouseButton);
+            window.DragDrop(over, RawDragEventType.DragOver, text, DragDropEffects.Copy, RawInputModifiers.LeftMouseButton);
+            Settle();
+            Assert.Equal(DragDropEffects.Copy, said);
+            window.DragDrop(over, RawDragEventType.DragLeave, text, DragDropEffects.Copy, RawInputModifiers.LeftMouseButton);
+            Settle();
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_pane_with_tabs_shows_a_strip_that_switches_and_closes_them()
     {
         App.ApplyTheme(Themes.Dark);
@@ -2866,9 +2915,27 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>A pane's terminal that is shown but never attaches: measuring waits until the pane closes.</summary>
+    /// <summary>Takes every drag over it and refuses it, as the terminal control does (seen on Linux, 2026-12-14).</summary>
+    sealed class DragEater : Border
+    {
+        public DragEater()
+        {
+            Background = Avalonia.Media.Brushes.Transparent;
+            DragDrop.SetAllowDrop(this, true);
+            // Plain text it would take (as a terminal takes a dropped file); anything else, refused.
+            AddHandler(DragDrop.DragOverEvent, (_, e) =>
+            {
+                e.DragEffects = e.DataTransfer.Contains(DataFormat.Text) ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            });
+            AddHandler(DragDrop.DragLeaveEvent, (_, e) => e.Handled = true);
+            AddHandler(DragDrop.DropEvent, (_, e) => e.Handled = true);
+        }
+    }
+
     sealed class BlankView : ITerminalView
     {
-        public Control Control { get; } = new Border();
+        public Control Control { get; } = new DragEater();
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }

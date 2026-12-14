@@ -440,9 +440,11 @@ public partial class MainView : UserControl
         AddHandler(PointerMovedEvent, OnDragPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnDragPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         DragDrop.SetAllowDrop(PaneGrid, true);
-        PaneGrid.AddHandler(DragDrop.DragOverEvent, OnPaneDragOver);
-        PaneGrid.AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropPreview.IsVisible = false);
-        PaneGrid.AddHandler(DragDrop.DropEvent, OnPaneDrop);
+        // Handled ones too: the terminal control takes every drag over it (seen on Linux, 2026-12-14), so a
+        // pane showing a terminal took no drop and only its title or an empty pane did.
+        PaneGrid.AddHandler(DragDrop.DragOverEvent, OnPaneDragOver, handledEventsToo: true);
+        PaneGrid.AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropPreview.IsVisible = false, handledEventsToo: true);
+        PaneGrid.AddHandler(DragDrop.DropEvent, OnPaneDrop, handledEventsToo: true);
         // A terminal dropped on the sidebar moves: onto a workspace, into it; onto a terminal in none or the
         // empty area, out of its workspace.
         DragDrop.SetAllowDrop(Tree, true);
@@ -1071,6 +1073,12 @@ public partial class MainView : UserControl
 
     void OnPaneDragOver(object? sender, DragEventArgs e)
     {
+        // Not a terminal (a file over the terminal control, say): what the control said stands.
+        if (Dragged(e) is null && e.Handled)
+        {
+            DropPreview.IsVisible = false;
+            return;
+        }
         if (Dragged(e) is null || DropTarget(e) is not { } target || PaneGrid.ItemsPanelRoot is not { } panel)
         {
             e.DragEffects = DragDropEffects.None;
@@ -1079,6 +1087,7 @@ public partial class MainView : UserControl
         }
 
         e.DragEffects = DragDropEffects.Move;
+        e.Handled = true;
         var r = target.Rect;
         var preview = target.AsTab ? r.WithHeight(HeaderBand) : target.Side switch
         {
@@ -1097,6 +1106,7 @@ public partial class MainView : UserControl
         if (ViewModel is not { } vm || Dragged(e) is not { } dragged || DropTarget(e) is not { } target)
             return;
         e.DragEffects = DragDropEffects.Move;
+        e.Handled = true;
         await vm.DropAsync(dragged.Address, target.Slot.Index, target.Side, dragged.From, target.AsTab);
     }
 

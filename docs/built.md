@@ -105,7 +105,9 @@ platform). *Seen live* records where a person or a live run saw it work.
   on its own 0.1.2.
 - **Limits:** a second workspace tab saved by a build older than ADR-0018 is kept but never shown.
   Seen live on a scratch core (2026-11-09); drags tried by the owner with a mouse, never with a screen
-  reader.
+  reader. The terminal control takes every drag over it, so the pane grid listens to handled drag
+  events too, leaving a drag that is not a terminal to the control (2026-12-14; before, a drop on a
+  pane showing a terminal did nothing; a view test with a stand-in that takes drags).
 
 ### Terminal tabs in a pane
 - **Does:** a pane can hold several terminals as tabs; a hidden tab still shows its state and unread
@@ -116,7 +118,8 @@ platform). *Seen live* records where a person or a live run saw it work.
   Tests: `PaneTabsTests`, a view test.
 - **Docs:** ADR-0020; guide 04.
 - **Shipped:** 0.1.2.
-- **Limits:** a single tab cannot be dragged to another pane. Never recorded live (view test only).
+- **Limits:** a single tab cannot be dragged to another pane. Seen live on Linux (2026-12-14, test VM:
+  onto a title, an empty pane, a pane's middle and its edge).
 
 ### Names, pin, keep, read and unread
 - **Does:** rename a terminal (blank restores), pin it to the top, *Keep after loss*, mark read at once
