@@ -18,7 +18,7 @@ public static class AppLog
 
     /// <summary>The folder: <c>%LocalAppData%\Peguwire\logs</c>, <c>~/.local/share/Peguwire/logs</c>.</summary>
     public static string Folder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Peguwire", "logs");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "logs");
 
     /// <summary>
     /// Makes the folder (only its owner may enter on Unix), prunes it and returns this run's file:

@@ -15,7 +15,7 @@ public static class CompanionFolders
     static string RuntimeRoot()
     {
         if (OperatingSystem.IsWindows())
-            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         if (Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR") is { Length: > 0 } runtime && Path.IsPathFullyQualified(runtime))
             return runtime;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache");

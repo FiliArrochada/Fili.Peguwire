@@ -361,7 +361,7 @@ public sealed class SettingsStore
 
     /// <summary>The store in <c>%AppData%\Peguwire</c> (or the OS's equivalent).</summary>
     public SettingsStore()
-        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json")) { }
+        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "settings.json")) { }
 
     /// <summary>A store in the file at <paramref name="path"/>.</summary>
     public SettingsStore(string path) : this(new FileSettingsMedium(path)) { }

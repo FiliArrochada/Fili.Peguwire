@@ -42,12 +42,12 @@ static class BridgeCopy
     /// </summary>
     public static string HelperExecutable =>
         OperatingSystem.IsWindows() && Installed(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory))
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName, HcConnectHelper)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), FolderName, HcConnectHelper)
             : Path.Combine(AppContext.BaseDirectory, HcConnectHelper);
 
     /// <summary>The path to give hc: the app's executable through the junction.</summary>
     public static string Executable =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName, Current, Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe"));
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), FolderName, Current, Path.GetFileName(Environment.ProcessPath ?? "Fili.Peguwire.Desktop.exe"));
 
     /// <summary>
     /// The path for something outside to run this app by, that an update never breaks or locks: the
@@ -71,7 +71,7 @@ static class BridgeCopy
             var app = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
             if (!OperatingSystem.IsWindows() || !Installed(app))
                 return;
-            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), FolderName);
             Directory.CreateDirectory(root);
 
             // First, as paired keys need it whether or not a copy can be made this time.

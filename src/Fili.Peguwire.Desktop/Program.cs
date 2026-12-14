@@ -102,7 +102,7 @@ internal static class Program
         var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
             ? file
             : demo ? DemoRun.SettingsFile()
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "settings.json");
         var settings = new SettingsStore(settingsFile);
         var session = builder.Configuration["session"] ?? (demo ? DemoRun.Session : settings.Current.Session);
         var hcPath = builder.Configuration["hc"] ?? settings.Current.HcPath;

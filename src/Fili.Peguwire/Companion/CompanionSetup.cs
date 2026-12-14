@@ -58,7 +58,7 @@ public static class CompanionSetup
     /// <c>~/.local/share/Peguwire/companion</c>. Local, never roaming: beside the logs (<see cref="Common.AppLog.Folder"/>), never under
     /// them or under the settings' folder, which roams. The head makes it user-only before using it.
     /// </summary>
-    public static string DesktopRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Peguwire", "companion");
+    public static string DesktopRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "companion");
 
     /// <summary>
     /// The phone's companion folder (ADR-0026, 09): <c>companion</c> in the app's no-backup folder, inside its sandbox

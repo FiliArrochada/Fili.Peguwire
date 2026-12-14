@@ -21,7 +21,7 @@ static class BridgeCommand
     public static int Run(string[] args)
     {
         var rest = args.Skip(1).ToList();
-        var settingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Peguwire", "settings.json");
+        var settingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "settings.json");
         if (rest.IndexOf("--settings") is var at and >= 0 && at + 1 < rest.Count)
         {
             settingsFile = rest[at + 1];

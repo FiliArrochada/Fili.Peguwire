@@ -37,7 +37,7 @@ public static class RdpPlugin
             if (_registered is { } known)
                 return known;
             _registered = OperatingSystem.IsWindows() && Register(Shipped,
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PeguwireRdp"));
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "PeguwireRdp"));
             return _registered.Value;
         }
     }

@@ -22,4 +22,8 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Settings are kept on a Linux account that has never had a settings folder.** On a new account or
+  in a container without `~/.config`, Peguwire said it could not save the settings and forgot every
+  change when it closed; it now makes the folder.
+
 ## Before you update

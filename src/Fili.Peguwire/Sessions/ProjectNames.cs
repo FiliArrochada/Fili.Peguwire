@@ -23,7 +23,7 @@ public static class ProjectNames
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var data = windows
-            ? env("LOCALAPPDATA") is { Length: > 0 } local ? local : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            ? env("LOCALAPPDATA") is { Length: > 0 } local ? local : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify)
             : env("XDG_DATA_HOME") is { } xdg && xdg.StartsWith('/') ? xdg : home + "/.local/share";
         var places = new ComputerPlaces(windows, "", home, data, "", null, null, null);
         return places.Join(places.Peguwire, "bin", ProjectId.SaltFile);
