@@ -33,9 +33,21 @@ the owner pushes.
   Needs: a Mac.
 - **iOS**: first run on a device; a notifications service. Source: ADR-0013, 0014. State: parked.
   Needs: a Mac.
-- **Linux**: pack a `linux-arm64` desktop (`pack.cs` runtimes, `release.yml`); run on a Wayland
-  session; a real IME and the clipboard by hand; update an installed AppImage from the feed. Source:
-  retired MVP scope §2.4. State: planned. Done when each is seen on the test VM.
+- **Linux**: pack a `linux-arm64` desktop (`pack.cs` runtimes, `release.yml`); a full desktop's Wayland
+  session (GNOME or KDE). A real IME works on X11 (2026-12-14, ibus Pinyin: `nihao` composed inline,
+  space typed 你好 into the shell), its candidate window misplaced (open bugs). The clipboard works both ways on X11 (2026-12-14, test VM:
+  Ctrl+Shift+V pasted a line `xclip` put there, Ctrl+Shift+C copied a mouse selection out). Source: retired MVP scope §2.4. State:
+  planned. Done when each is seen on the test VM. Under a Wayland compositor it runs through XWayland
+  (Avalonia 12's Linux backend is X11): seen 2026-12-14 in a nested weston 14 on the test VM, a
+  terminal started from the palette and typed into, no warning in the log. The window took the whole
+  XWayland screen and weston placed it under its own panel, partly off screen: XWayland gives no work
+  area there, so the app cannot know. Updating an installed AppImage from the feed was seen 2026-12-14
+  (test VM, two local packs 0.8.90 and 0.8.91 on a local feed): found 20 s after start, downloaded,
+  *Restart to update* replaced the AppImage in place and came back as 0.8.91 with its command line.
+  `linux-arm64` publishes from Windows as it is (2026-12-14: the same native set as x64, aarch64);
+  packing it needs its own Velopack channel, or it collides with x64's `releases.linux.json` and
+  `Peguwire.AppImage`. Proposed: `--channel linux-arm64` (feed `releases.linux-arm64.json`) and the file
+  `Peguwire-linux-arm64.AppImage`; both permanent once published, so the owner's to confirm.
 - **Motion settings on iOS** (reduce motion; needs a Mac). Android's is read since 2026-12-14
   (the animator scale, `PlatformDefaults.HeadAllowsMotion`), not yet seen on a device. Source: design 14
   pass 26. State: planned.
@@ -89,7 +101,10 @@ the owner pushes.
   whose refusals came on stderr); and the
   option with its confirmation under each joined computer in *Get access*. Left: `peguwire link`/
   `unlink` and the request a terminal leaves instead (design 21 §10.3), which wait on the layout verbs
-  above; a live run between two real computers. Run live on one Windows computer, 2026-12-14: two
+  above. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
+  shared network, current build): link confirmed, `connected`, the far terminal in the sidebar as
+  `peguwire-win/t1`, the row then *can reach it*, and *Stop letting them* left no machine. On Linux hc
+  keeps the via line's quotes, on Windows it drops them; both are recognised. Earlier on one Windows computer: two
   scratch instances, one joined to the other through *Give access*/*Get access* over SSH, linked
   through the bridge (the far end's terminal listed as `<link>/t1`). It found what the code now
   handles: hc writes a refusal to stderr; it keeps the via line split and joined again, its quotes
@@ -208,8 +223,16 @@ Pasture continues from it. Open:
   reporter on each connection, so the older one can undo the newer's.
 
 ### Terminals and look
-- The shell's text does not move down when the window grows (likely ConPTY; unconfirmed).
+- The shell's text does not move down when the window grows. Not ConPTY (2026-12-14, test VM, Linux):
+  after `seq 1 60` in a short pane, growing the window left 45–60 and the prompt at the top with
+  blank rows below, while the core's own screen (`hc read`) was bottom-anchored (27–60, the prompt
+  on the last row), its scrollback pulled down. The terminal control does not pull lines back from
+  its scrollback on a resize, so it and the core disagree until the next full redraw. The control's
+  to change (upstream package).
 - Emoji width can drift (grapheme clustering).
+- An input method's candidate window opens at the screen's top-left corner, not beside the cursor
+  (2026-12-14, ibus Pinyin on X11, test VM): composing shows inline and committing types 你好, but the
+  terminal control reports no cursor rectangle to the IME. The control's to fix (upstream package).
 
 ### The Pasture (design 24 findings)
 Design 24 reviewed the Pasture before the cutaway replaced it; PR-01 is fixed (an unreadable
@@ -248,16 +271,33 @@ Each line points at items above or names what only the owner can do.
   ADR-0014.
 - **Hardware**: a Mac (macOS, iOS); a code-signing certificate; a real WAN for
   remote cores; a 4K screen for rendering cost; Android phones of other makers (Huawei, Xiaomi).
-- **Live runs nobody has done yet**: the shared tree, *may be stuck* and the advice log end to end;
-  pane tabs and divider drags by hand; a phone over the relay and over real Wi-Fi; the `bridge` through
+- **Live runs nobody has done yet**: the shared tree, *may be stuck* and the advice log with a real
+  agent (with the reporter fed Claude's hook calls by a script, seen 2026-12-14 on the Linux test VM:
+  two then three agents in one repository got the folder mark and one notice naming them; four
+  failures of one call gave the mark, its tooltip and one notice; the *Advice* tab counted each cue,
+  and opening a marked terminal moved its cues to *acted on*);
+  pane tabs and divider drags by hand on Windows (on Linux seen 2026-12-14: *Hand checks*); a phone over the relay and over real Wi-Fi; the `bridge` through
   each way in; the installed HcConnect helper over a real elevated login on a managed Windows;
-  notification withdrawal on Linux and Android; Codex's own 7501
+  notification withdrawal on Android (on Linux seen 2026-12-14, test VM, xfce4-notifyd: in front, the
+  window alone alerts; minimized, `Notify`; answered, `CloseNotification` and the daemon's
+  `NotificationClosed` reason 3, closed by a call); Codex's own 7501
   reports and IME (ADR-0004's checklist).
-- **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; the palette's keys;
-  ⋮ on hover with a mouse; a tab dragged to another pane (its title, middle and an edge; a plain
-  click on a tab still shows it); the theme menu's glyphs; the bleat on
-  Windows and Linux; Alt and ⇧Tab on a phone; one typing, flood and touch pass on the published
-  terminal control (2026.3.8, the same code as the fork, but never run by hand as a package).
+- **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; ⋮ on hover with a
+  mouse on Windows (the palette's keys and the split chord seen on Windows 2026-12-14, test VM,
+  installed 0.8.0, by keyboard: Enter ran *New workspace*, Down moved twice, Esc closed; on Linux
+  seen the same day, test VM: Enter ran the highlighted
+  command, Down moved, Esc closed; ⋮ showed on the row under the pointer and went when it left; the
+  split chord split and a dragged divider stayed where it was let go); a tab dragged to another pane on
+  Windows (on Linux seen 2026-12-14, test VM: onto a title it joined its tabs, onto an empty pane's
+  middle it took it, a plain click on a tab still showed it; onto a pane showing a terminal nothing
+  happened, as the terminal control takes every drag over it, fixed the same day and seen: an edge
+  drop made a new pane, a middle drop took the pane); the theme menu's glyphs; the bleat on
+  Windows, and heard on Linux (2026-12-14, test VM, without speakers: minimized, a terminal turning
+  *blocked* started `paplay` on `/run/user/1000/peguwire-bleat-….wav`, mode 600, a WAV `aplay`
+  accepts; the file gone once the app closed); Alt and ⇧Tab on a phone; a touch pass on the published
+  terminal control (2026.3.8, the same code as the fork; typing and flood seen on Linux, 2026-12-14,
+  test VM, as the package: `seq 1 2000000` drew in 4 s and ended in order at the prompt, and three
+  long lines of every printable kind typed at 6 ms a key reached `cat` byte for byte).
 - **Time**: real agent history before *Agent comparisons* means anything; the owner's week with the
   cutaway Pasture.
 - **Accounts and tools**: Qwen Code past sign-in.

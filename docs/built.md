@@ -659,7 +659,8 @@ second one running beside it. Crush
 - **Docs:** design 26, D27; guide 03.
 - **Shipped:** 0.5.0.
 - **Limits:** only agents with reporting set up. A home folder that is a repo makes everything one tree.
-  No *Show both* on the notice. No live run recorded.
+  No *Show both* on the notice. Seen live only with scripted hook calls (Linux, 2026-12-14), not a
+  real agent.
 
 ### May be stuck
 - **Does:** while an agent works, the same tool call failing 3+ times in one turn shows a quiet mark ("may
@@ -668,7 +669,8 @@ second one running beside it. Crush
   `MayBeStuckTests`, a view test.
 - **Docs:** design 27, D28; guide 03.
 - **Shipped:** 0.5.0 (Claude and Gemini set-ups need *Update…*).
-- **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. No live run recorded.
+- **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. Seen live only with
+  scripted hook calls (Linux, 2026-12-14), not a real agent.
 
 ### Advice log
 - **Does:** on this device, logs each *start fresh*, *may be stuck* and *shared tree* cue, what the person
@@ -814,7 +816,7 @@ second one running beside it. Crush
 | Head | State | Notes |
 |---|---|---|
 | Windows desktop | Shipped since 0.1.0 | Installer, portable zip, self-update; unsigned (SmartScreen); notifications, taskbar badge, RDP pairing |
-| Linux desktop | Shipped since 0.1.0 | AppImage (needs `fuse3`/`libfuse2`); run on Debian 13 / X11 and Xfce; draws on the processor without a GPU; notifications over D-Bus. Wayland, IME and aarch64 untried |
+| Linux desktop | Shipped since 0.1.0 | AppImage (needs `fuse3`/`libfuse2`); run on Debian 13 / X11 and Xfce; draws on the processor without a GPU; notifications over D-Bus; under Wayland through XWayland (weston, 2026-12-14); ibus Pinyin types into a terminal (its candidate window at the screen's corner). aarch64 publishes, unpacked |
 | Android | Builds from source since 0.1.0; APK on releases since 0.3.1 | Joins a computer by SSH, web gateway or relay; touch density, key row, notifications, *Keep running in the background*. Tried on BlueStacks and an Android phone (Honor). The signed `Peguwire-android-arm64.apk` is attached to each release; not in a store; Android 7.0+ |
 | Browser | Since 0.1.2 | Served by a computer's web gateway (certificate warning once) or the person's relay; settings in `localStorage`; needs WebGL; no notifications, no core of its own. Seen in headless Chrome and Edge, and from a phone |
 | iOS | Compiles, never run | Needs a Mac and a device; no notifications service |
