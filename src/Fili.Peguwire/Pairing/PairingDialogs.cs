@@ -25,7 +25,7 @@ public static class PairingDialogs
     /// typed connections exist, is offered for a computer reached another way.
     /// </summary>
     public static Control PairDevice(IReadOnlyList<IPairingMethod> letIn, IComputerPairing? join, Action close, string? link = null, Action? addConnection = null,
-        IDeviceArrivals? arrivals = null)
+        IDeviceArrivals? arrivals = null, ComputerLinks? links = null)
     {
         Control content;
         if (letIn.Count > 0 && join is not null)
@@ -35,14 +35,14 @@ public static class PairingDialogs
                 Items =
                 {
                     new TabItem { Header = Tr.Pair_LetIn, Content = GiveAccess(letIn, close, arrivals) },
-                    new TabItem { Header = Tr.Pair_Join, Content = Join(join, close, link) },
+                    new TabItem { Header = Tr.Pair_Join, Content = Join(join, close, link, links) },
                 },
             };
             tabs.SelectedIndex = link is null ? 0 : 1;
             content = tabs;
         }
         else
-            content = letIn.Count > 0 ? GiveAccess(letIn, close, arrivals) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link);
+            content = letIn.Count > 0 ? GiveAccess(letIn, close, arrivals) : Join(join ?? throw new ArgumentNullException(nameof(join)), close, link, links);
 
         if (addConnection is null)
             return content;
@@ -503,12 +503,81 @@ public static class PairingDialogs
     }
 
     /// <summary>
+    /// Under a joined computer, where this computer has a core: whether its terminals may reach it
+    /// (design 21 §9.1). Off until the person asks, and asked with what it allows spelled out first; the
+    /// line only shows once the core says how it stands, so it never offers what is already done.
+    /// </summary>
+    internal static Control LinkLine(ComputerLinks links, string computer)
+    {
+        var line = new StackPanel { Spacing = 4, Margin = new Thickness(12, 0, 0, 4), IsVisible = false };
+        var said = Caption("");
+        line.Children.Add(said);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        line.Children.Add(buttons);
+
+        void Show(bool linked, string? error = null)
+        {
+            line.IsVisible = true;
+            said.Text = error is not null ? Fmt(Tr.Pair_LinkFailed, error) : linked ? Tr.Pair_Linked : "";
+            said.IsVisible = said.Text.Length > 0;
+            buttons.Children.Clear();
+            buttons.Children.Add(linked
+                ? Button(Tr.Pair_Unlink, () => _ = ChangeAsync(() => links.UnlinkAsync(computer), false, linked))
+                : Button(Tr.Pair_Link, Ask));
+        }
+
+        // What a link allows, said before it is made; Cancel leaves everything as it was.
+        void Ask()
+        {
+            said.Text = Fmt(Tr.Pair_LinkConfirm, computer);
+            said.IsVisible = true;
+            buttons.Children.Clear();
+            buttons.Children.Add(Button(Tr.Pair_LinkYes, () => _ = ChangeAsync(() => links.LinkAsync(computer), true, false), primary: true));
+            buttons.Children.Add(Button(Tr.Common_Cancel, () => Show(false)));
+        }
+
+        async Task ChangeAsync(Func<Task> change, bool linkedAfter, bool linkedBefore)
+        {
+            buttons.IsEnabled = false;
+            try
+            {
+                await change();
+                Show(linkedAfter);
+            }
+            catch (Exception e) when (e is LinkRefusedException or HerdrNet.HerdrException)
+            {
+                Show(linkedBefore, e.Message);
+            }
+            finally
+            {
+                buttons.IsEnabled = true;
+            }
+        }
+
+        _ = LoadAsync();
+        async Task LoadAsync()
+        {
+            try
+            {
+                if (await links.LinkedAsync([computer]) is { } linked)
+                    Show(linked.Contains(computer));
+            }
+            catch (HerdrNet.HerdrException)
+            {
+                // Not connected to this computer's core: nothing to offer until it is.
+            }
+        }
+
+        return line;
+    }
+
+    /// <summary>
     /// Joining a computer: where the code comes from, and a box to paste it; scanning with the camera
     /// app opens the link in Peguwire instead. Pairing adds the computer to those already paired (the
     /// same computer and account paired again replaces its old key) and switches to it; each paired
     /// computer is listed with Forget.
     /// </summary>
-    static Control Join(IComputerPairing pairing, Action close, string? link = null)
+    static Control Join(IComputerPairing pairing, Action close, string? link = null, ComputerLinks? links = null)
     {
         var body = Body(480);
         body.Children.Add(Labelled(Tr.Pair_OnComputer, Steps(
@@ -542,6 +611,8 @@ public static class PairingDialogs
                         VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                     });
                     list.Children.Add(row);
+                    if (links is not null)
+                        list.Children.Add(LinkLine(links, machine.Name));
                 }
             }
 

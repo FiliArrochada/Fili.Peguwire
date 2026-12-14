@@ -2309,6 +2309,72 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    sealed class LinkingCore : Pairing.IMachineLinker
+    {
+        public List<HerdrNet.Model.MachineView> Machines { get; } = [];
+        public List<string> Calls { get; } = [];
+
+        public Task AddAsync(string name, string via, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("add " + name);
+            Machines.Add(new HerdrNet.Model.MachineView { Name = name, Via = true, Target = via });
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveAsync(string name, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("rm " + name);
+            Machines.RemoveAll(m => m.Name == name);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<HerdrNet.Model.MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<HerdrNet.Model.MachineView>?>(Machines.ToList());
+    }
+
+    [AvaloniaFact]
+    public async Task A_joined_computer_is_linked_only_after_its_confirmation_and_unlinked_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var core = new LinkingCore();
+        var links = new Pairing.ComputerLinks(core, @"C:\Peguwire\Fili.Peguwire.Desktop.exe");
+        var window = Show(new StackPanel { Children = { Pairing.PairingDialogs.LinkLine(links, "desk") } }, 560, 400);
+        try
+        {
+            var tr = Localization.Texts.Tr;
+            IEnumerable<string> Texts() => window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "");
+            void Click(string text)
+            {
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text) && b.IsEffectivelyVisible)
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+            }
+
+            Settle();
+            Click(tr.Pair_Link);
+            // Asked first, naming the computer: nothing is added by the first click.
+            Assert.Contains(Localization.Texts.Fmt(tr.Pair_LinkConfirm, "desk"), Texts());
+            Assert.Empty(core.Calls);
+
+            Click(tr.Common_Cancel);
+            Assert.Empty(core.Calls);
+
+            Click(tr.Pair_Link);
+            Click(tr.Pair_LinkYes);
+            Assert.Equal(["add desk"], core.Calls);
+            Assert.Contains(tr.Pair_Linked, Texts());
+
+            Click(tr.Pair_Unlink);
+            Assert.Equal(["add desk", "rm desk"], core.Calls);
+            Assert.DoesNotContain(tr.Pair_Linked, Texts());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task The_pairing_code_cancels_back_to_the_form_taking_its_key_out_again()
     {

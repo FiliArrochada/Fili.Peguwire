@@ -78,6 +78,12 @@ public partial class English
     public string Pair_CodeLabel => "Pairing code (starts with peguwire-pair:)";
     public string Pair_CodeName => "Pairing code";
     public string Pair_Forget => "Forget";
+    public string Pair_Link => "Let this computer's terminals reach it";
+    public string Pair_LinkConfirm => "Every terminal on this computer, and every agent running in one, will be able to read, type into and start terminals on {0} while it can be reached. Only do this for your own computer.";
+    public string Pair_LinkYes => "Let them";
+    public string Pair_Linked => "This computer's terminals can reach it.";
+    public string Pair_Unlink => "Stop letting them";
+    public string Pair_LinkFailed => "Could not change this: {0}";
     public string Palette_UseComputer => "Use computer {0}";
     public string Pair_Pair => "Pair";
     public string Pair_Unpair => "Unpair";

@@ -97,6 +97,15 @@ mostrado no seu próprio computador.
   remove um, e ele deixa de se conseguir ligar.
 - **No telemóvel:** *Emparelhar › Aceder* lista os *Computadores*. *Esquecer* remove um do telemóvel.
 
+## Permitir que os terminais de um computador alcancem outro
+
+Um computador que se juntou a outro da mesma forma também o lista em *Emparelhar › Aceder*, com
+*Permitir que os terminais deste computador o alcancem*. O Peguwire diz primeiro o que isso permite:
+cada terminal deste computador, e cada agente a correr num deles, passa a poder ler, escrever e
+iniciar terminais no outro enquanto estiver acessível. Faça-o apenas com os seus próprios
+computadores. *Deixar de permitir* volta atrás; os terminais do outro computador continuam a correr.
+Se a ligação cair, volta sozinha assim que o outro computador estiver de novo acessível.
+
 ## Como se liga
 
 Por predefinição, o telemóvel chega ao computador pelo **servidor SSH** do computador. O telemóvel

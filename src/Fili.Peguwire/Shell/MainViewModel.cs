@@ -450,6 +450,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     Pairing.IDeviceArrivals? _arrivals;
 
+    /// <summary>Linking a joined computer to this computer's core (design 21 §9.1); null where there is no core or bridge (a phone, a page).</summary>
+    public Pairing.ComputerLinks? Links { get; set; }
+
     /// <summary>The joining side of Pair: a desktop's, else a phone's.</summary>
     public Pairing.IComputerPairing? JoinSide => (Pairing.IComputerPairing?)Joins ?? Computer;
 

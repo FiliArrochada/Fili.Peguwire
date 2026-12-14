@@ -78,6 +78,12 @@ public partial class Spanish
     public string Pair_CodeLabel => "Código de vinculación (empieza por peguwire-pair:)";
     public string Pair_CodeName => "Código de vinculación";
     public string Pair_Forget => "Olvidar";
+    public string Pair_Link => "Permitir que los terminales de este ordenador lo alcancen";
+    public string Pair_LinkConfirm => "Cada terminal de este ordenador, y cada agente que se ejecute en uno, podrá leer, escribir en e iniciar terminales en {0} mientras se pueda alcanzar. Hágalo solo con su propio ordenador.";
+    public string Pair_LinkYes => "Permitirlo";
+    public string Pair_Linked => "Los terminales de este ordenador pueden alcanzarlo.";
+    public string Pair_Unlink => "Dejar de permitirlo";
+    public string Pair_LinkFailed => "No se pudo cambiar: {0}";
     public string Palette_UseComputer => "Usar el ordenador {0}";
     public string Pair_Pair => "Vincular";
     public string Pair_Unpair => "Desvincular";

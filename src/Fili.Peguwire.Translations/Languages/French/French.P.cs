@@ -78,6 +78,12 @@ public partial class French
     public string Pair_CodeLabel => "Code d’association (commence par peguwire-pair:)";
     public string Pair_CodeName => "Code d’association";
     public string Pair_Forget => "Oublier";
+    public string Pair_Link => "Permettre aux terminaux de cet ordinateur de l’atteindre";
+    public string Pair_LinkConfirm => "Chaque terminal de cet ordinateur, et chaque agent qui y tourne, pourra lire, saisir du texte dans et démarrer des terminaux sur {0} tant qu’il est joignable. Ne le faites que pour votre propre ordinateur.";
+    public string Pair_LinkYes => "Le permettre";
+    public string Pair_Linked => "Les terminaux de cet ordinateur peuvent l’atteindre.";
+    public string Pair_Unlink => "Ne plus le permettre";
+    public string Pair_LinkFailed => "Impossible de modifier ceci : {0}";
     public string Palette_UseComputer => "Utiliser l’ordinateur {0}";
     public string Pair_Pair => "Associer";
     public string Pair_Unpair => "Dissocier";

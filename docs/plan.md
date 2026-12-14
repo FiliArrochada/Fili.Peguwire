@@ -83,6 +83,21 @@ the owner pushes.
   (in HerdrNet) dials at once instead of at the next retry, per the OpenRPC document. So the link
   needs no redial loop of Peguwire's own: it shows the machine's state, and a *Reconnect* calls
   `machine.connect`. `hc add` sends only the connect lines the bridge's tests carry (captured live).
+  Built: `Pairing/ComputerLinks` (link, unlink, recognise its own link; a name either reader of the
+  command line would take as more than text is refused), through hc's own `hc machine add` run by
+  `machine.exec` (`HcCommandLinker`) until `HerdrNet` carries `machine.add`/`machine.rm`; and the
+  option with its confirmation under each joined computer in *Get access*. Left: `peguwire link`/
+  `unlink` and the request a terminal leaves instead (design 21 §10.3), which wait on the layout verbs
+  above; a live run between two real computers. Run live on one Windows computer, 2026-12-14: two
+  scratch instances, one joined to the other through *Give access*/*Get access* over SSH, linked
+  through the bridge (the far end's terminal listed as `<link>/t1`). It found what the code now
+  handles: hc writes a refusal to stderr; it keeps the via line split and joined again, its quotes
+  gone; a machine name is 1-32 of `a-z 0-9 - _ .`, not shaped like `t7` (`MachineNameFor`); a
+  `--settings` run must pass its file to the bridge. Still unhandled: a computer whose machine name
+  is already taken on this core (a hand-added machine, or this core's own name) is refused with hc's
+  words, and nothing offers another name. The far end's login shell must be sh (`hc machine add` probes with an sh
+  line; a PowerShell login breaks it), and a Windows far end reached by elevated SSH needs its core
+  already running in the desktop session.
 - **`peguwire mcp`**, an MCP wrapper over the same verbs. Source: design 21 §7. State: later.
 - **Outcomes in *Agent comparisons*** (tests passed, commits). Source: design 25 Q3, D12. State: later.
   Needs: a way to count commits and a common test signal.

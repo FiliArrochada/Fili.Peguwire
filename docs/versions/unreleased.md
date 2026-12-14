@@ -15,6 +15,10 @@ do first. The rules are in README.md. -->
   close a pane whose program is running, and, with a keyboard, once there is a terminal to find, a
   few words say what is going on, beside it. Each shows once on this device, at most one a run;
   *Got it* or a click elsewhere puts it away.
+- **Let a computer's terminals reach another computer you joined.** In *Pair › Get access*, under a
+  computer this one joined, *Let this computer's terminals reach it* lets every terminal here, and the
+  agents in them, work with that computer's terminals, once Peguwire has said what that allows.
+  *Stop letting them* takes it back.
 - **Drag a tab to another pane.** A pane's tab dragged onto another pane's title joins its tabs, onto
   its middle takes that pane, onto an edge gets a new pane. The pane it left keeps its other tabs.
 

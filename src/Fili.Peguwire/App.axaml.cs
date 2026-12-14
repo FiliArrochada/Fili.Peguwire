@@ -87,6 +87,7 @@ public partial class App : Application
             desktopMain.Notifications = _services.GetService<Common.ISystemNotifications>();
             desktopMain.Speech = _services.GetService<Common.ISpeechOut>();
             desktopMain.Log = _services.GetService<Common.RunLog>();
+            desktopMain.Links = _services.GetService<Pairing.ComputerLinks>();
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             if (_services.GetService<Pasture.ValleyAlpha>() is { } valley)
                 desktopMain.EnableValley(new Pasture.ValleyState(Pasture.ValleyFarm.HasLiveSnapshot, valley.Demo));

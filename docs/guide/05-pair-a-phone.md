@@ -95,6 +95,15 @@ computer.
   no longer connect.
 - **On the phone:** *Pair › Get access* lists *Computers*. *Forget* removes one from the phone.
 
+## Let one computer's terminals reach another
+
+A computer that joined another the same way lists it in *Pair › Get access* too, with *Let this
+computer's terminals reach it*. Peguwire first says what that allows: every terminal on this computer,
+and every agent running in one, can then read, type into and start terminals on the other one while
+it can be reached. Only do this for your own computers. *Stop letting them* takes it back; the other
+computer's terminals keep running. If the link drops, it comes back by itself once the other computer
+can be reached again.
+
 ## How it connects
 
 By default the phone reaches the computer through the computer's **SSH server**. The phone gets a

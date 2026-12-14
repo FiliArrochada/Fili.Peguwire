@@ -103,6 +103,16 @@ vous a envoyé : seulement un code affiché sur votre propre ordinateur.
 - **Sur le téléphone :** *Associer › Accéder* liste les *Ordinateurs*. *Oublier* en retire un du
   téléphone.
 
+## Permettre aux terminaux d’un ordinateur d’en atteindre un autre
+
+Un ordinateur qui en a rejoint un autre de la même façon le liste aussi dans *Associer › Accéder*,
+avec *Permettre aux terminaux de cet ordinateur de l’atteindre*. Peguwire dit d’abord ce que cela
+permet : chaque terminal de cet ordinateur, et chaque agent qui y tourne, peut alors lire, saisir du
+texte dans et démarrer des terminaux sur l’autre tant qu’il est joignable. Ne le faites que pour vos
+propres ordinateurs. *Ne plus le permettre* revient en arrière ; les terminaux de l’autre ordinateur
+continuent de tourner. Si le lien tombe, il revient de lui-même dès que l’autre ordinateur est de
+nouveau joignable.
+
 ## Comment il se connecte
 
 Par défaut, le téléphone joint l’ordinateur par le **serveur SSH** de l’ordinateur. Le téléphone

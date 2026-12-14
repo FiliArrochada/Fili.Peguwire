@@ -97,6 +97,15 @@ solo uno mostrado en su propio equipo.
   uno, y ya no podrá conectarse.
 - **En el teléfono:** *Vincular › Acceder* muestra *Ordenadores*. *Olvidar* quita uno del teléfono.
 
+## Permitir que los terminales de un equipo alcancen otro
+
+Un equipo que se ha unido a otro del mismo modo también lo muestra en *Vincular › Acceder*, con
+*Permitir que los terminales de este ordenador lo alcancen*. Peguwire indica primero lo que eso
+permite: cada terminal de este equipo, y cada agente que se ejecute en uno, podrá leer, escribir en e
+iniciar terminales en el otro mientras se pueda alcanzar. Hágalo solo con sus propios equipos.
+*Dejar de permitirlo* lo deshace; los terminales del otro equipo siguen en marcha. Si el enlace se
+cae, vuelve por sí solo en cuanto el otro equipo se pueda alcanzar de nuevo.
+
 ## Cómo se conecta
 
 Por defecto, el teléfono llega al equipo a través del **servidor SSH** del equipo. El teléfono recibe

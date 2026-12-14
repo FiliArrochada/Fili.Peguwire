@@ -143,7 +143,7 @@ terminals listed as `b/t1`, `hc read` and `hc send` working through it.
 Today the person types `hc machine add` with the bridge copy's full path. Left to build:
 
 - **An option in *Get access*:** "Let this computer's terminals reach it", off by default, running
-  `hc machine add --name <computer> --via "<bridge copy> bridge <computer>"` on this computer's core
+  `hc machine add --name <machine name> --via "<bridge copy> bridge <computer>"` on this computer's core
   (`machine.add` through HerdrNet). It lets every terminal (and agent) here drive the other
   computer's terminals, which is more than a viewer needs; the confirmation says so. Beside it,
   *Stop letting them* (`machine.rm`). A joined computer already linked shows as linked.
@@ -164,6 +164,13 @@ What holds, built or not:
   redials forever, at once, then about 1, 2, 5, 8, 16 s apart, then every 30 s, and is `connected`
   at the first try after the way in is back. Peguwire adds no redial loop of its own: it shows the
   state, and *Reconnect* calls `machine.connect`, which dials at once.
+- **What hc does with a link** (seen live, 2026-12-14, hc 0.1.21, two scratch instances joined over
+  SSH on one Windows computer): the link's machine name must be 1-32 of `a-z 0-9 - _ .`, not shaped
+  like a terminal id (`t7`), so it is made from the computer's name (`desktop-ab12`), while the
+  bridge is still asked for the computer by its own name; hc keeps the via line split into words and
+  joined again, its quotes gone, so a link is recognised without them; a refusal comes on stderr; a
+  run from another settings file passes it to the bridge (`--settings`). Once linked, the far
+  computer's terminals list on this core as `<machine>/t1`.
 
 ## 10. Teaching agents: *Teach agents Peguwire*
 

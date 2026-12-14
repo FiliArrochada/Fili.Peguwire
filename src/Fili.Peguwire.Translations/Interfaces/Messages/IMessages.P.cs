@@ -80,6 +80,12 @@ public partial interface IMessages
     string Pair_CodeLabel { get; }
     string Pair_CodeName { get; }
     string Pair_Forget { get; }
+    string Pair_Link { get; }
+    string Pair_LinkConfirm { get; }
+    string Pair_LinkYes { get; }
+    string Pair_Linked { get; }
+    string Pair_Unlink { get; }
+    string Pair_LinkFailed { get; }
     string Palette_UseComputer { get; }
     string Pair_Pair { get; }
     string Pair_Unpair { get; }

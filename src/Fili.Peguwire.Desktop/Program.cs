@@ -230,6 +230,12 @@ internal static class Program
         builder.Services.AddSingleton(new HcConnectHelper(BridgeCopy.HelperExecutable));
         builder.Services.AddSingleton<SshPairingMethod>();
         builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<SshPairingMethod>());
+        // Letting this computer's terminals reach a joined computer (design 21 §9.1): this core adds it, reached
+        // by the bridge through the path updates never break; hc runs on this computer, so the local one.
+        builder.Services.AddSingleton(p => new Fili.Peguwire.Pairing.ComputerLinks(
+            new Fili.Peguwire.Pairing.HcCommandLinker(() => p.GetRequiredService<MachineRegistry>().Primary.Supervisor.Current, hcPath ?? "hc", session),
+            BridgeCopy.StableExecutable,
+            builder.Configuration["settings"] is { Length: > 0 } || demo ? Path.GetFullPath(settingsFile) : null));
         // This computer's core started elevated turns the window away: the banner offers to restart it here.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<Connection.ICoreLockout, ElevatedCoreLockout>();

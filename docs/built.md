@@ -376,7 +376,15 @@ platform). *Seen live* records where a person or a live run saw it work.
   computers with *Forget*. Each side shows numbered steps for the other device; the computer shows
   *Waiting for X…* then *X is paired*. *Away from home* fills in a VPN address (Tailscale, ZeroTier,
   WireGuard, NetBird, Nebula, Hamachi). *Pair* connects once before saving and names the step that
-  failed, with *Copy details for help* and *Save anyway*.
+  failed, with *Copy details for help* and *Save anyway*. Where this computer has a core, a joined
+  computer's row offers *Let this computer's terminals reach it* (design 21 §9.1): after a
+  confirmation saying what it allows, this core adds it as a machine reached by the bridge
+  (`Pairing/ComputerLinks`, `PairingDialogs.LinkLine`; hc's `machine add` through `machine.exec` until
+  HerdrNet has `machine.add`), shown only once the core says how it stands; *Stop letting them*
+  removes it. The machine is named as hc allows (`MachineNameFor`: lowercase, `-` for anything else,
+  32 at most, never shaped like `t7`) and recognised by its bridge line without quotes, as hc lists
+  it; a `--settings` run passes its file to the bridge. Tests: `ComputerLinksTests`, a view test;
+  run live between two scratch instances on one Windows computer (2026-12-14).
 - **Ways in** (desktop offers SSH, Web, Relay everywhere and RDP on Windows; phones join SSH, Web,
   Relay; the browser joins Web and Relay):
   - **SSH:** an ed25519 key whose line may only run `hc connect`, tagged `peguwire-device:`; the device

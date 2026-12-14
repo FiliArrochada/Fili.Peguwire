@@ -78,6 +78,12 @@ public partial class Portuguese
     public string Pair_CodeLabel => "Código de emparelhamento (começa por peguwire-pair:)";
     public string Pair_CodeName => "Código de emparelhamento";
     public string Pair_Forget => "Esquecer";
+    public string Pair_Link => "Permitir que os terminais deste computador o alcancem";
+    public string Pair_LinkConfirm => "Cada terminal deste computador, e cada agente a correr num deles, poderá ler, escrever e iniciar terminais em {0} enquanto estiver acessível. Faça-o apenas com o seu próprio computador.";
+    public string Pair_LinkYes => "Permitir";
+    public string Pair_Linked => "Os terminais deste computador podem alcançá-lo.";
+    public string Pair_Unlink => "Deixar de permitir";
+    public string Pair_LinkFailed => "Não foi possível alterar isto: {0}";
     public string Palette_UseComputer => "Usar o computador {0}";
     public string Pair_Pair => "Emparelhar";
     public string Pair_Unpair => "Desemparelhar";
