@@ -158,11 +158,9 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014); the browser is served by a computer's web gateway or the person's relay and reaches its core through it (ADR-0019) |
 | `tst/Fili.Peguwire.UnitTests` | everything below the views: view models, documents, transports, the reporter |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant |
-| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version), `relay.cs` (the relay), `reporters.cs` (the reporter per system), `icon.cs` (the old placeholder icons) |
+| `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version), `relay.cs` (the relay), `reporters.cs` (the reporter per system) |
 | `.github/workflows/` | `build.yml` tests every push to master and every pull request; `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |
 | `docs/` | [README.md](docs/README.md) maps them: [built.md](docs/built.md), [plan.md](docs/plan.md), the guide, designs, decisions, release notes |
-| `spikes/` | throwaway M0/M1 code, still to delete |
-
 ## Licence
 
 All rights reserved; see [LICENSE](LICENSE). Third-party components keep their own licences, listed
