@@ -28,6 +28,20 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_confirmed_link_reaches_the_bridge_which_reads_the_file_in_a_process_of_its_own()
+    {
+        var machine = new Fili.Peguwire.Transport.PairedMachine("desk", "host", 22, "me", "fingerprint", "d1", "ssh");
+        new SettingsStore(FilePath).Update(s => s with
+        {
+            Connections = [new Connection.ConnectionProfile("desk", "") { Paired = machine, Linked = true }, new Connection.ConnectionProfile("box", "") { Paired = machine with { Id = "b1" } }],
+        });
+
+        var read = new SettingsStore(FilePath).Current.Connections; // as BridgeCommand reads them
+
+        Assert.Equal([("desk", (bool?)true), ("box", null)], read.Select(c => (c.Name, c.Linked)));
+    }
+
+    [Fact]
     public void A_file_from_an_older_build_gets_the_new_defaults()
     {
         Directory.CreateDirectory(_dir);

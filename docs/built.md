@@ -398,7 +398,9 @@ platform). *Seen live* records where a person or a live run saw it work.
   carries hc's dial only for a computer marked so (`Bridge_NotLinked` otherwise); a link found on the
   core unmarked is offered again, and *Link* marks it without adding it twice. Tests:
   `ComputerLinksTests`, `JoinedComputersTests`, `ComputerBridgeTests`, a view test;
-  run live between two scratch instances on one Windows computer (2026-12-14).
+  run live between two scratch instances on one Windows computer (2026-12-14). The mark seen in the
+  published Linux build (test VM, 2026-12-14): hc's dial to an unmarked computer refused with
+  `Bridge_NotLinked` (exit 2), a marked one let through to the key check, a run by hand unaffected.
 - **Ways in** (desktop offers SSH, Web, Relay everywhere and RDP on Windows; phones join SSH, Web,
   Relay; the browser joins Web and Relay):
   - **SSH:** an ed25519 key whose line may only run `hc connect`, tagged `peguwire-device:`; the device
