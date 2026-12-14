@@ -8,8 +8,9 @@
 //      mstsc's Remote Desktop plug-in into rdp/ and the hc connect helper as one file into hcconnect/
 //      (both NativeAOT, which needs Visual Studio's C++ build tools).
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
-//      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage.
-//      Every OS: full and delta packages and its feed files (releases.<os>.json) to upload. The
+//      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage, and
+//      Peguwire-linux-arm64.AppImage on its own channel. Every OS: full and delta packages and its feed
+//      files (releases.<channel>.json: win, linux, linux-arm64, osx) to upload. The
 //      version's notes (docs/versions/<version>.md, through build/release-notes.cs) go into the feed,
 //      as Markdown, for installed copies to read; required with --tag.
 //
@@ -22,7 +23,7 @@
 //   dotnet run build/pack.cs -- --runtime linux-x64 --update-url https://github.com/<owner>/<repo>
 //
 // Options:
-//   --runtime <rid>          win-x64 (default), linux-x64, osx-arm64 or osx-x64
+//   --runtime <rid>          win-x64 (default), linux-x64, linux-arm64, osx-arm64 or osx-x64
 //   --version <version>      release version; default: <Version> in Directory.Build.props
 //   --update-url <url>       where installed copies look for updates: a GitHub repository URL (its
 //                            releases) or a plain feed URL or folder. None: this build never checks
@@ -40,14 +41,17 @@ using System.Xml.Linq;
 
 var options = Args.Parse(args, ["runtime", "version", "update-url", "terminal-src", "tag"]);
 var runtime = options.GetValueOrDefault("runtime") ?? "win-x64";
-string[] runtimes = ["win-x64", "linux-x64", "osx-arm64", "osx-x64"];
+string[] runtimes = ["win-x64", "linux-x64", "linux-arm64", "osx-arm64", "osx-x64"];
 if (!runtimes.Contains(runtime)) throw new ArgumentException($"--runtime must be one of {string.Join(", ", runtimes)}");
 var updateUrl = options.GetValueOrDefault("update-url") ?? "";
 var terminalSrc = options.GetValueOrDefault("terminal-src") ?? Environment.GetEnvironmentVariable("DevolutionsTerminalSrc");
 
 var build = Path.GetDirectoryName(Here())!;
 var repo = Path.GetDirectoryName(build)!;
-var os = runtime.Split('-')[0];          // win, linux, osx: also vpk's directive and feed suffix
+var os = runtime.Split('-')[0];          // win, linux, osx: also vpk's directive
+// The Velopack channel, the feed's suffix: the OS, except linux-arm64, which has its own so it never
+// meets x64's feed or AppImage (owner, 2026-12-14; permanent once published: installed copies follow it).
+var channel = runtime == "linux-arm64" ? "linux-arm64" : os;
 var hostOs = OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : "win";
 if (os == "osx" && hostOs != "osx")
     return Fail("macOS packages are made on a Mac: vpk cannot build, sign or notarise an app bundle from another OS.");
@@ -74,10 +78,10 @@ else Console.Error.WriteLine($"WARNING: No docs/versions/{version}.md: packing w
 
 // The releases folder accumulates versions (deltas are made against the previous one), and vpk refuses
 // a version it already holds.
-var feed = Path.Combine(releases, $"releases.{os}.json");
+var feed = Path.Combine(releases, $"releases.{channel}.json");
 if (File.Exists(feed) && JsonNode.Parse(File.ReadAllText(feed))?["Assets"] is JsonArray held
     && held.Any(a => (string?)a?["Version"] == version))
-    return Fail($"artifacts/releases already holds {os} {version}: raise <Version> in Directory.Build.props, or delete artifacts/releases to start over.");
+    return Fail($"artifacts/releases already holds {channel} {version}: raise <Version> in Directory.Build.props, or delete artifacts/releases to start over.");
 
 if (Directory.Exists(publish)) Directory.Delete(publish, recursive: true);
 List<string> publishArgs = ["publish", "src/Fili.Peguwire.Desktop/Fili.Peguwire.Desktop.csproj", "-c", "Release", "-r", runtime, "--self-contained",
@@ -143,6 +147,7 @@ if (os != hostOs) vpk.Add($"[{os}]");   // cross-packing directive (Linux from W
 var icon = os == "win" ? "src/Fili.Peguwire.Desktop/fili-icon.ico" : "src/Fili.Peguwire/Assets/fili-icon.png";
 vpk.AddRange(["pack", "--packId", "Peguwire", "--packVersion", version, "--packDir", publish, "--mainExe", mainExe,
     "--packTitle", "Peguwire", "--packAuthors", "FiliArrochada", "--runtime", runtime, "--outputDir", releases, "--icon", icon]);
+if (channel != os) vpk.AddRange(["--channel", channel]);   // its own feed and Peguwire-<channel>.AppImage
 if (notes is not null) vpk.AddRange(["--releaseNotes", notes]);
 if (Run.Inherit("dotnet", vpk, repo) != 0) return Fail("vpk pack failed");
 Console.WriteLine($"Peguwire {version} ({runtime}) packed into {releases} (update feed: {(updateUrl != "" ? updateUrl : "none")})");
