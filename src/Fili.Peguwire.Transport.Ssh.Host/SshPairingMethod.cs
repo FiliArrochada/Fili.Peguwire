@@ -93,12 +93,15 @@ public sealed class SshPairingMethod : IPairingMethod
 
     string? Hc => HcLocator.Find(_options.HcPath);
 
+    /// <summary>No SSH server answers: names the port the check tried, the one in the server's configuration.</summary>
+    internal static string NoServer(int port) => Fmt(Tr.PairUnavail_NoServer, port);
+
     public string? Unavailable
     {
         get
         {
-            if (!Answers(DefaultPort))
-                return Tr.PairUnavail_NoServer;
+            if (DefaultPort is var port && !Answers(port))
+                return NoServer(port);
             if (Hc is null)
                 return Tr.PairUnavail_NoHc;
             if (FindKeygen() is null)

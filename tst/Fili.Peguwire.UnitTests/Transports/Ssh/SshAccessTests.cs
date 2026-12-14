@@ -40,6 +40,16 @@ public class SshAccessTests
         Assert.Equal([Fmt(Tr.Pair_SshdGroups, "zoe")], SshPairingMethod.WarningsFor(SshdAccess.LimitedByGroup, "zoe"));
     }
 
+    [Fact]
+    public void No_server_names_the_port_the_check_tried_not_always_22()
+    {
+        // The check probes the port in sshd_config (SshdConfig.Port); the message said "port 22" whatever it was.
+        var text = SshPairingMethod.NoServer(2222);
+
+        Assert.Contains("2222", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("{0}", text, StringComparison.Ordinal);
+    }
+
     static readonly LocalNetwork.LocalAddress[] Here =
     [
         new("192.0.2.23", "Wi-Fi", "{AAA}"),

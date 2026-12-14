@@ -91,7 +91,7 @@ public partial class English
     public string Pair_AdminNote => "This account is an administrator, so Windows' SSH server reads its keys from a shared file only an elevated program may change: Windows asks for permission when the key is added, and again when it is removed. The key is then accepted for every administrator account on this machine, still only to run the command above.";
     public string Pair_AdminDeclined => "Windows did not give permission, so nothing was changed.";
     public string Pair_AdminFailed => "The administrators' keys file could not be changed, so nothing was changed.";
-    public string PairUnavail_NoServer => "No SSH server answers on this machine (port 22). On Windows, add the optional feature OpenSSH Server and start the sshd service; on Linux, install and start openssh-server.";
+    public string PairUnavail_NoServer => "No SSH server answers on this machine (port {0}). On Windows, add the optional feature OpenSSH Server and start the sshd service; on Linux, install and start openssh-server.";
     public string PairUnavail_NoHc => "hc was not found: a paired phone runs hc connect here.";
     public string PairUnavail_NoKeygen => "ssh-keygen was not found (it comes with OpenSSH).";
     public string Palette_PairDevice => "Pair…";

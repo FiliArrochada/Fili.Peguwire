@@ -36,7 +36,7 @@ public partial class Spanish
     public string Pasture_StudyStale => "Desactualizado · último estado recibido el {0}";
     public string Pasture_StudyLiveStatus => "En directo";
     public string Pasture_StudyUnavailable => "La sesión solicitada ya no está disponible.";
-    public string Pasture_StudyNoContent => "El agente no proporciona solicitudes completas, historial, registros ni diferencias. Abre el terminal para ver el contexto disponible.";
+    public string Pasture_StudyNoContent => "El agente no proporciona solicitudes completas, historial, registros ni diferencias. Abra el terminal para ver el contexto disponible.";
     public string Pasture_StudySample => "Ejemplo de desarrollo — solicitud y datos ilustrativos. El terminal de demostración no ejecuta este comando.";
     public string Pasture_StudyFiles => "Archivos modificados";
     public string Pasture_StudyConversation => "Conversación anterior";
@@ -91,7 +91,7 @@ public partial class Spanish
     public string Pair_AdminNote => "Esta cuenta es de administrador, así que el servidor SSH de Windows lee sus claves de un archivo compartido que solo un programa elevado puede cambiar: Windows pide permiso al añadir la clave, y otra vez al quitarla. La clave se acepta entonces para todas las cuentas de administrador de este equipo, siempre solo para ejecutar el comando de arriba.";
     public string Pair_AdminDeclined => "Windows no dio permiso, así que no se cambió nada.";
     public string Pair_AdminFailed => "No se pudo cambiar el archivo de claves de los administradores, así que no se cambió nada.";
-    public string PairUnavail_NoServer => "Ningún servidor SSH responde en esta máquina (puerto 22). En Windows, añada la característica opcional OpenSSH Server e inicie el servicio sshd; en Linux, instale e inicie openssh-server.";
+    public string PairUnavail_NoServer => "Ningún servidor SSH responde en esta máquina (puerto {0}). En Windows, añada la característica opcional OpenSSH Server e inicie el servicio sshd; en Linux, instale e inicie openssh-server.";
     public string PairUnavail_NoHc => "No se encontró hc: un teléfono vinculado ejecuta hc connect aquí.";
     public string PairUnavail_NoKeygen => "No se encontró ssh-keygen (viene con OpenSSH).";
     public string Palette_PairDevice => "Vincular…";

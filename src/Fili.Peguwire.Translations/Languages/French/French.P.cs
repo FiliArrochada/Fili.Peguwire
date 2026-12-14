@@ -91,7 +91,7 @@ public partial class French
     public string Pair_AdminNote => "Ce compte est administrateur, donc le serveur SSH de Windows lit ses clés dans un fichier partagé que seul un programme élevé peut modifier : Windows demande l’autorisation à l’ajout de la clé, puis à sa suppression. La clé est alors acceptée pour tous les comptes administrateurs de cette machine, toujours seulement pour lancer la commande ci-dessus.";
     public string Pair_AdminDeclined => "Windows n’a pas donné l’autorisation, donc rien n’a été modifié.";
     public string Pair_AdminFailed => "Le fichier de clés des administrateurs n’a pas pu être modifié, donc rien n’a été modifié.";
-    public string PairUnavail_NoServer => "Aucun serveur SSH ne répond sur cette machine (port 22). Sous Windows, ajoutez la fonctionnalité facultative OpenSSH Server et démarrez le service sshd\u00A0; sous Linux, installez et démarrez openssh-server.";
+    public string PairUnavail_NoServer => "Aucun serveur SSH ne répond sur cette machine (port {0}). Sous Windows, ajoutez la fonctionnalité facultative OpenSSH Server et démarrez le service sshd\u00A0; sous Linux, installez et démarrez openssh-server.";
     public string PairUnavail_NoHc => "hc est introuvable\u00A0: un téléphone associé exécute hc connect ici.";
     public string PairUnavail_NoKeygen => "ssh-keygen est introuvable (il est fourni avec OpenSSH).";
     public string Palette_PairDevice => "Associer…";

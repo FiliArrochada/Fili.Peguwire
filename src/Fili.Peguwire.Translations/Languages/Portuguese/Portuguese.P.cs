@@ -91,7 +91,7 @@ public partial class Portuguese
     public string Pair_AdminNote => "Esta conta é de administrador, por isso o servidor SSH do Windows lê as suas chaves num ficheiro partilhado que só um programa elevado pode alterar: o Windows pede autorização quando a chave é adicionada, e outra vez quando é removida. A chave passa a ser aceite para todas as contas de administrador desta máquina, sempre só para correr o comando acima.";
     public string Pair_AdminDeclined => "O Windows não deu autorização, por isso nada foi alterado.";
     public string Pair_AdminFailed => "Não foi possível alterar o ficheiro de chaves dos administradores, por isso nada foi alterado.";
-    public string PairUnavail_NoServer => "Nenhum servidor SSH responde nesta máquina (porta 22). No Windows, adicione a funcionalidade opcional OpenSSH Server e inicie o serviço sshd; no Linux, instale e inicie o openssh-server.";
+    public string PairUnavail_NoServer => "Nenhum servidor SSH responde nesta máquina (porta {0}). No Windows, adicione a funcionalidade opcional OpenSSH Server e inicie o serviço sshd; no Linux, instale e inicie o openssh-server.";
     public string PairUnavail_NoHc => "O hc não foi encontrado: um telemóvel emparelhado executa o hc connect aqui.";
     public string PairUnavail_NoKeygen => "O ssh-keygen não foi encontrado (vem com o OpenSSH).";
     public string Palette_PairDevice => "Emparelhar…";
