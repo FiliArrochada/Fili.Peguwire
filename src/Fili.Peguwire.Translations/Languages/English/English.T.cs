@@ -37,4 +37,21 @@ public partial class English
     public string Tip_Palette => "{0} finds every terminal and command.";
     public string Tip_KeepsRunning => "The program keeps running. Open it again from the sidebar.";
     public string Tip_GotIt => "Got it";
+    public string Teach_Skill => "Peguwire skill";
+    public string Teach_NotTaught => "not taught";
+    public string Teach_Taught => "taught ({0})";
+    public string Teach_Outdated => "taught by an older Peguwire";
+    public string Teach_Changed => "changed by you";
+    public string Teach_Action => "Teach…";
+    public string Teach_Go => "Teach";
+    public string Teach_RemoveName => "Remove the Peguwire skill";
+    public string Teach_All => "Teach all…";
+    public string Teach_Title => "Teach {0} Peguwire";
+    public string Teach_AllTitle => "Teach every agent Peguwire";
+    public string Teach_Body => "A skill file of Peguwire’s own, which {0} reads when a task fits it: how to arrange Peguwire for you and reach terminals on your other computers. Remove deletes it. The peguwire command is copied to {1}.";
+    public string Teach_AllBody => "One skill file of Peguwire’s own per agent, which each reads when a task fits it. Remove deletes it. The peguwire command is copied to {0}.";
+    public string Teach_Writes => "Writes {0}";
+    public string Teach_Done => "{0} reads the skill in its next session.";
+    public string Teach_NotOurs => "A skill called peguwire is already there that Peguwire didn’t write: it’s left alone.";
+    public string Teach_ChangedSince => "The skill was changed after Peguwire wrote it, so it’s left alone. Delete {0} yourself to remove it.";
 }

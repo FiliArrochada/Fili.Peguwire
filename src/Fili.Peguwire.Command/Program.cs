@@ -5,8 +5,9 @@ using Fili.Peguwire.Command.Reporting;
 namespace Fili.Peguwire.Command;
 
 /// <summary>
-/// <c>peguwire</c>, the command agents run (ADR-0023). Three verbs: <c>mcp --pipe</c>, the companion's tool
-/// bridge (ADR-0029, <see cref="Mcp.McpPipe"/>); <c>spawn</c>, how the companion starts its agent
+/// <c>peguwire</c>, the command agents run (ADR-0023). Besides the layout verbs and <c>mcp</c> (their MCP
+/// server, <see cref="Mcp.McpLayout"/>): <c>mcp --pipe</c>, the companion's tool bridge (ADR-0029,
+/// <see cref="Mcp.McpPipe"/>); <c>spawn</c>, how the companion starts its agent
 /// (<see cref="Spawn.AgentSpawn"/>); and <c>report</c>:
 /// <code>
 /// peguwire report &lt;agent&gt; [&lt;event&gt;] [&lt;json&gt;]
@@ -35,9 +36,11 @@ internal static class Program
         both started by Peguwire for its companion, never by hand.
 
         peguwire [--session <s>] [--json] ls | workspace new | move | place | name | flag ...
-        peguwire --skill
+        peguwire --skill [--as <agent>]
+        peguwire mcp [--session <s>]
 
-        Arranges Peguwire's layout and asks the person to look; --skill prints the manual for agents.
+        Arranges Peguwire's layout and asks the person to look; --skill prints the manual for agents
+        (--as: the skill file Peguwire teaches that agent), mcp serves the same as MCP tools on stdio.
         """;
 
     /// <summary>
@@ -54,13 +57,26 @@ internal static class Program
 
     internal static int Main(string[] args)
     {
-        if (args is ["mcp", ..])
+        if (args is ["mcp", "--pipe", ..])
             return Mcp.McpPipe.Run(args);
+        if (args is ["mcp", ..])
+            return Mcp.McpLayout.Run(args);
         if (args is ["spawn", ..])
             return Spawn.AgentSpawn.Run(args);
         if (args is ["--skill"])
         {
             Console.Out.Write(Layout.Skill.Text);
+            return 0;
+        }
+        if (args is ["--skill", "--as", var agent])
+        {
+            // The file Settings › Agents › Teach writes for that agent (design 21 §10.2), from this binary.
+            if (Fili.Peguwire.Workspaces.AgentSkill.Supports(agent) is false)
+            {
+                Console.Error.WriteLine("peguwire --skill --as <agent>: agents with skills: " + string.Join(", ", Fili.Peguwire.Workspaces.AgentSkill.Agents) + ".");
+                return 2;
+            }
+            Console.Out.Write(Fili.Peguwire.Workspaces.AgentSkill.Text(typeof(Program).Assembly.GetName().Version));
             return 0;
         }
         if (IsLayout(args))

@@ -37,4 +37,21 @@ public partial class Spanish
     public string Tip_Palette => "{0} encuentra cada terminal y cada comando.";
     public string Tip_KeepsRunning => "El programa sigue en marcha. Ábralo de nuevo desde la barra lateral.";
     public string Tip_GotIt => "Entendido";
+    public string Teach_Skill => "Habilidad de Peguwire";
+    public string Teach_NotTaught => "sin enseñar";
+    public string Teach_Taught => "enseñado ({0})";
+    public string Teach_Outdated => "enseñado por un Peguwire anterior";
+    public string Teach_Changed => "cambiado por usted";
+    public string Teach_Action => "Enseñar…";
+    public string Teach_Go => "Enseñar";
+    public string Teach_RemoveName => "Quitar la habilidad de Peguwire";
+    public string Teach_All => "Enseñar a todos…";
+    public string Teach_Title => "Enseñar Peguwire a {0}";
+    public string Teach_AllTitle => "Enseñar Peguwire a todos los agentes";
+    public string Teach_Body => "Un archivo de habilidad propio de Peguwire, que {0} lee cuando una tarea encaja con él: cómo organizar Peguwire para usted y llegar a los terminales de sus otros ordenadores. Quitar lo borra. El comando peguwire se copia en {1}.";
+    public string Teach_AllBody => "Un archivo de habilidad propio de Peguwire por agente, que cada uno lee cuando una tarea encaja con él. Quitar lo borra. El comando peguwire se copia en {0}.";
+    public string Teach_Writes => "Escribe {0}";
+    public string Teach_Done => "{0} lee la habilidad en su próxima sesión.";
+    public string Teach_NotOurs => "Ya hay una habilidad llamada peguwire que Peguwire no escribió: se deja como está.";
+    public string Teach_ChangedSince => "La habilidad cambió después de que Peguwire la escribiera, así que se deja como está. Borre {0} usted mismo para quitarla.";
 }

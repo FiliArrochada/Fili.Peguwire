@@ -1,0 +1,324 @@
+using System.Text;
+using System.Text.Json;
+using Fili.Peguwire.Command.Layout;
+using HerdrNet;
+
+namespace Fili.Peguwire.Command.Mcp;
+
+/// <summary>
+/// <c>peguwire mcp [--session &lt;s&gt;]</c> (design 21 §7): a stdio MCP server whose tools are the layout verbs,
+/// for an agent that would rather call tools than run the command. Each tool runs the verb itself
+/// (<see cref="LayoutVerbs"/>, JSON output) on a connection of its own, so every rule of the command holds
+/// here too: nothing ends, removes, types into or focuses anything. The caller is <c>HC_TERMINAL_ID</c> as for
+/// the command (<see cref="LayoutRun.Caller"/>); an agent outside a terminal names every terminal.
+/// <para>JSON-RPC 2.0, one message a line. Written by hand (<see cref="Utf8JsonWriter"/>), as the command is
+/// NativeAOT. A tool's arguments and a note are never logged; stderr says only fixed words.</para>
+/// </summary>
+internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, IAsyncDisposable Connection)>> connect, string? caller, Func<long> now)
+{
+    /// <summary>The protocol versions this server speaks; it answers with the client's when it is one of them.</summary>
+    internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+    /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag"];
+
+    /// <summary>How long one tool call may take, connecting included.</summary>
+    static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
+
+    internal static int Run(string[] args)
+    {
+        string? session = Environment.GetEnvironmentVariable("HC_SESSION") is { Length: > 0 } s ? s : null;
+        switch (args)
+        {
+            case ["mcp"]:
+                break;
+            case ["mcp", "--session", { Length: > 0 } named]:
+                session = named;
+                break;
+            default:
+                Console.Error.WriteLine("peguwire mcp [--session <s>]: an MCP server on stdin and stdout; see peguwire --skill.");
+                return LayoutVerbs.Usage;
+        }
+        var caller = LayoutRun.Caller(Environment.GetEnvironmentVariable("HC_TERMINAL_ID"), Environment.GetEnvironmentVariable("HC_SESSION"), session);
+        var server = new McpLayout(async cancel =>
+        {
+            var core = await HerdrConnection.ConnectAsync(session, cancellationToken: cancel).ConfigureAwait(false);
+            return (new HerdrLayoutCore(core), core);
+        }, caller, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        using var stdin = Console.OpenStandardInput();
+        using var stdout = Console.OpenStandardOutput();
+        return server.ServeAsync(stdin, stdout, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Answers each line until the client closes its input.</summary>
+    internal async Task<int> ServeAsync(Stream input, Stream output, CancellationToken cancel)
+    {
+        var lines = new McpPipe.LineReader(input, 1 << 20);
+        while (true)
+        {
+            byte[]? line;
+            try
+            {
+                line = await lines.NextAsync(cancel).ConfigureAwait(false);
+            }
+            catch (InvalidDataException)
+            {
+                await WriteAsync(output, Error(null, -32700, "Message too long."), cancel).ConfigureAwait(false);
+                return McpPipe.Failed;
+            }
+            if (line is null)
+                return McpPipe.Done;
+            if (line.Length == 0)
+                continue;
+            if (await AnswerAsync(line, cancel).ConfigureAwait(false) is { } answer)
+                await WriteAsync(output, answer, cancel).ConfigureAwait(false);
+        }
+    }
+
+    static async Task WriteAsync(Stream output, byte[] message, CancellationToken cancel)
+    {
+        await output.WriteAsync(message, cancel).ConfigureAwait(false);
+        output.WriteByte((byte)'\n');
+        await output.FlushAsync(cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>The answer to one message; null for a notification (no id), which is never answered.</summary>
+    internal async Task<byte[]?> AnswerAsync(byte[] line, CancellationToken cancel)
+    {
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(line);
+        }
+        catch (JsonException)
+        {
+            return Error(null, -32700, "Not JSON.");
+        }
+        using (doc)
+        {
+            var m = doc.RootElement;
+            if (m.ValueKind != JsonValueKind.Object || !m.TryGetProperty("method", out var methodValue) || methodValue.ValueKind != JsonValueKind.String)
+                return m.ValueKind == JsonValueKind.Object && m.TryGetProperty("id", out var bad) ? Error(bad, -32600, "Not a request.") : null;
+            var method = methodValue.GetString()!;
+            if (!m.TryGetProperty("id", out var id))
+                return null; // notifications/initialized, cancelled, ...
+            var @params = m.TryGetProperty("params", out var p) && p.ValueKind == JsonValueKind.Object ? p : default;
+            return method switch
+            {
+                "initialize" => Initialize(id, @params),
+                "ping" => Result(id, w => { }),
+                "tools/list" => Result(id, WriteTools),
+                "tools/call" => await CallAsync(id, @params, cancel).ConfigureAwait(false),
+                _ => Error(id, -32601, "Unknown method."),
+            };
+        }
+    }
+
+    static byte[] Initialize(JsonElement id, JsonElement @params)
+    {
+        var asked = @params.ValueKind == JsonValueKind.Object && @params.TryGetProperty("protocolVersion", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var version = asked is not null && Versions.Contains(asked) ? asked : Versions[0];
+        return Result(id, w =>
+        {
+            w.WriteString("protocolVersion", version);
+            w.WriteStartObject("capabilities");
+            w.WriteStartObject("tools");
+            w.WriteEndObject();
+            w.WriteEndObject();
+            w.WriteStartObject("serverInfo");
+            w.WriteString("name", "peguwire");
+            w.WriteString("version", typeof(McpLayout).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
+            w.WriteEndObject();
+            w.WriteString("instructions", "Arranges Peguwire's layout (the window the person watches Herdr Core terminals in) and asks the person to look. Nothing here ends, removes or types into a terminal; use hc for that.");
+        });
+    }
+
+    /// <summary>A tool: its name, what it does, and its arguments (name, description, required; strings unless boolean).</summary>
+    sealed record Tool(string Name, string Description, (string Name, string Description, bool Required, bool Boolean)[] Arguments);
+
+    const string TerminalWords = "A terminal: its address (t7, desk/t3) or its name.";
+
+    static readonly Tool[] Tools =
+    [
+        new("peguwire_ls", "Workspaces, their terminals and panes (what each pane shows, its tabs), and terminals in no workspace. JSON.", []),
+        new("peguwire_workspace_new", "Makes a workspace; answers its id.", [("name", "The workspace's name.", true, false)]),
+        new("peguwire_move", "Moves a terminal into a workspace, or out of every one. Leaving one takes it off its panes.",
+            [("terminal", TerminalWords, true, false), ("workspace", "A workspace's id or name, or none.", true, false)]),
+        new("peguwire_place", "Puts a terminal on its workspace's screen: split beside another (by default the caller, when on screen there), or as a tab in that pane. A terminal in no workspace: move it first.",
+            [("terminal", TerminalWords + " Left out: the caller.", false, false), ("beside", "The terminal to split beside. " + TerminalWords, false, false), ("tab", "As a tab in that pane instead of a split.", false, true)]),
+        new("peguwire_name", "A terminal's name in Peguwire; an empty name gives back the core's.",
+            [("terminal", TerminalWords, true, false), ("name", "The name.", true, false)]),
+        new("peguwire_flag", "Asks the person to look: unread again, and a notice in every viewer until they show or dismiss it. One per terminal; a new flag replaces its last. Use it when you need the person, not to report progress.",
+            [("terminal", TerminalWords + " Left out: the caller.", false, false), ("note", "One plain line, 200 characters at most, shown as written.", false, false)]),
+    ];
+
+    static void WriteTools(Utf8JsonWriter w)
+    {
+        w.WriteStartArray("tools");
+        foreach (var tool in Tools)
+        {
+            w.WriteStartObject();
+            w.WriteString("name", tool.Name);
+            w.WriteString("description", tool.Description);
+            w.WriteStartObject("inputSchema");
+            w.WriteString("type", "object");
+            w.WriteStartObject("properties");
+            foreach (var a in tool.Arguments)
+            {
+                w.WriteStartObject(a.Name);
+                w.WriteString("type", a.Boolean ? "boolean" : "string");
+                w.WriteString("description", a.Description);
+                w.WriteEndObject();
+            }
+            w.WriteEndObject();
+            w.WriteStartArray("required");
+            foreach (var a in tool.Arguments.Where(a => a.Required))
+                w.WriteStringValue(a.Name);
+            w.WriteEndArray();
+            w.WriteBoolean("additionalProperties", false);
+            w.WriteEndObject();
+            w.WriteEndObject();
+        }
+        w.WriteEndArray();
+    }
+
+    async Task<byte[]> CallAsync(JsonElement id, JsonElement @params, CancellationToken cancel)
+    {
+        var name = @params.ValueKind == JsonValueKind.Object && @params.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+        var arguments = @params.ValueKind == JsonValueKind.Object && @params.TryGetProperty("arguments", out var a) && a.ValueKind == JsonValueKind.Object ? a : default;
+        if (Tools.FirstOrDefault(t => t.Name == name) is not { } tool)
+            return Error(id, -32602, "Unknown tool.");
+        if (Verb(tool, arguments) is not { } verb)
+            return ToolResult(id, "peguwire: the arguments do not fit this tool.", isError: true);
+
+        var output = new StringWriter();
+        var error = new StringWriter();
+        int code;
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            limit.CancelAfter(CallLimit);
+            var (core, connection) = await connect(limit.Token).ConfigureAwait(false);
+            await using (connection.ConfigureAwait(false))
+                code = await new LayoutVerbs(core, output, error, caller, json: true, now).RunAsync(verb, limit.Token).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HerdrCoreUnavailableException or IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            return ToolResult(id, "peguwire: no Herdr Core answered.", isError: true);
+        }
+        catch (HerdrException e)
+        {
+            return ToolResult(id, $"peguwire: Herdr Core refused it ({e.GetType().Name}).", isError: true);
+        }
+        return code == LayoutVerbs.Done
+            ? ToolResult(id, output.ToString().Trim() is { Length: > 0 } said ? said : "done", isError: false)
+            : ToolResult(id, error.ToString().Trim(), isError: true);
+    }
+
+    /// <summary>
+    /// The verb's arguments from a tool's; null when one is missing, of the wrong type or unknown, or when a
+    /// terminal or workspace starts with <c>-</c> (the verb would read it as an option).
+    /// </summary>
+    static string[]? Verb(Tool tool, JsonElement arguments)
+    {
+        var given = new Dictionary<string, string>();
+        var flags = new HashSet<string>();
+        if (arguments.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var p in arguments.EnumerateObject())
+            {
+                if (tool.Arguments.FirstOrDefault(a => a.Name == p.Name) is not { Name: not null } known)
+                    return null;
+                if (known.Boolean)
+                {
+                    if (p.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return null;
+                    if (p.Value.GetBoolean()) flags.Add(p.Name);
+                }
+                else if (p.Value.ValueKind == JsonValueKind.String)
+                    given[p.Name] = p.Value.GetString()!;
+                else
+                    return null;
+            }
+        }
+        if (tool.Arguments.Any(a => a.Required && !given.ContainsKey(a.Name)))
+            return null;
+        foreach (var key in (string[])["terminal", "beside", "workspace"])
+            if (given.TryGetValue(key, out var v) && (v.Length == 0 || v.StartsWith('-')))
+                return null;
+
+        var verb = new List<string>();
+        switch (tool.Name)
+        {
+            case "peguwire_ls":
+                verb.Add("ls");
+                break;
+            case "peguwire_workspace_new":
+                verb.AddRange(["workspace", "new", given["name"]]);
+                break;
+            case "peguwire_move":
+                verb.AddRange(["move", given["terminal"], given["workspace"]]);
+                break;
+            case "peguwire_name":
+                verb.AddRange(["name", given["terminal"], given["name"]]);
+                break;
+            case "peguwire_place":
+                verb.Add("place");
+                if (given.TryGetValue("terminal", out var t)) verb.Add(t);
+                if (given.TryGetValue("beside", out var b)) verb.AddRange(["--beside", b]);
+                if (flags.Contains("tab")) verb.Add("--tab");
+                break;
+            case "peguwire_flag":
+                verb.Add("flag");
+                if (given.TryGetValue("terminal", out var f)) verb.Add(f);
+                if (given.TryGetValue("note", out var note)) verb.AddRange(["--note", note]);
+                break;
+            default:
+                return null;
+        }
+        return verb.ToArray();
+    }
+
+    static byte[] ToolResult(JsonElement id, string text, bool isError) => Result(id, w =>
+    {
+        w.WriteStartArray("content");
+        w.WriteStartObject();
+        w.WriteString("type", "text");
+        w.WriteString("text", text);
+        w.WriteEndObject();
+        w.WriteEndArray();
+        w.WriteBoolean("isError", isError);
+    });
+
+    static byte[] Result(JsonElement id, Action<Utf8JsonWriter> result) => Message(id, w =>
+    {
+        w.WriteStartObject("result");
+        result(w);
+        w.WriteEndObject();
+    });
+
+    static byte[] Error(JsonElement? id, int code, string message) => Message(id, w =>
+    {
+        w.WriteStartObject("error");
+        w.WriteNumber("code", code);
+        w.WriteString("message", message);
+        w.WriteEndObject();
+    });
+
+    static byte[] Message(JsonElement? id, Action<Utf8JsonWriter> body)
+    {
+        var buffer = new MemoryStream();
+        using (var w = new Utf8JsonWriter(buffer))
+        {
+            w.WriteStartObject();
+            w.WriteString("jsonrpc", "2.0");
+            w.WritePropertyName("id");
+            if (id is { } value && value.ValueKind is JsonValueKind.String or JsonValueKind.Number)
+                value.WriteTo(w);
+            else
+                w.WriteNullValue();
+            body(w);
+            w.WriteEndObject();
+        }
+        return buffer.ToArray();
+    }
+}

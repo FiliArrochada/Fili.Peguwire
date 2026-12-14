@@ -292,6 +292,10 @@
                     <TextBlock Classes="section" Text="{Binding Name}" />
                     <TextBlock Classes="caption" Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                                IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Classes="outlined" HorizontalAlignment="Left" Content="{loc:Localize Teach_All}"
+                            Command="{Binding TeachAllCommand}" IsVisible="{Binding CanTeachAll}" />
+                    <TextBlock Classes="caption" Text="{Binding TeachAllMessage}" TextWrapping="Wrap"
+                               IsVisible="{Binding TeachAllMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     <ItemsControl ItemsSource="{Binding Agents}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="setup:AgentSetupRowViewModel">
@@ -311,6 +315,24 @@
                                       Command="{Binding UpdateCommand}" IsVisible="{Binding CanUpdate}" />
                               <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Remove}" Margin="8,0,0,0" VerticalAlignment="Center"
                                       Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                            </Grid>
+                            <!-- Its Peguwire skill (design 21 §10), for an agent that reads skills: apart from reporting. -->
+                            <Grid ColumnDefinitions="*,Auto,Auto" AutomationProperties.Name="{Binding SkillAccessibleName}" IsVisible="{Binding ShowsSkill}">
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="caption" VerticalAlignment="Center">
+                                  <Run Text="{loc:Localize Teach_Skill}" />
+                                  <Run Text="{Binding TeachText, Mode=OneWay, StringFormat=' · {0}'}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                </TextBlock>
+                                <TextBlock Classes="caption" Text="{Binding SkillPath}" TextTrimming="PathSegmentEllipsis"
+                                           Foreground="{DynamicResource FiliTextSecondaryBrush}" ToolTip.Tip="{Binding SkillPath}" />
+                              </StackPanel>
+                              <Button Grid.Column="1" Classes="outlined" Content="{loc:Localize Teach_Action}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Command="{Binding TeachSkillCommand}" IsVisible="{Binding CanTeach}" />
+                              <Button Grid.Column="1" Classes="outlined" Content="{loc:Localize Setup_UpdateAction}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Command="{Binding TeachSkillCommand}" IsVisible="{Binding CanUpdateSkill}" />
+                              <Button Grid.Column="2" Classes="text" Content="{loc:Localize Common_Remove}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{loc:Localize Teach_RemoveName}"
+                                      Command="{Binding RemoveSkillCommand}" IsVisible="{Binding CanRemoveSkill}" />
                             </Grid>
                             <TextBlock Classes="caption" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
                           </StackPanel>

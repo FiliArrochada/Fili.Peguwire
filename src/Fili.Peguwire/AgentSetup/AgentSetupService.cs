@@ -144,6 +144,26 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
         _ => null,
     };
 
+    /// <summary>
+    /// Where *Teach agents Peguwire* writes the agent's skill (design 21 §10.2): <c>peguwire/SKILL.md</c> in its
+    /// own user-wide skills folder; null for an agent with no skills of its own (not offered). Antigravity's is
+    /// under <c>~/.gemini/config</c>, apart from Gemini CLI's.
+    /// </summary>
+    public string? SkillFile(SetupAgent agent) => agent switch
+    {
+        SetupAgent.Claude or SetupAgent.Codex or SetupAgent.Copilot => Join(AgentDir(agent), "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
+        SetupAgent.OpenCode => Join(AgentDir(agent), "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
+        SetupAgent.Gemini => Join(Home, ".gemini", "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
+        SetupAgent.Antigravity => Join(Home, ".gemini", "config", "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
+        _ => null,
+    };
+
+    /// <summary>
+    /// Beside the setup records: the SHA-256 of the skill Peguwire wrote for the agent, so a skill changed
+    /// since is told apart and left alone. Name frozen once published.
+    /// </summary>
+    public string SkillRecord(SetupAgent agent) => Join(Peguwire, "setup", Name(agent) + ".skill.sha256");
+
     public string Record(SetupAgent agent) => Join(Peguwire, "setup", Name(agent) + ".json");
 
     public static string Name(SetupAgent agent) => agent.ToString().ToLowerInvariant();
@@ -463,9 +483,11 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
     {
         if (await PlacesAsync().ConfigureAwait(false) is not { } places || binaries.For(places.Rid) is not { } bytes)
             return false;
+        // Set up to report, or taught (the skill names this copy).
         var setUp = false;
         foreach (var agent in Enum.GetValues<SetupAgent>())
-            setUp |= await ReadRecordAsync(places, agent).ConfigureAwait(false) is not null;
+            setUp |= await ReadRecordAsync(places, agent).ConfigureAwait(false) is not null
+                     || (places.SkillFile(agent) is not null && await files.ReadAsync(places.SkillRecord(agent)).ConfigureAwait(false) is not null);
         var stamp = (await files.ReadAsync(places.ReporterStamp).ConfigureAwait(false))?.Trim();
         if (!setUp || stamp == Stamp(bytes))
             return false;

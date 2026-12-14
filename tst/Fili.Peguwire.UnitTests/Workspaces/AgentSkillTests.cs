@@ -1,0 +1,35 @@
+using Fili.Peguwire.Workspaces;
+
+namespace Fili.Peguwire.UnitTests.Workspaces;
+
+/// <summary>The skill file *Teach agents Peguwire* writes and <c>peguwire --skill --as</c> prints (design 21 §10.2).</summary>
+public sealed class AgentSkillTests
+{
+    readonly string _text = AgentSkill.Text(new Version(1, 2, 3, 4));
+
+    [Fact]
+    public void It_opens_with_front_matter_naming_the_skill_and_saying_who_wrote_it_and_which_version()
+    {
+        Assert.StartsWith("---\nname: peguwire\ndescription: ", _text);
+        Assert.True(AgentSkill.IsOurs(_text));
+        Assert.Equal(new Version(1, 2, 3), AgentSkill.VersionOf(_text));
+        // The mark is inside the front matter, as a YAML comment, before it closes.
+        Assert.True(_text.IndexOf(AgentSkill.Mark, StringComparison.Ordinal) < _text.IndexOf("\n---\n", 4, StringComparison.Ordinal));
+        Assert.DoesNotContain('\r', _text);
+    }
+
+    [Fact]
+    public void It_points_at_the_manual_and_teaches_nothing_that_ends_or_forces()
+    {
+        Assert.Contains("peguwire --skill", _text);
+        Assert.Contains("hc --skill", _text);
+        Assert.DoesNotContain("hc kill", _text);
+        Assert.DoesNotContain("--force", _text);
+        Assert.DoesNotContain("rm t", _text);
+    }
+
+    [Theory]
+    [InlineData("---\nname: x\n---\nnothing")]
+    [InlineData("# Peguwire wrote this file, without a version")]
+    public void A_file_without_a_readable_version_has_none(string text) => Assert.Null(AgentSkill.VersionOf(text));
+}

@@ -1829,7 +1829,7 @@ public partial class MainView : UserControl
             foreach (var note in preview.Notes)
                 body.Children.Add(new TextBlock { Text = note, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Foreground = quiet });
             var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
-            var go = new Button { Content = Tr.Setup_Action, Classes = { "filled", "primary" } };
+            var go = new Button { Content = preview.Action ?? Tr.Setup_Action, Classes = { "filled", "primary" } };
             cancel.Click += (_, _) => close(false);
             go.Click += (_, _) => close(true);
             FocusWhenShown(cancel);

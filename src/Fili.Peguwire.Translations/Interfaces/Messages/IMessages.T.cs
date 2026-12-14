@@ -50,4 +50,32 @@ public partial interface IMessages
     string Tip_KeepsRunning { get; }
     /// <summary>Closes a tip.</summary>
     string Tip_GotIt { get; }
+    /// <summary>Settings › Agents: the skill line of an agent's row (design 21 §10).</summary>
+    string Teach_Skill { get; }
+    string Teach_NotTaught { get; }
+    /// <summary>Taught, by the version shown ({0}).</summary>
+    string Teach_Taught { get; }
+    string Teach_Outdated { get; }
+    /// <summary>The skill file was changed since Peguwire wrote it, or is not Peguwire's.</summary>
+    string Teach_Changed { get; }
+    string Teach_Action { get; }
+    /// <summary>The confirmation's button that teaches.</summary>
+    string Teach_Go { get; }
+    /// <summary>The skill line's Remove, as a screen reader says it (the row has another Remove).</summary>
+    string Teach_RemoveName { get; }
+    string Teach_All { get; }
+    /// <summary>The confirmation's title ({0}, the agent).</summary>
+    string Teach_Title { get; }
+    string Teach_AllTitle { get; }
+    /// <summary>What teaching does ({0}, the agent; {1}, where the command is copied).</summary>
+    string Teach_Body { get; }
+    /// <summary>What teaching every agent does ({0}, where the command is copied).</summary>
+    string Teach_AllBody { get; }
+    /// <summary>One file a confirmation writes ({0}, its path).</summary>
+    string Teach_Writes { get; }
+    /// <summary>After teaching ({0}, the agent).</summary>
+    string Teach_Done { get; }
+    string Teach_NotOurs { get; }
+    /// <summary>Remove found the skill changed ({0}, its path).</summary>
+    string Teach_ChangedSince { get; }
 }

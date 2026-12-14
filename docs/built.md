@@ -737,10 +737,57 @@ second one running beside it. Crush
   `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
   warning), and a flag reaching a running window as its notice.
-- **Limits:** an agent finds `peguwire` only where *Set up reporting* copied it (plan.md *Teach agents
-  Peguwire*). `place` cannot tell the window's shape, so it always splits to the right. An ask on a
+- **Limits:** an agent finds `peguwire` only where *Set up reporting* or *Teach* copied it (below).
+  `place` cannot tell the window's shape, so it always splits to the right. An ask on a
   terminal no viewer lists any more (removed) is not shown and stays in `peguwire.asks` until that
   address flags again; the app clears an ask only on the person's *Show* or *Dismiss*.
+
+### Teach agents Peguwire (the skill file)
+
+- **Does:** design 21 §10. Settings › Agents gives each agent that reads skills, and is on that
+  computer, a second line: *Peguwire skill* with its state (*not taught*, *taught (version)*, *taught by
+  an older Peguwire*, *changed by you*) and *Teach…*, *Update…* or *Remove*; above the rows, *Teach
+  all…* teaches every agent not yet taught under one confirmation listing every file. Apart from
+  reporting: either works without the other. The file is shown first (the same dialog as a setup,
+  its button *Teach*), then written through that computer's core, with the `peguwire` program copied
+  to Peguwire's folder there as a setup does, so the reporter refresh keeps it current.
+- **Where:** `peguwire/SKILL.md` in Claude Code's, Codex's and Copilot CLI's own folders
+  (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` respected), `~/.config/opencode/skills`,
+  `~/.gemini/skills` (Gemini CLI) and `~/.gemini/config/skills` (Antigravity), as each one's docs
+  give them (2026-12-14). Other agents read no skills and get no line.
+- **The file** (`AgentSkill`, in the layout library): front matter `name: peguwire` and a
+  `description`, then a YAML comment saying Peguwire wrote it and the version that did. It teaches
+  where the program is (by environment variable, nothing of the person's), the commands an agent needs
+  most, and the cross-machine part of hc (`hc machine ls`, `send`, `wait`, `read` to `desk/t3`), never
+  to link a computer itself or force a send; the manuals stay in `peguwire --skill` and `hc --skill`.
+  `peguwire --skill --as <agent>` prints it from the binary. The skill's name is frozen.
+- **Safety:** the SHA-256 of what was written is kept on that computer (`setup/<agent>.skill.sha256`,
+  name frozen). A file without Peguwire's mark, or one changed since, is *changed by you*: never
+  updated or deleted (Remove says to delete it by hand). *Update* is offered only by a build at least
+  as new as the one that wrote it; a newer build's file is left alone.
+- **Code:** `AgentSetup/AgentTeaching.cs`, `ComputerPlaces.SkillFile`, `AgentSetupViewModel`
+  (`TeachSkill`, `RemoveSkill`, `TeachAll`), `Fili.Peguwire.Layout/AgentSkill.cs`. Tests:
+  `AgentTeachingTests`, `AgentSkillTests`, view test `The_agents_tab_lists_each_computers_agents…`.
+- **Limits:** never seen in a real agent's session yet (the file is checked, not an agent reading
+  it). `peguwire link` is not built, so the skill says only to ask the person.
+
+### `peguwire mcp` (the layout verbs as MCP tools)
+
+- **Does:** design 21 §7. `peguwire mcp [--session <s>]` is a stdio MCP server (JSON-RPC 2.0, a
+  message a line; protocol 2025-06-18, 2025-03-26 or 2024-11-05, the client's when it is one of
+  them) with six tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_move`, `peguwire_place`,
+  `peguwire_name`, `peguwire_flag`. Each runs the verb itself (`LayoutVerbs`, JSON) on its own
+  connection, so every rule of the command holds; a verb not done is a tool error with its reason, no
+  core is one too, and the server keeps serving. The caller is `HC_TERMINAL_ID` as for the command.
+- **Arguments** are checked before any core is reached: an unknown one, a wrong type, or a terminal
+  or workspace starting with `-` (which the verb would read as an option) is refused.
+- **Separate from** `peguwire mcp --pipe`, the companion's bridge (ADR-0029), which stays as it was.
+- **To use it:** `claude mcp add peguwire -- "<Peguwire's folder>/bin/peguwire.exe" mcp`, or the same
+  command in another agent's MCP settings. Peguwire does not write MCP settings into any agent.
+- **Code:** `Fili.Peguwire.Command/Mcp/McpLayout.cs`. Tests: `McpLayoutTests`.
+- **Seen live** (2026-12-14): the NativeAOT build (no trim or AOT warning) over stdio on a scratch core
+  (initialize, tools/list, a workspace made, a terminal moved, a flag, a `--tab` terminal refused), and
+  Claude Code as the client (`--mcp-config`, a scratch config) calling `peguwire_ls`.
 
 ### Agent comparisons (the Agents window)
 - **Does:** from the chart button beside *Agents* or *Compare agents* in the palette; tabs *Fresh

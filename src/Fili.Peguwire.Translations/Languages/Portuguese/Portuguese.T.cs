@@ -37,4 +37,21 @@ public partial class Portuguese
     public string Tip_Palette => "{0} encontra cada terminal e cada comando.";
     public string Tip_KeepsRunning => "O programa continua a correr. Abra-o de novo na barra lateral.";
     public string Tip_GotIt => "Entendido";
+    public string Teach_Skill => "Competência Peguwire";
+    public string Teach_NotTaught => "não ensinado";
+    public string Teach_Taught => "ensinado ({0})";
+    public string Teach_Outdated => "ensinado por um Peguwire mais antigo";
+    public string Teach_Changed => "alterado por si";
+    public string Teach_Action => "Ensinar…";
+    public string Teach_Go => "Ensinar";
+    public string Teach_RemoveName => "Remover a competência Peguwire";
+    public string Teach_All => "Ensinar todos…";
+    public string Teach_Title => "Ensinar o Peguwire ao {0}";
+    public string Teach_AllTitle => "Ensinar o Peguwire a todos os agentes";
+    public string Teach_Body => "Um ficheiro de competência do próprio Peguwire, que o {0} lê quando uma tarefa lhe corresponde: como organizar o Peguwire para si e chegar aos terminais dos seus outros computadores. Remover apaga-o. O comando peguwire é copiado para {1}.";
+    public string Teach_AllBody => "Um ficheiro de competência do próprio Peguwire por agente, que cada um lê quando uma tarefa lhe corresponde. Remover apaga-o. O comando peguwire é copiado para {0}.";
+    public string Teach_Writes => "Escreve {0}";
+    public string Teach_Done => "O {0} lê a competência na próxima sessão.";
+    public string Teach_NotOurs => "Já existe uma competência chamada peguwire que o Peguwire não escreveu: fica como está.";
+    public string Teach_ChangedSince => "A competência foi alterada depois de o Peguwire a escrever, por isso fica como está. Apague {0} para a remover.";
 }

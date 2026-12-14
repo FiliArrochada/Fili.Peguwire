@@ -37,4 +37,21 @@ public partial class French
     public string Tip_Palette => "{0} trouve chaque terminal et chaque commande.";
     public string Tip_KeepsRunning => "Le programme continue de tourner. Rouvrez-le depuis la barre latérale.";
     public string Tip_GotIt => "Compris";
+    public string Teach_Skill => "Compétence Peguwire";
+    public string Teach_NotTaught => "non enseignée";
+    public string Teach_Taught => "enseignée ({0})";
+    public string Teach_Outdated => "enseignée par un Peguwire plus ancien";
+    public string Teach_Changed => "modifiée par vous";
+    public string Teach_Action => "Enseigner…";
+    public string Teach_Go => "Enseigner";
+    public string Teach_RemoveName => "Retirer la compétence Peguwire";
+    public string Teach_All => "Tout enseigner…";
+    public string Teach_Title => "Enseigner Peguwire à {0}";
+    public string Teach_AllTitle => "Enseigner Peguwire à chaque agent";
+    public string Teach_Body => "Un fichier de compétence propre à Peguwire, que {0} lit quand une tâche s’y prête : comment organiser Peguwire pour vous et joindre les terminaux de vos autres ordinateurs. Retirer le supprime. La commande peguwire est copiée dans {1}.";
+    public string Teach_AllBody => "Un fichier de compétence propre à Peguwire par agent, que chacun lit quand une tâche s’y prête. Retirer le supprime. La commande peguwire est copiée dans {0}.";
+    public string Teach_Writes => "Écrit {0}";
+    public string Teach_Done => "{0} lit la compétence à sa prochaine session.";
+    public string Teach_NotOurs => "Une compétence nommée peguwire existe déjà et Peguwire ne l’a pas écrite : elle reste telle quelle.";
+    public string Teach_ChangedSince => "La compétence a été modifiée après que Peguwire l’a écrite, elle reste donc telle quelle. Supprimez {0} vous-même pour la retirer.";
 }

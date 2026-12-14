@@ -246,7 +246,11 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   pure edits as the app, from `src/Fili.Peguwire.Layout`, which stays Avalonia-free, translation-free and
   AOT-safe (the command is NativeAOT). The verbs never end, remove, type into or focus anything. Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
-  the agent's words, shown as written, never logged.
+  the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
+  verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents
+  Peguwire* (`AgentSetup/AgentTeaching.cs`) writes `peguwire/SKILL.md` whole (`AgentSkill`, its text in
+  the layout library) and deletes or updates it only while its hash matches what was written; the
+  skill's name and `setup/<agent>.skill.sha256` are frozen.
 - **Only the shown workspace is attached**: `MainViewModel` holds pane slots for its layout alone.
 - **A layout is a split tree** (ADR-0012): pure edits (`SplitPane`, `RemovePane`, `WithRatio`,
   `GrowPane`), at most `LayoutPresets.MaxPanes` (8). **Indices are identities, not positions**: what a

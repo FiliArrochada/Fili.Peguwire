@@ -2326,7 +2326,8 @@ public sealed class ViewTests : IAsyncDisposable
             // A row per agent; only Claude, whose folder is there, offers Set up.
             var setUp = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content as string == "Set up…").ToList();
             Assert.Equal("Claude Code", ((Fili.Peguwire.AgentSetup.AgentSetupRowViewModel)Assert.Single(setUp).DataContext!).Title);
-            var rows = view.GetVisualDescendants().OfType<Grid>().Where(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel).ToList();
+            // Each row's first line (the second is its skill's, for an agent that reads skills).
+            var rows = view.GetVisualDescendants().OfType<Grid>().Where(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel s && s.Children[0] == g).ToList();
             Assert.Equal(Enum.GetValues<Fili.Peguwire.AgentSetup.SetupAgent>().Length, rows.Count);
             Assert.Equal("Claude Code, not reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
 
@@ -2347,6 +2348,26 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains("report claude Stop", pc.Text("/home/dev/.claude/settings.json"));
             Assert.Equal("Claude Code, reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
             Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Remove").IsEnabled);
+
+            // Teach agents Peguwire (design 21 §10): Claude's skill line, apart from reporting; Teach all above.
+            var skillLine = view.GetVisualDescendants().OfType<Grid>().Single(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel { Agent: Fili.Peguwire.AgentSetup.SetupAgent.Claude } && g.Parent is StackPanel s && s.Children[1] == g);
+            Assert.Equal("Claude Code, Peguwire skill, not taught", ControlAutomationPeer.CreatePeerForElement(skillLine).GetName());
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Teach all…");
+            // Only where the agent is: Codex's row says it is not found, and has no skill line.
+            Assert.Single(view.GetVisualDescendants().OfType<Grid>(), g => g.IsEffectivelyVisible && g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel s && s.Children[1] == g);
+            Capture(settingsWindow, "settings-agents-teach-dark");
+            skillLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Teach…").Command!.Execute(null);
+            Settle();
+            Assert.True(layer.IsVisible);
+            Capture(window, "teach-confirm-dark");
+            const string skill = "/home/dev/.claude/skills/peguwire/SKILL.md";
+            Assert.Null(pc.Text(skill));
+            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Teach").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.StartsWith("---\nname: peguwire\n", pc.Text(skill));
+            Assert.Equal("Claude Code, Peguwire skill, taught (0.0.0)", ControlAutomationPeer.CreatePeerForElement(skillLine).GetName());
+            var removeSkill = skillLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible);
+            Assert.Equal("Remove the Peguwire skill", ControlAutomationPeer.CreatePeerForElement(removeSkill).GetName());
 
             // The advice log is said to exist, and Clear deletes it.
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.StartsWith("Peguwire keeps a log of the advice it shows") == true);

@@ -11,7 +11,15 @@
 > document `peguwire.asks` and its notice. Differs from §3: `WorkspaceStore` stays in the app (it
 > posts to the UI thread), and the layout library has no translations (a default workspace name is
 > passed in), as the command is NativeAOT. `place` splits to the right, not along the longer side:
-> the command cannot see the window. §7's MCP wrapper and §10 are not built.
+> the command cannot see the window.
+>
+> **Also since 2026-12-14:** §7's `peguwire mcp` and §10's *Teach agents Peguwire* built (built.md, both
+> sections). Differs from §10: one text for every agent (`--as` checks the agent and prints the same
+> file); the skill names the program by where *Teach* copies it, not by PATH; the request a terminal
+> leaves instead of linking waits for `peguwire link` (§9.1), so the skill says only to ask the person.
+> Skill folders found in each agent's docs: Codex `CODEX_HOME/skills`, Copilot CLI `~/.copilot/skills`,
+> OpenCode `~/.config/opencode/skills`, Gemini CLI `~/.gemini/skills`, Antigravity
+> `~/.gemini/config/skills`.
 
 ## 1. Where agents stand today
 

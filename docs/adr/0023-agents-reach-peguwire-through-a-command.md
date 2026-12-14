@@ -2,8 +2,9 @@
 
 **Status:** accepted (2026-11-28); built in 0.3.0 (`report` only).
 
-The program and its name are built and shipped (with `report` only, design 22); the layout verbs,
-`peguwire --skill`, *Teach agents Peguwire* and linking computers are proposed and not built. Design
+The program and its name are built and shipped (with `report` only, design 22); since 2026-12-14 the
+layout verbs, `peguwire --skill`, *Teach agents Peguwire* and the `peguwire mcp` wrapper are built too
+(built.md); `peguwire link` is not. Design
 in [design 21](../design/21-agent-control.md). Keeps ADR-0006 (the
 layout is core document `peguwire`), ADR-0009 (nothing ends a program on its own) and ADR-0017
 (unread).

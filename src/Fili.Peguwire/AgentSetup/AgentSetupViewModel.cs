@@ -7,7 +7,11 @@ using static Fili.Peguwire.Localization.Texts;
 namespace Fili.Peguwire.AgentSetup;
 
 /// <summary>What the person is shown before saying yes to a setup (D9).</summary>
-public sealed record SetupPreview(string Title, string Body, IReadOnlyList<DiffLine> Diff, IReadOnlyList<string> Notes);
+public sealed record SetupPreview(string Title, string Body, IReadOnlyList<DiffLine> Diff, IReadOnlyList<string> Notes)
+{
+    /// <summary>The confirming button's words; null: *Set up*.</summary>
+    public string? Action { get; init; }
+}
 
 /// <summary>
 /// Settings › Agents (docs/design/22 §L step 3): every computer in the window, each of its agents
@@ -99,6 +103,53 @@ public sealed partial class ComputerSetupViewModel(string name, AgentSetupServic
         {
             Status = Tr.Setup_NotConnected;
         }
+        UpdateCanTeachAll();
+    }
+
+    /// <summary>Some agent here could be taught: *Teach all…* is offered (design 21 §10.5 Q3).</summary>
+    [ObservableProperty] private bool _canTeachAll;
+
+    internal void UpdateCanTeachAll() => CanTeachAll = Agents.Any(a => a.CanTeach);
+
+    /// <summary>"Taught" or why not, after *Teach all…*; empty before.</summary>
+    [ObservableProperty] private string _teachAllMessage = "";
+
+    /// <summary>
+    /// Teaches every agent here not yet taught, under one confirmation listing every file it writes. A skill
+    /// changed by the person, or one already there, is left out.
+    /// </summary>
+    [RelayCommand]
+    private async Task TeachAllAsync()
+    {
+        if (Places is not { } places)
+            return;
+        TeachAllMessage = "";
+        var rows = Agents.Where(a => a.CanTeach).ToList();
+        var changes = new List<SkillChange>();
+        try
+        {
+            foreach (var row in rows)
+                if ((await service.PlanTeachAsync(places, row.Agent)).Change is { } change)
+                    changes.Add(change);
+            if (changes.Count == 0)
+                return;
+            var preview = new SetupPreview(Tr.Teach_AllTitle, Fmt(Tr.Teach_AllBody, places.Reporter),
+                TextDiff.Lines(null, service.SkillText), changes.Select(c => Fmt(Tr.Teach_Writes, c.Path)).ToList()) { Action = Tr.Teach_Go };
+            if (!await confirm(preview))
+                return;
+            foreach (var change in changes)
+                await service.TeachAsync(places, change);
+        }
+        catch (Exception e) when (e is HerdrException or InvalidOperationException)
+        {
+            TeachAllMessage = Fmt(Tr.Setup_Failed, e.Message);
+        }
+        finally
+        {
+            foreach (var row in rows)
+                await row.RefreshAsync();
+            UpdateCanTeachAll();
+        }
     }
 }
 
@@ -180,6 +231,100 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         CanUpdate = State == SetupState.Outdated && !IsBusy;
         CanRemove = State is SetupState.SetUp or SetupState.Changed or SetupState.Outdated && !IsBusy;
         AccessibleName = $"{Title}, {StateText}";
+
+        if (!HasSkill)
+            return;
+        Teach = await _computer.Service.TeachStateAsync(places, Agent);
+        TeachText = Teach switch
+        {
+            TeachState.NotTaught => Tr.Teach_NotTaught,
+            TeachState.Taught => Fmt(Tr.Teach_Taught, (await _computer.Service.TaughtVersionAsync(places, Agent))?.ToString(3) ?? "?"),
+            TeachState.Outdated => Tr.Teach_Outdated,
+            TeachState.Changed => Tr.Teach_Changed,
+            _ => Tr.Setup_NotFound,
+        };
+        ShowsSkill = Teach != TeachState.NotFound;
+        CanTeach = Teach == TeachState.NotTaught && !IsBusy;
+        CanUpdateSkill = Teach == TeachState.Outdated && !IsBusy;
+        CanRemoveSkill = Teach is TeachState.Taught or TeachState.Outdated or TeachState.Changed && !IsBusy;
+        SkillAccessibleName = $"{Title}, {Tr.Teach_Skill}, {TeachText}";
+    }
+
+    // ---- Teach agents Peguwire (design 21 §10) ----------------------------------------------------
+
+    /// <summary>The agent reads skills: the row has a skill line.</summary>
+    public bool HasSkill => SkillPath.Length > 0;
+
+    /// <summary>Where its skill goes, on that computer; empty when it reads none.</summary>
+    public string SkillPath => _computer.Places?.SkillFile(Agent) ?? "";
+
+    /// <summary>The skill line shows: the agent reads skills and is on that computer (its row says when it is not).</summary>
+    [ObservableProperty] private bool _showsSkill;
+
+    [ObservableProperty] private TeachState _teach = TeachState.NotFound;
+    [ObservableProperty] private string _teachText = "";
+    [ObservableProperty] private bool _canTeach;
+    [ObservableProperty] private bool _canUpdateSkill;
+    [ObservableProperty] private bool _canRemoveSkill;
+    [ObservableProperty] private string _skillAccessibleName = "";
+
+    /// <summary>Teaches this agent, or updates its skill: the file shown first, then written on yes.</summary>
+    [RelayCommand]
+    async Task TeachSkillAsync()
+    {
+        if (_computer.Places is not { } places || IsBusy)
+            return;
+        IsBusy = true;
+        Say("");
+        try
+        {
+            var (change, problem) = await _computer.Service.PlanTeachAsync(places, Agent);
+            if (change is null)
+            {
+                Say(problem == SetupProblem.NotOurs ? Tr.Teach_NotOurs : problem == SetupProblem.Changed ? Fmt(Tr.Teach_ChangedSince, SkillPath) : "");
+                return;
+            }
+            var preview = new SetupPreview(Fmt(Tr.Teach_Title, Title), Fmt(Tr.Teach_Body, Title, places.Reporter),
+                TextDiff.Lines(change.Before, change.After), [Fmt(Tr.Teach_Writes, change.Path)]) { Action = Tr.Teach_Go };
+            if (!await _computer.Confirm(preview))
+                return;
+            await _computer.Service.TeachAsync(places, change);
+            Say(Fmt(Tr.Teach_Done, Title));
+        }
+        catch (Exception e) when (e is HerdrException or InvalidOperationException)
+        {
+            Say(Fmt(Tr.Setup_Failed, e.Message));
+        }
+        finally
+        {
+            IsBusy = false;
+            await RefreshAsync();
+            _computer.UpdateCanTeachAll();
+        }
+    }
+
+    [RelayCommand]
+    async Task RemoveSkillAsync()
+    {
+        if (_computer.Places is not { } places || IsBusy)
+            return;
+        IsBusy = true;
+        Say("");
+        try
+        {
+            if (await _computer.Service.UnteachAsync(places, Agent) == SetupProblem.Changed)
+                Say(Fmt(Tr.Teach_ChangedSince, SkillPath));
+        }
+        catch (HerdrException e)
+        {
+            Say(Fmt(Tr.Setup_Failed, e.Message));
+        }
+        finally
+        {
+            IsBusy = false;
+            await RefreshAsync();
+            _computer.UpdateCanTeachAll();
+        }
     }
 
     void Say(string message)

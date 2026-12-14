@@ -8,7 +8,7 @@ namespace Fili.Peguwire.UnitTests.Command;
 /// <summary>The layout verbs agents run (design 21 §4), against a core in memory.</summary>
 public sealed class LayoutVerbsTests
 {
-    sealed class MemoryCore : ILayoutCore
+    internal sealed class MemoryCore : ILayoutCore
     {
         public List<Terminal> Terminals { get; } = [];
         public Dictionary<string, (JsonElement Value, ulong Version)> Documents { get; } = [];
