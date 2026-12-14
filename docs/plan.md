@@ -33,7 +33,10 @@ the owner pushes.
   Needs: a Mac.
 - **iOS**: first run on a device; a notifications service. Source: ADR-0013, 0014. State: parked.
   Needs: a Mac.
-- **Linux**: pack a `linux-arm64` desktop (`pack.cs` runtimes, `release.yml`); a full desktop's Wayland
+- **Linux**: ~~pack a `linux-arm64` desktop~~ (seen running 2026-12-14: the packed
+  `Peguwire-linux-arm64.AppImage`, extracted, drew its whole window in an arm64 Debian container under
+  qemu-user on the test VM's X11 screen; it found a real bug on the way, app-data folders that do not
+  exist yet; `release.yml` packs and publishes it since); a full desktop's Wayland
   session (GNOME or KDE). A real IME works on X11 (2026-12-14, ibus Pinyin: `nihao` composed inline,
   space typed 你好 into the shell), its candidate window misplaced (open bugs). The clipboard works both ways on X11 (2026-12-14, test VM:
   Ctrl+Shift+V pasted a line `xclip` put there, Ctrl+Shift+C copied a mouse selection out). Source: retired MVP scope §2.4. State:

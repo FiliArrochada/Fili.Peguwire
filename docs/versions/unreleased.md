@@ -15,6 +15,8 @@ do first. The rules are in README.md. -->
   agent's short note) in every Peguwire viewing that computer, until you show or dismiss it. Nothing
   an agent does this way ends a program, types into a terminal or takes your focus. `peguwire --skill`
   is the manual agents read.
+- **Linux on ARM.** Each release now has a `Peguwire-linux-arm64.AppImage` for 64-bit ARM computers,
+  on its own update channel, so it updates itself as the x64 one does.
 
 ### Improved
 

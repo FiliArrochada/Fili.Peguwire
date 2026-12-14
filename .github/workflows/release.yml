@@ -206,6 +206,9 @@ jobs:
           for channel in win linux; do
             dotnet vpk download github --repoUrl "$REPOSITORY_URL" --channel "$channel" --outputDir artifacts/releases --token "$GH_TOKEN"
           done
+          # linux-arm64 joined later: until a release carries its feed, there is nothing to make deltas from.
+          dotnet vpk download github --repoUrl "$REPOSITORY_URL" --channel linux-arm64 --outputDir artifacts/releases --token "$GH_TOKEN" \
+            || echo "No earlier linux-arm64 release: full package only."
 
       # Every system's reporter, where the desktop project picks them up (reporters/<rid>/ in each package).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -228,13 +231,17 @@ jobs:
       - name: Pack Linux
         run: dotnet run build/pack.cs -- --runtime linux-x64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"
 
+      # Its own channel (releases.linux-arm64.json, Peguwire-linux-arm64.AppImage), so x64's feed is untouched.
+      - name: Pack Linux (arm64)
+        run: dotnet run build/pack.cs -- --runtime linux-arm64 --update-url "$REPOSITORY_URL" --tag "$GITHUB_REF_NAME"
+
       - name: Upload packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: releases
           path: peguwire/artifacts/releases/
 
-      # One release for both: Windows makes it as a draft, Linux joins it and publishes it. The
+      # One release for all: Windows makes it as a draft, Linux arm64 joins it, Linux joins and publishes it. The
       # token reaches the command through the environment, never interpolated into the script text.
       - name: Publish the release
         env:
@@ -242,6 +249,8 @@ jobs:
         run: |
           dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel win --outputDir artifacts/releases \
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME"
+          dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel linux-arm64 --outputDir artifacts/releases \
+            --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME" --merge
           dotnet vpk upload github --repoUrl "$REPOSITORY_URL" --channel linux --outputDir artifacts/releases \
             --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Peguwire $GITHUB_REF_NAME" --merge --publish
 
