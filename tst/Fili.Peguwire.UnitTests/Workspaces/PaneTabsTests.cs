@@ -229,11 +229,13 @@ public class PaneTabsTests
         Assert.Equal(2, focus);
         Assert.Equal(["b"], split.StackAt(1));
 
-        // To pane 0's middle: c takes pane 0, and pane 1 still shows b, alone.
-        var (taken, at) = MainViewModel.Drop(tab, "c", 0, null, 1);
-        Assert.Equal(["c", "b"], taken.Panes);
+        // To pane 0's middle: c joins pane 0's tabs, shown, so a stays in the layout (owner, 2026-12-14);
+        // pane 1 still shows b, alone.
+        var (joined, at) = MainViewModel.Drop(tab, "c", 0, null, 1);
+        Assert.Equal(["c", "b"], joined.Panes);
         Assert.Equal(0, at);
-        Assert.Equal(["b"], taken.StackAt(1));
+        Assert.Equal(["a", "c"], joined.StackAt(0));
+        Assert.Equal(["b"], joined.StackAt(1));
 
         // A pane's only terminal still moves the whole pane, as its title always did.
         var (moved, _) = MainViewModel.Drop(Two("a", "b"), "a", 1, SplitSide.Bottom, 0);

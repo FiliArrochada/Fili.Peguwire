@@ -106,12 +106,12 @@ command exists, with the same rules.
 ## 8. Open questions (owner)
 
 1. ~~**Name of the command.**~~ Decided (owner, 2026-11-30): **`peguwire`**, no short alias.
-2. **`flag` on its own computer only, or every viewer?** §5 proposes every viewer of that core
-   (the phone too).
-3. **May an agent place a terminal in a workspace the person is not looking at?** Proposed yes: it
-   changes no screen until that workspace is opened.
-4. **A limit on notices**, so a looping agent cannot flood them: proposed one open notice per terminal,
-   a new `flag` replacing its last.
+2. ~~**`flag` on its own computer only, or every viewer?**~~ Decided (owner, 2026-12-14): **every
+   viewer** of that core (the phone too), as §5 proposes.
+3. ~~**May an agent place a terminal in a workspace the person is not looking at?**~~ Decided (owner,
+   2026-12-14): **yes**; it changes no screen until that workspace is opened.
+4. ~~**A limit on notices.**~~ Decided (owner, 2026-12-14): **one open notice per terminal**, a new
+   `flag` replacing its last.
 
 ## 9. Agents on other computers
 

@@ -12,6 +12,7 @@ public class AgentSetupServiceTests
     sealed class Binaries : IReporterBinaries
     {
         public byte[]? For(string rid) => rid is "linux-x64" or "win-x64" ? Encoding.ASCII.GetBytes("reporter-" + rid) : null;
+        public Version? Version { get; init; } = new(1, 2, 0, 0);
     }
 
     static readonly DateTimeOffset Now = new(2026, 11, 29, 14, 0, 0, TimeSpan.Zero);
@@ -376,6 +377,48 @@ public class AgentSetupServiceTests
         Assert.Equal(2, _pc.Shell.Count(l => l == $"chmod 755 '{Reporter}'")); // the setup's, then the refresh's
         Assert.Equal(settings, _pc.Text("/home/dev/.codex/config.toml")); // the agent's own settings untouched
         Assert.False(await Service.RefreshReporterAsync()); // stamped: the same copy is not written again
+    }
+
+    const string VersionFile = "/home/dev/.local/share/peguwire/bin/peguwire.version";
+
+    [Fact]
+    public async Task A_reporter_a_newer_app_installed_is_left_alone_and_an_older_ones_replaced()
+    {
+        var service = Service;
+        var places = (await service.PlacesAsync())!;
+        await service.ApplyAsync(places, SetupAgent.Codex, (await service.PlanAsync(places, SetupAgent.Codex)).Change!);
+        // This app's version, with the stamp of the copy written with it.
+        Assert.Equal("1.2.0 " + _pc.Text(Stamp), _pc.Text(VersionFile));
+
+        // A newer app (a laptop updated first) put its own copy there.
+        _pc.Files[Reporter] = "a newer reporter"u8.ToArray();
+        _pc.Files[Stamp] = "0123"u8.ToArray();
+        _pc.Files[VersionFile] = "1.3.0 0123"u8.ToArray();
+        Assert.False(await Service.RefreshReporterAsync());
+        Assert.Equal("a newer reporter", _pc.Text(Reporter));
+
+        // The same version, built elsewhere: left too, or the two would undo each other at every connection.
+        _pc.Files[VersionFile] = "1.2.0 0123"u8.ToArray();
+        Assert.False(await Service.RefreshReporterAsync());
+
+        // An app from before the version file replaced that copy, leaving the newer app's file: the file no
+        // longer speaks for the copy there, an older one, which is replaced.
+        _pc.Files[Reporter] = "an older reporter"u8.ToArray();
+        _pc.Files[Stamp] = "4567"u8.ToArray();
+        _pc.Files[VersionFile] = "1.3.0 0123"u8.ToArray();
+        Assert.True(await Service.RefreshReporterAsync());
+        Assert.Equal("reporter-linux-x64", _pc.Text(Reporter));
+
+        // An older app's copy (its version, or none at all) is replaced.
+        _pc.Files[Reporter] = "an older reporter"u8.ToArray();
+        _pc.Files[Stamp] = "0123"u8.ToArray();
+        _pc.Files[VersionFile] = "1.1.9 0123"u8.ToArray();
+        Assert.True(await Service.RefreshReporterAsync());
+        Assert.Equal("reporter-linux-x64", _pc.Text(Reporter));
+        Assert.Equal("1.2.0 " + _pc.Text(Stamp), _pc.Text(VersionFile));
+        _pc.Files.Remove(VersionFile);
+        _pc.Files[Stamp] = "0123"u8.ToArray();
+        Assert.True(await Service.RefreshReporterAsync());
     }
 
     [Fact]

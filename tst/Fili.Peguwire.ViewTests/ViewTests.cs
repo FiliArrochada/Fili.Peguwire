@@ -3396,6 +3396,46 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_closed_pasture_draws_nothing_until_it_shows_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _vm.EnableValley(new Pasture.ValleyState(_ => true));
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm }, 1200, 800);
+        try
+        {
+            _vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            var pasture = window.GetVisualDescendants().OfType<Pasture.ValleyStudyView>().Single();
+            _vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.False(_vm.ShowsPasture);
+            var drawn = pasture.Redraws;
+
+            // An agent comes to need the person while the panes show: the valley's data follows (the inbox
+            // count, the bleat), but the hidden Pasture draws nothing (PR-16).
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = _terminals.Find("t1")!.Terminal, ["t2"] = _terminals.Find("t2")!.Terminal,
+                ["t3"] = T("t3", status: "blocked", turn: 1),
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            Settle();
+            Assert.Contains(_terminals.Find("t3")!, _vm.Valley.Waiting);
+            Assert.Equal(drawn, pasture.Redraws);
+
+            // Shown again: it draws once, with what changed.
+            _vm.SwitchPastureCommand.Execute(null);
+            Settle();
+            Assert.Equal(drawn + 1, pasture.Redraws);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(1200, 800)] // a computer
     [InlineData(400, 800)]  // a phone

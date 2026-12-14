@@ -715,6 +715,8 @@ public partial class MainView : UserControl
             PastureHost.Children.Add(new Pasture.ValleyStudyView(vm, vm.Valley));
         PastureHost.IsVisible = vm.ShowsPasture;
         PaneArea.IsVisible = !vm.ShowsPasture;
+        if (vm.ShowsPasture)
+            (PastureHost.Children.FirstOrDefault() as Pasture.ValleyStudyView)?.ShownAgain();
         if (!moveFocus)
             return;
         Dispatcher.Post(() =>

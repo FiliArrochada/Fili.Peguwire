@@ -44,6 +44,23 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Two fixes from 0.3.0 that its notes left out.** Starting Peguwire while it already runs brings
+  its open window forward instead of opening a second app. And on Windows, a phone connecting before
+  anyone has logged in starts Herdr Core as you, not as administrator, so the window can still reach
+  it; if a core runs as administrator anyway, the window offers *Restart Herdr Core here*.
+- **An agent that needed you while a computer was out of reach is announced when it comes back.**
+  When a phone (or any device) lost its line to a computer and got it back, an agent that had come to
+  need you meanwhile only showed in the sidebar; now it is announced like any other, and one you
+  answered elsewhere meanwhile takes its notification back.
+- **A closed Pasture no longer redraws in the background.** Once opened and closed again, it kept
+  redrawing on every change; it now draws only while it shows, catching up as it comes back.
+- **A tab dropped on another pane joins its tabs.** Dragging one tab out of a pane and dropping it in
+  the middle of another pane replaced that pane's terminal, which vanished from the layout; now the
+  tab joins the pane's tabs and nothing leaves the screen.
+- **An older Peguwire no longer undoes a newer one's reporter.** With two computers on different
+  versions (one updated first), each put its own reporter back on every computer it reached, so the
+  older could take away what the newer one fixed. Now only a newer reporter replaces one, as the 0.4.0
+  notes promised.
 - **The window fits a small screen.** On a screen shorter than Peguwire's usual window, as on a
   laptop with large text, its bottom (the status bar and *Restart to update*) was off the screen. It
   now opens as large as the screen allows, centred.

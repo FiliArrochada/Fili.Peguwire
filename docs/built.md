@@ -113,7 +113,8 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Does:** a pane can hold several terminals as tabs; a hidden tab still shows its state and unread
   mark. Drop a row on a pane's title or use *Open as tab*; Ctrl+PageDown/PageUp and Alt+1–9 switch. At
   8 panes new terminals stack on the focused pane. A tab dragged to another pane leaves its own,
-  which keeps the rest (`MainViewModel.Drop`; the press in `MainView.OnPaneTitlePressed`).
+  which keeps the rest; in that pane's middle it joins its tabs (owner, 2026-12-14)
+  (`MainViewModel.Drop`; the press in `MainView.OnPaneTitlePressed`).
 - **Code:** `WorkspaceDocument` (`stacks`, `StackAt`, `AddToPane`, `ShowInPane`, `CloseInPane`).
   Tests: `PaneTabsTests`, a view test.
 - **Docs:** ADR-0020; guide 04.
@@ -575,7 +576,11 @@ second one running beside it. Crush
 - **Does:** per computer and agent, shows the change line by line, backs the file up, inserts Peguwire's
   hooks (Claude's status line is chained), copies the reporter there through that computer's core.
   *Remove* gives the file back byte for byte. *Update…* re-plans a set-up an older build made. On each
-  connection Peguwire silently replaces its own reporter copy when its stamp differs.
+  connection Peguwire silently replaces its own reporter copy when its stamp differs, unless an app as
+  new or newer put it there: `peguwire.version` beside it names the version that installed it and that
+  copy's stamp (`1.2.0 <sha256>`; owner, 2026-12-14; name and format frozen once published), so two
+  versions, or two builds of one, never undo each other, and a file left behind by a copy an app from
+  before it wrote says nothing (its stamp no longer matches).
 - **Code:** `AgentSetup/` (`SetupPlans`, `AgentSetupService`, `ReporterRefresh`, `AgentSetupViewModel`).
   Tests: `SetupPlansTests`, `AgentSetupServiceTests` (with the refresh's stamp), `AgentSetupViewModelTests`,
   a view test.
@@ -609,7 +614,10 @@ second one running beside it. Crush
   notification of its own (off by default on a computer, on on a phone), withdrawn once answered; a
   click opens that terminal. The reset notice names that agent's sessions worth a fresh start. Android
   offers *Keep running in the background*, whose ongoing notice says when a computer's line is lost and
-  waits for Reconnect (`Connection/KeepRunningNotice`), and Settings says when Android blocks the app's notifications
+  waits for Reconnect (`Connection/KeepRunningNotice`); when the line comes back, an agent that came to
+  need you meanwhile is announced (`AgentAlertWatch` keeps a terminal out of sight as it was, for
+  `AwayFor`, a day; owner, 2026-12-14; a new terminal at its address, a core started again, is
+  another and found as it is, by its start time). Settings says when Android blocks the app's notifications
   (`ISystemNotifications.Blocked`), with a button to Android's page for them. The Windows taskbar badge
   counts agents needing you and done.
 - **Routing:** `AgentAlertWatch.Route` sends each alert to a system notification of its own (keyed by
@@ -799,7 +807,9 @@ second one running beside it. Crush
   terminal. The companion, when on, is the shepherd by this computer's house. It shows in place of the
   panes (`PaneArea`/`PastureHost`, `ShowPastureOrPanes`); the app bar's sheep, the palette and
   Ctrl+Shift+H switch (`SwitchPastureCommand`); Back, Escape and opening any terminal go back. The
-  same on every head and in release builds (owner, 2026-12-12).
+  same on every head and in release builds (owner, 2026-12-12). Its view is made the first time it
+  shows; hidden, it draws nothing and catches up as it shows again (`ShownAgain`; PR-16), while the
+  flock record, the bleat and the inbox count follow every refresh.
 - **Code:** `Pasture/` (`ValleyStudyView`, `ValleyCutawayView`, `ValleyPictures`, `ValleyAlpha`
   (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
   (`ShowPastureOrPanes`), `MainViewModel.Valley`; a yard's sheep are `ValleyCutawayView.PenSheep` on

@@ -163,6 +163,50 @@ public class AgentAlertTests
     }
 
     [Fact]
+    public void What_came_to_need_you_while_out_of_sight_is_said_when_it_comes_back()
+    {
+        var clock = new MovingClock(Now);
+        var watch = new AgentAlertWatch(clock);
+        watch.Next([Subject("a", TerminalDisplayState.Working), Subject("b", TerminalDisplayState.NeedsYou), Subject("c", TerminalDisplayState.Working)]);
+
+        // The phone's line to that computer is lost: its terminals leave the list.
+        Assert.Empty(watch.Next([]));
+
+        // Back: a came to need you meanwhile (said); b was already waiting when the line went (not said
+        // again); c is still working.
+        var said = Assert.Single(watch.Next([Subject("a", TerminalDisplayState.NeedsYou),
+            Subject("b", TerminalDisplayState.NeedsYou), Subject("c", TerminalDisplayState.Working)]));
+        Assert.Equal("a", said.Key);
+
+        // b answered while away comes back done: its notification is taken back.
+        watch.Next([]);
+        watch.Next([Subject("b", TerminalDisplayState.Done)]);
+        Assert.Equal(["b"], watch.Answered);
+
+        // Away longer than a day, a terminal is new again: shown, not announced.
+        watch.Next([Subject("d", TerminalDisplayState.Working)]);
+        watch.Next([]);
+        clock.Now += AgentAlertWatch.AwayFor + TimeSpan.FromMinutes(1);
+        watch.Next([]);
+        Assert.Empty(watch.Next([Subject("d", TerminalDisplayState.NeedsYou)]));
+    }
+
+    [Fact]
+    public void A_new_terminal_at_an_address_seen_before_is_not_compared_with_the_old_one()
+    {
+        // Herdr Core started again while out of reach: its new t1 is another terminal, found already waiting.
+        var watch = new AgentAlertWatch(new MovingClock(Now));
+        watch.Next([Subject("t1", TerminalDisplayState.Working) with { Started = 1000 }]);
+        watch.Next([]);
+        Assert.Empty(watch.Next([Subject("t1", TerminalDisplayState.NeedsYou) with { Started = 2000 }]));
+
+        // The same terminal back (its start unchanged) still is.
+        watch.Next([Subject("t2", TerminalDisplayState.Working) with { Started = 3000 }]);
+        watch.Next([]);
+        Assert.Single(watch.Next([Subject("t2", TerminalDisplayState.NeedsYou) with { Started = 3000 }]));
+    }
+
+    [Fact]
     public void A_usage_limit_reset_is_said_once_when_its_time_passes()
     {
         var clock = new MovingClock(Now);

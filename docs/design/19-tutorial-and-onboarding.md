@@ -170,7 +170,9 @@ Each phase adds its lines to the release notes and keeps every string in the fou
 
 1. **Where the guide lives**: in the repo (`docs/guide/`, read on GitHub), on a page of its own, or
    shown inside the app.
-2. **Checklist step 3**: keep it (needs an agent) or replace it with the demo's states.
+2. ~~**Checklist step 3**: keep it (needs an agent) or replace it with the demo's states.~~ Decided
+   (owner, 2026-12-14): **keep it**, ticked by a real agent's first report, with a *Show me with the
+   demo* fallback for someone without an agent.
 3. **A recommended way to pair** when away from home: a VPN, or the relay first.
 4. **Phase order**: guide first (cheap, useful at once) or pairing flow first (the hardest part today).
 

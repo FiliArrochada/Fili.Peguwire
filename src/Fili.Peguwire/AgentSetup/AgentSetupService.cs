@@ -27,6 +27,9 @@ public interface IComputerFiles
 public interface IReporterBinaries
 {
     byte[]? For(string rid);
+
+    /// <summary>The version these reporters were built as; null when unknown (then nothing newer is told apart).</summary>
+    Version? Version { get; }
 }
 
 /// <summary>
@@ -50,6 +53,9 @@ public sealed class ShippedReporters(string? folder = null) : IReporterBinaries
         }
     }
 
+    /// <summary>The app's own version: the reporters ship built with it.</summary>
+    public Version? Version { get; } = typeof(ShippedReporters).Assembly.GetName().Version;
+
     /// <summary>True when any reporter shipped (the Agents settings tab shows only then).</summary>
     public bool Any => Directory.Exists(_folder) && Directory.EnumerateFiles(_folder, "peguwire*", SearchOption.AllDirectories).Any();
 }
@@ -69,6 +75,12 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
 
     /// <summary>Beside the reporter: the SHA-256 of the copy installed, so a newer one is told without reading the program back.</summary>
     public string ReporterStamp => Join(Peguwire, "bin", "peguwire.sha256");
+
+    /// <summary>
+    /// Beside the reporter: the version of the app that installed it, so an older app leaves a newer copy
+    /// alone (owner, 2026-12-14). Name and format (<c>major.minor.patch</c>) frozen once published.
+    /// </summary>
+    public string ReporterVersion => Join(Peguwire, "bin", "peguwire.version");
 
     /// <summary>The agent's own folder; it is installed (has run) when that exists.</summary>
     public string AgentDir(SetupAgent agent) => agent switch
@@ -424,6 +436,17 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         if (!places.Windows && await files.ShellAsync($"chmod 755 {Sh(places.Reporter)}").ConfigureAwait(false) is null)
             throw new InvalidOperationException("chmod failed");
         await files.WriteAsync(places.ReporterStamp, Encoding.ASCII.GetBytes(Stamp(bytes))).ConfigureAwait(false);
+        // The version with the stamp of the copy it came with: an app from before this file replaces the copy
+        // but not the file, and the stamps then differ, so the file says nothing about the copy there.
+        if (binaries.Version is { } version)
+            await files.WriteAsync(places.ReporterVersion, Encoding.ASCII.GetBytes($"{version.ToString(3)} {Stamp(bytes)}")).ConfigureAwait(false);
+    }
+
+    /// <summary>The version of the app that installed the copy there, when <c>peguwire.version</c> speaks for that copy.</summary>
+    async Task<Version?> InstalledByAsync(ComputerPlaces places, string? stamp)
+    {
+        var parts = (await files.ReadAsync(places.ReporterVersion).ConfigureAwait(false))?.Trim().Split(' ');
+        return parts is [var number, var itsStamp] && itsStamp == stamp && Version.TryParse(number, out var version) ? version : null;
     }
 
     static string Stamp(byte[] reporter) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(reporter));
@@ -443,7 +466,14 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
         var setUp = false;
         foreach (var agent in Enum.GetValues<SetupAgent>())
             setUp |= await ReadRecordAsync(places, agent).ConfigureAwait(false) is not null;
-        if (!setUp || (await files.ReadAsync(places.ReporterStamp).ConfigureAwait(false))?.Trim() == Stamp(bytes))
+        var stamp = (await files.ReadAsync(places.ReporterStamp).ConfigureAwait(false))?.Trim();
+        if (!setUp || stamp == Stamp(bytes))
+            return false;
+        // Replaced only by a newer app's (owner, 2026-12-14): a laptop updated before this desktop keeps its
+        // copy, and two builds of one version do not undo each other at every connection. No version that
+        // speaks for the copy there: an older app's.
+        if (binaries.Version is { } ours && await InstalledByAsync(places, stamp).ConfigureAwait(false) is { } theirs
+            && theirs >= new Version(ours.ToString(3)))
             return false;
         await InstallReporterAsync(places).ConfigureAwait(false);
         return true;

@@ -75,4 +75,5 @@ public sealed class FakeComputer(bool windows = false) : IComputerFiles
 public sealed class LinuxReporter : IReporterBinaries
 {
     public byte[]? For(string rid) => rid == "linux-x64" ? "reporter"u8.ToArray() : null;
+    public Version? Version => null;
 }

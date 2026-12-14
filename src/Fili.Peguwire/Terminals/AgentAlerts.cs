@@ -22,20 +22,30 @@ public sealed record SystemNote(string Key, string Title, string Body, string? O
 /// <summary>A terminal as the watch sees it: its key, name, state, state word and report.</summary>
 /// <param name="OffersFresh">Its pane offers to start it fresh (the "↻ ≈" cue): a reset notice names it.</param>
 /// <param name="Spoken">Its name as it may be spoken (<see cref="Voice.SpokenWords.Name"/>).</param>
-public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false, string? Spoken = null);
+public sealed record AlertSubject(string Key, string Name, TerminalDisplayState State, string StateText, AgentReport? Report, bool OffersFresh = false, string? Spoken = null, long? Started = null);
 
 /// <summary>
 /// Finds what changed since it last looked that the person would want to hear while looking elsewhere:
 /// a terminal whose state became <i>needs you</i>, and an agent stopped on a usage limit whose reset time
 /// has passed. Each is said once, and only when it was seen happening: a terminal first seen already
-/// needing you, or a stop whose reset had already passed when it was first seen (the app opening, a
-/// computer coming back, terminals arriving after the first look), is shown by the sidebar, not
-/// announced. Pure: the caller decides whether and how to tell (an in-app notice, a system notification).
+/// needing you, or a stop whose reset had already passed when it was first seen (the app opening,
+/// terminals arriving after the first look), is shown by the sidebar, not announced. A terminal that
+/// went out of sight (its computer's line lost) is remembered as it was for <see cref="AwayFor"/>: back
+/// needing you when it did not before, it is announced (owner, 2026-12-14: what needed the person while
+/// a phone's line was lost is said on return). Pure: the caller decides whether and how to tell (an
+/// in-app notice, a system notification).
 /// </summary>
 public sealed class AgentAlertWatch(TimeProvider? clock = null)
 {
+    /// <summary>How long a terminal out of sight is remembered; longer, it is new again when it comes back.</summary>
+    public static readonly TimeSpan AwayFor = TimeSpan.FromDays(1);
+
     readonly TimeProvider _clock = clock ?? TimeProvider.System;
     readonly Dictionary<string, TerminalDisplayState> _states = new(StringComparer.Ordinal);
+    /// <summary>When each terminal listed started: a new one at an old address is another terminal.</summary>
+    readonly Dictionary<string, long?> _started = new(StringComparer.Ordinal);
+    /// <summary>Terminals no longer listed: their last state, and since when.</summary>
+    readonly Dictionary<string, (TerminalDisplayState State, long? Started, DateTimeOffset Since)> _away = new(StringComparer.Ordinal);
     /// <summary>Stops seen while their reset was still to come: each is said when it passes, then dropped.</summary>
     readonly HashSet<(string Key, DateTimeOffset At)> _waiting = [];
 
@@ -60,11 +70,15 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
                 continue;
             // Only a change seen happening: a terminal first seen already needing you is not announced.
             var known = _states.TryGetValue(s.Key, out var before);
+            // Back in sight: compared with how it left; a new terminal at that address (a core started again) is not.
+            if (!known && _away.Remove(s.Key, out var away) && away.Started == s.Started)
+                (known, before) = (true, away.State);
             if (known && before != TerminalDisplayState.NeedsYou && s.State == TerminalDisplayState.NeedsYou)
                 alerts.Add(new AgentAlert(AgentAlertKind.NeedsYou, s.Key, s.Name, s.StateText, s.Spoken));
             else if (known && before == TerminalDisplayState.NeedsYou && s.State != TerminalDisplayState.NeedsYou)
                 answered.Add(s.Key);
             _states[s.Key] = s.State;
+            _started[s.Key] = s.Started;
 
             if (s.Report is { RateLimitedAt: { } at, RateLimitedUntil: { } until })
             {
@@ -75,7 +89,13 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
             }
         }
         foreach (var gone in _states.Keys.Where(k => !seen.Contains(k)).ToList())
+        {
+            _away[gone] = (_states[gone], _started.GetValueOrDefault(gone), now);
             _states.Remove(gone);
+            _started.Remove(gone);
+        }
+        foreach (var old in _away.Where(a => now - a.Value.Since > AwayFor).Select(a => a.Key).ToList())
+            _away.Remove(old);
         // A stop no longer reported (its next turn cleared it, the terminal left) waits for nothing.
         _waiting.RemoveWhere(w => !all.Any(s => s.Key == w.Key && s.Report?.RateLimitedAt == w.At));
         Answered = answered;

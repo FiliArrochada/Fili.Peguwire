@@ -242,8 +242,30 @@ internal sealed class ValleyStudyView : UserControl
         }
     }
 
+    bool _stale;
+
+    /// <summary>How many times it drew what changed, for tests.</summary>
+    internal int Redraws { get; private set; }
+
+    /// <summary>
+    /// The Pasture shows again: draws what changed while it was hidden (PR-16, owner 2026-12-14: the flock
+    /// record, the bleat and the inbox count run on every refresh; drawing waits until it is seen).
+    /// </summary>
+    internal void ShownAgain()
+    {
+        if (_stale)
+            Refresh();
+    }
+
     void Refresh()
     {
+        if (!IsEffectivelyVisible)
+        {
+            _stale = true;
+            return;
+        }
+        _stale = false;
+        Redraws++;
         var count = Data.Sessions.Count(s => s.NeedsAttention);
         _inbox.Content = Fmt(Tr.Pasture_StudyInbox, count);
         _notice.IsVisible = _notice.Text?.Length > 0;

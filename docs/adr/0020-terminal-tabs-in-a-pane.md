@@ -30,8 +30,9 @@ stack in a pane was chosen, as it adds no level to the window and the phone gets
   new pane is empty, as before.
 - **Keys.** Ctrl+PageDown / Ctrl+PageUp next and previous tab, Alt+1–9 the n-th tab of the focused
   pane (owner). A tab dragged to another pane (built after 0.8.0) leaves its own pane, which keeps its
-  other tabs; dropped there it goes where a sidebar row would (a tab on the header, the pane in the
-  middle, a new pane at an edge). A pane's only terminal still moves the whole pane.
+  other tabs; dropped there it goes where a sidebar row would (a tab on the header, a new pane at an
+  edge), except in the middle, where it joins that pane's tabs (owner, 2026-12-14: it took the pane
+  and sent that pane's terminal to the sidebar). A pane's only terminal still moves the whole pane.
 - **Attach.** Only a stack's shown terminal is attached; switching tabs detaches one and attaches the
   other at the pane's size. Unread clears on focus (0017), so a hidden tab stays unread.
 - **Membership.** A stack holds only its workspace's terminals, as a pane does (owner, 2026-11-17).

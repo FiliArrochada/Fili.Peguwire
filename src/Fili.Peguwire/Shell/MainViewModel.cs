@@ -2448,6 +2448,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         public static readonly NoReporters Instance = new();
         public byte[]? For(string rid) => null;
+        public Version? Version => null;
     }
 
     /// <summary>The workspaces the new-terminal dialog offers on <paramref name="machine"/>: its own.</summary>
@@ -2900,6 +2901,10 @@ public sealed partial class MainViewModel : ObservableObject
         if (from is { } source0 && tab.StackAt(source0) is { Count: > 1 } stack && stack.Contains(address))
         {
             tab = tab.CloseInPane(source0, address);
+            // On another pane's middle it joins that pane's tabs, so nothing leaves the layout (owner,
+            // 2026-12-14); before, it took the pane and sent that pane's terminal to the sidebar.
+            if (side is null && source0 != target)
+                return (tab.AddToPane(target, address), target);
             from = null;
         }
         if (side is null)
