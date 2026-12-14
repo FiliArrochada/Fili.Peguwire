@@ -1,4 +1,3 @@
-using System.Text;
 using Fili.Peguwire.Pairing;
 using HerdrNet;
 using HerdrNet.Model;
@@ -183,24 +182,11 @@ public sealed class ComputerLinksTests
     }
 
     [Fact]
-    public void Hc_s_refusal_is_read_from_what_it_printed()
+    public void The_core_s_refusal_is_given_in_its_own_kind_and_words()
     {
-        static ExecResult Ended(int? code, string stdout, bool timedOut = false) =>
-            new() { Code = code, Stdout = Encoding.UTF8.GetBytes(stdout), TimedOut = timedOut };
+        var taken = CoreLinker.Refused(new HerdrRpcException("machine.add", -32000, "\"desk\" is already a machine here", "already_added", "see `hc machine ls`"));
+        Assert.Equal(("already_added", "\"desk\" is already a machine here"), (taken.Kind, taken.Message));
 
-        Assert.Null(HcCommandLinker.Refusal(Ended(0, """{"name":"desk"}""")));
-
-        var taken = HcCommandLinker.Refusal(Ended(1, """{"error":{"kind":"already_added","message":"desk is already added"}}"""))!;
-        Assert.Equal(("already_added", "desk is already added"), (taken.Kind, taken.Message));
-
-        // As hc 0.1.21 does without a terminal: the refusal on stderr, nothing on stdout (seen live).
-        var unknown = HcCommandLinker.Refusal(new ExecResult
-        {
-            Code = 4, Stderr = Encoding.UTF8.GetBytes("""{"error":{"kind":"machine_unknown","message":"unknown machine \"desk\""}}"""),
-        })!;
-        Assert.Equal("machine_unknown", unknown.Kind);
-
-        Assert.Equal(HerdrErrorKinds.Internal, HcCommandLinker.Refusal(Ended(2, "not json"))!.Kind);
-        Assert.NotNull(HcCommandLinker.Refusal(Ended(0, "", timedOut: true)));
+        Assert.Equal(HerdrErrorKinds.Internal, CoreLinker.Refused(new HerdrRpcException("machine.rm", -32603, "broke", null, null)).Kind);
     }
 }

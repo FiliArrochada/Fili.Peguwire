@@ -1,4 +1,3 @@
-using System.Text.Json;
 using HerdrNet;
 using HerdrNet.Model;
 
@@ -134,56 +133,44 @@ public sealed class LinkRefusedException(string kind, string message) : Exceptio
 }
 
 /// <summary>
-/// Adds and forgets machines with hc's own command (<c>hc machine add --json</c>), run by the core through
-/// <c>machine.exec</c>, until the client library carries <c>machine.add</c> and <c>machine.rm</c> itself.
+/// Adds and forgets machines on this computer's core (<c>machine.add</c>, <c>machine.rm</c>). A refusal
+/// comes back as the core's own error kind and words (<see cref="LinkRefusedException"/>).
 /// </summary>
-public sealed class HcCommandLinker(Func<HerdrConnection?> core, string hc, string? session) : IMachineLinker
+public sealed class CoreLinker(Func<HerdrConnection?> core) : IMachineLinker
 {
     /// <inheritdoc />
-    public Task AddAsync(string name, string via, CancellationToken cancellationToken = default) =>
-        RunAsync(["machine", "add", "--json", "--name", name, "--via", via], TimeSpan.FromSeconds(60), cancellationToken);
+    public async Task AddAsync(string name, string via, CancellationToken cancellationToken = default)
+    {
+        var connection = core() ?? throw new HerdrConnectionException("Not connected.");
+        try
+        {
+            await connection.Machines.AddAsync(new MachineAddOptions { Name = name, Via = via }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HerdrRpcException refused)
+        {
+            throw Refused(refused);
+        }
+    }
 
     /// <inheritdoc />
-    public Task RemoveAsync(string name, CancellationToken cancellationToken = default) =>
-        RunAsync(["machine", "rm", "--json", name], TimeSpan.FromSeconds(15), cancellationToken);
+    public async Task RemoveAsync(string name, CancellationToken cancellationToken = default)
+    {
+        var connection = core() ?? throw new HerdrConnectionException("Not connected.");
+        try
+        {
+            await connection.Machines.RemoveAsync(name, cancellationToken).ConfigureAwait(false);
+        }
+        catch (HerdrRpcException refused)
+        {
+            throw Refused(refused);
+        }
+    }
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
         core() is { } connection ? (await connection.Machines.ListAsync(cancellationToken).ConfigureAwait(false)).Machines : null;
 
-    async Task RunAsync(string[] arguments, TimeSpan timeout, CancellationToken cancellationToken)
-    {
-        var connection = core() ?? throw new HerdrConnectionException("Not connected.");
-        var result = await connection.Machines.ExecAsync(new ExecOptions
-        {
-            Argv = new[] { hc }.Concat(arguments).ToArray(),
-            Env = session is null ? null : new Dictionary<string, string> { ["HC_SESSION"] = session },
-            Timeout = timeout,
-        }, cancellationToken).ConfigureAwait(false);
-        if (Refusal(result) is { } refused)
-            throw refused;
-    }
-
-    /// <summary>hc's refusal in what it printed (<c>{"error":{"kind","message"}}</c>), or a plain one for a failure it did not explain; null when it succeeded.</summary>
-    internal static LinkRefusedException? Refusal(ExecResult result)
-    {
-        if (result.Code == 0 && !result.TimedOut)
-            return null;
-        // hc 0.1.21 writes a --json refusal to stderr (seen live); stdout is read too, in case that changes.
-        foreach (var stream in new[] { result.Stderr, result.Stdout })
-        {
-            try
-            {
-                using var printed = JsonDocument.Parse(stream);
-                if (printed.RootElement.TryGetProperty("error", out var error))
-                    return new LinkRefusedException(
-                        error.TryGetProperty("kind", out var kind) ? kind.GetString() ?? HerdrErrorKinds.Internal : HerdrErrorKinds.Internal,
-                        error.TryGetProperty("message", out var message) ? message.GetString() ?? "" : "");
-            }
-            catch (JsonException)
-            {
-            }
-        }
-        return new LinkRefusedException(HerdrErrorKinds.Internal, result.TimedOut ? "hc did not answer in time." : $"hc ended with {result.Code?.ToString() ?? "a signal"}.");
-    }
+    /// <summary>The core's refusal in its own kind and words, never the method name the exception adds.</summary>
+    internal static LinkRefusedException Refused(HerdrRpcException refused) =>
+        new(refused.Kind ?? HerdrErrorKinds.Internal, refused.RpcMessage);
 }

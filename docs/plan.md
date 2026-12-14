@@ -84,8 +84,9 @@ the owner pushes.
   needs no redial loop of Peguwire's own: it shows the machine's state, and a *Reconnect* calls
   `machine.connect`. `hc add` sends only the connect lines the bridge's tests carry (captured live).
   Built: `Pairing/ComputerLinks` (link, unlink, recognise its own link; a name either reader of the
-  command line would take as more than text is refused), through hc's own `hc machine add` run by
-  `machine.exec` (`HcCommandLinker`) until `HerdrNet` carries `machine.add`/`machine.rm`; and the
+  command line would take as more than text is refused), through the core's `machine.add`/
+  `machine.rm` (`CoreLinker`, HerdrNet 0.1.22.2; before it, hc's own command through `machine.exec`,
+  whose refusals came on stderr); and the
   option with its confirmation under each joined computer in *Get access*. Left: `peguwire link`/
   `unlink` and the request a terminal leaves instead (design 21 §10.3), which wait on the layout verbs
   above; a live run between two real computers. Run live on one Windows computer, 2026-12-14: two

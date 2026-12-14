@@ -379,8 +379,8 @@ platform). *Seen live* records where a person or a live run saw it work.
   failed, with *Copy details for help* and *Save anyway*. Where this computer has a core, a joined
   computer's row offers *Let this computer's terminals reach it* (design 21 §9.1): after a
   confirmation saying what it allows, this core adds it as a machine reached by the bridge
-  (`Pairing/ComputerLinks`, `PairingDialogs.LinkLine`; hc's `machine add` through `machine.exec` until
-  HerdrNet has `machine.add`), shown only once the core says how it stands; *Stop letting them*
+  (`Pairing/ComputerLinks`, `PairingDialogs.LinkLine`; the core's `machine.add`/`machine.rm` through
+  `CoreLinker`, a refusal in the core's own kind and words), shown only once the core says how it stands; *Stop letting them*
   removes it. The machine is named as hc allows (`MachineNameFor`: lowercase, `-` for anything else,
   32 at most, never shaped like `t7`; `-2` to `-9` added when a machine the person added has that
   name, which unlinking never touches) and recognised by its bridge line without quotes, as hc lists
