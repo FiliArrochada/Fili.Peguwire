@@ -68,6 +68,10 @@ the owner pushes.
 - **New terminals in the shown workspace**: today a new terminal starts in *No workspace* by default;
   the owner may want the shown workspace instead. Source: handoff note of 2026-11-18 (`e8cc5b2`).
   State: an owner decision.
+- **A tab dropped on another pane's middle**: one tab dragged out of a pane of several replaces that
+  pane's shown terminal, which leaves the layout (it runs on, in its workspace in the sidebar), as
+  ADR-0020 says (where a sidebar row would go); a whole pane dragged there swaps instead. It could swap
+  too, or join that pane's tabs. Source: a review, 2026-12-14. State: an owner decision.
 
 ### Onboarding (design 19)
 - **Get started checklist** in the empty state, with palette and help entries (§4 A). State: planned.
@@ -265,6 +269,9 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   comes forward on a second start, the core starts unelevated over SSH) appear in no published notes.
   Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
   Android APK (0.3.1).
+- `ProcessProbeTests.Reads_a_child_s_command_line_and_environment` failed once in a full unit run
+  (2026-12-14, Windows): the probe saw the child with an empty environment; it passed alone three
+  times. A timing flake under load, not yet made steady.
 
 ## Waiting on the owner or hardware
 
