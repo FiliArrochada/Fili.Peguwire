@@ -87,12 +87,21 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// The carrier to a joined computer. Its key is read at the first dial, never here: this runs on the
+    /// UI thread as the window lists the computer, and a locked keyring would make it wait on an unlock
+    /// prompt (owner, 2026-12-14).
+    /// </summary>
     public IHerdrTransport For(PairedMachine machine)
     {
-        var key = secrets.Load(machine.Id);
-        var carrier = PairingTransports.For(_transports, machine, key, logger);
-        if (key is not null && Carriers.Find<IUnpairingCarrier>(carrier) is { } heard)
-            heard.Unpaired += () => _onUi(() => Unpaired(machine.Id, key));
+        string? key = null;
+        var carrier = PairingTransports.For(_transports, machine, () => key = secrets.Load(machine.Id), logger);
+        if (Carriers.Find<DeferredCarrier>(carrier) is { } deferred)
+            deferred.Made += real =>
+            {
+                if (key is { } used && Carriers.Find<IUnpairingCarrier>(real) is { } heard)
+                    heard.Unpaired += () => _onUi(() => Unpaired(machine.Id, used));
+            };
         return carrier;
     }
 

@@ -92,6 +92,27 @@ public sealed class CarrierWatchTests
     }
 
     [Fact]
+    public async Task A_joined_computers_carrier_is_watched_as_made_at_its_first_dial_not_as_its_stand_in()
+    {
+        // The stand-in answers before the first dial (DeferredCarrier); after it, only the real one knows.
+        var real = new AwayCarrier();
+        var deferred = new Transport.DeferredCarrier(new AwayCarrier(), () => real, () => new Transport.NoCarrier("x"));
+        var supervisor = new ConnectionSupervisor(new HerdrOptions
+        {
+            Carrier = deferred,
+            FirstAttempts = 1,
+            ReconnectDelays = [TimeSpan.FromMilliseconds(10)],
+        });
+        await using var _ = supervisor;
+        Assert.NotNull(CarrierWatch.For(supervisor, deferred));
+        supervisor.Start();
+        await WebGatewayTests.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails) && real.Attempts == 1);
+
+        real.Here = true;
+        await WebGatewayTests.WaitAsync(() => real.Attempts == 2);
+    }
+
+    [Fact]
     public void A_carrier_that_cannot_be_watched_gets_no_watch()
     {
         var carrier = new Transport.NoCarrier("x");

@@ -429,6 +429,13 @@ platform). *Seen live* records where a person or a live run saw it work.
     no server; the device redials when a Remote Desktop window to that computer opens.
 - **How the pieces fit:** each transport reads its own codes (`IPairingTransport.Read`); the stored
   `PairedMachine.Kind` (SSH too) picks the transport in `ComputerPairing`/`JoinedComputers`.
+  A joined computer's key is read when its carrier first dials, off the UI thread, never as the window
+  lists it (owner, 2026-12-14: a locked Linux keyring answers a read with an unlock prompt, which held
+  the window up to 30 s per computer): `JoinedComputers.For` hands out a `DeferredCarrier`, which
+  shows what the carrier can do from one made without a key and makes the real one, key and all, in
+  its first `OpenAsync`; the unpair signal is heard from that one (`DeferredCarrier.Made`). A dial
+  that finds no key (a locked keyring's prompt unanswered) fails and keeps nothing, so the next
+  dial, *Reconnect* once unlocked, reads it again.
   *Give access* polls this computer's core for the device's arrival (`CoreDeviceArrivals`), which the
   device writes from its own connection once its key is kept (`DeviceArrival.Announce`), never from the
   check before (`PairingCheck`): keeping can still fail, which says why and, on a phone or a page as

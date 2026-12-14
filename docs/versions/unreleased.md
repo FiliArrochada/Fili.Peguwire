@@ -126,6 +126,11 @@ do first. The rules are in README.md. -->
 - **Setting up a relay says when its key cannot be kept.** With the system's keyring locked, *Save*
   in the relay setup did nothing you could see. It now says the key was not kept, and leaves the
   setup as it was.
+- **On Linux, a locked keyring no longer holds the window up as it opens.** A computer joined
+  through a pairing had its key read as the window listed it, so with the system's keyring locked the
+  window waited on the unlock prompt, up to half a minute for each such computer. The key is now read
+  only when Peguwire connects to that computer, and if the keyring stayed locked, *Reconnect* reads
+  it again once you unlock it, without restarting Peguwire.
 - **Unpairing a device right after it arrived no longer leaves "is paired" on screen.** Give access
   kept saying the device was paired after you unpaired it there; it now goes back to the start.
 

@@ -172,6 +172,21 @@ public static class PairingTransports
             : new NoCarrier(machine.Name);
 
     /// <summary>
+    /// The carrier to <paramref name="machine"/> with its secret read only at the first dial, off the UI
+    /// thread (<see cref="DeferredCarrier"/>); an attempt without a secret fails saying so, and the next
+    /// one reads it again.
+    /// </summary>
+    public static HerdrNet.Transport.IHerdrTransport For(IEnumerable<IPairingTransport> transports, PairedMachine machine, Func<string?> secret,
+        Microsoft.Extensions.Logging.ILogger? log = null)
+    {
+        if (transports.FirstOrDefault(t => t.Kind == machine.Kind) is not { } transport)
+            return new NoCarrier(machine.Name);
+        var deferred = new DeferredCarrier(transport.Carrier(machine, ""),
+            () => secret() is { } s ? transport.Carrier(machine, s) : null, () => new NoCarrier(machine.Name));
+        return log is null ? deferred : new LoggedCarrier(deferred, machine, log);
+    }
+
+    /// <summary>
     /// Reads a link (scanned, or pasted with stray spaces and line breaks) through the transport of its
     /// kind; null when it is not a code, or of a kind this build cannot carry.
     /// </summary>

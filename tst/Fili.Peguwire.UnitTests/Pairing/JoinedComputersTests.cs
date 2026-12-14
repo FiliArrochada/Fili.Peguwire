@@ -107,16 +107,59 @@ public sealed class JoinedComputersTests : IDisposable
         _joins.Pair(Link("a1", "box"));
         var profile = _settings.Current.Connections[0];
 
-        var carrier = Assert.IsType<SshCarrier>(Carriers.Find<SshCarrier>(_joins.For(profile.Paired!)));
+        var carrier = _joins.For(profile.Paired!);
+        Assert.IsType<SshCarrier>(Carriers.Find<SshCarrier>(carrier));
         // A key SSH cannot read fails as a connection error in words, which the supervisor waits on;
         // SSH.NET's own exception would end its loop and leave the computer "connecting" for good.
         var unreadable = await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await carrier.OpenAsync());
         Assert.Equal(Fmt(Tr.Pair_NoKey, "box"), unreadable.Message);
 
         _secrets.Delete("a1");
-        var none = Assert.IsType<NoCarrier>(_joins.For(profile.Paired!));
+        var none = _joins.For(profile.Paired!);
         var failed = await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await none.OpenAsync());
         Assert.Equal(Fmt(Tr.Pair_NoKey, "box"), failed.Message);
+    }
+
+    [Fact]
+    public async Task A_joined_computers_key_is_read_when_it_dials_not_when_the_window_lists_it()
+    {
+        // A locked keyring answers a read with an unlock prompt: on the UI thread that froze the window.
+        _joins.Pair(Link("a1", "box"));
+        var reads = _secrets.Loads;
+
+        var carrier = _joins.For(Assert.Single(_joins.Machines));
+        Assert.Equal(reads, _secrets.Loads);
+        Assert.NotNull(Carriers.Find<IRefusingCarrier>(carrier)); // what it can do is known all the same
+
+        // The dialler gets control back while the read waits: a read made on its thread would hold it here.
+        using var unlocked = new ManualResetEventSlim();
+        _secrets.OnLoad = () => unlocked.Wait(TimeSpan.FromSeconds(5));
+        var dial = carrier.OpenAsync();
+        Assert.False(dial.IsCompleted);
+        unlocked.Set();
+        await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await dial);
+        Assert.Equal(reads + 1, _secrets.Loads);
+        await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await carrier.OpenAsync());
+        Assert.Equal(reads + 1, _secrets.Loads); // read once, then kept
+    }
+
+    [Fact]
+    public async Task A_key_a_locked_keyring_would_not_give_is_read_again_at_the_next_dial()
+    {
+        // The unlock prompt went unanswered: that dial fails, and once the keyring is unlocked, Reconnect works.
+        _joins.Pair(Link("a1", "box"));
+        var carrier = _joins.For(Assert.Single(_joins.Machines));
+        var deferred = Carriers.Find<DeferredCarrier>(carrier)!;
+        _secrets.Locked = true;
+        var reads = _secrets.Loads;
+
+        await Assert.ThrowsAnyAsync<Exception>(async () => await carrier.OpenAsync());
+        Assert.False(deferred.IsMade);
+
+        _secrets.Locked = false;
+        await Assert.ThrowsAsync<HerdrNet.HerdrConnectionException>(async () => await carrier.OpenAsync());
+        Assert.Equal(reads + 2, _secrets.Loads);
+        Assert.True(deferred.IsMade);
     }
 
     [Fact]
@@ -154,7 +197,7 @@ public sealed class JoinedComputersTests : IDisposable
     }
 
     [Fact]
-    public void A_computer_that_says_it_unpaired_this_desktop_is_forgotten_unless_joined_again_since()
+    public async Task A_computer_that_says_it_unpaired_this_desktop_is_forgotten_unless_joined_again_since()
     {
         var hearing = new HearingTransport();
         var posted = new List<Action>();
@@ -164,6 +207,10 @@ public sealed class JoinedComputersTests : IDisposable
         var changed = 0;
         joins.Changed += () => changed++;
         var carriers = joins.Machines.Select(joins.For).ToList();
+        // Each dials once (its key is read then): the real carriers are the ones that hear.
+        hearing.Carriers.Clear();
+        foreach (var carrier in carriers)
+            await Assert.ThrowsAsync<HerdrNet.HerdrCoreUnavailableException>(async () => await carrier.OpenAsync());
 
         // Joined again since, with another key: the old key's "unpaired" forgets nothing.
         _secrets.Save("a1", "a newer key");
@@ -217,7 +264,18 @@ public sealed class JoinedComputersTests : IDisposable
             _items[id] = secret;
         }
 
-        public string? Load(string id) => _items.GetValueOrDefault(id);
+        public int Loads { get; private set; }
+        public Action? OnLoad { get; set; }
+
+        /// <summary>A keyring whose unlock prompt went unanswered: reads give nothing, as the desktop's store does.</summary>
+        public bool Locked { get; set; }
+
+        public string? Load(string id)
+        {
+            Loads++;
+            OnLoad?.Invoke();
+            return Locked ? null : _items.GetValueOrDefault(id);
+        }
         public void Delete(string id) => _items.Remove(id);
     }
 

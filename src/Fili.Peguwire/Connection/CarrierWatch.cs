@@ -16,11 +16,13 @@ public sealed class CarrierWatch
     internal static TimeSpan Every { get; set; } = TimeSpan.FromSeconds(2);
 
     readonly ConnectionSupervisor _supervisor;
-    readonly Transport.IReachableCarrier _carrier;
+    // The carrier itself, asked again at every look: a joined computer's is made at its first dial
+    // (DeferredCarrier), and what answers before then is a stand-in.
+    readonly HerdrNet.Transport.IHerdrTransport _carrier;
     readonly Lock _gate = new();
     CancellationTokenSource? _watching;
 
-    CarrierWatch(ConnectionSupervisor supervisor, Transport.IReachableCarrier carrier)
+    CarrierWatch(ConnectionSupervisor supervisor, HerdrNet.Transport.IHerdrTransport carrier)
     {
         (_supervisor, _carrier) = (supervisor, carrier);
         supervisor.StateChanged += OnState;
@@ -29,7 +31,7 @@ public sealed class CarrierWatch
 
     /// <summary>Watches <paramref name="supervisor"/>'s computer when its carrier can be watched; null when it cannot.</summary>
     public static CarrierWatch? For(ConnectionSupervisor supervisor, HerdrNet.Transport.IHerdrTransport? carrier) =>
-        Transport.Carriers.Find<Transport.IReachableCarrier>(carrier) is { } reachable ? new CarrierWatch(supervisor, reachable) : null;
+        carrier is not null && Transport.Carriers.Find<Transport.IReachableCarrier>(carrier) is not null ? new CarrierWatch(supervisor, carrier) : null;
 
     /// <summary>Whether the supervisor waits for the person: no attempt of its own is coming.</summary>
     internal static bool WaitsForPerson(HerdrConnectionStateChange change) =>
@@ -64,7 +66,7 @@ public sealed class CarrierWatch
             var seenAway = false;
             while (!stop.IsCancellationRequested)
             {
-                if (!_carrier.Reachable)
+                if (Transport.Carriers.Find<Transport.IReachableCarrier>(_carrier)?.Reachable != true)
                 {
                     seenAway = true;
                 }
