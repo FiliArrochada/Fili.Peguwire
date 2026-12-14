@@ -18,7 +18,10 @@ You need:
    the computer has several, *This computer's addresses* lists them: click one to use it.
 4. Read the note under the address (below), then choose **Add key and show code**.
 
-![Give access: the device name, where the device is, and the address](images/pair-give-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/pair-give-light.png">
+  <img alt="Give access: the device name, where the device is, and the address" src="images/pair-give-dark.png">
+</picture>
 
 Peguwire shows a QR code, the same code as text with *Copy the code*, and numbered steps for the
 phone. Below them it says *Waiting for Phone to connect…*.
@@ -72,7 +75,10 @@ find the computer, reach it, check it is the right computer, be let in, open its
 
 As soon as the phone connects, the computer's dialog changes to **Phone is paired**. Choose *Done*.
 
-![Phone is paired](images/pair-arrived-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/pair-arrived-light.png">
+  <img alt="Phone is paired" src="images/pair-arrived-dark.png">
+</picture>
 
 The phone needs this version of Peguwire for the computer to see it arrive. With an older one, the
 code stays on screen until you choose *Done* yourself.
@@ -101,7 +107,10 @@ On a Windows administrator account, Windows asks for permission once when the ke
 when it is removed. A device paired with an administrator's account before Peguwire 0.4.1 must be
 paired again: *Unpair* it under *Give access*, then pair it as above.
 
-![Get access, on the phone: steps for the computer and the code box](images/pair-get-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/pair-get-light.png">
+  <img alt="Get access, on the phone: steps for the computer and the code box" src="images/pair-get-dark.png">
+</picture>
 
 Something not working? See [When something does not work](09-troubleshooting.md#pairing).
 

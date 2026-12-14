@@ -14,7 +14,10 @@ are.
    **Away from home**. Peguwire fills in the computer's VPN address and says which VPN it found.
 3. Pair as usual: [Pair a phone](05-pair-a-phone.md).
 
-![Away from home: the computer's ZeroTier address is filled in](images/pair-away-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/pair-away-light.png">
+  <img alt="Away from home: the computer's ZeroTier address is filled in" src="images/pair-away-dark.png">
+</picture>
 
 Peguwire recognises ZeroTier, Tailscale, WireGuard, NetBird, Nebula and Hamachi. If the computer is
 on none of them, *Away from home* says what is needed instead.
@@ -50,6 +53,9 @@ without pairing: *Settings › Connections*, a name, and a command that runs Her
 such as `ssh box hc connect --session work`. If ssh asks for a password or to trust a new computer,
 Peguwire shows its question and keeps no copy of your answer.
 
-![Settings › Connections](images/settings-connections-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/settings-connections-light.png">
+  <img alt="Settings › Connections" src="images/settings-connections-dark.png">
+</picture>
 
 Next: [A web browser, or Remote Desktop](07-browser-and-remote-desktop.md).

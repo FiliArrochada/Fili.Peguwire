@@ -4,7 +4,10 @@ An **agent** in Peguwire is any terminal whose program reports its state to Herd
 coding agent. Peguwire shows only what the program reports. It never guesses from what is on the
 screen, so a program that does not report has no state.
 
-![The sidebar's Agents list grouped by state, and each pane's state in its title](images/main-tabs-dark.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/main-tabs-light.png">
+  <img alt="The sidebar's Agents list grouped by state, and each pane's state in its title" src="images/main-tabs-dark.png">
+</picture>
 
 | State | Means |
 |---|---|
@@ -76,6 +79,11 @@ adds a few hooks to the agent's own settings. Do it once per computer, on a comp
    where it keeps a copy of the file as it is now. Confirm with *Set up*.
 3. Start that agent again: agents read their settings when they start.
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/settings-agents-light.png">
+  <img alt="Settings, Agents: a computer's agents, each with its settings file, Claude Code not reporting yet with Set up beside it" src="images/settings-agents-dark.png">
+</picture>
+
 *Remove* puts the file back exactly as it was. These buttons act at once, not on *Save*. Codex asks
 you to review the new hooks the next time it starts: accept them there. If a file is in a shape
 Peguwire would have to rewrite, it refuses and says so; set the hooks up by hand then.
@@ -83,7 +91,7 @@ Peguwire would have to rewrite, it refuses and says so; set the hooks up by hand
 An agent set up by an older Peguwire shows *reporting; an update adds more* and an
 *Update…* button. It shows the change first, as setting up does, and *Remove* still gives the file
 back exactly as it was. After updating, choose *Update…* for Claude Code and Gemini CLI, then start
-them again, to see when one [may be stuck](#may-be-stuck-next-release).
+them again, to see when one [may be stuck](#may-be-stuck).
 
 ## What an agent reports
 
@@ -96,6 +104,11 @@ Once an agent reports, you see:
 - **Agent details**: click that line, or choose *Agent details* in the terminal's menu. It lists the
   model, context, tokens, cost, compactions, each usage limit with when it resets, and the last
   report.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/agent-details-light.png">
+  <img alt="Agent details over the panes: model, context, tokens, cost, turns, compactions and two usage limits as bars" src="images/agent-details-dark.png">
+</picture>
 
 Not every agent reports everything: only Claude Code and Codex report usage limits, for example.
 Something not reported is left out, never shown as zero.
@@ -158,6 +171,11 @@ or 90 days or all time, for one computer or all of them. Its tabs:
   compactions and limit stops per 100 turns, and cost per turn.
 - **Advice**: how Peguwire's own advice went (below).
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/agent-comparisons-light.png">
+  <img alt="Agent comparisons on its Agents tab: three agents with their sessions, turns, time per turn, tokens per request, compactions and cost per turn, one with too few sessions" src="images/agent-comparisons-dark.png">
+</picture>
+
 Each number is the median of the sessions it counts. With fewer than five it says *too few*, and an X
 marks something an agent does not report. Projects on this computer take their folder's name; rename
 any project on this device with its pencil. The numbers say what was measured, never why. A browser
@@ -192,6 +210,11 @@ each workspace and an open field for agents in no workspace. A remote computer's
 bridge that names how it is reached. A sheep waiting on a question or a permission carries a tag
 saying so.
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="images/pasture-light.png">
+  <img alt="The Pasture in the panes' place: this computer's farm, with a yard for Workspace 1 and one for terminals in no workspace, each sheep showing its terminal's state" src="images/pasture-dark.png">
+</picture>
+
 - **Switch** with the sheep button at the top of the window, *Show the Pasture* in the command
   palette, or `Ctrl+Shift+H`. *Back to the terminals*, `Ctrl+Shift+H` again or Escape (Back on a
   phone) return to the panes, and so does opening any terminal.
@@ -200,7 +223,7 @@ saying so.
 - **Inbox** lists the sessions waiting on you; **Find sessions** searches every farm.
 - **A computer whose connection dropped** keeps its last-known sheep under fog, with *Reconnect*;
   nothing there opens until it is back.
-- **Its settings** are in *Settings â€º General â€º Pasture* on a computer: seasons, the shepherd's shirt,
+- **Its settings** are in *Settings › General › Pasture* on a computer: seasons, the shepherd's shirt,
   the bleat, *Quiet*, and *Open on the Pasture when Peguwire starts*.
 
 Next: [Workspaces, panes and tabs](04-workspaces-panes-tabs.md).
