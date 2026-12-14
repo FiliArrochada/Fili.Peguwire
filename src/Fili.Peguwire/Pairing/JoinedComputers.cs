@@ -68,13 +68,22 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
     {
     }
 
+    /// <summary>
+    /// A joined computer was forgotten, by its connection's name: anything kept under that name (this core's
+    /// link to it) goes too, or a computer joined later with the same name would inherit it unconfirmed.
+    /// </summary>
+    public event Action<string>? Forgotten;
+
     /// <summary>Forgets a joined computer and its key (that computer still lists this one until it unpairs it).</summary>
     public void Forget(string id)
     {
         secrets.Delete(id);
-        if (settings.Current.Connections.Any(c => c.Paired?.Id == id))
-            settings.Update(s => s with { Connections = [.. s.Connections.Where(c => c.Paired?.Id != id)] });
+        var names = settings.Current.Connections.Where(c => c.Paired?.Id == id).Select(c => c.Name).ToList();
+        if (names.Count > 0)
+            settings.Update(s => s with { Connections = s.Connections.Where(c => c.Paired?.Id != id).ToList() });
         logger.LogInformation("Forgot computer {Id}", id);
+        foreach (var name in names)
+            Forgotten?.Invoke(name);
         Changed?.Invoke();
     }
 

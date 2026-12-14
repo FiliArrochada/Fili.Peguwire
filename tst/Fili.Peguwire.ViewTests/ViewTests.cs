@@ -2599,8 +2599,11 @@ public sealed class ViewTests : IAsyncDisposable
             return Task.CompletedTask;
         }
 
+        /// <summary>Not connected from then on: the core lists nothing.</summary>
+        public bool Offline { get; set; }
+
         public Task<IReadOnlyList<HerdrNet.Model.MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<HerdrNet.Model.MachineView>?>(Machines.ToList());
+            Task.FromResult<IReadOnlyList<HerdrNet.Model.MachineView>?>(Offline ? null : Machines.ToList());
     }
 
     [AvaloniaFact]
@@ -2638,6 +2641,16 @@ public sealed class ViewTests : IAsyncDisposable
             Click(tr.Pair_Unlink);
             Assert.Equal(["add desk", "rm desk"], core.Calls);
             Assert.DoesNotContain(tr.Pair_Linked, Texts());
+
+            // Unlinked with the core out of reach: the link may stay there, but its confirmation is gone, so the
+            // line says why and offers Link, as reopening Pair would, never an Unlink that is no longer true.
+            Click(tr.Pair_Link);
+            Click(tr.Pair_LinkYes);
+            core.Offline = true;
+            Click(tr.Pair_Unlink);
+            Assert.Contains(Localization.Texts.Fmt(tr.Pair_LinkFailed, "Not connected."), Texts());
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, tr.Pair_Unlink));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, tr.Pair_Link));
             AssertNoProblems();
         }
         finally

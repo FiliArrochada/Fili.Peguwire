@@ -88,6 +88,9 @@ public partial class App : Application
             desktopMain.Speech = _services.GetService<Common.ISpeechOut>();
             desktopMain.Log = _services.GetService<Common.RunLog>();
             desktopMain.Links = _services.GetService<Pairing.ComputerLinks>();
+            // A forgotten computer's link goes with it (in the Pair dialog, Settings, or when it unpaired this desktop).
+            if (desktopMain.Links is { } links && _services.GetService<Pairing.JoinedComputers>() is { } joined)
+                joined.Forgotten += name => _ = links.ForgetLinkAsync(name);
             desktopMain.Pasture.Sound = _services.GetService<Pasture.IPastureSound>();
             if (_services.GetService<Pasture.ValleyAlpha>() is { } valley)
                 desktopMain.EnableValley(new Pasture.ValleyState(Pasture.ValleyFarm.HasLiveSnapshot, valley.Demo));

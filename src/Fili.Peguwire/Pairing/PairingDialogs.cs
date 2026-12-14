@@ -522,7 +522,7 @@ public static class PairingDialogs
             said.IsVisible = said.Text.Length > 0;
             buttons.Children.Clear();
             buttons.Children.Add(linked
-                ? Button(Tr.Pair_Unlink, () => _ = ChangeAsync(() => links.UnlinkAsync(computer), false, linked))
+                ? Button(Tr.Pair_Unlink, () => _ = ChangeAsync(() => links.UnlinkAsync(computer), false))
                 : Button(Tr.Pair_Link, Ask));
         }
 
@@ -532,11 +532,11 @@ public static class PairingDialogs
             said.Text = Fmt(Tr.Pair_LinkConfirm, computer);
             said.IsVisible = true;
             buttons.Children.Clear();
-            buttons.Children.Add(Button(Tr.Pair_LinkYes, () => _ = ChangeAsync(() => links.LinkAsync(computer), true, false), primary: true));
+            buttons.Children.Add(Button(Tr.Pair_LinkYes, () => _ = ChangeAsync(() => links.LinkAsync(computer), true), primary: true));
             buttons.Children.Add(Button(Tr.Common_Cancel, () => Show(false)));
         }
 
-        async Task ChangeAsync(Func<Task> change, bool linkedAfter, bool linkedBefore)
+        async Task ChangeAsync(Func<Task> change, bool linkedAfter)
         {
             buttons.IsEnabled = false;
             try
@@ -546,7 +546,9 @@ public static class PairingDialogs
             }
             catch (Exception e) when (e is LinkRefusedException or HerdrNet.HerdrException)
             {
-                Show(linkedBefore, e.Message);
+                // Not linked either way: a link refused was never made, and an unlink clears the person's
+                // confirmation before it asks the core, so the bridge no longer carries hc's dial there.
+                Show(false, e.Message);
             }
             finally
             {

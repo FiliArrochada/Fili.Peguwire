@@ -73,11 +73,14 @@ public sealed class JoinedComputersTests : IDisposable
     public void Forgetting_removes_the_connection_and_its_key()
     {
         _joins.Pair(Link("a1", "box"));
+        var forgotten = new List<string>();
+        _joins.Forgotten += forgotten.Add;
 
         _joins.Forget("a1");
 
         Assert.Empty(_settings.Current.Connections);
         Assert.Null(_secrets.Load("a1"));
+        Assert.Equal(["box"], forgotten); // by its name, so this core's link to it goes too
     }
 
     [Fact]
@@ -131,6 +134,23 @@ public sealed class JoinedComputersTests : IDisposable
 
         var profile = Assert.Single(saved!.Connections);
         Assert.Equal(("homelab", "", "a1"), (profile.Name, profile.Command, profile.Paired!.Id));
+    }
+
+    [Fact]
+    public void A_confirmed_link_survives_settings_saved_unchanged_but_not_a_rename()
+    {
+        // hc's link names the computer, so a renamed one is no longer what the person confirmed.
+        _joins.Pair(Link("a1", "box"));
+        _settings.Update(s => s with { Connections = [s.Connections[0] with { Linked = true }] });
+        AppSettings? saved = null;
+
+        new SettingsViewModel(_settings.Current, s => saved = s).SaveCommand.Execute(null);
+        Assert.True(Assert.Single(saved!.Connections).Linked);
+
+        var dialog = new SettingsViewModel(_settings.Current, s => saved = s);
+        dialog.Connections[0].Name = "homelab";
+        dialog.SaveCommand.Execute(null);
+        Assert.Null(Assert.Single(saved.Connections).Linked);
     }
 
     [Fact]

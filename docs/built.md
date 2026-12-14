@@ -387,7 +387,17 @@ platform). *Seen live* records where a person or a live run saw it work.
   removes it. The machine is named as hc allows (`MachineNameFor`: lowercase, `-` for anything else,
   32 at most, never shaped like `t7`; `-2` to `-9` added when a machine the person added has that
   name, which unlinking never touches) and recognised by its bridge line without quotes, as hc lists
-  it; a `--settings` run passes its file to the bridge. Tests: `ComputerLinksTests`, a view test;
+  it; a `--settings` run passes its file to the bridge. The link is on this computer's own core
+  (`MachineRegistry.Local`), never a `--profile` run's other computer. The bridge finds a computer by
+  name, so a computer forgotten (in *Pair*, in Settings, or when it unpairs this desktop:
+  `JoinedComputers.Forgotten`) or renamed in Settings loses its link too (`ForgetLinkAsync`), or a
+  computer joined later under that name would inherit it unconfirmed. With the core out of reach then,
+  the link stays on the core, but the person's confirmation is kept beside the computer
+  (`ConnectionProfile.Linked`, set by *Link*, cleared by unlink, forget and a rename; Settings save
+  the store's mark, not the one the window opened with, `SavedConnections`) and the bridge
+  carries hc's dial only for a computer marked so (`Bridge_NotLinked` otherwise); a link found on the
+  core unmarked is offered again, and *Link* marks it without adding it twice. Tests:
+  `ComputerLinksTests`, `JoinedComputersTests`, `ComputerBridgeTests`, a view test;
   run live between two scratch instances on one Windows computer (2026-12-14).
 - **Ways in** (desktop offers SSH, Web, Relay everywhere and RDP on Windows; phones join SSH, Web,
   Relay; the browser joins Web and Relay):

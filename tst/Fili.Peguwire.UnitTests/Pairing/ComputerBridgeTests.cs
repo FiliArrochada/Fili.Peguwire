@@ -24,7 +24,7 @@ public class ComputerBridgeTests
     readonly FakeTransport _transport = new();
 
     static ConnectionProfile Joined(string name, string id = "d1") =>
-        new(name, "") { Paired = new PairedMachine(name, "host", 0, "me", "fingerprint", id, Kind) };
+        new(name, "") { Paired = new PairedMachine(name, "host", 0, "me", "fingerprint", id, Kind), Linked = true };
 
     async Task<(int Code, string Out, string Error)> Run(string? computer, string? line, IReadOnlyList<ConnectionProfile> connections, string input = "",
         ISecretStore? secrets = null)
@@ -73,6 +73,18 @@ public class ComputerBridgeTests
         var (code, _, error) = await Run("desk", "herdr-core --version", [Joined("desk")]);
 
         Assert.Equal((ComputerBridge.NotConnect, Fmt(Tr.Bridge_OnlyConnect, "desk")), (code, error));
+        Assert.Null(_transport.Machine);
+    }
+
+    [Fact]
+    public async Task A_dial_to_a_computer_whose_link_was_never_confirmed_here_is_refused()
+    {
+        _secrets.Save("d1", "the-token");
+        var unmarked = Joined("desk") with { Linked = null };
+
+        var (code, _, error) = await Run("desk", WindowsLine, [unmarked]);
+
+        Assert.Equal((ComputerBridge.Usage, Fmt(Tr.Bridge_NotLinked, "desk")), (code, error));
         Assert.Null(_transport.Machine);
     }
 

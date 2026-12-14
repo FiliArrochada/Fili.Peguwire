@@ -33,9 +33,14 @@ public sealed partial class ChordRowViewModel(ChordAction action, string text, b
 /// read-only, and Remove forgets it and its key when saved.
 /// </summary>
 public sealed partial class ConnectionRowViewModel(string name, string command, string? badge, int? accent, Action<ConnectionRowViewModel> remove,
-    Transport.PairedMachine? paired = null) : ObservableObject
+    Transport.PairedMachine? paired = null, bool? linked = null) : ObservableObject
 {
     [ObservableProperty] private string _name = name;
+
+    readonly string _openedName = name;
+
+    /// <summary>Its link stays confirmed only under the name it was linked by: a rename forgets the link.</summary>
+    public bool? Linked(string savedName) => linked == true && string.Equals(savedName, _openedName, StringComparison.Ordinal) ? true : null;
     [ObservableProperty] private string _command = paired is { } p ? Fmt(Tr.Settings_PairedReach, p.Reach) : command;
 
     /// <summary>The pairing a joined computer is reached by; null for a typed command.</summary>
@@ -181,7 +186,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         foreach (var action in ChordMap.Actions.Where(a => companion || !ChordMap.IsCompanion(a.Id)))
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
         foreach (var c in current.Connections)
-            Connections.Add(NewRow(c.Name, c.Command, c.Badge, c.Accent, c.Paired));
+            Connections.Add(NewRow(c.Name, c.Command, c.Badge, c.Accent, c.Paired, c.Linked));
         _localBadge = current.LocalBadge ?? "";
         _localAccent = AccentChoice.Of(current.LocalAccent);
         _localName = current.LocalName ?? "";
@@ -205,8 +210,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Saved connections, in order.</summary>
     public ObservableCollection<ConnectionRowViewModel> Connections { get; } = [];
 
-    ConnectionRowViewModel NewRow(string name, string command, string? badge = null, int? accent = null, Transport.PairedMachine? paired = null) =>
-        new(name, command, badge, accent, row => Connections.Remove(row), paired);
+    ConnectionRowViewModel NewRow(string name, string command, string? badge = null, int? accent = null, Transport.PairedMachine? paired = null, bool? linked = null) =>
+        new(name, command, badge, accent, row => Connections.Remove(row), paired, linked);
 
     [RelayCommand]
     private void AddConnection() => Connections.Add(NewRow("", ""));
@@ -357,7 +362,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             row.SetError(error);
             ok &= error is null;
             if (error is null)
-                connections.Add(new Connection.ConnectionProfile(name, command) { Badge = Blank(row.Badge), Accent = row.Accent.Value, Paired = row.Paired });
+                connections.Add(new Connection.ConnectionProfile(name, command) { Badge = Blank(row.Badge), Accent = row.Accent.Value, Paired = row.Paired, Linked = row.Linked(name) });
         }
 
         var localError = CheckBadge(LocalBadge);

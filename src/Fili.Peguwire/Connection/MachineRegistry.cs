@@ -155,6 +155,12 @@ public sealed class MachineRegistry : IDisposable
     /// </summary>
     public Machine Primary => _all[0];
 
+    /// <summary>
+    /// This computer's own core; null in a run that shows only a saved connection (<c>--profile</c>), whose
+    /// <see cref="Primary"/> is another computer.
+    /// </summary>
+    public Machine? Local => Find(Machine.LocalKey);
+
     /// <summary>True when this window shows every saved computer (a desktop not asked for one computer).</summary>
     public bool ShowsComputers => _create is not null;
 

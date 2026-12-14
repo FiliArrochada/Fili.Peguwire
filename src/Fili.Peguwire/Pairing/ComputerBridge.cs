@@ -50,6 +50,14 @@ public static partial class ComputerBridge
             return NotConnect;
         }
 
+        // hc's dial goes only to a computer the person let in (Link, confirmed): a link left on the core by a
+        // computer forgotten meanwhile names it only by name, which another computer joined later may have.
+        if (line is not null && profile.Linked != true)
+        {
+            await error.WriteLineAsync(Fmt(Tr.Bridge_NotLinked, profile.Name)).ConfigureAwait(false);
+            return Usage;
+        }
+
         if (secrets is null)
         {
             await error.WriteLineAsync(Tr.Bridge_NoStore).ConfigureAwait(false);

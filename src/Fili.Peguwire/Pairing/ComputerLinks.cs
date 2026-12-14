@@ -11,7 +11,11 @@ namespace Fili.Peguwire.Pairing;
 /// *Reconnect* asks for that at once (<c>machine.connect</c>). Callers confirm first: a link lets every
 /// terminal here drive that computer.
 /// </summary>
-public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? settings = null)
+/// <param name="marks">
+/// Where the person's confirmation is kept (<see cref="Connection.ConnectionProfile.Linked"/>), which the bridge checks;
+/// null where nothing keeps it (tests of the core side alone).
+/// </param>
+public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? settings = null, Settings.SettingsStore? marks = null)
 {
     /// <summary>
     /// The command hc runs to reach <paramref name="computer"/>: the bridge with its name, each quoted. It
@@ -58,11 +62,15 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
     /// </summary>
     public static bool IsLinkOf(MachineView machine, string computer)
     {
-        var line = machine.Target.Replace("\"", "", StringComparison.Ordinal);
+        // Its words joined again with one space each, so a name's own spacing ("my  laptop", " desk") is gone
+        // there too: both sides are compared so.
+        var line = Words(machine.Target.Replace("\"", "", StringComparison.Ordinal));
         return machine.Via && MachineNameFor(computer) is { } name && (machine.Name == name || IsNumbered(machine.Name, name))
-            && line.EndsWith($" {computer}", StringComparison.Ordinal)
+            && line.EndsWith($" {Words(computer)}", StringComparison.Ordinal)
             && line.Contains($" {ComputerBridge.Verb} ", StringComparison.Ordinal);
     }
+
+    static string Words(string text) => string.Join(' ', text.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>
     /// Links <paramref name="computer"/>; why not when it cannot (<see cref="LinkRefusedException"/>). Already
@@ -74,20 +82,61 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
         if (ViaFor(bridge, computer, settings) is not { } via || MachineNameFor(computer) is not { } name)
             throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be named in a command line.");
         var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? [];
-        if (machines.Any(m => IsLinkOf(m, computer)))
-            return;
-        var free = new[] { name }.Concat(Enumerable.Range(2, 8).Select(n => Numbered(name, n)))
-            .FirstOrDefault(candidate => machines.All(m => m.Name != candidate));
-        await linker.AddAsync(free ?? name, via, cancellationToken).ConfigureAwait(false); // none free: hc says why
+        // Already on the core (left by a computer of this name forgotten meanwhile, say): kept, now confirmed.
+        if (!machines.Any(m => IsLinkOf(m, computer)))
+        {
+            var free = new[] { name }.Concat(Enumerable.Range(2, 8).Select(n => Numbered(name, n)))
+                .FirstOrDefault(candidate => machines.All(m => m.Name != candidate));
+            await linker.AddAsync(free ?? name, via, cancellationToken).ConfigureAwait(false); // none free: hc says why
+        }
+        Mark(computer, true);
     }
 
-    /// <summary>Forgets the link, under whichever name it took; the computer's terminals keep running there.</summary>
+    /// <summary>Keeps (or clears) the person's confirmation on the joined computer called <paramref name="computer"/>.</summary>
+    void Mark(string computer, bool? linked)
+    {
+        if (marks is null || !marks.Current.Connections.Any(c => c.Paired is not null && c.Name == computer && c.Linked != linked))
+            return;
+        marks.Update(s => s with
+        {
+            Connections = s.Connections.Select(c => c.Paired is not null && c.Name == computer ? c with { Linked = linked } : c).ToList(),
+        });
+    }
+
+    bool Confirmed(string computer) =>
+        marks is null || marks.Current.Connections.Any(c => c.Paired is not null && c.Name == computer && c.Linked == true);
+
+    /// <summary>
+    /// Forgets the link, under whichever name it took; the computer's terminals keep running there. Only a
+    /// machine that is this app's link is forgotten: with none (already unlinked elsewhere), nothing is, as the
+    /// bare name may be a machine the person added (the link then took <c>desk-2</c>).
+    /// </summary>
     public async Task UnlinkAsync(string computer, CancellationToken cancellationToken = default)
     {
-        if (MachineNameFor(computer) is not { } name)
+        if (MachineNameFor(computer) is null)
             throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be a machine's name.");
-        var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? [];
-        await linker.RemoveAsync(machines.FirstOrDefault(m => IsLinkOf(m, computer))?.Name ?? name, cancellationToken).ConfigureAwait(false);
+        Mark(computer, null); // first: whatever the core says, the bridge no longer carries hc's dial there
+        var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? throw new HerdrConnectionException("Not connected.");
+        if (machines.FirstOrDefault(m => IsLinkOf(m, computer)) is { } link)
+            await linker.RemoveAsync(link.Name, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Forgets the link to a computer that is itself being forgotten or renamed, so no computer joined later
+    /// under that name inherits it unconfirmed. Cleanup beside what the person did, so it never throws: false
+    /// when the core could not be asked (not connected), and the link, if any, stays.
+    /// </summary>
+    public async Task<bool> ForgetLinkAsync(string computer)
+    {
+        try
+        {
+            await UnlinkAsync(computer).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception e) when (e is HerdrException or LinkRefusedException or IOException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     static string Numbered(string name, int n) => $"{(name.Length > 30 ? name[..30].TrimEnd('-') : name)}-{n}";
@@ -99,7 +148,8 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
     {
         if (await linker.ListAsync(cancellationToken).ConfigureAwait(false) is not { } machines)
             return null;
-        return computers.Where(c => machines.Any(m => IsLinkOf(m, c))).ToHashSet(StringComparer.Ordinal);
+        // On the core and confirmed: a link left there by a computer of that name forgotten meanwhile is offered again.
+        return computers.Where(c => Confirmed(c) && machines.Any(m => IsLinkOf(m, c))).ToHashSet(StringComparer.Ordinal);
     }
 
     // Inside double quotes, nothing either reader takes as more than text: no quote, no $ or ` (sh), no

@@ -231,11 +231,13 @@ internal static class Program
         builder.Services.AddSingleton<SshPairingMethod>();
         builder.Services.AddSingleton<Transport.IPairingMethod>(p => p.GetRequiredService<SshPairingMethod>());
         // Letting this computer's terminals reach a joined computer (design 21 §9.1): this core adds it, reached
-        // by the bridge through the path updates never break; hc runs on this computer, so the local one.
+        // by the bridge through the path updates never break; hc runs on this computer, so the local one, never
+        // Primary, which a --profile run makes another computer (whose core would get a bridge path it lacks).
         builder.Services.AddSingleton(p => new Fili.Peguwire.Pairing.ComputerLinks(
-            new Fili.Peguwire.Pairing.CoreLinker(() => p.GetRequiredService<MachineRegistry>().Primary.Supervisor.Current),
+            new Fili.Peguwire.Pairing.CoreLinker(() => p.GetRequiredService<MachineRegistry>().Local?.Supervisor.Current),
             BridgeCopy.StableExecutable,
-            builder.Configuration["settings"] is { Length: > 0 } || demo ? Path.GetFullPath(settingsFile) : null));
+            builder.Configuration["settings"] is { Length: > 0 } || demo ? Path.GetFullPath(settingsFile) : null,
+            p.GetRequiredService<SettingsStore>()));
         // This computer's core started elevated turns the window away: the banner offers to restart it here.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<Connection.ICoreLockout, ElevatedCoreLockout>();

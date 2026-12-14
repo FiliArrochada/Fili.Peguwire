@@ -58,6 +58,14 @@ do first. The rules are in README.md. -->
   web address kept it, offering *Reconnect*, after that computer unpaired it; it now forgets it, as a
   phone does.
 
+- **Unlinking a computer never forgets a machine you added yourself.** When the link had already gone
+  (removed in another window, say), *Unlink* could remove a machine of the same name that you had
+  added to your core; it now leaves it.
+- **A forgotten computer no longer leaves its link behind.** Forgetting a computer that this
+  computer's terminals could reach, or renaming it in Settings, now stops letting them too, so a
+  different computer joined later under the same name is never reachable without being asked first,
+  even when this computer's Herdr Core was out of reach at the time. A run that shows only one saved connection no longer offers the link on that other computer's core.
+
 - **On a phone kept running in the background, the notice says when the connection is lost.** It
   said "Watching your agents" even once the phone had lost its computer and was waiting for you to
   reconnect; it now says the connection is lost, and goes back once it is connected again.

@@ -55,6 +55,20 @@ public sealed class MachineRegistryTests : IDisposable
     }
 
     [Fact]
+    public void This_computers_core_is_found_and_a_one_computer_run_of_a_saved_connection_has_none()
+    {
+        _profiles = [new("box", "ssh box hc connect")];
+        using var registry = Registry();
+        registry.Reconcile();
+        Assert.Same(registry.Primary, registry.Local);
+        Assert.Equal(Machine.LocalKey, registry.Local!.Key);
+
+        // --profile box: the window's first computer is box, and this computer's core is not in it.
+        using var remoteOnly = new MachineRegistry(Make(Machine.ProfileKey("box"), new("box", "ssh box hc connect")));
+        Assert.Null(remoteOnly.Local);
+    }
+
+    [Fact]
     public void A_removed_connection_leaves_a_changed_one_is_made_again_and_this_computer_stays()
     {
         _profiles = [new("box", "ssh box hc connect"), new("vm", "ssh vm hc connect")];

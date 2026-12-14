@@ -1,4 +1,7 @@
+using Fili.Peguwire.Connection;
 using Fili.Peguwire.Pairing;
+using Fili.Peguwire.Settings;
+using Fili.Peguwire.Transport;
 using HerdrNet;
 using HerdrNet.Model;
 using Xunit;
@@ -16,12 +19,15 @@ public sealed class ComputerLinksTests
         public Task AddAsync(string name, string via, CancellationToken cancellationToken = default)
         {
             Calls.Add($"add {name} {via}");
+            // Listed from then on, as the core lists it: hc keeps the line without its quotes (seen live).
+            Machines = (Machines ?? []).Append(new MachineView { Name = name, Via = true, Target = via.Replace("\"", "", StringComparison.Ordinal) }).ToList();
             return Task.CompletedTask;
         }
 
         public Task RemoveAsync(string name, CancellationToken cancellationToken = default)
         {
             Calls.Add($"rm {name}");
+            Machines = Machines?.Where(m => m.Name != name).ToList();
             return Task.CompletedTask;
         }
 
@@ -125,6 +131,18 @@ public sealed class ComputerLinksTests
         Assert.False(ComputerLinks.IsLinkOf(listed, "win"));
     }
 
+    [Theory] // hc splits the line into words and joins them with one space: a name's own spacing goes
+    [InlineData("my  laptop")]
+    [InlineData(" desk")]
+    [InlineData("desk ")]
+    public void A_name_with_spaces_hc_folds_is_still_known_as_linked(string computer)
+    {
+        var words = string.Join(' ', computer.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var listed = new MachineView { Name = ComputerLinks.MachineNameFor(computer)!, Via = true, Target = $"/opt/peguwire/Fili.Peguwire.Desktop bridge {words}" };
+
+        Assert.True(ComputerLinks.IsLinkOf(listed, computer));
+    }
+
     [Fact]
     public async Task A_name_the_person_already_gave_a_machine_stays_theirs()
     {
@@ -140,6 +158,64 @@ public sealed class ComputerLinksTests
 
         Assert.Equal([$"add desk-2 \"{WindowsBridge}\" bridge \"desk\"", "rm desk-2"], linker.Calls);
         Assert.Equal(["desk"], known!.ToArray());
+    }
+
+    [Fact]
+    public async Task Unlinking_a_link_already_gone_leaves_the_person_s_own_machine_of_that_name()
+    {
+        // The link (desk-2) was removed elsewhere while the dialog still offered Unlink; "desk" is the person's.
+        var linker = new Linker { Machines = [new MachineView { Name = "desk", Target = "me@desk" }] };
+        var links = new ComputerLinks(linker, WindowsBridge);
+
+        await links.UnlinkAsync("desk");
+
+        Assert.Empty(linker.Calls);
+        Assert.Equal(["desk"], linker.Machines!.Select(m => m.Name));
+    }
+
+    [Fact]
+    public async Task A_forgotten_computers_link_goes_and_a_core_out_of_reach_throws_nothing()
+    {
+        var linker = new Linker();
+        var links = new ComputerLinks(linker, WindowsBridge);
+        await links.LinkAsync("desk");
+
+        Assert.True(await links.ForgetLinkAsync("desk"));
+        Assert.Empty(linker.Machines!);
+
+        linker.Machines = null; // not connected: nothing to ask, and the forget it goes with still happens
+        Assert.False(await links.ForgetLinkAsync("desk"));
+    }
+
+    [Fact]
+    public async Task Only_a_link_the_person_confirmed_here_counts_and_unlinking_takes_the_confirmation_back()
+    {
+        var dir = Directory.CreateTempSubdirectory("peguwire-links-").FullName;
+        try
+        {
+            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+            var desk = new ConnectionProfile("desk", "") { Paired = new PairedMachine("desk", "host", 0, "me", "fingerprint", "d1", "test") };
+            settings.Update(s => s with { Connections = [desk, new ConnectionProfile("typed", "ssh desk hc connect")] });
+            // Left on the core by a computer of this name forgotten while the core was out of reach.
+            var linker = new Linker { Machines = [new MachineView { Name = "desk", Via = true, Target = $"{WindowsBridge} bridge desk" }] };
+            var links = new ComputerLinks(linker, WindowsBridge, marks: settings);
+            bool? Mark() => settings.Current.Connections.Single(c => c.Name == "desk").Linked;
+
+            Assert.Empty((await links.LinkedAsync(["desk"]))!);
+
+            await links.LinkAsync("desk"); // the person confirms: kept, nothing added twice
+            Assert.Equal((true, 0), (Mark(), linker.Calls.Count));
+            Assert.Equal(["desk"], (await links.LinkedAsync(["desk"]))!.ToArray());
+            Assert.Null(settings.Current.Connections.Single(c => c.Name == "typed").Linked);
+
+            linker.Machines = null; // the core out of reach: the confirmation still goes
+            Assert.False(await links.ForgetLinkAsync("desk"));
+            Assert.Null(Mark());
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

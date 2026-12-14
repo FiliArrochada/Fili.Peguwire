@@ -1279,6 +1279,93 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         await vm.CloseAsync();
     }
 
+    [Fact]
+    public async Task A_joined_computer_renamed_in_settings_loses_the_link_kept_under_its_old_name()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "renamed.json"));
+        var paired = new Transport.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh");
+        settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = paired }] });
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var core = new OneLinkCore("box");
+        var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: new FakeJoins())
+        {
+            Links = new Pairing.ComputerLinks(core, "/opt/peguwire/Fili.Peguwire.Desktop"),
+        };
+        SettingsViewModel? dialog = null;
+        vm.SettingsRequested += d => dialog = d;
+        vm.OpenSettingsCommand.Execute(null);
+
+        dialog!.Connections.Single().Name = "homelab";
+        dialog.SaveCommand.Execute(null);
+
+        // The link named the computer "box": a computer joined later as "box" would have inherited it.
+        Assert.True(SpinWait.SpinUntil(() => core.Removed.Count > 0, TimeSpan.FromSeconds(5)));
+        Assert.Equal(["box"], core.Removed);
+        Assert.Equal("homelab", settings.Current.Connections.Single().Name);
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public async Task Settings_saved_keep_what_happened_to_joined_computers_while_the_window_was_open()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir, "meanwhile.json"));
+        Transport.PairedMachine Paired(string name, string id) => new(name, "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", id, "ssh");
+        settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = Paired("box", "a1") }] });
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+        var joins = new FakeJoins();
+        var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
+        SettingsViewModel? dialog = null;
+        vm.SettingsRequested += d => dialog = d;
+        vm.OpenSettingsCommand.Execute(null);
+
+        // While it is open, box unpairs this desktop (forgotten, key gone) and laptop is joined.
+        settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("laptop", "") { Paired = Paired("laptop", "b2") }] });
+        dialog!.SaveCommand.Execute(null);
+
+        Assert.Equal(["laptop"], settings.Current.Connections.Select(c => c.Name)); // box not back without its key
+        Assert.Empty(joins.Forgotten); // laptop, never listed in the window, is not taken as removed there
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public void A_link_confirmed_or_taken_back_while_settings_were_open_stays_so_and_a_rename_still_drops_it()
+    {
+        static Connection.ConnectionProfile Joined(string name, string id, bool? linked) =>
+            new(name, "") { Paired = new(name, "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", id, "ssh"), Linked = linked };
+        // While the window is open, box is linked and desk unlinked elsewhere; lab is renamed in the window.
+        IReadOnlyList<Connection.ConnectionProfile> opened = [Joined("box", "a1", null), Joined("desk", "d1", true), Joined("lab", "l1", true)];
+        IReadOnlyList<Connection.ConnectionProfile> now = [Joined("box", "a1", true), Joined("desk", "d1", null), Joined("lab", "l1", true)];
+        IReadOnlyList<Connection.ConnectionProfile> saved = [Joined("box", "a1", null), Joined("desk", "d1", true), Joined("lab2", "l1", null)];
+
+        var kept = MainViewModel.SavedConnections(opened, saved, now);
+
+        Assert.Equal([("box", (bool?)true), ("desk", null), ("lab2", null)], kept.Select(c => (c.Name, c.Linked)));
+    }
+
+    /// <summary>A core holding one link, to the computer <paramref name="computer"/>, as hc lists it.</summary>
+    sealed class OneLinkCore(string computer) : Pairing.IMachineLinker
+    {
+        public List<string> Removed { get; } = [];
+        public Task AddAsync(string name, string via, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task RemoveAsync(string name, CancellationToken cancellationToken = default)
+        {
+            lock (Removed)
+                Removed.Add(name);
+            return Task.CompletedTask;
+        }
+        public Task<IReadOnlyList<HerdrNet.Model.MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<HerdrNet.Model.MachineView>?>(Removed.Count > 0 ? [] :
+                [new HerdrNet.Model.MachineView { Name = computer, Via = true, Target = $"/opt/peguwire/Fili.Peguwire.Desktop bridge {computer}" }]);
+    }
+
     sealed class FakeJoins : Pairing.IComputerJoining
     {
         public List<string> Forgotten { get; } = [];

@@ -23,6 +23,14 @@ public sealed record ConnectionProfile(string Name, string Command)
     /// <summary>Its computer's badge colour, 0–5; null: its own by default.</summary>
     public int? Accent { get; init; }
 
+    /// <summary>
+    /// A joined computer the person let this computer's terminals reach (*Pair*'s Link, confirmed): true only
+    /// then. The bridge, which finds a computer by name, carries hc's dial only for one marked so, so a link
+    /// left on the core (forgotten while the core was out of reach) never reaches another computer joined
+    /// later under that name. Unlink and a rename clear it.
+    /// </summary>
+    public bool? Linked { get; init; }
+
     /// <summary>The same core reached the same way (the badge may differ): changing only the badge keeps the connection.</summary>
     public bool SameReach(ConnectionProfile? other) => other is not null && other.Name == Name && other.Command == Command && other.Paired == Paired;
 

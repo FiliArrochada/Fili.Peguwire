@@ -2071,18 +2071,52 @@ public sealed partial class MainViewModel : ObservableObject
             _settings.Update(s => s with { ProjectNames = new(s.ProjectNames.Concat(learnt.Where(l => !s.ProjectNames.ContainsKey(l.Key)))) });
     }
 
+    /// <summary>
+    /// The connections Settings saves: the window's list, less any joined computer forgotten while it was open
+    /// (that computer unpaired this one: its key is gone), plus any joined while it was open, which the window
+    /// never listed. Joined computers are told apart by pairing id.
+    /// </summary>
+    internal static List<ConnectionProfile> SavedConnections(IReadOnlyList<ConnectionProfile> opened, IReadOnlyList<ConnectionProfile> saved,
+        IReadOnlyList<ConnectionProfile> now)
+    {
+        bool Has(IReadOnlyList<ConnectionProfile> list, string id) => list.Any(c => c.Paired?.Id == id);
+        // The link mark is the store's, not the window's (a link made or taken back meanwhile stays so), and a
+        // rename in the window drops it: hc's link names the computer.
+        ConnectionProfile Marked(ConnectionProfile c) => c.Paired is { } p && now.FirstOrDefault(n => n.Paired?.Id == p.Id) is { } current
+            ? c with { Linked = current.Linked == true && current.Name == c.Name ? true : null }
+            : c;
+        return saved.Where(c => c.Paired is null || Has(now, c.Paired.Id)).Select(Marked)
+            .Concat(now.Where(c => c.Paired is { } p && !Has(opened, p.Id) && !Has(saved, p.Id)))
+            .ToList();
+    }
+
     [RelayCommand]
-    private void OpenSettings() => SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved =>
+    private void OpenSettings()
+    {
+        var opened = _settings.Current.Connections;
+        SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved => SaveSettings(opened, saved),
+            onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null)
+            { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
+    }
+
+    void SaveSettings(IReadOnlyList<ConnectionProfile> opened, AppSettings saved)
     {
         var before = _settings.Current;
-        // A joined computer removed in Settings takes its key with it.
-        foreach (var gone in before.Connections.Where(c => c.Paired is not null && saved.Connections.All(s => s.Paired?.Id != c.Paired.Id)))
+        // A joined computer removed in Settings takes its key with it: one the window listed and no longer does
+        // (one joined while it was open was never listed, so is not removed).
+        foreach (var gone in opened.Where(c => c.Paired is not null && saved.Connections.All(s => s.Paired?.Id != c.Paired.Id)
+                     && before.Connections.Any(n => n.Paired?.Id == c.Paired.Id)))
             Joins?.Forget(gone.Paired!.Id);
+        // One renamed: its link names it by the old name, which a computer joined later could take; it goes, and
+        // Link is offered again under the new name.
+        foreach (var renamed in before.Connections.Where(c => c.Paired is not null
+                     && saved.Connections.Any(s => s.Paired?.Id == c.Paired.Id && !string.Equals(s.Name, c.Name, StringComparison.Ordinal))))
+            _ = Links?.ForgetLinkAsync(renamed.Name);
         // Only the window's fields: the last view may have moved on while it was open.
         _settings.Update(s => s with
         {
             Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
-            Chords = saved.Chords, Connections = saved.Connections,
+            Chords = saved.Chords, Connections = SavedConnections(opened, saved.Connections, s.Connections),
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
             PastureAtStart = saved.PastureAtStart, PastureSeasons = saved.PastureSeasons,
             PastureShirt = saved.PastureShirt, PastureQuiet = saved.PastureQuiet, PastureBleat = saved.PastureBleat,
@@ -2096,7 +2130,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
         OnLanguageShown();
-    }, onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null) { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
+    }
 
     /// <summary>This run's always-on log (the desktop's); null where there is none (a phone, a page, <c>--log</c>).</summary>
     public RunLog? Log { get; set; }
