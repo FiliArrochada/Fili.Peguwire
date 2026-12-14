@@ -47,7 +47,10 @@ the owner pushes.
   `linux-arm64` publishes from Windows as it is (2026-12-14: the same native set as x64, aarch64);
   packing it needs its own Velopack channel, or it collides with x64's `releases.linux.json` and
   `Peguwire.AppImage`. Proposed: `--channel linux-arm64` (feed `releases.linux-arm64.json`) and the file
-  `Peguwire-linux-arm64.AppImage`; both permanent once published, so the owner's to confirm.
+  `Peguwire-linux-arm64.AppImage`; both permanent once published. **Owner, 2026-12-14: confirmed.**
+  `pack.cs --runtime linux-arm64` packs on that channel since the same day (a dummy `vpk` pack with it
+  gave exactly those names). Left: a full pack seen running on an arm64 machine, then `release.yml`
+  (pack it, download its previous release, upload it with `--merge` before the last `--publish`).
 - **Motion settings on iOS** (reduce motion; needs a Mac). Android's is read since 2026-12-14
   (the animator scale, `PlatformDefaults.HeadAllowsMotion`), seen 2026-12-14 on the WSA emulator
   (Android 15) joined to the Linux test VM over SSH: a working terminal's icon changed between frames
@@ -70,15 +73,18 @@ the owner pushes.
   needed).
 - **New terminals in the shown workspace**: today a new terminal starts in *No workspace* by default;
   the owner may want the shown workspace instead. Source: handoff note of 2026-11-18 (`e8cc5b2`).
-  State: an owner decision.
+  State: **owner, 2026-12-14: keep *No workspace***; closed.
 - **A tab dropped on another pane's middle**: one tab dragged out of a pane of several replaces that
   pane's shown terminal, which leaves the layout (it runs on, in its workspace in the sidebar), as
   ADR-0020 says (where a sidebar row would go); a whole pane dragged there swaps instead. It could swap
-  too, or join that pane's tabs. Source: a review, 2026-12-14. State: an owner decision.
+  too, or join that pane's tabs. Source: a review, 2026-12-14. State: **owner, 2026-12-14: join that
+  pane's tabs**; built the same day (`MainViewModel.Drop`, `PaneTabsTests`, ADR-0020).
 
 ### Onboarding (design 19)
-- **Get started checklist** in the empty state, with palette and help entries (§4 A). State: planned.
-  Needs: §6 Q2 (checklist step 3).
+- **Get started checklist** (§4 A): built 2026-12-14 (built.md *Get started*). For the owner to
+  confirm: *Show me* shows each state's look and meaning instead of starting the demo core (the demo
+  is a debug-build run, and the app never starts Herdr Core); there is no help menu, so the palette
+  alone brings it back.
 - **Short empty and waiting states with *Learn more* links** (§4 C). State: planned. Needs: a public
   address for the guide, to link (it lives in the repo, `docs/guide/`).
 - **The guide's folder layout**: the guide is in four languages since 2026-12-14 (`docs/guide/fr`,
@@ -88,7 +94,7 @@ the owner pushes.
 ### Agents
 - **Agent control: `peguwire` layout verbs** (`ls`, `workspace new`, `move`, `place`, `name`, `flag`), so
   an agent can arrange the layout and ask the person to look. Source: design 21 §3–§6, ADR-0023. State:
-  proposed. Needs: the owner's answers to design 21 §8 Q2–Q4; an Avalonia-free layout library; core
+  proposed. Needs: (design 21 §8 Q2–Q4 answered 2026-12-14); an Avalonia-free layout library; core
   document `peguwire.asks`.
 - **`peguwire --skill`** and **Teach agents Peguwire** (Settings › Agents, writes a skill file per agent).
   Source: design 21 §3, §10 (§10.5 answered). State: decided in shape. Needs: the verbs first; where an
@@ -212,16 +218,15 @@ Pasture continues from it. Open:
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
   keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
   a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer
-  on it.
-- A joined computer's key is read on the UI thread (`MachineFactory.Create` → `JoinedComputers.For` →
-  `ISecretStore.Load`). On Linux that is `secret-tool lookup`, which answers in ~15 ms when the key is
-  missing (test VM, 2026-12-14), but which libsecret lets open an unlock prompt when the key is in a
-  locked keyring: the window then waits on it, up to the store's 30 s, per joined computer. Seen
-  2026-12-14 on the test VM with a throwaway keyring holding one such key, locked: the lookup opened
-  *Unlock Keyring* and was still waiting at 40 s. Reading the key when the carrier dials is not a small
-  change: what a carrier can do (`IUnpairingCarrier`, `IReachableCarrier`, `IRefusingCarrier`) is
-  found on the real carrier as the machine is made (`Carriers.Find`, `CarrierWatch.For`), which needs
-  the key; making machines off the UI thread is the other way.
+  on it. **Owner, 2026-12-14: add an unpaired signal to both relay and Remote Desktop** (frozen once
+  published, as 4001 is). How, still open (found the same day): once joined, both carry only the
+  core's bytes after a one-byte token answer, so nothing can be said in-band, and the relay forwards
+  bytes, not a WebSocket close status. Two ways: (a) the relay forwards the computer's close status
+  (relay server change; old relays stay silent; Remote Desktop's channel has none, so it needs (b));
+  (b) a carrier whose established stream ends by the other side's doing redials once, as far as the
+  token's answer only, and a refusal raises `IUnpairingCarrier.Unpaired`: no protocol change, but an
+  automatic dial, which ADR-0011 allows only to its named exceptions. Proposed: (b) for both, as a
+  third ADR-0011 exception. The owner's to choose.
 - Unconfirmed on a device (handoff note of 2026-11-18), tested headless since 2026-12-14: at phone
   width Tab from the drawer button reaches the settings gear
   (`On_a_narrow_view_tab_reaches_the_settings_gear`), and an overlay dialog takes focus, Tab and
@@ -233,14 +238,14 @@ Pasture continues from it. Open:
 ### Agents
 - **Spanish says *usted* throughout** since 2026-12-14 (the majority's and the guide's register; 65
   strings swept, `LocalizationTests.Spanish_addresses_the_person_as_usted` keeps it). What Peguwire
-  types into an agent stays *tú*, as it speaks to the agent. The owner may prefer *tú*: then one sweep
-  back and the test inverted.
-- What needed the person while a phone's line was lost is not announced on return (22d #23). Its first
-  half is fixed (2026-12-14, `KeepRunningNotice`): the background notice says a line is lost instead of
-  "Watching your agents", seen 2026-12-14 on the WSA emulator (its line to the Linux test VM cut:
-  "Ligação a um computador perdida…" within 20 s). The second half is as designed: the watch
-  forgets a terminal it no longer sees, and one that comes back is "shown by the sidebar, not announced"
-  (`AgentAlertWatch`). Announcing on return means remembering states across a loss: the owner's word.
+  types into an agent stays *tú*, as it speaks to the agent. **Owner, 2026-12-14: keep *usted*.**
+- What needed the person while a phone's line was lost (22d #23): both halves done 2026-12-14. The
+  background notice says a line is lost instead of "Watching your agents" (`KeepRunningNotice`, seen
+  on the WSA emulator: "Ligação a um computador perdida…" within 20 s). **Owner, 2026-12-14: announce
+  on return**: `AgentAlertWatch` remembers a terminal out of sight as it was, for a day
+  (`AwayFor`), and one back needing you that did not before is announced; one answered meanwhile
+  takes its notification back (`AgentAlertTests`). Left: seen on a phone (the emulator) with the
+  line cut and an agent blocked meanwhile.
 - `file.edit` keeps text added around a set-up-owned file instead of refusing (core behaviour).
 - Token totals are not comparable across agents (Claude has no cache split; Codex's context includes
   output); shown per agent, never in one column (22d #10).
@@ -248,7 +253,9 @@ Pasture continues from it. Open:
 - The reporter refresh replaces Peguwire's copy whenever its stamp differs, as D23 decided; the 0.4.0
   notes say "if that one is newer" (a published page, left as it is). Owner's call: two Peguwire
   versions reaching one computer (a laptop and a desktop, one not yet updated) put back their own
-  reporter on each connection, so the older one can undo the newer's.
+  reporter on each connection, so the older one can undo the newer's. **Owner, 2026-12-14: replace
+  only with a newer reporter**, as the 0.4.0 notes say. Built the same day (`peguwire.version`); an
+  app from before it still replaces on any change, so the newer one puts its copy back once.
 
 ### Terminals and look
 - The shell's text does not move down when the window grows. Not ConPTY (2026-12-14, test VM, Linux):
@@ -270,8 +277,11 @@ house, quest board, sheep buttons) went with it. Still open:
   keeps the flock record, rings the bleat and feeds the palette's inbox count, which all run while
   it is closed. Measured 2026-12-14 (Release, this machine, `Pasture.Sync` alone, one computer): about
   6 µs a refresh with 10 terminals and 24 µs with 40, changed or not; `Valley.Sync` beside it not
-  measured (it needs real computers). Too small to matter at refresh rates, so the suggestion is to
-  close it; the owner's word.
+  measured (it needs real computers). **Owner, 2026-12-14: split the sync**: the flock record, bleat
+  and inbox count always run; the drawing work is skipped while the Pasture is closed. Built the same
+  day: the Pasture's view is made only once opened, and once closed it draws nothing until it shows
+  again (`ValleyStudyView.ShownAgain`; view test `A_closed_pasture_draws_nothing_until_it_shows_again`).
+  Closed.
 
 PR-18 (no size limit for the flock document) is closed: since the cutaway only `Reconcile` writes the
 flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a name is cut to 40 too
@@ -280,6 +290,7 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
 ### Repo hygiene
 - `docs/versions/0.2.3.md` describes a version that was never tagged; its two changes (the window
   comes forward on a second start, the core starts unelevated over SSH) appear in no published notes.
+  **Owner, 2026-12-14: mentioned in the next notes** (`unreleased.md`, *Fixed*); the page stays.
   Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
   Android APK (0.3.1).
 
@@ -291,9 +302,8 @@ Each line points at items above or names what only the owner can do.
   wait for approval as the repo's `CLAUDE.md` says; the `peguwire-relay` package on ghcr appears to be
   private (an anonymous pull is refused), so `docker compose pull` fails for others; keep the four
   `PEGUWIRE_ANDROID_*` secrets (the APK is attached since 0.3.1).
-- **Decisions**: design 21 §8 Q2–Q4 (agent control); design 19 §6 Q2 (checklist step 3; Q1 and
-  Q4 answered 2026-11-21, Q3 settled by *Away from home*); new terminals in the shown
-  workspace.
+- **Decisions**: none open. Answered 2026-12-14: design 19 §6 Q2, design 21 §8 Q2–Q4, new terminals'
+  workspace, a tab dropped on a pane's middle, and the items marked *Owner, 2026-12-14* above.
 - **An SSH pairing on a real phone**: BlueStacks paired over SSH (2026-11-13) and an Android phone
   joined through the gateway (2026-11-30), but no real phone over SSH is recorded. Confirm, then update
   ADR-0014.

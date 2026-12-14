@@ -536,16 +536,21 @@ public partial class MainView : UserControl
                 if (Localization.Localizer.Instance.Current != before)
                     vm.RefreshLanguage();
             };
-            vm.PairRequested += link => _ = Dialogs.ShowAsync(Tr.Pair_DeviceTitle,
-                close => Pairing.PairingDialogs.PairDevice(vm.PairingMethods, vm.JoinSide, () => close(null), link,
-                    // Where a typed connection exists (the desktop), the dialog points to it: Settings opens once this closes.
-                    vm.PairingMethods.Count > 0 ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null,
-                    vm.DeviceArrivals, vm.Links));
+            // A Task, never async void: a failure building the dialog stays in it rather than ending the app.
+            vm.PairRequested += link => _ = PairAsync(vm, link);
             vm.Connection.PairRequested += () => vm.RequestPair();
             vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
             vm.ShowTip = ShowTip;
+            vm.GetStartedRequested += () => _ = Dialogs.ShowAsync(Tr.GetStarted_Title, close =>
+            {
+                var card = new GetStartedView { DataContext = vm.GetStarted };
+                // An overlay titles the card itself; a window's small title bar does not.
+                card.Get<TextBlock>("Heading").IsVisible = !Dialogs.ShowsTitle;
+                return WithOk(card, close);
+            });
+            vm.StatesRequested += () => _ = Dialogs.ShowAsync(Tr.GetStarted_StatesTitle, close => WithOk(new AgentStatesView { MaxWidth = 520 }, close));
             vm.Updates.NotesRequested += (version, notes) => _ = Dialogs.ShowAsync(Fmt(Tr.Updates_NotesTitle, version), close => NotesContent(Fmt(Tr.Updates_NotesTitle, version), notes, close), DialogSize.Form);
             vm.ValleyResearchNavigation += inbox =>
             {
@@ -1887,6 +1892,30 @@ public partial class MainView : UserControl
     /// headline, and the words, selectable, in a scroll; one button closes it. The version heading the notes open
     /// with is left out: the dialog's title says it.
     /// </summary>
+    /// <summary>The pairing dialog; once it closes, *Get started*'s step 4 looks for a paired device.</summary>
+    async Task PairAsync(MainViewModel vm, string? link)
+    {
+        await Dialogs.ShowAsync(Tr.Pair_DeviceTitle,
+            close => Pairing.PairingDialogs.PairDevice(vm.PairingMethods, vm.JoinSide, () => close(null), link,
+                // Where a typed connection exists (the desktop), the dialog points to it: Settings opens once this closes.
+                vm.PairingMethods.Count > 0 ? () => { close(null); vm.OpenSettingsCommand.Execute(null); } : null,
+                vm.DeviceArrivals, vm.Links));
+        vm.CheckPaired();
+    }
+
+    /// <summary>A dialog's content with *OK* under it, which closes it (and Escape, Enter).</summary>
+    Control WithOk(Control content, Action<object?> close)
+    {
+        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
+        ok.Click += (_, _) => close(null);
+        FocusWhenShown(ok);
+        return new StackPanel
+        {
+            Margin = DialogPadding, Spacing = 12, MaxWidth = 560,
+            Children = { content, new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } } },
+        };
+    }
+
     Control NotesContent(string title, string markdown, Action<object?> close)
     {
         var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 640 };

@@ -114,6 +114,22 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Get_started_follows_the_terminals_listed_and_the_palette_opens_it()
+    {
+        var opened = 0;
+        _vm.GetStartedRequested += () => opened++;
+        Assert.Equal(3, _vm.GetStarted.Steps.Count); // nothing to let a device in with here: no pairing step
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", "working") });
+        Assert.Equal([GetStartedViewModel.Terminal, GetStartedViewModel.Agent], _settings.Current.GetStartedDone);
+        Assert.Equal([Pasture.FlockDocument.NewId(Row("t1").Terminal)], _settings.Current.GetStartedTerminals);
+
+        _vm.OpenPalette();
+        await _vm.Palette!.Items.Single(i => i.Title == Fili.Peguwire.Localization.Texts.Tr.GetStarted_Title).Run();
+        Assert.Equal(1, opened);
+    }
+
+    [Fact]
     public async Task A_tip_already_seen_here_is_never_shown_again_and_closing_a_running_pane_teaches_it_goes_on()
     {
         _settings.Update(s => s with { TipsSeen = [Tips.States, Tips.Palette] });

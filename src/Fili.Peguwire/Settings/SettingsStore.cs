@@ -82,6 +82,17 @@ public sealed record AppSettings
     public List<string>? TipsSeen { get; init; }
 
     /// <summary>
+    /// The *Get started* steps done on this device (design 19 §4 A, <c>Shell/GetStarted</c>'s words, frozen); null: none.
+    /// </summary>
+    public List<string>? GetStartedDone { get; init; }
+
+    /// <summary>Terminals seen running, which step 2 waits to see again after a restart (<c>FlockDocument.NewId</c>); null: none yet.</summary>
+    public List<string>? GetStartedTerminals { get; init; }
+
+    /// <summary>*Don't show again* pressed on the *Get started* card; the palette brings it back. Null: shown.</summary>
+    public bool? GetStartedHidden { get; init; }
+
+    /// <summary>
     /// Usage readings of the agents' windows longer than a day, the last 25 hours' (<c>Terminals/UsagePace</c>,
     /// design 34): what the forecast's day of pace is taken from. Numbers and names only; null: none.
     /// </summary>

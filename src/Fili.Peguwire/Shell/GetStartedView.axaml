@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             x:Class="Fili.Peguwire.Shell.GetStartedView"
+             x:DataType="shell:GetStartedViewModel">
+  <!-- Design 19 §4 A: each step one action, ticked by doing it; the tick and the words say the same. -->
+  <StackPanel Spacing="8">
+    <TextBlock x:Name="Heading" Classes="subtitle1" Text="{loc:Localize GetStarted_Title}" />
+    <ItemsControl ItemsSource="{Binding Steps}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="shell:GetStartedStep">
+          <DockPanel Margin="0,4">
+            <!-- Raw: the step's words say whether it is done. -->
+            <PathIcon DockPanel.Dock="Left" Classes="small" Margin="0,2,8,0" VerticalAlignment="Top"
+                      Classes.primary="{Binding Done}"
+                      Data="{Binding Glyph, Converter={x:Static icons:PeguIcons.KindToGeometry}}"
+                      AutomationProperties.AccessibilityView="Raw" />
+            <Button DockPanel.Dock="Right" Classes="text small" Margin="8,-5,0,0" VerticalAlignment="Top"
+                    IsVisible="{Binding HasAction}" Content="{Binding Action}" Command="{Binding Command}" />
+            <TextBlock Classes="body2" TextWrapping="Wrap" Text="{Binding Text}"
+                       AutomationProperties.Name="{Binding Spoken}" />
+          </DockPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Classes="text small" HorizontalAlignment="Right" Content="{loc:Localize GetStarted_Hide}"
+            Command="{Binding HideCommand}" IsVisible="{Binding Shows}" />
+  </StackPanel>
+</UserControl>

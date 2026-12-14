@@ -112,6 +112,10 @@ public sealed partial class MainViewModel : ObservableObject
                 _ = MarkReadAsync(item);
         });
         Chords = new ChordMap(settings.Current.Chords);
+        // Step 4 only where this device lets others in (a computer); it ticks once any way in lists a device.
+        GetStarted = new GetStartedViewModel(settings, () => NewTerminalCommand.ExecuteAsync(null), () => StatesRequested?.Invoke(),
+            PairingMethods.Count > 0 ? () => RequestPair() : null);
+        CheckPaired();
         // The + beside Computers pairs a device (docs/design/17); where nothing pairs, it opens the connections.
         ComputerRows = new ComputersViewModel(computers, () => { if (CanPair) RequestPair(); else OpenSettingsCommand.Execute(null); });
         // Other computers start connecting now, on the UI thread: their state is posted to it, and
@@ -401,6 +405,42 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Raised to show the About window (version, licence, third-party notices).</summary>
     public event Action? AboutRequested;
+
+    /// <summary>The *Get started* card (design 19 §4 A), in the empty pane area and from the palette.</summary>
+    public GetStartedViewModel GetStarted { get; }
+
+    /// <summary>The palette asked for *Get started*: the view opens it as a dialog.</summary>
+    public event Action? GetStartedRequested;
+
+    /// <summary>*Show me* on *Get started*: the view shows how each state looks.</summary>
+    public event Action? StatesRequested;
+
+    /// <summary>
+    /// Ticks *Get started*'s step 4 once a way in lists a device: off the UI thread, as listing reads files (the
+    /// SSH keys file). Called at start and when the pairing dialog closes.
+    /// </summary>
+    public void CheckPaired()
+    {
+        if (PairingMethods.Count == 0 || GetStarted.Steps.All(s => s.Word != GetStartedViewModel.Phone || s.Done))
+            return;
+        var methods = PairingMethods;
+        _ = Task.Run(() =>
+        {
+            var paired = methods.Any(m =>
+            {
+                try
+                {
+                    return m.Devices().Count > 0;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+                {
+                    return false;
+                }
+            });
+            if (paired)
+                _ui.Post(GetStarted.Paired);
+        });
+    }
 
     /// <summary>The version running, as the status bar shows it ("v0.1.2"); clicking it opens About.</summary>
     public string VersionText => "v" + Updates.Version;
@@ -790,6 +830,8 @@ public sealed partial class MainViewModel : ObservableObject
             var needYou = all.Count(i => i.State == TerminalDisplayState.NeedsYou);
             WindowTitle = needYou > 0 ? $"{_baseTitle} — {Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : _baseTitle;
             Agents.Sync(all);
+            GetStarted.Seen(all.Select(i => (Fili.Peguwire.Pasture.FlockDocument.NewId(i.Terminal), !i.IsEnded,
+                i.State is TerminalDisplayState.Working or TerminalDisplayState.NeedsYou or TerminalDisplayState.Done or TerminalDisplayState.Idle)));
             // The first state a sidebar row shows is the moment to say what it is; before that, the palette.
             if (all.Any(i => i.State is TerminalDisplayState.Working or TerminalDisplayState.NeedsYou or TerminalDisplayState.Done))
                 Reached(Tips.States);
@@ -1931,6 +1973,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Words set once rather than bound to the language: the agents' group titles, the panes' notes.
         foreach (var group in Agents.Groups)
             group.RefreshLanguage();
+        GetStarted.RefreshLanguage();
         foreach (var slot in Slots)
             slot.Pane?.RefreshLanguage();
         Connection.RefreshText();
@@ -2602,6 +2645,7 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Compare_Open, null, () => { OpenCompareCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
             new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
+            new(Tr.GetStarted_Title, null, () => { GetStarted.Bring(); GetStartedRequested?.Invoke(); return Task.CompletedTask; }),
         };
         // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
         commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),

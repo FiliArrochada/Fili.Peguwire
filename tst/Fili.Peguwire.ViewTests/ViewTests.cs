@@ -73,7 +73,7 @@ public sealed class ViewTests : IAsyncDisposable
         var ui = new InlineDispatcher();
         var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
         // A returning person's: no one-time tip over every view (the tips' own test clears this).
-        settings.Update(s => s with { TipsSeen = [Shell.Tips.States, Shell.Tips.Palette, Shell.Tips.KeepsRunning] });
+        settings.Update(s => s with { TipsSeen = [Shell.Tips.States, Shell.Tips.Palette, Shell.Tips.KeepsRunning], GetStartedHidden = true });
         _terminals = new TerminalListViewModel(ui);
         var store = _store = new WorkspaceStore(new MemoryDocuments(), ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
@@ -1500,6 +1500,42 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+
+    [AvaloniaFact]
+    public async Task Get_started_opens_from_the_palette_and_show_me_shows_each_state_with_its_word()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var card = view.FindControl<Shell.GetStartedView>("GetStartedCard")!;
+            Assert.False(card.IsVisible); // put away, as a returning person's
+            _vm.OpenPalette();
+            await _vm.Palette!.Items.Single(i => i.Title == Tr.GetStarted_Title).Run();
+            Settle();
+            Assert.True(card.IsVisible); // the palette brings it back to the empty area too
+
+            var layer = view.FindControl<Panel>("DialogLayer")!;
+            Assert.True(layer.IsVisible, "Get started is open");
+            var steps = layer.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("body2")).ToList();
+            Assert.Equal(_vm.GetStarted.Steps.Select(s => s.Text), steps.Select(t => t.Text));
+            Assert.Equal(Tr.GetStarted_Terminal, ControlAutomationPeer.CreatePeerForElement(steps[0]).GetName());
+            Capture(window, "get-started-dark");
+
+            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == Tr.GetStarted_ShowMe).Command!.Execute(null);
+            Settle();
+            var states = Assert.Single(layer.GetVisualDescendants().OfType<Shell.AgentStatesView>());
+            Assert.Equal(4, states.GetVisualDescendants().OfType<Icons.PixelIcon>().Count(i => i.Art is not null));
+            Assert.Contains(states.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Tr.GetStarted_NeedsYouMeans);
+            Capture(window, "get-started-states-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
 
     [AvaloniaFact]
     public async Task A_first_state_in_the_sidebar_brings_its_one_time_tip_beside_the_row()

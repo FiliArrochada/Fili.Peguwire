@@ -919,6 +919,8 @@
                   HorizontalAlignment="Center" Margin="0,8,0,0" />
           <TextBlock Classes="caption" Text="{Binding PaletteHint}" HorizontalAlignment="Center"
                      Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+          <!-- Get started (design 19 §4 A): until every step is done or put away; the palette brings it back. -->
+          <shell:GetStartedView x:Name="GetStartedCard" DataContext="{Binding GetStarted}" IsVisible="{Binding Shows}" Margin="0,24,0,0" />
         </StackPanel>
         <!-- Panes by their place in the tab's split tree; a slot keeps its container as the tree changes. -->
         <ItemsControl x:Name="PaneGrid" ItemsSource="{Binding Slots}" AutomationProperties.Name="{loc:Localize Main_Panes}">

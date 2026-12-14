@@ -20,6 +20,11 @@ do first. The rules are in README.md. -->
   computer this one joined, *Let this computer's terminals reach it* lets every terminal here, and the
   agents in them, work with that computer's terminals, once Peguwire has said what that allows.
   *Stop letting them* takes it back.
+- **A short *Get started* list for a first run.** Under *No terminal shown*: start a terminal; close
+  Peguwire and open it again to find it still there; run an agent and watch its state in the sidebar
+  (no agent yet? *Show me* shows how each state looks); and, on a computer, reach your terminals from
+  your phone. Each step ticks itself when you do it. *Don't show again* puts it away; *Get started*
+  in the command palette brings it back.
 - **Drag a tab to another pane.** A pane's tab dragged onto another pane's title joins its tabs, onto
   its middle takes that pane, onto an edge gets a new pane. The pane it left keeps its other tabs.
 

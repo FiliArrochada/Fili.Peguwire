@@ -312,6 +312,29 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Docs:** design 19 §4 D.
 - **Shipped:** not yet.
 
+### Get started
+- **Does:** a card under *No terminal shown* (design 19 §4 A) with steps ticked by doing them, never
+  by a click on the step: start a terminal (*New terminal*); close Peguwire and open it again, ticked
+  on a later start with that same terminal still running (address and start time, so a new terminal at
+  an old address is another; any terminal seen running before this start counts, up to the newest 32,
+  so a computer that lists its terminals late still ticks it); run an
+  agent, ticked by its first reported state (*Show me* opens how each state looks, its icon beside
+  its word and meaning, for someone without an agent: the owner's demo fallback, made without a core,
+  as the app never starts one); and, only where this device lets others in, reach your terminals
+  from your phone (*Give access*), ticked once any way in lists a device, checked off the UI thread at
+  start and when the pairing dialog closes. A done step keeps its tick and loses its button. Seen live
+  2026-12-14 on a scratch core: steps 1–3 ticked by a terminal, a restart and a printed report. It
+  goes once every step is done or on *Don't show
+  again*; the palette's *Get started* opens it as a dialog and brings it back.
+- **Code:** `Shell/GetStarted.cs` (`GetStartedViewModel`, the frozen step words `terminal`, `reopen`,
+  `agent`, `phone`), `Shell/GetStartedView.axaml`, `Shell/AgentStatesView.axaml`,
+  `MainViewModel.GetStarted`/`CheckPaired`; `AppSettings.GetStartedDone`, `GetStartedTerminals`,
+  `GetStartedHidden`. Tests: `GetStartedTests`, `MainViewModelTests.Get_started_*`; view test
+  `Get_started_opens_from_the_palette_and_show_me_shows_each_state_with_its_word`. Every other view
+  test starts with it put away.
+- **Docs:** design 19 §4 A, §6 Q2.
+- **Shipped:** not yet.
+
 ### Four languages
 - **Does:** every user-facing string in English, Portuguese (Portugal), Spanish and French; follows the
   system (the browser's language on the page) or a choice in Settings or the bar's flag, switched live.

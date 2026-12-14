@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
+             xmlns:terminals="using:Fili.Peguwire.Terminals"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             x:Class="Fili.Peguwire.Shell.AgentStatesView">
+  <!-- *Get started*'s *Show me* (design 19 §6 Q2): each state as a sidebar row shows it, its icon beside its
+       word, and what it means; no agent and no core needed. -->
+  <UserControl.Styles>
+    <Style Selector="Grid > TextBlock.word">
+      <Setter Property="Margin" Value="8,0,16,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid > icons|PixelIcon">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" Margin="24,16">
+    <icons:PixelIcon Grid.Row="0" Art="{Binding Source={x:Static terminals:TerminalDisplayState.Working}, Converter={x:Static shell:ShellConverters.StateArt}}"
+                     Foreground="{Binding Source={x:Static terminals:TerminalDisplayState.Working}, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+    <TextBlock Grid.Row="0" Grid.Column="1" Classes="word body2" Text="{loc:Localize Terminal_Working}" />
+    <TextBlock Grid.Row="0" Grid.Column="2" Classes="body2" TextWrapping="Wrap" Text="{loc:Localize GetStarted_WorkingMeans}" />
+
+    <icons:PixelIcon Grid.Row="1" Art="{Binding Source={x:Static terminals:TerminalDisplayState.NeedsYou}, Converter={x:Static shell:ShellConverters.StateArt}}"
+                     Foreground="{Binding Source={x:Static terminals:TerminalDisplayState.NeedsYou}, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+    <TextBlock Grid.Row="1" Grid.Column="1" Classes="word body2" Text="{loc:Localize Terminal_NeedsYou}" />
+    <TextBlock Grid.Row="1" Grid.Column="2" Classes="body2" TextWrapping="Wrap" Text="{loc:Localize GetStarted_NeedsYouMeans}" />
+
+    <icons:PixelIcon Grid.Row="2" Art="{Binding Source={x:Static terminals:TerminalDisplayState.Done}, Converter={x:Static shell:ShellConverters.StateArt}}"
+                     Foreground="{Binding Source={x:Static terminals:TerminalDisplayState.Done}, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+    <TextBlock Grid.Row="2" Grid.Column="1" Classes="word body2" Text="{loc:Localize Terminal_Done}" />
+    <TextBlock Grid.Row="2" Grid.Column="2" Classes="body2" TextWrapping="Wrap" Text="{loc:Localize GetStarted_DoneMeans}" />
+
+    <icons:PixelIcon Grid.Row="3" Art="{Binding Source={x:Static terminals:TerminalDisplayState.Idle}, Converter={x:Static shell:ShellConverters.StateArt}}"
+                     Foreground="{Binding Source={x:Static terminals:TerminalDisplayState.Idle}, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+    <TextBlock Grid.Row="3" Grid.Column="1" Classes="word body2" Text="{loc:Localize Terminal_Idle}" />
+    <TextBlock Grid.Row="3" Grid.Column="2" Classes="body2" TextWrapping="Wrap" Text="{loc:Localize GetStarted_IdleMeans}" />
+  </Grid>
+</UserControl>
