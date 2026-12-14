@@ -159,8 +159,11 @@ What holds, built or not:
 - **Secrets stay in the secret store:** the bridge reads the key or token itself; the command line hc
   keeps and shows (`hc machine ls`) holds only the computer's name.
 - **A link lives as long as its way in:** a relay link needs the app running on the other computer, a
-  Remote Desktop link an open mstsc session, a gateway link the gateway listening. To check before
-  building the option: how hc dials a `--via` machine again after its link drops.
+  Remote Desktop link an open mstsc session, a gateway link the gateway listening. A dropped link
+  comes back by itself (checked 2026-12-14, hc 0.1.21): hc shows it `unreachable` within 3 s and
+  redials forever, at once, then about 1, 2, 5, 8, 16 s apart, then every 30 s, and is `connected`
+  at the first try after the way in is back. Peguwire adds no redial loop of its own: it shows the
+  state, and *Reconnect* calls `machine.connect`, which dials at once.
 
 ## 10. Teaching agents: *Teach agents Peguwire*
 
