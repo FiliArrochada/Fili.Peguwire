@@ -259,7 +259,8 @@ internal sealed class ValleyCutawayView : UserControl
         readonly Border _sign;
         readonly Sprite _house = new(PastureSprites.ShepherdsHouse, 3) { HorizontalAlignment = HorizontalAlignment.Center };
         readonly Panel _shepherdSpot = new() { VerticalAlignment = VerticalAlignment.Bottom };
-        readonly Grid _rooms = new() { ColumnDefinitions = new("*,*"), ColumnSpacing = 5, RowSpacing = 8 };
+        // A farm's rooms side by side, a small fixed gap apart, wrapping only where the farm's width ends.
+        readonly WrapPanel _rooms = new() { ItemSpacing = RoomGap, LineSpacing = 8 };
         readonly Border _fog = new() { IsHitTestVisible = false, Background = Fog };
         readonly Dictionary<PaddockViewModel, Room> _sites = [];
         readonly ValleyPictures.BridgePicture _bridge = new();
@@ -377,22 +378,13 @@ internal sealed class ValleyCutawayView : UserControl
             {
                 _placed = fields;
                 _rooms.Children.Clear();
-                _rooms.RowDefinitions.Clear();
                 foreach (var removed in _sites.Keys.Except(fields).ToArray())
                     _sites.Remove(removed);
-                for (var i = 0; i < fields.Length; i++)
+                foreach (var field in fields)
                 {
-                    var field = fields[i];
                     if (!_sites.TryGetValue(field, out var room))
                         _sites[field] = room = new Room(_view);
-                    var outdoors = i >= 2;
-                    room.Yard.Hut = outdoors ? PastureSprites.StrawHut : _farm.Machine.Active.IsRemote ? PastureSprites.TimberHut : PastureSprites.WindowHut;
-                    if (i % 2 == 0 || outdoors)
-                        _rooms.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                    Grid.SetRow(room.Root, outdoors && i >= 2 ? i - 1 : i / 2);
-                    Grid.SetColumn(room.Root, outdoors ? 0 : i % 2);
-                    // A lone room takes the farm's whole width: no empty half beside it.
-                    Grid.SetColumnSpan(room.Root, outdoors || fields.Length == 1 ? 2 : 1);
+                    room.Yard.Hut = HutFor(_farm.Machine.Active.IsRemote);
                     _rooms.Children.Add(room.Root);
                 }
             }
@@ -400,6 +392,15 @@ internal sealed class ValleyCutawayView : UserControl
                 _sites[report.Field].Update(report, data, sprites, _farm.IsLive);
         }
     }
+
+    /// <summary>The gap between two rooms on a farm, in screen pixels: half a fence tile.</summary>
+    public const double RoomGap = HutYard.Tile / 2;
+
+    /// <summary>
+    /// A room's hut: the same for every workspace on one computer (owner, 2026-12-14), windowed on this one, timber on
+    /// another, so a farm reads as one place; never by a workspace's place in the list, which moves when they do.
+    /// </summary>
+    internal static SpriteAnimation HutFor(bool remote) => remote ? PastureSprites.TimberHut : PastureSprites.WindowHut;
 
     sealed class Room(ValleyCutawayView view)
     {

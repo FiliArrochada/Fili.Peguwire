@@ -171,7 +171,8 @@ public static class PastureSprites
     public static readonly SpriteAnimation OpenWater = new(Shore, 0, 1, 3);
 
     // A workspace's hut in the cutaway, its yard's fence running from wall to wall: windowed on this computer,
-    // timber on another machine, thatched for a farm's further workspaces.
+    // timber on another machine (ValleyCutawayView.HutFor). The thatched one is kept in the catalogue, unused since
+    // 2026-12-14 (it went by a workspace's place in the list).
     public static readonly SpriteAnimation WindowHut = new(Huts, 0, 1, 0);
     public static readonly SpriteAnimation TimberHut = new(Huts, 0, 1, 2);
     public static readonly SpriteAnimation StrawHut = new(Huts, 0, 1, 3);

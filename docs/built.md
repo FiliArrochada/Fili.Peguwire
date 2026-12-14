@@ -936,8 +936,10 @@ second one running beside it. Crush
 - **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
 - **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
   other layout, next version.
-- **Limits:** the cutaway has been seen live on Windows only; never on a phone or a page. A paddock
-  takes one of a farm's two room columns, so one workspace leaves the other column empty.
+- **Rooms:** a farm's rooms stand side by side, half a fence tile apart, wrapping only where the farm's
+  width ends; every hut on a farm is its computer's, windowed here and timber on another (design 14
+  row 183).
+- **Limits:** the cutaway has been seen live on Windows only; never on a phone or a page.
 
 ### Sheep and the flock
 - **Does:** a sheep is a logical agent: its id (label `peguwire.sheep`) survives *Start again* and core

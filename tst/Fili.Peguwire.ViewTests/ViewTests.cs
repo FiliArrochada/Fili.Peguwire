@@ -3431,11 +3431,15 @@ public sealed class ViewTests : IAsyncDisposable
                     var row = sheep.GetVisualAncestors().OfType<WrapPanel>().First();
                     Assert.Equal((2 + row.Children.Count) * tile, yard.Bounds.Width);
                 }
-                // A farm's lone room takes both its columns (this computer has only the Greenhouse); two rooms share them.
-                Control RoomOf(Button sheep) => sheep.GetVisualAncestors().OfType<Control>()
-                    .First(c => c.Parent is Grid { ColumnDefinitions.Count: 2 } rooms && rooms.Children.Contains(c));
-                Assert.Equal(2, Grid.GetColumnSpan(RoomOf(AgentAt("Oak", "This computer / Greenhouse"))));
-                Assert.Equal(1, Grid.GetColumnSpan(RoomOf(permission)));
+                // A farm's rooms stand side by side, a small gap apart, not each in half the farm's width; every hut on a
+                // farm is its computer's: windowed here, timber on East Farm.
+                Grid RoomOf(Button sheep) => sheep.GetVisualAncestors().OfType<Grid>().First(g => g.Children.OfType<Pasture.ValleyCutawayView.HutYard>().Any());
+                var eastRooms = ((Panel)RoomOf(permission).Parent!).Children.ToList();
+                Assert.Equal(2, eastRooms.Count);
+                Assert.Equal(eastRooms[0].Bounds.Right + Pasture.ValleyCutawayView.RoomGap, eastRooms[1].Bounds.X, 3);
+                Assert.Equal(eastRooms[0].Bounds.Y, eastRooms[1].Bounds.Y);
+                Assert.All(eastRooms, r => Assert.Same(Pasture.PastureSprites.TimberHut, ((Grid)r).Children.OfType<Pasture.ValleyCutawayView.HutYard>().Single().Hut));
+                Assert.Same(Pasture.PastureSprites.WindowHut, RoomOf(AgentAt("Oak", "This computer / Greenhouse")).Children.OfType<Pasture.ValleyCutawayView.HutYard>().Single().Hut);
                 // The done sheep hops in the yard: over one round of the clock it is both up and on the ground.
                 var hopper = AgentAt("Pine", "This computer / Greenhouse").GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single();
                 var lifts = new List<int>();

@@ -30,6 +30,10 @@ do first. The rules are in README.md. -->
 
 - **The Pasture's fences meet at their corners.** A yard's fence now turns its corners as one piece,
   with no rail sticking out past the corner post and no gap between the sides and the rails.
+- **A farm's workspaces stand together.** In the Pasture, a computer's workspaces now sit side by
+  side with a small gap, instead of each taking half the farm's width, and every workspace on one
+  computer has the same hut (windowed on this computer, timber on another), whatever its place in
+  the list.
 
 ### Fixed
 
