@@ -80,9 +80,15 @@ public class DeviceArrivalTests
         try
         {
             var waiting = new CoreDeviceArrivals(supervisor).WaitAsync("k3j9", TestContext.Current.CancellationToken);
-            await Task.Delay(150, TestContext.Current.CancellationToken);
+            // Asked twice and still waiting: it keeps asking while the document is not there. Waited for, not timed:
+            // under a full run the first ask came later than a fixed 150 ms (seen 2026-12-14).
+            bool AskedTwice()
+            {
+                lock (core.Calls)
+                    return core.Calls.Count(c => c == "doc.get") >= 2;
+            }
+            await WebGatewayTests.WaitAsync(AskedTwice);
             Assert.False(waiting.IsCompleted, "it stopped waiting before the device arrived");
-            Assert.Contains("doc.get", core.Calls); // it was asking
 
             core.Put(Name, "1700000000000");
             await waiting.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
