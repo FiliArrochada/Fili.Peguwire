@@ -152,6 +152,9 @@ public partial class App : Application
             _hiddenAlerts.Start();
             var reconnect = new Connection.ResumeReconnect(computers);
             reconnect.Start();
+            // The background notice says when a line is lost, rather than that it watches (22d #23).
+            if (main.Notifications is { CanKeepRunning: true } notifier)
+                new Connection.KeepRunningNotice(computers, notifier).Start();
             // Updates are checked here too, as on the desktop: each head's client knows how it applies one.
             _services.GetRequiredService<Updates.UpdatesViewModel>().Start();
             // Back in front: alerts are the window's again, and what is looked at can be marked read. Gone

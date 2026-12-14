@@ -135,6 +135,22 @@ public sealed class AndroidNotifications(Context context, ILogger<AndroidNotific
         }
     }
 
+    /// <summary>The ongoing notice's words follow the line (22d #23); re-posted only while the service runs.</summary>
+    public void KeepRunningLost(bool lost)
+    {
+        KeepRunningService.Lost = lost;
+        if (_keptRunning != true)
+            return; // the service shows the right words when it starts
+        try
+        {
+            NotificationManager.FromContext(context)!.Notify(KeepRunningService.NotificationId, KeepRunningService.Notice(context));
+        }
+        catch (Java.Lang.Exception e)
+        {
+            log.LogDebug("Background notice not updated: {Error}", e.Message);
+        }
+    }
+
     void AskBatteryExemption()
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(23) || context.GetSystemService(Context.PowerService) is not global::Android.OS.PowerManager power

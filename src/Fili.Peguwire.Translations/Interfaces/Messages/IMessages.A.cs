@@ -83,6 +83,8 @@ public partial interface IMessages
     string Agent_ChannelName { get; }
     string Agent_BackgroundChannel { get; }
     string Agent_BackgroundText { get; }
+    /// <summary>The background notice once a computer's line is lost and waits for the person (22d #23).</summary>
+    string Agent_BackgroundLost { get; }
     /// <summary>Added to the context row when the last request and its response came to more than 200k tokens.</summary>
     string Agent_Over200k { get; }
     /// <summary>Agent details' row of the last request's tokens, split.</summary>

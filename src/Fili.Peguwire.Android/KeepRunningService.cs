@@ -22,16 +22,24 @@ public sealed class KeepRunningService : Service
 
     public override IBinder? OnBind(Intent? intent) => null;
 
+    /// <summary>A computer's line is lost and waits for the person (22d #23): the notice says so. Set by <see cref="AndroidNotifications"/>.</summary>
+    internal static volatile bool Lost;
+
+    /// <summary>The ongoing notice, saying what is so now: watching, or a line lost.</summary>
+    internal static Notification Notice(Context context) =>
+        AndroidNotifications.Builder(context, AndroidNotifications.BackgroundChannel)
+            .SetSmallIcon(Resource.Drawable.ic_notification)!
+            .SetContentTitle("Peguwire")! // the wordmark, never translated
+            .SetContentText(Lost ? Tr.Agent_BackgroundLost : Tr.Agent_BackgroundText)!
+            .SetOngoing(true)!
+            .SetOnlyAlertOnce(true)!
+            .SetContentIntent(AndroidNotifications.OpenApp(context))!
+            .Build()!;
+
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
         AndroidNotifications.EnsureChannels(this);
-        var notice = AndroidNotifications.Builder(this, AndroidNotifications.BackgroundChannel)
-            .SetSmallIcon(Resource.Drawable.ic_notification)!
-            .SetContentTitle("Peguwire")! // the wordmark, never translated
-            .SetContentText(Tr.Agent_BackgroundText)!
-            .SetOngoing(true)!
-            .SetContentIntent(AndroidNotifications.OpenApp(this))!
-            .Build();
+        var notice = Notice(this);
         if (OperatingSystem.IsAndroidVersionAtLeast(34))
             StartForeground(NotificationId, notice, ForegroundService.TypeSpecialUse);
         else

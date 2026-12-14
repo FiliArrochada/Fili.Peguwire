@@ -37,6 +37,15 @@ public interface ISystemNotifications
     void KeepRunning(bool on);
 
     /// <summary>
+    /// Whether a computer's line is lost and waits for the person (<c>KeepRunningNotice</c>, 22d #23): the
+    /// ongoing notice of <see cref="KeepRunning"/> says so instead of "watching your agents". Nothing where
+    /// the head has no such notice. Never throws.
+    /// </summary>
+    void KeepRunningLost(bool lost)
+    {
+    }
+
+    /// <summary>
     /// The system shows none of this app's notifications, whatever Settings say (Android: the person refused
     /// the permission, or turned the app's notifications off in Android's settings). False where it cannot
     /// tell. Settings says so, and offers <see cref="OpenSystemSettings"/>.

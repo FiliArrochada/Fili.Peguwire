@@ -52,7 +52,7 @@ public partial class Spanish
     public string Agent_UsageNear => "{0} {1} {2:0}\u00A0%";
     public string Agent_UsageLimited => "{0} limitado";
     public string Agent_UsageLimitedUntil => "{0} limitado · hasta {1}";
-    public string Agent_UsageTip => "Cuenta {0}: {1}. Haz clic para ver los detalles.";
+    public string Agent_UsageTip => "Cuenta {0}: {1}. Haga clic para ver los detalles.";
     public string Agent_UsageFresh => "Empezar de nuevo reduciría lo que cada solicitud envía: {0}.";
     public string Agent_Until => "hasta las {0}";
     public string Agent_SinceUntil => "desde {0}, hasta las {1}";
@@ -64,7 +64,8 @@ public partial class Spanish
     public string Agent_AlertLine => "{0}: {1}";
     public string Agent_ChannelName => "Agentes";
     public string Agent_BackgroundChannel => "En segundo plano";
-    public string Agent_BackgroundText => "Vigilando tus agentes";
+    public string Agent_BackgroundText => "Vigilando sus agentes";
+    public string Agent_BackgroundLost => "Se perdió la conexión con un equipo: abra Peguwire para volver a conectar";
     public string Agent_Over200k => "más de 200k";
     public string Agent_LastRequest => "Última solicitud";
     public string Agent_RequestNew => "{0} nuevos";

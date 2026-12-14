@@ -198,19 +198,19 @@ public sealed class MachineRegistryTests : IDisposable
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new IOException("No route to host.");
     }
 
-    sealed class NoDocuments : IWorkspaceDocuments
+    internal sealed class NoDocuments : IWorkspaceDocuments
     {
         public Task<(System.Text.Json.JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
         public Task<ulong?> TrySetAsync(System.Text.Json.JsonElement value, ulong version, CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
     }
 
-    sealed class NoMachines : IMachineSource
+    internal sealed class NoMachines : IMachineSource
     {
         public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
         public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    sealed class NoActions : ITerminalActions
+    internal sealed class NoActions : ITerminalActions
     {
         public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
         public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);

@@ -65,6 +65,7 @@ public partial class Portuguese
     public string Agent_ChannelName => "Agentes";
     public string Agent_BackgroundChannel => "Em segundo plano";
     public string Agent_BackgroundText => "A acompanhar os seus agentes";
+    public string Agent_BackgroundLost => "Ligação a um computador perdida: abra o Peguwire para voltar a ligar";
     public string Agent_Over200k => "acima de 200k";
     public string Agent_LastRequest => "Último pedido";
     public string Agent_RequestNew => "{0} novos";
