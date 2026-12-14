@@ -63,11 +63,21 @@ public sealed class ComputerPairing : IComputerPairing
         if (PairingTransports.Read(_transports, link) is not { } code)
             return Tr.Pair_NotACode;
         var machine = code.Machine;
-        // The same computer and account paired again: the new key replaces the old one.
+        // The same computer and account paired again: the new key replaces the old one, which goes only once
+        // the new one is kept. Keeping can fail (a locked store): said, and the pairing already there stays.
         var replaced = Machines.Where(m => m.Id != machine.Id && m.SamePlace(machine)).ToList();
+        try
+        {
+            _secrets.Save(machine.Id, code.Secret);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException
+                                       or System.Security.Cryptography.CryptographicException)
+        {
+            _logger.LogWarning("The key for {Id} could not be kept: {Kind}", machine.Id, e.GetType().Name);
+            return Fmt(Tr.Pair_KeyNotKept, e.Message);
+        }
         foreach (var old in replaced)
             _secrets.Delete(old.Id);
-        _secrets.Save(machine.Id, code.Secret);
         _settings.Update(s => s with
         {
             Computers = [.. (s.Computers ?? []).Where(m => m.Id != machine.Id && !replaced.Any(r => r.Id == m.Id)), machine],

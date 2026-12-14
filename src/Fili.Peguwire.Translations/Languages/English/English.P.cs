@@ -138,6 +138,7 @@ public partial class English
     public string Pair_RelayKey => "Relay key";
     public string Pair_RelayBadAddress => "Not a relay address: use its https:// address, such as https://relay.example.org.";
     public string Pair_RelayShortKey => "The relay key has at least {0} characters: the one you set when you deployed the relay.";
+    public string Pair_RelayKeyNotKept => "The relay key could not be kept, so nothing was changed: {0}";
     public string Pair_RelayNoStore => "This computer has no place to keep the relay key and its certificate safely (on Linux, the desktop keyring through secret-tool).";
     public string Pair_RelayNotSetUp => "Set up a relay first: its address and key.";
     public string Pair_RelayKeyRefused => "The relay refused the key: check it, and change it here.";

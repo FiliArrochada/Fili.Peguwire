@@ -36,6 +36,21 @@ public class PairingCheckTests
     }
 
     [Fact]
+    public async Task A_check_tells_the_computer_nothing_before_the_device_keeps_its_key()
+    {
+        // Seen live (Linux, keyring locked): the check announced the device, then keeping its key failed, so the
+        // computer said "paired" while the device had nothing. The device's own connection announces, once kept.
+        await using var core = new ScriptedCore();
+
+        var result = await Check(() => core.Transport);
+
+        Assert.True(result.Connected);
+        Assert.Null(core.Document(DeviceArrival.DocumentName(Desk.Id)!));
+        lock (core.Calls)
+            Assert.DoesNotContain("doc.set", core.Calls);
+    }
+
+    [Fact]
     public async Task Text_that_is_no_code_tries_nothing()
     {
         var result = await PairingCheck.RunAsync([new TestTransport(() => throw new InvalidOperationException("dialled"))], "hello", new RecordingLogger(), Token);

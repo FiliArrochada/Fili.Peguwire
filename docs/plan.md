@@ -49,7 +49,10 @@ the owner pushes.
   `Peguwire.AppImage`. Proposed: `--channel linux-arm64` (feed `releases.linux-arm64.json`) and the file
   `Peguwire-linux-arm64.AppImage`; both permanent once published, so the owner's to confirm.
 - **Motion settings on iOS** (reduce motion; needs a Mac). Android's is read since 2026-12-14
-  (the animator scale, `PlatformDefaults.HeadAllowsMotion`), not yet seen on a device. Source: design 14
+  (the animator scale, `PlatformDefaults.HeadAllowsMotion`), seen 2026-12-14 on the WSA emulator
+  (Android 15) joined to the Linux test VM over SSH: a working terminal's icon changed between frames
+  at scale 1 and stood still at scale 0 after a restart; the VM's Give access said the emulator was
+  paired once its key was kept. Not yet on a phone. Source: design 14
   pass 26. State: planned.
 - **Browser notifications**: the browser head has no `ISystemNotifications`. Source: design 22 step 4.
   State: not planned.
@@ -210,6 +213,15 @@ Pasture continues from it. Open:
   keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
   a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer
   on it.
+- A joined computer's key is read on the UI thread (`MachineFactory.Create` → `JoinedComputers.For` →
+  `ISecretStore.Load`). On Linux that is `secret-tool lookup`, which answers in ~15 ms when the key is
+  missing (test VM, 2026-12-14), but which libsecret lets open an unlock prompt when the key is in a
+  locked keyring: the window then waits on it, up to the store's 30 s, per joined computer. Seen
+  2026-12-14 on the test VM with a throwaway keyring holding one such key, locked: the lookup opened
+  *Unlock Keyring* and was still waiting at 40 s. Reading the key when the carrier dials is not a small
+  change: what a carrier can do (`IUnpairingCarrier`, `IReachableCarrier`, `IRefusingCarrier`) is
+  found on the real carrier as the machine is made (`Carriers.Find`, `CarrierWatch.For`), which needs
+  the key; making machines off the UI thread is the other way.
 - Unconfirmed on a device (handoff note of 2026-11-18), tested headless since 2026-12-14: at phone
   width Tab from the drawer button reaches the settings gear
   (`On_a_narrow_view_tab_reaches_the_settings_gear`), and an overlay dialog takes focus, Tab and
@@ -225,7 +237,8 @@ Pasture continues from it. Open:
   back and the test inverted.
 - What needed the person while a phone's line was lost is not announced on return (22d #23). Its first
   half is fixed (2026-12-14, `KeepRunningNotice`): the background notice says a line is lost instead of
-  "Watching your agents", not yet seen on a device. The second half is as designed: the watch
+  "Watching your agents", seen 2026-12-14 on the WSA emulator (its line to the Linux test VM cut:
+  "Ligação a um computador perdida…" within 20 s). The second half is as designed: the watch
   forgets a terminal it no longer sees, and one that comes back is "shown by the sidebar, not announced"
   (`AgentAlertWatch`). Announcing on return means remembering states across a loss: the owner's word.
 - `file.edit` keeps text added around a set-up-owned file instead of refusing (core behaviour).
@@ -293,10 +306,17 @@ Each line points at items above or names what only the owner can do.
   and opening a marked terminal moved its cues to *acted on*);
   pane tabs and divider drags by hand on Windows (on Linux seen 2026-12-14: *Hand checks*); a phone over the relay and over real Wi-Fi; the `bridge` through
   each way in; the installed HcConnect helper over a real elevated login on a managed Windows;
-  notification withdrawal on Android (on Linux seen 2026-12-14, test VM, xfce4-notifyd: in front, the
+  notification withdrawal on a real Android phone (seen 2026-12-14 on the WSA emulator with *Keep
+  running in the background* on: hidden, a blocked terminal posted one `agents` notification and the
+  answer withdrew it; Android's own auto-group summary stayed beside the background notice. With it
+  off, the answer a minute later did not reach the hidden app (its line presumably cut; not
+  checked), and the notification went only once the app was back in front; on Linux seen 2026-12-14, test VM, xfce4-notifyd: in front, the
   window alone alerts; minimized, `Notify`; answered, `CloseNotification` and the daemon's
   `NotificationClosed` reason 3, closed by a call); Codex's own 7501
-  reports and IME (ADR-0004's checklist).
+  reports and IME (ADR-0004's checklist). A link with the confirmation mark end to end between two
+  instances on the Linux test VM alone (tried 2026-12-14): joining there asks the VM's keyring, which
+  is locked and was not unlocked or replaced; the bridge's refusal and its pass were seen in the
+  published build instead (built.md *Links*).
 - **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; ⋮ on hover with a
   mouse on Windows (the palette's keys and the split chord seen on Windows 2026-12-14, test VM,
   installed 0.8.0, by keyboard: Enter ran *New workspace*, Down moved twice, Esc closed; on Linux

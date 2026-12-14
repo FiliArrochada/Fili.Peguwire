@@ -138,6 +138,7 @@ public partial class Spanish
     public string Pair_RelayKey => "Clave del relé";
     public string Pair_RelayBadAddress => "No es una dirección de relé: use su dirección https://, como https://relay.example.org.";
     public string Pair_RelayShortKey => "La clave del relé tiene al menos {0} caracteres: la que fijó al instalar el relé.";
+    public string Pair_RelayKeyNotKept => "No se pudo guardar la clave del relé, así que no se cambió nada: {0}";
     public string Pair_RelayNoStore => "Este ordenador no tiene dónde guardar la clave del relé y su certificado de forma segura (en Linux, el llavero del escritorio mediante secret-tool).";
     public string Pair_RelayNotSetUp => "Configure primero un relé: su dirección y su clave.";
     public string Pair_RelayKeyRefused => "El relé rechazó la clave: compruébela y cámbiela aquí.";

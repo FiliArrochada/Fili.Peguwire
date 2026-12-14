@@ -95,5 +95,17 @@ do first. The rules are in README.md. -->
   counts as public it could say SSH was let in, because a rule Windows makes for one of its own apps
   allows everything to that app; such rules now count only for their app, so it says the firewall
   blocks SSH there, as it does.
+- **Give access says a device is paired only once it really is.** When the joining computer could not
+  keep the key (on Linux, with the system's keyring locked), it said nothing was paired while the
+  computer giving access already said it was. The computer now hears of the device only after its key
+  is kept.
+- **On a phone, a key that cannot be kept no longer costs the pairing you had.** Pairing again with a
+  computer removed its old key before keeping the new one, so when keeping failed the phone was left
+  with neither, and no word why. It now says why and keeps the pairing you had.
+- **Setting up a relay says when its key cannot be kept.** With the system's keyring locked, *Save*
+  in the relay setup did nothing you could see. It now says the key was not kept, and leaves the
+  setup as it was.
+- **Unpairing a device right after it arrived no longer leaves "is paired" on screen.** Give access
+  kept saying the device was paired after you unpaired it there; it now goes back to the start.
 
 ## Before you update

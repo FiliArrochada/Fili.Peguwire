@@ -14,14 +14,18 @@ sealed class KeychainSecretStore : ISecretStore
 
     public void Save(string id, string secret)
     {
-        Delete(id);
+        // Added, or updated in place when it is there: never deleted first, so a refusal leaves the key
+        // the device already had.
+        var value = NSData.FromString(secret, NSStringEncoding.UTF8);
         var status = SecKeyChain.Add(new SecRecord(SecKind.GenericPassword)
         {
             Service = Service,
             Account = id,
-            ValueData = NSData.FromString(secret, NSStringEncoding.UTF8),
+            ValueData = value,
             Accessible = SecAccessible.AfterFirstUnlockThisDeviceOnly,
         });
+        if (status == SecStatusCode.DuplicateItem)
+            status = SecKeyChain.Update(Query(id), new SecRecord(SecKind.GenericPassword) { ValueData = value });
         if (status != SecStatusCode.Success)
             throw new InvalidOperationException($"The Keychain refused the key ({status}).");
     }

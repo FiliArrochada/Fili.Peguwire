@@ -318,10 +318,36 @@ public sealed class RelayTests : IAsyncDisposable
         Assert.Equal(Tr.Pair_RelayNoStore, method.Unavailable);
     }
 
+    [Fact]
+    public async Task A_relay_key_the_store_cannot_keep_says_so_and_changes_nothing()
+    {
+        var dir = Directory.CreateTempSubdirectory("peguwire-relay-").FullName;
+        try
+        {
+            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+            var secrets = new MemorySecrets { Refuses = true };
+            await using var method = new RelayPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets, () => _core);
+
+            Assert.Equal(Fmt(Tr.Pair_RelayKeyNotKept, "the store is locked"), method.SetUp("https://relay.example.org", Key));
+            Assert.Null(settings.Current.RelayAddress);
+            Assert.False(method.IsSetUp);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     sealed class MemorySecrets : ISecretStore
     {
         readonly Dictionary<string, string> _items = [];
-        public void Save(string id, string secret) => _items[id] = secret;
+        public bool Refuses { get; init; }
+        public void Save(string id, string secret)
+        {
+            if (Refuses)
+                throw new IOException("the store is locked");
+            _items[id] = secret;
+        }
         public string? Load(string id) => _items.GetValueOrDefault(id);
         public void Delete(string id) => _items.Remove(id);
     }

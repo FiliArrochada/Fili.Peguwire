@@ -33,9 +33,6 @@ public static class PairingCheck
     /// <summary>The longest a check takes, reaching and hello together.</summary>
     public static TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>How long the arrival note may take once connected (DeviceArrival).</summary>
-    internal static TimeSpan ArrivalLimit { get; set; } = TimeSpan.FromSeconds(5);
-
     public static async Task<PairingCheckResult> RunAsync(IEnumerable<IPairingTransport> transports, string link, ILogger logger,
         CancellationToken cancellationToken = default)
     {
@@ -49,21 +46,10 @@ public static class PairingCheck
         limit.CancelAfter(Timeout);
         try
         {
+            // Hello and nothing more. No arrival note (DeviceArrival) from here: keeping the key comes after the
+            // check and can still fail (a locked keyring), and the computer would say "paired" to a device
+            // that kept nothing. The device's own connection announces it once the key is kept.
             await using var connection = await HerdrConnection.ConnectAsync(carrier, cancellationToken: limit.Token).ConfigureAwait(false);
-            // The computer's dialog turns its code into "paired" as soon as this lands (DeviceArrival).
-            // A few seconds at most: connected is what the check asked, and a core that answers hello and
-            // then nothing must not hold the dialog.
-            if (DeviceArrival.DocumentName(machine.Id) is { } arrival)
-            {
-                try
-                {
-                    await DeviceArrival.MarkAsync(connection, arrival, logger).WaitAsync(ArrivalLimit, limit.Token).ConfigureAwait(false);
-                }
-                catch (TimeoutException)
-                {
-                    logger.LogDebug("Pairing check {Id}: the computer did not take the arrival note in time", machine.Id);
-                }
-            }
             logger.LogInformation("Pairing check {Id}: connected in {Ms} ms", machine.Id, clock.ElapsedMilliseconds);
             return new(true, null, null, null, Details(machine, null, "connected", clock.ElapsedMilliseconds, carrier), machine.Name);
         }

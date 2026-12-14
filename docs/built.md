@@ -422,7 +422,12 @@ platform). *Seen live* records where a person or a live run saw it work.
     no server; the device redials when a Remote Desktop window to that computer opens.
 - **How the pieces fit:** each transport reads its own codes (`IPairingTransport.Read`); the stored
   `PairedMachine.Kind` (SSH too) picks the transport in `ComputerPairing`/`JoinedComputers`.
-  *Give access* polls this computer's core for the device's arrival (`CoreDeviceArrivals`). A computer
+  *Give access* polls this computer's core for the device's arrival (`CoreDeviceArrivals`), which the
+  device writes from its own connection once its key is kept (`DeviceArrival.Announce`), never from the
+  check before (`PairingCheck`): keeping can still fail, which says why and, on a phone or a page as
+  on a desktop, leaves the pairing already there and its key (`ComputerPairing.Pair` drops a replaced
+  key only after the new one is kept). A one-computer run on the joining side (`--local`, `--session`,
+  `--profile`) connects no joined computer, so there the giving side waits for *Done*. A computer
   not reached is explained by `Unreachable.Explain` (no answer, refused, unknown name). SSH:
   `SshCarrier`, `ServerKey`, `SshTransport`; every SSH failure is a `HerdrConnectionException` in
   words. Web: `Fili.Peguwire.Transport.Web.Host` (`WebGateway`, `WebPairingMethod`); the carrier hears
@@ -432,7 +437,8 @@ platform). *Seen live* records where a person or a live run saw it work.
   files of a known type; a page keeps its token in `SiteSecretStore` (`Peguwire.secret.<id>`). Relay:
   `/wait` and `/accept` need the key (`Authorization: Bearer`), `/join` does not; `RelayCarrier` runs
   TLS through the relay, `RelayListener` and `RelayPairingMethod` (`.Relay.Host`) wait on it only
-  while a device is let in that way; the offer names the page (`RelayAddress.Page`, built by
+  while a device is let in that way; a relay key the secret store cannot keep leaves the setup as it
+  was and says so (`Pair_RelayKeyNotKept`); the offer names the page (`RelayAddress.Page`, built by
   `relay.cs --site`). Remote Desktop: `Fili.Peguwire.Transport.Rdp.Host` (`RdpPairingMethod`,
   `RdpListener`, `RdpChannels`) keeps one channel `Peguwire::Core` open per device (`RdpDevices`,
   token hashes), its first message naming the computer (`RdpComputer`); the plug-in offers it on pipe
@@ -443,7 +449,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   `PairingCheckTests`, `DeviceArrivalTests` (the arrival document against `ScriptedCore`), `PairingTests`, `RefusedPairingTests`, `QrViewTests`, `LocalNetworkTests`,
   `SafeTextTests`; per way `SshAccessTests`, `SshdConfigTests`, `SshServerSeesTests`, `SshCommandEndTests`,
   `WebGatewayTests`, `WebPairingTests`, `SitePagesTests`, `RelayTests`, `RdpTests`; seven view tests of
-  the dialog. `DeviceArrival` has no unit test.
+  the dialog.
 - **Docs:** design 17, 19 §4 B; ADR-0014, 0019; guide 05, 06, 07; [relay.md](relay.md).
 - **Shipped:** SSH 0.1.0; Web, Relay, RDP and the `peguwire-pair:1:<kind>:` codes 0.1.2; steps, arrival,
   away from home, named failures 0.2.0; check before saving, network, firewall and sshd notes 0.4.0.

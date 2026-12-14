@@ -140,6 +140,7 @@ public partial interface IMessages
     string Pair_RelayKey { get; }
     string Pair_RelayBadAddress { get; }
     string Pair_RelayShortKey { get; }
+    string Pair_RelayKeyNotKept { get; }
     string Pair_RelayNoStore { get; }
     string Pair_RelayNotSetUp { get; }
     string Pair_RelayKeyRefused { get; }

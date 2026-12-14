@@ -138,6 +138,7 @@ public partial class French
     public string Pair_RelayKey => "Clé du relais";
     public string Pair_RelayBadAddress => "Ce n’est pas une adresse de relais\u00A0: utilisez son adresse https://, comme https://relay.example.org.";
     public string Pair_RelayShortKey => "La clé du relais a au moins {0} caractères\u00A0: celle choisie en installant le relais.";
+    public string Pair_RelayKeyNotKept => "La clé du relais n’a pas pu être conservée, rien n’a donc été modifié\u00A0: {0}";
     public string Pair_RelayNoStore => "Cet ordinateur n’a pas d’endroit où garder la clé du relais et son certificat en sécurité (sous Linux, le trousseau du bureau via secret-tool).";
     public string Pair_RelayNotSetUp => "Configurez d’abord un relais\u00A0: son adresse et sa clé.";
     public string Pair_RelayKeyRefused => "Le relais a refusé la clé\u00A0: vérifiez-la, et changez-la ici.";

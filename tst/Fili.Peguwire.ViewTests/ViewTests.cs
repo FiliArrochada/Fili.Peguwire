@@ -2844,6 +2844,43 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Unpairing_the_device_that_just_arrived_takes_back_that_it_is_paired()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var arrivals = new FakeArrivals();
+        var letIn = new OfferingLetIn { ListsLetIn = true };
+        var window = Show(Pairing.PairingDialogs.PairDevice([letIn], null, () => { }, arrivals: arrivals), 560, 760);
+        try
+        {
+            void Click(string text)
+            {
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text))
+                    .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Settle();
+            }
+            bool Says(string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text);
+
+            window.GetVisualDescendants().OfType<TextBox>().First().Text = "Tablet";
+            Click(Localization.Texts.Tr.Pair_AddKey);
+            arrivals.Arrive();
+            await Task.Delay(50);
+            Settle();
+            Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
+
+            // Unpaired right there: no longer said to be paired, and the form is back for another.
+            Click(Localization.Texts.Tr.Pair_Unpair);
+            Assert.Equal(["k1"], letIn.Unpaired);
+            Assert.False(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     sealed class FakeArrivals : Pairing.IDeviceArrivals
     {
         readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -2943,9 +2980,16 @@ public sealed class ViewTests : IAsyncDisposable
         public IReadOnlyList<string> Notes => ["Adds one line to ~/.ssh/authorized_keys."];
         public string DefaultHost => "192.0.2.20";
         public int DefaultPort => 22;
-        public Transport.PairingOffer Offer(string deviceName, string host, int port) =>
-            new("k1", Transport.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
-        public IReadOnlyList<Transport.PairedDevice> Devices() => [];
+        /// <summary>Lists each device it let in until unpaired (off: lists none).</summary>
+        public bool ListsLetIn { get; init; }
+        readonly List<Transport.PairedDevice> _letIn = [];
+        public Transport.PairingOffer Offer(string deviceName, string host, int port)
+        {
+            _letIn.Add(new Transport.PairedDevice("k1", deviceName));
+            return new("k1", Transport.PairingLink.Write("ssh", "{}"u8.ToArray()), $"Connects to me@{host}.", new bool[21, 21]);
+        }
+        public IReadOnlyList<Transport.PairedDevice> Devices() =>
+            ListsLetIn ? _letIn.Where(d => !Unpaired.Contains(d.Id)).ToList() : [];
         public bool Refuses { get; set; }
 
         /// <summary>What the server is said to have seen, and how often it was asked.</summary>

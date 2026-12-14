@@ -138,6 +138,7 @@ public partial class Portuguese
     public string Pair_RelayKey => "Chave do relay";
     public string Pair_RelayBadAddress => "Não é um endereço de relay: use o endereço https:// dele, como https://relay.example.org.";
     public string Pair_RelayShortKey => "A chave do relay tem pelo menos {0} caracteres: a que definiu ao instalar o relay.";
+    public string Pair_RelayKeyNotKept => "Não foi possível guardar a chave do relay, por isso nada foi alterado: {0}";
     public string Pair_RelayNoStore => "Este computador não tem onde guardar a chave do relay e o seu certificado em segurança (no Linux, o porta-chaves do ambiente de trabalho através do secret-tool).";
     public string Pair_RelayNotSetUp => "Configure primeiro um relay: o endereço e a chave.";
     public string Pair_RelayKeyRefused => "O relay recusou a chave: verifique-a e altere-a aqui.";

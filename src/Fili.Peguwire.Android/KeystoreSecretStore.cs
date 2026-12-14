@@ -29,7 +29,10 @@ sealed class KeystoreSecretStore(string folder, string alias = "peguwire-secrets
         var sealedBytes = cipher.DoFinal(Encoding.UTF8.GetBytes(secret))!;
         var iv = cipher.GetIV()!;
         Directory.CreateDirectory(folder);
-        File.WriteAllBytes(PathOf(id), [(byte)iv.Length, .. iv, .. sealedBytes]);
+        // Written beside it, then moved over it: a write that fails (a full disk) leaves the key that was there.
+        var path = PathOf(id);
+        File.WriteAllBytes(path + ".new", new[] { (byte)iv.Length }.Concat(iv).Concat(sealedBytes).ToArray());
+        File.Move(path + ".new", path, overwrite: true);
     }
 
     public string? Load(string id)

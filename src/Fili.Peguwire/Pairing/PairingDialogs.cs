@@ -346,13 +346,13 @@ public static class PairingDialogs
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 {
                     if (!cts.IsCancellationRequested)
-                        ShowArrived(deviceName);
+                        ShowArrived(id, deviceName);
                 });
             }
         }
 
         // The device connected: the code is put away (it has done its job), the device is listed.
-        void ShowArrived(string deviceName)
+        void ShowArrived(string id, string deviceName)
         {
             resume = null;
             StopWaiting();
@@ -361,7 +361,14 @@ public static class PairingDialogs
             Avalonia.Automation.AutomationProperties.SetLiveSetting(said, Avalonia.Automation.AutomationLiveSetting.Polite);
             body.Children.Add(said);
             body.Children.Add(Text(Tr.Pair_ArrivedNote));
-            AddDevices(() => ShowArrived(deviceName));
+            // "Is paired" only while it is: unpairing that device here goes back to the start.
+            AddDevices(() =>
+            {
+                if (pairing.Devices().Any(d => d.Id == id))
+                    ShowArrived(id, deviceName);
+                else
+                    ShowStart();
+            });
             var done = Button(Tr.Common_Done, close, primary: true);
             body.Children.Add(Buttons(done));
             Avalonia.Threading.Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);

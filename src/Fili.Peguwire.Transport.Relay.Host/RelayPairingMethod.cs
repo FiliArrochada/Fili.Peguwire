@@ -121,7 +121,19 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
         if (key.Length == 0 && Key is null || key.Length is > 0 and < MinKeyLength)
             return Fmt(Tr.Pair_RelayShortKey, MinKeyLength);
         if (key.Length > 0)
-            _secrets.Save(KeySecretId, key);
+        {
+            // A locked keyring (secret-tool) or a store that cannot write says so here, and nothing
+            // changes: the address is kept only with its key.
+            try
+            {
+                _secrets.Save(KeySecretId, key);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or CryptographicException)
+            {
+                _logger.LogWarning("Relay key not kept: {Error}", e.GetType().Name);
+                return Fmt(Tr.Pair_RelayKeyNotKept, e.Message);
+            }
+        }
         _settings.Update(s => s with { RelayAddress = address.Trim() });
         _logger.LogInformation("Relay set up: {Relay}", relay.Authority);
         // Devices already let in follow the computer to the new setup (their codes name the old relay

@@ -54,6 +54,21 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_key_that_cannot_be_kept_says_so_and_leaves_the_pairing_already_there()
+    {
+        var pairing = Pairing(Store());
+        pairing.Pair(Link("a1", "desk"));
+        _secrets.Refuses = true;
+
+        // The same computer again, as after its key was replaced there: the old one must not go first.
+        var said = pairing.Pair(Link("a2", "desk"));
+
+        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_KeyNotKept, "the store is locked"), said);
+        Assert.Equal(["a1"], pairing.Machines.Select(m => m.Id));
+        Assert.Equal(Key("a1"), _secrets.Load("a1"));
+    }
+
+    [Fact]
     public void Switching_uses_the_other_computer_and_survives_a_restart()
     {
         var store = Store();
@@ -135,7 +150,16 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     sealed class MemorySecrets : ISecretStore
     {
         readonly Dictionary<string, string> _items = [];
-        public void Save(string id, string secret) => _items[id] = secret;
+
+        /// <summary>Saving fails from then on, as a locked keyring or a full disk does.</summary>
+        public bool Refuses { get; set; }
+
+        public void Save(string id, string secret)
+        {
+            if (Refuses)
+                throw new IOException("the store is locked");
+            _items[id] = secret;
+        }
         public string? Load(string id) => _items.GetValueOrDefault(id);
         public void Delete(string id) => _items.Remove(id);
     }
