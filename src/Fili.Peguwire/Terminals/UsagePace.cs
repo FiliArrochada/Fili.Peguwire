@@ -47,20 +47,23 @@ public sealed class UsagePace(SettingsStore settings)
 
     /// <summary>
     /// The readings after one more report, or null when nothing changes: those older than <see cref="Kept"/> go,
-    /// and so do a window's from before its reset; a long window with a share and a reset gets one, unless it had
-    /// one within <see cref="Every"/>.
+    /// and so do those whose window has reset since; a long window with a share and a reset gets one, unless it
+    /// had one within <see cref="Every"/>. Readings are kept per reset, not per agent and window alone: two
+    /// accounts of one agent (on two computers, say) report the same window with different resets, and each
+    /// would otherwise wipe the other's day and rewrite the settings at every report.
     /// </summary>
     public static List<UsageReading>? Next(IReadOnlyList<UsageReading> kept, string agent, IEnumerable<AgentLimit> limits, DateTimeOffset at)
     {
         var now = at.ToUnixTimeSeconds();
         var windows = limits.Where(l => Counts(l) && l is { Percent: not null, ResetsAt: not null })
-            .GroupBy(l => l.Name, StringComparer.Ordinal).Select(g => g.First()).ToList();
-        var next = kept.Where(k => now - k.At <= Kept.TotalSeconds
-                && !(k.Agent == agent && windows.Any(w => w.Name == k.Window && w.ResetsAt!.Value.ToUnixTimeSeconds() != k.ResetsAt)))
-            .ToList();
+            .GroupBy(l => (l.Name, l.ResetsAt!.Value.ToUnixTimeSeconds())).Select(g => g.First()).ToList();
+        var next = kept.Where(k => now - k.At <= Kept.TotalSeconds && k.ResetsAt > now).ToList();
         foreach (var w in windows)
-            if (!next.Any(k => k.Agent == agent && k.Window == w.Name && Math.Abs(now - k.At) < Every.TotalSeconds))
-                next.Add(new UsageReading(agent, w.Name, w.ResetsAt!.Value.ToUnixTimeSeconds(), w.Percent!.Value, now));
+        {
+            var reset = w.ResetsAt!.Value.ToUnixTimeSeconds();
+            if (!next.Any(k => k.Agent == agent && k.Window == w.Name && k.ResetsAt == reset && Math.Abs(now - k.At) < Every.TotalSeconds))
+                next.Add(new UsageReading(agent, w.Name, reset, w.Percent!.Value, now));
+        }
         return next.SequenceEqual(kept) ? null : next;
     }
 

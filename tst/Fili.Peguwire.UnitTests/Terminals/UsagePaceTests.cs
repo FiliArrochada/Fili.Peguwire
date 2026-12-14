@@ -55,8 +55,25 @@ public sealed class UsagePaceTests : IDisposable
         // After 25 hours a reading goes; after the window resets, all of that window's do.
         var later = UsagePace.Next(kept, "claude", Report(70), Now.AddHours(1.5))!;
         Assert.DoesNotContain(later, k => k.Percent == 40);
-        var reset = UsagePace.Next(kept, "claude", Report(2, Reset.AddDays(7)), Now)!;
+        var lastDay = UsagePace.Next([], "claude", Report(90), Reset.AddHours(-20))!;
+        var reset = UsagePace.Next(lastDay, "claude", Report(2, Reset.AddDays(7)), Reset.AddHours(1))!;
         Assert.Equal([2.0], reset.Select(k => k.Percent));
+    }
+
+    [Fact]
+    public void Two_accounts_of_one_agent_keep_each_their_own_day()
+    {
+        // The same agent's 7-day window on two accounts (two computers, say): one resets in 3 days, one in 5.
+        var other = Now.AddDays(5);
+        var kept = UsagePace.Next([], "claude", [Week(40)], Now.AddHours(-24))!;
+        kept = UsagePace.Next(kept, "claude", [Week(10, other)], Now.AddHours(-23.8))!;
+
+        // Within the hour each has its reading: taking turns adds nothing, so nothing is written.
+        Assert.Null(UsagePace.Next(kept, "claude", [Week(41)], Now.AddHours(-23.6)));
+        Assert.Null(UsagePace.Next(kept, "claude", [Week(11, other)], Now.AddHours(-23.4)));
+
+        Assert.Equal((Now.AddHours(-24), 40.0), UsagePace.DayAgo(kept, "claude", Week(62), Now));
+        Assert.Equal((Now.AddHours(-23.8), 10.0), UsagePace.DayAgo(kept, "claude", Week(30, other), Now));
     }
 
     [Fact]

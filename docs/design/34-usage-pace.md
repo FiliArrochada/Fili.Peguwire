@@ -37,8 +37,11 @@ earlier readings kept somewhere.** That is the decision.
 
 **C**, with A as its fallback:
 
-- Keep, per agent and window, one reading per hour (share and time) for the last 25 hours, in
-  settings (`AppSettings`, a small list; readings of a window that has reset are dropped).
+- Keep, per agent, window and reset, one reading per hour (share and time) for the last 25 hours, in
+  settings (`AppSettings`, a small list; readings of a window that has reset are dropped). Per
+  reset, because two accounts of one agent report the same window with different resets: keyed by
+  agent and window alone, each wiped the other's day and rewrote the settings at every report
+  (review, 2026-12-14).
 - Pace = (share now − share 24 h ago) / 24 h when a reading at least 20 h old exists in the same
   window; else the average since the window opened, as today.
 - The 5-hour window keeps today's rule: its own length is already "recent".

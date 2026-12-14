@@ -577,7 +577,8 @@ second one running beside it. Crush
   each usage window with its reset). The status bar warns only at 80 %+, when a window will fill before
   its reset ("full ≈ 15:00"), or when stopped on a limit. A rate-limited agent shows "until 15:00".
   A window longer than a day forecasts from the last day's use once a reading 20 h old is kept
-  (`UsagePace`, an hourly reading for 25 h in settings; design 34 option C), else from its average.
+  (`UsagePace`, an hourly reading for 25 h in settings, per window and reset, so two accounts of one
+  agent keep each their own; design 34 option C), else from its average.
 - **Code:** `Terminals/AgentReport.cs`, `AgentTexts.cs`, `UsagePace.cs`. Tests: `AgentReportTests`,
   `AgentReportLanguageTests`, `TurnCostTests`, `UsagePaceTests`, three view tests.
 - **Docs:** design 22 §L steps 2 and 4, D21; design 34; guide 03.
