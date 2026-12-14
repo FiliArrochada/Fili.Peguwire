@@ -42,4 +42,12 @@ public partial interface IMessages
     string Template_NoInstructions { get; }
     /// <summary>A new template's name is in use ({0}, the name).</summary>
     string Template_NameTaken { get; }
+    /// <summary>One-time tip by a sidebar row's state icon (design 19 §4 D).</summary>
+    string Tip_States { get; }
+    /// <summary>One-time tip by the palette's chord ({0}, the chord).</summary>
+    string Tip_Palette { get; }
+    /// <summary>One-time tip after a pane is first closed: its program goes on.</summary>
+    string Tip_KeepsRunning { get; }
+    /// <summary>Closes a tip.</summary>
+    string Tip_GotIt { get; }
 }

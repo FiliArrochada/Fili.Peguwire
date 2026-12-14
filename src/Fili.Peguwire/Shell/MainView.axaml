@@ -259,6 +259,8 @@
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0" IsVisible="{Binding Updates.HasMessage}">
             <Button DockPanel.Dock="Right" Classes="text small" Content="{Binding Updates.ApplyLabel}"
                     Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.IsReady}" />
+            <Button x:Name="WhatsNew" DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Updates_WhatsNew}"
+                    Command="{Binding Updates.ShowNotesCommand}" IsVisible="{Binding Updates.HasNotes}" />
             <TextBlock Classes="caption" Text="{Binding Updates.Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
           </DockPanel>
           <!-- The tree's heading, the tree, the agents: one grid, so whichever is open takes the room the other gives up when folded (MainView.ApplyFolds). -->
@@ -1159,7 +1161,7 @@
         </ItemsControl>
         <!-- Where a drag would land (a new pane on an edge, or the pane itself), and a divider being dragged. -->
         <Canvas x:Name="DropLayer" IsHitTestVisible="False">
-          <Border x:Name="DropPreview" IsVisible="False" BorderThickness="2" CornerRadius="2"
+          <Border x:Name="DropPreview" IsVisible="False" BorderThickness="2" CornerRadius="{DynamicResource FiliCornerRadius}"
                   BorderBrush="{DynamicResource FiliPrimaryBrush}" Background="{DynamicResource FiliPrimaryBrush}" Opacity="0.35" />
         </Canvas>
         </Panel>
@@ -1221,27 +1223,31 @@
         <!-- Only when something is wrong: what happened, and the one thing to do about it. Over the
              panes, never above them: taking layout space would resize the terminals (ADR-0008). On a paper:
              the alert's own ground is a faint tint, made for a page, and the terminal's text showed through it. -->
-        <Border Classes="paper elevation4" VerticalAlignment="Bottom" Margin="16" IsVisible="{Binding Connection.HasBanner}">
+        <Border x:Name="Banner" Classes="paper elevation4" VerticalAlignment="Bottom" Margin="16" IsVisible="{Binding Connection.HasBanner}">
           <Border Classes="alert warning">
             <DockPanel>
               <!-- The alert's own icon slot: size, gap and colour are the theme's. -->
               <PathIcon DockPanel.Dock="Left" Data="{icons:PeguIcon AlertOutline}" VerticalAlignment="Center" />
-              <!-- The one thing to do, in words beside its glyph (docs/design/18, UX-001): a play icon does not say
-                   "Start Herdr Core" on its own, and a phone has no tooltip. -->
-              <Button x:Name="BannerAction" DockPanel.Dock="Right" Classes="text" VerticalAlignment="Center" Command="{Binding Connection.RetryCommand}"
-                      IsVisible="{Binding Connection.HasAction}" AutomationProperties.Name="{Binding Connection.ActionText}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                  <PathIcon Width="18" Height="18" VerticalAlignment="Center"
-                                   Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
-                  <TextBlock Text="{Binding Connection.ActionText}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-              <!-- No hc: where to get it, or where it is. Peguwire never installs it (ADR-0003). -->
-              <Button x:Name="ChooseHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_ChooseHc}" Margin="0,0,8,0"
-                      IsVisible="{Binding Connection.IsNotInstalled}" />
-              <Button x:Name="InstallHc" DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Main_InstallInstructions}" Margin="0,0,8,0"
-                      IsVisible="{Binding Connection.IsNotInstalled}" />
-              <TextBlock Classes="body2" Text="{Binding Connection.Banner}" TextWrapping="Wrap" VerticalAlignment="Center"
+              <!-- Beside the words while there is room; under them, at the right, once the banner is narrow
+                   (MainView.PlaceBannerActions), so the words never shrink to a sliver. -->
+              <StackPanel x:Name="BannerActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- No hc: where to get it, or where it is. Peguwire never installs it (ADR-0003). -->
+                <Button x:Name="InstallHc" Classes="text" Content="{loc:Localize Main_InstallInstructions}" Margin="0,0,8,0"
+                        IsVisible="{Binding Connection.IsNotInstalled}" />
+                <Button x:Name="ChooseHc" Classes="text" Content="{loc:Localize Main_ChooseHc}" Margin="0,0,8,0"
+                        IsVisible="{Binding Connection.IsNotInstalled}" />
+                <!-- The one thing to do, in words beside its glyph (docs/design/18, UX-001): a play icon does not say
+                     "Start Herdr Core" on its own, and a phone has no tooltip. -->
+                <Button x:Name="BannerAction" Classes="text" VerticalAlignment="Center" Command="{Binding Connection.RetryCommand}"
+                        IsVisible="{Binding Connection.HasAction}" AutomationProperties.Name="{Binding Connection.ActionText}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Width="18" Height="18" VerticalAlignment="Center"
+                                     Data="{Binding Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+                    <TextBlock Text="{Binding Connection.ActionText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+              <TextBlock x:Name="BannerText" Classes="body2" Text="{Binding Connection.Banner}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Assertive" />
             </DockPanel>
           </Border>

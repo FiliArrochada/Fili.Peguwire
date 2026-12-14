@@ -152,17 +152,45 @@ public class SettingsViewModelTests
         new(settings ?? new AppSettings(), s => saved?.Add(s), mac: false);
 
     [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    public void The_motion_note_names_the_setting_this_system_has_or_says_none_is_read(bool windows, bool linux)
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, false, false)]
+    public void The_motion_note_names_the_setting_this_system_has_or_says_none_is_read(bool windows, bool linux, bool android)
     {
-        var note = SettingsViewModel.MotionNoteFor(windows, linux);
-        var follows = windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux : Tr.Settings_MotionNotRead;
+        var note = SettingsViewModel.MotionNoteFor(windows, linux, android);
+        var follows = windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux
+            : android ? Tr.Settings_MotionFollowsAndroid : Tr.Settings_MotionNotRead;
 
         Assert.Equal($"{Tr.Settings_MotionNote} {follows}", note);
         // Only this system's sentence: Windows' setting is never named on Linux, nor on a Mac.
-        Assert.Single(new[] { Tr.Settings_MotionFollowsWindows, Tr.Settings_MotionFollowsLinux, Tr.Settings_MotionNotRead }, note.Contains);
+        Assert.Single(new[] { Tr.Settings_MotionFollowsWindows, Tr.Settings_MotionFollowsLinux, Tr.Settings_MotionFollowsAndroid, Tr.Settings_MotionNotRead }, note.Contains);
+    }
+
+    [Fact]
+    public void The_heads_own_reading_of_motion_wins_and_a_scale_of_zero_means_none()
+    {
+        // Android's "Remove animations" sets the animator scale to 0; the head reads it, the base cannot.
+        Assert.False(Common.PlatformDefaults.AnimatorMotion(0f));
+        Assert.True(Common.PlatformDefaults.AnimatorMotion(0.5f));
+        Assert.True(Common.PlatformDefaults.AnimatorMotion(1f));
+        var before = Common.PlatformDefaults.HeadAllowsMotion;
+        try
+        {
+            // Both ways, so it holds whatever this machine's own setting says.
+            Common.PlatformDefaults.HeadAllowsMotion = () => false;
+            Assert.False(Common.PlatformDefaults.SystemAllowsMotion());
+            Common.PlatformDefaults.HeadAllowsMotion = () => true;
+            Assert.True(Common.PlatformDefaults.SystemAllowsMotion());
+            Common.PlatformDefaults.HeadAllowsMotion = null;
+            var own = Common.PlatformDefaults.SystemAllowsMotion();
+            Common.PlatformDefaults.HeadAllowsMotion = () => null; // no answer: this OS's own reading
+            Assert.Equal(own, Common.PlatformDefaults.SystemAllowsMotion());
+        }
+        finally
+        {
+            Common.PlatformDefaults.HeadAllowsMotion = before;
+        }
     }
 
     [Fact]

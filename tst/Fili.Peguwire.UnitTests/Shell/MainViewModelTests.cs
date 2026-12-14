@@ -32,11 +32,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     readonly WorkspaceStore _store;
     readonly MainViewModel _vm;
     readonly InlineDispatcher _ui = new();
+    readonly SettingsStore _settings;
 
     public MainViewModelTests()
     {
         var ui = _ui;
-        var settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
         _terminals = new TerminalListViewModel(ui);
         _store = new WorkspaceStore(_documents, ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
@@ -81,6 +82,59 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     TerminalItemViewModel Row(string address) => _terminals.Find(address)!;
+
+    // ---- One-time tips (design 19 §4 D) --------------------------------------------------------
+
+    [Fact]
+    public async Task A_tip_is_spent_only_once_shown_and_one_a_run()
+    {
+        var shown = new List<string>();
+        var onScreen = false;
+        _vm.ShowTip = tip =>
+        {
+            if (!onScreen)
+                return false;
+            shown.Add(tip);
+            return true;
+        };
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", "working") });
+        Assert.Empty(shown); // not on screen: kept for later
+        Assert.Null(_settings.Current.TipsSeen);
+
+        onScreen = true;
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", "blocked") });
+        Assert.Equal([Tips.States], shown);
+        Assert.Equal([Tips.States], new SettingsStore(Path.Combine(_dir, "settings.json")).Current.TipsSeen); // kept for every run
+
+        // Another tip reached in the same run waits for the next: closing a running pane teaches nothing now.
+        _vm.SelectedNode = Row("t1");
+        await _vm.CloseFocusedPaneAsync();
+        Assert.Single(shown);
+    }
+
+    [Fact]
+    public async Task A_tip_already_seen_here_is_never_shown_again_and_closing_a_running_pane_teaches_it_goes_on()
+    {
+        _settings.Update(s => s with { TipsSeen = [Tips.States, Tips.Palette] });
+        var shown = new List<string>();
+        _vm.ShowTip = tip =>
+        {
+            shown.Add(tip);
+            return true;
+        };
+        var w = await InWorkspace("t1");
+        _terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", "working") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = w } },
+        });
+        Assert.Empty(shown);
+
+        _vm.SelectedNode = Row("t1");
+        await _vm.CloseFocusedPaneAsync();
+        Assert.Equal([Tips.KeepsRunning], shown);
+        Assert.Empty(_actions.Ended); // closing only detached
+    }
 
     [Fact]
     public void An_error_stays_until_dismissed_and_is_kept()

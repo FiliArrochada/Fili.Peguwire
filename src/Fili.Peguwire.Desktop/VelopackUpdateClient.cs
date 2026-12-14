@@ -63,6 +63,9 @@ public sealed class VelopackUpdateClient : IUpdateClient
         return _found?.TargetFullRelease.Version.ToString();
     }
 
+    /// <summary>The found release's own notes, as <c>vpk pack --releaseNotes</c> put them in the feed: Markdown only.</summary>
+    public string? Notes => _found?.TargetFullRelease.NotesMarkdown is { Length: > 0 } notes ? notes : null;
+
     public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken) =>
         _manager is null || _found is null ? Task.CompletedTask : _manager.DownloadUpdatesAsync(_found, progress, cancellationToken);
 

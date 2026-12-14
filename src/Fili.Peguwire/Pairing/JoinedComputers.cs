@@ -12,12 +12,15 @@ namespace Fili.Peguwire.Pairing;
 /// connection carrying the pairing (<see cref="ConnectionProfile.Paired"/>), shown in the window beside
 /// every other computer (ADR-0015); its key is kept in the platform's secret store, never in the settings,
 /// and it is reached through the transport of its kind. Unlike a phone there is no computer "in use":
-/// the window shows them all.
+/// the window shows them all. A computer that closes the line saying it unpaired this desktop is
+/// forgotten, as a phone forgets it (<see cref="IUnpairingCarrier"/>).
 /// </summary>
+/// <param name="onUi">Runs an action on the UI thread (the app's dispatcher; tests run it at once).</param>
 public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets, IEnumerable<IPairingTransport> transports,
-    ILogger<JoinedComputers> logger) : IComputerJoining, IJoinedCarriers
+    ILogger<JoinedComputers> logger, Action<Action>? onUi = null) : IComputerJoining, IJoinedCarriers
 {
     readonly IReadOnlyList<IPairingTransport> _transports = [.. transports];
+    readonly Action<Action> _onUi = onUi ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
 
     /// <summary>Every joined computer, by its connection's name.</summary>
     public IReadOnlyList<PairedMachine> Machines =>
@@ -75,7 +78,27 @@ public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets
         Changed?.Invoke();
     }
 
-    public IHerdrTransport For(PairedMachine machine) => PairingTransports.For(_transports, machine, secrets.Load(machine.Id), logger);
+    public IHerdrTransport For(PairedMachine machine)
+    {
+        var key = secrets.Load(machine.Id);
+        var carrier = PairingTransports.For(_transports, machine, key, logger);
+        if (key is not null && Carriers.Find<IUnpairingCarrier>(carrier) is { } heard)
+            heard.Unpaired += () => _onUi(() => Unpaired(machine.Id, key));
+        return carrier;
+    }
+
+    /// <summary>
+    /// Computer <paramref name="id"/> said it unpaired the key <paramref name="key"/>: that key will never
+    /// be taken again, so the computer is forgotten rather than left offering a Reconnect that cannot
+    /// work. Not when the person has joined it again since, with another key.
+    /// </summary>
+    void Unpaired(string id, string key)
+    {
+        if (secrets.Load(id) != key || !settings.Current.Connections.Any(c => c.Paired?.Id == id))
+            return;
+        logger.LogInformation("Computer {Id} unpaired this desktop: forgetting it", id);
+        Forget(id);
+    }
 
 
     /// <summary>The computer's name, or with a number when a connection already has it (names are keys).</summary>

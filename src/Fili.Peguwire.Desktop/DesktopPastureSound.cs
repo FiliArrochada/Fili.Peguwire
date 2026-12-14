@@ -44,27 +44,26 @@ public sealed class WindowsPastureSound(ILogger<WindowsPastureSound> logger) : I
 }
 
 /// <summary>
-/// The Pasture's bleat on Linux: the sound written once to a file of this run's own, played by the desktop's player
-/// (<c>paplay</c>, PipeWire's or PulseAudio's; else ALSA's <c>aplay</c>), without waiting. No player, no sound.
+/// The Pasture's bleat on Linux: the sound written once to a file of this run's own in the user's own folder
+/// (<see cref="BleatFile"/>, PR-19), played by the desktop's player (<c>paplay</c>, PipeWire's or PulseAudio's; else
+/// ALSA's <c>aplay</c>), without waiting. No player, no sound. The file goes when the app closes.
 /// </summary>
-public sealed class LinuxPastureSound(ILogger<LinuxPastureSound> logger) : IPastureSound
+public sealed class LinuxPastureSound(ILogger<LinuxPastureSound> logger) : IPastureSound, IDisposable
 {
-    string? _file;
+    BleatFile? _file;
+
+    public void Dispose() => _file?.Dispose();
 
     public void Play(byte[] wav)
     {
         try
         {
-            if (_file is null)
-            {
-                _file = Path.Combine(Path.GetTempPath(), $"peguwire-bleat-{Environment.ProcessId}.wav");
-                File.WriteAllBytes(_file, wav);
-            }
+            _file ??= BleatFile.Write(BleatFile.DefaultFolder, wav);
             foreach (var player in new[] { "paplay", "aplay" })
             {
                 try
                 {
-                    using var started = Process.Start(new ProcessStartInfo(player) { ArgumentList = { _file }, UseShellExecute = false, RedirectStandardError = true, WorkingDirectory = Common.ChildFolder.Path });
+                    using var started = Process.Start(new ProcessStartInfo(player) { ArgumentList = { _file.Path }, UseShellExecute = false, RedirectStandardError = true, WorkingDirectory = Common.ChildFolder.Path });
                     if (started is not null)
                         return;
                 }
@@ -75,7 +74,7 @@ public sealed class LinuxPastureSound(ILogger<LinuxPastureSound> logger) : IPast
             }
             logger.LogDebug("Bleat not played: no sound player");
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             logger.LogDebug("Bleat not played: {Message}", e.Message);
         }

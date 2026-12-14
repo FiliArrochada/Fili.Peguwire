@@ -13,6 +13,7 @@ public sealed class UpdatesViewModelTests : IDisposable
         public string? Unavailable { get; set; }
         public string? CurrentVersion => "0.1.0";
         public string? Newer { get; set; }
+        public string? Notes { get; set; }
         public Exception? Fails { get; set; }
         public int Downloads, Applies;
         public bool? Restarted;
@@ -101,6 +102,30 @@ public sealed class UpdatesViewModelTests : IDisposable
 
         vm.Closing(); // the restart's own close applies nothing twice
         Assert.Equal(1, _client.Applies);
+    }
+
+    [Fact]
+    public async Task A_ready_update_offers_its_notes_and_one_without_offers_none()
+    {
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        (string Version, string Notes)? shown = null;
+        vm.NotesRequested += (version, notes) => shown = (version, notes);
+        _client.Notes = "# 0.2.0\n\n- **Faster.** It starts sooner.";
+        Assert.False(vm.HasNotes); // nothing found yet
+        vm.ShowNotesCommand.Execute(null);
+        Assert.Null(shown);
+
+        _client.Newer = "0.2.0";
+        await vm.CheckAsync(manual: false);
+        Assert.True(vm.HasNotes);
+        vm.ShowNotesCommand.Execute(null);
+        Assert.Equal(("0.2.0", _client.Notes), shown);
+
+        _client.Notes = null;
+        var bare = new UpdatesViewModel(_client, Settings(), _ui);
+        await bare.CheckAsync(manual: false);
+        Assert.True(bare.IsReady);
+        Assert.False(bare.HasNotes); // no button for notes the feed does not carry
     }
 
     [Fact]

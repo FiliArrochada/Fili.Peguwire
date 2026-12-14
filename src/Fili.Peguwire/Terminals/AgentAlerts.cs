@@ -104,11 +104,14 @@ public sealed class AgentAlertWatch(TimeProvider? clock = null)
     /// step 5): keyed by its terminal and kind (<see cref="SystemKey"/>), so a newer one replaces only
     /// the last about the same thing, never another terminal's still unanswered, and it can be taken
     /// back once answered. A click opens the terminal that needs the person; a reset's opens none.
+    /// While the Pasture shows (<paramref name="pastureShows"/>), an agent coming to need the person is a
+    /// notice too, in the order seen (PR-02): the Pasture has no live region of its own, and its sheep
+    /// show the change only as a picture.
     /// </summary>
-    public static (string? Notice, IReadOnlyList<SystemNote> System) Route(IReadOnlyList<AgentAlert> alerts, bool inFront, bool systemOn)
+    public static (string? Notice, IReadOnlyList<SystemNote> System) Route(IReadOnlyList<AgentAlert> alerts, bool inFront, bool systemOn, bool pastureShows = false)
     {
-        var resets = alerts.Where(a => a.Kind == AgentAlertKind.LimitReset).Select(Line).ToList();
-        var notice = resets.Count > 0 ? string.Join(" · ", resets) : null;
+        var said = alerts.Where(a => a.Kind == AgentAlertKind.LimitReset || pastureShows).Select(Line).ToList();
+        var notice = said.Count > 0 ? string.Join(" · ", said) : null;
         if (alerts.Count == 0 || inFront || !systemOn)
             return (notice, []);
         return (notice, [.. alerts.Select(a => new SystemNote(SystemKey(a.Kind, a.Key), a.Name, a.Text, a.Kind == AgentAlertKind.NeedsYou ? a.Key : null))]);

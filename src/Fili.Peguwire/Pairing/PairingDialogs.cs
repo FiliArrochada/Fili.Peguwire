@@ -423,8 +423,8 @@ public static class PairingDialogs
                     copy,
                     new SelectableTextBlock
                     {
-                        Text = link, TextWrapping = TextWrapping.Wrap, FontSize = 10, MaxHeight = 64,
-                        FontFamily = new FontFamily("Cascadia Mono,Consolas,monospace"),
+                        Text = link, TextWrapping = TextWrapping.Wrap, FontSize = TokenOf.BadgeFontSize(body), MaxHeight = 64,
+                        FontFamily = TokenOf.TerminalFont,
                     },
                 },
             });

@@ -4,9 +4,9 @@
 > in `14` pass 20 (UX-001, 002, 004–007, UI-010, 011, 012, A11Y-013–015, D1, the key row of UX-003),
 > the rest in passes 21–24 (UX-003 on BlueStacks and an Android phone, with keyboard fixes in 0.1.2;
 > UX-008 as *Recent messages*; UX-009 as Settings' pages; UI-016, UI-017). Open, in
-> [plan.md](../plan.md): the medium-width rail (parked), two literal corner radii
-> (UI-012: `Settings/SettingsView.axaml`, `Shell/MainView.axaml`'s drop preview) and Settings ›
-> Shortcuts still shown on phones (UX-009). The evidence below is as of 2026-11-12.
+> [plan.md](../plan.md): the medium-width rail (parked). The two literal corner radii (UI-012) and
+> Settings › Shortcuts on phones (UX-009) were closed on 2026-12-13 (`TokenTests`,
+> `A_phones_settings_offer_no_shortcuts_page_and_a_computers_do`). The evidence below is as of 2026-11-12.
 
 A critical review of Peguwire's interface by three roles (UX architect, UI/design-system designer,
 Avalonia cross-platform architect), against Material Design 3 and the MudBlazor visual language

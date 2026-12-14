@@ -7,7 +7,7 @@ namespace Fili.Peguwire.Pasture;
 public enum Season { Spring, Summer, Autumn, Winter }
 
 /// <summary>
-/// The Pasture's looks (docs/design/20 Â§3), chosen in Settings â€º Pasture and kept on this device: a field
+/// The Pasture's looks (docs/design/20 §3), chosen in Settings › Pasture and kept on this device: a field
 /// that follows the seasons, the shepherd's shirt and the bleat. All are off by default; none adds information
 /// or rewards anything. Set on the UI thread at start and when the
 /// settings are saved; drawn controls redraw on <see cref="Changed"/>.

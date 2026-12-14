@@ -66,8 +66,14 @@ public sealed class ViewTests : IAsyncDisposable
 
     public ViewTests()
     {
+        // The guide's pictures in another language (fra, por, spa): every test of a run draws in it. Only for
+        // captures: several tests assert English words.
+        if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE_LANGUAGE") is { Length: > 0 } language)
+            Localization.Localizer.Instance.SetLanguage(language);
         var ui = new InlineDispatcher();
         var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        // A returning person's: no one-time tip over every view (the tips' own test clears this).
+        settings.Update(s => s with { TipsSeen = [Shell.Tips.States, Shell.Tips.Palette, Shell.Tips.KeepsRunning] });
         _terminals = new TerminalListViewModel(ui);
         var store = _store = new WorkspaceStore(new MemoryDocuments(), ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
@@ -141,6 +147,21 @@ public sealed class ViewTests : IAsyncDisposable
         Directory.CreateDirectory(dir);
         Settle();
         window.CaptureRenderedFrame()?.Save(Path.Combine(dir, name + ".png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+    }
+
+    /// <summary>
+    /// A picture the guide uses, in the dark theme the test runs in and then in the light one (as
+    /// <c>&lt;name&gt;-dark</c> and <c>-light</c>), back in dark after; nothing at all when not capturing.
+    /// </summary>
+    static void CaptureForGuide(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE") is not { Length: > 0 })
+            return;
+        Capture(window, name + "-dark");
+        App.ApplyTheme(Themes.Light);
+        Capture(window, name + "-light");
+        App.ApplyTheme(Themes.Dark);
+        Settle();
     }
 
     /// <summary>
@@ -246,7 +267,7 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>
-    /// The companion's panel (design 29, 16 Â§ 3c): its button only where a head turned it on, the panel docked at
+    /// The companion's panel (design 29, 16 § 3c): its button only where a head turned it on, the panel docked at
     /// the right (a drawer when narrow), every part built in each theme and named for a screen reader.
     /// </summary>
     [AvaloniaTheory]
@@ -347,6 +368,95 @@ public sealed class ViewTests : IAsyncDisposable
         {
             dialog?.Close();
             _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1000, true)]  // the panes' room left by the sidebar (and, at 1280, the companion's panel)
+    [InlineData(1600, false)]
+    public async Task The_banners_words_keep_their_room_and_its_buttons_go_under_them_when_narrow(int width, bool under)
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width, 800);
+        try
+        {
+            // No hc: every button the banner has, beside a long reason (design 29's 19, 6d).
+            var c = _vm.Connection;
+            (c.Banner, c.IsNotInstalled, c.HasAction, c.ActionText, c.HasBanner) =
+                ("Herdr Core was not found on this computer. Install it, or show Peguwire where it is.", true, true, "Try again", true);
+            Settle();
+            T Named<T>(string name) where T : Control => window.GetVisualDescendants().OfType<T>().Single(x => x.Name == name);
+            var words = Named<TextBlock>("BannerText");
+            var actions = Named<StackPanel>("BannerActions");
+            Capture(window, $"banner-{width}");
+
+            var wordsAt = words.TranslatePoint(default, window)!.Value;
+            var actionsAt = actions.TranslatePoint(default, window)!.Value;
+            Assert.True(words.Bounds.Width >= 280, $"the banner's words got {words.Bounds.Width} px");
+            if (under)
+                Assert.True(actionsAt.Y >= wordsAt.Y + words.Bounds.Height - 1, $"the buttons at {actionsAt} sit beside words at {wordsAt}");
+            else
+                Assert.True(actionsAt.X >= wordsAt.X + words.Bounds.Width - 1, $"the buttons at {actionsAt} sit under words at {wordsAt}");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>An installed copy with a newer version and its notes on the feed.</summary>
+    sealed class NotesUpdateClient(string? notes) : Fili.Peguwire.Updates.IUpdateClient
+    {
+        public string? Unavailable => null;
+        public string? CurrentVersion => "0.8.0";
+        public string? Notes => notes;
+        public Task<string?> CheckAsync(CancellationToken cancellationToken) => Task.FromResult<string?>("0.9.0");
+        public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken) => Task.CompletedTask;
+        public void ApplyAfterExit(bool restart) { }
+        public IReadOnlyList<string> FolderUsers() => [];
+    }
+
+    [AvaloniaFact]
+    public async Task A_ready_updates_notes_open_from_the_sidebar_as_words_not_markdown()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var ui = new InlineDispatcher();
+        var updates = new UpdatesViewModel(new NotesUpdateClient("# 0.9.0\n\n## What changed\n\n### Improved\n\n- **Sheep sit closer.** As in the [sidebar](https://example.org/x)."), _settings, ui);
+        var vm = new MainViewModel(_computers, _settings, ui, () => new BlankView(), NullLoggerFactory.Instance, updates, new NoWindowLauncher());
+        var main = new MainView { DataContext = vm };
+        var window = Show(main);
+        Window? dialog = null;
+        try
+        {
+            main.Dialogs = new WindowDialogHost(window);
+            Button WhatsNew() => window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "WhatsNew");
+            Assert.False(WhatsNew().IsEffectivelyVisible); // nothing ready yet
+
+            await updates.CheckAsync(manual: false);
+            Settle();
+            Assert.True(WhatsNew().IsEffectivelyVisible);
+            WhatsNew().Command!.Execute(null);
+            Settle();
+
+            dialog = window.OwnedWindows.Single();
+            Assert.Equal(Fmt(Tr.Updates_NotesTitle, "0.9.0"), dialog.Title);
+            var words = string.Join("\n", dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Inlines is { Count: > 0 } runs
+                ? string.Concat(runs.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)) : t.Text));
+            Assert.Contains("Sheep sit closer. As in the sidebar.", words);
+            Assert.Contains("Improved", words);
+            Assert.DoesNotContain("**", words);
+            Assert.DoesNotContain("](", words);
+            Assert.DoesNotContain("0.9.0", words.Split('\n')); // the version's own heading: the title says it
+            Capture(dialog, "update-notes-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            dialog?.Close();
             await DoneAsync(window);
         }
     }
@@ -1168,6 +1278,97 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+
+    [AvaloniaFact]
+    public async Task A_first_state_in_the_sidebar_brings_its_one_time_tip_beside_the_row()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _settings.Update(s => s with { TipsSeen = null }); // a first run
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            Assert.Null(view.OpenTip); // the states were there before the view: nothing to point at yet
+            var member = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = _store.Document.Workspaces[0].Id };
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1") with { Labels = member },
+                ["t2"] = T("t2") with { Labels = member },
+                ["t3"] = T("t3", status: "working", turn: 1),
+                ["t4"] = T("t4", state: TerminalStates.Finished),
+                ["t5"] = T("t5"),
+            });
+            Settle();
+            var tip = Assert.IsType<Flyout>(view.OpenTip);
+            // The popup fades in; the picture is taken once it has.
+            for (var i = 0; i < 500 && ((Control)tip.Content!).GetVisualAncestors().Any(a => a.Opacity < 1); i++)
+                Settle();
+            Assert.True(tip.IsOpen);
+            var words = ((StackPanel)tip.Content!).Children.OfType<TextBlock>().Single().Text;
+            Assert.Equal(Tr.Tip_States, words);
+            Assert.Equal([Shell.Tips.States], _settings.Current.TipsSeen);
+            Capture(window, "tip-states-dark");
+
+            var gotIt = ((StackPanel)tip.Content!).Children.OfType<Button>().Single();
+            gotIt.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.False(tip.IsOpen);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_font_size_arrows_are_named_in_the_persons_language()
+    {
+        App.ApplyTheme(Themes.Dark);
+        // The theme's arrows said "Increase" and "Decrease" to a screen reader in every language.
+        Localization.Localizer.Instance.SetLanguage("fra");
+        Window? window = null;
+        try
+        {
+            window = Show(new SettingsView { DataContext = new SettingsViewModel(new AppSettings(), _ => { }, mac: false, keyboard: true) }, 720, 640);
+            var box = window.GetVisualDescendants().OfType<NumericUpDown>().Single(n => n.Name == "FontSizeBox");
+            var arrows = box.GetVisualDescendants().OfType<RepeatButton>()
+                .Select(b => (b.Name, Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(b).GetName())).OrderBy(a => a.Name).ToList();
+            Assert.Equal([("PART_DecreaseButton", "Plus petite"), ("PART_IncreaseButton", "Plus grande")], arrows);
+        }
+        finally
+        {
+            Localization.Localizer.Instance.SetLanguage("eng");
+            if (window is not null)
+                await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_phones_settings_offer_no_shortcuts_page_and_a_computers_do()
+    {
+        App.ApplyTheme(Themes.Dark);
+        // design 18 UX-009: a chord needs a keyboard, which a phone seldom has.
+        var phone = new SettingsViewModel(new AppSettings(), _ => { }, mac: false, onComputer: false, keyboard: false);
+        var computer = new SettingsViewModel(new AppSettings(), _ => { }, mac: false, keyboard: true);
+        var windows = new List<Window> { Show(new SettingsView { DataContext = phone }, 400, 800), Show(new SettingsView { DataContext = computer }, 720, 640) };
+        try
+        {
+            IEnumerable<string?> Pages(Window w) => FindIn<TabControl>(w)!.Items.OfType<TabItem>().Where(t => t.IsVisible).Select(t => t.Header as string);
+            Assert.DoesNotContain(Tr.Settings_Shortcuts, Pages(windows[0]));
+            Assert.DoesNotContain(Tr.Settings_Connections, Pages(windows[0]));
+            Assert.Contains(Tr.Settings_Shortcuts, Pages(windows[1]));
+            Assert.Equal(computer.Chords.Count, phone.Chords.Count); // hidden, not dropped: a save keeps them
+            Capture(windows[0], "settings-phone-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(windows.ToArray());
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_pairing_dialog_builds_both_sides_in_every_theme(string theme)
@@ -1211,7 +1412,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(["t1", "t3"], Tab().StackAt(0));
             Assert.Equal("t3", Tab().Panes[0]);
             Assert.True(slot.HasTabs);
-            Capture(window, "main-tabs-dark");
+            CaptureForGuide(window, "main-tabs");
 
             void Click(Button button)
             {
@@ -1824,6 +2025,88 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The guide's pictures for agents (docs/guide/03): *Agent details* and *Settings › Agents*, in the
+    /// capture language and both themes. It checks only that each is open; the two tests above check
+    /// their words, in English.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_guides_agent_pictures_draw_in_any_language()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var main = new MainView { DataContext = _vm };
+        var window = Show(main);
+        var pc = new FakeComputer();
+        pc.Dirs.Add("/home/dev/.claude");
+        var settings = new SettingsViewModel(new AppSettings(), _ => { }, mac: false)
+        {
+            AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)], new LinuxReporter(), _vm.ConfirmSetup!),
+        };
+        var view = new SettingsView { DataContext = settings };
+        Window? settingsWindow = null, compareWindow = null;
+        try
+        {
+            var summary = main.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("agentSummary") && b.IsEffectivelyVisible);
+            summary.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent, summary));
+            Settle();
+            Assert.True(main.FindControl<Panel>("DialogLayer")!.IsVisible);
+            CaptureForGuide(window, "agent-details");
+
+            settingsWindow = Show(view, 720, 640);
+            view.FindControl<TabControl>("Pages")!.SelectedItem = view.FindControl<TabItem>("AgentsPage");
+            Settle();
+            // The agents page drawn: its Set up button for the computer's one agent folder.
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == Tr.Setup_SetUpAction);
+            CaptureForGuide(settingsWindow, "settings-agents");
+
+            // Agent comparisons on its Agents tab, from the same sessions the comparisons test reads.
+            var now = DateTimeOffset.Now;
+            var compare = new Fili.Peguwire.Sessions.CompareViewModel(CompareEntries(now), [("core-1", "This computer")],
+                new Dictionary<string, string> { ["core-1/p-api"] = "api" }, null, now, AdviceEntries(now))
+            {
+                Tab = (int)Fili.Peguwire.Sessions.CompareViewModel.Tabs.Agents,
+            };
+            compareWindow = Show(new Fili.Peguwire.Sessions.CompareView { DataContext = compare }, 1100, 640);
+            Assert.NotEmpty(compare.Table.Rows);
+            CaptureForGuide(compareWindow, "agent-comparisons");
+            AssertNoProblems();
+        }
+        finally
+        {
+            if (compareWindow is not null)
+                await DoneAsync(compareWindow);
+            if (settingsWindow is not null)
+                await DoneAsync(settingsWindow);
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// The guide's picture of the Pasture (docs/guide/03), in the capture language and both themes:
+    /// the cutaway in the panes' place. It checks only that it shows; the Pasture's tests check the rest.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_guides_pasture_picture_draws_in_any_language()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _vm.EnableValley(new Pasture.ValleyState(_ => true)); // this computer counts as live, with no core behind it
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm });
+        try
+        {
+            ((Button)window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == "PastureSwitch")).Command!.Execute(null);
+            Settle();
+            Assert.True(window.GetVisualDescendants().OfType<Pasture.ValleyStudyView>().Single().IsEffectivelyVisible);
+            CaptureForGuide(window, "pasture");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_screen_reader_hears_each_terminal_with_its_state_in_words()
     {
@@ -2109,7 +2392,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
             Assert.Empty(window.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, Localization.Texts.Tr.Common_Cancel)));
             Assert.NotNull(Labelled(Localization.Texts.Tr.Common_Done));
-            Capture(window, "pair-arrived-dark");
+            CaptureForGuide(window, "pair-arrived");
             AssertNoProblems();
         }
         finally
@@ -2139,7 +2422,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.Equal("198.51.100.63", Address().Text);
             Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_WhereVpnNote, "ZeroTier")));
-            Capture(window, "pair-away-dark");
+            CaptureForGuide(window, "pair-away");
 
             Choice(Localization.Texts.Tr.Pair_WhereHere).IsChecked = true;
             Settle();
@@ -2609,6 +2892,11 @@ public sealed class ViewTests : IAsyncDisposable
                     var row = sheep.GetVisualAncestors().OfType<WrapPanel>().First();
                     Assert.Equal((2 + row.Children.Count) * tile, yard.Bounds.Width);
                 }
+                // A farm's lone room takes both its columns (this computer has only the Greenhouse); two rooms share them.
+                Control RoomOf(Button sheep) => sheep.GetVisualAncestors().OfType<Control>()
+                    .First(c => c.Parent is Grid { ColumnDefinitions.Count: 2 } rooms && rooms.Children.Contains(c));
+                Assert.Equal(2, Grid.GetColumnSpan(RoomOf(AgentAt("Oak", "This computer / Greenhouse"))));
+                Assert.Equal(1, Grid.GetColumnSpan(RoomOf(permission)));
                 // The done sheep hops in the yard: over one round of the clock it is both up and on the ground.
                 var hopper = AgentAt("Pine", "This computer / Greenhouse").GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PenSheep>().Single();
                 var lifts = new List<int>();
@@ -2723,6 +3011,19 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(Named("PanesSwitch").IsVisible); // the way back, in the same place
             Assert.True(pasture.Bounds.Width >= width - 300, $"{pasture.Bounds.Width} wide"); // the panes' room, not a card
             Capture(window, $"pasture-in-view-{width}");
+
+            // PR-02: an agent coming to need the person is said in the window's notice while the Pasture shows.
+            _vm.CheckAlerts();
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = _terminals.Find("t1")!.Terminal, ["t2"] = _terminals.Find("t2")!.Terminal,
+                ["t3"] = T("t3", status: "blocked", turn: 1),
+                ["t4"] = _terminals.Find("t4")!.Terminal, ["t5"] = _terminals.Find("t5")!.Terminal,
+            });
+            _vm.CheckAlerts();
+            Settle();
+            var needing = _terminals.Find("t3")!;
+            Assert.Equal(AgentAlertWatch.Line(new AgentAlert(AgentAlertKind.NeedsYou, "", needing.Title, needing.StateText)), _vm.Notice);
 
             // The same button goes back; Escape does too, and the palette names the switch both ways.
             ((Button)Named("PanesSwitch")).Command!.Execute(null);

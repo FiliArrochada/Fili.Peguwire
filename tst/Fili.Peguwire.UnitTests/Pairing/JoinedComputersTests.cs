@@ -133,6 +133,58 @@ public sealed class JoinedComputersTests : IDisposable
         Assert.Equal(("homelab", "", "a1"), (profile.Name, profile.Command, profile.Paired!.Id));
     }
 
+    [Fact]
+    public void A_computer_that_says_it_unpaired_this_desktop_is_forgotten_unless_joined_again_since()
+    {
+        var hearing = new HearingTransport();
+        var posted = new List<Action>();
+        var joins = new JoinedComputers(_settings, _secrets, [hearing], NullLogger<JoinedComputers>.Instance, onUi: posted.Add);
+        joins.Pair(Link("a1", "box"));
+        joins.Pair(Link("b2", "laptop", host: "10.0.0.6"));
+        var changed = 0;
+        joins.Changed += () => changed++;
+        var carriers = joins.Machines.Select(joins.For).ToList();
+
+        // Joined again since, with another key: the old key's "unpaired" forgets nothing.
+        _secrets.Save("a1", "a newer key");
+        hearing.Carriers[0].SayUnpaired();
+        posted.ForEach(a => a());
+        Assert.Equal(["box", "laptop"], _settings.Current.Connections.Select(c => c.Name));
+
+        // Heard off the UI thread, acted on there: the computer and its key go, the window is told.
+        posted.Clear();
+        hearing.Carriers[1].SayUnpaired();
+        Assert.Equal(2, _settings.Current.Connections.Count);
+        posted.ForEach(a => a());
+        Assert.Equal(["box"], _settings.Current.Connections.Select(c => c.Name));
+        Assert.Null(_secrets.Load("b2"));
+        Assert.Equal(1, changed);
+    }
+
+    /// <summary>SSH codes, with carriers the test can make say "unpaired".</summary>
+    sealed class HearingTransport : IPairingTransport
+    {
+        readonly SshTransport _ssh = new();
+        public List<Hearing> Carriers { get; } = [];
+        public string Kind => _ssh.Kind;
+        public JoinCode? Read(string link) => _ssh.Read(link);
+
+        public HerdrNet.Transport.IHerdrTransport Carrier(PairedMachine machine, string secret)
+        {
+            var carrier = new Hearing();
+            Carriers.Add(carrier);
+            return carrier;
+        }
+    }
+
+    sealed class Hearing : HerdrNet.Transport.IHerdrTransport, IUnpairingCarrier
+    {
+        public event Action? Unpaired;
+        public void SayUnpaired() => Unpaired?.Invoke();
+        public string Description => "test";
+        public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new HerdrNet.HerdrCoreUnavailableException(Description);
+    }
+
     sealed class MemorySecrets : ISecretStore
     {
         readonly Dictionary<string, string> _items = [];

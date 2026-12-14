@@ -2,7 +2,7 @@
 
 > **Status:** review, findings open (2026-12-04): six. Its steps 1–6 were built on 2026-12-02 (see
 > design 22 §L, rows "22d step …") and shipped in 0.4.0. Open: #5, #6 and outcomes (§2), in
-> [plan.md](../plan.md#agents), and #14, #23, #25 ([open bugs](../plan.md#agents-1)). The verdict
+> [plan.md](../plan.md#agents), and #14, #23 ([open bugs](../plan.md#agents-1)); #25 fixed 2026-12-14. The verdict
 > below is as of the review.
 
 Review date: 2026-12-02, at commit `8887242`. Scope: what design 22 built (steps 1–5, MVP+1, D21),
@@ -56,7 +56,7 @@ when a fresh start saves tokens, and nothing recorded can show afterwards whethe
 | 11 | The record's lock gives up after 0.5 s and writes unlocked; `hc label` (up to 5 s) runs while it is held; the record is written in place, so a reader may see half a file and start from nothing (turns, compactions, `fromStart`, `turnStartCost` reset). A status line and a `Stop` arrive together often | `SystemOutlets.cs:55-88`, `Reporter.cs:44-67` | [V] |
 | 12 | An unknown agent or missing verb exits 2 with usage on stderr: for Claude and Gemini, a blocking error shown to the model. Breaks "a hook always exits 0 and prints nothing" | `Program.cs:32-35` | [V] |
 | 13 | No time limit on reading stdin, on the wrapped status line command, or on the report after `--statusline-tee`; a status line child that hangs holds the wrapper | `Program.cs` | [V] |
-| 14 | Without `HC_SESSION` (but with `HC_TERMINAL_ID`) the reporter labels and writes history on the default core | `SystemOutlets.cs`, `Program.cs:62` | [V] |
+| 14 | Without `HC_SESSION` (but with `HC_TERMINAL_ID`) the reporter labels and writes history on the default core. By design (2026-12-14): a default-core terminal has no `HC_SESSION` (Â§6) | `SystemOutlets.cs`, `Program.cs:62` | [V] |
 | 15 | A failed `hc label` stores nothing, so that call's counters are lost; the next `Stop` then reads `turns == 1` and records a second turn's context as fresh | `Reporter.cs:64-66` | [V] |
 
 ## 4. Security and privacy
@@ -78,9 +78,9 @@ current user's; no send uses `force`; the handoff check reads no text and logs n
 |---|---|---|---|
 | 21 | A notification is never withdrawn (no cancel in `ISystemNotifications`): one answered elsewhere stays | `ISystemNotifications.cs` | [V] |
 | 22 | Several alerts at one look share key `peguwire`, so the next combined one replaces an earlier one still unanswered | `AgentAlerts.cs:114` | [V] |
-| 23 | A hidden phone that loses its connection waits for the person (ADR-0011) while *Keep running* says it is connected; what came to need the person meanwhile is not announced on return | `ResumeReconnect.cs`, `AgentAlerts.cs:61-62` | [I] |
+| 23 | A hidden phone that loses its connection waits for the person (ADR-0011) while *Keep running* says it is connected; what came to need the person meanwhile is not announced on return. First half fixed 2026-12-14 (`KeepRunningNotice`: the notice says the line is lost); the second is as designed | `ResumeReconnect.cs`, `AgentAlerts.cs:61-62` | [I] |
 | 24 | One failure turns system notifications off until restart (Linux, Windows) while Settings still shows them on | `LinuxNotifications.cs:85-88`, `WindowsNotifications.cs:100-103` | [V] |
-| 25 | Coming to the front sets hidden off at once but posts `WindowActive`: looks in between may notify while on screen | `App.axaml.cs:118-123` | [I] |
+| 25 | Coming to the front sets hidden off at once but posts `WindowActive`: looks in between may notify while on screen | `App.axaml.cs:118-123` | [I]; fixed 2026-12-14: `AlertDesk` counts the window in front from `Hidden` turning false until it hears so (`AgentAlertTests`) |
 
 Held: Android 14+ special-use foreground service declared and started with its type; notification ids
 never clash with the service's.
@@ -88,8 +88,11 @@ never clash with the service's.
 ## 6. Next steps
 
 Steps 1 and 2 were built on 2026-12-02 (design 22 §L, row "22d steps 1–2"), except skipping a call
-without `HC_SESSION` (§3 #14), left as it was: whether a default-core terminal sets the variable is
-not documented. Repository and commit ids (§2) wait for the owner's decision on outcomes.
+without `HC_SESSION` (§3 #14), left as it was: whether a default-core terminal sets the variable was
+not documented. Settled 2026-12-14: a terminal on the default core has `HC_TERMINAL_ID` and no
+`HC_SESSION` (seen in a Claude Code session running in one, whose reporter record is `default-t52`).
+So writing to the default core without it is right, and skipping would lose every default-core report:
+#14 is closed as by design. Repository and commit ids (§2) wait for the owner's decision on outcomes.
 
 1. **History fields first** (history accrues only from the day a field exists; additions only, nothing
    renamed): `origin` and `from` (the session a fresh start replaced), `baseCtx` (context at the

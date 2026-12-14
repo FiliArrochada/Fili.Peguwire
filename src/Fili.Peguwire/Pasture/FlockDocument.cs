@@ -135,12 +135,16 @@ public sealed record FlockDocument
             ? this with { Sheep = new Dictionary<string, Sheep>(Sheep) { [id] = new Sheep { Born = terminal.CreatedMs, Address = terminal.Address } } }
             : this;
 
-    /// <summary>Names a sheep; blank drops the name. The same instance for an unknown id or the same name.</summary>
+    /// <summary>The longest a sheep's name may be (PR-18: the document stays within the core's size).</summary>
+    public const int NameLength = 40;
+
+    /// <summary>Names a sheep; blank drops the name, a long one is cut. The same instance for an unknown id or the same name.</summary>
     public FlockDocument WithName(string id, string? name)
     {
         if (Sheep.GetValueOrDefault(id) is not { } sheep)
             return this;
-        var next = sheep with { Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim() };
+        var words = name?.Trim();
+        var next = sheep with { Name = string.IsNullOrEmpty(words) ? null : words.Length > NameLength ? words[..NameLength] : words };
         return next.Equals(sheep) ? this : this with { Sheep = new Dictionary<string, Sheep>(Sheep) { [id] = next } };
     }
 

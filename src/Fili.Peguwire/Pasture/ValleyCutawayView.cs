@@ -263,7 +263,7 @@ internal sealed class ValleyCutawayView : UserControl
         readonly Border _fog = new() { IsHitTestVisible = false, Background = Fog };
         readonly Dictionary<PaddockViewModel, Room> _sites = [];
         readonly ValleyPictures.BridgePicture _bridge = new();
-        readonly TextBlock _routeText = new() { FontSize = 11, FontWeight = FontWeight.Bold };
+        readonly TextBlock _routeText = new() { FontWeight = FontWeight.Bold };
         readonly Border _route = new()
         {
             Padding = new Thickness(4, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
@@ -283,13 +283,14 @@ internal sealed class ValleyCutawayView : UserControl
             _bridge.SetOrientation(across: true);
             _bridge.Margin = new Thickness(0, PathTop + PathHeight / 2 - _bridge.Height / 2, 0, 0);
             _route.Child = _routeText;
+            _routeText.Bind(TextBlock.FontSizeProperty, _routeText.GetResourceObservable("PeguBadgeFontSize")); // the bridge's sign: the smallest text
             var deck = new Panel
             {
                 Height = _bridge.Height, Margin = _bridge.Margin, VerticalAlignment = VerticalAlignment.Top, ZIndex = _bridge.ZIndex + 1,
                 Children = { _route },
             };
             Crossing = new Grid { ZIndex = 1, Children = { _bridge, deck } };
-            _title = new TextBlock { Text = farm.Machine.Name, FontSize = 20, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
+            _title = new TextBlock { Text = farm.Machine.Name, Classes = { "h6" }, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
             _retry = new Button { Content = Tr.Main_Reconnect, Command = farm.Machine.Connection.RetryCommand, IsVisible = false };
             var line = new Grid { ColumnDefinitions = new("*,Auto"), MinHeight = 40, ColumnSpacing = 8, Children = { _title, _retry } };
             Grid.SetColumn(_retry, 1);
@@ -390,7 +391,8 @@ internal sealed class ValleyCutawayView : UserControl
                         _rooms.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
                     Grid.SetRow(room.Root, outdoors && i >= 2 ? i - 1 : i / 2);
                     Grid.SetColumn(room.Root, outdoors ? 0 : i % 2);
-                    Grid.SetColumnSpan(room.Root, outdoors ? 2 : 1);
+                    // A lone room takes the farm's whole width: no empty half beside it.
+                    Grid.SetColumnSpan(room.Root, outdoors || fields.Length == 1 ? 2 : 1);
                     _rooms.Children.Add(room.Root);
                 }
             }

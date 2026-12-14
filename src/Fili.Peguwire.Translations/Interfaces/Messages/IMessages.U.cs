@@ -8,6 +8,8 @@ public partial interface IMessages
     string Updates_Downloading { get; }
     string Updates_DownloadingPercent { get; }
     string Updates_Ready { get; }
+    string Updates_WhatsNew { get; }
+    string Updates_NotesTitle { get; }
     string Updates_Failed { get; }
     string Updates_NoFeed { get; }
     string Updates_NotInstalled { get; }

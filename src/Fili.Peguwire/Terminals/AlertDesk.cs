@@ -30,9 +30,16 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
             if (_hidden == value)
                 return;
             _hidden = value;
+            _back = !value;
             _logger.LogInformation("Out of sight: {Hidden}", value);
         }
     }
+
+    /// <summary>
+    /// Back on screen, and the window has not said so yet: it hears it posted, after the work that waited while
+    /// the phone held its UI thread, whose looks would otherwise send notifications to an app in front (22d #25).
+    /// </summary>
+    volatile bool _back;
 
     /// <summary>A terminal row as the watch sees it.</summary>
     public static AlertSubject Of(TerminalItemViewModel item) =>
@@ -42,19 +49,23 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
     /// <summary>
     /// The window's look at its rows: what to say in the window (a usage limit's reset), and a system
     /// notification while it is not in front. Nothing while the app is hidden: its rows stand still then,
-    /// and the hidden look sees the computers' lists instead.
+    /// and the hidden look sees the computers' lists instead. While the Pasture shows, needing the person is
+    /// said in the window too (<see cref="AgentAlertWatch.Route"/>).
     /// </summary>
-    public string? FromWindow(IEnumerable<AlertSubject> subjects, bool inFront)
+    public string? FromWindow(IEnumerable<AlertSubject> subjects, bool inFront, bool pastureShows = false)
     {
         if (_hidden)
             return null;
+        if (inFront)
+            _back = false; // the window has caught up
+        inFront |= _back;
         string? missed;
         lock (_gate)
         {
             missed = _missed.Count == 0 ? null : string.Join(" · ", _missed);
             _missed.Clear();
         }
-        var notice = Look(subjects, inFront);
+        var notice = Look(subjects, inFront, pastureShows);
         return missed is null ? notice : notice is null ? missed : $"{missed} · {notice}";
     }
 
@@ -80,7 +91,7 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
 
     readonly Queue<string> _missed = new();
 
-    string? Look(IEnumerable<AlertSubject> subjects, bool inFront)
+    string? Look(IEnumerable<AlertSubject> subjects, bool inFront, bool pastureShows = false)
     {
         IReadOnlyList<AgentAlert> alerts;
         IReadOnlyList<string> answered;
@@ -95,7 +106,7 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
         if (alerts.Count == 0)
             return null;
         var on = systemOn();
-        var (notice, toSystem) = AgentAlertWatch.Route(alerts, inFront, on);
+        var (notice, toSystem) = AgentAlertWatch.Route(alerts, inFront, on, pastureShows);
         // Counts and flags only, never names (the logging rule).
         _logger.LogInformation("Alerts: {NeedsYou} needing you, {Resets} limits reset; in front {InFront}, hidden {Hidden}, system notifications {SystemOn}, sent {Sent}",
             alerts.Count(a => a.Kind == AgentAlertKind.NeedsYou), alerts.Count(a => a.Kind == AgentAlertKind.LimitReset), inFront, _hidden, on, toSystem.Count);
@@ -105,6 +116,8 @@ public sealed class AlertDesk(Func<ISystemNotifications?> notifications, Func<bo
             return notice;
         var (spoken, spokenNotice) = AgentAlertWatch.Speak(alerts, inFront, speakOn?.Invoke() == true);
         speaker.Say(spoken, Localization.Texts.Tr.CultureName);
+        if (pastureShows)
+            return notice; // it already says each one needing you
         return notice is null ? spokenNotice : spokenNotice is null ? notice : $"{notice} · {spokenNotice}";
     }
 }

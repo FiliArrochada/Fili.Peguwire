@@ -40,8 +40,30 @@ public sealed partial class UpdatesViewModel : ObservableObject
     /// <summary>A download is ready: <i>Restart to update</i> is offered.</summary>
     [ObservableProperty] private bool _isReady;
 
+    /// <summary>The ready version's release notes, as Markdown; null when the feed carries none (<i>What's new</i> is then not offered).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotes))]
+    private string? _notes;
+
+    /// <summary>A ready version has notes to show.</summary>
+    public bool HasNotes => IsReady && Notes is { Length: > 0 };
+
+    /// <summary>The version that is ready, for the notes' title.</summary>
+    public string? ReadyVersion { get; private set; }
+
     /// <summary>Raised when the person chose to restart: the window closes as usual.</summary>
     public event Action? RestartRequested;
+
+    /// <summary>Raised when the person asks to read the ready version's notes: the view shows them.</summary>
+    public event Action<string, string>? NotesRequested;
+
+    /// <summary>Shows the ready version's notes (<see cref="NotesRequested"/>, with its version and the Markdown).</summary>
+    [RelayCommand]
+    private void ShowNotes()
+    {
+        if (HasNotes)
+            NotesRequested?.Invoke(ReadyVersion ?? "", Notes!);
+    }
 
     /// <summary>Schedules the first check, when the settings allow it and this build can update.</summary>
     public void Start()
@@ -88,7 +110,10 @@ public sealed partial class UpdatesViewModel : ObservableObject
                 }), CancellationToken.None);
             }
 
+            ReadyVersion = version;
             IsReady = true;
+            Notes = _client.Notes;
+            OnPropertyChanged(nameof(HasNotes));
             Say(Fmt(_client.Apply == UpdateApply.Store ? Tr.Updates_Available : Tr.Updates_Ready, version));
         }
         catch (Exception e) when (e is not OperationCanceledException)

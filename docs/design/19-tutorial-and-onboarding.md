@@ -131,6 +131,12 @@ At most three, each shown once when the person first reaches the thing, never on
 icons on a sidebar row ("Agents show their state here"), the command palette chord, closing a pane
 ("The program keeps running"). Never for errors or status.
 
+*Built* (`Shell/Tips.cs`, `MainViewModel.Reached`, `MainView.ShowTip`): a flyout with the words and
+*Got it*, beside what it is about. One a run, so they come spaced out; a tip counts as seen only once
+shown, in `AppSettings.TipsSeen` (per device; the words `states`, `palette`, `keeps-running` are
+frozen). The palette tip only where a keyboard is the usual way in; the states tip goes beside the
+first row whose icon shows a state; closing a pane teaches only when its program was still running.
+
 ### E. The guide (docs, linked from the app)
 
 `docs/guide/`, Markdown, one page per task, pictures from `ViewTests` captures (light and dark),

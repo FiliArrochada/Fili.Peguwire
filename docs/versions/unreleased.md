@@ -9,17 +9,60 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **See what is new before you restart to update.** When a new version is ready, *What's new* beside
+  *Restart to update* shows its release notes.
+- **Three short tips for a first run.** The first time a terminal shows a state, the first time you
+  close a pane whose program is running, and, with a keyboard, once there is a terminal to find, a
+  few words say what is going on, beside it. Each shows once on this device, at most one a run;
+  *Got it* or a click elsewhere puts it away.
+
 ### Improved
 
+- **Peguwire in Spanish speaks to you the same way everywhere.** Some messages (the companion, voice
+  input, starting fresh, a few hints) said *tú* while the rest said *usted*; all now say *usted*.
+- **Settings on a phone no longer offers keyboard shortcuts.** They need a keyboard, which a phone
+  seldom has; on a computer and in a browser the page is still there.
 - **Sheep in the Pasture sit closer together and show the same state icons as the terminal list.**
   Each sheep carries its terminal's state icon on its corner, the same one and colour as in the
   sidebar, instead of a word or a symbol of its own, so each takes far less room in its yard. What it
   is waiting for is still in its tooltip and read out by screen readers. When a sheep leaves, the others move
-  up instead of leaving an empty space, and each yard is only as big as its sheep need.
+  up instead of leaving an empty space, and each yard is only as big as its sheep need. A computer with
+  a single workspace gives its yard the computer's whole width, so its sheep wrap to a new row later.
 - **Sheep in the Pasture show what their agent is doing.** A working agent's sheep grazes; one
   waiting for you paces back and forth; one whose agent is done hops a few times every few seconds.
   They all stay still when motion is turned off.
 
 ### Fixed
+
+- **The window fits a small screen.** On a screen shorter than Peguwire's usual window, as on a
+  laptop with large text, its bottom (the status bar and *Restart to update*) was off the screen. It
+  now opens as large as the screen allows, centred.
+
+- **A lost connection always says why.** When the error had no words of its own, as a browser's
+  can, the notice read "Lost the connection to your computer: ." It now says no reason was given.
+
+- **A computer that unpairs this desktop is forgotten.** A desktop that joined a computer through its
+  web address kept it, offering *Reconnect*, after that computer unpaired it; it now forgets it, as a
+  phone does.
+
+- **On a phone kept running in the background, the notice says when the connection is lost.** It
+  said "Watching your agents" even once the phone had lost its computer and was waiting for you to
+  reconnect; it now says the connection is lost, and goes back once it is connected again.
+- **While the Pasture shows, the window says when an agent comes to need you.** Its notice names the
+  terminal and what it is waiting for, as a line a screen reader also reads out, once each time.
+- **On Linux, the Pasture's bleat no longer leaves a file in the shared temporary folder.** Its sound
+  is kept in your own folder, readable only by you, and deleted when Peguwire closes.
+- **A phone just brought back no longer notifies you of what is already on its screen.** Work
+  that waited while the app was away could send a notification as it came back into view.
+- **On Android, motion follows the phone.** With *Remove animations* on in Android's accessibility
+  settings, Settings › Motion's *As the system says* keeps the state icons still, as on Windows and
+  Linux.
+- **The font size's arrows speak your language.** A screen reader heard "Increase" and
+  "Decrease" in English whatever the language; they are now *Larger* and *Smaller* in yours, with a
+  tooltip. The window for finding `hc` is titled in your language too.
+- **The connection warning stays readable in a narrow window.** With the sidebar open, its buttons now
+  go under its words instead of squeezing them into a sliver.
+- **Pairing over SSH names the right port when no SSH server answers.** It said port 22 even when
+  your SSH server is set to listen on another one.
 
 ## Before you update

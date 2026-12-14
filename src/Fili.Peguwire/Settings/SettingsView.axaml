@@ -12,7 +12,7 @@
     <!-- A badge colour: its swatch and name (automatic has no swatch: the computer's own colour). -->
     <DataTemplate x:Key="AccentItem" x:DataType="s:AccentChoice">
       <StackPanel Orientation="Horizontal" Spacing="8">
-        <Border Width="14" Height="14" CornerRadius="3" VerticalAlignment="Center" IsVisible="{Binding Value, Converter={x:Static ObjectConverters.IsNotNull}}"
+        <Border Width="14" Height="14" CornerRadius="{DynamicResource FiliCornerRadius}" VerticalAlignment="Center" IsVisible="{Binding Value, Converter={x:Static ObjectConverters.IsNotNull}}"
                 Background="{Binding Value, Converter={x:Static shell:ShellConverters.AccentBrush}}" />
         <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
       </StackPanel>
@@ -334,7 +334,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <TabItem Header="{loc:Localize Settings_Shortcuts}">
+      <TabItem Header="{loc:Localize Settings_Shortcuts}" IsVisible="{Binding HasKeyboard}">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Classes="page">
             <StackPanel Classes="section">

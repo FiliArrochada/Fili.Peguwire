@@ -33,4 +33,8 @@ public partial class Portuguese
     public string Template_Delete => "Eliminar modelo";
     public string Template_NoInstructions => "Não é possível dar instruções a {0} ao iniciar: deixe-as vazias ou escolha outro agente.";
     public string Template_NameTaken => "Já tem um modelo chamado {0}: edite-o.";
+    public string Tip_States => "Os agentes mostram aqui o seu estado.";
+    public string Tip_Palette => "{0} encontra cada terminal e cada comando.";
+    public string Tip_KeepsRunning => "O programa continua a correr. Abra-o de novo na barra lateral.";
+    public string Tip_GotIt => "Entendido";
 }

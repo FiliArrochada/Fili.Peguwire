@@ -1,0 +1,45 @@
+using Fili.Peguwire.Pasture;
+
+namespace Fili.Peguwire.UnitTests;
+
+/// <summary>The Linux bleat's file (PR-19): the user's own folder, a name no one can know in advance, gone on close.</summary>
+public sealed class BleatFileTests : IDisposable
+{
+    readonly string _root = Path.Combine(Path.GetTempPath(), "bleat-tests-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
+
+    [Theory]
+    [InlineData("/run/user/1000", "/home/ana", "/run/user/1000")]
+    [InlineData(null, "/home/ana", "/home/ana/.cache/peguwire")]
+    [InlineData("", "/home/ana", "/home/ana/.cache/peguwire")]
+    [InlineData("run/user", "/home/ana", "/home/ana/.cache/peguwire")] // a relative runtime folder is not trusted
+    public void The_file_lives_in_the_users_own_folder_never_the_shared_temp(string? runtime, string home, string expected) =>
+        Assert.Equal(expected.Replace('/', Path.DirectorySeparatorChar), BleatFile.Folder(runtime, home.Replace('/', Path.DirectorySeparatorChar)).Replace('/', Path.DirectorySeparatorChar));
+
+    [Fact]
+    public void Each_run_writes_a_new_name_and_deletes_it_on_close()
+    {
+        byte[] wav = [1, 2, 3];
+        var folder = Path.Combine(_root, "cache");
+
+        using var first = BleatFile.Write(folder, wav);
+        var second = BleatFile.Write(folder, wav);
+
+        Assert.Equal(wav, File.ReadAllBytes(first.Path));
+        Assert.NotEqual(first.Path, second.Path); // nothing to plant in advance
+        Assert.StartsWith(folder, first.Path, StringComparison.Ordinal);
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(first.Path));
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, File.GetUnixFileMode(folder));
+        }
+        second.Dispose();
+        Assert.False(File.Exists(second.Path));
+        Assert.True(File.Exists(first.Path));
+    }
+}

@@ -21,6 +21,12 @@ public static class PlatformDefaults
     public static double TerminalFontSize { get; } = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS() ? 9 : 10;
 
     /// <summary>
+    /// A keyboard is the usual way in: every computer, and a browser, which runs on one more often than not.
+    /// False on a phone, whose chords would need a keyboard few attach, so Settings does not offer shortcuts.
+    /// </summary>
+    public static bool HasKeyboard { get; } = !(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
+
+    /// <summary>
     /// The window draws into its title bar (the tab bar is the title bar; the OS keeps its caption
     /// buttons). Windows only: macOS puts its traffic lights where the sidebar starts (unchecked, no
     /// Mac), and on X11 Avalonia 12 does not extend at all (tried 2026-11-09 under Xfce: the window
@@ -37,9 +43,22 @@ public static class PlatformDefaults
     /// setting rarely changes.
     /// </summary>
     public static bool SystemAllowsMotion() =>
-        OperatingSystem.IsWindows() ? !SystemParametersInfo(SpiGetClientAreaAnimation, 0, out var on, 0) || on
-        : OperatingSystem.IsLinux() ? LinuxAllowsMotion()
-        : true;
+        HeadAllowsMotion?.Invoke()
+        ?? (OperatingSystem.IsWindows() ? !SystemParametersInfo(SpiGetClientAreaAnimation, 0, out var on, 0) || on
+            : OperatingSystem.IsLinux() ? LinuxAllowsMotion()
+            : true);
+
+    /// <summary>
+    /// The head's own reading, where only it can make the call (Android: <see cref="AnimatorMotion"/>), set before
+    /// the app is built; null from it means no answer.
+    /// </summary>
+    public static Func<bool?>? HeadAllowsMotion { get; set; }
+
+    /// <summary>
+    /// Android's animator duration scale: 0 when the person turned animations off (Accessibility › Remove
+    /// animations, or the developer options' scale), so nothing should move.
+    /// </summary>
+    public static bool AnimatorMotion(float scale) => scale > 0;
 
     /// <summary>
     /// Linux has no one switch, so the first that answers wins: GTK's own file

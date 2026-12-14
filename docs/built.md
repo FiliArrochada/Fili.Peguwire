@@ -61,11 +61,12 @@ platform). *Seen live* records where a person or a live run saw it work.
   workspace's and Settings'.
 - **Code:** `TerminalPane/TerminalSession.cs`, `DevolutionsTerminalView.cs`, `TerminalPaneViewModel.cs`.
   Tests: mostly indirect (fake views in `MainViewModelTests`); `LastScreenBytes` in
-  `TerminalListViewModelTests`; a view test that the control's answer to a query is a reply, not typing.
+  `TerminalListViewModelTests`; a view test that the control's answer to a query is a reply, not typing;
+  `TerminalSessionFrameTests` (against `ScriptedCore`, an in-memory core): each input in its frame
+  kind, and credit only once the view took the bytes.
 - **Docs:** design 04 §3; ADR-0004, 0005, 0008.
 - **Shipped:** 0.1.0; refit-on-type, per-terminal colours and font size (10 pt, 9 pt on a phone) 0.1.2.
-- **Limits:** IME never tried. Emoji width can drift. No test of `TerminalSession`'s frame kinds or
-  credit after feed.
+- **Limits:** IME never tried. Emoji width can drift.
 
 ### Workspaces and split layouts
 - **Does:** workspaces group terminals in the sidebar; each has one split layout stored in core
@@ -245,11 +246,11 @@ platform). *Seen live* records where a person or a live run saw it work.
   alone in dense places, `StateTagWord` in the header). Icons in bars use `Button.icon small`. Only working
   and needs-you move, under three changes a second. Settings › Motion: as the system says / on / off.
 - **Code:** `Icons/StateArt.cs`, `PixelIcon.cs`, `PixelMotion.cs`, `Common/PlatformDefaults.cs`
-  (Windows and Linux motion settings). Every other icon is a Material `PathIcon`. Tests:
+  (Windows and Linux motion settings; Android's through `HeadAllowsMotion`, set by its head). Every other icon is a Material `PathIcon`. Tests:
   `PixelArtTests`, `IconTests`.
 - **Docs:** design 14 (passes 25–29).
 - **Shipped:** 0.1.0.
-- **Limits:** macOS, Android and iOS motion settings are not read (motion on there).
+- **Limits:** macOS and iOS motion settings are not read (motion on there); Android's never seen on a device.
 
 ### Screen readers
 - **Does:** every button, picture, field, menu item, tree row and list has a name in words; rows say
@@ -282,7 +283,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   of the narrow main view.
 - **Docs:** design 14 (passes 19–22), 18 D1, UX-003/004/005/007.
 - **Shipped:** 0.1.0; keyboard and in-terminal touch fixes 0.1.2.
-- **Limits:** no medium-width rail (760–1000 px). Settings › Shortcuts still shows on phones. Alt and
+- **Limits:** no medium-width rail (760–1000 px). Alt and
   ⇧Tab never seen on a device. Never run on iOS.
 
 ### Dialogs and notices
@@ -293,6 +294,18 @@ platform). *Seen live* records where a person or a live run saw it work.
   (errors stay, last ten kept); view tests (every dialog in three themes).
 - **Docs:** design 14, 15 phase 2, 18 UX-008.
 - **Shipped:** 0.1.0; dialogs not minimisable 0.3.0.
+
+### One-time tips
+- **Does:** three tips, each shown once per device when the person first reaches what it is about
+  (design 19 §4 D): beside the first sidebar row showing a state, beside the palette's chord in the
+  status bar (keyboard devices, once there is a terminal), beside the sidebar after a pane whose
+  program was running is closed. One a run; a tip counts as seen only once on screen.
+- **Code:** `Shell/Tips.cs` (the frozen words), `MainViewModel.Reached`, `MainView.ShowTip`;
+  `AppSettings.TipsSeen`. Tests: `MainViewModelTests.A_tip_*`; view test
+  `A_first_state_in_the_sidebar_brings_its_one_time_tip_beside_the_row`. Every other view test starts
+  with all three seen.
+- **Docs:** design 19 §4 D.
+- **Shipped:** not yet.
 
 ### Four languages
 - **Does:** every user-facing string in English, Portuguese (Portugal), Spanish and French; follows the
@@ -371,8 +384,9 @@ platform). *Seen live* records where a person or a live run saw it work.
     firewall notes, and sshd's log while the code waits (Windows).
   - **Web gateway:** TLS on port 8822 with a pinned self-signed certificate, only while the app runs and
     a device uses it; it also serves the browser page. Unpairing closes that device's sockets with
-    status 4001 (`WebCode.UnpairedCloseStatus`, frozen once published), and a phone or page that hears
-    it forgets the computer (a desktop joined this way does not yet); any other close forgets nothing,
+    status 4001 (`WebCode.UnpairedCloseStatus`, frozen once published), and a phone, page or desktop
+    that hears it forgets the computer (a desktop only if the key it was refused is still the one it
+    keeps for it: one joined again since stays); any other close forgets nothing,
     as a computer asleep looks the same.
   - **Relay:** both ends dial out to a relay the person runs ([relay.md](relay.md)); TLS runs through
     it, pinned, so the relay sees only ciphertext. It also serves the browser page without a warning.
@@ -398,7 +412,7 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Code:** `Pairing/` (`PairingDialogs`, `ComputerPairing`, `JoinedComputers`, `DeviceArrival`,
   `PairingCheck`); `src/Fili.Peguwire.Transport*` (one project per way, `.Host` for the giving side,
   `.Relay.Server` for the relay). Tests: `ComputerPairingTests`, `JoinedComputersTests`,
-  `PairingCheckTests`, `PairingTests`, `RefusedPairingTests`, `QrViewTests`, `LocalNetworkTests`,
+  `PairingCheckTests`, `DeviceArrivalTests` (the arrival document against `ScriptedCore`), `PairingTests`, `RefusedPairingTests`, `QrViewTests`, `LocalNetworkTests`,
   `SafeTextTests`; per way `SshAccessTests`, `SshdConfigTests`, `SshServerSeesTests`, `SshCommandEndTests`,
   `WebGatewayTests`, `WebPairingTests`, `SitePagesTests`, `RelayTests`, `RdpTests`; seven view tests of
   the dialog. `DeviceArrival` has no unit test.
@@ -466,7 +480,7 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Docs:** design 22 §I, §L; 22d; ADR-0023 (the name).
 - **Shipped:** 0.3.0; reliability fixes 0.4.0; `tree` and `sameFails` 0.5.0.
 - **Limits:** `report` is its only verb (design 21's verbs are not built). Without `HC_SESSION` it reports
-  to the default core. No macOS build.
+  to the default core, which is right: a default-core terminal has no `HC_SESSION` (22d #14). No macOS build.
 
 #### What each agent reports
 
@@ -546,10 +560,12 @@ second one running beside it. Crush
 
 ### Alerts and system notifications
 - **Does:** a usage limit's reset is said in the window's notice; an agent coming to need you shows in
-  the sidebar, the title and the badge. While the window is not in front, each also gets a system
+  the sidebar, the title and the badge, and while the Pasture shows also in the window's notice (its
+  sheep show it only as a picture). While the window is not in front, each also gets a system
   notification of its own (off by default on a computer, on on a phone), withdrawn once answered; a
   click opens that terminal. The reset notice names that agent's sessions worth a fresh start. Android
-  offers *Keep running in the background*, and Settings says when Android blocks the app's notifications
+  offers *Keep running in the background*, whose ongoing notice says when a computer's line is lost and
+  waits for Reconnect (`Connection/KeepRunningNotice`), and Settings says when Android blocks the app's notifications
   (`ISystemNotifications.Blocked`), with a button to Android's page for them. The Windows taskbar badge
   counts agents needing you and done.
 - **Routing:** `AgentAlertWatch.Route` sends each alert to a system notification of its own (keyed by
@@ -560,7 +576,7 @@ second one running beside it. Crush
 - **Code:** `Terminals/AgentAlerts.cs` (`AgentAlertWatch`), `AlertDesk.cs`, `Common/NotificationLink.cs`,
   `RetryGate.cs`; Desktop `WindowsNotifications`, `LinuxNotifications`, `WindowsTaskbarBadge`; Android
   `AndroidNotifications`, `KeepRunningService`. Tests: `AgentAlertTests`, `HiddenAlertTests`,
-  `NotificationLinkTests`. The heads' notification code has no unit tests.
+  `NotificationLinkTests`, `KeepRunningNoticeTests`. The heads' notification code has no unit tests.
 - **Docs:** design 22 §L step 4, D15; guide 03.
 - **Shipped:** badge 0.2.0; notifications 0.3.0 (on Android from the first APK, 0.3.1); one per agent,
   withdrawn when answered, retried after a refusal 0.4.0.
@@ -755,7 +771,7 @@ second one running beside it. Crush
   the names, looks, quests and keepsakes earlier Pastures wrote, untouched; the cutaway labels a sheep
   by its terminal's name.
 - **Code:** `Pasture/FlockDocument.cs`, `FlockStore.cs`. Tests: `FlockTests`.
-- **Docs:** design 23 Â§P, G4, G21; ADR-0024.
+- **Docs:** design 23 §P, G4, G21; ADR-0024.
 - **Shipped:** 0.3.0.
 - **Limits:** retired sheep are capped at 100 (`FlockDocument.RetiredKept`).
 
@@ -763,9 +779,11 @@ second one running beside it. Crush
 - **Does:** cosmetic only, never spoken: the ground follows the seasons, and the shepherd's shirt. An
   opt-in bleat sounds when a sheep comes to need you while no window is active (desktop); *Quiet*
   stops it.
-- **Code:** `Pasture/PastureLooks.cs`, `PastureDyes.cs`, `PastureWool.cs`, `PastureBleat.cs`, Desktop
-  `DesktopPastureSound.cs`. Tests: `PastureLooksTests`, `PastureWoolTests`, `PastureBleatTests`.
-- **Docs:** design 23 Â§Q.
+- **Code:** `Pasture/PastureLooks.cs`, `PastureDyes.cs`, `PastureWool.cs`, `PastureBleat.cs`, `BleatFile.cs` (on
+  Linux the sound's file: the user's own folder, a new name each run, deleted on close), Desktop
+  `DesktopPastureSound.cs`. Tests: `PastureLooksTests`, `PastureWoolTests`, `PastureBleatTests`,
+  `BleatFileTests`.
+- **Docs:** design 23 §Q.
 - **Shipped:** seasons 0.2.0; the rest 0.3.0.
 - **Limits:** the bleat has never been heard by a person; no phone or browser sound. On a phone or a
   page the Pasture has no settings, as Settings hides its section there.
@@ -804,8 +822,8 @@ shows them.
   computer or one list), the Pasture (open at start, seasons, bleat, quiet,
   shirt), notifications and *Keep running in the background*, update check, rendering
   (Automatic/GPU/processor), the log. *Connections*: `hc` path, saved connections, this computer's name
-  and badges. *Agents*: set up reporting, clear the advice log. *Shortcuts*. Desktop-only sections are
-  hidden on phones and pages. The sidebar's width, whether it is hidden and which parts are folded are
+  and badges. *Agents*: set up reporting, clear the advice log. *Shortcuts*, where a keyboard is the usual way in
+  (not on a phone). Desktop-only sections are hidden on phones and pages. The sidebar's width, whether it is hidden and which parts are folded are
   kept per device. Several windows share one `settings.json` safely; an unreadable one is kept aside
   as `settings.unreadable-<time>.json` and the app runs on defaults, saying so.
 - **Code:** `Settings/` (`SettingsStore`, `SettingsViewModel`, `SettingsView.axaml`, `Rendering`).
@@ -853,6 +871,8 @@ shows them.
   applies an update only when the person asks; the button says how (`IUpdateClient.Apply`). *Desktop*
   (Velopack): downloads in the background, offers *Restart to update* or applies quietly after the
   window closes; refuses, naming the program, when something still runs from the install folder.
+  *What's new* beside it shows the ready version's notes from the feed (`NotesMarkdown`, read as plain
+  words by `ReleaseNotesText`; never HTML).
   Uninstalling on Windows names such a program too. *Android*: reads the release feed's latest release
   (GitHub's `releases/latest`, or a URL serving the same shape), downloads
   `Peguwire-android-<arch>.apk` into the cache, checks its size and the SHA-256 GitHub states, and
@@ -862,7 +882,18 @@ shows them.
   `peguwire-version.json`, which the publish writes beside it, and offers *Reload to update* once
   its server (gateway or relay) holds another version. *iOS*: asks the App Store's lookup for the
   bundle id and *Open the store* opens its page. The version shows in the status bar and opens
-  *About* (licence and third-party notices).
+  *About* (licence and third-party notices). The desktop window opens no larger than its screen's
+  working area (`Shell/WindowFit.cs`, `WindowFitTests`), so the update strip at the sidebar's foot
+  is never off screen.
+- **Seen on a clean machine** (2026-12-14, the Windows test VM, 1280x720): the published 0.8.0
+  `Setup.exe` installs and starts with no install folder or settings; an installed 0.7.0 finds
+  0.8.0 in the feed within a minute and applies it on close and on *Restart to update* (a named
+  button, pressed through UI Automation), coming back up as 0.8.0; with no `hc` it says so, with
+  *Install instructions*, *Choose hc…* and *Retry*. With a `cmd` working in the install folder,
+  *Restart to update* refuses: "Cannot update while these programs work in Peguwire's folder:
+  cmd.exe (6160). …", the button kept; once it is closed, the same button updates. That run found
+  the window overflowing the screen, now fixed above. The same day, with the theme on *System*,
+  0.8.0 started light under Windows' light mode and turned dark, running, when Windows did.
 - **Code:** `Updates/UpdatesViewModel.cs`, `UpdateClient.cs`, `ReleaseVersion.cs`, `GitHubReleases.cs`,
   `AppStoreLookup.cs`, `InstallFolderUsers.cs`; Desktop `VelopackUpdateClient.cs`; Android
   `ApkUpdateClient.cs`, `UpdateInstallReceiver.cs`; Browser `PageUpdateClient.cs`; iOS
@@ -905,7 +936,7 @@ shows them.
   the Android APK 0.3.1 (both marked `no-release-note`). 0.2.3 has a notes page but was never tagged;
   its changes first shipped in 0.3.0, whose notes do not list them.
 - **Limits:** unsigned. Never installed on a clean Windows machine. The approved app icon is placed by
-  hand; `build/icon.cs` makes only the old placeholder. The `release` environment has no required
+  hand (`fili-icon` assets; no generator in the repo). The `release` environment has no required
   reviewer, so a tag publishes without waiting for approval.
 
 ### The terminal control

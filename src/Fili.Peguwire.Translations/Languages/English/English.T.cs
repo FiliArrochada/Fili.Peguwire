@@ -33,4 +33,8 @@ public partial class English
     public string Template_Delete => "Delete template";
     public string Template_NoInstructions => "{0} can’t be given instructions as it starts: leave them empty, or choose another agent.";
     public string Template_NameTaken => "You already have a template called {0}: edit it instead.";
+    public string Tip_States => "Agents show their state here.";
+    public string Tip_Palette => "{0} finds every terminal and command.";
+    public string Tip_KeepsRunning => "The program keeps running. Open it again from the sidebar.";
+    public string Tip_GotIt => "Got it";
 }

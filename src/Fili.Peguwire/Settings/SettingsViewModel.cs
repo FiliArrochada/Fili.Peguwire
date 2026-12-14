@@ -126,10 +126,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <param name="mac">macOS shortcut rules and defaults; null: this machine's.</param>
     /// <param name="onComputer">False on a phone or in a browser: the hc, connections and updates sections are hidden (their values are kept).</param>
     /// <param name="notifier">The system's notifications; null where the head has none.</param>
+    /// <param name="keyboard">A keyboard is the usual way in, so the shortcuts page shows; null: this platform's (<see cref="Common.PlatformDefaults.HasKeyboard"/>).</param>
     public SettingsViewModel(AppSettings current, Action<AppSettings> save, bool? mac = null, bool onComputer = true,
-        Common.ISystemNotifications? notifier = null, bool companion = false)
+        Common.ISystemNotifications? notifier = null, bool companion = false, bool? keyboard = null)
     {
         OnComputer = onComputer;
+        HasKeyboard = keyboard ?? Common.PlatformDefaults.HasKeyboard;
         _notifier = notifier;
         _notify = notifier is not null && current.NotificationsOn(notifier.OnByDefault);
         _keepRunning = current.KeepRunning == true;
@@ -174,7 +176,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             new MotionChoice(false, Tr.Settings_MotionOff),
         ];
         _motion = MotionChoices.First(c => c.Value == current.Motion);
-        MotionNote = MotionNoteFor(OperatingSystem.IsWindows(), OperatingSystem.IsLinux());
+        MotionNote = MotionNoteFor(OperatingSystem.IsWindows(), OperatingSystem.IsLinux(), OperatingSystem.IsAndroid());
         _hiddenChords = [.. ChordMap.Actions.Where(a => !companion && ChordMap.IsCompanion(a.Id))];
         foreach (var action in ChordMap.Actions.Where(a => companion || !ChordMap.IsCompanion(a.Id)))
             Chords.Add(new ChordRowViewModel(action, current.Chords.TryGetValue(action.Id, out var text) ? text : action.DefaultFor(_mac), _mac));
@@ -193,6 +195,9 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>Whether this runs on a computer, which has a local hc, connection commands and self-update.</summary>
     public bool OnComputer { get; }
+
+    /// <summary>Whether a keyboard is the usual way in, so the shortcuts page shows (its values are kept either way).</summary>
+    public bool HasKeyboard { get; }
 
     /// <summary>What this machine's own core is called beside the connections.</summary>
     public static string ThisMachine => Tr.Settings_ThisMachine;
@@ -271,12 +276,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string MotionNote { get; }
 
     /// <summary>
-    /// The note for an OS: the system's setting is read on Windows (Animation effects) and Linux (the
-    /// desktop's switch, <see cref="Common.PlatformDefaults.SystemAllowsMotion"/>); elsewhere (macOS, a
-    /// phone, a browser) it is not, and the note says so rather than name a setting that does nothing.
+    /// The note for an OS: the system's setting is read on Windows (Animation effects), Linux (the
+    /// desktop's switch) and Android (Remove animations; <see cref="Common.PlatformDefaults.SystemAllowsMotion"/>);
+    /// elsewhere (macOS, iOS, a browser) it is not, and the note says so rather than name a setting that does nothing.
     /// </summary>
-    internal static string MotionNoteFor(bool windows, bool linux) =>
-        $"{Tr.Settings_MotionNote} {(windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux : Tr.Settings_MotionNotRead)}";
+    internal static string MotionNoteFor(bool windows, bool linux, bool android = false) =>
+        $"{Tr.Settings_MotionNote} {(windows ? Tr.Settings_MotionFollowsWindows : linux ? Tr.Settings_MotionFollowsLinux : android ? Tr.Settings_MotionFollowsAndroid : Tr.Settings_MotionNotRead)}";
 
     /// <summary>What automatic does on this computer: "no graphics card found" once a start found none.</summary>
     public string RenderingNote => _original.NoGpuFound == true && _original.SoftwareRendering is null

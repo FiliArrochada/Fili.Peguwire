@@ -23,6 +23,9 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
     {
         var secrets = Path.Combine(FilesDir!.AbsolutePath, "secrets");
+        // Settings › Motion's "As the system says": Android's animator scale, 0 when animations are removed.
+        Common.PlatformDefaults.HeadAllowsMotion = () => Common.PlatformDefaults.AnimatorMotion(
+            global::Android.Provider.Settings.Global.GetFloat(ContentResolver, global::Android.Provider.Settings.Global.AnimatorDurationScale, 1f));
         // On screen or not, from Android itself: the alerts while out of sight go by it.
         var visibility = new AndroidAppVisibility();
         RegisterActivityLifecycleCallbacks(visibility);

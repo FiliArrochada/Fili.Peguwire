@@ -202,8 +202,8 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   Only working and needs-you move, on `PixelMotion`, and motion follows the system unless Settings ›
   Motion says otherwise. Visual work is logged in `docs/design/14-ui-refinement.md`.
 - **Sizes, radii and the scrim are tokens** (`Themes/Tokens.axaml`, `Themes/PeguStyles.axaml`) or the
-  theme's (`FiliCornerRadius`, `FiliCaptionFontSize`): no literal font size, radius or scrim colour in a
-  view. Stale and ended rows dim through `stale`/`ended`, never `Opacity` on text (`docs/design/18`).
+  theme's (`FiliCornerRadius`, `FiliCaptionFontSize`): no literal font size, radius, font family or scrim
+  colour in a view; a view built in code reads them through `TokenOf` (`TokenTests` scans `src`). Stale and ended rows dim through `stale`/`ended`, never `Opacity` on text (`docs/design/18`).
 - **Colour that tells workspaces and computers apart comes from `IdentityPalette`**, never a status
   colour; its count stays `MachineBadge.Accents`.
 - **Width and input are separate** (`MainView`): `compact` (< 760 px) is the drawer and one pane at a

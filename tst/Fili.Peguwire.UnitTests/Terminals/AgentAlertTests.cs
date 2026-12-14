@@ -235,6 +235,16 @@ public class AgentAlertTests
     }
 
     [Fact]
+    public void While_the_Pasture_shows_needing_you_is_said_in_the_window_too()
+    {
+        // PR-02: the Pasture shows needing you only as a picture, so the polite notice says it.
+        var (notice, system) = AgentAlertWatch.Route([NeedsA, ResetB], inFront: true, systemOn: true, pastureShows: true);
+
+        Assert.Equal("api: needs you: permission · docs: usage limit reset at 3:00 PM", notice);
+        Assert.Empty(system);
+    }
+
+    [Fact]
     public void Out_of_sight_one_alert_names_its_terminal_and_replaces_its_last()
     {
         var (_, system) = AgentAlertWatch.Route([NeedsA], inFront: false, systemOn: true);
@@ -292,6 +302,39 @@ public class AgentAlertTests
         Assert.False(gate.Open);
         clock.Now = Now + RetryGate.Wait;
         Assert.True(gate.Open);
+    }
+
+    sealed class Shown : ISystemNotifications
+    {
+        public int Count { get; private set; }
+        public bool OnByDefault => true;
+        public bool CanKeepRunning => true;
+        public bool Blocked => false;
+        public void Show(string key, string title, string body, string? open) => Count++;
+        public void Withdraw(string key) { }
+        public void KeepRunning(bool on) { }
+        public void OpenSystemSettings() { }
+    }
+
+    [Fact]
+    public void A_phone_back_in_front_sends_no_notification_before_the_window_hears_it_is()
+    {
+        // 22d #25: the platform sets Hidden at once; the window hears "in front" posted, after the work that
+        // waited while the phone held its UI thread. That work's looks must not notify an app on screen.
+        var shown = new Shown();
+        var desk = new AlertDesk(() => shown, () => true);
+        AlertSubject Row(TerminalDisplayState state) => new("c/t1", "t1", state, state.ToString(), null);
+        desk.FromWindow([Row(TerminalDisplayState.Working)], inFront: true);
+        desk.Hidden = true;
+        desk.Hidden = false;
+
+        desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false); // queued before the window heard
+        Assert.Equal(0, shown.Count);
+
+        // Caught up, then truly behind other windows: notified as before.
+        desk.FromWindow([Row(TerminalDisplayState.Working)], inFront: true);
+        desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false);
+        Assert.Equal(1, shown.Count);
     }
 
     // ---- Settings ----------------------------------------------------------------------------

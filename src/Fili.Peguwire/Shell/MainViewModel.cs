@@ -786,6 +786,11 @@ public sealed partial class MainViewModel : ObservableObject
             var needYou = all.Count(i => i.State == TerminalDisplayState.NeedsYou);
             WindowTitle = needYou > 0 ? $"{_baseTitle} — {Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany)}" : _baseTitle;
             Agents.Sync(all);
+            // The first state a sidebar row shows is the moment to say what it is; before that, the palette.
+            if (all.Any(i => i.State is TerminalDisplayState.Working or TerminalDisplayState.NeedsYou or TerminalDisplayState.Done))
+                Reached(Tips.States);
+            else if (all.Count > 0)
+                Reached(Tips.Palette);
             Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
             Valley.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
@@ -2207,7 +2212,7 @@ public sealed partial class MainViewModel : ObservableObject
     void CheckAlerts(IEnumerable<TerminalItemViewModel> items)
     {
         var live = items.Where(i => !i.IsEnded).ToList();
-        if (Alerts.FromWindow(live.Select(AlertDesk.Of), _inFront) is { } notice)
+        if (Alerts.FromWindow(live.Select(AlertDesk.Of), _inFront, ShowsPasture) is { } notice)
             ShowNotice(notice);
         // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
         foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
@@ -2679,6 +2684,40 @@ public sealed partial class MainViewModel : ObservableObject
     public Task CloseFocusedPaneAsync() => Slots.Count > 0 ? RemovePaneAsync(_focusedPane) : Task.CompletedTask;
 
     async Task RemovePaneAsync(int index)
+    {
+        var running = index < Slots.Count && ItemOf(Slots[index].Ref) is { IsEnded: false };
+        await RemovePaneCoreAsync(index);
+        if (running)
+            Reached(Tips.KeepsRunning);
+    }
+
+    // ---- One-time tips (design 19 §4 D) -------------------------------------------------------
+
+    bool _tipShown;
+
+    /// <summary>
+    /// Shows a tip by what it is about (<see cref="Tips"/>), set by the view, which places it: false when what it points at
+    /// is not on screen (not laid out yet, a closed drawer), so it waits for the next time.
+    /// </summary>
+    public Func<string, bool>? ShowTip { get; set; }
+
+    /// <summary>Whether a keyboard is the usual way in here: the palette's chord is taught only then.</summary>
+    public bool HasKeyboard { get; init; } = PlatformDefaults.HasKeyboard;
+
+    /// <summary>
+    /// The person reached what <paramref name="tip"/> is about: it is shown if it never was on this device, and if no
+    /// other was this run (spaced out, never two at once). Counted as seen only once the view showed it.
+    /// </summary>
+    internal void Reached(string tip)
+    {
+        if (_tipShown || ShowTip is not { } show || (tip == Tips.Palette && !HasKeyboard) || _settings.Current.TipsSeen?.Contains(tip) == true
+            || !show(tip))
+            return;
+        _tipShown = true;
+        _settings.Update(s => s with { TipsSeen = (s.TipsSeen ?? []).Append(tip).ToList() });
+    }
+
+    async Task RemovePaneCoreAsync(int index)
     {
         // Closing a lone terminal's pane goes back to the workspace from before (it keeps running).
         if (_loose is not null)

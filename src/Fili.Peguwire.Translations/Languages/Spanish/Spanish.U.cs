@@ -8,6 +8,8 @@ public partial class Spanish
     public string Updates_Downloading => "Descargando la versión {0}…";
     public string Updates_DownloadingPercent => "Descargando la versión {0}… {1} %";
     public string Updates_Ready => "La versión {0} está lista.";
+    public string Updates_WhatsNew => "Novedades";
+    public string Updates_NotesTitle => "Novedades de la versión {0}";
     public string Updates_Failed => "No se pudieron buscar actualizaciones: {0}";
     public string Updates_NoFeed => "Esta compilación no tiene canal de actualizaciones.";
     public string Updates_NotInstalled => "No es una copia instalada (una compilación de desarrollo).";

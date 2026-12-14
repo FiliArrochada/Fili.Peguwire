@@ -119,7 +119,9 @@ take 10 to 30 seconds* (`BrainOffer.MaySlow`).
 the panel's edge at a phone's width; labels now wrap and the buttons wrap (view tests 89/89). **Found, not fixed:**
 with the sidebar and the panel both open on a 1280-pixel-wide screen, the main view's connection notice is squeezed
 to a narrow column and cut off (the main view's layout, not the panel's). *Elsewhere kept* names agents and
-providers on heads that offer neither.
+providers on heads that offer neither. (Both fixed 2026-12-13: a narrow banner puts its buttons under its words,
+`MainView.PlaceBannerActions`; the line shows only where an agent or a provider can be a brain,
+`CompanionViewModel.OffersOthers`.)
 
 Full suites green after the review's fixes: unit 1943 (1 skipped, as before), view 89; the Android head built
 with and without the property, the browser head with it, no warnings. No package added in phase 6, so the heads'

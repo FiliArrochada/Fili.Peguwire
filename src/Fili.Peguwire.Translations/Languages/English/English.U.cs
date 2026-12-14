@@ -8,6 +8,8 @@ public partial class English
     public string Updates_Downloading => "Downloading version {0}…";
     public string Updates_DownloadingPercent => "Downloading version {0}… {1}%";
     public string Updates_Ready => "Version {0} is ready.";
+    public string Updates_WhatsNew => "What's new";
+    public string Updates_NotesTitle => "What's new in {0}";
     public string Updates_Failed => "Could not check for updates: {0}";
     public string Updates_NoFeed => "This build has no release feed.";
     public string Updates_NotInstalled => "Not an installed copy (a development build).";

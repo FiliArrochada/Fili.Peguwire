@@ -12,8 +12,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 
 ## Next release
 
-0.5.0 is cut ([its notes](versions/0.5.0.md)); nothing is unreleased yet. A version is cut with
-`build/bump.cs` and published by a tag the owner pushes.
+0.8.0 is the latest version ([its notes](versions/0.8.0.md)); what is done since is in
+[unreleased.md](versions/unreleased.md). A version is cut with `build/bump.cs` and published by a tag
+the owner pushes.
 
 ## Planned work
 
@@ -22,17 +23,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   `release.yml`, vpk's signing options; the certificate from repository secrets). Source: retired
   roadmap M6. State: planned. Needs: a certificate. Done when `Get-AuthenticodeSignature` on a
   release's `Peguwire-win-Setup.exe` and `Fili.Peguwire.Desktop.exe` says Valid.
-- **Clean-machine install test**: install a release's `Peguwire-win-Setup.exe` on the Windows test VM
-  with nothing installed, then update it from the feed. Source: retired roadmap M6. State: planned.
-  Done when it installs, starts, finds or explains `hc`, and updates to the next version.
-- **Show release notes in the app**: show a downloaded update's `NotesMarkdown` beside *Restart to
-  update* (`VelopackUpdateClient` → `IUpdateClient`, the update line in `MainView`), as Markdown,
-  never `NotesHTML`. Source: repo `CLAUDE.md` (release-notes rule). State: implied, not designed.
-  Done when a fake update's notes show in a view test.
-- **`build/icon.cs` from the approved icon**: make it produce the icon assets every head uses, or
-  delete it. Source: commit 577fa93. State: later. Done when running it leaves `git status` clean.
-- **Delete `spikes/`** and its README *Layout* row. Source: README *Layout*. State: overdue. Done when
-  `git ls-files spikes` is empty and the solution still builds.
+- **Release notes in the app on a phone**: the desktop shows a ready update's notes (*What's new*,
+  `IUpdateClient.Notes`, 2026-12-13); Android's APK client and the page's could read theirs from the
+  GitHub release. State: later.
 
 ### Platforms
 - **macOS desktop**: run, pack (`.icns`), sign and notarise; title bar, notifications, joining
@@ -43,16 +36,13 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 - **Linux**: pack a `linux-arm64` desktop (`pack.cs` runtimes, `release.yml`); run on a Wayland
   session; a real IME and the clipboard by hand; update an installed AppImage from the feed. Source:
   retired MVP scope §2.4. State: planned. Done when each is seen on the test VM.
-- **Motion settings on Android and iOS**: read the system's animation setting
-  (`PlatformDefaults.SystemAllowsMotion` reads Windows and Linux only). Source: design 14 pass 26.
-  State: planned.
+- **Motion settings on iOS** (reduce motion; needs a Mac). Android's is read since 2026-12-14
+  (the animator scale, `PlatformDefaults.HeadAllowsMotion`), not yet seen on a device. Source: design 14
+  pass 26. State: planned.
 - **Browser notifications**: the browser head has no `ISystemNotifications`. Source: design 22 step 4.
   State: not planned.
 - **Medium-width sidebar rail** (760–1000 px). Source: design 18 D1, §F P3. State: parked until the
   owner asks.
-- **Hide Settings › Shortcuts on touch-only heads**: bind the tab's `IsVisible` to a has-keyboard flag
-  (`SettingsView.axaml`, `SettingsViewModel`). Source: design 18 UX-009 (a leftover). Done when a view
-  test of a single view shows no *Shortcuts* tab.
 
 ### Terminals and panes
 - **Drag a single tab to another pane**. Source: ADR-0020. State: decided, later.
@@ -73,8 +63,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   Needs: §6 Q2 (checklist step 3).
 - **Short empty and waiting states with *Learn more* links** (§4 C). State: planned. Needs: a public
   address for the guide, to link (it lives in the repo, `docs/guide/`).
-- **One-time teaching tips**, three at most (§4 D). State: planned.
-- **The guide in four languages, with light pictures** (§4 E). State: planned.
+- **The guide's folder layout**: the guide is in four languages since 2026-12-14 (`docs/guide/fr`,
+  `pt`, `es`, labels as the app shows them, each with its own pictures under `images/`). The layout
+  is the owner's to confirm before the guide gets a public address (§4 E). State: an owner decision.
 
 ### Agents
 - **Agent control: `peguwire` layout verbs** (`ls`, `workspace new`, `move`, `place`, `name`, `flag`), so
@@ -86,7 +77,13 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   agent finds the `peguwire` program (today it reaches a computer only through *Set up reporting*);
   skill folders for Codex, Copilot, OpenCode, Antigravity.
 - **Link a joined computer** (*Let this computer's terminals reach it*, `peguwire link`/`unlink`).
-  Source: design 21 §9.1. State: decided. Needs: how hc redials a `--via` machine after its link drops.
+  Source: design 21 §9.1. State: decided, unblocked. hc 0.1.21's redial, seen 2026-12-14 with the
+  Windows test VM as the far end: a dropped `--via` link reads `connecting`, then `unreachable`
+  within 3 s, and hc redials on its own forever, at once and then about 1, 2, 5, 8, 16 s apart, then
+  every 30 s; it is `connected` again at the first try after the link is back. `machine.connect`
+  (in HerdrNet) dials at once instead of at the next retry, per the OpenRPC document. So the link
+  needs no redial loop of Peguwire's own: it shows the machine's state, and a *Reconnect* calls
+  `machine.connect`. `hc add` sends only the connect lines the bridge's tests carry (captured live).
 - **`peguwire mcp`**, an MCP wrapper over the same verbs. Source: design 21 §7. State: later.
 - **Outcomes in *Agent comparisons*** (tests passed, commits). Source: design 25 Q3, D12. State: later.
   Needs: a way to count commits and a common test signal.
@@ -119,10 +116,13 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
   failing shell commands are not counted either. Source: design 27 §2, §8. State: parked.
 - ***Show both*** on the shared-tree and *may be stuck* notices (open both terminals side by side). Source:
   design 26 §3.3 (accepted), 27 §8. State: decided, not built: the window's notices carry no buttons.
+  Needs the owner's word on "side by side" when the two are in different workspaces or one in none
+  (open the first's workspace and split it, or show both loose), as either writes the layout.
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
-  (`AgentTexts.FullAt`). Source: 22d #6. State: open. Done when a unit test pins the rule.
+  (`AgentTexts.FullAt`). Source: 22d #6. State: an owner decision: the options, a recommendation
+  and the rule's test in [design 34](design/34-usage-pace.md) §5. Done when a unit test pins the rule.
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
@@ -135,9 +135,6 @@ the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/2
   with a real key (BR2 is wired on the phone and the desktop since 2026-12-08 and reached Google from an
   emulator; Claude Code's 20 timed turns passed the same day). Source:
   [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (a phone, a key).
-- **Leftovers from phase 6:** with the sidebar and the panel open on a 1280-pixel screen, the main view's notice is
-  squeezed and cut off; *Elsewhere kept* names agents and providers on heads that offer neither. Source:
-  [19](design/29-companion/19-phase6.md) § 6d.
 - **Leftovers from phase 4:** Copilot CLI measured over 20 turns (20 premium requests, the owner's to
   spend), then offered through a self-test the person starts, its home under the companion's folder and
   removed by *Delete all*; BR2 measured on a paid key (a free tier missed the budget, 2026-12-08); the
@@ -159,8 +156,6 @@ the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/2
 ### The Pasture
 The cutaway (design 31) is the Pasture since 2026-12-12 (owner): every other layout was removed, and the
 Pasture continues from it. Open:
-- **A lone workspace leaves half a farm empty**: a paddock takes one of a farm's two room columns.
-  Source: the one-computer check, 2026-12-12.
 - **Pasture settings on a phone or a page**: Settings hides the section there, and the house that held
   them went with the old Pasture. Source: the cutaway switch, 2026-12-12.
 - **The cutaway on a phone and a page**: never seen live. Source: built.md *The Pasture view*.
@@ -171,49 +166,51 @@ Pasture continues from it. Open:
 
 ### Connection and pairing
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
-  keeps the computer until its next dial is refused. Only the web gateway closes with 4001, and only a
-  phone or page acts on it: a desktop joined over the web (`JoinedComputers`) does not forget. (The
-  0.1.2 notes say a device forgets; true for phones and pages only.)
-- `PairUnavail_NoServer` says "port 22" although the check probes the port in `sshd_config`
-  (`English.P.cs`, `SshPairingMethod`).
-- `DeviceArrival` has no unit test (only a view-test fake).
-- Unconfirmed (handoff note of 2026-11-18): the browser page's "Lost the connection" with an empty
-  reason; on a phone, Tab never reaching the settings gear, and the overlay dialog not keeping
+  keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
+  a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer
+  on it.
+- Unconfirmed (handoff note of 2026-11-18): on a phone, Tab never reaching the settings gear, and the overlay dialog not keeping
   keyboard focus; Back with a row's menu open (design 14, pass 21).
 
 ### Agents
-- Without `HC_SESSION` the reporter writes to the default core (22d #14).
-- A phone kept running in the background that lost its connection shows connected; what needed the person
-  meanwhile is not announced on return (22d #23, inferred).
-- A look between coming to the front and `WindowActive` may notify while on screen (22d #25, inferred).
+- **Spanish says *usted* throughout** since 2026-12-14 (the majority's and the guide's register; 65
+  strings swept, `LocalizationTests.Spanish_addresses_the_person_as_usted` keeps it). What Peguwire
+  types into an agent stays *tú*, as it speaks to the agent. The owner may prefer *tú*: then one sweep
+  back and the test inverted.
+- What needed the person while a phone's line was lost is not announced on return (22d #23). Its first
+  half is fixed (2026-12-14, `KeepRunningNotice`): the background notice says a line is lost instead of
+  "Watching your agents", not yet seen on a device. The second half is as designed: the watch
+  forgets a terminal it no longer sees, and one that comes back is "shown by the sidebar, not announced"
+  (`AgentAlertWatch`). Announcing on return means remembering states across a loss: the owner's word.
 - `file.edit` keeps text added around a set-up-owned file instead of refusing (core behaviour).
 - Token totals are not comparable across agents (Claude has no cache split; Codex's context includes
   output); shown per agent, never in one column (22d #10).
 - Usage per agent, not per account; Copilot's premium count never seen live.
-- The reporter refresh replaces Peguwire's copy whenever its stamp differs; the 0.4.0 notes say "if
-  that one is newer".
+- The reporter refresh replaces Peguwire's copy whenever its stamp differs, as D23 decided; the 0.4.0
+  notes say "if that one is newer" (a published page, left as it is). Owner's call: two Peguwire
+  versions reaching one computer (a laptop and a desktop, one not yet updated) put back their own
+  reporter on each connection, so the older one can undo the newer's.
 
 ### Terminals and look
 - The shell's text does not move down when the window grows (likely ConPTY; unconfirmed).
 - Emoji width can drift (grapheme clustering).
-- No unit test of `TerminalSession`'s frame kinds or credit after feed.
-- Literal sizes left in views: corner radii in `Settings/SettingsView.axaml` (3) and `Shell/MainView.axaml`
-  (2, the drop preview), and in views built in code font sizes 12 and 10 and radius 4 (`AboutView.cs`,
-  `MainView.axaml.cs`, `PairingDialogs.cs`); *About* names its own monospace font rather than the
-  platform's terminal font.
-- The *Increase*/*Decrease* arrows of the font-size box may still be English (unconfirmed).
 
 ### The Pasture (design 24 findings)
 Design 24 reviewed the Pasture before the cutaway replaced it; PR-01 is fixed (an unreadable
 `peguwire.flock` is left as it is, never overwritten), and findings about the removed scene (cards,
 house, quest board, sheep buttons) went with it. Still open:
-- **PR-02** needs-you is never said in the window's notice while the Pasture shows.
-- **PR-16** the Pasture syncs on every refresh even if never opened.
-- **PR-18** no size budget for the flock document.
-- **PR-19** the Linux bleat writes a predictable file in shared `/tmp` and never deletes it.
+- **PR-16** the Pasture syncs on every refresh even if never opened. Not a plain skip: the same sync
+  keeps the flock record, rings the bleat and feeds the palette's inbox count, which all run while
+  it is closed. Measured 2026-12-14 (Release, this machine, `Pasture.Sync` alone, one computer): about
+  6 µs a refresh with 10 terminals and 24 µs with 40, changed or not; `Valley.Sync` beside it not
+  measured (it needs real computers). Too small to matter at refresh rates, so the suggestion is to
+  close it; the owner's word.
+
+PR-18 (no size limit for the flock document) is closed: since the cutaway only `Reconcile` writes the
+flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a name is cut to 40 too
+(2026-12-13). Open quests stay unbounded in the type, but nothing adds one any more.
 
 ### Repo hygiene
-- `src/Fili.Peguwire.Ssh/` is an untracked leftover holding only `obj/` (safe to delete locally).
 - `docs/versions/0.2.3.md` describes a version that was never tagged; its two changes (the window
   comes forward on a second start, the core starts unelevated over SSH) appear in no published notes.
   Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
@@ -233,15 +230,15 @@ Each line points at items above or names what only the owner can do.
 - **An SSH pairing on a real phone**: BlueStacks paired over SSH (2026-11-13) and an Android phone
   joined through the gateway (2026-11-30), but no real phone over SSH is recorded. Confirm, then update
   ADR-0014.
-- **Hardware**: a Mac (macOS, iOS); a code-signing certificate; a clean Windows machine; a real WAN for
+- **Hardware**: a Mac (macOS, iOS); a code-signing certificate; a real WAN for
   remote cores; a 4K screen for rendering cost; Android phones of other makers (Huawei, Xiaomi).
 - **Live runs nobody has done yet**: the shared tree, *may be stuck* and the advice log end to end;
   pane tabs and divider drags by hand; a phone over the relay and over real Wi-Fi; the `bridge` through
-  each way in; the installed HcConnect helper over a real elevated login on a managed Windows; the
-  self-update's locked-folder refusal; notification withdrawal on Linux and Android; Codex's own 7501
+  each way in; the installed HcConnect helper over a real elevated login on a managed Windows;
+  notification withdrawal on Linux and Android; Codex's own 7501
   reports and IME (ADR-0004's checklist).
 - **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; the palette's keys;
-  ⋮ on hover with a mouse; the theme menu's glyphs; *System* theme following the OS; the bleat on
+  ⋮ on hover with a mouse; the theme menu's glyphs; the bleat on
   Windows and Linux; Alt and ⇧Tab on a phone; one typing, flood and touch pass on the published
   terminal control (2026.3.8, the same code as the fork, but never run by hand as a package).
 - **Time**: real agent history before *Agent comparisons* means anything; the owner's week with the
@@ -253,7 +250,4 @@ Each line points at items above or names what only the owner can do.
 
 ## Docs to bring up to date
 
-- **Guide pictures** date from 2026-11-26, before 0.4.0: `pair-give-dark.png` lacks the address note
-  and buttons. No picture yet of Settings › Agents, *Agent details*, *Agent comparisons* or the
-  Pasture; all are dark only.
 - **ADR-0014**: the phone-pairing line, once an SSH pairing on a real phone is confirmed (above).

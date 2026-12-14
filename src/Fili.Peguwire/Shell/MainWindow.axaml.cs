@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         // A window that opens without the focus (started at sign-in, behind another) gets no Deactivated:
         // without this it would count as in front, mark what it shows read and keep its alerts to itself.
         Opened += (_, _) => ViewModel?.WindowActive(IsActive);
+        Opened += (_, _) => FitToScreen();
         DataContextChanged += (_, _) =>
         {
             // The updater waits for this process; closing is the usual close (panes detach, nothing ends).
@@ -46,6 +47,18 @@ public partial class MainWindow : Window
     }
 
     MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    /// <summary>A window taller or wider than its screen's working area shrinks to it (<see cref="WindowFit"/>).</summary>
+    void FitToScreen()
+    {
+        if (WindowState != WindowState.Normal || Screens.ScreenFromVisual(this) is not { } screen)
+            return;
+        if (WindowFit.On(screen.WorkingArea, screen.Scaling, Width, Height, MinWidth, MinHeight) is not { } fit)
+            return;
+        Width = fit.Width;
+        Height = fit.Height;
+        Position = fit.Position;
+    }
 
     /// <summary>The app icon's badge, where the head has one (the taskbar on Windows).</summary>
     public Common.IAppBadge? Badge { get; init; }

@@ -120,6 +120,17 @@ public class FlockTests
     }
 
     [Fact]
+    public void A_sheeps_name_is_cut_to_its_length_so_the_flock_stays_small()
+    {
+        // PR-18: only the screen used to cap a name; the document now does too.
+        var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
+
+        Assert.Equal(new string('x', FlockDocument.NameLength), flock.WithName("s", " " + new string('x', 5000) + " ").Sheep["s"].Name);
+        Assert.Equal("Dolly", flock.WithName("s", "  Dolly ").Sheep["s"].Name);
+        Assert.Null(flock.WithName("s", "Dolly").WithName("s", "   ").Sheep["s"].Name);
+    }
+
+    [Fact]
     public void A_sheep_keeps_the_fleece_picked_for_it_across_a_write_and_a_retirement()
     {
         var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);

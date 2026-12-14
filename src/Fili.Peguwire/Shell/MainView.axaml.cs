@@ -543,6 +543,8 @@ public partial class MainView : UserControl
             vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
             vm.ConfirmPaste = ConfirmPasteAsync;
             vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
+            vm.ShowTip = ShowTip;
+            vm.Updates.NotesRequested += (version, notes) => _ = Dialogs.ShowAsync(Fmt(Tr.Updates_NotesTitle, version), close => NotesContent(Fmt(Tr.Updates_NotesTitle, version), notes, close), DialogSize.Form);
             vm.ValleyResearchNavigation += inbox =>
             {
                 if (PastureHost.Children.FirstOrDefault() is not Pasture.ValleyStudyView study)
@@ -569,6 +571,7 @@ public partial class MainView : UserControl
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path && vm.Connection.UseHc(path) is { } error)
                 await Inform(Tr.Dlg_FileCannotBeUsed, error);
         };
+        Banner.SizeChanged += (_, e) => PlaceBannerActions(e.NewSize.Width);
         // ssh's questions wait until the view is on screen: a dialog window needs a shown owner.
         Loaded += (_, _) =>
         {
@@ -647,8 +650,8 @@ public partial class MainView : UserControl
         body.Children.Add(new SelectableTextBlock
         {
             Text = question.Prompt.Trim(),
-            FontFamily = new FontFamily("Cascadia Mono,Consolas,DejaVu Sans Mono,monospace"),
-            FontSize = 12,
+            FontFamily = TokenOf.TerminalFont,
+            FontSize = TokenOf.CaptionFontSize(this),
             TextWrapping = TextWrapping.Wrap,
         });
         var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
@@ -1780,7 +1783,7 @@ public partial class MainView : UserControl
             if (!Dialogs.ShowsTitle)
                 body.Children.Add(new TextBlock { Text = preview.Title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
             body.Children.Add(new SelectableTextBlock { Text = preview.Body, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
-            var diff = new SelectableTextBlock { FontFamily = new FontFamily(Common.PlatformDefaults.TerminalFont), FontSize = 12 };
+            var diff = new SelectableTextBlock { FontFamily = TokenOf.TerminalFont, FontSize = TokenOf.CaptionFontSize(this) };
             var added = this.FindResource("FiliSuccessTextBrush") as IBrush;
             var removed = this.FindResource("FiliErrorTextBrush") as IBrush;
             var quiet = this.FindResource("FiliTextSecondaryBrush") as IBrush;
@@ -1794,7 +1797,7 @@ public partial class MainView : UserControl
             body.Children.Add(new Border
             {
                 BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
-                CornerRadius = new CornerRadius(4), Padding = new Thickness(8),
+                CornerRadius = TokenOf.Radius(this), Padding = new Thickness(8),
                 Child = new ScrollViewer { MaxHeight = 320, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = diff },
             });
             foreach (var note in preview.Notes)
@@ -1808,6 +1811,88 @@ public partial class MainView : UserControl
             return body;
         }, DialogSize.Form);
         return answer is true;
+    }
+
+    /// <summary>
+    /// A one-time tip (design 19 §4 D) beside what it is about: a few words and *Got it*, closed also by a click
+    /// elsewhere. False when that is not on screen, so the view model offers it again later.
+    /// </summary>
+    internal bool ShowTip(string tip)
+    {
+        var (anchor, text, place) = tip switch
+        {
+            Shell.Tips.Palette => ((Control?)PaletteHintButton, Fmt(Tr.Tip_Palette, ViewModel?.PaletteGesture ?? ""), PlacementMode.TopEdgeAlignedRight),
+            // Beside the first row showing a state (rows with no status show no icon), out over the panes.
+            Shell.Tips.States => (Tree.GetVisualDescendants().OfType<PixelIcon>().FirstOrDefault(i => i.IsEffectivelyVisible)
+                ?.FindAncestorOfType<TreeViewItem>(), Tr.Tip_States, PlacementMode.Right),
+            Shell.Tips.KeepsRunning => (Tree, Tr.Tip_KeepsRunning, PlacementMode.RightEdgeAlignedTop),
+            _ => (null, "", PlacementMode.Right),
+        };
+        if (anchor is not { IsEffectivelyVisible: true } || anchor.Bounds.Width <= 0)
+            return false;
+        var gotIt = new Button { Content = Tr.Tip_GotIt, HorizontalAlignment = HorizontalAlignment.Right, Classes = { "text", "small" } };
+        var flyout = new Flyout
+        {
+            Placement = place,
+            Content = new StackPanel
+            {
+                Spacing = 8, MaxWidth = 280, Margin = new Thickness(16, 12, 8, 8),
+                Children = { new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, gotIt },
+            },
+        };
+        gotIt.Click += (_, _) => flyout.Hide();
+        flyout.ShowAt(anchor);
+        OpenTip = flyout;
+        return true;
+    }
+
+    /// <summary>The last tip shown, for tests.</summary>
+    internal Flyout? OpenTip { get; private set; }
+
+    /// <summary>Below this width the banner's buttons go under its words (design 29's 19, 6d: the sidebar and the companion's panel both open).</summary>
+    internal const double BannerStacksBelow = 760;
+
+    /// <summary>The banner's buttons beside its words while it is wide, under them at the right once narrow, so the words keep their room.</summary>
+    void PlaceBannerActions(double width)
+    {
+        var under = width < BannerStacksBelow;
+        DockPanel.SetDock(BannerActions, under ? Dock.Bottom : Dock.Right);
+        BannerActions.HorizontalAlignment = under ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+        BannerActions.Margin = under ? new Thickness(0, 8, 0, 0) : default;
+    }
+
+    /// <summary>
+    /// A ready update's release notes (<see cref="Updates.ReleaseNotesText"/>): its headings, each item with its bold
+    /// headline, and the words, selectable, in a scroll; one button closes it. The version heading the notes open
+    /// with is left out: the dialog's title says it.
+    /// </summary>
+    Control NotesContent(string title, string markdown, Action<object?> close)
+    {
+        var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 640 };
+        if (!Dialogs.ShowsTitle)
+            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
+        var notes = new StackPanel { Spacing = 8 };
+        foreach (var block in Updates.ReleaseNotesText.Read(markdown).SkipWhile(b => b is { Kind: Updates.NoteKind.Heading, Level: 1 }))
+        {
+            if (block.Kind == Updates.NoteKind.Heading)
+            {
+                notes.Children.Add(new TextBlock { Text = block.Text, Classes = { block.Level <= 2 ? "subtitle1" : "subtitle2" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+                continue;
+            }
+            var words = new SelectableTextBlock { Classes = { "body2" }, TextWrapping = TextWrapping.Wrap, Inlines = [] };
+            if (block.Kind == Updates.NoteKind.Item)
+                words.Inlines.Add(new Avalonia.Controls.Documents.Run("• "));
+            if (block.Bold.Length > 0)
+                words.Inlines.Add(new Avalonia.Controls.Documents.Run(block.Bold + " ") { FontWeight = FontWeight.SemiBold });
+            words.Inlines.Add(new Avalonia.Controls.Documents.Run(block.Text));
+            notes.Children.Add(words);
+        }
+        body.Children.Add(new ScrollViewer { MaxHeight = 420, Content = notes });
+        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
+        ok.Click += (_, _) => close(null);
+        FocusWhenShown(ok);
+        body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } });
+        return body;
     }
 
     /// <summary>A message with one OK button.</summary>
@@ -1843,8 +1928,8 @@ public partial class MainView : UserControl
                     new Border
                     {
                         BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
-                        CornerRadius = new CornerRadius(4), Padding = new Thickness(8),
-                        Child = new SelectableTextBlock { Text = text, FontFamily = new FontFamily(Common.PlatformDefaults.TerminalFont), FontSize = 12, TextWrapping = TextWrapping.Wrap },
+                        CornerRadius = TokenOf.Radius(this), Padding = new Thickness(8),
+                        Child = new SelectableTextBlock { Text = text, FontFamily = TokenOf.TerminalFont, FontSize = TokenOf.CaptionFontSize(this), TextWrapping = TextWrapping.Wrap },
                     },
                 },
             });

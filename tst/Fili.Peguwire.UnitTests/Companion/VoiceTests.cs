@@ -117,6 +117,21 @@ public sealed class VoiceTests
         Assert.Single(voice.Said);
     }
 
+    [Fact]
+    public async Task While_the_Pasture_shows_a_spoken_alert_is_said_once_in_the_window()
+    {
+        // PR-02: the Pasture's notice already says needing you; the spoken copy must not repeat it.
+        var voice = new FakeVoice("en");
+        var speaker = new Speaker(() => voice);
+        var desk = new AlertDesk(() => null, () => false, speaker: speaker, speakOn: () => true);
+        var row = new AlertSubject("c/t3", "core name", TerminalDisplayState.Working, "working", null, Spoken: "terminal 3");
+        Assert.Null(desk.FromWindow([row], inFront: false, pastureShows: true));
+        var notice = desk.FromWindow([row with { State = TerminalDisplayState.NeedsYou, StateText = "needs you" }], inFront: false, pastureShows: true);
+        Assert.Equal("core name: needs you", notice);
+        await speaker.Idle.WaitAsync(TimeSpan.FromSeconds(5), Test);
+        Assert.Equal(["terminal 3 needs you."], voice.Said);
+    }
+
     [Theory]
     [InlineData("Stop", null, "stop")]
     [InlineData("stop!", null, "stop")]

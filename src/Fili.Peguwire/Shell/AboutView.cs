@@ -35,7 +35,7 @@ public sealed class AboutView : UserControl
                 {
                     Margin = new Thickness(0, 0, 0, 12),
                     HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-                    Content = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Cascadia Mono,Consolas,monospace"), FontSize = 12 },
+                    Content = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.NoWrap, FontFamily = TokenOf.TerminalFont, FontSize = TokenOf.CaptionFontSize(this) },
                 },
             },
         };

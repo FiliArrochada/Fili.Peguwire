@@ -75,6 +75,12 @@ public sealed record AppSettings
     /// <summary>The sidebar hidden on a wide view (its button beside the search; the bar's menu button shows it again).</summary>
     public bool? SidebarHidden { get; init; }
 
+    /// <summary>
+    /// The one-time tips already shown on this device (design 19 §4 D, <c>Shell/Tips</c>'s words, frozen); null: none.
+    /// A tip is never shown again once here.
+    /// </summary>
+    public List<string>? TipsSeen { get; init; }
+
     /// <summary>The sidebar's tree folded to its heading (computers or workspaces); null is open.</summary>
     public bool? SidebarTreeFolded { get; init; }
 

@@ -33,4 +33,8 @@ public partial class French
     public string Template_Delete => "Supprimer le modèle";
     public string Template_NoInstructions => "{0} ne peut pas recevoir d’instructions au démarrage\u00A0: laissez-les vides ou choisissez un autre agent.";
     public string Template_NameTaken => "Vous avez déjà un modèle nommé {0}\u00A0: modifiez-le plutôt.";
+    public string Tip_States => "Les agents montrent leur état ici.";
+    public string Tip_Palette => "{0} trouve chaque terminal et chaque commande.";
+    public string Tip_KeepsRunning => "Le programme continue de tourner. Rouvrez-le depuis la barre latérale.";
+    public string Tip_GotIt => "Compris";
 }

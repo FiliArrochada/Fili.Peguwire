@@ -33,4 +33,8 @@ public partial class Spanish
     public string Template_Delete => "Eliminar plantilla";
     public string Template_NoInstructions => "No se le pueden dar instrucciones a {0} al iniciar: déjelas vacías o elija otro agente.";
     public string Template_NameTaken => "Ya tiene una plantilla llamada {0}: edítela.";
+    public string Tip_States => "Los agentes muestran aquí su estado.";
+    public string Tip_Palette => "{0} encuentra cada terminal y cada comando.";
+    public string Tip_KeepsRunning => "El programa sigue en marcha. Ábralo de nuevo desde la barra lateral.";
+    public string Tip_GotIt => "Entendido";
 }

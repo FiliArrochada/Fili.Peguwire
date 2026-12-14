@@ -26,7 +26,7 @@
   design 23. A paddock of more than 40 sheep, or too narrow for four, collapses to its state
   pictures. The computer's badge is on a paddock's sign while several computers show.
 - **Differs from §4 and §6:** a sheep's minimum target is 24 px on touch too (PR-04); a needs-you
-  sheep can scroll out of sight (PR-03) and is not said in the window's notice (PR-02); quests, sheep
+  sheep can scroll out of sight (PR-03); quests, sheep
   names and looks exist only in the Pasture (PR-13); the day's tally is not built.
 - **Tests:** `PastureViewModelTests`, `PastureSpritesTests`, `PastureArtTests`, view tests in three
   themes.
@@ -159,8 +159,8 @@ Must:
 - Each sheep is a real `Button` named "<name>, <state word>, <n> unread, <workspace>" with a
   tooltip; each paddock a named list. Arrow keys move in spot order, Enter opens. Targets ≥ 24 px,
   48 px with `touch`. (As built: Enter opens the card; the 48 px touch minimum is missing, PR-04.)
-- Needs-you is announced once per change through the existing polite notice region. (As built: not
-  in the window's notice, PR-02.)
+- Needs-you is announced once per change through the existing polite notice region. (As built:
+  since 2026-12-13, PR-02, `AgentAlertWatch.Route` with `pastureShows`.)
 - No flashing faster than 3 Hz (`PixelMotion` caps changes at 3/s); motion follows Settings › Motion.
 - All copy in `IMessages`, four languages, written per language (pastoral words, not puns); Herdr's
   words and names untranslated.

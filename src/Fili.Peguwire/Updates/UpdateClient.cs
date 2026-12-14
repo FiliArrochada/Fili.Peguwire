@@ -16,6 +16,12 @@ public interface IUpdateClient
     /// <summary>The newer version on the feed, or null when this one is the latest.</summary>
     Task<string?> CheckAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The release notes of the version <see cref="CheckAsync"/> found, as Markdown (never HTML: the repo's
+    /// release-notes rule); null where the feed carries none or the head cannot read them.
+    /// </summary>
+    string? Notes => null;
+
     /// <summary>Downloads the version <see cref="CheckAsync"/> found (progress 0–100).</summary>
     Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken);
 
