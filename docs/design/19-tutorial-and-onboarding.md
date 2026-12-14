@@ -7,7 +7,8 @@
 > the app as of 2026-11-21, before B and E. *Since:* D and the translations built; A built
 > 2026-12-14 (built.md *Get started*). There is no help menu, so the palette alone brings it back.
 > *Show me with the demo* shows each state as the sidebar draws it rather than starting the demo
-> core: the demo is a debug-build run, and the app never starts Herdr Core.
+> core: the demo is a debug-build run, and the app never starts Herdr Core. Both confirmed by the
+> owner (2026-12-14).
 
 The owner asked for a tutorial on how to use Peguwire and how to pair, intuitive, after looking at
 how the best apps of this kind teach; they chose the pairing flow first and the guide in the repo.

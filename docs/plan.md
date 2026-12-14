@@ -63,11 +63,9 @@ the owner pushes.
   owner asks.
 
 ### Terminals and panes
-- **Send text to an agent without attaching**: a palette entry that picks a terminal and sends a line
-  through `terminal.send`, behind a confirmation showing the text (as design 22 D11). Source: retired
-  MVP scope (*Should*). State: proposed. Done when a unit test sees one send and no attach.
-- **Guided `hc` install** (run the official installer on consent; today *Install instructions* opens
-  the install page). Source: ADR-0003. State: proposed.
+- ~~**Send text to an agent without attaching**~~ and ~~**guided `hc` install**~~: **dropped (owner,
+  2026-12-14)**; the rules stand: the app never types into an agent's prompt and never installs Herdr
+  Core (*Install instructions* keeps opening the install page).
 - **Terminal text for screen readers**. Source: ADR-0004 (the control has none). State: blocked upstream.
 - **libghostty-vt view** as a fallback control. Source: ADR-0004 *Alternatives*. State: parked (only if
   needed).
@@ -81,10 +79,9 @@ the owner pushes.
   pane's tabs**; built the same day (`MainViewModel.Drop`, `PaneTabsTests`, ADR-0020).
 
 ### Onboarding (design 19)
-- **Get started checklist** (§4 A): built 2026-12-14 (built.md *Get started*). For the owner to
-  confirm: *Show me* shows each state's look and meaning instead of starting the demo core (the demo
-  is a debug-build run, and the app never starts Herdr Core); there is no help menu, so the palette
-  alone brings it back.
+- **Get started checklist** (§4 A): built 2026-12-14 (built.md *Get started*). **Owner, 2026-12-14:**
+  *Show me* stays the states' look and meaning (no demo core), and the palette alone brings it back
+  (no help menu). Closed.
 - **Short empty and waiting states with *Learn more* links** (§4 C). State: planned. Needs: a public
   address for the guide, to link (it lives in the repo, `docs/guide/`).
 - **The guide's folder layout**: the guide is in four languages since 2026-12-14 (`docs/guide/fr`,
@@ -226,7 +223,8 @@ Pasture continues from it. Open:
   (b) a carrier whose established stream ends by the other side's doing redials once, as far as the
   token's answer only, and a refusal raises `IUnpairingCarrier.Unpaired`: no protocol change, but an
   automatic dial, which ADR-0011 allows only to its named exceptions. Proposed: (b) for both, as a
-  third ADR-0011 exception. The owner's to choose.
+  third ADR-0011 exception. **Owner, 2026-12-14 (later): leave it as is**: neither way is built; such a
+  device keeps the computer until its next dial is refused, and the person removes it by hand.
 - Unconfirmed on a device (handoff note of 2026-11-18), tested headless since 2026-12-14: at phone
   width Tab from the drawer button reaches the settings gear
   (`On_a_narrow_view_tab_reaches_the_settings_gear`), and an overlay dialog takes focus, Tab and
@@ -303,7 +301,9 @@ Each line points at items above or names what only the owner can do.
   private (an anonymous pull is refused), so `docker compose pull` fails for others; keep the four
   `PEGUWIRE_ANDROID_*` secrets (the APK is attached since 0.3.1).
 - **Decisions**: none open. Answered 2026-12-14: design 19 §6 Q2, design 21 §8 Q2–Q4, new terminals'
-  workspace, a tab dropped on a pane's middle, and the items marked *Owner, 2026-12-14* above.
+  workspace, a tab dropped on a pane's middle, and the items marked *Owner, 2026-12-14* above;
+  later that day: the relay and Remote Desktop unpair signal left as is, *Get started*'s *Show me*
+  and palette confirmed, sending text to an agent and a guided `hc` install dropped.
 - **An SSH pairing on a real phone**: BlueStacks paired over SSH (2026-11-13) and an Android phone
   joined through the gateway (2026-11-30), but no real phone over SSH is recorded. Confirm, then update
   ADR-0014.
