@@ -74,6 +74,25 @@ public partial class LocalizationTests
         Assert.Empty(broken);
     }
 
+    /// <summary>
+    /// Spanish addresses the person as <i>usted</i>, as most of its strings and the guide always did (2026-12-14):
+    /// the words that only <i>tú</i> uses never appear. Third-person forms ("cada persona elige") are not caught.
+    /// </summary>
+    [Fact]
+    public void Spanish_addresses_the_person_as_usted()
+    {
+        var spanish = LanguageCache.Find("spa")!;
+        var tu = new System.Text.RegularExpressions.Regex(
+            @"\b(tú|tus?|te|ti|contigo|tuya|tuyo|puedes|quieres|tienes|debes|necesitas|elígelo|termínalo|actívalo|ábrelo|preguntarte|miraste|elegiste|detuviste)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // What Peguwire types into an agent speaks to the agent, not the person.
+        string[] toAgents = ["NewTerminal_ReadTask", "Handoff_Request", "Handoff_Read"];
+        var familiar = Keys.Select(k => (k.Name, Text: (string)k.GetValue(spanish)!))
+            .Where(k => !toAgents.Contains(k.Name) && tu.IsMatch(k.Text))
+            .Select(k => $"{k.Name}: {k.Text}");
+        Assert.Empty(familiar);
+    }
+
     [Theory]
     [InlineData("por", "por")]
     [InlineData("pt-PT", "por")]
