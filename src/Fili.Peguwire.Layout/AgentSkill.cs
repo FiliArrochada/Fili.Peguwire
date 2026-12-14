@@ -52,10 +52,19 @@ public static class AgentSkill
 
         ```sh
         peguwire ls                          # workspaces, their terminals and panes
-        peguwire place t7                    # show t7 beside you, for the person
         peguwire name t7 "tests"             # its name in Peguwire
-        peguwire move t7 "Review"            # into a workspace (peguwire workspace new "Review" first)
         peguwire flag --note "Review ready"  # ask the person to look at you
+        ```
+
+        A terminal shows only in its workspace, and beside you only when you are on that workspace's
+        screen too. To show t7 beside you in a new workspace, put yourself there first:
+
+        ```sh
+        peguwire workspace new "Review"
+        peguwire move "$HC_TERMINAL_ID" "Review"
+        peguwire move t7 "Review"
+        peguwire place                       # you, on its screen
+        peguwire place t7                    # t7 beside you
         ```
 
         `flag` is for when you need the person, never to report progress. Nothing here ends, removes or

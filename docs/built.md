@@ -768,8 +768,13 @@ second one running beside it. Crush
 - **Code:** `AgentSetup/AgentTeaching.cs`, `ComputerPlaces.SkillFile`, `AgentSetupViewModel`
   (`TeachSkill`, `RemoveSkill`, `TeachAll`), `Fili.Peguwire.Layout/AgentSkill.cs`. Tests:
   `AgentTeachingTests`, `AgentSkillTests`, view test `The_agents_tab_lists_each_computers_agents…`.
-- **Limits:** never seen in a real agent's session yet (the file is checked, not an agent reading
-  it). `peguwire link` is not built, so the skill says only to ask the person.
+- **Seen live** (2026-12-14): Claude Code (a short `-p` session, the skill in a scratch project's
+  `.claude/skills`, the program where the skill says under a scratch `LOCALAPPDATA`, a scratch core),
+  asked only to show *helper* beside it in a workspace *Review*, found the skill and ran the program
+  from its path. The first text showed only `place t7`: the agent moved *helper* and never itself, so
+  nothing was beside it. The skill now shows the whole way (a new workspace, yourself moved and placed
+  first, then the other); run again, the agent did exactly that and the two shared the screen.
+- **Limits:** `peguwire link` is not built, so the skill says only to ask the person.
 
 ### `peguwire mcp` (the layout verbs as MCP tools)
 

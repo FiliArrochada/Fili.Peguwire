@@ -19,7 +19,8 @@ do first. The rules are in README.md. -->
   Gemini CLI and Antigravity a small skill file, so they know Peguwire exists and how to arrange it
   for you, and how to talk to agents on your other computers. Each file is shown before it is written,
   *Teach all…* does every agent at once, and *Remove* deletes it again. A skill you have changed is
-  left alone.
+  left alone. An agent you have taught finds Peguwire on its own: asked to show another terminal
+  beside it, it makes the workspace and arranges both.
 - **Peguwire's layout commands as MCP tools.** `peguwire mcp` serves the same commands as tools for
   an agent that prefers them, for example `claude mcp add peguwire -- <path to peguwire> mcp`.
 - **Linux on ARM.** Each release now has a `Peguwire-linux-arm64.AppImage` for 64-bit ARM computers,

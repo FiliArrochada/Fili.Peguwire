@@ -97,9 +97,9 @@ the owner pushes.
   scratch core (the verbs, and a flag reaching the window as a notice).
 - **Teach agents Peguwire** (Settings › Agents, writes a skill file per agent): **built 2026-12-14**
   (built.md *Teach agents Peguwire*), for Claude Code, Codex, Copilot CLI, OpenCode, Gemini CLI and
-  Antigravity; the skill names the program by where *Teach* copies it. Left: seen in a real agent's
-  session (an agent finding the skill and running the program from it); a skill for agents whose
-  skills folder is not documented yet.
+  Antigravity; the skill names the program by where *Teach* copies it. Seen in a real Claude Code
+  session (built.md), which led to the skill showing how to put yourself on a workspace before placing
+  beside you. Left: a skill for agents whose skills folder is not documented yet.
 - **Link a joined computer** (*Let this computer's terminals reach it*, `peguwire link`/`unlink`).
   Source: design 21 §9.1. State: decided, unblocked. hc 0.1.21's redial, seen 2026-12-14 with the
   Windows test VM as the far end: a dropped `--via` link reads `connecting`, then `unreachable`

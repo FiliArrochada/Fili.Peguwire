@@ -28,6 +28,15 @@ public sealed class AgentSkillTests
         Assert.DoesNotContain("rm t", _text);
     }
 
+    [Fact]
+    public void It_shows_putting_yourself_on_the_workspace_before_placing_beside_you()
+    {
+        // Seen live: an agent told only `place t7` moved the other terminal and never itself, so nothing was beside it.
+        var self = _text.IndexOf("peguwire move \"$HC_TERMINAL_ID\"", StringComparison.Ordinal);
+        Assert.True(self > 0);
+        Assert.True(self < _text.IndexOf("peguwire place t7", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("---\nname: x\n---\nnothing")]
     [InlineData("# Peguwire wrote this file, without a version")]
