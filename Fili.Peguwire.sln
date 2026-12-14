@@ -76,7 +76,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Command", "sr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Agents", "src\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj", "{FB39A067-90DB-44E5-858B-C25BDB19B7EE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Layout", "src\Fili.Peguwire.Layout\Fili.Peguwire.Layout.csproj", "{6C1B5E2A-3D4F-4A8B-9C0D-1E2F3A4B5C6D}
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Layout", "src\Fili.Peguwire.Layout\Fili.Peguwire.Layout.csproj", "{6C1B5E2A-3D4F-4A8B-9C0D-1E2F3A4B5C6D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "companion", "companion", "{2E3208BA-65E8-6454-01E3-2E708A500844}"
 EndProject

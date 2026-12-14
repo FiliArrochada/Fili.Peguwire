@@ -164,7 +164,7 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Gone += gone => SayGone(machine, gone, DateTimeOffset.UtcNow);
         machine.Store.Changed += Refresh;
         _templateStores[machine] = new SavedTemplatesStore(machine.Supervisor, _ui, _loggers.CreateLogger<SavedTemplatesStore>());
-        // Agents asking the person to look (peguwire flag, design 21 Â§5): shown with the terminal's name, so
+        // Agents asking the person to look (peguwire flag, design 21 §5): shown with the terminal's name, so
         // again as the terminals list.
         var asks = new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
         _askStores[machine] = asks;
@@ -2396,7 +2396,7 @@ public sealed partial class MainViewModel : ObservableObject
     readonly Dictionary<Machine, AsksStore> _askStores = [];
 
     /// <summary>
-    /// Agents asking the person to look (design 21 Â§5), oldest first: one per terminal, on a terminal this
+    /// Agents asking the person to look (design 21 §5), oldest first: one per terminal, on a terminal this
     /// window lists. Shown and cleared here; an ask on a terminal not listed waits until it is.
     /// </summary>
     public ObservableCollection<AskNotice> Asks { get; } = [];
