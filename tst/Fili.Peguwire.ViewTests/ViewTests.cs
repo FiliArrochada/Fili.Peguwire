@@ -766,6 +766,79 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>The theme menu's radio items each draw their glyph, apart from the words, and the one in use a check.</summary>
+    [AvaloniaTheory]
+    [InlineData(Themes.Dark)]
+    [InlineData(Themes.Light)]
+    [InlineData(Themes.HighContrast)]
+    public async Task The_theme_menus_items_each_show_their_glyph(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        // The menu marks the one chosen; saved before the view reads it (SetTheme would apply the language too).
+        _settings.Update(s => s with { Theme = theme });
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var button = view.FindControl<Button>("ThemeButton")!;
+            button.Flyout!.ShowAt(button);
+            Settle();
+            var items = button.Flyout is MenuFlyout { Items: var list } ? list.OfType<MenuItem>().ToList() : [];
+            Assert.Equal(4, items.Count);
+            Assert.Equal([theme], items.Where(i => i.IsChecked).Select(i => i.CommandParameter as string));
+            foreach (var item in items)
+            {
+                var glyph = (PathIcon)item.Icon!;
+                var words = item.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Name == "PART_HeaderPresenter");
+                Assert.True(glyph.IsEffectivelyVisible && glyph.Bounds.Width >= 12 && glyph.Bounds.Height >= 12, $"{item.Header}: glyph {glyph.Bounds}");
+                var glyphRight = glyph.TranslatePoint(new Point(glyph.Bounds.Width, 0), item)!.Value.X;
+                var wordsLeft = words.TranslatePoint(default, item)!.Value.X;
+                Assert.True(glyphRight <= wordsLeft, $"{item.Header}: glyph ends at {glyphRight}, words start at {wordsLeft}");
+                // The one in use shows a check after its words (the theme draws no mark of its own), still with its words.
+                var check = words.GetVisualDescendants().OfType<PathIcon>().Where(p => p.Classes.Contains("chosen") && p.IsEffectivelyVisible && p.Bounds.Width > 0).ToList();
+                Assert.True(check.Count == (item.IsChecked ? 1 : 0), $"{item.Header}: {check.Count} checks, chosen {item.IsChecked}");
+                Assert.Contains(words.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == item.Header as string && t.Bounds.Width > 0);
+            }
+            for (var i = 0; i < 40; i++) Settle(); // past the flyout's fade-in
+            Capture(window, $"theme-menu-{theme}");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>The language menu, made in code as it opens, marks the language in use the same way: the system's, here.</summary>
+    [AvaloniaFact]
+    public async Task The_language_menu_checks_the_language_in_use()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var button = view.FindControl<Button>("LanguageButton")!;
+            button.Flyout!.ShowAt(button);
+            Settle();
+            var items = ((MenuFlyout)button.Flyout).Items.OfType<MenuItem>().ToList();
+            Assert.True(items.Count >= 5, $"{items.Count} languages"); // the system's and four
+            foreach (var item in items)
+            {
+                var checks = item.GetVisualDescendants().OfType<PathIcon>().Count(p => p.Classes.Contains("chosen") && p.IsEffectivelyVisible);
+                Assert.True(checks == (item.IsChecked ? 1 : 0), $"{item.Header}: {checks} checks, chosen {item.IsChecked}");
+            }
+            Assert.Equal(items[0], Assert.Single(items, i => i.IsChecked)); // nothing saved: the system's
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_wide_view_hides_its_sidebar_and_the_menu_button_shows_it_again()
     {

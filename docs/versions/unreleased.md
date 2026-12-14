@@ -48,6 +48,9 @@ do first. The rules are in README.md. -->
   laptop with large text, its bottom (the status bar and *Restart to update*) was off the screen. It
   now opens as large as the screen allows, centred.
 
+- **The theme and language menus show which one is in use.** The chosen item carries a check after its
+  name; before, all the items looked the same.
+
 - **A lost connection always says why.** When the error had no words of its own, as a browser's
   can, the notice read "Lost the connection to your computer: ." It now says no reason was given.
 
