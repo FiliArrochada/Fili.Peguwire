@@ -206,7 +206,7 @@ public sealed class MachineRegistryTests : IDisposable
         Directory.Delete(_dir, recursive: true);
     }
 
-    sealed class Nowhere : IHerdrTransport
+    internal sealed class Nowhere : IHerdrTransport
     {
         public string Description => "nowhere";
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new IOException("No route to host.");

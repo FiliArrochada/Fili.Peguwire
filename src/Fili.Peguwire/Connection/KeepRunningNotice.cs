@@ -10,35 +10,67 @@ namespace Fili.Peguwire.Connection;
 /// </summary>
 public sealed class KeepRunningNotice(MachineRegistry computers, ISystemNotifications notifications)
 {
+    /// <summary>One followed computer: its handler, to let go of it, and whether its line waits for the person.</summary>
+    sealed class Followed(Action<HerdrNet.HerdrConnectionStateChange> handler)
+    {
+        public Action<HerdrNet.HerdrConnectionStateChange> Handler { get; } = handler;
+        public bool Lost { get; set; }
+    }
+
     readonly Lock _gate = new();
-    readonly HashSet<Machine> _followed = [];
+    readonly Dictionary<Machine, Followed> _followed = [];
     bool? _said;
 
-    /// <summary>Follows every computer, and those added later. UI thread.</summary>
+    /// <summary>Follows every computer, and those added later; lets go of those removed. UI thread.</summary>
     public void Start()
     {
         computers.Changed += FollowAll;
         FollowAll();
     }
 
+    // The registry is read only here, on the UI thread that changes it. A state change arrives on the
+    // computer's own thread, also while the app is out of sight and its UI thread does no work (Android): it
+    // updates that computer alone, under the lock, never walking the registry.
     void FollowAll()
     {
-        foreach (var machine in computers.All)
-            if (_followed.Add(machine))
-                machine.Supervisor.StateChanged += _ => Update();
-        Update();
-    }
-
-    /// <summary>Tells the notice when what it should say changes: any computer waiting for the person, or none.</summary>
-    internal void Update()
-    {
-        var lost = computers.All.ToList().Any(m => m.Supervisor.StateDetails is { } s && CarrierWatch.WaitsForPerson(s));
+        var now = computers.All.ToList();
         lock (_gate)
         {
-            if (_said == lost)
-                return;
-            _said = lost;
+            foreach (var gone in _followed.Keys.Except(now).ToList())
+            {
+                gone.Supervisor.StateChanged -= _followed[gone].Handler;
+                _followed.Remove(gone);
+            }
+            foreach (var machine in now.Where(m => !_followed.ContainsKey(m)))
+            {
+                var followed = new Followed(_ => Update(machine));
+                _followed[machine] = followed;
+                machine.Supervisor.StateChanged += followed.Handler;
+            }
         }
-        notifications.KeepRunningLost(lost);
+        foreach (var machine in now)
+            Update(machine);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="machine"/>'s state, then tells the notice when what it should say changes: any
+    /// computer waiting for the person, or none.
+    /// </summary>
+    void Update(Machine machine)
+    {
+        lock (_gate)
+        {
+            if (!_followed.TryGetValue(machine, out var followed))
+                return; // removed meanwhile
+            // Read under the lock: whoever takes it last reads the latest state, so an older reading (the UI
+            // thread's, on a registry change) never overwrites a newer one.
+            followed.Lost = machine.Supervisor.StateDetails is { } s && CarrierWatch.WaitsForPerson(s);
+            var any = _followed.Values.Any(f => f.Lost);
+            if (_said == any)
+                return;
+            _said = any;
+            // Told under the lock, so two computers' threads never deliver their answers out of order.
+            notifications.KeepRunningLost(any);
+        }
     }
 }
