@@ -26,7 +26,7 @@ public sealed class ApkUpdateClient : IUpdateClient
     readonly string? _feed;
     readonly string? _assetName;
     readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(10) };
-    (string Version, ReleaseAsset Asset)? _found;
+    (string Version, ReleaseAsset Asset, string? Notes)? _found;
     string? _downloaded;
 
     public ApkUpdateClient(Context context, ILogger<ApkUpdateClient> logger)
@@ -73,6 +73,9 @@ public sealed class ApkUpdateClient : IUpdateClient
         // Android installs only with the person's confirmation, never after exit.
     }
 
+    /// <summary>The found release's notes from its GitHub page, without the download table: Markdown only.</summary>
+    public string? Notes => _found?.Notes;
+
     public async Task<string?> CheckAsync(CancellationToken cancellationToken)
     {
         if (Unavailable is not null || _feed is null || _assetName is null)
@@ -92,13 +95,13 @@ public sealed class ApkUpdateClient : IUpdateClient
         }
 
         _logger.LogInformation("Update check: {Version}", latest.Version);
-        _found = (latest.Version, asset);
+        _found = (latest.Version, asset, latest.Notes);
         return latest.Version;
     }
 
     public async Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken)
     {
-        if (_found is not var (version, asset))
+        if (_found is not var (version, asset, _))
             return;
         var folder = Path.Combine(_context.CacheDir!.AbsolutePath, "updates");
         Directory.CreateDirectory(folder);

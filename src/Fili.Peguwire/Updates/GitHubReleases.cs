@@ -6,8 +6,11 @@ namespace Fili.Peguwire.Updates;
 /// <summary>A file attached to a release; <see cref="Sha256"/> (lowercase hex) when the feed states it.</summary>
 public sealed record ReleaseAsset(string Name, Uri Url, long Size, string? Sha256);
 
-/// <summary>The newest published release: its version (the tag without its <c>v</c>) and files.</summary>
-public sealed record LatestRelease(string Version, IReadOnlyList<ReleaseAsset> Assets)
+/// <summary>
+/// The newest published release: its version (the tag without its <c>v</c>), files and, when its page has any,
+/// its notes as Markdown without the page's download table (<see cref="GitHubReleases.NotesOf"/>).
+/// </summary>
+public sealed record LatestRelease(string Version, IReadOnlyList<ReleaseAsset> Assets, string? Notes = null)
 {
     public ReleaseAsset? Asset(string name) => Assets.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
 }
@@ -67,7 +70,24 @@ public static class GitHubReleases
             }
         }
 
-        return new LatestRelease(version, assets);
+        return new LatestRelease(version, assets, NotesOf(Text(root, "body")));
+    }
+
+    /// <summary>
+    /// A release page's notes as an installed copy shows them: the page is the version's notes with the
+    /// release's <c>## Download</c> table after them (build/release-notes.cs), which is cut off, as the
+    /// desktop's feed carries the notes alone. Null when nothing is left.
+    /// </summary>
+    internal static string? NotesOf(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+            return null;
+        var text = "\n" + body.ReplaceLineEndings("\n");
+        var download = text.IndexOf("\n## Download\n", StringComparison.Ordinal);
+        if (download < 0 && text.EndsWith("\n## Download", StringComparison.Ordinal))
+            download = text.Length - "\n## Download".Length;
+        var notes = (download < 0 ? text : text[..download]).Trim();
+        return notes.Length > 0 ? notes : null;
     }
 
     /// <summary>Fetches and reads the newest release for <paramref name="feed"/>.</summary>

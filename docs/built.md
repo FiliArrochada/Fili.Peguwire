@@ -893,12 +893,15 @@ shows them.
   words by `ReleaseNotesText`; never HTML).
   Uninstalling on Windows names such a program too. *Android*: reads the release feed's latest release
   (GitHub's `releases/latest`, or a URL serving the same shape), downloads
-  `Peguwire-android-<arch>.apk` into the cache, checks its size and the SHA-256 GitHub states, and
+  `Peguwire-android-<arch>.apk` into the cache, checks its size and the SHA-256 GitHub states; *What's
+  new* shows the release page's notes without its `## Download` table (`GitHubReleases.NotesOf`, since
+  2026-12-14), and
   *Install update* hands it to Android's installer, which asks the person and accepts only the
   installed app's signing key; Android 8+ first asks once to allow installing apps. A cancelled or
   refused install is said, and the button stays. *Browser*: compares the running page with
   `peguwire-version.json`, which the publish writes beside it, and offers *Reload to update* once
-  its server (gateway or relay) holds another version. *iOS*: asks the App Store's lookup for the
+  its server (gateway or relay) holds another version, with *What's new* from `peguwire-notes.md`,
+  which `pack.cs` writes beside it with the feed's notes (`PageRelease`, since 2026-12-14). *iOS*: asks the App Store's lookup for the
   bundle id and *Open the store* opens its page. The version shows in the status bar and opens
   *About* (licence and third-party notices). The desktop window opens no larger than its screen's
   working area (`Shell/WindowFit.cs`, `WindowFitTests`), so the update strip at the sidebar's foot

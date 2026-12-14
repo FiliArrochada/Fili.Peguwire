@@ -73,6 +73,20 @@ public sealed class GitHubReleasesTests
         Assert.Null(release.Asset("Peguwire-android-x64.apk"));
     }
 
+    [Fact]
+    public void A_release_page_gives_its_notes_without_the_download_table()
+    {
+        const string Body = "A summary.\r\n\r\n## What changed\r\n\r\n### Fixed\r\n\r\n- **A fix.** Its words.\r\n\r\n## Download\r\n\r\n| Platform | File |\r\n|---|---|\r\n";
+        var release = GitHubReleases.Parse($$"""{"tag_name":"v0.9.0","body":{{System.Text.Json.JsonSerializer.Serialize(Body)}},"assets":[]}""");
+
+        Assert.Equal("A summary.\n\n## What changed\n\n### Fixed\n\n- **A fix.** Its words.", release!.Notes);
+        Assert.Equal("Words only.", GitHubReleases.NotesOf("Words only.\n## Download"));
+        Assert.Equal("Before.\n\n## Downloading big files\n\nKept.", GitHubReleases.NotesOf("Before.\n\n## Downloading big files\n\nKept."));
+        Assert.Null(GitHubReleases.NotesOf("## Download\n\n| a |"));
+        Assert.Null(GitHubReleases.Parse("""{"tag_name":"v0.9.0"}""")!.Notes);
+        Assert.Null(GitHubReleases.Parse("""{"tag_name":"v0.9.0","body":"  "}""")!.Notes);
+    }
+
     [Theory]
     [InlineData("""{"message":"Not Found"}""")]
     [InlineData("""{"tag_name":"latest"}""")]
@@ -83,6 +97,86 @@ public sealed class GitHubReleasesTests
     [Fact]
     public void A_build_without_a_feed_has_none() =>
         Assert.Null(GitHubReleases.FeedUrl); // development builds pass no PeguwireUpdateUrl
+}
+
+public sealed class PageReleaseTests
+{
+    static readonly Uri Page = new("https://computer.example:8822/");
+
+    /// <summary>
+    /// Serves the given files by path; any other path is 404, a null text is a server error, and the path
+    /// <paramref name="stalls"/> times out as HttpClient's own timeout does.
+    /// </summary>
+    sealed class Files(Dictionary<string, string?> files, string? stalls = null, Action<string>? served = null) : HttpMessageHandler
+    {
+        public List<string> Asked { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath.TrimStart('/');
+            Asked.Add(path);
+            cancellationToken.ThrowIfCancellationRequested();
+            served?.Invoke(path);
+            if (path == stalls)
+                throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException());
+            return Task.FromResult(!files.TryGetValue(path, out var text)
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
+                : text is null
+                    ? new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError)
+                    : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(text) });
+        }
+    }
+
+    static async Task<(string Version, string? Notes)?> Check(Files files, string? current = "0.8.0")
+    {
+        using var http = new HttpClient(files);
+        return await PageRelease.CheckAsync(http, Page, current, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Another_served_version_comes_with_its_notes()
+    {
+        var files = new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""", [PageRelease.NotesFile] = "A summary.\r\n\r\n## What changed\r\n" });
+
+        Assert.Equal(("0.9.0", (string?)"A summary.\n\n## What changed"), await Check(files));
+        Assert.Equal([PageRelease.VersionFile, PageRelease.NotesFile], files.Asked);
+    }
+
+    [Fact]
+    public async Task The_same_version_asks_no_notes_and_finds_no_update()
+    {
+        var files = new Files(new() { [PageRelease.VersionFile] = """{"version":"v0.8.0"}""", [PageRelease.NotesFile] = "x" });
+
+        Assert.Null(await Check(files));
+        Assert.Equal([PageRelease.VersionFile], files.Asked);
+        Assert.Null(await Check(files, current: null));
+    }
+
+    [Fact]
+    public async Task Notes_a_server_lacks_or_fails_on_leave_the_update_without_notes()
+    {
+        Assert.Equal(("0.9.0", (string?)null), await Check(new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""" })));
+        Assert.Equal(("0.9.0", (string?)null), await Check(new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""", [PageRelease.NotesFile] = null })));
+        Assert.Equal(("0.9.0", (string?)null), await Check(new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""", [PageRelease.NotesFile] = " \n" })));
+    }
+
+    [Fact]
+    public async Task Notes_that_time_out_leave_the_update_without_notes() =>
+        Assert.Equal(("0.9.0", (string?)null), await Check(new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""" }, stalls: PageRelease.NotesFile)));
+
+    [Fact]
+    public async Task A_check_called_off_stops_even_at_the_notes()
+    {
+        // Called off once the version is in, while the notes are asked: that is no missing notes.
+        using var cancel = new CancellationTokenSource();
+        using var http = new HttpClient(new Files(new() { [PageRelease.VersionFile] = """{"version":"0.9.0"}""", [PageRelease.NotesFile] = "x" },
+            served: path => { if (path == PageRelease.VersionFile) cancel.Cancel(); }));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PageRelease.CheckAsync(http, Page, "0.8.0", cancel.Token));
+    }
+
+    [Fact]
+    public async Task A_server_without_a_version_file_offers_nothing() =>
+        Assert.Null(await Check(new Files(new() { [PageRelease.NotesFile] = "x" })));
 }
 
 public sealed class AppStoreLookupTests

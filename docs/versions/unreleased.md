@@ -10,7 +10,8 @@ do first. The rules are in README.md. -->
 ### Added
 
 - **See what is new before you restart to update.** When a new version is ready, *What's new* beside
-  *Restart to update* shows its release notes.
+  *Restart to update* shows its release notes. On Android, *What's new* sits beside *Install update*, and in a browser beside
+  *Reload to update*.
 - **Three short tips for a first run.** The first time a terminal shows a state, the first time you
   close a pane whose program is running, and, with a keyboard, once there is a terminal to find, a
   few words say what is going on, beside it. Each shows once on this device, at most one a run;

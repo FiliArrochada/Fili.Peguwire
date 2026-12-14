@@ -23,9 +23,9 @@ the owner pushes.
   `release.yml`, vpk's signing options; the certificate from repository secrets). Source: retired
   roadmap M6. State: planned. Needs: a certificate. Done when `Get-AuthenticodeSignature` on a
   release's `Peguwire-win-Setup.exe` and `Fili.Peguwire.Desktop.exe` says Valid.
-- **Release notes in the app on a phone**: the desktop shows a ready update's notes (*What's new*,
-  `IUpdateClient.Notes`, 2026-12-13); Android's APK client and the page's could read theirs from the
-  GitHub release. State: later.
+- **Release notes on a phone and a page, seen live**: built 2026-12-14 (Android from the GitHub release
+  page, the page from `peguwire-notes.md` beside it); neither seen with a real update yet, which needs
+  a release after them. Done when *What's new* shows on each for a real update.
 
 ### Platforms
 - **macOS desktop**: run, pack (`.icns`), sign and notarise; title bar, notifications, joining

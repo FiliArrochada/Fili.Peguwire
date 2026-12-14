@@ -105,6 +105,8 @@ if (Run.Inherit("dotnet", ["publish", "src/Fili.Peguwire.Browser/Fili.Peguwire.B
 var site = Path.Combine(publish, "browser");
 Site.Copy(Path.Combine(browserPublish, "wwwroot"), site);
 File.Copy(Path.Combine(repo, "src", "Fili.Peguwire.Browser", "THIRD-PARTY-NOTICES.md"), Path.Combine(site, "THIRD-PARTY-NOTICES.md"));
+// The version's notes beside the page, the same the feed carries: a page offering Reload to update shows them.
+if (notes is not null) File.Copy(notes, Path.Combine(site, "peguwire-notes.md"));
 
 // Windows: mstsc's plug-in for reaching computers by Remote Desktop (ADR-0019),
 // a native DLL in rdp/ beside the app (RdpPlugin copies it out and registers it).
