@@ -391,7 +391,10 @@ platform). *Seen live* records where a person or a live run saw it work.
   - **SSH:** an ed25519 key whose line may only run `hc connect`, tagged `peguwire-device:`; the device
     checks the server key in the code. Windows administrators get the line in
     `administrators_authorized_keys` after one UAC prompt. The address shows the sshd port, network and
-    firewall notes, and sshd's log while the code waits (Windows).
+    firewall notes, and sshd's log while the code waits (Windows). The firewall note judges only
+    rules that can apply to sshd: a rule with an owner or a package (the ones an app package's
+    capabilities make, some allowing everything) or for another service does not count (seen on a
+    stock Windows 11, 2026-12-14).
   - **Web gateway:** TLS on port 8822 with a pinned self-signed certificate, only while the app runs and
     a device uses it; it also serves the browser page. Unpairing closes that device's sockets with
     status 4001 (`WebCode.UnpairedCloseStatus`, frozen once published), and a phone, page or desktop

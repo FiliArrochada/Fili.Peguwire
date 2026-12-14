@@ -73,5 +73,9 @@ do first. The rules are in README.md. -->
   go under its words instead of squeezing them into a sliver.
 - **Pairing over SSH names the right port when no SSH server answers.** It said port 22 even when
   your SSH server is set to listen on another one.
+- **Give access no longer says Windows Firewall lets SSH in when it does not.** On a network Windows
+  counts as public it could say SSH was let in, because a rule Windows makes for one of its own apps
+  allows everything to that app; such rules now count only for their app, so it says the firewall
+  blocks SSH there, as it does.
 
 ## Before you update

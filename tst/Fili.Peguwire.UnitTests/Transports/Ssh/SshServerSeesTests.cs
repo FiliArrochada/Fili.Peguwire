@@ -59,6 +59,21 @@ public class SshServerSeesTests
     }
 
     [Fact]
+    public void A_packaged_apps_or_another_services_rule_says_nothing_about_sshd()
+    {
+        // As a stock Windows 11 read it: Win32WebViewHost's capability rule allows any protocol on any port from anyone, on every
+        // profile, with no package id to read, only an owner; it let no SSH connection in.
+        var webViewHost = new FirewallRule(true, true, true, 256, "", null, 0x7FFFFFFF, "*", Owner: "S-1-5-18");
+        var addedByHand = webViewHost with { Owner = null };
+        Assert.Equal(FirewallVerdict.Closed, Judge(WindowsFirewall.PublicProfile, webViewHost).Verdict);
+        Assert.Equal(FirewallVerdict.Closed, Judge(WindowsFirewall.PublicProfile, addedByHand with { Package = "S-1-15-2-1310292540-1029022339" }).Verdict);
+        Assert.Equal(FirewallVerdict.Closed, Judge(WindowsFirewall.PublicProfile, addedByHand with { Service = "Spooler" }).Verdict);
+        Assert.Equal(FirewallVerdict.Open, Judge(WindowsFirewall.PublicProfile, addedByHand with { Service = "sshd" }).Verdict);
+        Assert.Equal(FirewallVerdict.Open, Judge(WindowsFirewall.PublicProfile, addedByHand with { Package = "", Owner = "" }).Verdict);
+        Assert.Equal(FirewallVerdict.Open, Judge(WindowsFirewall.PrivateProfile, OpenSshPrivate, webViewHost with { Allow = false }).Verdict);
+    }
+
+    [Fact]
     public void The_profiles_switches_come_before_any_rule()
     {
         Assert.Equal(FirewallVerdict.Off, WindowsFirewall.Judge(On with { On = false }, [], WindowsFirewall.PublicProfile, 22).Verdict);

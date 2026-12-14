@@ -32,7 +32,12 @@ public sealed record FirewallJudgment(FirewallVerdict Verdict, string? From = nu
 /// <param name="Application">Null or "" any program; else the program's path.</param>
 /// <param name="Profiles">Bits: 1 domain, 2 private, 4 public.</param>
 /// <param name="RemoteAddresses">"" or "*" anyone; else who it lets in.</param>
-public sealed record FirewallRule(bool Enabled, bool Inbound, bool Allow, int Protocol, string LocalPorts, string? Application, int Profiles, string RemoteAddresses);
+/// <param name="Package">Null or "" any program; else the app package (its SID) the rule is for alone.</param>
+/// <param name="Service">Null, "" or "*" any; else the one service the rule is for.</param>
+/// <param name="Owner">Null or "" none; else the account owning the rule. Windows gives one to the rules an app package's
+/// capabilities make (the package id often reads empty there), and none to a rule a person or program adds.</param>
+public sealed record FirewallRule(bool Enabled, bool Inbound, bool Allow, int Protocol, string LocalPorts, string? Application, int Profiles, string RemoteAddresses,
+    string? Package = null, string? Service = null, string? Owner = null);
 
 /// <summary>A firewall profile's switches: on, every inbound connection blocked, and what happens when no rule says.</summary>
 public sealed record FirewallProfile(bool On, bool BlockAllInbound, bool AllowByDefault);
@@ -77,7 +82,10 @@ public static class WindowsFirewall
         rule.Protocol is 6 or 256
         && Covers(rule.LocalPorts, port)
         && (string.IsNullOrEmpty(rule.Application) || rule.Application == "*"
-            || ProgramName(rule.Application).Equals("sshd.exe", StringComparison.OrdinalIgnoreCase));
+            || ProgramName(rule.Application).Equals("sshd.exe", StringComparison.OrdinalIgnoreCase))
+        // A packaged app's rule (Windows ships many that allow everything) is for that package's processes only.
+        && string.IsNullOrEmpty(rule.Package) && string.IsNullOrEmpty(rule.Owner)
+        && (string.IsNullOrEmpty(rule.Service) || rule.Service == "*" || rule.Service.Equals("sshd", StringComparison.OrdinalIgnoreCase));
 
     // A rule's program is a Windows path whatever system judges it: Path.GetFileName splits on '/' alone off Windows.
     static string ProgramName(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
@@ -87,6 +95,13 @@ public static class WindowsFirewall
             p.Split('-') is [var low, var high]
                 ? int.TryParse(low, out var l) && int.TryParse(high, out var h) && port >= l && port <= h
                 : int.TryParse(p, out var n) && n == port);
+
+    // LocalAppPackageId and LocalUserOwner are INetFwRule3's: a rule object without them has neither.
+    static string? Optional(Func<string?> read)
+    {
+        try { return read(); }
+        catch (Exception e) when (e is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return null; }
+    }
 
     /// <summary>The profile's switches and every rule, read without elevation; null when the policy cannot be read.</summary>
     [SupportedOSPlatform("windows")]
@@ -102,7 +117,8 @@ public static class WindowsFirewall
             var rules = new List<FirewallRule>();
             foreach (dynamic rule in policy.Rules)
                 rules.Add(new FirewallRule((bool)rule.Enabled, (int)rule.Direction == 1, (int)rule.Action == 1, (int)rule.Protocol,
-                    (string?)rule.LocalPorts ?? "", (string?)rule.ApplicationName, (int)rule.Profiles, (string?)rule.RemoteAddresses ?? ""));
+                    (string?)rule.LocalPorts ?? "", (string?)rule.ApplicationName, (int)rule.Profiles, (string?)rule.RemoteAddresses ?? "",
+                    Optional(() => (string?)rule.LocalAppPackageId), (string?)rule.serviceName, Optional(() => (string?)rule.LocalUserOwner)));
             return (profile, rules);
         }
         catch (Exception e) when (e is COMException or InvalidCastException or NotSupportedException
