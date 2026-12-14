@@ -60,22 +60,40 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
     public static bool IsLinkOf(MachineView machine, string computer)
     {
         var line = machine.Target.Replace("\"", "", StringComparison.Ordinal);
-        return machine.Via && machine.Name == MachineNameFor(computer)
+        return machine.Via && MachineNameFor(computer) is { } name && (machine.Name == name || IsNumbered(machine.Name, name))
             && line.EndsWith($" {computer}", StringComparison.Ordinal)
             && line.Contains($" {ComputerBridge.Verb} ", StringComparison.Ordinal);
     }
 
-    /// <summary>Links <paramref name="computer"/>; why not when it cannot (<see cref="LinkRefusedException"/>).</summary>
-    public Task LinkAsync(string computer, CancellationToken cancellationToken = default) =>
-        ViaFor(bridge, computer, settings) is { } via && MachineNameFor(computer) is { } name
-            ? linker.AddAsync(name, via, cancellationToken)
-            : throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be named in a command line.");
+    /// <summary>
+    /// Links <paramref name="computer"/>; why not when it cannot (<see cref="LinkRefusedException"/>). Already
+    /// linked, nothing changes. A machine of the same name that is not this app's link (one the person added)
+    /// keeps its name, and the link takes the next free one: <c>desk-2</c>, up to <c>desk-9</c>.
+    /// </summary>
+    public async Task LinkAsync(string computer, CancellationToken cancellationToken = default)
+    {
+        if (ViaFor(bridge, computer, settings) is not { } via || MachineNameFor(computer) is not { } name)
+            throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be named in a command line.");
+        var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? [];
+        if (machines.Any(m => IsLinkOf(m, computer)))
+            return;
+        var free = new[] { name }.Concat(Enumerable.Range(2, 8).Select(n => Numbered(name, n)))
+            .FirstOrDefault(candidate => machines.All(m => m.Name != candidate));
+        await linker.AddAsync(free ?? name, via, cancellationToken).ConfigureAwait(false); // none free: hc says why
+    }
 
-    /// <summary>Forgets the link; the computer's terminals keep running there.</summary>
-    public Task UnlinkAsync(string computer, CancellationToken cancellationToken = default) =>
-        MachineNameFor(computer) is { } name
-            ? linker.RemoveAsync(name, cancellationToken)
-            : throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be a machine's name.");
+    /// <summary>Forgets the link, under whichever name it took; the computer's terminals keep running there.</summary>
+    public async Task UnlinkAsync(string computer, CancellationToken cancellationToken = default)
+    {
+        if (MachineNameFor(computer) is not { } name)
+            throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be a machine's name.");
+        var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? [];
+        await linker.RemoveAsync(machines.FirstOrDefault(m => IsLinkOf(m, computer))?.Name ?? name, cancellationToken).ConfigureAwait(false);
+    }
+
+    static string Numbered(string name, int n) => $"{(name.Length > 30 ? name[..30].TrimEnd('-') : name)}-{n}";
+
+    static bool IsNumbered(string machine, string name) => Enumerable.Range(2, 8).Any(n => machine == Numbered(name, n));
 
     /// <summary>Which of <paramref name="computers"/> this app has linked; null when the core cannot say (not connected).</summary>
     public async Task<IReadOnlySet<string>?> LinkedAsync(IEnumerable<string> computers, CancellationToken cancellationToken = default)

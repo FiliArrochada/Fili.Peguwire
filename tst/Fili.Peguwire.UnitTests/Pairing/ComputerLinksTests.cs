@@ -127,6 +127,23 @@ public sealed class ComputerLinksTests
     }
 
     [Fact]
+    public async Task A_name_the_person_already_gave_a_machine_stays_theirs()
+    {
+        var linker = new Linker { Machines = [new MachineView { Name = "desk", Target = "me@desk" }] };
+        var links = new ComputerLinks(linker, WindowsBridge);
+
+        await links.LinkAsync("desk");
+        var linked = new MachineView { Name = "desk-2", Via = true, Target = $"\"{WindowsBridge}\" bridge \"desk\"" };
+        linker.Machines = [linker.Machines[0], linked];
+        await links.LinkAsync("desk"); // already linked: nothing added twice
+        var known = await links.LinkedAsync(["desk"]);
+        await links.UnlinkAsync("desk");
+
+        Assert.Equal([$"add desk-2 \"{WindowsBridge}\" bridge \"desk\"", "rm desk-2"], linker.Calls);
+        Assert.Equal(["desk"], known!.ToArray());
+    }
+
+    [Fact]
     public async Task A_run_from_another_settings_file_links_through_that_file()
     {
         // Seen live: a --settings run linked a bridge that read the default file, which has no such computer.

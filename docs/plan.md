@@ -93,9 +93,9 @@ the owner pushes.
   through the bridge (the far end's terminal listed as `<link>/t1`). It found what the code now
   handles: hc writes a refusal to stderr; it keeps the via line split and joined again, its quotes
   gone; a machine name is 1-32 of `a-z 0-9 - _ .`, not shaped like `t7` (`MachineNameFor`); a
-  `--settings` run must pass its file to the bridge. Still unhandled: a computer whose machine name
-  is already taken on this core (a hand-added machine, or this core's own name) is refused with hc's
-  words, and nothing offers another name. The far end's login shell must be sh (`hc machine add` probes with an sh
+  `--settings` run must pass its file to the bridge. A name a hand-added machine already has stays
+  its own: the link takes `<name>-2` (to `-9`). Left as hc's refusal, in its words: a computer named
+  as this core itself, which only a computer joined to itself meets. The far end's login shell must be sh (`hc machine add` probes with an sh
   line; a PowerShell login breaks it), and a Windows far end reached by elevated SSH needs its core
   already running in the desktop session.
 - **`peguwire mcp`**, an MCP wrapper over the same verbs. Source: design 21 §7. State: later.

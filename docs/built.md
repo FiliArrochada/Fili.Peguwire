@@ -382,7 +382,8 @@ platform). *Seen live* records where a person or a live run saw it work.
   (`Pairing/ComputerLinks`, `PairingDialogs.LinkLine`; hc's `machine add` through `machine.exec` until
   HerdrNet has `machine.add`), shown only once the core says how it stands; *Stop letting them*
   removes it. The machine is named as hc allows (`MachineNameFor`: lowercase, `-` for anything else,
-  32 at most, never shaped like `t7`) and recognised by its bridge line without quotes, as hc lists
+  32 at most, never shaped like `t7`; `-2` to `-9` added when a machine the person added has that
+  name, which unlinking never touches) and recognised by its bridge line without quotes, as hc lists
   it; a `--settings` run passes its file to the bridge. Tests: `ComputerLinksTests`, a view test;
   run live between two scratch instances on one Windows computer (2026-12-14).
 - **Ways in** (desktop offers SSH, Web, Relay everywhere and RDP on Windows; phones join SSH, Web,
