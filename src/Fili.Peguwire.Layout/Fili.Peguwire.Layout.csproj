@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The layout, core document peguwire (ADR-0006, ADR-0012, ADR-0020): the document, its split tree and
+       the pure edits on it. The app and the peguwire command (design 21) both edit it through these types.
+       References nothing and stays AOT-safe (source-generated JSON): the command is NativeAOT. No
+       translations either, which find their languages by reflection: a default name is passed in. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Workspaces</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Layout</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire" />
+    <InternalsVisibleTo Include="Fili.Peguwire.Command" />
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.ViewTests" />
+  </ItemGroup>
+
+</Project>

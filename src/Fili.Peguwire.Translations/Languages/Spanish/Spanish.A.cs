@@ -8,6 +8,9 @@ public partial class Spanish
     public string Agents_Idle => "Inactivos";
     public string About_Text => "Un visor para Herdr Core. Herdr Core es un programa aparte con su propia licencia y no viene con esta aplicación.";
     public string About_Missing => "({0} falta en esta copia.)";
+    public string Ask_Title => "{0} le pide que mire";
+    public string Ask_Show => "Mostrar";
+    public string Ask_Dismiss => "Descartar";
     public string Agent_Context => "contexto {0:0}\u00A0%";
     public string Agent_CompactedOnce => "compactado una vez";
     public string Agent_CompactedMany => "compactado {0} veces";

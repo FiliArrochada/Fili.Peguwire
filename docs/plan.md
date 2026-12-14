@@ -89,11 +89,11 @@ the owner pushes.
   is the owner's to confirm before the guide gets a public address (§4 E). State: an owner decision.
 
 ### Agents
-- **Agent control: `peguwire` layout verbs** (`ls`, `workspace new`, `move`, `place`, `name`, `flag`), so
-  an agent can arrange the layout and ask the person to look. Source: design 21 §3–§6, ADR-0023. State:
-  proposed. Needs: (design 21 §8 Q2–Q4 answered 2026-12-14); an Avalonia-free layout library; core
-  document `peguwire.asks`.
-- **`peguwire --skill`** and **Teach agents Peguwire** (Settings › Agents, writes a skill file per agent).
+- **Agent control: `peguwire` layout verbs** (`ls`, `workspace new`, `move`, `place`, `name`, `flag`):
+  **built 2026-12-14** (built.md *Agents arrange the layout*), with `peguwire --skill`; seen live on a
+  scratch core (the verbs, and a flag reaching the window as a notice). Left: an agent finds the program
+  only where *Set up reporting* copied it (next item).
+- **Teach agents Peguwire** (Settings › Agents, writes a skill file per agent).
   Source: design 21 §3, §10 (§10.5 answered). State: decided in shape. Needs: the verbs first; where an
   agent finds the `peguwire` program (today it reaches a computer only through *Set up reporting*);
   skill folders for Codex, Copilot, OpenCode, Antigravity.

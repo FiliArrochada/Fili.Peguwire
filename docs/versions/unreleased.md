@@ -9,6 +9,13 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Agents can arrange your workspaces and ask you to look.** An agent in a Herdr Core terminal can
+  run `peguwire ls`, `workspace new`, `move`, `place` and `name` to sort terminals into workspaces and
+  panes, and `peguwire flag` to ask you to look at one: it shows as unread, with a notice (and the
+  agent's short note) in every Peguwire viewing that computer, until you show or dismiss it. Nothing
+  an agent does this way ends a program, types into a terminal or takes your focus. `peguwire --skill`
+  is the manual agents read.
+
 ### Improved
 
 ### Fixed

@@ -1,5 +1,3 @@
-using static Fili.Peguwire.Localization.Texts;
-
 namespace Fili.Peguwire.Workspaces;
 
 /// <summary>Where a terminal opens, and the document change that puts it there (none when it is already shown).</summary>
@@ -23,7 +21,8 @@ public static class LayoutPlanner
     /// first stored tab.
     /// </summary>
     public static Placement Place(WorkspaceDocument document, string address, string? membership,
-        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null, double areaAspect = 16.0 / 9)
+        string? currentWorkspace, int focusedPane, Func<string, string>? newId = null, double areaAspect = 16.0 / 9,
+        string workspaceName = DefaultWorkspaceName)
     {
         newId ??= WorkspaceDocument.NewId;
         var current = document.Find(currentWorkspace);
@@ -43,7 +42,7 @@ public static class LayoutPlanner
         {
             var w = newId("w-");
             var t = newId("t-");
-            return new(w, t, 0, d => d.AddWorkspace(w, NextWorkspaceName(d), t).WithTab(w, t, x => x.WithPane(0, address)));
+            return new(w, t, 0, d => d.AddWorkspace(w, NextWorkspaceName(d, workspaceName), t).WithTab(w, t, x => x.WithPane(0, address)));
         }
 
         var tab = target.Tabs.FirstOrDefault();
@@ -103,12 +102,15 @@ public static class LayoutPlanner
     /// <summary>The terminal in pane <paramref name="index"/>, or null.</summary>
     public static string? PaneAt(WorkspaceTab tab, int index) => index < tab.Panes.Count ? tab.Panes[index] : null;
 
-    /// <summary>"Workspace N", the first N not taken.</summary>
-    public static string NextWorkspaceName(WorkspaceDocument document)
+    /// <summary>A new workspace's name when none is given, in English: the app passes its own language's.</summary>
+    public const string DefaultWorkspaceName = "Workspace {0}";
+
+    /// <summary>"Workspace N" (<paramref name="format"/>, N its <c>{0}</c>), the first N not taken.</summary>
+    public static string NextWorkspaceName(WorkspaceDocument document, string format = DefaultWorkspaceName)
     {
         for (var n = document.Workspaces.Count + 1; ; n++)
         {
-            var name = Fmt(Tr.Workspaces_Default, n);
+            var name = string.Format(System.Globalization.CultureInfo.CurrentCulture, format, n);
             if (document.Workspaces.All(w => w.Name != name))
                 return name;
         }

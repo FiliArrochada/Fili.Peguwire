@@ -1538,6 +1538,42 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var (shown, dismissed) = (0, 0);
+            _vm.Asks.Add(new Shell.AskNotice("pc|t2|5", "helper", new Workspaces.Ask { At = 5, Note = "tests failed" },
+                () => { shown++; return Task.CompletedTask; }, () => { dismissed++; return Task.CompletedTask; }));
+            _vm.HasAsks = true;
+            Settle();
+
+            var list = view.FindControl<ItemsControl>("AskList")!;
+            Assert.True(list.IsVisible);
+            var texts = list.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.Contains(Fmt(Tr.Ask_Title, "helper"), texts);
+            Assert.Contains("tests failed", texts);
+            var card = list.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("paper"));
+            Assert.Equal(Fmt(Tr.Ask_Title, "helper") + ": tests failed", ControlAutomationPeer.CreatePeerForElement(card).GetName());
+            Capture(window, "ask-dark");
+
+            var buttons = list.GetVisualDescendants().OfType<Button>().ToList();
+            buttons.Single(b => b.Content as string == Tr.Ask_Show).Command!.Execute(null);
+            buttons.Single(b => b.Content as string == Tr.Ask_Dismiss).Command!.Execute(null);
+            Settle();
+            Assert.Equal((1, 1), (shown, dismissed));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_first_state_in_the_sidebar_brings_its_one_time_tip_beside_the_row()
     {
         App.ApplyTheme(Themes.Dark);

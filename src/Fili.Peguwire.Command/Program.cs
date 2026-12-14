@@ -33,6 +33,11 @@ internal static class Program
 
         The companion's tool bridge, and how its agent is started so that it ends with Peguwire:
         both started by Peguwire for its companion, never by hand.
+
+        peguwire [--session <s>] [--json] ls | workspace new | move | place | name | flag ...
+        peguwire --skill
+
+        Arranges Peguwire's layout and asks the person to look; --skill prints the manual for agents.
         """;
 
     /// <summary>
@@ -53,6 +58,13 @@ internal static class Program
             return Mcp.McpPipe.Run(args);
         if (args is ["spawn", ..])
             return Spawn.AgentSpawn.Run(args);
+        if (args is ["--skill"])
+        {
+            Console.Out.Write(Layout.Skill.Text);
+            return 0;
+        }
+        if (IsLayout(args))
+            return Layout.LayoutRun.Run(args);
         if (args.Length == 0 || args[0] != "report")
         {
             // A person at a prompt, never a hook (every hook line starts with "report").
@@ -82,6 +94,18 @@ internal static class Program
                 Reporter().Report(adapter, input);
         });
         return 0;
+    }
+
+    /// <summary>
+    /// A layout verb (design 21 §4), after any <c>--session &lt;s&gt;</c> and <c>--json</c> in front of it. Never
+    /// a hook's call: those start with <c>report</c>.
+    /// </summary>
+    internal static bool IsLayout(string[] args)
+    {
+        var i = 0;
+        while (i < args.Length && args[i] is "--session" or "--json")
+            i += args[i] == "--session" ? 2 : 1;
+        return i < args.Length && Layout.LayoutVerbs.Verbs.Contains(args[i]);
     }
 
     /// <summary>

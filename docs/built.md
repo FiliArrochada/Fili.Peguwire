@@ -707,6 +707,41 @@ second one running beside it. Crush
 - **Shipped:** 0.3.0 (no release note said so); more fields 0.4.0.
 - **Limits:** a browser page keeps no archive. Gemini and Copilot record no token totals.
 
+### Agents arrange the layout (`peguwire ls`, `move`, `place`, `flag`…)
+
+- **Does:** design 21 §4–§6. From a Herdr Core terminal an agent runs `peguwire ls` (workspaces, their
+  terminals, what each pane shows and its tabs, terminals in none), `workspace new <name>` (prints the
+  id), `move <t> <workspace|none>` (label `peguwire.workspace`; leaving one takes it off its panes, as
+  the app does), `place [<t>] [--beside <t>] [--tab]` (split to the right of the caller, or of
+  `--beside`, when on screen in its workspace, or a tab in that pane, always once at
+  `LayoutPresets.MaxPanes`; otherwise where the app would open it, `LayoutPlanner.Place`; a terminal in
+  no workspace is refused), `name <t> <name>` ("" gives the core's back) and `flag [<t>] [--note
+  <text>]`. `<t>` is an address or a name (a name two share is refused, never guessed); left out, the
+  caller (`HC_TERMINAL_ID`, only when the session is its own). JSON when piped or `--json`; exit 0
+  done, 1 not done (why on stderr), 2 usage, 3 no core. `peguwire --skill` prints the manual.
+- **Flag** (§5): drops `herdr.seen` (unread again) and writes core document **`peguwire.asks`** (name
+  and fields frozen once published: `v`, `asks` by address, each `at`, `by`, `note` ≤ 200 characters;
+  unknown fields kept), one ask per terminal, a new flag replacing its last (owner, 2026-12-14). Every
+  viewer of that core shows it under the notice, with the terminal's name and the note as written:
+  *Show* opens it by the usual rules, *Show* or *Dismiss* clears it for every viewer, never one asked
+  again since it was shown. Nothing moves focus or switches a window.
+- **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
+  `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
+  reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
+  in the app), AOT-safe, so the NativeAOT command and the app edit the document with the same pure
+  edits. The command re-reads and re-applies an edit on a version clash (4 retries) and never writes a
+  layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
+- **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutRun`, `LayoutCore`, `Skill`),
+  `Fili.Peguwire.Layout/AsksDocument.cs`, `Workspaces/AsksStore.cs`, `Shell/AskNotice.cs`,
+  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AsksStoreTests`, view test
+  `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
+- **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
+  warning), and a flag reaching a running window as its notice.
+- **Limits:** an agent finds `peguwire` only where *Set up reporting* copied it (plan.md *Teach agents
+  Peguwire*). `place` cannot tell the window's shape, so it always splits to the right. An ask on a
+  terminal no viewer lists any more (removed) is not shown and stays in `peguwire.asks` until that
+  address flags again; the app clears an ask only on the person's *Show* or *Dismiss*.
+
 ### Agent comparisons (the Agents window)
 - **Does:** from the chart button beside *Agents* or *Compare agents* in the palette; tabs *Fresh
   starts*, *Agents*, *Models*, *Projects*, *Advice*. Medians with session counts, "too few (n)" under 5,

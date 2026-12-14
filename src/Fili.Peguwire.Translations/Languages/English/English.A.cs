@@ -8,6 +8,9 @@ public partial class English
     public string Agents_Idle => "Idle";
     public string About_Text => "A viewer for Herdr Core. Herdr Core is a separate program with its own licence and does not ship with this app.";
     public string About_Missing => "({0} is missing from this copy.)";
+    public string Ask_Title => "{0} asks you to look";
+    public string Ask_Show => "Show";
+    public string Ask_Dismiss => "Dismiss";
     public string Agent_Context => "context {0:0}%";
     public string Agent_CompactedOnce => "compacted once";
     public string Agent_CompactedMany => "compacted {0} times";

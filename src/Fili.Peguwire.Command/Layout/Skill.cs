@@ -1,0 +1,41 @@
+namespace Fili.Peguwire.Command.Layout;
+
+/// <summary><c>peguwire --skill</c>: the manual for agents (design 21 §3), always from the binary.</summary>
+internal static class Skill
+{
+    internal const string Text = """
+        # peguwire: arrange Peguwire's layout and ask the person to look
+
+        Peguwire is the window the person watches Herdr Core terminals in. Run these from a Herdr Core
+        terminal (they use its core, from HC_SESSION, and know you as HC_TERMINAL_ID). Starting, typing
+        into, reading and waiting for terminals stay hc's (hc --skill). Every change shows in every
+        Peguwire viewing this core, the phone too, and is kept when Peguwire is closed.
+
+        <t> is a terminal: its address (t7) or its name. Left out where shown optional, it is you.
+        Output is JSON when piped or with --json. Exit 0 done, 1 not done (why on stderr), 2 usage,
+        3 no core.
+
+        peguwire ls
+            Workspaces, their terminals and panes (what each pane shows, its tabs), and terminals in no
+            workspace.
+        peguwire workspace new <name>
+            Makes a workspace; prints its id.
+        peguwire move <t> <workspace|none>
+            Into a workspace (by id or name), or out of every one. Leaving one takes it off its panes.
+        peguwire place [<t>] [--beside <t>] [--tab]
+            Onto its workspace's screen: split beside --beside (by default you, when you are on screen
+            there), or as a tab in that pane with --tab. Without either on screen, where Peguwire would
+            open it. A terminal in no workspace: move it first.
+        peguwire name <t> <name>
+            Its name in Peguwire; "" gives back the core's.
+        peguwire flag [<t>] [--note <text>]
+            Asks the person to look: unread again, and a notice in every viewer until they show or
+            dismiss it. One per terminal; a new flag replaces its last. The note is one plain line
+            (200 characters at most), shown as written.
+
+        Rules: nothing here ends, removes or types into a terminal, and nothing takes the person's
+        focus or switches what a window shows. Only flag asks for attention; use it when you need the
+        person, not to report progress.
+
+        """;
+}

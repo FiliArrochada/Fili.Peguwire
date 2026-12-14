@@ -6,6 +6,12 @@
 > 0.3.0), which reaches a computer only through *Set up reporting* (copied into Peguwire's folder
 > there, not onto the PATH as §3 assumes), and the desktop's `bridge` (§9, 0.2.2). The open
 > questions (§8 Q2–Q4) and the work are in [plan.md](../plan.md#agents).
+>
+> **Since 2026-12-14:** §3–§6 built (built.md *Agents arrange the layout*): the verbs, `--skill`, core
+> document `peguwire.asks` and its notice. Differs from §3: `WorkspaceStore` stays in the app (it
+> posts to the UI thread), and the layout library has no translations (a default workspace name is
+> passed in), as the command is NativeAOT. `place` splits to the right, not along the longer side:
+> the command cannot see the window. §7's MCP wrapper and §10 are not built.
 
 ## 1. Where agents stand today
 

@@ -242,6 +242,11 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   later ones are kept. **A pane's tabs are its stack** (ADR-0020: `StackAt`, `stacks` parallel to
   `panes`); `panes[i]` stays the terminal on screen, only it is attached, and anything that takes a
   terminal out of panes takes it out of stacks (`Without`).
+- **Agents arrange the layout through `peguwire`** (`Fili.Peguwire.Command/Layout/`, design 21): the same
+  pure edits as the app, from `src/Fili.Peguwire.Layout`, which stays Avalonia-free, translation-free and
+  AOT-safe (the command is NativeAOT). The verbs never end, remove, type into or focus anything. Core
+  document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
+  the agent's words, shown as written, never logged.
 - **Only the shown workspace is attached**: `MainViewModel` holds pane slots for its layout alone.
 - **A layout is a split tree** (ADR-0012): pure edits (`SplitPane`, `RemovePane`, `WithRatio`,
   `GrowPane`), at most `LayoutPresets.MaxPanes` (8). **Indices are identities, not positions**: what a

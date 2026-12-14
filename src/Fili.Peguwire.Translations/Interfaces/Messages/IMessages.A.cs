@@ -8,6 +8,9 @@ public partial interface IMessages
     string Agents_Idle { get; }
     string About_Text { get; }
     string About_Missing { get; }
+    string Ask_Title { get; }
+    string Ask_Show { get; }
+    string Ask_Dismiss { get; }
     string Agent_Context { get; }
     string Agent_CompactedOnce { get; }
     string Agent_CompactedMany { get; }

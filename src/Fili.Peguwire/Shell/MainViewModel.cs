@@ -164,6 +164,12 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Gone += gone => SayGone(machine, gone, DateTimeOffset.UtcNow);
         machine.Store.Changed += Refresh;
         _templateStores[machine] = new SavedTemplatesStore(machine.Supervisor, _ui, _loggers.CreateLogger<SavedTemplatesStore>());
+        // Agents asking the person to look (peguwire flag, design 21 Â§5): shown with the terminal's name, so
+        // again as the terminals list.
+        var asks = new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
+        _askStores[machine] = asks;
+        asks.Changed += RefreshAsks;
+        machine.Terminals.Synced += RefreshAsks;
         SavedTemplates.Watch();
         // Its flock names the sheep in the Pasture (design 23 §D).
         if (machine.Flock is { } flock)
@@ -199,6 +205,9 @@ public sealed partial class MainViewModel : ObservableObject
         // A computer that left no longer counts among the saved templates' copies.
         foreach (var gone in _templateStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
             _templateStores.Remove(gone);
+        foreach (var gone in _askStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
+            _askStores.Remove(gone);
+        RefreshAsks();
         if (!Computers.All.Contains(_current))
             SetCurrent(Computers.Primary);
         ApplyBadges();
@@ -308,7 +317,7 @@ public sealed partial class MainViewModel : ObservableObject
         SetCurrent(node.Machine);
         var w = WorkspaceDocument.NewId("w-");
         var t = WorkspaceDocument.NewId("t-");
-        if (await _store.UpdateAsync(d => d.AddWorkspace(w, LayoutPlanner.NextWorkspaceName(d), t)))
+        if (await _store.UpdateAsync(d => d.AddWorkspace(w, LayoutPlanner.NextWorkspaceName(d, Tr.Workspaces_Default), t)))
             Show(w, t, 0);
     }
 
@@ -758,7 +767,8 @@ public sealed partial class MainViewModel : ObservableObject
         var pane = PaneRefOf(item)!;
         // Membership is a label on the terminal's own core, naming that core's workspace.
         var membership = owner == _current ? WorkspaceTreeViewModel.MembershipOf(item, document) : null;
-        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
+        var placement = LayoutPlanner.Place(document, pane, membership, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect,
+            workspaceName: Tr.Workspaces_Default);
         if (placement.Change is { } change && !await _store.UpdateAsync(change))
             return;
         if (stillCurrent?.Invoke() == false)
@@ -1196,7 +1206,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task NewWorkspaceAsync()
     {
         var (w, t) = (WorkspaceDocument.NewId("w-"), WorkspaceDocument.NewId("t-"));
-        if (await _store.UpdateAsync(d => d.AddWorkspace(w, LayoutPlanner.NextWorkspaceName(d), t)))
+        if (await _store.UpdateAsync(d => d.AddWorkspace(w, LayoutPlanner.NextWorkspaceName(d, Tr.Workspaces_Default), t)))
             Show(w, t, 0);
     }
 
@@ -2382,6 +2392,51 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each computer's copy of the saved templates.</summary>
     readonly Dictionary<Machine, SavedTemplatesStore> _templateStores = [];
 
+    /// <summary>Each computer's open asks (core document <c>peguwire.asks</c>).</summary>
+    readonly Dictionary<Machine, AsksStore> _askStores = [];
+
+    /// <summary>
+    /// Agents asking the person to look (design 21 Â§5), oldest first: one per terminal, on a terminal this
+    /// window lists. Shown and cleared here; an ask on a terminal not listed waits until it is.
+    /// </summary>
+    public ObservableCollection<AskNotice> Asks { get; } = [];
+
+    [ObservableProperty] private bool _hasAsks;
+
+    void RefreshAsks()
+    {
+        var now = new List<(string Key, Machine Machine, TerminalItemViewModel Item, Ask Ask)>();
+        foreach (var (machine, store) in _askStores)
+            foreach (var (address, ask) in store.Document.Asks)
+                if (machine.Terminals.Find(address) is { } item)
+                    now.Add(($"{machine.Key}|{address}|{ask.At}", machine, item, ask));
+        now.Sort((a, b) => a.Ask.At.CompareTo(b.Ask.At));
+        if (now.Select(n => n.Key).SequenceEqual(Asks.Select(a => a.Key))
+            && now.Select(n => n.Item.Title).SequenceEqual(Asks.Select(a => a.Terminal)))
+            return;
+        Asks.Clear();
+        foreach (var (key, machine, item, ask) in now)
+        {
+            var (address, at) = (item.Address, ask.At);
+            Asks.Add(new AskNotice(key, item.Title, ask,
+                async () =>
+                {
+                    if (machine.Terminals.Find(address) is { } shown)
+                        await OpenAsync(shown);
+                    await ClearAskAsync(machine, address, at);
+                },
+                () => ClearAskAsync(machine, address, at)));
+        }
+        HasAsks = Asks.Count > 0;
+    }
+
+    async Task ClearAskAsync(Machine machine, string address, long at)
+    {
+        if (_askStores.GetValueOrDefault(machine) is { } store && !await store.ClearAsync(address, at))
+            ShowError(Tr.Core_NotConnected);
+        RefreshAsks();
+    }
+
     /// <summary>
     /// The computer a new terminal starts on: the focused terminal's (docs/design/16), else the shown
     /// computer. It is shown here either way.
@@ -2533,7 +2588,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var address = on == _current ? started : PaneRef.Of(started, on.KnownCoreId, _current.KnownCoreId);
         var document = _store.Document;
-        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect);
+        var placement = LayoutPlanner.Place(document, address, request.Workspace, _workspaceId, _focusedPane, areaAspect: PaneAreaAspect,
+            workspaceName: Tr.Workspaces_Default);
         if (placement.Change is null || await _store.UpdateAsync(placement.Change))
             Show(placement.Workspace, placement.Tab, placement.Pane);
         return null; // it runs; a layout write that failed only means it shows in the sidebar
