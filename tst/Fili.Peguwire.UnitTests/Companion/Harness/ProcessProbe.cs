@@ -162,7 +162,10 @@ public static class ProcessProbe
         foreach (var entry in Encoding.Unicode.GetString(bytes).Split('\0'))
             if (entry.Length > 1 && entry.IndexOf('=', 1) is > 0 and var eq) // "=C:=C:\x" per-drive folders start with '='
                 env[entry[..eq]] = entry[(eq + 1)..];
-        return env;
+        // A process caught as it starts has its block but not yet its variables (seen once under a full run):
+        // not read, rather than read and empty, or a test that something is in no process passes unseen.
+        // Every Windows process started normally has some (SystemRoot at least).
+        return env.Count > 0 ? env : null;
     }
 
     static nint? Pointer(nint process, nint address)

@@ -124,9 +124,11 @@ public sealed class ProcessProbeTests
         using var child = Process.Start(psi)!;
         try
         {
-            var seen = Poll(() => ProcessProbe.Descendants(Environment.ProcessId).Where(p => p.Pid == child.Id).ToList());
+            // Until it is read whole: just started, a process may have no variables to read yet.
+            var seen = Poll(() => ProcessProbe.Descendants(Environment.ProcessId).Where(p => p.Pid == child.Id).ToList() is var found
+                && ProcessProbe.Unreadable(found).Count == 0 ? found : []);
 
-            Assert.Empty(ProcessProbe.Unreadable(seen));
+            Assert.NotEmpty(seen); // seen, and read whole, within the poll
             Assert.NotEmpty(ProcessProbe.WhereFound(seen, argCanary));
             Assert.Contains(ProcessProbe.WhereFound(seen, envCanary), w => w.EndsWith("environment PEGUWIRE_PROBE_CANARY"));
         }
@@ -160,6 +162,30 @@ public sealed class ProcessProbeTests
         {
             child.Kill(entireProcessTree: true);
             child.WaitForExit();
+        }
+    }
+
+    [Fact]
+    public void An_environment_with_nothing_in_it_counts_as_not_read()
+    {
+        // As a process caught while it starts shows it: a block with no variables. Read as empty, a test that a
+        // secret is in no process would pass on a process whose variables it never saw.
+        if (!OperatingSystem.IsWindows())
+            Assert.Skip("Windows process parameters");
+        var empty = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "PING.EXE"), "-n 30 127.0.0.1")
+            { UseShellExecute = false, CreateNoWindow = true };
+        empty.Environment.Clear();
+        using var bare = Process.Start(empty)!;
+        try
+        {
+            var seen = Poll(() => ProcessProbe.Descendants(Environment.ProcessId).Where(p => p.Pid == bare.Id && p.CommandLine is not null).ToList());
+
+            Assert.Equal([bare.Id], ProcessProbe.Unreadable(seen).Select(p => p.Pid));
+        }
+        finally
+        {
+            bare.Kill(entireProcessTree: true);
+            bare.WaitForExit();
         }
     }
 

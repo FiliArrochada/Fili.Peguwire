@@ -269,9 +269,6 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   comes forward on a second start, the core starts unelevated over SSH) appear in no published notes.
   Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
   Android APK (0.3.1).
-- `ProcessProbeTests.Reads_a_child_s_command_line_and_environment` failed once in a full unit run
-  (2026-12-14, Windows): the probe saw the child with an empty environment; it passed alone three
-  times. A timing flake under load, not yet made steady.
 
 ## Waiting on the owner or hardware
 
