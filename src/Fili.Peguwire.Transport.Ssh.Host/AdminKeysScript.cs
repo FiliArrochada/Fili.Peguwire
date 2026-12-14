@@ -35,9 +35,37 @@ public static class AdminKeysScript
             $"$f = {Quote(file)}",
             $"$mark = {Quote($" {tag}{id}")}",
             "if (-not (Test-Path -LiteralPath $f)) { exit 0 }",
-            "$keep = [IO.File]::ReadAllLines($f) | Where-Object { $_.Length -gt 0 -and -not $_.Contains($mark + ':') -and -not $_.EndsWith($mark) }",
-            "$body = if ($keep) { ($keep -join \"`n\") + \"`n\" } else { '' }",
-            "[IO.File]::WriteAllText($f, $body, (New-Object Text.UTF8Encoding $false))");
+            Lines,
+            "$body = -join ($parts | Where-Object { $c = $_.TrimEnd(\"`n\").TrimEnd(\"`r\"); -not ($c.Contains($mark + ':') -or $c.EndsWith($mark)) })",
+            SwapIn);
+
+    /// <summary>
+    /// The file's lines with their own endings (<c>$text</c>, <c>$parts</c>): joined again, they give the
+    /// file back byte for byte, so lines without the tag are never touched.
+    /// </summary>
+    const string Lines =
+        "$text = [IO.File]::ReadAllText($f)\n" +
+        "$parts = @([regex]::Split($text, '(?<=\\n)') | Where-Object { $_.Length -gt 0 })";
+
+    /// <summary>
+    /// Puts <c>$body</c> in place of the file, when it changed: written beside it, then swapped in with
+    /// ReplaceFile, which keeps the file's ACL (sshd refuses a file others may change). A write that fails
+    /// (a full disk) leaves the file as it was instead of cut short, with every administrator's key.
+    /// </summary>
+    const string SwapIn =
+        "if ($body -ceq $text) { exit 0 }\n" +
+        "$tmp = $f + '.peguwire-new'\n" +
+        // ReadAllText drops a byte-order mark; a file that had one gets it back.
+        "$head = [IO.File]::ReadAllBytes($f)\n" +
+        "$bom = $head.Length -ge 3 -and $head[0] -eq 0xEF -and $head[1] -eq 0xBB -and $head[2] -eq 0xBF\n" +
+        "try {\n" +
+        "  [IO.File]::WriteAllText($tmp, $body, (New-Object Text.UTF8Encoding $bom))\n" +
+        // PowerShell hands a .NET string parameter "" for $null, which Replace refuses as a backup name.
+        "  [IO.File]::Replace($tmp, $f, [NullString]::Value)\n" +
+        "} catch {\n" +
+        "  if (Test-Path -LiteralPath $tmp -PathType Leaf) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }\n" +
+        "  throw\n" +
+        "}";
 
     /// <summary>
     /// Gives every line tagged <paramref name="tag"/> in <paramref name="file"/> the forced command
@@ -53,10 +81,11 @@ public static class AdminKeysScript
             $"$mark = {Quote($" {tag}")}",
             $"$command = {Quote(command)}",
             "if (-not (Test-Path -LiteralPath $f)) { exit 0 }",
-            // The old command: from its opening quote to the first one not escaped with a backslash.
-            """$lines = @([IO.File]::ReadAllLines($f) | ForEach-Object { if ($_.Contains($mark) -and $_ -match '^restrict,command="(?:[^"\\]|\\.)*"') { 'restrict,command="' + $command + '"' + $_.Substring($Matches[0].Length) } else { $_ } })""",
-            "$body = if ($lines.Count -gt 0) { ($lines -join \"`n\") + \"`n\" } else { '' }",
-            "[IO.File]::WriteAllText($f, $body, (New-Object Text.UTF8Encoding $false))");
+            Lines,
+            // The old command: from its opening quote to the first one not escaped with a backslash. A line
+            // keeps its own ending.
+            """$body = -join ($parts | ForEach-Object { $c = $_.TrimEnd("`n").TrimEnd("`r"); if ($c.Contains($mark) -and $c -match '^restrict,command="(?:[^"\\]|\\.)*"') { 'restrict,command="' + $command + '"' + $c.Substring($Matches[0].Length) + $_.Substring($c.Length) } else { $_ } })""",
+            SwapIn);
     }
 
     /// <summary>The script as <c>-EncodedCommand</c> takes it (UTF-16LE, base64): no quoting through the command line.</summary>

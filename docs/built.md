@@ -409,7 +409,13 @@ platform). *Seen live* records where a person or a live run saw it work.
     firewall notes, and sshd's log while the code waits (Windows). The firewall note judges only
     rules that can apply to sshd: a rule with an owner or a package (the ones an app package's
     capabilities make, some allowing everything) or for another service does not count (seen on a
-    stock Windows 11, 2026-12-14).
+    stock Windows 11, 2026-12-14). Unpair takes out only that device's lines, every other byte kept
+    (`SshPairingMethod.WithoutDevice`), and swaps the file in whole, keeping its mode or access rules
+    (`ReplaceKeysFile`; `KeysFileTests`): a failed write never cuts the account's keys short. The
+    elevated scripts that remove a device or move its command in `administrators_authorized_keys` do
+    the same (`AdminKeysScript`: every line keeps its own ending, the file is swapped in with
+    `File.Replace`, which keeps its ACL; `AdminKeysScriptTests`). Both keep a byte-order mark the
+    file had, and add none.
   - **Web gateway:** TLS on port 8822 with a pinned self-signed certificate, only while the app runs and
     a device uses it; it also serves the browser page. Unpairing closes that device's sockets with
     status 4001 (`WebCode.UnpairedCloseStatus`, frozen once published), and a phone, page or desktop

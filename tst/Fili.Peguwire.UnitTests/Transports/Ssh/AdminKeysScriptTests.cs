@@ -75,7 +75,63 @@ public sealed class AdminKeysScriptTests : IDisposable
         Assert.False(File.Exists(KeysFile));
     }
 
+    [Fact]
+    public void Remove_and_set_command_leave_every_other_byte_as_it_was()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        // CRLF, a blank line, a comment and no newline at the end: none of them Peguwire's to change.
+        var others = "# mine\r\nssh-ed25519 AAAAother someone@box\r\n\r\n";
+        var phone = $"restrict,command=\"hc connect\" ssh-ed25519 AAAAphone {Tag}abc123:pixel\r\n";
+        var last = "ssh-rsa AAAAlast last@box";
+        File.WriteAllText(KeysFile, others + phone + last);
+
+        Run(AdminKeysScript.SetCommand(KeysFile, Tag, "hc-connect"));
+        Assert.Equal(others + phone.Replace("\"hc connect\"", "\"hc-connect\"") + last, File.ReadAllText(KeysFile));
+
+        Run(AdminKeysScript.Remove(KeysFile, Tag, "abc123"));
+        Assert.Equal(others + last, File.ReadAllText(KeysFile));
+    }
+
+    [Fact]
+    public void A_byte_order_mark_stays()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        File.WriteAllText(KeysFile, $"ssh-ed25519 AAAAother someone@box\nrestrict,command=\"hc connect\" ssh-ed25519 AAAAphone {Tag}abc123:pixel\n",
+            new System.Text.UTF8Encoding(true));
+
+        Run(AdminKeysScript.Remove(KeysFile, Tag, "abc123"));
+
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }.Concat("ssh-ed25519 AAAAother someone@box\n"u8.ToArray()).ToArray(),
+            File.ReadAllBytes(KeysFile));
+    }
+
+    [Fact]
+    public void A_keys_file_that_cannot_be_written_stays_as_it_was()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        var text = $"ssh-ed25519 AAAAother someone@box\nrestrict,command=\"hc connect\" ssh-ed25519 AAAAphone {Tag}abc123:pixel\n";
+        File.WriteAllText(KeysFile, text);
+        // Nothing can be written where the new file goes, as on a full disk.
+        Directory.CreateDirectory(KeysFile + ".peguwire-new");
+
+        Assert.NotEqual(0, Exit(AdminKeysScript.Remove(KeysFile, Tag, "abc123")));
+        Assert.Equal(text, File.ReadAllText(KeysFile));
+        Assert.NotEqual(0, Exit(AdminKeysScript.SetCommand(KeysFile, Tag, "hc-connect")));
+        Assert.Equal(text, File.ReadAllText(KeysFile));
+    }
+
     static void Run(string script)
+    {
+        var (code, error) = RunScript(script);
+        Assert.True(code == 0, error);
+    }
+
+    static int Exit(string script) => RunScript(script).Code;
+
+    static (int Code, string Error) RunScript(string script)
     {
         var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, RedirectStandardError = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", AdminKeysScript.Encode(script) })
@@ -83,7 +139,7 @@ public sealed class AdminKeysScriptTests : IDisposable
         using var process = Process.Start(start)!;
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit();
-        Assert.True(process.ExitCode == 0, error);
+        return (process.ExitCode, error);
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);

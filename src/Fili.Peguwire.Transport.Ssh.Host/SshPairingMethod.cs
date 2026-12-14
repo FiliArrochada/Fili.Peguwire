@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Security.Principal;
+using System.Text;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using HerdrNet.Transport;
@@ -306,13 +307,73 @@ public sealed class SshPairingMethod : IPairingMethod
             RunElevated(AdminKeysScript.Remove(AdminFile, Tag, id));
             _settings.Update(s => s with { AdminDevices = [.. (s.AdminDevices ?? []).Where(p => p.Id != id)] });
         }
-        else
+        else if (File.Exists(_ownFile))
         {
-            var keep = Lines().Where(l => !l.Contains($" {Tag}{id}:", StringComparison.Ordinal) && !l.EndsWith($" {Tag}{id}", StringComparison.Ordinal)).ToList();
-            File.WriteAllText(_ownFile, keep.Count == 0 ? "" : string.Join("\n", keep) + "\n");
+            var text = File.ReadAllText(_ownFile);
+            var kept = WithoutDevice(text, id);
+            if (kept != text)
+                ReplaceKeysFile(_ownFile, kept);
         }
 
         _logger.LogInformation("Unpaired device {Id}", id);
+    }
+
+    static bool IsDeviceLine(string line, string id) =>
+        line.Contains($" {Tag}{id}:", StringComparison.Ordinal) || line.EndsWith($" {Tag}{id}", StringComparison.Ordinal);
+
+    /// <summary>
+    /// <paramref name="text"/> without device <paramref name="id"/>'s lines. Every other byte stays as it
+    /// was (line endings, blank lines): lines without Peguwire's tag are never touched.
+    /// </summary>
+    internal static string WithoutDevice(string text, string id)
+    {
+        var kept = new StringBuilder(text.Length);
+        for (var start = 0; start < text.Length;)
+        {
+            var end = text.IndexOf('\n', start);
+            var next = end < 0 ? text.Length : end + 1;
+            if (!IsDeviceLine(text[start..next].TrimEnd('\n').TrimEnd('\r'), id))
+                kept.Append(text, start, next - start);
+            start = next;
+        }
+        return kept.ToString();
+    }
+
+    /// <summary>
+    /// Puts <paramref name="text"/> in place of the keys file at <paramref name="path"/>: written beside it,
+    /// then swapped in, so a write that fails (a full disk) leaves the file as it was instead of cut short,
+    /// which would take every key of the account with it. The file keeps its mode (Unix) or its access
+    /// rules (Windows' ReplaceFile), which sshd checks.
+    /// </summary>
+    internal static void ReplaceKeysFile(string path, string text)
+    {
+        var temp = path + ".peguwire-new";
+        // ReadAllText drops a byte-order mark; a file that had one gets it back.
+        var bom = new UTF8Encoding(true).GetPreamble();
+        var head = new byte[bom.Length];
+        int read;
+        using (var file = File.OpenRead(path))
+            read = file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+        var hadBom = read == bom.Length && head.AsSpan().SequenceEqual(bom);
+        try
+        {
+            File.WriteAllText(temp, text, new UTF8Encoding(hadBom));
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(temp, File.GetUnixFileMode(path));
+            File.Replace(temp, path, destinationBackupFileName: null);
+        }
+        catch
+        {
+            try
+            {
+                File.Delete(temp);
+            }
+            catch (IOException)
+            {
+                // Left beside it; sshd never reads that name.
+            }
+            throw;
+        }
     }
 
     IEnumerable<string> Lines() => File.Exists(_ownFile) ? File.ReadAllLines(_ownFile).Where(l => l.Length > 0) : [];

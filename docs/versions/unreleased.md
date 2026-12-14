@@ -86,6 +86,10 @@ do first. The rules are in README.md. -->
   tooltip. The window for finding `hc` is titled in your language too.
 - **The connection warning stays readable in a narrow window.** With the sidebar open, its buttons now
   go under its words instead of squeezing them into a sliver.
+- **Unpairing a device over SSH can no longer cut your SSH keys file short.** It rewrote the file in
+  place, so a write that failed (a full disk) could take every key of the account with it; it now
+  writes beside it and swaps it in, keeping its permissions, and leaves your own lines exactly as
+  they were. The same holds for a Windows administrator's `administrators_authorized_keys`.
 - **Shortcuts say the key you press.** The layout menu, the command palette and tooltips showed a
   split's shortcut as *Shift+Alt+OemPlus*; they now show *Alt+Shift+=*, and the same for the other
   punctuation and number keys.
