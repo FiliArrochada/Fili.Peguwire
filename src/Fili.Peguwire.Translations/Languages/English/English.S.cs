@@ -7,6 +7,8 @@ public partial class English
     public string Settings_Theme => "Theme";
     public string Settings_TerminalFont => "Terminal font";
     public string Settings_FontSize => "Font size";
+    public string Settings_FontSizeUp => "Larger";
+    public string Settings_FontSizeDown => "Smaller";
     public string Settings_ResetShortcut => "Reset {0} to its default";
     public string Settings_FontNote => "Shown panes reattach with the new font, at their new size in cells. Programs keep running.";
     public string Settings_NotSaved => "Could not save the settings ({0}): changes last only until the app closes.";
@@ -36,6 +38,7 @@ public partial class English
     public string Settings_MotionNote => "Working agents circle and the ones that need action hop. Off, every icon stands still.";
     public string Settings_MotionFollowsWindows => "As the system says follows Animation effects, in Windows' Accessibility settings.";
     public string Settings_MotionFollowsLinux => "As the system says follows the desktop's animation setting (GNOME, KDE, Xfce or GTK).";
+    public string Settings_MotionFollowsAndroid => "As the system says follows Remove animations, in Android's accessibility settings.";
     public string Settings_MotionNotRead => "This system's setting is not read here, so As the system says means on.";
     public string Settings_RenderingAuto => "Automatic";
     public string Settings_RenderingGpu => "Graphics card";

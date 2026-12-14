@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Fili.Peguwire.Shell;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -10,17 +11,37 @@ namespace Fili.Peguwire.Settings;
 
 public partial class SettingsView : UserControl
 {
+    /// <summary>The box's arrows are the theme's, named "Increase" and "Decrease" in English whatever the language: name them in the person's.</summary>
+    internal static void NameArrows(NumericUpDown box)
+    {
+        foreach (var arrow in box.GetVisualDescendants().OfType<RepeatButton>())
+        {
+            var name = arrow.Name switch
+            {
+                "PART_IncreaseButton" => Tr.Settings_FontSizeUp,
+                "PART_DecreaseButton" => Tr.Settings_FontSizeDown,
+                _ => null,
+            };
+            if (name is not null)
+            {
+                Avalonia.Automation.AutomationProperties.SetName(arrow, name);
+                ToolTip.SetTip(arrow, name);
+            }
+        }
+    }
+
     public SettingsView()
     {
         InitializeComponent();
         FontBox.ItemsSource = FontManager.Current.SystemFonts.Select(f => f.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
         FontBox.PlaceholderText = Common.PlatformDefaults.TerminalFont;
         FontSizeBox.PlaceholderText = Common.PlatformDefaults.TerminalFontSize.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        FontSizeBox.Loaded += (_, _) => NameArrows(FontSizeBox);
         BrowseHc.Click += async (_, _) =>
         {
             if (DataContext is not SettingsViewModel vm)
                 return;
-            var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "hc executable", AllowMultiple = false });
+            var picked = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr.Settings_Hc, AllowMultiple = false });
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path)
                 vm.HcPath = path;
         };

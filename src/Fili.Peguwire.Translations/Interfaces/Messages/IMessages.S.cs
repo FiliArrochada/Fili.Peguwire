@@ -7,6 +7,8 @@ public partial interface IMessages
     string Settings_Theme { get; }
     string Settings_TerminalFont { get; }
     string Settings_FontSize { get; }
+    string Settings_FontSizeUp { get; }
+    string Settings_FontSizeDown { get; }
     string Settings_ResetShortcut { get; }
     string Settings_FontNote { get; }
     string Settings_NotSaved { get; }
@@ -39,6 +41,7 @@ public partial interface IMessages
     string Settings_MotionNote { get; }
     string Settings_MotionFollowsWindows { get; }
     string Settings_MotionFollowsLinux { get; }
+    string Settings_MotionFollowsAndroid { get; }
     string Settings_MotionNotRead { get; }
     /// <summary>Rendering choice: the graphics card unless the computer has none.</summary>
     string Settings_RenderingAuto { get; }

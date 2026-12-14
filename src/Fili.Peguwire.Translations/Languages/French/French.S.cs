@@ -7,6 +7,8 @@ public partial class French
     public string Settings_Theme => "Thème";
     public string Settings_TerminalFont => "Police du terminal";
     public string Settings_FontSize => "Taille de police";
+    public string Settings_FontSizeUp => "Plus grande";
+    public string Settings_FontSizeDown => "Plus petite";
     public string Settings_ResetShortcut => "Rétablir le raccourci par défaut de {0}";
     public string Settings_FontNote => "Les volets affichés se rattachent avec la nouvelle police, à leur nouvelle taille en cellules. Les programmes continuent.";
     public string Settings_NotSaved => "Impossible d’enregistrer les réglages ({0}) : les changements ne durent que jusqu’à la fermeture de l’application.";
@@ -36,6 +38,7 @@ public partial class French
     public string Settings_MotionNote => "Les agents au travail tournent et ceux qui requièrent une action sautillent. Désactivées, toutes les icônes restent immobiles.";
     public string Settings_MotionFollowsWindows => "Comme le système suit Effets d’animation, dans les paramètres d’accessibilité de Windows.";
     public string Settings_MotionFollowsLinux => "Comme le système suit le réglage d’animation du bureau (GNOME, KDE, Xfce ou GTK).";
+    public string Settings_MotionFollowsAndroid => "Comme le système suit Supprimer les animations, dans les paramètres d’accessibilité d’Android.";
     public string Settings_MotionNotRead => "Le réglage de ce système n’est pas lu ici, donc Comme le système veut dire activées.";
     public string Settings_RenderingAuto => "Automatique";
     public string Settings_RenderingGpu => "Carte graphique";

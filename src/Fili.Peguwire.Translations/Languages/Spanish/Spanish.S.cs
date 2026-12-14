@@ -7,6 +7,8 @@ public partial class Spanish
     public string Settings_Theme => "Tema";
     public string Settings_TerminalFont => "Fuente del terminal";
     public string Settings_FontSize => "Tamaño de letra";
+    public string Settings_FontSizeUp => "Más grande";
+    public string Settings_FontSizeDown => "Más pequeña";
     public string Settings_ResetShortcut => "Restablecer el atajo de {0}";
     public string Settings_FontNote => "Los paneles visibles se vuelven a conectar con la nueva fuente, con su nuevo tamaño en celdas. Los programas siguen en marcha.";
     public string Settings_NotSaved => "No se pudo guardar la configuración ({0}): los cambios solo duran hasta que se cierre la aplicación.";
@@ -36,6 +38,7 @@ public partial class Spanish
     public string Settings_MotionNote => "Los agentes trabajando giran y los que requieren acción dan saltitos. Desactivadas, todos los iconos se quedan quietos.";
     public string Settings_MotionFollowsWindows => "Como el sistema sigue Efectos de animación, en la configuración de accesibilidad de Windows.";
     public string Settings_MotionFollowsLinux => "Como el sistema sigue el ajuste de animaciones del escritorio (GNOME, KDE, Xfce o GTK).";
+    public string Settings_MotionFollowsAndroid => "Como el sistema sigue Quitar animaciones, en la configuración de accesibilidad de Android.";
     public string Settings_MotionNotRead => "Aquí no se lee el ajuste de este sistema, así que Como el sistema significa activadas.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Tarjeta gráfica";
@@ -69,7 +72,7 @@ public partial class Spanish
     public string Settings_Notifications => "Notificaciones";
     public string Settings_NotifyShow => "Cuando un agente me necesite o se restablezca un límite de uso";
     public string Settings_NotifyNote => "Una notificación del sistema, solo cuando Peguwire no está en primer plano.";
-    public string Settings_NotifyBlocked => "Los ajustes de este teléfono tienen desactivadas las notificaciones de Peguwire, así que no se mostrará ninguna. Actívalas allí.";
+    public string Settings_NotifyBlocked => "Los ajustes de este teléfono tienen desactivadas las notificaciones de Peguwire, así que no se mostrará ninguna. Actívelas allí.";
     public string Settings_NotifyOpenSystem => "Abrir los ajustes de notificaciones";
     public string Settings_KeepRunning => "Seguir en segundo plano";
     public string Settings_KeepRunningNote => "Mantiene la conexión abierta cuando Peguwire no está a la vista, para que las notificaciones sigan llegando. Mientras tanto, Android muestra una notificación propia y pide una vez dejar Peguwire fuera de la optimización de batería. Algunos teléfonos (Honor, Huawei, Xiaomi) también necesitan que Peguwire pueda ejecutarse en segundo plano en sus propios ajustes de batería o de inicio de aplicaciones.";
@@ -78,7 +81,7 @@ public partial class Spanish
     public string Settings_SeasonsOff => "Sin estaciones";
     public string Settings_SeasonsNorth => "Estaciones del hemisferio norte";
     public string Settings_SeasonsSouth => "Estaciones del hemisferio sur";
-    public string Settings_PastureBleat => "Un balido cuando un agente te necesita y Peguwire no está a la vista";
+    public string Settings_PastureBleat => "Un balido cuando un agente le necesita y Peguwire no está a la vista";
     public string Settings_PastureQuiet => "Calma: las ovejas se quedan quietas y nada bala";
     public string Settings_PastureShirt => "La camisa del pastor";
     public string Settings_ShirtUndyed => "Sin teñir";
@@ -129,7 +132,7 @@ public partial class Spanish
     public string Setup_ConfirmCompanion => "También escribe {0}, que Quitar vuelve a borrar:\n{1}";
     public string Setup_StartAgain => "Hecho. Los agentes leen sus ajustes al iniciarse: inicie {0} de nuevo para que informe.";
     public string Setup_Failed => "No funcionó: {0}";
-    public string Setup_ChangedWhileShown => "El archivo cambió después de que Peguwire lo leyera, así que no se escribió nada. Revisa el cambio de nuevo.";
+    public string Setup_ChangedWhileShown => "El archivo cambió después de que Peguwire lo leyera, así que no se escribió nada. Revise el cambio de nuevo.";
     public string Setup_AlreadySetUp => "El informe ya está configurado en este archivo.";
     public string Setup_OtherHooks => "Este archivo tiene hooks con una forma que Peguwire tendría que reescribir: configúrelos a mano.";
     public string Setup_NotOnThisSystem => "Peguwire solo puede configurar los informes de este agente en Linux y macOS.";
@@ -139,16 +142,16 @@ public partial class Spanish
     public string Setup_Unreadable => "Peguwire no puede cambiar este archivo sin tocar el resto: configure los hooks a mano.";
     public string Speech_ATerminal => "un terminal";
     public string Speech_Terminal => "terminal {0}";
-    public string Speech_NeedsYou => "{0} te necesita.";
+    public string Speech_NeedsYou => "{0} le necesita.";
     public string Speech_LimitReset => "{0}: el límite de uso se ha restablecido.";
     public string Speech_NoVoice => "Ninguna voz de este equipo habla el idioma de la aplicación; los avisos se muestran, no se dicen. {0}";
     public string Speech_AddVoiceWindows => "Para añadir una: Configuración de Windows › Hora e idioma › Voz › Agregar voces.";
-    public string Speech_AddVoiceLinux => "Para añadir una: instala speech-dispatcher y espeak-ng desde los paquetes de tu distribución.";
-    public string Speech_AddVoiceAndroid => "Para añadir una: Ajustes de Android › Salida de texto a voz, e instala los datos de voz del idioma.";
+    public string Speech_AddVoiceLinux => "Para añadir una: instale speech-dispatcher y espeak-ng desde los paquetes de su distribución.";
+    public string Speech_AddVoiceAndroid => "Para añadir una: Ajustes de Android › Salida de texto a voz, e instale los datos de voz del idioma.";
     public string Speech_StopWord => "parar";
     public string Speech_Yes => "sí";
     public string Speech_No => "no";
-    public string Speech_ReadBackAnswer => "Respuesta propuesta para {0}: {1}. No se escribe nada: el botón del diálogo te lleva al terminal para responder.";
-    public string Speech_ReadBackStart => "Propuesta: iniciar {0} en un terminal nuevo. Nada se ejecuta hasta que pulses Iniciar.";
+    public string Speech_ReadBackAnswer => "Respuesta propuesta para {0}: {1}. No se escribe nada: el botón del diálogo le lleva al terminal para responder.";
+    public string Speech_ReadBackStart => "Propuesta: iniciar {0} en un terminal nuevo. Nada se ejecuta hasta que pulse Iniciar.";
     public string Speech_ReadBackOther => "Hay una propuesta esperando en un diálogo.";
 }

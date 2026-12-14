@@ -7,6 +7,8 @@ public partial class Portuguese
     public string Settings_Theme => "Tema";
     public string Settings_TerminalFont => "Tipo de letra do terminal";
     public string Settings_FontSize => "Tamanho da letra";
+    public string Settings_FontSizeUp => "Maior";
+    public string Settings_FontSizeDown => "Menor";
     public string Settings_ResetShortcut => "Repor o atalho de origem de {0}";
     public string Settings_FontNote => "Os painéis à vista voltam a ligar-se com o novo tipo de letra, no novo tamanho em células. Os programas continuam a correr.";
     public string Settings_NotSaved => "Não foi possível guardar as definições ({0}): as alterações só duram até fechar a aplicação.";
@@ -36,6 +38,7 @@ public partial class Portuguese
     public string Settings_MotionNote => "Os agentes a trabalhar giram e os que requerem ação saltitam. Desligadas, todos os ícones ficam parados.";
     public string Settings_MotionFollowsWindows => "Como o sistema segue Efeitos de animação, nas definições de acessibilidade do Windows.";
     public string Settings_MotionFollowsLinux => "Como o sistema segue a definição de animações do ambiente de trabalho (GNOME, KDE, Xfce ou GTK).";
+    public string Settings_MotionFollowsAndroid => "Como o sistema segue Remover animações, nas definições de acessibilidade do Android.";
     public string Settings_MotionNotRead => "A definição deste sistema não é lida aqui, por isso Como o sistema quer dizer ligadas.";
     public string Settings_RenderingAuto => "Automático";
     public string Settings_RenderingGpu => "Placa gráfica";
