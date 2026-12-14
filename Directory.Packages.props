@@ -57,7 +57,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Build scripts">
-    <!-- build/icon.cs scales the rendered icon (Windows only, MIT). -->
+    <!-- Pinned for QRCoder (the pairing code on the desktop), which brings it in. -->
     <PackageVersion Include="System.Drawing.Common" Version="10.0.14" />
   </ItemGroup>
 

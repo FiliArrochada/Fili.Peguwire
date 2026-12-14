@@ -38,7 +38,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The window icon (build/icon.cs writes it). -->
+    <!-- The window icon (fili-icon.png) and the Pasture's sprites. -->
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 

@@ -27,7 +27,7 @@
 			</array>
 		</dict>
 	</array>
-	<!-- The app icon (build/icon.cs writes it); actool, on a Mac, makes the sizes. -->
+	<!-- The app icon (the approved Fili icon); actool, on a Mac, makes the sizes. -->
 	<key>XSAppIconAssets</key>
 	<string>Assets.xcassets/FiliIcon.appiconset</string>
 	<key>LSRequiresIPhoneOS</key>
