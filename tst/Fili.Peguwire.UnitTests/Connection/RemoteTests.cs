@@ -173,6 +173,23 @@ public sealed class RemoteConnectionViewModelTests
     }
 
     [Fact]
+    public void An_error_with_no_words_still_gives_a_reason_never_an_empty_one()
+    {
+        var vm = Create(new ConnectionProfile("vm", "ssh vm hc connect"), out _);
+
+        // A browser's socket error can carry no message: "vm: ." read as a reason left out by mistake.
+        vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, new HerdrConnectionException(" "), 1, null));
+        Assert.Contains("Lost the connection to vm: no reason was given. Its terminals", vm.Banner);
+
+        vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connecting, new HerdrConnectionException(""), 1, null));
+        Assert.StartsWith("Cannot reach vm: no reason was given", vm.Banner);
+
+        // No error at all: no reason clause.
+        vm.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, null, 1, null));
+        Assert.Contains("Lost the connection to vm. Its terminals", vm.Banner);
+    }
+
+    [Fact]
     public void A_remote_core_never_shows_the_install_banner()
     {
         var vm = Create(new ConnectionProfile("vm", "ssh vm hc connect"), out _);

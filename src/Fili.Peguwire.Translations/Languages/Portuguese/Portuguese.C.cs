@@ -26,6 +26,7 @@ public partial class Portuguese
     public string Conn_NextTryAlone => "Nova tentativa em {0} s.";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";
+    public string Conn_NoReasonGiven => "não foi dada nenhuma razão";
     public string Conn_ConnectingTo => "A ligar a {0}…";
     public string Conn_CannotReachVia => "Não é possível chegar a {0}: {1}{2}. Tentar de novo volta a fazer as perguntas que recusou.";
     public string Conn_DisconnectedFrom => "Desligado de {0}";

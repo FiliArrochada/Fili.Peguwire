@@ -26,6 +26,7 @@ public partial class French
     public string Conn_NextTryAlone => "Nouvel essai dans {0} s.";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => "\u00A0: {0}";
+    public string Conn_NoReasonGiven => "aucune raison n\u2019a \u00E9t\u00E9 donn\u00E9e";
     public string Conn_ConnectingTo => "Connexion à {0}…";
     public string Conn_CannotReachVia => "Impossible d’atteindre {0}\u00A0: {1}{2}. Réessayer repose les questions que vous avez refusées.";
     public string Conn_DisconnectedFrom => "Déconnecté de {0}";

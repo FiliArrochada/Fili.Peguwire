@@ -26,6 +26,7 @@ public partial interface IMessages
     string Conn_NextTryAlone { get; }
     string Conn_Via { get; }
     string Conn_Because { get; }
+    string Conn_NoReasonGiven { get; }
     string Conn_ConnectingTo { get; }
     string Conn_CannotReachVia { get; }
     string Conn_DisconnectedFrom { get; }

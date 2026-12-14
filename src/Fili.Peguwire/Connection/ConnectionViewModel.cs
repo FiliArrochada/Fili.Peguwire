@@ -203,7 +203,9 @@ public sealed partial class ConnectionViewModel : ObservableObject
         var refused = change.Error is Transport.PairingRefusedException;
         var next = !refused && change.NextAttemptIn is { } wait ? Fmt(Tr.Conn_NextTry, wait.TotalSeconds.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo(Tr.CultureName))) : "";
         // The reason is a sentence of its own; whatever follows it in the banner brings its own stop.
-        var reason = change.Error?.Message.TrimEnd().TrimEnd('.') ?? "";
+        // An error with no words of its own (a browser's socket error can be one) still gives one.
+        var said = change.Error?.Message.TrimEnd().TrimEnd('.');
+        var reason = change.Error is null ? "" : string.IsNullOrWhiteSpace(said) ? Tr.Conn_NoReasonGiven : said;
         var where = _profile is { } p ? $"{p.Name}" : _pairing?.Machine is { } m ? m.Name : "Herdr Core";
         (Footer, Banner) = change.State switch
         {
@@ -212,7 +214,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
             HerdrConnectionState.Connecting when _profile is not null =>
                 (Fmt(Tr.Conn_ConnectingTo, where), change.Error is null ? "" : Fmt(Tr.Conn_CannotReachVia, where, reason, next)),
             HerdrConnectionState.Disconnected => (Fmt(Tr.Conn_DisconnectedFrom, where),
-                Fmt(Tr.Conn_Lost, where, change.Error is { } e ? Fmt(Tr.Conn_Because, e.Message.TrimEnd('.')) : "")),
+                Fmt(Tr.Conn_Lost, where, change.Error is null ? "" : Fmt(Tr.Conn_Because, reason))),
             HerdrConnectionState.Connecting => (Tr.Conn_Connecting, change.Error is null ? "" : Fmt(Tr.Conn_CannotReach, reason, next.Length > 0 ? next : ".")),
             HerdrConnectionState.Reconnecting => (Tr.Conn_Reconnecting, Fmt(Tr.Conn_ReconnectingNote, change.Attempt, next)),
             HerdrConnectionState.NotInstalled => (Tr.Conn_NotFound, Tr.Conn_NotFoundNote),

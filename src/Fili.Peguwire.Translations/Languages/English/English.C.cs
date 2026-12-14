@@ -26,6 +26,7 @@ public partial class English
     public string Conn_NextTryAlone => "Next try in {0} s.";
     public string Conn_Via => " · via {0}";
     public string Conn_Because => ": {0}";
+    public string Conn_NoReasonGiven => "no reason was given";
     public string Conn_ConnectingTo => "Connecting to {0}…";
     public string Conn_CannotReachVia => "Cannot reach {0}: {1}{2}. Retrying asks again any question you turned down.";
     public string Conn_DisconnectedFrom => "Disconnected from {0}";
