@@ -3294,6 +3294,40 @@ public sealed class ViewTests : IAsyncDisposable
 #pragma warning restore CS0067
     }
 
+    [AvaloniaFact]
+    public async Task A_yards_fence_meets_at_its_corners_with_no_rail_sticking_out()
+    {
+        App.ApplyTheme(Themes.Dark);
+        // 112 by 52 art pixels: a bottom rail at 36, not a whole number of cells down.
+        var yard = new Pasture.ValleyCutawayView.HutYard { Width = 224, Height = 104 };
+        var window = Show(yard, 240, 120);
+        try
+        {
+            Settle();
+            var pixels = Pixels(yard);
+            bool Ink(int x, int y) => pixels[(y * 2 * 224 + x * 2) * 4 + 3] > 0;
+            // No rail outside a corner post (the rail tile's rails run its whole width; its post is columns 6 to 10).
+            Assert.False(Ink(2, 8));
+            Assert.False(Ink(109, 8));
+            Assert.False(Ink(2, 44));
+            Assert.False(Ink(109, 44));
+            // The side posts start a cell down and the last ends at the bottom rail, never running on under it.
+            Assert.Equal([16, 20], Pasture.ValleyCutawayView.HutYard.SidePosts(36));
+            Assert.Equal([16, 32], Pasture.ValleyCutawayView.HutYard.SidePosts(48));
+            Assert.Empty(Pasture.ValleyCutawayView.HutYard.SidePosts(16));
+            // The side posts run unbroken from the top rail's post to the bottom rail's, on both sides.
+            foreach (var y in Enumerable.Range(14, 28))
+            {
+                Assert.True(Ink(7, y), $"left side, row {y}");
+                Assert.True(Ink(103, y), $"right side, row {y}");
+            }
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(1120, Themes.Dark)]
     [InlineData(390, Themes.HighContrast)]

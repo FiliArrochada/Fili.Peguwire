@@ -741,20 +741,51 @@ internal sealed class ValleyCutawayView : UserControl
             using (context.PushRenderOptions(PastureScene.Nearest))
             using (context.PushTransform(Matrix.CreateScale(Scale, Scale)))
             {
-                foreach (var x in TopRail(w))
-                    PastureScene.Draw(context, PastureSprites.FenceAcross, 0, x, 0);
-                foreach (var x in PastureScene.Cells(right).Where(x => x != hut))
-                    PastureScene.Draw(context, PastureSprites.FenceAcross, 0, x, bottom);
-                foreach (var y in PastureScene.Cells(bottom).Where(y => y > 0 && y < bottom))
+                // The sides first, from the top rail's cell to the bottom rail's, the last post ending at the bottom
+                // rail whatever the yard's height; then the rails, their corners joining the posts.
+                foreach (var y in SidePosts(bottom))
                 {
                     PastureScene.Draw(context, PastureSprites.FenceDown, 0, 0, y);
                     PastureScene.Draw(context, PastureSprites.FenceDown, 0, right, y);
                 }
+                foreach (var x in TopRail(w))
+                    Rail(context, x, 0, x == 0, x == right, top: true);
+                foreach (var x in PastureScene.Cells(right).Where(x => x != hut))
+                    Rail(context, x, bottom, x == 0, x == right, top: false);
                 PastureScene.Draw(context, PastureSprites.GateShut, 0, hut, bottom);
                 if (_accent is { } accent)
                     context.FillRectangle(IdentityPalette.Fill(accent), new Rect(hut + Cell - 6, bottom + 1, 4, 3));
                 PastureScene.Draw(context, _hut, 0, hut, 0);
             }
+        }
+
+        /// <summary>
+        /// Where the side posts go, in art pixels, for a bottom rail at <paramref name="bottom"/>: one cell under the top
+        /// rail on, the last ending exactly at the bottom rail (a post is a whole cell tall, so it may overlap the one
+        /// before it), none when the rails touch.
+        /// </summary>
+        internal static IEnumerable<int> SidePosts(int bottom) =>
+            bottom <= Cell ? Enumerable.Empty<int>() : PastureScene.Cells(Math.Max(0, bottom - 2 * Cell)).Select(y => y + Cell);
+
+        // The fence tiles' own pixels: the rail tile's post is columns 6 to 10, its rails rows 6 to 12; the post tile is
+        // columns 6 to 9, the whole cell tall.
+        const int PostLeft = 6, PostEnd = 11;
+
+        /// <summary>
+        /// One cell of a rail; a corner is an L, not a rail running past it: the rail only on the yard's side of its post
+        /// (none sticking out), and the side's post carried on to it from below (top corners) or above (bottom corners).
+        /// </summary>
+        static void Rail(DrawingContext context, int x, int y, bool leftCorner, bool rightCorner, bool top)
+        {
+            if (!leftCorner && !rightCorner)
+            {
+                PastureScene.Draw(context, PastureSprites.FenceAcross, 0, x, y);
+                return;
+            }
+            var stub = top ? new PixelRect(0, 12, Cell, Cell - 12) : new PixelRect(0, 0, Cell, 6);
+            PastureScene.DrawPart(context, PastureSprites.FenceDown, stub, x, y + stub.Y);
+            var rail = leftCorner ? new PixelRect(PostLeft, 0, Cell - PostLeft, Cell) : new PixelRect(0, 0, PostEnd, Cell);
+            PastureScene.DrawPart(context, PastureSprites.FenceAcross, rail, x + rail.X, y);
         }
     }
 

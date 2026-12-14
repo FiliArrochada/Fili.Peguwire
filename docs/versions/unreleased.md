@@ -28,6 +28,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **The Pasture's fences meet at their corners.** A yard's fence now turns its corners as one piece,
+  with no rail sticking out past the corner post and no gap between the sides and the rails.
+
 ### Fixed
 
 - **Settings are kept on a Linux account that has never had a settings folder.** On a new account or

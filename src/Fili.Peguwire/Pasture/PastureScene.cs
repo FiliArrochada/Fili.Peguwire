@@ -84,6 +84,17 @@ public static class PastureScene
         context.DrawImage(Sheet(animation.Sheet, dye, wool, curly), new Rect(cell.X, cell.Y, cell.Width, cell.Height), new Rect(x, y, cell.Width, cell.Height));
     }
 
+    /// <summary>
+    /// Draws only <paramref name="part"/> of a frame (in its own pixels, from its corner), with that part's corner at
+    /// (<paramref name="x"/>, <paramref name="y"/>): a fence's corner is pieces of its rail and post tiles.
+    /// </summary>
+    public static void DrawPart(DrawingContext context, SpriteAnimation animation, PixelRect part, double x, double y)
+    {
+        var cell = animation.Frame(0);
+        context.DrawImage(Sheet(animation.Sheet, null, 0, false),
+            new Rect(cell.X + part.X, cell.Y + part.Y, part.Width, part.Height), new Rect(x, y, part.Width, part.Height));
+    }
+
     /// <summary>Whether <paramref name="control"/> draws sprites: in every theme but High Contrast.</summary>
     public static bool UsesSprites(Control control) => !IsHighContrast(control.ActualThemeVariant);
 

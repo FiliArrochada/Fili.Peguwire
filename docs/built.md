@@ -913,7 +913,8 @@ second one running beside it. Crush
 - **Does:** shows every agent in place of the panes as a sheep in a cutaway of farms: one farm per
   computer, a room per workspace, an open field for agents in no workspace, a bridge to each remote
   farm with its kind of connection. With one computer its farm takes the whole width. A room's yard is
-  fenced on a grid of tiles and only as big as its sheep need (wrapping where its column ends); each
+  fenced on a grid of tiles and only as big as its sheep need (wrapping where its column ends), the
+  fence turning each corner as one L-shaped piece (design 14 row 182); each
   sheep stands on one tile, side by side with no gaps, carries its terminal's state icon (the sidebar's,
   in the same colour) and moves with its state on the pixel clock, still while motion is off: working
   grazes side-on, needs-you paces two steps each way, done hops three times every 5 s (owner,
