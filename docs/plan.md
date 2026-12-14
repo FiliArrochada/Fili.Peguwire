@@ -303,7 +303,9 @@ Each line points at items above or names what only the owner can do.
 - **Decisions**: none open. Answered 2026-12-14: design 19 §6 Q2, design 21 §8 Q2–Q4, new terminals'
   workspace, a tab dropped on a pane's middle, and the items marked *Owner, 2026-12-14* above;
   later that day: the relay and Remote Desktop unpair signal left as is, *Get started*'s *Show me*
-  and palette confirmed, sending text to an agent and a guided `hc` install dropped.
+  and palette confirmed, sending text to an agent and a guided `hc` install dropped. Then: push with
+  the next release, not before; prove `linux-arm64` on an arm64 VM before `release.yml` packs it; the
+  real-phone checks on the owner's Android phone over adb; the agent layout commands next.
 - **An SSH pairing on a real phone**: BlueStacks paired over SSH (2026-11-13) and an Android phone
   joined through the gateway (2026-11-30), but no real phone over SSH is recorded. Confirm, then update
   ADR-0014.
