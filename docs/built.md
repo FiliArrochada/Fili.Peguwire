@@ -110,7 +110,8 @@ platform). *Seen live* records where a person or a live run saw it work.
 ### Terminal tabs in a pane
 - **Does:** a pane can hold several terminals as tabs; a hidden tab still shows its state and unread
   mark. Drop a row on a pane's title or use *Open as tab*; Ctrl+PageDown/PageUp and Alt+1–9 switch. At
-  8 panes new terminals stack on the focused pane.
+  8 panes new terminals stack on the focused pane. A tab dragged to another pane leaves its own,
+  which keeps the rest (`MainViewModel.Drop`; the press in `MainView.OnPaneTitlePressed`).
 - **Code:** `WorkspaceDocument` (`stacks`, `StackAt`, `AddToPane`, `ShowInPane`, `CloseInPane`).
   Tests: `PaneTabsTests`, a view test.
 - **Docs:** ADR-0020; guide 04.

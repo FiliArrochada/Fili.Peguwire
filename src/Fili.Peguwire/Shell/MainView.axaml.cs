@@ -774,8 +774,17 @@ public partial class MainView : UserControl
 
     void OnPaneTitlePressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(PaneGrid).Properties.IsLeftButtonPressed || e.Pointer.Type == PointerType.Touch || e.Source is not Visual source
-            || source.GetSelfAndVisualAncestors().OfType<Button>().Any()
+        if (!e.GetCurrentPoint(PaneGrid).Properties.IsLeftButtonPressed || e.Pointer.Type == PointerType.Touch || e.Source is not Visual source)
+            return;
+        // A tab may become a drag to another pane (ADR-0020); let go without moving, its button clicks as
+        // always (the press is not taken from it). Its × is a button of its own and never drags.
+        if (source.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault() is { DataContext: PaneTabViewModel paneTab } pressed
+            && pressed.Command == ViewModel?.ShowTabCommand)
+        {
+            _pending = new PendingDrag(e, e.GetPosition(this), paneTab.Ref, paneTab.Slot.Index, null);
+            return;
+        }
+        if (source.GetSelfAndVisualAncestors().OfType<Button>().Any()
             || !source.GetSelfAndVisualAncestors().OfType<Control>().Any(c => c.Classes.Contains("paneTitle"))
             || SlotOf(source) is not { Ref: { } address } slot)
             return;

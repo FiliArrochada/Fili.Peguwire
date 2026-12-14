@@ -37,6 +37,10 @@ travail* dans son menu.
 Passez d’un onglet à l’autre d’un volet avec `Ctrl+PageDown` et `Ctrl+PageUp`, ou `Alt+1` à `Alt+9`
 pour le n-ième onglet. Fermer un onglet arrête seulement l’affichage de ce terminal.
 
+Faites glisser un onglet vers un autre volet pour l’y déplacer : sur le titre du volet, il rejoint
+ses onglets ; au milieu, il prend le volet ; sur un bord, il obtient un nouveau volet. Son ancien
+volet garde ses autres onglets.
+
 ## Épingler et renommer
 
 *Épingler* garde un terminal en haut de la liste, dans Peguwire et les autres applications Herdr.

@@ -33,6 +33,9 @@ To move a terminal to another workspace, use *Move to workspace* in its menu.
 with `Ctrl+PageDown` and `Ctrl+PageUp`, or `Alt+1` to `Alt+9` for the n-th tab. Closing a tab only
 stops showing that terminal.
 
+Drag a tab to another pane to move it there: onto the pane's title it joins that pane's tabs, onto
+the middle it takes the pane, onto an edge it gets a new pane. Its old pane keeps its other tabs.
+
 ## Pin and rename
 
 *Pin* keeps a terminal at the top of the list, in Peguwire and other Herdr apps. *Rename…* gives it a name shown in this Peguwire

@@ -45,7 +45,6 @@ the owner pushes.
   owner asks.
 
 ### Terminals and panes
-- **Drag a single tab to another pane**. Source: ADR-0020. State: decided, later.
 - **Send text to an agent without attaching**: a palette entry that picks a terminal and sends a line
   through `terminal.send`, behind a confirmation showing the text (as design 22 D11). Source: retired
   MVP scope (*Should*). State: proposed. Done when a unit test sees one send and no attach.
@@ -239,7 +238,8 @@ Each line points at items above or names what only the owner can do.
   notification withdrawal on Linux and Android; Codex's own 7501
   reports and IME (ADR-0004's checklist).
 - **Hand checks**: Narrator re-listen and an Orca pass; the drawn title bar at 150 %; the palette's keys;
-  ⋮ on hover with a mouse; the theme menu's glyphs; the bleat on
+  ⋮ on hover with a mouse; a tab dragged to another pane (its title, middle and an edge; a plain
+  click on a tab still shows it); the theme menu's glyphs; the bleat on
   Windows and Linux; Alt and ⇧Tab on a phone; one typing, flood and touch pass on the published
   terminal control (2026.3.8, the same code as the fork, but never run by hand as a package).
 - **Time**: real agent history before *Agent comparisons* means anything; the owner's week with the

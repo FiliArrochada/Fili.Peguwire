@@ -35,6 +35,10 @@ Para passar um terminal para outra área de trabalho, use *Mover para área de t
 Passe de um separador para outro com `Ctrl+PageDown` e `Ctrl+PageUp`, ou `Alt+1` a `Alt+9` para o
 separador n. Fechar um separador só deixa de mostrar esse terminal.
 
+Arraste um separador para outro painel para o mudar para lá: sobre o título do painel, junta-se aos
+seus separadores; ao meio, fica com o painel; numa margem, ganha um painel novo. O painel de onde
+saiu fica com os outros separadores.
+
 ## Afixar e mudar o nome
 
 *Afixar* mantém um terminal no topo da lista, no Peguwire e noutras aplicações Herdr. *Mudar o nome…*

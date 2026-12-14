@@ -35,6 +35,10 @@ Para mover un terminal a otro espacio de trabajo, use *Mover al espacio de traba
 las pestañas de un panel con `Ctrl+PageDown` y `Ctrl+PageUp`, o `Alt+1` a `Alt+9` para la pestaña
 n-ésima. Cerrar una pestaña solo deja de mostrar ese terminal.
 
+Arrastre una pestaña a otro panel para moverla allí: sobre el título del panel, se une a sus
+pestañas; en el centro, ocupa el panel; en un borde, obtiene un panel nuevo. Su panel anterior
+conserva las demás pestañas.
+
 ## Fijar y cambiar el nombre
 
 *Fijar* mantiene un terminal al principio de la lista, en Peguwire y en otras aplicaciones de Herdr.

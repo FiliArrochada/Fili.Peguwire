@@ -2837,7 +2837,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (fromPane == target && side is null)
             return;
-        if (side is { } s && fromPane is null && tab.PaneCount >= LayoutPresets.MaxPanes)
+        // A new pane is needed unless a whole pane moves (a tab of several leaves its pane behind).
+        if (side is { } s && (fromPane is not { } moving || tab.StackAt(moving).Count > 1) && tab.PaneCount >= LayoutPresets.MaxPanes)
         {
             ShowNotice(Fmt(Tr.Notice_MaxPanes, LayoutPresets.MaxPanes));
             return;
@@ -2858,6 +2859,12 @@ public sealed partial class MainViewModel : ObservableObject
         // In a hidden tab of some pane: it leaves that pane's tabs first, so it is never in two panes.
         if (from is null && tab.PaneHolding(address) is var held and >= 0 && LayoutPlanner.PaneAt(tab, held) != address)
             tab = tab.CloseInPane(held, address);
+        // One tab of several dragged out (ADR-0020): it alone leaves its pane, which stays with the rest.
+        if (from is { } source0 && tab.StackAt(source0) is { Count: > 1 } stack && stack.Contains(address))
+        {
+            tab = tab.CloseInPane(source0, address);
+            from = null;
+        }
         if (side is null)
         {
             var displaced = LayoutPlanner.PaneAt(tab, target);

@@ -15,6 +15,8 @@ do first. The rules are in README.md. -->
   close a pane whose program is running, and, with a keyboard, once there is a terminal to find, a
   few words say what is going on, beside it. Each shows once on this device, at most one a run;
   *Got it* or a click elsewhere puts it away.
+- **Drag a tab to another pane.** A pane's tab dragged onto another pane's title joins its tabs, onto
+  its middle takes that pane, onto an edge gets a new pane. The pane it left keeps its other tabs.
 
 ### Improved
 

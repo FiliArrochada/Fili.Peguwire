@@ -216,4 +216,27 @@ public class PaneTabsTests
         Assert.Equal("c", dropped.Panes[0]);
         Assert.Equal(["b"], dropped.StackAt(1));
     }
+
+    [Fact]
+    public void A_tab_dragged_to_another_pane_leaves_its_own_pane_with_the_rest()
+    {
+        // Pane 1 shows c, with b as its other tab.
+        var tab = Two("a", "b").AddToPane(1, "c");
+
+        // To pane 0's right edge: c gets a new pane there (the next index); pane 1 keeps b.
+        var (split, focus) = MainViewModel.Drop(tab, "c", 0, SplitSide.Right, 1);
+        Assert.Equal(["a", "b", "c"], split.Panes);
+        Assert.Equal(2, focus);
+        Assert.Equal(["b"], split.StackAt(1));
+
+        // To pane 0's middle: c takes pane 0, and pane 1 still shows b, alone.
+        var (taken, at) = MainViewModel.Drop(tab, "c", 0, null, 1);
+        Assert.Equal(["c", "b"], taken.Panes);
+        Assert.Equal(0, at);
+        Assert.Equal(["b"], taken.StackAt(1));
+
+        // A pane's only terminal still moves the whole pane, as its title always did.
+        var (moved, _) = MainViewModel.Drop(Two("a", "b"), "a", 1, SplitSide.Bottom, 0);
+        Assert.Equal(["b", "a"], moved.Panes);
+    }
 }
