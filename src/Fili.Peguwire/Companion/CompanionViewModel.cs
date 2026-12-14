@@ -164,6 +164,12 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     /// <summary>Runs Claude Code's self-test (one real turn of fixed words, none of the person's data).</summary>
     public Func<CancellationToken, Task<bool>>? ClaudeSelfTest { get; init; }
 
+    /// <summary>
+    /// An agent or a provider can be a brain on this device: the line about what they keep elsewhere is true here.
+    /// Where neither can (design 29's 19, 6d), it would name things the panel never offers.
+    /// </summary>
+    public bool OffersOthers => ClaudeSelfTest is not null || CanSetServer || CanSetKeyed;
+
     /// <summary>Claude Code is here but not offered yet: its self-test can be run.</summary>
     public bool CanTestClaude => ClaudeSelfTest is not null && ClaudeFound() && _claude() is null;
 

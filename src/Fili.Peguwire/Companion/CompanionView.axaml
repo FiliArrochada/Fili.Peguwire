@@ -218,7 +218,8 @@
               <TextBlock Text="{loc:Localize Companion_SpeakAlerts}" TextWrapping="Wrap" />
             </CheckBox>
             <TextBlock Classes="caption" Text="{Binding StoreText}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+            <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                       IsVisible="{Binding OffersOthers}" />
             <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button x:Name="ExportButton" Classes="outlined" Content="{loc:Localize Companion_Export}" />
               <Button x:Name="DeleteAllButton" Classes="text" Content="{loc:Localize Companion_DeleteAll}" />

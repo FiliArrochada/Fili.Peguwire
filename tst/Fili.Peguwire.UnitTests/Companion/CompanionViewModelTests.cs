@@ -34,6 +34,15 @@ public sealed class CompanionViewModelTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
+    [Fact]
+    public void What_agents_and_providers_keep_is_said_only_where_one_can_be_a_brain()
+    {
+        // Design 29's 19, 6d: a device offering neither was told about both.
+        Assert.False(Panel().OffersOthers);
+        Assert.True(Panel(server: (_, _) => null).OffersOthers);
+        Assert.True(Panel(keyed: (_, _, _) => null, secrets: new MemorySecrets()).OffersOthers);
+    }
+
     CompanionViewModel Panel(IBrain? scripted = null, Func<string, string, IBrain?>? server = null,
         Func<string, string, string, IBrain?>? keyed = null, ISecretStore? secrets = null)
     {
