@@ -121,8 +121,9 @@ the owner pushes.
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
-  (`AgentTexts.FullAt`). Source: 22d #6. State: an owner decision: the options, a recommendation
-  and the rule's test in [design 34](design/34-usage-pace.md) §5. Done when a unit test pins the rule.
+  (`AgentTexts.FullAt`). Source: 22d #6. State: [design 34](design/34-usage-pace.md)'s recommended
+  option C is built (2026-12-14, `UsagePace`, tested), in its own commit; the owner confirms it or
+  picks another (§5), which drops that commit.
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.

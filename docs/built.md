@@ -550,11 +550,14 @@ second one running beside it. Crush
   request · last turn US$0.09 · compacted 2 times"; a click opens *Agent details* (model, tokens, cost,
   each usage window with its reset). The status bar warns only at 80 %+, when a window will fill before
   its reset ("full ≈ 15:00"), or when stopped on a limit. A rate-limited agent shows "until 15:00".
-- **Code:** `Terminals/AgentReport.cs`, `AgentTexts.cs`. Tests: `AgentReportTests`,
-  `AgentReportLanguageTests`, `TurnCostTests`, three view tests.
-- **Docs:** design 22 §L steps 2 and 4, D21; guide 03.
-- **Shipped:** 0.3.0.
-- **Limits:** usage is per agent, not per account. The "full at" forecast is poor for 7-day windows. No
+  A window longer than a day forecasts from the last day's use once a reading 20 h old is kept
+  (`UsagePace`, an hourly reading for 25 h in settings; design 34 option C), else from its average.
+- **Code:** `Terminals/AgentReport.cs`, `AgentTexts.cs`, `UsagePace.cs`. Tests: `AgentReportTests`,
+  `AgentReportLanguageTests`, `TurnCostTests`, `UsagePaceTests`, three view tests.
+- **Docs:** design 22 §L steps 2 and 4, D21; design 34; guide 03.
+- **Shipped:** 0.3.0; the day's pace not yet.
+- **Limits:** usage is per agent, not per account. The 7-day forecast needs a day of readings on this
+  device; a device opened only now and then forecasts from the window's average. No
   label means no data, never zero. Only Claude and Codex report limits. Copilot's premium count never
   seen live.
 

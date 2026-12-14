@@ -81,6 +81,12 @@ public sealed record AppSettings
     /// </summary>
     public List<string>? TipsSeen { get; init; }
 
+    /// <summary>
+    /// Usage readings of the agents' windows longer than a day, the last 25 hours' (<c>Terminals/UsagePace</c>,
+    /// design 34): what the forecast's day of pace is taken from. Numbers and names only; null: none.
+    /// </summary>
+    public List<Terminals.UsageReading>? UsageReadings { get; init; }
+
     /// <summary>The sidebar's tree folded to its heading (computers or workspaces); null is open.</summary>
     public bool? SidebarTreeFolded { get; init; }
 

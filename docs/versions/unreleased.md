@@ -20,6 +20,9 @@ do first. The rules are in README.md. -->
 
 - **Peguwire in Spanish speaks to you the same way everywhere.** Some messages (the companion, voice
   input, starting fresh, a few hints) said *tú* while the rest said *usted*; all now say *usted*.
+- **The 7-day usage warning follows how you have used it lately.** "Full ≈" for a weekly window now
+  comes from the last day's use, a night and quiet hours included, once Peguwire has been open a day:
+  a busy morning after a quiet weekend warns sooner, and a quiet day no longer warns at all.
 - **Settings on a phone no longer offers keyboard shortcuts.** They need a keyboard, which a phone
   seldom has; on a computer and in a browser the page is still there.
 - **Sheep in the Pasture sit closer together and show the same state icons as the terminal list.**

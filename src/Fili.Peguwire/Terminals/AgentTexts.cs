@@ -156,11 +156,13 @@ public static class AgentTexts
     /// <paramref name="fresh"/> (titles of those offering a fresh start), as a fresh start is what cuts
     /// what they re-read each turn.
     /// </summary>
-    public static (string Text, string Spoken, bool Limited)? UsageWarning(AgentReport r, TimeProvider clock, IReadOnlyList<string> fresh)
+    public static (string Text, string Spoken, bool Limited)? UsageWarning(AgentReport r, TimeProvider clock, IReadOnlyList<string> fresh,
+        Func<AgentLimit, DateTimeOffset, (DateTimeOffset At, double Percent)?>? dayAgo = null)
     {
         var now = clock.GetUtcNow();
+        var at = r.At ?? now;
         // Ordered, not MinBy: on value tuples MinBy throws when no window fills, where this gives the default.
-        var filling = r.Limits.Select(l => (Limit: l, Full: FullAt(l, r.At ?? now, now)))
+        var filling = r.Limits.Select(l => (Limit: l, Full: FullAt(l, at, now, dayAgo?.Invoke(l, at))))
             .Where(f => f.Full is not null).OrderBy(f => f.Full).FirstOrDefault();
         string text;
         var limited = r.IsRateLimited(now);
@@ -187,15 +189,28 @@ public static class AgentTexts
     /// pace says little), only when that comes before the window resets, and never a time already
     /// passed (a report that old shows an agent no longer spending). The window's own numbers only: its
     /// share at <paramref name="at"/> (the report's time), its length and its reset; nothing reported, no forecast.
+    /// Given <paramref name="dayAgo"/>, a reading of the same window about a day before (design 34), the pace is
+    /// that day's instead: a night and a quiet day count, and a day with nothing spent forecasts nothing.
     /// </summary>
-    public static DateTimeOffset? FullAt(AgentLimit l, DateTimeOffset at, DateTimeOffset now)
+    public static DateTimeOffset? FullAt(AgentLimit l, DateTimeOffset at, DateTimeOffset now, (DateTimeOffset At, double Percent)? dayAgo = null)
     {
         if (l is not { Percent: { } p and >= MidAt and < 100, Minutes: { } minutes and > 0, ResetsAt: { } reset })
             return null;
-        var elapsed = at - (reset - TimeSpan.FromMinutes(minutes));
-        if (elapsed <= TimeSpan.Zero)
-            return null;
-        var full = at + elapsed * ((100 - p) / p);
+        DateTimeOffset full;
+        if (dayAgo is { } d && at > d.At)
+        {
+            var perHour = (p - d.Percent) / (at - d.At).TotalHours;
+            if (perHour <= 0)
+                return null;
+            full = at + TimeSpan.FromHours((100 - p) / perHour);
+        }
+        else
+        {
+            var elapsed = at - (reset - TimeSpan.FromMinutes(minutes));
+            if (elapsed <= TimeSpan.Zero)
+                return null;
+            full = at + elapsed * ((100 - p) / p);
+        }
         return full < reset && full > now ? full : null;
     }
 

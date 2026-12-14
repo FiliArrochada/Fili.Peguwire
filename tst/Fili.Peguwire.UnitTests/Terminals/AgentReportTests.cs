@@ -403,6 +403,30 @@ public class AgentReportTests
             + "At this pace the 5h window is full at about 3:00 PM, before it resets.", warning.Spoken);
     }
 
+    [Fact]
+    public void A_week_window_warns_at_the_last_days_pace_once_a_day_of_readings_is_kept()
+    {
+        // 7d resetting in 3 days: 40% a day ago, 62% now. The window's average says full Tue 10:50 PM;
+        // the day's 22 points say Tue 7:27 AM (design 34).
+        var dir = Directory.CreateTempSubdirectory("peguwire-pace-").FullName;
+        try
+        {
+            var clock = new MovingClock(Now.AddHours(-24));
+            var agents = new AgentsViewModel(clock) { Pace = new UsagePace(new Settings.SettingsStore(Path.Combine(dir, "settings.json"))) };
+            string Report(double pct, DateTimeOffset at) => $$"""{"v":1,"agent":"claude","at":{{Ms(at)}},"limits":[{{Limits("claude", (10_080, pct, 72))}}]}""";
+
+            agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Report(40, clock.Now)), clock)]);
+            clock.Now = Now;
+            agents.Sync([new TerminalItemViewModel(WithReport(T(status: "working"), Report(62, Now)), clock)]);
+
+            Assert.Equal("claude 7d 62% · full ≈ Tue 7:27 AM", agents.Warnings.Single().Text);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     sealed class MovingClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now = now;

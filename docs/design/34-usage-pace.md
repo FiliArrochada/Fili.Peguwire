@@ -1,6 +1,8 @@
 # 34. Usage pace from recent use
 
 Status: **proposal, for the owner to choose** (2026-12-14). Source: 22d #6, plan *Agents*.
+Option C is built as recommended (`Terminals/UsagePace.cs`, `UsagePaceTests`), in its own commit, so
+choosing another drops it.
 
 ## 1. The problem
 

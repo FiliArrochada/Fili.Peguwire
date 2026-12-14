@@ -71,6 +71,9 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
     /// of accounts, so one per agent stands for its account. Every window stays in Agent details.
     /// </summary>
     [ObservableProperty] private IReadOnlyList<UsageWarning> _warnings = [];
+
+    /// <summary>Where a long window's day of pace is kept (design 34); null: the window's average, as before.</summary>
+    public UsagePace? Pace { get; set; }
     [ObservableProperty] private bool _hasWarnings;
 
     /// <summary>The groups, most urgent first; empty ones hide.</summary>
@@ -117,7 +120,10 @@ public sealed partial class AgentsViewModel(TimeProvider? clock = null) : Observ
                 // The sessions of that agent offering a fresh start, the most re-read first: where the quota goes.
                 var fresh = items.Where(o => o.HasFreshCue && o.Agent!.Agent == i.Agent!.Agent)
                     .OrderByDescending(o => o.Agent!.ContextUsed ?? 0).Select(o => o.Title).ToList();
-                return AgentTexts.UsageWarning(i.Agent!, _clock, fresh) is { } w ? new UsageWarning(w.Text, w.Spoken, w.Limited, i) : null;
+                var agent = i.Agent!.Agent;
+                Pace?.Saw(i.Agent!);
+                return AgentTexts.UsageWarning(i.Agent!, _clock, fresh, Pace is { } pace ? (l, at) => pace.DayAgo(agent, l, at) : null) is { } w
+                    ? new UsageWarning(w.Text, w.Spoken, w.Limited, i) : null;
             })
             .OfType<UsageWarning>()
             .ToList();

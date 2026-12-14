@@ -96,6 +96,7 @@ public sealed partial class MainViewModel : ObservableObject
         _baseTitle = active.Profile is { } p ? $"Peguwire · {p.Name}" : "Peguwire";
         _windowTitle = _baseTitle;
         _settings = settings;
+        Agents.Pace = new UsagePace(settings); // a long window's forecast from the last day's use (design 34)
         _showsPasture = settings.Current.PastureAtStart == true; // Settings: open on the Pasture
         _ui = ui;
         _views = views;
