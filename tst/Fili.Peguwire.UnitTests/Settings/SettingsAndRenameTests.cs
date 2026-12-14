@@ -123,6 +123,19 @@ public class ChordMapTests
     }
 
     [Fact]
+    public void A_shortcut_is_shown_with_the_keycaps_character_and_stored_by_its_key_name()
+    {
+        var map = new ChordMap(new Dictionary<string, string>(), mac: false);
+
+        Assert.Equal("Alt+Shift+=", map.Gesture(ChordMap.SplitRight));
+        Assert.Equal("Alt+Shift+-", map.Gesture(ChordMap.SplitDown));
+        Assert.Equal("Ctrl+Shift+.", map.Gesture(ChordMap.CompanionStop));
+        Assert.Equal("Ctrl+Alt+1", ChordMap.Shown(KeyGesture.Parse("Ctrl+Alt+D1")));
+        Assert.Equal("Ctrl+PageDown", map.Gesture(ChordMap.NextPaneTab));
+        Assert.Equal("Alt+Shift+OemPlus", ChordMap.Format(map.KeyOf(ChordMap.SplitRight)!));
+    }
+
+    [Fact]
     public void On_macOS_Cmd_counts_and_round_trips()
     {
         var gesture = ChordMap.Validate("Cmd+Alt+K", out _, mac: true);

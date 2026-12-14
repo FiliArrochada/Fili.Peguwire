@@ -769,6 +769,38 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_layout_menu_says_a_split_keys_character_not_its_enum_name()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var button = view.FindControl<Button>("LayoutButton")!;
+            var menu = (MenuFlyout)button.Flyout!;
+            menu.ShowAt(button);
+            Settle();
+            Assert.True(menu.IsOpen);
+
+            // The theme's shortcut column, which MainView's MenuItem.chord style rewrites.
+            string? Shortcut(string side) => menu.Items.Cast<object>().OfType<MenuItem>()
+                .Single(i => (string?)i.CommandParameter == side)
+                .GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_GestureText").Text;
+
+            Assert.Equal(_vm.Chords.Gesture(ChordMap.SplitRight), Shortcut("right"));
+            Assert.Equal(_vm.Chords.Gesture(ChordMap.SplitDown), Shortcut("down"));
+            Assert.DoesNotContain("Oem", Shortcut("right"));
+            menu.Hide();
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task The_language_button_opens_its_menu_and_a_choice_takes_effect()
     {
         App.ApplyTheme(Themes.Dark);

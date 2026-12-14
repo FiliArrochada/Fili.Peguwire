@@ -152,7 +152,7 @@ public sealed class ChordMap
     public KeyGesture? KeyOf(string id) => _byId.GetValueOrDefault(id);
 
     /// <summary>The gesture shown for an action ("Ctrl+Shift+P", "Cmd+Shift+P"); null when it has none.</summary>
-    public string? Gesture(string id) => _byId.TryGetValue(id, out var g) ? Format(g, _mac) : null;
+    public string? Gesture(string id) => _byId.TryGetValue(id, out var g) ? Shown(g, _mac) : null;
 
     /// <summary>
     /// Whether these modifiers make a key an app shortcut rather than typing: Ctrl or Alt, or Cmd on
@@ -203,4 +203,32 @@ public sealed class ChordMap
             gesture.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "Shift" : null,
             gesture.Key.ToString(),
         }.OfType<string>());
+
+    /// <summary>
+    /// A gesture as a person reads it ("Alt+Shift+=", not "Alt+Shift+OemPlus"): <see cref="Format"/> with
+    /// the key printed on the keycap. Only for showing; settings keep <see cref="Format"/>'s text.
+    /// </summary>
+    public static string Shown(KeyGesture gesture, bool? mac = null)
+    {
+        var written = Format(gesture, mac);
+        var key = gesture.Key.ToString();
+        return written[..^key.Length] + KeyCap(gesture.Key);
+    }
+
+    static string KeyCap(Key key) => key switch
+    {
+        >= Key.D0 and <= Key.D9 => ((char)('0' + (key - Key.D0))).ToString(),
+        Key.OemPlus => "=",
+        Key.OemMinus => "-",
+        Key.OemComma => ",",
+        Key.OemPeriod => ".",
+        Key.OemOpenBrackets => "[",
+        Key.OemCloseBrackets => "]",
+        Key.OemSemicolon => ";",
+        Key.OemQuotes => "'",
+        Key.OemQuestion => "/",
+        Key.OemPipe or Key.OemBackslash => "\\",
+        Key.OemTilde => "`",
+        _ => key.ToString(),
+    };
 }

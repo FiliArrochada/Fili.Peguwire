@@ -27,6 +27,13 @@ public static class ShellConverters
             value ?? Avalonia.Data.BindingOperations.DoNothing;
     }
 
+    /// <summary>
+    /// A menu item's shortcut as the palette and tooltips say it (<see cref="ChordMap.Shown"/>): Avalonia's own
+    /// text names a punctuation key by its enum ("OemPlus").
+    /// </summary>
+    public static readonly IValueConverter ChordText = new FuncValueConverter<KeyGesture?, string?>(gesture =>
+        gesture is null ? null : ChordMap.Shown(gesture));
+
     /// <summary>A stored theme word (<c>system</c>, <c>light</c>, <c>dark</c>, <c>high-contrast</c>) in the current language; the stored value is unchanged.</summary>
     public static readonly IValueConverter ThemeName = new FuncValueConverter<string?, string?>(word => word switch
     {

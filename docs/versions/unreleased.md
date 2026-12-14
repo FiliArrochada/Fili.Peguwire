@@ -72,6 +72,9 @@ do first. The rules are in README.md. -->
   tooltip. The window for finding `hc` is titled in your language too.
 - **The connection warning stays readable in a narrow window.** With the sidebar open, its buttons now
   go under its words instead of squeezing them into a sliver.
+- **Shortcuts say the key you press.** The layout menu, the command palette and tooltips showed a
+  split's shortcut as *Shift+Alt+OemPlus*; they now show *Alt+Shift+=*, and the same for the other
+  punctuation and number keys.
 - **Pairing over SSH names the right port when no SSH server answers.** It said port 22 even when
   your SSH server is set to listen on another one.
 - **Give access no longer says Windows Firewall lets SSH in when it does not.** On a network Windows

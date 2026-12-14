@@ -47,6 +47,12 @@
   </UserControl.Resources>
 
   <UserControl.Styles>
+    <!-- A menu's shortcut column says the key as the palette does ("Alt+Shift+="): the theme's own text
+         names punctuation by Avalonia's enum ("OemPlus"). The class makes it a trigger, which outranks
+         the template's binding. -->
+    <Style Selector="MenuItem.chord /template/ TextBlock#PART_GestureText">
+      <Setter Property="Text" Value="{Binding $parent[MenuItem].InputGesture, Converter={x:Static shell:ShellConverters.ChordText}}" />
+    </Style>
     <!-- Touch density (docs/design/18 D1): the view gets class touch from the head (a phone) and from the
          last pointer pressed, apart from compact, which is the width. Targets grow; the bars keep their
          height, so a terminal does not resize when a finger replaces a mouse. -->
@@ -679,7 +685,7 @@
           <!-- Splits and presets in one menu: used now and then, so they need not stand in the bar
                (they are also in the palette and on chords). Each item shows its shape beside its name. -->
           <!-- Not one pane at a time (a phone): there the splits are a wider window's, left as they are. -->
-          <Button DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
+          <Button x:Name="LayoutButton" DockPanel.Dock="Right" Classes="icon small" Margin="4,0,0,0"
                   ToolTip.Tip="{loc:Localize Main_LayoutTip}" AutomationProperties.Name="{loc:Localize Main_Layout}">
             <Button.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -693,10 +699,10 @@
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <!-- InputGesture only shows the key in the menu's shortcut column; the view's chords take it. -->
-                <MenuItem Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right" InputGesture="{Binding SplitRightKey}">
+                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right" InputGesture="{Binding SplitRightKey}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitVertical}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down" InputGesture="{Binding SplitDownKey}">
+                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down" InputGesture="{Binding SplitDownKey}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitHorizontal}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />
