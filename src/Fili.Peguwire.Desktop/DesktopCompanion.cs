@@ -1,6 +1,7 @@
 using Fili.Peguwire.Agents;
 using Fili.Peguwire.Companion;
 using Fili.Peguwire.Companion.Brain.Agent;
+using Fili.Peguwire.Companion.Brain.Local;
 using Fili.Peguwire.Companion.Brain.OpenAi;
 using Fili.Peguwire.Companion.Brains;
 using Fili.Peguwire.Companion.Containment;
@@ -33,7 +34,11 @@ static class DesktopCompanion
     /// <param name="script">
     /// <c>--companion-script &lt;file&gt;</c>: a scripted brain for acceptance runs (F2), offered after BR5; debug builds only.
     /// </param>
-    public static void Register(IServiceCollection services, string? script = null)
+    /// <param name="engine">
+    /// <c>--companion-engine &lt;folder&gt;</c>: a folder holding llama.cpp's <c>llama-server</c>, for BR6 (ADR-0032);
+    /// debug builds only, until a build carries the engine (D68). Without it BR6 says this build has no engine.
+    /// </param>
+    public static void Register(IServiceCollection services, string? script = null, string? engine = null)
     {
         var store = Path.Combine(Root, "store");
         Directory.CreateDirectory(store);
@@ -53,7 +58,20 @@ static class DesktopCompanion
             // BR2: a provider reached with the person's key, kept in this desktop's secret store (DPAPI, the keyring);
             // where there is none, BR2 is not offered.
             MakeKeyed = (address, model, key) => ModelBrain.Make(BrainKinds.Keyed, address, model, key),
+            // BR6: a model on this computer, its engine a child process on a socket in the user-only folder (ADR-0032).
+            MakeLocal = (folder, data) => Local(folder, IsDebug ? engine : null, data),
         });
+    }
+
+    static LocalBrainSetup? Local(string folder, string? engineFolder, ICompanionData data)
+    {
+        var local = Path.Combine(folder, "local");
+        Directory.CreateDirectory(local);
+        if (UserOnlyFolder.Ensure(local) != FolderRefusal.None)
+            return null; // no BR6 rather than a socket others could reach
+        var executable = engineFolder is { Length: > 0 } ? Path.Combine(engineFolder, OperatingSystem.IsWindows() ? "llama-server.exe" : "llama-server") : null;
+        var engine = executable is not null && File.Exists(executable) ? new ProcessEngine(new EngineOptions { Executable = executable, Folder = local }) : null;
+        return new LocalBrainSetup(folder, engine, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, data);
     }
 }
 

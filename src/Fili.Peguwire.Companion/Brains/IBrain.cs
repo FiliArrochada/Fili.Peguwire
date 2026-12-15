@@ -22,6 +22,9 @@ public static class BrainKinds
 
     /// <summary>BR2: a provider reached with the person's own key, over the OpenAI-compatible API.</summary>
     public const string Keyed = "model.key";
+
+    /// <summary>BR6: a model on this device, run by Peguwire (ADR-0032).</summary>
+    public const string Local = "model.local";
 }
 
 /// <summary>
@@ -29,7 +32,8 @@ public static class BrainKinds
 /// budget, over at least 20 turns (Claude Code, the model server). BR5 and the scripted brain answer from code and
 /// are always offered. Copilot (not measured) is built but stays unoffered. BR2 is offered by the owner's decision
 /// (2026-12-08) though it missed the budget on a free-tier key, the provider's queueing: its declaration says it may
-/// be slow (<see cref="MaySlow"/>).
+/// be slow (<see cref="MaySlow"/>). BR6 (ADR-0032) is built but not offered: no model within
+/// 2.5 GB passed S1, and the owner stopped it there (D70).
 /// </summary>
 public static class BrainOffer
 {
@@ -109,6 +113,12 @@ public enum BrainFailure
 
     /// <summary>The provider refused for its rate limit or quota (S2: a 429): said as such, with the reset if it gave one.</summary>
     QuotaUsed,
+
+    /// <summary>
+    /// The answer named something this turn's tools did not show (BR6's fact check, D55, D56): nothing of it is
+    /// shown, and BR5 answers beside it.
+    /// </summary>
+    Unchecked,
 }
 
 /// <summary>

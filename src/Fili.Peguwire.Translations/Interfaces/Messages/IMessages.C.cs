@@ -173,14 +173,10 @@ public partial interface IMessages
     string Companion_AskAdvice { get; }
     string Companion_AskUsage { get; }
     string Companion_AskBriefing { get; }
-    /// <summary>Words typed that choose a BR5 question: comma-separated, matched as the start of a typed word, case and accents ignored.</summary>
-    string Companion_KeysNeedsMe { get; }
-    string Companion_KeysFinished { get; }
-    string Companion_KeysAdvice { get; }
-    string Companion_KeysUsage { get; }
-    string Companion_KeysBriefing { get; }
-    /// <summary>BR5's answer to a question it does not know: followed by its questions.</summary>
+    /// <summary>BR5's answer to words that are not one of its buttons (buttons only, D67): followed by its questions.</summary>
     string Companion_Br5Intro { get; }
+    /// <summary>Where the text box would be while BR5 is the brain: it takes no typed words, only its buttons.</summary>
+    string Companion_ButtonsOnly { get; }
     string Companion_NobodyWaits { get; }
     /// <summary>{0} the terminal's name, {1} whole minutes waiting.</summary>
     string Companion_Waits { get; }
@@ -342,4 +338,37 @@ public partial interface IMessages
     /// <summary>The declaration's line for a brain whose answers may be slow (BR2: a free tier queues requests).</summary>
     string Companion_MaySlow { get; }
     string Companion_SpeakAlerts { get; }
+    /// <summary>BR6's name, as the brain list and its answers show it.</summary>
+    string Companion_LocalName { get; }
+    /// <summary>{0} the brain's name: its answer named something the tools did not show (D55).</summary>
+    string Companion_FailUnchecked { get; }
+    string Companion_FailTimedOutServer { get; }
+    /// <summary>{0} the model's name, {1} its size in GB, {2} its licence, {3} where it comes from.</summary>
+    string Companion_LocalAbout { get; }
+    /// <summary>BR6's promise, said before the download.</summary>
+    string Companion_LocalStays { get; }
+    /// <summary>The download button; {0} its size in GB.</summary>
+    string Companion_LocalDownload { get; }
+    /// <summary>{0} the share done, in percent.</summary>
+    string Companion_LocalDownloading { get; }
+    /// <summary>Stops the download.</summary>
+    string Companion_LocalCancel { get; }
+    /// <summary>Deletes the model from this device.</summary>
+    string Companion_LocalRemove { get; }
+    /// <summary>Said once the model is downloaded and checked.</summary>
+    string Companion_LocalReady { get; }
+    /// <summary>BR6 cannot run: less memory than D60's floor.</summary>
+    string Companion_LocalNoMemory { get; }
+    /// <summary>BR6 cannot run: this build carries no engine.</summary>
+    string Companion_LocalNoEngine { get; }
+    /// <summary>The file that arrived was not the pinned one.</summary>
+    string Companion_LocalHashMismatch { get; }
+    /// <summary>The download broke off.</summary>
+    string Companion_LocalFailed { get; }
+    /// <summary>{0} the room needed, in GB.</summary>
+    string Companion_LocalNoRoom { get; }
+    /// <summary>The person cancelled the download.</summary>
+    string Companion_LocalCancelled { get; }
+    /// <summary>Said after Remove.</summary>
+    string Companion_LocalRemoved { get; }
 }

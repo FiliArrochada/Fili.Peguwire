@@ -48,6 +48,12 @@ public sealed record CompanionOptions
 
     /// <summary>Where BR2's key is kept, when the head keeps it apart from its pairing keys; null: the app's own store.</summary>
     public ISecretStore? Secrets { get; init; }
+
+    /// <summary>
+    /// Makes BR6's setup from the companion's folder and its data (ADR-0032: the head's, which references the
+    /// on-device project and carries the engine); null where the head runs none.
+    /// </summary>
+    public Func<string, ICompanionData, ILocalBrainSetup?>? MakeLocal { get; init; }
 }
 
 /// <summary>Builds the companion's pieces around one store and one path consent, shared by the runner and the panel.</summary>
@@ -84,6 +90,7 @@ public static class CompanionSetup
             MakeServer = options.MakeServer,
             Secrets = options.Secrets ?? secrets,
             MakeKeyed = options.MakeKeyed,
+            Local = options.MakeLocal?.Invoke(store.Folder, data),
         };
         card.Target = panel;
         return panel;

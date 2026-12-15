@@ -168,12 +168,8 @@ public partial class Portuguese
     public string Companion_AskAdvice => "Há conselhos?";
     public string Companion_AskUsage => "Utilização e reposições";
     public string Companion_AskBriefing => "O que aconteceu enquanto estive fora?";
-    public string Companion_KeysNeedsMe => "precisa,precisam,espera,esperam,bloquead,pergunta";
-    public string Companion_KeysFinished => "terminou,terminaram,acabou,acabaram,conclu,feito";
-    public string Companion_KeysAdvice => "conselho,preso,presa,novo,partilhad,sugest";
-    public string Companion_KeysUsage => "utiliza,uso,limite,repost,reposi,quota";
-    public string Companion_KeysBriefing => "aconteceu,fora,resumo,perdi";
-    public string Companion_Br5Intro => "Respondo com os dados do próprio Peguwire, sem modelo. Posso responder a:";
+    public string Companion_Br5Intro => "Sem modelo, respondo só com os dados do próprio Peguwire, através destes botões:";
+    public string Companion_ButtonsOnly => "Sem modelo, pergunte com os botões acima. Para escrever perguntas, escolha um cérebro nas definições do companheiro, abaixo.";
     public string Companion_NobodyWaits => "Nenhum terminal precisa de si.";
     public string Companion_Waits => "{0} precisa de si ({1} min).";
     public string Companion_NothingFinished => "Nada terminou desde a última vez que viu.";
@@ -284,4 +280,21 @@ public partial class Portuguese
     public string Companion_KeyNotKept => "Este dispositivo não conseguiu guardar a chave em segurança, por isso nada foi definido.";
     public string Companion_MaySlow => "As respostas podem ser lentas: as chaves gratuitas demoram muitas vezes 10 a 30 segundos.";
     public string Companion_SpeakAlerts => "Dizer em voz alta: os alertas quando o Peguwire não está à frente, e as propostas quando abrem";
+    public string Companion_LocalName => "Modelo no dispositivo";
+    public string Companion_FailUnchecked => "{0} referiu algo que os dados do Peguwire não mostravam, por isso a resposta não é mostrada.";
+    public string Companion_FailTimedOutServer => "{0} demorou demasiado e foi parado. Um servidor de modelos acabado de iniciar carrega primeiro o modelo: pergunte de novo quando tiver carregado.";
+    public string Companion_LocalAbout => "{0}, {1} GB, licença {2}, de {3}.";
+    public string Companion_LocalStays => "Corre neste dispositivo: nada do que lhe pergunta, nem nada do que lê, sai dele.";
+    public string Companion_LocalDownload => "Transferir ({0} GB)";
+    public string Companion_LocalDownloading => "A transferir… {0}%";
+    public string Companion_LocalCancel => "Cancelar a transferência";
+    public string Companion_LocalRemove => "Remover o modelo";
+    public string Companion_LocalReady => "Transferido e verificado. Escolha-o como cérebro acima.";
+    public string Companion_LocalNoMemory => "Este dispositivo tem menos de 8 GB de memória, que o modelo no dispositivo precisa.";
+    public string Companion_LocalNoEngine => "Esta compilação não traz o motor do modelo no dispositivo.";
+    public string Companion_LocalHashMismatch => "O ficheiro que chegou não é o que o Peguwire verificou, por isso foi apagado.";
+    public string Companion_LocalFailed => "A transferência não terminou. Nada foi guardado.";
+    public string Companion_LocalNoRoom => "Não há espaço livre suficiente para o modelo: precisa de {0} GB.";
+    public string Companion_LocalCancelled => "Transferência cancelada. Nada foi guardado.";
+    public string Companion_LocalRemoved => "O modelo foi removido deste dispositivo.";
 }

@@ -25,7 +25,7 @@ first, as its own collaboration.
 | Page | Holds | Stage | State |
 |---|---|---|---|
 | [14-phase1.md](14-phase1.md) | Phase 1 (containment and the tool bridge): the probe record, the test tools and the gate evidence | phase 1 | checkpoint 1a done; Q31, Q32 answered (D46, D47) |
-| [20-on-device-brain.md](20-on-device-brain.md) | An on-device model Peguwire supplies (BR6): fit, BR5's maintenance, the spike plan (S1 quality, S2 phone, S3 in the app) | after the MVP | idea; needs D3 and NFR-5 changed (Q-A–Q-C in the note) |
+| [20-on-device-brain.md](20-on-device-brain.md) | An on-device model Peguwire supplies (BR6): fit, BR5's maintenance, the spike plan (S1 quality, S2 phone, S3 in the app) | after the MVP | D53–D70 decided; **stopped after S1** (no model within 2.5 GB passed); built behind `--companion`, offered to no one; ADR-0032 on hold |
 | [register.md](register.md) | Owner decisions D1–D47, questions Q13–Q32 (all answered), disagreement log (X1–X4 settled) | all | kept up to date |
 | [reviews/stage5-adversarial.md](reviews/stage5-adversarial.md) | Platform facts F1–F4, the reviewers' prompts, merged findings with fixes, escalations and re-checks | 5 | done: fixes applied and re-checked; Copilot agreed in validate round 1 |
 | [research/references.csv](research/references.csv), [references-notes.md](research/references-notes.md) | One row per reference: licences of code and assets, pinned commit, activity, bus factor, read tier, "concepts only" flag | 1 | done |

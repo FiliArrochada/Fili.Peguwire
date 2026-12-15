@@ -58,7 +58,7 @@ public sealed class CompanionTurnsTests : IDisposable
         Assert.Equal(0, brain.Turns); // the words never went
         Assert.Equal(BrainFailure.PathOff, outcome.Answer.Failure);
         Assert.True(outcome.Fallback!.Answered);
-        Assert.Equal(Fili.Peguwire.Localization.Texts.Tr.Companion_NobodyWaits, outcome.Fallback.Text);
+        Assert.Equal(Br5Brain.Unknown(), outcome.Fallback.Text); // typed words: BR5 lists its buttons, never a guess (D67)
         var entries = _store.FindConversation(outcome.Conversation!)!.Entries;
         Assert.Equal([EntryKind.Asked, EntryKind.Failed, EntryKind.Answered], entries.Select(e => e.Kind));
         Assert.Equal("path-off", entries[1].Outcome);
@@ -172,7 +172,8 @@ public sealed class CompanionTurnsTests : IDisposable
             return new BrainAnswer(BrainFailure.None);
         });
 
-        var outcome = (await turns.RunAsync(brain, "what finished?", null).WaitAsync(TimeSpan.FromSeconds(10)))!;
+        // A button's words (its label): BR5 answers that question beside the time-out.
+        var outcome = (await turns.RunAsync(brain, Br5Brain.Label(Br5Question.Finished), null).WaitAsync(TimeSpan.FromSeconds(10)))!;
 
         Assert.Equal(BrainFailure.TimedOut, outcome.Answer.Failure);
         Assert.Equal(Fili.Peguwire.Localization.Texts.Tr.Companion_NothingFinished, outcome.Fallback!.Text);

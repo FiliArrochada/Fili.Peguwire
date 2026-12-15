@@ -848,7 +848,7 @@ second one running beside it. Crush
   answers (`ShepherdPicture`; the chat
   icon in High Contrast). In the Pasture cutaway it also stands beside this computer's house, and clicking it
   opens or closes the panel. Without the flag there is no
-  companion at all. BR5 answers from code, by buttons and by typed words in the app's language: who needs
+  companion at all. BR5 answers from code, by buttons only (D67): who needs
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
   the person has run its self-test and turned on its path; so can a model server the person runs (an
   OpenAI-compatible address and model, set in the panel; its declaration says where the words go and warns
@@ -856,10 +856,14 @@ second one running beside it. Crush
   the key, which goes only to this device's secret store and is never shown again; its declaration warns that
   answers may be slow). A brain is offered once its turns were measured within the time targets, the keyed
   provider by the owner's decision with that warning; Copilot CLI is built but not offered yet. A provider's rate
-  limit is said as its quota used up, with the reset when it gave one. Each answer shows its reported usage. Notes
-  (written only by the person, searchable), the consent card for notes and history, export to a readable
-  file, delete all. The stop (button, or Ctrl+Shift+. anywhere, an open dialog included) ends the turn and
-  withdraws every proposal. A proposed answer types nothing: its dialog shows it and focuses the terminal.
+  limit is said as its quota used up, with the reset when it gave one; a model server that times out says to ask
+  again once its model has loaded. Each answer shows its reported usage. Notes
+  (written only by the person, searchable regardless of case and accents; when no keyword matches, the newest
+  go back to the brain marked unmatched, for a note in another language), the consent card for notes and history,
+  export to a readable file, delete all. The stop (its button, or Ctrl+Shift+. anywhere) ends the turn and
+  withdraws every proposal; while a turn runs, every dialog shows its own stop button too. A proposed answer
+  types nothing: its dialog shows it and focuses the terminal. A brain may name a terminal by its id or by the
+  name shown for it (one terminal only; two with that name are refused).
 - **Code:** `Fili.Peguwire.Companion` (store, turns, consent, proposals, tools, briefing),
   `.Companion.Brain.Agent` (Claude Code and Copilot CLI, contained), `.Companion.Brain.OpenAi` (a model
   server or keyed provider over the OpenAI-compatible API), `src/Fili.Peguwire/Companion/` (panel, BR5, the app's
@@ -874,6 +878,12 @@ second one running beside it. Crush
   `no_backup/companion` in the phone app's sandbox, and the site's storage on the page (`Peguwire.companion.*`,
   2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings live in
   the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.
+- **BR6, a model on the device (on hold, ADR-0032, D70):** built but offered to no one, as no model within 2.5 GB
+  passed S1. BR5 is buttons only (D67). The setup downloads its one vetted model (pinned by SHA-256, from its
+  publisher) on a device reporting 7 GiB or more, in a build that carries llama.cpp's `llama-server`: `--companion-engine <folder>`
+  on the desktop, `-p:PeguwireLocalEngine=<folder>` (holding `<abi>/libllama-server.so`) on Android. The engine
+  is a child process on a socket in the companion's folder; every answer passes `FactCheck` or is withheld as
+  `Unchecked`. Code: `src/Fili.Peguwire.Companion.Brain.Local`. Results: design 29's 20.
 - **Code (phone and page):** `Store/StoreMedium.cs` (`FolderMedium`, `KeyValueMedium`), the browser head's
   `SiteKeyValueStorage`, the heads' registrations under `PEGUWIRE_COMPANION`. Docs: design 29 phase 6 (19).
 
@@ -932,7 +942,7 @@ second one running beside it. Crush
   (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
   (`ShowPastureOrPanes`), `MainViewModel.Valley`; a yard's sheep are `ValleyCutawayView.PenSheep` on
   `HutYard.Tile`. Tests: `PastureViewModelTests`, `PenSheepTests`, view tests
-  (`Cutaway_anchors_live_agents_to_rooms_â€¦`, `The_app_bars_sheep_switches_â€¦`).
+  (`Cutaway_anchors_live_agents_to_rooms_…`, `The_app_bars_sheep_switches_…`).
 - **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
 - **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
   other layout, next version.

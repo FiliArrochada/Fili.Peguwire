@@ -2,7 +2,6 @@ using System.Globalization;
 using Fili.Peguwire.Companion.Brains;
 using Fili.Peguwire.Companion.Briefings;
 using Fili.Peguwire.Companion.Consent;
-using Fili.Peguwire.Companion.Store;
 using Fili.Peguwire.Companion.Tools;
 using Fili.Peguwire.Companion.Turns;
 using Fili.Peguwire.Sessions;
@@ -23,9 +22,9 @@ public enum Br5Question
 
 /// <summary>
 /// BR5 (FR-1, FR-3 as BR5; 16 § 3a): a fixed set of questions answered from code, with no model, in the app's
-/// language. A question comes from a button or from typed words matched against each question's keywords
-/// (<c>Companion_Keys*</c>, as the start of a typed word, case and accents ignored); words that match none get
-/// the list of what BR5 can answer, never a guess. Nothing leaves the device.
+/// language. Buttons only (D67): a question comes from its button or its spoken label, which are its exact words
+/// (<see cref="Label"/>); any other words, typed or a failed brain's, get the list of what BR5 can answer, never a
+/// guess. Free wording is a model brain's job. Nothing leaves the device.
 /// </summary>
 public sealed class Br5Brain(ICompanionData data, Func<long> lastInFront) : IBrain
 {
@@ -49,40 +48,24 @@ public sealed class Br5Brain(ICompanionData data, Func<long> lastInFront) : IBra
         _ => Tr.Companion_AskBriefing,
     };
 
-    static string Keys(Br5Question question) => question switch
+    /// <summary>The question whose button says exactly <paramref name="words"/> (its <see cref="Label"/>, trimmed); null for any other words.</summary>
+    public static Br5Question? Of(string words)
     {
-        Br5Question.NeedsMe => Tr.Companion_KeysNeedsMe,
-        Br5Question.Finished => Tr.Companion_KeysFinished,
-        Br5Question.Advice => Tr.Companion_KeysAdvice,
-        Br5Question.Usage => Tr.Companion_KeysUsage,
-        _ => Tr.Companion_KeysBriefing,
-    };
-
-    /// <summary>The question typed words ask, by the most keywords matched (ties: the earlier question); null when none matches.</summary>
-    public static Br5Question? Choose(string words)
-    {
-        var folded = CompanionStore.Fold(words);
-        var typed = new string([.. folded.Select(c => char.IsLetterOrDigit(c) ? c : ' ')]).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        Br5Question? best = null;
-        var bestScore = 0;
+        var trimmed = words.Trim();
         foreach (var question in Questions)
-        {
-            var keys = Keys(question).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(CompanionStore.Fold).ToArray();
-            var score = typed.Count(w => w.Length > 0 && keys.Any(k => w.StartsWith(k, StringComparison.Ordinal)));
-            if (score > bestScore)
-                (best, bestScore) = (question, score);
-        }
-        return best;
+            if (string.Equals(Label(question), trimmed, StringComparison.Ordinal))
+                return question;
+        return null;
     }
 
     public async Task<BrainAnswer> TurnAsync(string words, ICompanionTools tools, CompanionTurn turn, CancellationToken cancel)
     {
-        var text = Choose(words) is { } question ? await AnswerAsync(question, cancel).ConfigureAwait(false) : Unknown();
+        var text = Of(words) is { } question ? await AnswerAsync(question, cancel).ConfigureAwait(false) : Unknown();
         return new BrainAnswer(BrainFailure.None, text);
     }
 
-    /// <summary>What BR5 says to words it does not know: what it can answer.</summary>
-    public static string Unknown() => string.Join("\n", [Tr.Companion_Br5Intro, .. Questions.Select(q => "• " + Label(q))]);
+    /// <summary>What BR5 says to words that are not one of its buttons: what it can answer, and that the buttons ask it.</summary>
+    public static string Unknown() => string.Join("\n", Questions.Select(q => "• " + Label(q)).Prepend(Tr.Companion_Br5Intro));
 
     public async Task<string> AnswerAsync(Br5Question question, CancellationToken cancel)
     {

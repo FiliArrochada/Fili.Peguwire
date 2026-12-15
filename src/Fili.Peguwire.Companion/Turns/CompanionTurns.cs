@@ -172,6 +172,7 @@ public sealed class CompanionTurns(CompanionStore store, ICompanionTools tools, 
         BrainFailure.TimedOut => "timed-out",
         BrainFailure.Stopped => "stopped",
         BrainFailure.QuotaUsed => "quota-used",
+        BrainFailure.Unchecked => "unchecked",
         _ => "none",
     };
 

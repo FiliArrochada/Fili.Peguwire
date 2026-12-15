@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- BR6 (ADR-0032): a model on this device. llama.cpp's own server, started by Peguwire and reached through a
+       Unix socket in the companion's user-only folder; ModelBrain's tool loop over it; every answer checked
+       against the turn's tool results before the person sees it (D55, D56). It starts a process, so only the
+       heads that run it reference it. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Companion.Brain.Local</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Companion.Brain.Local</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
+  </ItemGroup>
+
+</Project>

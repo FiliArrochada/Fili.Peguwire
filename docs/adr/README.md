@@ -38,3 +38,4 @@ a consequence no longer true carries a dated note under it. What each feature do
 | [0029](0029-companion-tool-bridge.md) | Agents reach the companion's tools through `peguwire mcp --pipe`; tools read or propose, never act | proposed |
 | [0030](0030-companion-proposals-and-consent.md) | The companion proposes and the person confirms; consent per path and per data class | proposed |
 | [0031](0031-companion-speech.md) | Speech through one interface per direction; local by default, cloud input by opt-in | proposed |
+| [0032](0032-companion-on-device-brain.md) | An on-device brain: a private `llama-server` on a Unix socket, `ModelBrain` over it, every answer fact-checked | on hold (D70: no model within 2.5 GB passed S1) |

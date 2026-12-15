@@ -136,6 +136,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             offered.Add(new BrainChoice(server.Capabilities.Kind, NameOf(server)));
         if (_keyed is { } keyed && BrainOffer.Offered(keyed.Capabilities.Kind))
             offered.Add(new BrainChoice(keyed.Capabilities.Kind, NameOf(keyed)));
+        if (_local?.Brain is { } local && BrainOffer.Offered(local.Capabilities.Kind))
+            offered.Add(new BrainChoice(local.Capabilities.Kind, Tr.Companion_LocalName));
         if (Brains.Select(b => b.Kind).SequenceEqual(offered.Select(b => b.Kind)))
             return; // unchanged: the selection stays as it is
         _refreshing = true;
@@ -206,6 +208,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         ScriptedBrain.Kind when Scripted is { } scripted => scripted,
         { } kind when _server is { } server && server.Capabilities.Kind == kind && BrainOffer.Offered(kind) => server,
         { } kind when _keyed is { } keyed && keyed.Capabilities.Kind == kind && BrainOffer.Offered(kind) => keyed,
+        { } kind when _local?.Brain is { } local && local.Capabilities.Kind == kind && BrainOffer.Offered(kind) => local,
         { } kind when kind != Br5Brain.Kind && _claude() is { } other && other.Capabilities.Kind == kind && BrainOffer.Offered(kind) => other,
         _ => _br5,
     };
@@ -404,6 +407,113 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             SelectedBrain = choice;
         NotifyDeclaration();
         Message = made is null ? Tr.Companion_KeyedRemoved : Tr.Companion_KeyedSet;
+    }
+
+    // ---- BR6: a model on this device (ADR-0032) ----
+
+    readonly ILocalBrainSetup? _local;
+
+    /// <summary>BR6's setup, where the head can run it; null elsewhere. Offered once its model is downloaded and checked.</summary>
+    public ILocalBrainSetup? Local
+    {
+        get => _local;
+        init
+        {
+            _local = value;
+            RefreshBrains();
+        }
+    }
+
+    public bool CanSetLocal => _local is not null;
+
+    static string Gb(long bytes) => (bytes / 1e9).ToString("0.0", CultureInfo.CurrentCulture);
+
+    /// <summary>The model, its size, licence and source (D61–D63), shown before anything is downloaded.</summary>
+    public string LocalAbout => _local is { Model: var m } ? Fmt(Tr.Companion_LocalAbout, m.Name, Gb(m.Bytes), m.Licence, m.Publisher) : "";
+
+    public string LocalDownloadText => _local is { Model: var m } ? Fmt(Tr.Companion_LocalDownload, Gb(m.Bytes)) : "";
+
+    /// <summary>Why this device cannot run BR6, or null when it can.</summary>
+    public string? LocalUnavailableText => _local?.Why switch
+    {
+        LocalUnavailable.TooLittleMemory => Tr.Companion_LocalNoMemory,
+        LocalUnavailable.NoEngine => Tr.Companion_LocalNoEngine,
+        _ => null,
+    };
+
+    public bool LocalUnavailableShown => LocalUnavailableText is not null;
+
+    public bool LocalCanDownload => _local is { Why: LocalUnavailable.None, Downloaded: false } && !LocalDownloading;
+
+    public bool LocalDownloaded => _local is { Downloaded: true };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LocalCanDownload), nameof(LocalProgressText))]
+    private bool _localDownloading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LocalProgressText))]
+    private double _localProgress;
+
+    public string LocalProgressText => Fmt(Tr.Companion_LocalDownloading, (int)(LocalProgress * 100));
+
+    CancellationTokenSource? _localCancel;
+
+    /// <summary>The person downloads the model (D53: only on their button). Kept only if its SHA-256 matches (D61).</summary>
+    [RelayCommand]
+    public async Task DownloadLocalAsync()
+    {
+        if (_local is not { Why: LocalUnavailable.None } local || LocalDownloading)
+            return;
+        using var cancel = new CancellationTokenSource();
+        _localCancel = cancel;
+        LocalProgress = 0;
+        LocalDownloading = true;
+        try
+        {
+            var outcome = await local.DownloadAsync(new Progress<double>(p => LocalProgress = p), cancel.Token).ConfigureAwait(true);
+            Message = outcome switch
+            {
+                LocalDownload.Done => Tr.Companion_LocalReady,
+                LocalDownload.HashMismatch => Tr.Companion_LocalHashMismatch,
+                LocalDownload.Cancelled => Tr.Companion_LocalCancelled,
+                LocalDownload.NoRoom => Fmt(Tr.Companion_LocalNoRoom, Gb(local.Model.Bytes)),
+                _ => Tr.Companion_LocalFailed,
+            };
+        }
+        finally
+        {
+            _localCancel = null;
+            LocalDownloading = false;
+            NotifyLocal();
+        }
+    }
+
+    [RelayCommand]
+    public void CancelLocal() => _localCancel?.Cancel();
+
+    /// <summary>The person removes the model (D53): the file is deleted and the engine ended. Refused while a turn runs.</summary>
+    [RelayCommand]
+    public void RemoveLocal()
+    {
+        if (_local is not { } local)
+            return;
+        if (Busy)
+        {
+            Message = Tr.Companion_Busy;
+            return;
+        }
+        local.Remove();
+        NotifyLocal();
+        Message = Tr.Companion_LocalRemoved;
+    }
+
+    void NotifyLocal()
+    {
+        RefreshBrains();
+        NotifyDeclaration();
+        OnPropertyChanged(nameof(LocalCanDownload));
+        OnPropertyChanged(nameof(LocalDownloaded));
     }
 
     /// <summary>A destination as the person reads it: a server on this computer may still forward the words elsewhere.</summary>
@@ -674,7 +784,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     void NotifyDeclaration()
     {
-        foreach (var name in (string[])[nameof(Destination), nameof(Leaves), nameof(Declaration), nameof(PathOnText), nameof(PathOn), nameof(PathNotes), nameof(PathHistory)])
+        foreach (var name in (string[])[nameof(Destination), nameof(Leaves), nameof(Declaration), nameof(PathOnText), nameof(PathOn), nameof(PathNotes), nameof(PathHistory), nameof(CanType)])
             OnPropertyChanged(name);
     }
 
@@ -691,8 +801,14 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         }
     }
 
+    /// <summary>
+    /// The chosen brain takes typed words: any but BR5, which is buttons only (D67). With BR5 the text box gives
+    /// way to a line pointing at the buttons and at the brain choice.
+    /// </summary>
+    public bool CanType => Chosen.Capabilities.Kind != Br5Brain.Kind;
+
     [RelayCommand]
-    public Task AskAsync() => RunAsync(Chosen, Input, clearInput: true);
+    public Task AskAsync() => CanType ? RunAsync(Chosen, Input, clearInput: true) : Task.CompletedTask;
 
     /// <summary>A BR5 question's button: always BR5, from code, whatever brain is chosen.</summary>
     [RelayCommand]
@@ -738,7 +854,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         if (outcome.Answer.Answered)
             Lines.Add(new CompanionLine(name, outcome.Answer.Text ?? "", false, false, UsageText(outcome.Answer.Usage, brain)));
         else
-            Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path), outcome.Answer.ResetsAt), false, true, UsageText(outcome.Answer.Usage, brain)));
+            Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path), outcome.Answer.ResetsAt, brain.Capabilities.Kind), false, true, UsageText(outcome.Answer.Usage, brain)));
         if (outcome.Fallback is { Answered: true } fallback)
             Lines.Add(new CompanionLine(Tr.Companion_Br5Name, Tr.Companion_Br5Instead + "\n" + fallback.Text, false, false, null));
     }
@@ -750,14 +866,20 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         BrainKinds.Claude => Tr.Companion_ClaudeName,
         BrainKinds.Server => Tr.Companion_ServerName,
         BrainKinds.Keyed => Tr.Companion_KeyedName,
+        BrainKinds.Local => Tr.Companion_LocalName,
         var kind => kind,
     };
 
-    /// <summary>A failure in words (FR-24): the typed state, never a provider's message; a used-up quota with its reset when given (S2).</summary>
-    public static string FailureText(BrainFailure failure, string brain, string destination, DateTimeOffset? resetsAt = null) => failure switch
+    /// <summary>
+    /// A failure in words (FR-24): the typed state, never a provider's message; a used-up quota with its reset when given (S2).
+    /// A model server's time-out says to ask again once loaded: one started cold loads its model past the turn's limit (17 § BR3).
+    /// </summary>
+    public static string FailureText(BrainFailure failure, string brain, string destination, DateTimeOffset? resetsAt = null, string? kind = null) => failure switch
     {
+        BrainFailure.TimedOut when kind == BrainKinds.Server => Fmt(Tr.Companion_FailTimedOutServer, brain),
         BrainFailure.QuotaUsed when resetsAt is { } at => Fmt(Tr.Companion_FailQuotaUntil, brain, ResetText(at)),
         BrainFailure.QuotaUsed => Fmt(Tr.Companion_FailQuota, brain),
+        BrainFailure.Unchecked => Fmt(Tr.Companion_FailUnchecked, brain),
         BrainFailure.Missing => Fmt(Tr.Companion_FailMissing, brain),
         BrainFailure.NotSelfTested => Fmt(Tr.Companion_FailNotSelfTested, brain),
         BrainFailure.PathOff => Fmt(Tr.Companion_FailPathOff, destination),

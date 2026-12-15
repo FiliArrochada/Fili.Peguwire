@@ -35,6 +35,7 @@
     <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource FiliDividerBrush}" Padding="12,8">
       <DockPanel>
         <Button x:Name="AskButton" DockPanel.Dock="Right" Classes="icon" Command="{Binding AskCommand}" Margin="8,0,0,0" VerticalAlignment="Center"
+                IsVisible="{Binding CanType}"
                 IsDefault="False" ToolTip.Tip="{loc:Localize Companion_Ask}" AutomationProperties.Name="{loc:Localize Companion_Ask}">
           <PathIcon Data="{icons:PeguIcon Send}" />
         </Button>
@@ -48,7 +49,10 @@
         <!-- The system can download the language for its recogniser (Android 13+): offered after a press found it missing. -->
         <Button x:Name="DownloadVoiceButton" DockPanel.Dock="Bottom" Classes="outlined" Margin="0,6,0,0" HorizontalAlignment="Left"
                 IsVisible="{Binding VoiceDownloadOffered}" Command="{Binding DownloadVoiceCommand}" Content="{loc:Localize Voice_Download}" />
-        <TextBox x:Name="InputBox" Text="{Binding Input}" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120"
+        <!-- BR5 is buttons only (D67): with no model brain chosen, this line stands where the text box would be. -->
+        <TextBlock x:Name="ButtonsOnlyText" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center"
+                   IsVisible="{Binding !CanType}" Text="{loc:Localize Companion_ButtonsOnly}" />
+        <TextBox x:Name="InputBox" Text="{Binding Input}" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120" IsVisible="{Binding CanType}"
                  AutomationProperties.Name="{loc:Localize Companion_AskLabel}" PlaceholderText="{loc:Localize Companion_AskLabel}" />
       </DockPanel>
     </Border>
@@ -192,6 +196,26 @@
               <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding KeySaved}" Text="{loc:Localize Companion_KeySaved}" />
               <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseKeyedCommand}" HorizontalAlignment="Left"
                       Content="{loc:Localize Companion_UseKeyed}" AutomationProperties.Name="{loc:Localize Companion_UseKeyed}" />
+            </StackPanel>
+            <!-- BR6 (ADR-0032): a model on this device. Its name, size, licence and source before anything is downloaded
+                 (D53, D61–D63); the download only on the button; removal deletes it. -->
+            <StackPanel Spacing="4" IsVisible="{Binding CanSetLocal}">
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize Companion_LocalName}" />
+              <TextBlock x:Name="LocalAboutText" Classes="caption" TextWrapping="Wrap" Text="{Binding LocalAbout}" />
+              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize Companion_LocalStays}" />
+              <TextBlock x:Name="LocalUnavailableText" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding LocalUnavailableShown}"
+                         Text="{Binding LocalUnavailableText}" />
+              <Button x:Name="DownloadLocalButton" Classes="outlined" Command="{Binding DownloadLocalCommand}" IsVisible="{Binding LocalCanDownload}"
+                      HorizontalAlignment="Left" Content="{Binding LocalDownloadText}" AutomationProperties.Name="{Binding LocalDownloadText}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding LocalDownloading}">
+                <ProgressBar Minimum="0" Maximum="1" Value="{Binding LocalProgress}" MinWidth="160" VerticalAlignment="Center"
+                             AutomationProperties.Name="{Binding LocalProgressText}" />
+                <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding LocalProgressText}" />
+                <Button x:Name="CancelLocalButton" Classes="outlined" Command="{Binding CancelLocalCommand}"
+                        Content="{loc:Localize Companion_LocalCancel}" AutomationProperties.Name="{loc:Localize Companion_LocalCancel}" />
+              </StackPanel>
+              <Button x:Name="RemoveLocalButton" Classes="outlined" Command="{Binding RemoveLocalCommand}" IsVisible="{Binding LocalDownloaded}"
+                      HorizontalAlignment="Left" Content="{loc:Localize Companion_LocalRemove}" AutomationProperties.Name="{loc:Localize Companion_LocalRemove}" />
             </StackPanel>
             <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
               <ItemsControl.ItemTemplate>

@@ -17,7 +17,12 @@ namespace Fili.Peguwire.Android;
 /// before Avalonia creates it. A phone reaches a core through the computer it is paired with
 /// (<see cref="ComputerPairing"/>), by the transport its code names (SSH); its key is kept by the Android Keystore.
 /// </summary>
+#if PEGUWIRE_LOCAL_ENGINE
+// BR6's engine is started from the native library folder, which holds files only when the installer unpacks them.
+[Application(ExtractNativeLibs = true)]
+#else
 [Application]
+#endif
 public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership) : AvaloniaAndroidApplication<App>(handle, ownership)
 {
     protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
@@ -63,6 +68,9 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
                 StoreFolder = companion,
                 Secrets = new KeystoreSecretStore(Path.Combine(companion, "keys"), "peguwire-companion", unlockedOnly: true),
                 MakeKeyed = (address, model, key) => Companion.Brain.OpenAi.ModelBrain.Make(Companion.Brains.BrainKinds.Keyed, address, model, key),
+                // BR6: a model on this phone (ADR-0032), its engine a child process on a socket in the companion's folder;
+                // offered only on a phone with 8 GB or more (D60), in a build that carries the engine.
+                MakeLocal = (folder, data) => LocalBrain(folder, data),
             });
             // Its voice: the phone's own text-to-speech and on-device recogniser, local only (07).
             s.AddSingleton<Common.ISpeechOut>(p => new AndroidSpeechOut(this, p.GetRequiredService<ILogger<AndroidSpeechOut>>()));
@@ -81,4 +89,22 @@ public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership)
         services.GetRequiredService<ComputerPairing>().StartIfPaired();
         return base.CustomizeAppBuilder(builder).ConfigurePeguwire(services);
     }
+
+#if PEGUWIRE_COMPANION
+    /// <summary>BR6's setup: the engine the APK carries, if any, and the phone's memory as Android reports it.</summary>
+    Companion.Brain.Local.LocalBrainSetup? LocalBrain(string folder, Companion.Tools.ICompanionData data)
+    {
+        var local = Path.Combine(folder, "local");
+        Directory.CreateDirectory(local);
+        var memory = new ActivityManager.MemoryInfo();
+        ((ActivityManager)GetSystemService(ActivityService)!).GetMemoryInfo(memory);
+        Companion.Brain.Local.ProcessEngine? engine = null;
+#if PEGUWIRE_LOCAL_ENGINE
+        var executable = Path.Combine(ApplicationInfo!.NativeLibraryDir!, "libllama-server.so");
+        if (File.Exists(executable))
+            engine = new Companion.Brain.Local.ProcessEngine(new Companion.Brain.Local.EngineOptions { Executable = executable, Folder = local });
+#endif
+        return new Companion.Brain.Local.LocalBrainSetup(folder, engine, memory.TotalMem, data);
+    }
+#endif
 }

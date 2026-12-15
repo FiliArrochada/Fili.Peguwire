@@ -190,7 +190,7 @@ internal static class Program
             builder.Services.AddSingleton(new Pasture.ValleyAlpha(demo));
         // The companion (design 29), only when asked for in a debug build until the MVP gate (16, owner decision 5).
         if (companion)
-            DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"]);
+            DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"], builder.Configuration["companion-engine"]);
         // What an agent runs under a terminal's shell, for Start again: Windows' cores report only the shell.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<ILocalProcesses, WindowsLocalProcesses>();

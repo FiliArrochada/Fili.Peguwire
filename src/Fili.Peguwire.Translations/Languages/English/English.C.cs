@@ -168,12 +168,8 @@ public partial class English
     public string Companion_AskAdvice => "Any advice?";
     public string Companion_AskUsage => "Usage and resets";
     public string Companion_AskBriefing => "What happened while I was away?";
-    public string Companion_KeysNeedsMe => "need,needs,waiting,waits,blocked,asking,asks";
-    public string Companion_KeysFinished => "finished,finish,done,ended,complete";
-    public string Companion_KeysAdvice => "advice,stuck,fresh,shared,suggest";
-    public string Companion_KeysUsage => "usage,limit,reset,quota";
-    public string Companion_KeysBriefing => "happened,away,briefing,missed,summary,while";
-    public string Companion_Br5Intro => "I answer from Peguwire’s own data, with no model. I can answer:";
+    public string Companion_Br5Intro => "With no model, I answer only from Peguwire’s own data, through these buttons:";
+    public string Companion_ButtonsOnly => "With no model, ask with the buttons above. To type questions, choose a brain in the companion settings below.";
     public string Companion_NobodyWaits => "No terminal needs you.";
     public string Companion_Waits => "{0} needs you ({1} min).";
     public string Companion_NothingFinished => "Nothing finished since you last looked.";
@@ -284,4 +280,21 @@ public partial class English
     public string Companion_KeyNotKept => "This device could not keep the key safely, so nothing was set.";
     public string Companion_MaySlow => "Answers may be slow: free-tier keys often take 10 to 30 seconds.";
     public string Companion_SpeakAlerts => "Speak: alerts while Peguwire is not in front, and proposals as they open";
+    public string Companion_LocalName => "On-device model";
+    public string Companion_FailUnchecked => "{0} named something Peguwire's data did not show, so its answer is not shown.";
+    public string Companion_FailTimedOutServer => "{0} took too long and was stopped. A model server that has just started loads its model first: ask again once it has loaded.";
+    public string Companion_LocalAbout => "{0}, {1} GB, licence {2}, from {3}.";
+    public string Companion_LocalStays => "It runs on this device: nothing you ask it, and nothing it reads, leaves it.";
+    public string Companion_LocalDownload => "Download ({0} GB)";
+    public string Companion_LocalDownloading => "Downloading… {0}%";
+    public string Companion_LocalCancel => "Cancel download";
+    public string Companion_LocalRemove => "Remove the model";
+    public string Companion_LocalReady => "Downloaded and checked. Choose it as the brain above.";
+    public string Companion_LocalNoMemory => "This device has less than 8 GB of memory, which the on-device model needs.";
+    public string Companion_LocalNoEngine => "This build carries no on-device engine.";
+    public string Companion_LocalHashMismatch => "The file that arrived is not the one Peguwire checked, so it was deleted.";
+    public string Companion_LocalFailed => "The download did not finish. Nothing was kept.";
+    public string Companion_LocalNoRoom => "There is not enough free space for the model: it needs {0} GB.";
+    public string Companion_LocalCancelled => "Download cancelled. Nothing was kept.";
+    public string Companion_LocalRemoved => "The model was removed from this device.";
 }

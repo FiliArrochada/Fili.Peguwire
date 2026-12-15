@@ -62,6 +62,20 @@ there (D30, answering Q26 in the [register](register.md)).
 | FR-34 | Tool parameters from a brain are validated against each tool's schema with bounds (id shapes, keyword ≤ 200 characters, provisional), unknown fields refused; results capped at 20 items and 16 KiB (provisional); an answer to another computer's terminal names that computer in the plan and the dialog. | Must | threat T1, B3-8 (Copilot) | [08](08-agentic-and-integrations.md) § Tools | fuzz: malformed ids, oversized keywords, unknown fields |
 | FR-35 | Speech output never uses another language's voice (silence and a notice instead) and never passes spoken text as a process argument; listening is push to talk with a visible indicator, short windows, the app's language, and audio never stored or logged. | Must | D9, NFR-11, B3-5 and B3-6 (Copilot) | [07](07-voice-vision-avatar.md) § Rules, § Listening | no spoken text in any process's arguments; no voice → silent with a notice; denied microphone → typing |
 
+### BR6, the model on the device (on hold)
+
+Written with [ADR-0032](../../adr/0032-companion-on-device-brain.md) (D68), on hold with it (D70): no model within
+2.5 GB passed S1. The code meets them behind `--companion`; BR6 is offered to no one.
+
+| ID | Requirement | Priority | Origin | Design | Verification |
+|---|---|---|---|---|---|
+| FR-36 | BR6's model is downloaded only on the person's button, after its name, size, licence and source are shown; it is never bundled, and Settings removes it. | Must | D53, D62, NFR-5 | [20](20-on-device-brain.md), ADR-0032 | view-model test: nothing offered before the download, offered after, gone after removal |
+| FR-37 | The model is one vetted file pinned by size and SHA-256 and fetched from its publisher; a file that does not match is deleted and never run. | Must | D61, D62 | ADR-0032 § Distribution | store test: a tampered file of the right size is refused and nothing is kept |
+| FR-38 | An answer is shown only if every clock time, number and known name in it traces to this turn's tool results or the person's words; otherwise the turn is `Unchecked`, nothing of it is shown and BR5 answers. | Must | D55, D56 | ADR-0032 § Fact check | fact-check tests per kind; brain test over its socket: a checked answer shown, an unchecked one withheld |
+| FR-39 | The engine listens only on a socket in the companion's user-only folder, never on a port; it starts on first use and ends with the app (NFR-8); BR6 needs no path consent and works with local only on. | Must | D54, NFR-8, FR-14 | ADR-0032 § Engine | socket transport test; process check at close |
+| FR-40 | BR6 is offered only on a device reporting at least 7 GiB of memory (an 8 GB device, D60) in a build that carries the engine; elsewhere Settings says why. | Must | D60, D68 | ADR-0032 § Device floor | setup test: no engine, too little memory, ready |
+| FR-41 | Its model is Apache-2.0 or MIT and passed S1 in all four languages; changing it runs S1 again. | Must | D59, D61, D63 | [20](20-on-device-brain.md) § S1 | S1's report |
+
 ## Non-functional
 
 | ID | Requirement | Target | Origin | Verification |
@@ -70,7 +84,7 @@ there (D30, answering Q26 in the [register](register.md)).
 | NFR-2 | Brain turn latency | first text ≤ 5 s, whole turn ≤ 8 s, median, and ≤ 10 s / 15 s at p90, over at least 20 turns, provisional; **each brain offered only after its own measurement meets it**; one exception, the owner's (2026-12-08): BR2, whose free-tier run missed it, is offered with a warning that answers may be slow ([19](19-phase6.md) § 6b) | [01](01-brain-feasibility.md): measured for Claude Code (2.1 s / 3.1 s) and Copilot ACP (2.2 s a turn); Gemini 6.4 s; BR2 on a free-tier key 8.1 s median, 19.9 s p90 ([19](19-phase6.md)) | Timed on the first build per brain; BR2 on a real provider when a key exists (D15) |
 | NFR-3 | Stop latency | ≤ 100 ms | 01 finding 7 (10–44 ms) | F9 |
 | NFR-4 | Steps | F1 1, F3 ≤ 2, F4 2, F6 2 | T1–T4 | UI Automation as in 02 §3; F6 on a real phone |
-| NFR-5 | No local model needed | 0 model downloads in the MVP | D3 | Package review |
+| NFR-5 | No local model needed | 0 model downloads in the MVP; after it, only BR6's opt-in download ([20](20-on-device-brain.md), D53), never bundled and never the default | D3, D53 | Package review |
 | NFR-6 | Data rule | no word of the person or a brain in labels, core documents or logs; agent reporting unchanged | CLAUDE.md, [02](02-assessment.md) §5 | Canary-phrase test (T10); `AgentContractTests` unchanged |
 | NFR-7 | Secrets | a BR2 key only in `ISecretStore`; never in settings, logs, arguments or core documents | ADR-0025, CLAUDE.md | T12 test |
 | NFR-8 | Resource use | no brain process until first use; the brain process ends with the app (as FR-28: a crash on Linux ends the agent and the helper, the rest at next start) | ADR-0025 performance, F3, F4 | Process check on start, on close and after a forced kill of the app |

@@ -183,17 +183,17 @@ the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/2
   [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (a phone, a key).
 - **Leftovers from phase 4:** Copilot CLI measured over 20 turns (20 premium requests, the owner's to
   spend), then offered through a self-test the person starts, its home under the companion's folder and
-  removed by *Delete all*; BR2 measured on a paid key (a free tier missed the budget, 2026-12-08); the
-  guide's line to warm a model server before its first turn. Source: [17](design/29-companion/17-phase4.md)
-  § Record. Needs: the owner (requests, a key).
+  removed by *Delete all*; BR2 measured on a paid key (a free tier missed the budget, 2026-12-08). Source:
+  [17](design/29-companion/17-phase4.md) § Record. Needs: the owner (requests, a key). (A cold model server's
+  first turn now says, when it times out, to ask again once its model has loaded; the guide gets its companion
+  page at the MVP gate.)
 - **Leftovers from phase 5:** cloud dictation (left unbuilt by the owner's choice); voice input on
   Linux and macOS; a pt-PT recogniser on Windows; a test with a real microphone in a room. Source:
   [18](design/29-companion/18-phase5.md) § Record.
-- **The MVP gate:** the flag removed, *Settings › Companion* in the Settings window, the first release
-  note. Needs: the owner.
-- **Leftovers from phase 3:** BR5 understands typed words only in the app's language; the stop's
-  button is out of reach while a dialog is open (its chord is not). Source: design 29's 09, residual
-  risks.
+- **The MVP gate:** the flag removed, *Settings › Companion* in the Settings window, the guide's companion
+  page (with a line to warm a model server first), the first release note. Needs: the owner.
+- **BR6, a model on the device:** on hold (D70): no model within 2.5 GB passed S1. Reopening it needs a model
+  that does, or the owner changing D58–D60. Source: [20](design/29-companion/20-on-device-brain.md).
 
 ### Connections and pairing
 - **A real certificate for the web gateway** with the relay's domain (no warning in a browser). Source:

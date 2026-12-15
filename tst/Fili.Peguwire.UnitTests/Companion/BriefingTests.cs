@@ -89,20 +89,31 @@ public sealed class BriefingTests
     }
 
     [Theory]
-    [InlineData("who needs me right now?", Br5Question.NeedsMe)]
-    [InlineData("anything WAITING", Br5Question.NeedsMe)]
-    [InlineData("what finished", Br5Question.Finished)]
-    [InlineData("is any agent stuck?", Br5Question.Advice)]
-    [InlineData("when do the limits reset", Br5Question.Usage)]
-    [InlineData("what happened while I was away", Br5Question.Briefing)]
-    [InlineData("write me a poem", null)]
-    public async Task Typed_words_choose_a_question_and_unknown_words_get_the_list(string words, Br5Question? expected)
+    [InlineData("who needs me right now?")]
+    [InlineData("anything WAITING")]
+    [InlineData("what finished")]
+    [InlineData("is any agent stuck?")]
+    [InlineData("when do the limits reset")]
+    [InlineData("write me a poem")]
+    public async Task Typed_words_are_never_matched_and_get_the_list_of_buttons(string words)
     {
-        Assert.Equal(expected, Br5Brain.Choose(words));
+        Assert.Null(Br5Brain.Of(words)); // buttons only (D67): no keyword guessing
         var answer = await new Br5Brain(Data(), () => Since).TurnAsync(words, null!, null!, default);
         Assert.True(answer.Answered);
-        if (expected is null)
-            Assert.Equal(Br5Brain.Unknown(), answer.Text);
+        Assert.Equal(Br5Brain.Unknown(), answer.Text);
+    }
+
+    [Fact]
+    public async Task Each_button_asks_its_own_question()
+    {
+        var br5 = new Br5Brain(Data(), () => Since);
+        foreach (var question in Br5Brain.Questions)
+        {
+            Assert.Equal(question, Br5Brain.Of(Br5Brain.Label(question)));
+            Assert.Equal(question, Br5Brain.Of("  " + Br5Brain.Label(question) + " ")); // a spoken label may come with spaces
+            var answer = await br5.TurnAsync(Br5Brain.Label(question), null!, null!, default);
+            Assert.Equal(await br5.AnswerAsync(question, default), answer.Text);
+        }
     }
 }
 
@@ -114,18 +125,22 @@ public sealed class Br5LanguageTests
     [InlineData("por", "Quem é que precisa de mim?", "O que terminou?", "Há algum agente preso?", "Quando é que os limites são repostos?")]
     [InlineData("spa", "¿Quién me necesita?", "¿Qué terminó?", "¿Hay algún agente atascado?", "¿Cuándo se reinician los límites?")]
     [InlineData("fra", "Qui a besoin de moi ?", "Qu’est-ce qui est terminé ?", "Un agent est-il coincé ?", "Quand les limites sont-elles réinitialisées ?")]
-    public void BR5_understands_its_questions_in_each_language(string language, string needs, string finished, string advice, string usage)
+    public void BR5_takes_only_its_buttons_in_each_language(string language, string needs, string finished, string advice, string usage)
     {
         try
         {
             Localizer.Instance.SetLanguage(language);
-            Assert.Equal(Br5Question.NeedsMe, Br5Brain.Choose(needs));
-            Assert.Equal(Br5Question.Finished, Br5Brain.Choose(finished));
-            Assert.Equal(Br5Question.Advice, Br5Brain.Choose(advice));
-            Assert.Equal(Br5Question.Usage, Br5Brain.Choose(usage));
-            Assert.Null(Br5Brain.Choose("xyzzy"));
+            var labels = Br5Brain.Questions.Select(Br5Brain.Label).ToHashSet();
+            foreach (var typed in (string[])[needs, finished, advice, usage, "xyzzy"])
+            {
+                Assert.Null(Br5Brain.Of(typed + " please")); // typed words in the language are not guessed at (D67)
+                Assert.Null(Br5Brain.Of(typed.ToUpperInvariant() == typed ? typed + "?" : typed.ToUpperInvariant()));
+                if (!labels.Contains(typed))
+                    Assert.Null(Br5Brain.Of(typed));
+            }
+            Assert.StartsWith(Tr.Companion_Br5Intro, Br5Brain.Unknown());
             foreach (var question in Br5Brain.Questions)
-                Assert.Equal(question, Br5Brain.Choose(Br5Brain.Label(question))); // each button's words choose its own question
+                Assert.Equal(question, Br5Brain.Of(Br5Brain.Label(question))); // each button's words ask its own question
         }
         finally
         {

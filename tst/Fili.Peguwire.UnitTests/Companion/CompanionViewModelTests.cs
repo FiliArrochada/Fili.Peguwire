@@ -44,7 +44,7 @@ public sealed class CompanionViewModelTests : IDisposable
     }
 
     CompanionViewModel Panel(IBrain? scripted = null, Func<string, string, IBrain?>? server = null,
-        Func<string, string, string, IBrain?>? keyed = null, ISecretStore? secrets = null)
+        Func<string, string, string, IBrain?>? keyed = null, ISecretStore? secrets = null, ILocalBrainSetup? local = null)
     {
         CompanionViewModel? panel = null;
         var br5 = new Br5Brain(_data, () => panel?.LastLooked ?? 0);
@@ -56,6 +56,7 @@ public sealed class CompanionViewModelTests : IDisposable
             MakeServer = server,
             Secrets = secrets,
             MakeKeyed = keyed,
+            Local = local,
         };
         return panel;
     }
@@ -240,6 +241,79 @@ public sealed class CompanionViewModelTests : IDisposable
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
         panel.UseServer(); // the fields are empty: removing nothing does not throw
         Assert.Equal(Tr.Companion_ServerRemoved, panel.Message);
+    }
+
+    /// <summary>BR6's setup with nothing behind it: each download ends as told.</summary>
+    sealed class FakeLocal(LocalUnavailable why = LocalUnavailable.None) : ILocalBrainSetup
+    {
+        public Queue<LocalDownload> Outcomes { get; } = new();
+
+        public LocalModelInfo Model { get; } = new("Tiny 1B", 1_234_000_000, "Apache-2.0", "its publisher");
+
+        public LocalUnavailable Why => why;
+
+        public bool Downloaded { get; private set; }
+
+        public Task<LocalDownload> DownloadAsync(IProgress<double> progress, CancellationToken cancel)
+        {
+            var outcome = Outcomes.Dequeue();
+            Downloaded = outcome == LocalDownload.Done;
+            return Task.FromResult(outcome);
+        }
+
+        public void Remove() => Downloaded = false;
+
+        public IBrain? Brain => Downloaded && why == LocalUnavailable.None ? new LocalStandIn() : null;
+
+        sealed class LocalStandIn : IBrain
+        {
+            public BrainCapabilities Capabilities { get; } = new()
+            {
+                Kind = BrainKinds.Local, Path = new BrainPath(BrainKinds.Local, "this device", false), UsesTools = true, Cost = BrainCost.None,
+            };
+
+            public Task<BrainAnswer> TurnAsync(string words, ICompanionTools tools, CompanionTurn turn, CancellationToken cancel) =>
+                Task.FromResult(new BrainAnswer(BrainFailure.None, "a local answer"));
+        }
+    }
+
+    [Fact]
+    public async Task BR6_downloads_only_a_checked_model_is_not_offered_and_is_removed_on_request()
+    {
+        var local = new FakeLocal();
+        var panel = Panel(local: local);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind)); // nothing downloaded: not offered
+        Assert.True(panel.LocalCanDownload);
+        Assert.Contains("Tiny 1B", panel.LocalAbout, StringComparison.Ordinal);
+        Assert.Contains("Apache-2.0", panel.LocalAbout, StringComparison.Ordinal);
+
+        local.Outcomes.Enqueue(LocalDownload.HashMismatch);
+        await panel.DownloadLocalAsync();
+        Assert.Equal(Tr.Companion_LocalHashMismatch, panel.Message);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+
+        local.Outcomes.Enqueue(LocalDownload.Done);
+        await panel.DownloadLocalAsync();
+        Assert.Equal(Tr.Companion_LocalReady, panel.Message);
+        Assert.False(panel.LocalCanDownload);
+        Assert.True(panel.LocalDownloaded);
+        // D70: no model within 2.5 GB passed S1, so BR6 is not offered even with its model downloaded.
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+
+        panel.RemoveLocal();
+        Assert.Equal(Tr.Companion_LocalRemoved, panel.Message);
+        Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
+        Assert.Equal(Br5Brain.Kind, panel.SelectedBrain!.Kind);
+        Assert.True(panel.LocalCanDownload);
+    }
+
+    [Fact]
+    public void BR6_on_a_device_below_the_floor_says_why_and_offers_no_download()
+    {
+        var panel = Panel(local: new FakeLocal(LocalUnavailable.TooLittleMemory));
+        Assert.False(panel.LocalCanDownload);
+        Assert.Equal(Tr.Companion_LocalNoMemory, panel.LocalUnavailableText);
+        Assert.False(Panel().CanSetLocal);
     }
 
     [Fact]
@@ -450,6 +524,15 @@ public sealed class CompanionViewModelTests : IDisposable
     }
 
     [Fact]
+    public void A_model_server_s_time_out_says_to_ask_again_once_it_has_loaded()
+    {
+        // 17 § BR3: a server started cold took 245 s on its first request, past the turn's limit.
+        Assert.Equal(Fmt(Tr.Companion_FailTimedOutServer, "B"), CompanionViewModel.FailureText(BrainFailure.TimedOut, "B", "D", kind: BrainKinds.Server));
+        Assert.Equal(Fmt(Tr.Companion_FailTimedOut, "B"), CompanionViewModel.FailureText(BrainFailure.TimedOut, "B", "D", kind: BrainKinds.Claude));
+        Assert.Equal(Fmt(Tr.Companion_FailError, "B"), CompanionViewModel.FailureText(BrainFailure.BrainError, "B", "D", kind: BrainKinds.Server));
+    }
+
+    [Fact]
     public void A_used_up_quota_says_so_with_its_reset_only_when_one_was_given()
     {
         var at = DateTimeOffset.Now.AddMinutes(5);
@@ -491,6 +574,36 @@ public sealed class CompanionViewModelTests : IDisposable
             Assert.Equal((Tr.Companion_ScriptedName, expected), (panel.Lines[^1].Who, panel.Lines[^1].Text)); // the script's, not BR5's
         }
         Assert.Null(ScriptedBrain.FromFile(Path.Combine(_dir.Path, "missing.txt")));
+    }
+
+    [Fact]
+    public async Task BR5_takes_no_typed_words_and_a_model_brain_does()
+    {
+        var panel = Panel(ScriptedBrain.FromFile(WriteScript("an answer")));
+        Assert.Equal(Br5Brain.Kind, panel.SelectedBrain!.Kind);
+        Assert.False(panel.CanType); // buttons only (D67): the text box gives way to a line
+        panel.Input = "who needs me";
+        await panel.AskAsync();
+        Assert.Empty(panel.Lines); // nothing typed reaches BR5
+        Assert.Equal("who needs me", panel.Input); // and the words are left where they were
+
+        var changed = new List<string?>();
+        panel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        panel.SelectedBrain = panel.Brains[1];
+        Assert.True(panel.CanType);
+        Assert.Contains(nameof(CompanionViewModel.CanType), changed); // the view follows the choice
+        await panel.AskAsync();
+        Assert.Equal((Tr.Companion_ScriptedName, "an answer"), (panel.Lines[^1].Who, panel.Lines[^1].Text));
+
+        await panel.AskQuestionAsync(Br5Question.NeedsMe); // a button still asks BR5, whatever brain is chosen
+        Assert.Equal(Tr.Companion_Br5Name, panel.Lines[^1].Who);
+    }
+
+    string WriteScript(params string[] answers)
+    {
+        var file = Path.Combine(_dir.Path, "script-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllLines(file, answers);
+        return file;
     }
 
     [Fact]

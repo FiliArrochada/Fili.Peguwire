@@ -122,4 +122,39 @@ public static class ModelTransport
         };
         return new HttpClient(handler) { MaxResponseContentBufferSize = MaxReply, Timeout = Timeout.InfiniteTimeSpan };
     }
+
+    /// <summary>The address a socket transport's requests name: the host is never resolved, only the socket is reached.</summary>
+    public static readonly Uri SocketAddress = new("http://localhost/v1");
+
+    /// <summary>
+    /// The transport of an engine Peguwire runs itself (BR6, ADR-0032): every connection goes to the Unix socket
+    /// at <paramref name="socketPath"/>, a file in a user-only folder, never to a port. No redirect, no proxy, no
+    /// cookies, the same reply cap.
+    /// </summary>
+    public static HttpClient OverSocket(string socketPath)
+    {
+        var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseProxy = false,
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(1),
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            ConnectCallback = async (_, cancel) =>
+            {
+                var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+                try
+                {
+                    await socket.ConnectAsync(new UnixDomainSocketEndPoint(socketPath), cancel).ConfigureAwait(false);
+                    return new NetworkStream(socket, ownsSocket: true);
+                }
+                catch
+                {
+                    socket.Dispose();
+                    throw;
+                }
+            },
+        };
+        return new HttpClient(handler) { MaxResponseContentBufferSize = MaxReply, Timeout = Timeout.InfiniteTimeSpan };
+    }
 }

@@ -59,6 +59,19 @@ public sealed class ModelBrain : IBrain, IDisposable
     }
 
     /// <summary>
+    /// A model brain over a transport made elsewhere, with its own declaration: BR6, an engine Peguwire runs on this
+    /// device and reaches through a socket (ADR-0032, <see cref="ModelTransport.OverSocket"/>). The client is owned
+    /// and disposed by this brain.
+    /// </summary>
+    public ModelBrain(ModelEndpoint endpoint, HttpClient http, BrainCapabilities capabilities, TimeProvider? time = null)
+    {
+        _endpoint = endpoint;
+        _http = http;
+        _time = time ?? TimeProvider.System;
+        Capabilities = capabilities;
+    }
+
+    /// <summary>
     /// A brain for a head's settings: BR3 (<see cref="BrainKinds.Server"/>, no key) or BR2 (<see cref="BrainKinds.Keyed"/>,
     /// the person's key); null when the address is not one or the endpoint is refused (a key only over HTTPS, FR-29).
     /// </summary>
