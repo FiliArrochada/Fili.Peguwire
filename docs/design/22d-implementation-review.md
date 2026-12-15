@@ -56,7 +56,7 @@ when a fresh start saves tokens, and nothing recorded can show afterwards whethe
 | 11 | The record's lock gives up after 0.5 s and writes unlocked; `hc label` (up to 5 s) runs while it is held; the record is written in place, so a reader may see half a file and start from nothing (turns, compactions, `fromStart`, `turnStartCost` reset). A status line and a `Stop` arrive together often | `SystemOutlets.cs:55-88`, `Reporter.cs:44-67` | [V] |
 | 12 | An unknown agent or missing verb exits 2 with usage on stderr: for Claude and Gemini, a blocking error shown to the model. Breaks "a hook always exits 0 and prints nothing" | `Program.cs:32-35` | [V] |
 | 13 | No time limit on reading stdin, on the wrapped status line command, or on the report after `--statusline-tee`; a status line child that hangs holds the wrapper | `Program.cs` | [V] |
-| 14 | Without `HC_SESSION` (but with `HC_TERMINAL_ID`) the reporter labels and writes history on the default core. By design (2026-12-14): a default-core terminal has no `HC_SESSION` (Â§6) | `SystemOutlets.cs`, `Program.cs:62` | [V] |
+| 14 | Without `HC_SESSION` (but with `HC_TERMINAL_ID`) the reporter labels and writes history on the default core. By design (2026-12-14): a default-core terminal has no `HC_SESSION` (§6) | `SystemOutlets.cs`, `Program.cs:62` | [V] |
 | 15 | A failed `hc label` stores nothing, so that call's counters are lost; the next `Stop` then reads `turns == 1` and records a second turn's context as fresh | `Reporter.cs:64-66` | [V] |
 
 ## 4. Security and privacy

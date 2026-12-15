@@ -51,7 +51,7 @@ public sealed partial class PaddockViewModel : ObservableObject
 
     [ObservableProperty] private string _name = "";
 
-    /// <summary>The workspace's colour, 0â€“5 (<c>IdentityPalette</c>); null for the agents in none.</summary>
+    /// <summary>The workspace's colour, 0–5 (<c>IdentityPalette</c>); null for the agents in none.</summary>
     [ObservableProperty] private int? _accent;
 
     /// <summary>Its sheep, in spot order.</summary>

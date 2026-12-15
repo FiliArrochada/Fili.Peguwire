@@ -120,7 +120,7 @@ public static class PastureScene
             yield return last;
     }
 
-    /// <summary>The ground it lays now: plain grass, or the season's when the field follows them (Settings â€º Pasture).</summary>
+    /// <summary>The ground it lays now: plain grass, or the season's when the field follows them (Settings › Pasture).</summary>
     public static SpriteAnimation Ground => PastureLooks.Now switch
     {
         Season.Spring => PastureSprites.SpringTiles,
