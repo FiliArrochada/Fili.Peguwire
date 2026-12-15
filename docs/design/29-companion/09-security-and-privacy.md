@@ -295,9 +295,9 @@ Found while building the panel and the store ([16](16-phase3.md)); none blocks t
   panel says so.
 - **A stopped turn's words are kept** (what the person asked, and that it was stopped); the brain's
   partial answer is not.
-- **The stop's button is out of reach while a dialog is open** (its chord is not: every dialog takes it,
-  and a proposal's dialog, start or answer, closes when its plan is withdrawn or its time runs out).
-- **BR5 matches typed words in the app's current language only**; the buttons work in every language.
+- ~~The stop's button is out of reach while a dialog is open~~ (fixed 2026-12-15: while a turn runs, every
+  dialog shows its own stop button above its content; its chord already worked there).
+- ~~BR5 matches typed words in the app's current language only~~ (gone: BR5 is buttons only, D67).
 - **The panel's store work runs on the UI thread** and waits up to 10 s for another process's lock;
   a write holds it for milliseconds, so the window can only stall while another process is stuck in one.
 - **A store file that cannot be read is left as it is** (never written over); the panel says so, and

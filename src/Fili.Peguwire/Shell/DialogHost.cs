@@ -41,16 +41,22 @@ public interface IDialogHost
 /// <summary>
 /// Gives every dialog's content a key handler (tunnel) that runs <paramref name="chord"/> first: a chord that must
 /// work wherever the person is, the companion's stop (FR-17), reaches a dialog in a window of its own too.
-/// <paramref name="chord"/> returns true when it took the key.
+/// <paramref name="chord"/> returns true when it took the key. <paramref name="bar"/>, when it gives a control, is put
+/// above the content: the stop's button, so a pointer or a screen reader reaches it in a dialog as the chord does.
 /// </summary>
-public sealed class ChordDialogHost(IDialogHost inner, Func<Avalonia.Input.KeyEventArgs, bool> chord) : IDialogHost
+public sealed class ChordDialogHost(IDialogHost inner, Func<Avalonia.Input.KeyEventArgs, bool> chord, Func<Control?>? bar = null) : IDialogHost
 {
     public bool ShowsTitle => inner.ShowsTitle;
 
     public Task<object?> ShowAsync(string title, Func<Action<object?>, Control> build, DialogSize size = DialogSize.Fit) =>
         inner.ShowAsync(title, close =>
         {
-            var content = build(close);
+            Control content = build(close);
+            if (bar?.Invoke() is { } top)
+            {
+                DockPanel.SetDock(top, Dock.Top);
+                content = new DockPanel { Children = { top, content } };
+            }
             content.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, (_, e) =>
             {
                 if (!e.Handled && chord(e))

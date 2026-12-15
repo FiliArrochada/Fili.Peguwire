@@ -694,7 +694,29 @@ public partial class MainView : UserControl
     public IDialogHost Dialogs
     {
         get => _dialogs;
-        set => _dialogs = new ReportingDialogHost(new ChordDialogHost(value, StopChord), e => ViewModel?.ReportDialogFailure(e));
+        set => _dialogs = new ReportingDialogHost(new ChordDialogHost(value, StopChord, StopBar), e => ViewModel?.ReportDialogFailure(e));
+    }
+
+    /// <summary>
+    /// The companion's stop as a button above a dialog (FR-17), shown while a turn runs; none without a companion.
+    /// A dialog in a window of its own covers the panel's button, so it carries its own.
+    /// </summary>
+    Control? StopBar()
+    {
+        if (ViewModel is not { Companion: { } companion })
+            return null;
+        var stop = new Button
+        {
+            Name = "DialogStopButton",
+            Classes = { "outlined" },
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, 0, 0, 8),
+            Command = companion.StopCommand,
+            Content = Tr.Companion_Stop,
+            [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(Companion.CompanionViewModel.Busy)) { Source = companion },
+        };
+        AutomationProperties.SetName(stop, Tr.Companion_Stop);
+        return stop;
     }
 
     /// <summary>The companion's stop chord, wherever focus is (FR-17): a dialog open for a proposal included.</summary>

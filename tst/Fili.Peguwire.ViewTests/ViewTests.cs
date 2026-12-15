@@ -373,6 +373,50 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// The stop's button reaches a dialog too (FR-17; design 29's 09, residual risks): while a turn runs, every dialog
+    /// shows it above its content, and it stops as the panel's does; with no turn running it is hidden.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_companion_s_stop_button_shows_in_an_open_dialog_while_a_turn_runs()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var main = new MainView { DataContext = _vm };
+        var window = Show(main);
+        Window? dialog = null;
+        try
+        {
+            main.Dialogs = new WindowDialogHost(window);
+            var book = new Companion.Proposals.ProposalBook();
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+                _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
+            Assert.NotNull(book.Add(new Companion.Proposals.AnswerPlan { Computer = "core-a", Address = "t2", Started = 1, Seq = 1, Agent = "claude", Text = "yes" }));
+
+            _vm.OpenSettingsCommand.Execute(null);
+            Settle();
+            dialog = window.OwnedWindows.Single();
+            var stop = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DialogStopButton");
+            Assert.False(stop.IsVisible); // no turn: nothing to stop
+            companion.Busy = true;
+            Settle();
+            Assert.True(stop.IsVisible);
+            Assert.Equal(Tr.Companion_Stop, AutomationProperties.GetName(stop));
+            stop.Command!.Execute(null);
+            Settle();
+
+            Assert.Empty(book.Pending);
+            Assert.Equal(Tr.Companion_Stopped, companion.Lines[^1].Text);
+            AssertNoProblems();
+        }
+        finally
+        {
+            dialog?.Close();
+            _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
     /// A phone's or a page's dialog is an overlay in the one view: it takes keyboard focus, Tab goes round
     /// it and never reaches what is behind the scrim, and Escape closes it with focus back where it was.
     /// </summary>
