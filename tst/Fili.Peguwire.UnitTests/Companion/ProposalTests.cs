@@ -293,8 +293,8 @@ public class ProposalTests
 
     [Theory]
     [InlineData("""{"terminal":"t2","text":"yes"}""", "does not need")]        // working
-    [InlineData("""{"terminal":"t9","text":"yes"}""", "No such terminal")]
-    [InlineData("""{"terminal":"t1","computer":"core-b","text":"yes"}""", "No such terminal")]
+    [InlineData("""{"terminal":"t9","text":"yes"}""", "No open terminal has that id or name")]
+    [InlineData("""{"terminal":"t1","computer":"core-b","text":"yes"}""", "No open terminal has that id or name")]
     public async Task AnAnswerToATerminalThatDoesNotNeedThePersonIsRefused(string args, string why)
     {
         var book = new ProposalBook();
@@ -302,6 +302,23 @@ public class ProposalTests
         Assert.True(isError);
         Assert.Contains(why, body.GetProperty("refused").GetString(), StringComparison.Ordinal);
         Assert.Empty(book.Pending);
+    }
+
+    [Fact]
+    public async Task AnAnswerFindsItsTerminalByTheNameThePersonSeesOnlyWhenOneHasIt()
+    {
+        // S1: every model asked to answer "api-server" passed that name, not its id, at least once.
+        var data = Data();
+        data.Terminals[0] = data.Terminals[0] with { LayoutName = "api-server" };
+        var book = new ProposalBook();
+        var tools = new CompanionTools(data, new CapturingLogger(), book);
+        Assert.False((await Propose(tools, ToolId.ProposeAnswer, """{"terminal":"API-Server","text":"yes"}""")).IsError);
+        Assert.Equal("t1", Assert.IsType<AnswerPlan>(Assert.Single(book.Pending).Plan).Address);
+
+        data.Terminals.Add(data.Terminals[0] with { Address = "t7" }); // a second terminal with that name
+        var (body, isError) = await Propose(new CompanionTools(data, new CapturingLogger(), new ProposalBook()), ToolId.ProposeAnswer, """{"terminal":"api-server","text":"yes"}""");
+        Assert.True(isError);
+        Assert.Contains("Several terminals have that name", body.GetProperty("refused").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -205,9 +205,19 @@ public class ConsentTests
     public async Task AnEmptyResultNeedsNoCard()
     {
         var card = new FakeCard(CardAnswer.Refuse);
-        var body = await Call(new CompanionTools(Fixtures(), new CapturingLogger()), ToolId.Notes, Turn.With(Consent(card)), """{"keywords":"nothing-matches"}""");
+        var body = await Call(new CompanionTools(new FakeData(), new CapturingLogger()), ToolId.Notes, Turn.With(Consent(card)), """{"keywords":"nothing-matches"}""");
         Assert.Empty(card.Shown);
         Assert.Equal(0, body.GetProperty("items").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task NotesGivenBackUnmatchedStillAskFirst()
+    {
+        // Keywords matching nothing give the newest notes back unmatched: they are notes all the same.
+        var card = new FakeCard(CardAnswer.Refuse);
+        var body = await Call(new CompanionTools(Fixtures(), new CapturingLogger()), ToolId.Notes, Turn.With(Consent(card)), """{"keywords":"nothing-matches"}""");
+        Assert.Single(card.Shown);
+        Assert.False(body.GetProperty("shared").GetBoolean());
     }
 
     // The path (D28, FR-14): off until turned on, asked again when where it goes changes.

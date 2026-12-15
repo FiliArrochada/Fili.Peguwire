@@ -152,12 +152,18 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
         {
             var address = args.String("terminal")!;
             var computer = args.String("computer");
-            var matches = (await data.TerminalsAsync(cancel).ConfigureAwait(false))
-                .Where(t => t.Address == address && (computer is null || t.Computer == computer))
-                .Take(2)
+            var open = (await data.TerminalsAsync(cancel).ConfigureAwait(false))
+                .Where(t => computer is null || t.Computer == computer)
                 .ToList();
+            // Its id first; else the name the person sees (S1: every model tried "api-server" for t1 at least once).
+            var matches = open.Where(t => t.Address == address).Take(2).ToList();
+            var byName = matches.Count == 0;
+            if (byName)
+                matches = open.Where(t => string.Equals(SafeText.NameOf(t), address, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
             if (matches.Count != 1)
-                return Refuse(matches.Count == 0 ? "No such terminal is open." : "Several computers have that terminal: name the computer.");
+                return Refuse(matches.Count == 0 ? "No open terminal has that id or name: give the terminal's id from peguwire_agents (\"t1\")."
+                    : byName ? "Several terminals have that name: give the terminal's id from peguwire_agents."
+                    : "Several computers have that terminal: name the computer.");
             var target = matches[0];
             if (target is not { State: "blocked", Agent: { } record, Started: { } started })
                 return Refuse("That terminal does not need the person now.");
@@ -210,7 +216,7 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
                 var agent = args.String("agent");
                 var limit = (int)(args.Number("limit") ?? MaxItems);
                 return [.. history
-                    .Where(e => agent is null || e.Agent == agent)
+                    .Where(e => agent is null || string.Equals(e.Agent, agent, StringComparison.OrdinalIgnoreCase)) // as the person writes it: "Claude"
                     .OrderByDescending(e => e.End)
                     .Take(limit)
                     .Select(e => Item(w => HistoryItem(w, e)))];
@@ -229,7 +235,7 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
                 var agent = args.String("agent");
                 // Per agent, the newest record that reports limits: every terminal of one agent shares its account's windows.
                 return [.. (await data.TerminalsAsync(cancel).ConfigureAwait(false))
-                    .Where(t => t.Agent is { Agent: not null, Limits.Count: > 0 } && ToolArgs.IsId(t.Agent.Agent) && (agent is null || t.Agent.Agent == agent))
+                    .Where(t => t.Agent is { Agent: not null, Limits.Count: > 0 } && ToolArgs.IsId(t.Agent.Agent) && (agent is null || string.Equals(t.Agent.Agent, agent, StringComparison.OrdinalIgnoreCase)))
                     .GroupBy(t => t.Agent!.Agent!, StringComparer.Ordinal)
                     .Select(g => g.MaxBy(t => t.Agent!.At)!.Agent!)
                     .OrderBy(r => r.Agent, StringComparer.Ordinal)
@@ -243,20 +249,34 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
             {
                 var notes = await data.NotesAsync(cancel).ConfigureAwait(false);
                 var words = (args.String("keywords") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                return [.. notes
-                    .Where(n => words.Length == 0 || words.Any(k => n.Text.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                // Case and accents aside ("lancamento" finds "lançamento"); FR-21: keywords, no embedding model.
+                var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+                const System.Globalization.CompareOptions Loose = System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+                var found = notes.Where(n => words.Length == 0 || words.Any(k => compare.IndexOf(n.Text, k, Loose) >= 0)).ToList();
+                // A keyword in another language than the note's finds nothing (S1: "lanzamiento" for a note on the
+                // release): then the newest notes go back marked unmatched, for the brain to judge; still notes only.
+                var matched = found.Count > 0 || notes.Count == 0;
+                if (!matched)
+                    found = notes.OrderByDescending(n => n.Created).Take(UnmatchedNotes).ToList();
+                return found
                     .OrderByDescending(n => n.Created)
                     .Select(n => Item(w =>
                     {
                         w.WriteString("text", n.Text);
                         Id(w, "source", n.Source);
                         w.WriteNumber("created", n.Created);
-                    }))];
+                        if (!matched)
+                            w.WriteBoolean("matched", false);
+                    }))
+                    .ToList();
             }
             default:
                 throw new UnreachableException();
         }
     }
+
+    /// <summary>How many of the newest notes go back when the keywords match none (provisional).</summary>
+    internal const int UnmatchedNotes = 5;
 
     /// <summary>The states a program may report (OSC 7501), the only ones a result repeats.</summary>
     static readonly HashSet<string> States = ["idle", "working", "done", "blocked", "error"];

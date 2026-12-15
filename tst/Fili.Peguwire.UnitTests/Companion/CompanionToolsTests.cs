@@ -187,6 +187,18 @@ public class CompanionToolsTests
     }
 
     [Fact]
+    public async Task AnAgentIsFoundByItsNameInAnyCase()
+    {
+        // S1: a model asked for "Claude" where the reports say "claude", and was told there was no history.
+        var data = new FakeData();
+        data.History.Add(new HistoryEntry { Agent = "claude", Session = "s1", Start = 1, End = 2, Turns = 12 });
+        data.Terminals.Add(FakeData.Agent(1));
+        var tools = new CompanionTools(data, new CapturingLogger());
+        Assert.Single((await Call(tools, ToolId.History, """{"agent":"Claude"}""")).Body.GetProperty("items").EnumerateArray());
+        Assert.Single((await Call(tools, ToolId.UsageLimits, """{"agent":"CLAUDE"}""")).Body.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
     public async Task AgentsAndUsageLimitsReadTheReports()
     {
         var data = new FakeData { Now = 1_800_000_060_000 };
@@ -233,6 +245,26 @@ public class CompanionToolsTests
         Assert.Equal("blocked", agents.GetProperty("items")[1].GetProperty("state").GetString());
         Assert.False(agents.GetProperty("items")[1].TryGetProperty("kind", out _));
         Assert.Single((await Call(tools, ToolId.History)).Body.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task NotesAreFoundWithoutAccentsAndUnmatchedOnesComeBackMarked()
+    {
+        var data = new FakeData();
+        data.Notes.Add(new NoteSnapshot("o lançamento é sexta", "typed", 2));
+        data.Notes.Add(new NoteSnapshot("the release is on Friday", "typed", 1));
+        var tools = new CompanionTools(data, new CapturingLogger());
+
+        var (body, _) = await Call(tools, ToolId.Notes, """{"keywords":"LANCAMENTO"}""");
+        var item = Assert.Single(body.GetProperty("items").EnumerateArray());
+        Assert.Equal("o lançamento é sexta", item.GetProperty("text").GetString());
+        Assert.False(item.TryGetProperty("matched", out _));
+
+        // S1: a keyword in another language than the note's ("lanzamiento") found nothing at all.
+        (body, _) = await Call(tools, ToolId.Notes, """{"keywords":"lanzamiento"}""");
+        var items = body.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, items.Count);
+        Assert.All(items, i => Assert.False(i.GetProperty("matched").GetBoolean()));
     }
 
     [Fact]

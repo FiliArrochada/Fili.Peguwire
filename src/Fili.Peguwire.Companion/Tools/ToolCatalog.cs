@@ -62,13 +62,13 @@ public static class ToolCatalog
             "Read each agent's usage windows: how full each is and when it resets. Read only.",
             AgentArg),
         new(ToolId.Notes, Names[4],
-            "Read the person's notes that match keywords: text, source and when it was made. Read only; the person may decline to share them.",
+            "Read the person's notes that match keywords: text, source and when it was made. When none match, the newest come back marked \"matched\": false (a note may be in another language than the keywords). Read only; the person may decline to share them.",
             """{"type":"object","properties":{"keywords":{"type":"string","maxLength":200}},"additionalProperties":false}"""),
         new(ToolId.ProposeStart, Names[5],
             "Propose starting an agent on a task in a new terminal, beside an open terminal or project you read. Peguwire picks the agent from the usage limits; yours is a suggestion. Returns a plan id; nothing starts until the person confirms it.",
             """{"type":"object","properties":{"computer":{"type":"string","maxLength":128},"terminal":{"type":"string","maxLength":128},"project":{"type":"string","maxLength":128},"agent":{"type":"string","maxLength":32},"task":{"type":"string","maxLength":500}},"required":["computer","task"],"additionalProperties":false}"""),
         new(ToolId.ProposeAnswer, Names[6],
-            "Suggest a reply to one terminal that needs the person. The terminal is shown to them with your suggestion beside it, and they answer it there themselves; nothing is ever typed for them. Returns a plan id.",
+            "Suggest a reply to one terminal that needs the person. The terminal is shown to them with your suggestion beside it, and they answer it there themselves; nothing is ever typed for them. The terminal is its id from peguwire_agents, or the name shown for it. Returns a plan id.",
             """{"type":"object","properties":{"computer":{"type":"string","maxLength":128},"terminal":{"type":"string","maxLength":128},"text":{"type":"string","maxLength":500}},"required":["terminal","text"],"additionalProperties":false}"""),
     ];
 
