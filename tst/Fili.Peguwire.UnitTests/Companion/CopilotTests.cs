@@ -113,8 +113,21 @@ public class CopilotTests
         var signIn = JsonNode.Parse(File.ReadAllText(Path.Combine(rig.Home, "config.json")))!.AsObject();
         Assert.Equal(["loggedInUsers", "lastLoggedInUser"], signIn.Select(p => p.Key)); // which login, nothing else of theirs
         Assert.False(Directory.Exists(Path.Combine(rig.Home, "session-state"))); // the turn's words, as Copilot kept them, are gone
+        Assert.Empty(Directory.EnumerateFiles(rig.Home, "session-store.db*")); // and its index of them
         Assert.False(await StillRuns(rig.Pid("agent")!.Value));
     }
+
+    [Theory]
+    [InlineData("""{"tools":["a","b"]}""", "a,b")]
+    [InlineData("""{"tools":[{"name":"a","definition":{"function":{"name":"a","parameters":{"required":["text"],"properties":{"name":{"type":"string"}}}}}}],"toolOrigins":{"a":{"kind":"mcp"}}}""", "a,a,a")]
+    [InlineData("""{"tools":[{"name":"a","definition":{"function":{"name":"shell"}}}]}""", "a,shell")]       // a definition naming another tool
+    [InlineData("""{"tools":[{"name":"a"}],"toolOrigins":{"a":{},"shell":{}}}""", "a,a,shell")]              // an origin with no entry
+    [InlineData("""{"tools":[{"title":"shell"}]}""", "(unreadable)")]                                         // an entry with no name is never skipped
+    [InlineData("""{"tools":[{"name":"a","definition":{}}]}""", "a,(unreadable)")]
+    [InlineData("""{"tools":["a"],"toolOrigins":["shell"]}""", "a,(unreadable)")]
+    [InlineData("""{"other":["shell"]}""", "(unreadable)")]
+    public void The_baseline_gives_every_tool_and_nothing_of_a_schema(string data, string names) =>
+        Assert.Equal(names, string.Join(',', CopilotRun.ToolNames(JsonNode.Parse(data))));
 
     [Theory]
     [InlineData(AgentRunEnd.CheckFailed, "tools=extra")]        // a tool besides Peguwire's

@@ -30,7 +30,7 @@ public static class BrainKinds
 /// <summary>
 /// Which brains may be offered (NFR-2, design 29 phase 4): a kind whose turns were measured within the latency
 /// budget, over at least 20 turns (Claude Code, the model server). BR5 and the scripted brain answer from code and
-/// are always offered. Copilot (not measured) is built but stays unoffered. BR2 is offered by the owner's decision
+/// are always offered. Copilot (measured 2026-12-15: its first text came a second late, D72) stays unoffered. BR2 is offered by the owner's decision
 /// (2026-12-08) though it missed the budget on a free-tier key, the provider's queueing: its declaration says it may
 /// be slow (<see cref="MaySlow"/>). BR6 (ADR-0032) is built but not offered: no model within
 /// 2.5 GB passed S1, and the owner stopped it there (D70).

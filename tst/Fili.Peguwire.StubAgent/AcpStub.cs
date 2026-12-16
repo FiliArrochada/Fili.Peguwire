@@ -108,7 +108,18 @@ static class AcpStub
             names = Mode("tools", "seven") switch { "extra" => [.. names, "shell"], "short" => names[..6], _ => names };
             var folder = Path.Combine(_home, "session-state", "s1");
             Directory.CreateDirectory(folder);
-            var tools = new JsonArray([.. names.Select(n => (JsonNode?)new JsonObject { ["name"] = n })]);
+            foreach (var name in (string[])["session-store.db", "session-store.db-wal", "session-store.db-shm"])
+                File.WriteAllText(Path.Combine(_home, name), "the turn's words"); // Copilot's index of its sessions (1.0.125)
+            // As 1.0.125 writes it: each tool with its definition, whose schema holds strings that are no tools.
+            var tools = new JsonArray(names.Select(n => (JsonNode?)new JsonObject
+            {
+                ["name"] = n,
+                ["definition"] = new JsonObject
+                {
+                    ["type"] = "function",
+                    ["function"] = new JsonObject { ["name"] = n, ["parameters"] = new JsonObject { ["type"] = "object", ["required"] = new JsonArray("terminal", "text") } },
+                },
+            }).ToArray());
             File.WriteAllText(Path.Combine(folder, "events.jsonl"),
                 new JsonObject { ["type"] = "session.start", ["data"] = new JsonObject() }.ToJsonString() + "\n"
                 + new JsonObject { ["type"] = "session.tool_baseline", ["data"] = new JsonObject { ["tools"] = tools } }.ToJsonString() + "\n");

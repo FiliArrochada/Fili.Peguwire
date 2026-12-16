@@ -358,7 +358,11 @@ public static partial class CopilotRun
         file.Write(Encoding.UTF8.GetBytes(signIn.ToJsonString()));
     }
 
-    /// <summary>Removes the sessions Copilot kept in the home (their words, D17); what cannot be removed now goes at the next start.</summary>
+    /// <summary>
+    /// Removes what Copilot kept of the words in the home (D17): its session folders, and the index of them it keeps
+    /// beside (<c>session-store.db</c> and SQLite's files for it, seen in 1.0.125). What cannot be removed now goes at
+    /// the next start.
+    /// </summary>
     public static void ClearSessions(string home)
     {
         var sessions = Path.Combine(home, "session-state");
@@ -370,6 +374,8 @@ public static partial class CopilotRun
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
+        foreach (var name in (string[])["session-store.db", "session-store.db-wal", "session-store.db-shm", "session-store.db-journal"])
+            TryDelete(Path.Combine(home, name));
     }
 
     /// <summary>
@@ -443,30 +449,37 @@ public static partial class CopilotRun
         return null;
     }
 
-    /// <summary>Every tool name in the event's data, wherever it keeps them (a <c>name</c> or <c>toolName</c>, at any depth).</summary>
-    static IEnumerable<string> ToolNames(JsonNode? data)
+    /// <summary>
+    /// Every tool name the baseline gives, from the places Copilot keeps them: each entry of <c>tools</c> (a name, or an
+    /// object's <c>name</c>), the name inside its definition, and the keys of <c>toolOrigins</c> (both since 1.0.125).
+    /// Nothing is read from a definition's schema, whose own strings are no tools. An entry of any other shape gives a
+    /// name no list allows, so the check fails on it.
+    /// </summary>
+    internal static IEnumerable<string> ToolNames(JsonNode? data)
     {
-        if (data is JsonObject o)
+        if (At(data, "tools") is not JsonArray tools)
         {
-            foreach (var (key, value) in o)
-            {
-                if (key is "name" or "toolName" && Text(value) is { } name)
-                    yield return name;
-                foreach (var inner in ToolNames(value))
-                    yield return inner;
-            }
+            yield return Unreadable;
+            yield break;
         }
-        else if (data is JsonArray a)
+        foreach (var tool in tools)
         {
-            foreach (var item in a)
-            {
-                if (Text(item) is { } name)
+            yield return Text(tool) ?? Text(At(tool, "name")) ?? Unreadable;
+            if (At(tool, "definition") is { } definition)
+                yield return Text(At(At(definition, "function"), "name")) ?? Text(At(definition, "name")) ?? Unreadable;
+        }
+        if (At(data, "toolOrigins") is { } origins)
+        {
+            if (origins is not JsonObject byName)
+                yield return Unreadable;
+            else
+                foreach (var (name, _) in byName)
                     yield return name;
-                foreach (var inner in ToolNames(item))
-                    yield return inner;
-            }
         }
     }
+
+    /// <summary>Stands for a tool entry that could not be read: on no allow-list.</summary>
+    const string Unreadable = "(unreadable)";
 
     internal static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
