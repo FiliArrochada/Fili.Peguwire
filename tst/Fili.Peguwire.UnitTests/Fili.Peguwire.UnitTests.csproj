@@ -38,6 +38,7 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Local\Fili.Peguwire.Companion.Brain.Local.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Voice.Whisper\Fili.Peguwire.Voice.Whisper.csproj" />
     <!-- A stand-in for Claude Code, built beside the tests so containment tests start a real process tree. -->
     <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
   </ItemGroup>

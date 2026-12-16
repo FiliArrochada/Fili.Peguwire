@@ -6,7 +6,8 @@
 //      win-x64 also THIRD-PARTY-NOTICES.md at the repository root, the committed copy. Publishes the
 //      browser head into its browser/ folder, which the web gateway serves (ADR-0019); on Windows,
 //      mstsc's Remote Desktop plug-in into rdp/ and the hc connect helper as one file into hcconnect/
-//      (both NativeAOT, which needs Visual Studio's C++ build tools).
+//      (both NativeAOT, which needs Visual Studio's C++ build tools), and Microsoft's C++ runtime beside
+//      whisper.cpp (voice input), from the same tools' redistributable files.
 //   3. Packs it with vpk (pinned in dotnet-tools.json) into artifacts/releases. Windows:
 //      Peguwire-win-Setup.exe (per-user, no admin) and a portable zip. Linux: Peguwire.AppImage, and
 //      Peguwire-linux-arm64.AppImage on its own channel. Every OS: full and delta packages and its feed
@@ -138,6 +139,23 @@ if (os == "win")
         return Fail("hc connect helper publish failed (it needs Visual Studio's C++ build tools)");
     Directory.CreateDirectory(Path.Combine(publish, "hcconnect"));
     File.Copy(Path.Combine(helperPublish, "Fili.Peguwire.HcConnect.exe"), Path.Combine(publish, "hcconnect", "Fili.Peguwire.HcConnect.exe"));
+
+    // whisper.cpp (voice input) needs Microsoft's C++ runtime, which a computer without Visual Studio may not
+    // have: the redistributable files, copied beside it, where Windows looks for them first.
+    var whisper = Path.Combine(publish, "runtimes", "win-x64");
+    if (!File.Exists(Path.Combine(whisper, "whisper.dll"))) return Fail("the publish holds no whisper.dll");
+    var found = Run.Output(Path.Combine(installer, "vswhere.exe"), ["-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"]).Trim();
+    var redist = Path.Combine(found, "VC", "Redist", "MSVC");
+    var version14 = found == "" || !Directory.Exists(redist) ? null : Directory.GetDirectories(redist)
+        .Where(d => Version.TryParse(Path.GetFileName(d), out _) && Directory.Exists(Path.Combine(d, "x64")))
+        .MaxBy(d => Version.Parse(Path.GetFileName(d)));
+    if (version14 is null) return Fail("Microsoft's C++ redistributable files were not found (they come with Visual Studio's C++ build tools)");
+    foreach (var dll in new[] { "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "vcomp140.dll" })
+    {
+        if (Directory.GetFiles(Path.Combine(version14, "x64"), dll, SearchOption.AllDirectories) is not [var file, ..])
+            return Fail($"{dll} is not among Microsoft's C++ redistributable files in {version14}");
+        File.Copy(file, Path.Combine(whisper, dll), overwrite: true);
+    }
 }
 
 if (Run.Inherit("dotnet", ["tool", "restore"], repo, quiet: true) != 0) return Fail("dotnet tool restore failed");
@@ -220,5 +238,17 @@ static class Run
         }
         else process.WaitForExit();
         return process.ExitCode;
+    }
+
+    // What a program prints; nothing when it is not there or fails.
+    public static string Output(string program, IEnumerable<string> arguments)
+    {
+        if (!File.Exists(program)) return "";
+        var start = new ProcessStartInfo(program) { RedirectStandardOutput = true };
+        foreach (var a in arguments) start.ArgumentList.Add(a);
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        return process.ExitCode == 0 ? output : "";
     }
 }

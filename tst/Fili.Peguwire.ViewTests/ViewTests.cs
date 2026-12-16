@@ -335,6 +335,89 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// Peguwire's own speech model (D75) in the panel: the offer says its size, the download shows how far it is and
+    /// can be cancelled, and only a downloaded one can be removed. Each control shows only in its own state.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_speech_model_s_offer_progress_and_removal_show_each_in_its_turn()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm });
+        try
+        {
+            var book = new Companion.Proposals.ProposalBook();
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+                _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
+            var ear = new DownloadableEar();
+            companion.Listener = new Voice.Listener(() => ear, new Voice.Speaker(() => null));
+            companion.Toggle();
+            Settle();
+            var pane = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CompanionPane");
+            foreach (var expander in pane.GetVisualDescendants().OfType<Expander>())
+                expander.IsExpanded = true;
+            Settle();
+            bool Shown(string name) => pane.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name).IsEffectivelyVisible;
+            void Only(string? name)
+            {
+                Settle();
+                foreach (var each in new[] { "DownloadVoiceButton", "VoiceModelRow", "RemoveVoiceModelButton" })
+                    Assert.True(Shown(each) == (each == name), $"{each}, when only {name ?? "none"} should show");
+            }
+            Only(null);
+
+            await companion.TalkAsync();
+            Only("DownloadVoiceButton");
+            var offer = pane.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DownloadVoiceButton");
+            Assert.Contains("190", offer.Content as string, StringComparison.Ordinal);
+            Assert.Equal(offer.Content, AutomationProperties.GetName(offer));
+            Capture(window, "companion-voice-offer");
+
+            var downloading = companion.DownloadVoiceAsync();
+            companion.VoiceModelProgress = 0.4;
+            Only("VoiceModelRow");
+            var cancel = pane.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CancelVoiceModelButton");
+            Assert.InRange(cancel.TranslatePoint(new Point(cancel.Bounds.Width, 0), pane)!.Value.X, 1, pane.Bounds.Width); // not cut off
+            Capture(window, "companion-voice-download");
+            ear.Finish.SetResult();
+            await downloading;
+            Only("RemoveVoiceModelButton");
+            companion.RemoveVoiceModel();
+            Only(null);
+            AssertNoProblems();
+        }
+        finally
+        {
+            _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>A recogniser whose model can be downloaded, and is once told to finish.</summary>
+    sealed class DownloadableEar : Common.ISpeechIn, Common.ISpeechModel
+    {
+        public TaskCompletionSource Finish { get; } = new();
+        public string Engine => "fake";
+        public bool Refused => false;
+        public bool Downloaded { get; private set; }
+        public bool CanListen(string language) => Downloaded;
+        public bool CanDownload(string language) => !Downloaded;
+        public Common.ISpeechModel? Model => this;
+        public Companion.Brains.LocalModelInfo Info { get; } = new("Tiny ear", 190_000_000, "MIT", "its maker");
+        public Task<string?> ListenAsync(IReadOnlyList<string> choices, string language, TimeSpan window, CancellationToken cancel, CancellationToken finish = default) =>
+            Task.FromResult<string?>(null);
+
+        public async Task<Companion.Brains.LocalDownload> DownloadAsync(IProgress<double> progress, CancellationToken cancel)
+        {
+            await Finish.Task;
+            Downloaded = true;
+            return Companion.Brains.LocalDownload.Done;
+        }
+
+        public void Remove() => Downloaded = false;
+    }
+
+    /// <summary>
     /// The stop works wherever the person is (FR-17): with a dialog open in a window of its own, as on the
     /// desktop, its chord there stops the companion and withdraws every pending proposal.
     /// </summary>

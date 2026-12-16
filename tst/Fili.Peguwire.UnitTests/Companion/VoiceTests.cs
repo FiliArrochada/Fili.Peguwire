@@ -442,6 +442,17 @@ public sealed class VoiceTests
     }
 
     [Fact]
+    public async Task A_recogniser_too_heavy_to_leave_running_never_watches_for_the_stop()
+    {
+        var ear = new FakeEar("en") { Hears = ["no"], WatchesStop = false };
+        var listener = new Listener(() => ear, new Speaker(() => null));
+        Assert.Equal("no", await listener.PressAsync(["yes", "no"], "en", Test)); // a press works
+        listener.WatchStop(true, "en", () => { });
+        Assert.False(listener.Watching);
+        Assert.Single(ear.Windows); // only the press listened
+    }
+
+    [Fact]
     public async Task A_missing_language_is_offered_only_where_the_system_can_download_it()
     {
         var ear = new FakeEar("en") { Downloadable = ["en-US", "es-ES", "pt-BR"] };
@@ -479,6 +490,14 @@ public sealed class VoiceTests
 
         /// <summary>The languages a download was asked for, in order.</summary>
         public List<string> Asked { get; } = [];
+
+        /// <summary>The model Peguwire itself downloads for it, if any.</summary>
+        public ISpeechModel? Model { get; init; }
+
+        /// <summary>False: too heavy to run for as long as a turn does.</summary>
+        public bool WatchesStop { get; init; } = true;
+
+        public bool CanWatchStop(string l) => WatchesStop;
 
         public bool CanDownload(string l) => VoiceMatch.Pick(Downloadable, l) is not null;
 

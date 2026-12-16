@@ -49,6 +49,14 @@
     <PackageVersion Include="System.Speech" Version="10.0.14" />
   </ItemGroup>
 
+  <ItemGroup Label="Voice input">
+    <!-- whisper.cpp from .NET (MIT), for a language the system has no recogniser for; the two go together. -->
+    <PackageVersion Include="Whisper.net" Version="1.9.1" />
+    <PackageVersion Include="Whisper.net.Runtime" Version="1.9.1" />
+    <!-- The microphone on Windows (MIT). -->
+    <PackageVersion Include="NAudio.WinMM" Version="3.3.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Packaging">
     <!-- Installer and app self-update. Keep in step with the vpk tool in dotnet-tools.json. -->
     <PackageVersion Include="Velopack" Version="1.2.161" />

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Fili.Peguwire.Common;
+using Fili.Peguwire.Companion;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Transport.Ssh;
@@ -13,6 +14,7 @@ using Fili.Peguwire.Transport.Rdp;
 using Fili.Peguwire.Transport.Rdp.Host;
 using Fili.Peguwire.Transport.Web;
 using Fili.Peguwire.Transport.Web.Host;
+using Fili.Peguwire.Voice.Whisper;
 using HerdrNet;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -213,7 +215,12 @@ internal static class Program
         if (OperatingSystem.IsWindows())
         {
             builder.Services.AddSingleton<ISpeechOut, WindowsSpeechOut>();
-            builder.Services.AddSingleton<ISpeechIn, WindowsSpeechIn>();
+            // Windows' own recogniser where it knows the language; else Whisper, downloaded at the person's request (D75).
+            builder.Services.AddSingleton<WindowsSpeechIn>();
+            builder.Services.AddSingleton<ISpeechIn>(p => OperatingSystem.IsWindows()
+                ? new WhisperSpeechIn(p.GetRequiredService<WindowsSpeechIn>(), DesktopCompanion.Microphone(builder.Configuration["companion-microphone"]),
+                    new WhisperEngine(), Path.Combine(CompanionSetup.DesktopRoot, "voice"), WhisperEngine.Supported, p.GetRequiredService<ILogger<WhisperSpeechIn>>())
+                : throw new PlatformNotSupportedException());
         }
         else if (OperatingSystem.IsLinux())
             builder.Services.AddSingleton<ISpeechOut, LinuxSpeechOut>();

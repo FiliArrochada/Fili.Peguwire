@@ -160,6 +160,19 @@ foreach (var pack in runtimePacks)
     entries.Add(new(pack.Title, Path.GetFileName(versionDir), pack.Licence, pack.Copyright, pack.Url, hashes));
 }
 
+// Voice input on Windows (src/Fili.Peguwire.Desktop): whisper.cpp's native files, taken from a package whose own
+// targets are not used, and Microsoft's C++ runtime, which build/pack.cs puts beside them.
+if (head == "Desktop" && runtime == "win-x64")
+{
+    var packages = XDocument.Load(Path.Combine(repo, "Directory.Packages.props"));
+    var native = packages.Descendants("PackageVersion").First(p => (string?)p.Attribute("Include") == "Whisper.net.Runtime").Attribute("Version")!.Value;
+    const string ggml = "Copyright (c) 2023-2026 The ggml authors";
+    entries.Add(new("whisper.cpp (Whisper.net.Runtime)", native, "MIT", ggml, "https://github.com/ggml-org/whisper.cpp",
+        [AddText("whisper.cpp licence", $"MIT License\n\n{ggml}\n\n" + string.Join("\n\n", GetSpdx("MIT").Split("\n\n").SkipWhile(p => !p.StartsWith("Permission is hereby granted", StringComparison.Ordinal))))]));
+    entries.Add(new("Microsoft Visual C++ runtime", "14", "Microsoft Visual Studio licence terms (distributable code)", "Microsoft Corporation",
+        "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files", []));
+}
+
 // The Pasture's art and font, inside the app itself (src/Fili.Peguwire/Assets/Pasture) in every head: all CC0,
 // credited although no credit is required. Where each came from and how it was checked: ASSET_CREDITS.md.
 (string Title, string Author, string Url)[] art =

@@ -6,6 +6,12 @@ public partial class French
     public string Voice_CanDownload => "La saisie vocale dans cette langue n’est pas encore sur cet appareil, mais Android peut la télécharger pour son propre outil de reconnaissance. Choisissez Télécharger la saisie vocale. En attendant, tapez ou utilisez les boutons.";
     public string Voice_Download => "Télécharger la saisie vocale";
     public string Voice_Downloading => "Android télécharge la saisie vocale dans cette langue…";
+    public string Voice_ModelOffer => "Windows n’a pas de reconnaissance vocale pour cette langue. Peguwire peut en télécharger une qui fonctionne sur cet ordinateur : {0}, {1} Mo, licence {2}, de {3}. Ce que vous dites reste sur cet ordinateur et n’est jamais enregistré. En attendant, tapez ou utilisez les boutons.";
+    public string Voice_ModelDownload => "Télécharger la saisie vocale ({0} Mo)";
+    public string Voice_ModelDownloading => "Peguwire télécharge encore la saisie vocale.";
+    public string Voice_ModelRemove => "Supprimer la saisie vocale téléchargée";
+    public string Voice_ModelRemoved => "La saisie vocale téléchargée a été supprimée de cet ordinateur.";
+    public string Voice_ModelNotRemoved => "La saisie vocale téléchargée n’a pas pu être supprimée : un autre programme l’utilise. Réessayez plus tard.";
     public string Voice_Downloaded => "La saisie vocale est prête dans cette langue. Appuyez sur le micro.";
     public string Voice_DownloadScheduled => "Android téléchargera la saisie vocale dans cette langue plus tard (il peut attendre le Wi-Fi ou vous demander d’abord). Appuyez de nouveau sur le micro une fois terminé.";
     public string Voice_DownloadFailed => "Android n’a pas téléchargé la saisie vocale dans cette langue (annulé ou impossible pour l’instant). Tapez ou utilisez les boutons, ou appuyez sur le micro pour qu’il soit proposé de nouveau.";

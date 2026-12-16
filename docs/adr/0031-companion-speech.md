@@ -6,6 +6,11 @@ until the companion's design is approved.
 
 **Decision ID:** ADR-0031.
 
+**Amended (2026-12-16, D75):** on Windows the app downloads a recogniser of its own, Whisper small, at the
+person's request, for a language Windows has none for. It is the rejected "local speech model" as the opt-in
+foreseen there: not shipped with the app, 190 MB, checked by its hash, removable. "The app never installs a voice
+or recogniser" still holds for the system's own.
+
 **Context.** The owner wants voice in every app language, both ways (D9): English, European
 Portuguese, Spanish, French. Cloud voice paths are opt-in and off by default (D20), and the MVP ships
 cloud speech input as an opt-in so pt-PT and Linux can listen (D25). Stage 2 and Copilot's matrix found

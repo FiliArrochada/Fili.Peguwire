@@ -33,6 +33,34 @@ public static class ChoiceMatch
     }
 
     /// <summary>
+    /// The choice in a recogniser's one result that gives no confidence (Whisper's). As <see cref="Pick"/>, and a
+    /// phrase of three words or more may also be one letter off ("utilização em reposições" is "Utilização e
+    /// reposições"; owner, 2026-12-16), when it is near exactly one choice. A short word must be exact: one letter
+    /// there is another word.
+    /// </summary>
+    public static string? PickNear(string result, IReadOnlyList<string> choices)
+    {
+        if (Pick([result], null, choices, 0) is { } exact)
+            return exact;
+        var heard = Fold(result);
+        var near = choices.Where(c => Fold(c) is var key && key.Count(x => x == ' ') >= 2 && OneLetterApart(key, heard)).Take(2).ToList();
+        return near.Count == 1 ? near[0] : null;
+    }
+
+    /// <summary>One letter added, dropped or changed, and no more.</summary>
+    static bool OneLetterApart(string a, string b)
+    {
+        if (a.Length > b.Length)
+            (a, b) = (b, a);
+        if (b.Length - a.Length > 1)
+            return false;
+        var i = 0;
+        while (i < a.Length && a[i] == b[i])
+            i++;
+        return a.Length == b.Length ? string.CompareOrdinal(a, i + 1, b, i + 1, b.Length) == 0 : string.CompareOrdinal(a, i, b, i + 1, b.Length) == 0;
+    }
+
+    /// <summary>
     /// Why <see cref="Pick"/> took none of <paramref name="results"/>, for the log: a kind, never the words. The
     /// nearest miss wins: a choice heard below the floor, then a choice inside a longer result, then other words.
     /// </summary>

@@ -897,9 +897,16 @@ second one running beside it. Crush
   hears a BR5 question, yes, no or the stop word: a question is asked, no refuses the open
   card, yes never approves anything, stop stops. While the app speaks or a turn runs, the stop word alone
   is listened for, and only counts when it is not in what the app is saying.
+- **Windows without the language** (European Portuguese always; D75): the panel offers *Download voice input*
+  (Whisper small, 190 MB, MIT), with progress and cancel, and its settings remove it. It runs on the computer, loaded
+  for each press and freed after. A phrase of three words or more may be one letter off (`ChoiceMatch.PickNear`).
+  The stop word is not listened for while it is used: the button, the chord, or "stop" after a press.
 - **Code:** `src/Fili.Peguwire/Voice/` (`Speaker`, `Listener`, `SpokenWords`, `VoiceMatch`, `SsipSession`),
   `Common/ISpeechOut.cs`, `Desktop/DesktopSpeech.cs` (SAPI on Windows, speech-dispatcher over SSIP on
-  Linux). Tests: `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
+  Linux), `src/Fili.Peguwire.Voice.Whisper` (`WhisperSpeechIn` picks Windows' recogniser or Whisper) and
+  `Desktop/WindowsMicrophone.cs`. `pack.cs` ships Microsoft's C++ runtime beside whisper.cpp.
+  `--companion-microphone <folder>` (debug) hears 16 kHz recordings, one a press. Tests:
+  `Companion/WhisperSpeechInTests`, `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
 - **Docs:** design 29 (phase 5 in 18).
 - **Shipped:** not yet: behind `--companion`.
 - **Android:** `AndroidSpeech.cs` in its head: local text-to-speech, and the on-device recogniser (Android 12+)
@@ -914,7 +921,7 @@ second one running beside it. Crush
   heard nothing at all: its one microphone read silence from every audio source, a hardware fault, not the
   app's. An Honor's permission dialogs took no taps, not even adb's (`pm grant` instead). An emulator on
   Android 7.1 says voice is unavailable, in words.
-- **Limits:** voice input is Windows only on a computer (SAPI's recognisers: no pt-PT); Linux speaks but does not
+- **Limits:** voice input is Windows only on a computer; Whisper was measured on one Portuguese voice, not in Spanish or French; Linux speaks but does not
   listen; macOS and the page have no voice. Seen live on test machines from recorded speech, never a
   real microphone in a room. Nothing heard or spoken is logged or stored.
 

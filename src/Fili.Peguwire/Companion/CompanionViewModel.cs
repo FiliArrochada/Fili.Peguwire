@@ -613,7 +613,16 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     }
 
     /// <summary>The microphone (F6, F9): push to talk, and the spoken stop. Null where the head has none.</summary>
-    public Voice.Listener? Listener { get; set; }
+    public Voice.Listener? Listener
+    {
+        get;
+        set
+        {
+            field = value;
+            OnPropertyChanged(nameof(VoiceModelDownloaded)); // the panel may be bound already
+            OnPropertyChanged(nameof(VoiceDownloadText));
+        }
+    }
 
     /// <summary>A press is listening: the panel's indicator, said to a screen reader.</summary>
     [ObservableProperty] private bool _listening;
@@ -637,12 +646,12 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         {
             // Missing but the system can get it (Android 13+): offered, never done unasked (owner, 2026-12-09).
             if (VoiceDownloading)
-                Say(Tr.Voice_Downloading); // asked for already: still coming, not "unavailable"
+                Say(listener.Model is null ? Tr.Voice_Downloading : Tr.Voice_ModelDownloading); // asked for already: still coming, not "unavailable"
             else if (listener.CanDownload(language))
             {
                 _downloadLanguage = language;
                 VoiceDownloadOffered = true;
-                Say(Tr.Voice_CanDownload);
+                Say(listener.Model is { Info: var m } ? Fmt(Tr.Voice_ModelOffer, m.Name, Mb(m.Bytes), m.Licence, m.Publisher) : Tr.Voice_CanDownload);
             }
             else
                 Say(why);
@@ -702,7 +711,72 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     }
 
     /// <summary>The device's system can download the app's language for its recogniser: the panel offers it.</summary>
-    [ObservableProperty] private bool _voiceDownloadOffered;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VoiceDownloadText))]
+    private bool _voiceDownloadOffered;
+
+    static string Mb(long bytes) => (bytes / 1e6).ToString("0", CultureInfo.CurrentCulture);
+
+    /// <summary>The offer's button: a model Peguwire itself downloads says its size.</summary>
+    public string VoiceDownloadText => Listener?.Model is { Info: var m } ? Fmt(Tr.Voice_ModelDownload, Mb(m.Bytes)) : Tr.Voice_Download;
+
+    /// <summary>Peguwire itself is downloading the speech model (D75): the panel shows how far, and can cancel.</summary>
+    [ObservableProperty] private bool _voiceModelDownloading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VoiceModelProgressText))]
+    private double _voiceModelProgress;
+
+    public string VoiceModelProgressText => Fmt(Tr.Companion_LocalDownloading, (int)(VoiceModelProgress * 100));
+
+    /// <summary>The speech model is on this device: the companion's settings offer to remove it.</summary>
+    public bool VoiceModelDownloaded => Listener?.Model is { Downloaded: true };
+
+    CancellationTokenSource? _voiceModelCancel;
+
+    [RelayCommand]
+    public void CancelVoiceModel() => _voiceModelCancel?.Cancel();
+
+    /// <summary>The person removes the speech model; a press listening with it ends first.</summary>
+    [RelayCommand]
+    public void RemoveVoiceModel()
+    {
+        if (Listener is not { Model: { Downloaded: true } model } listener)
+            return;
+        listener.CancelPress();
+        model.Remove();
+        OnPropertyChanged(nameof(VoiceModelDownloaded));
+        Message = model.Downloaded ? Tr.Voice_ModelNotRemoved : Tr.Voice_ModelRemoved;
+    }
+
+    /// <summary>Peguwire's own download (D75): only on the person's button, kept only if its hash matches. Said as it ends.</summary>
+    async Task DownloadVoiceModelAsync(Common.ISpeechModel model)
+    {
+        using var cancel = new CancellationTokenSource();
+        _voiceModelCancel = cancel;
+        VoiceDownloadOffered = false;
+        VoiceModelProgress = 0;
+        VoiceDownloading = VoiceModelDownloading = true;
+        LocalDownload outcome;
+        try
+        {
+            outcome = await model.DownloadAsync(new Progress<double>(p => VoiceModelProgress = p), cancel.Token).ConfigureAwait(true);
+        }
+        finally
+        {
+            _voiceModelCancel = null;
+            VoiceDownloading = VoiceModelDownloading = false;
+            OnPropertyChanged(nameof(VoiceModelDownloaded));
+        }
+        Say(outcome switch
+        {
+            LocalDownload.Done => Tr.Voice_Downloaded,
+            LocalDownload.HashMismatch => Tr.Companion_LocalHashMismatch,
+            LocalDownload.Cancelled => Tr.Companion_LocalCancelled,
+            LocalDownload.NoRoom => Fmt(Tr.Companion_LocalNoRoom, Gb(model.Info.Bytes)),
+            _ => Tr.Companion_LocalFailed,
+        });
+    }
 
     /// <summary>The system is downloading it now.</summary>
     [ObservableProperty] private bool _voiceDownloading;
@@ -711,14 +785,19 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     string? _downloadLanguage;
 
     /// <summary>
-    /// The person took the offer: the system is asked to download the language for its own recogniser (the app
-    /// downloads nothing itself). Said when it is ready, put off or refused.
+    /// The person took the offer: Peguwire downloads its speech model where the head has one (D75), otherwise the
+    /// system is asked to download the language for its own recogniser. Said when it is ready, put off or refused.
     /// </summary>
     [RelayCommand]
     public async Task DownloadVoiceAsync()
     {
         if (Listener is not { } listener || _downloadLanguage is not { } language || VoiceDownloading)
             return;
+        if (listener.Model is { } model)
+        {
+            await DownloadVoiceModelAsync(model);
+            return;
+        }
         VoiceDownloadOffered = false;
         VoiceDownloading = true;
         Say(Tr.Voice_Downloading);

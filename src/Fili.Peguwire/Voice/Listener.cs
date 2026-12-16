@@ -42,6 +42,9 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
     /// <summary>The device's recogniser lacks <paramref name="language"/> but its system can download it (Android 13+).</summary>
     public bool CanDownload(string language) => input() is { } i && !i.CanListen(language) && i.CanDownload(language);
 
+    /// <summary>The speech model Peguwire can download here, or has; null where there is none (the system's own is asked for instead).</summary>
+    public ISpeechModel? Model => input()?.Model;
+
     /// <summary>Asks the system to download <paramref name="language"/> for its recogniser, at the person's request.</summary>
     public async Task<SpeechDownload> DownloadAsync(string language, CancellationToken cancel)
     {
@@ -122,7 +125,7 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
     /// The spoken stop (F9): listens for the language's stop word while <paramref name="active"/> (a turn or
     /// the app's speech runs), and calls <paramref name="stop"/> once when it is heard and counts
     /// (<see cref="SpokenWords.StopCounts"/>). Not before the microphone was used this run, not while a press
-    /// listens, not where the language has no recogniser: the chord and the button are the stop there.
+    /// listens, not where the language has no recogniser or one too heavy to leave running (<see cref="ISpeechIn.CanWatchStop"/>): the chord and the button are the stop there.
     /// </summary>
     public void WatchStop(bool active, string language, Action stop)
     {
@@ -131,7 +134,7 @@ public sealed class Listener(Func<ISpeechIn?> input, Speaker speaker, ILogger? l
         lock (_gate)
         {
             engine = input();
-            if (!active || !_allowed || _press is not null || engine is null || !engine.CanListen(language))
+            if (!active || !_allowed || _press is not null || engine is null || !engine.CanListen(language) || !engine.CanWatchStop(language))
             {
                 _watch?.Cancel();
                 _watch = null;

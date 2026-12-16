@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Voice input on this computer for a language the system's recogniser lacks (ADR-0031, D75): Whisper small
+       through whisper.cpp, its model downloaded at the person's request. The native library is the head's to
+       ship (Fili.Peguwire.Desktop.csproj), so only a head that runs it references this. -->
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.Voice.Whisper</RootNamespace>
+    <AssemblyName>Fili.Peguwire.Voice.Whisper</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <!-- The pinned, hash-checked download of a model file. -->
+    <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.Local\Fili.Peguwire.Companion.Brain.Local.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Whisper.net" />
+  </ItemGroup>
+
+</Project>

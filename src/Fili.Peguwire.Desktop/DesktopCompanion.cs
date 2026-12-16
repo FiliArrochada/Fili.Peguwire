@@ -6,6 +6,7 @@ using Fili.Peguwire.Companion.Brain.OpenAi;
 using Fili.Peguwire.Companion.Brains;
 using Fili.Peguwire.Companion.Containment;
 using Fili.Peguwire.Companion.Tools;
+using Fili.Peguwire.Voice.Whisper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -62,6 +63,14 @@ static class DesktopCompanion
             MakeLocal = (folder, data) => Local(folder, IsDebug ? engine : null, data),
         });
     }
+
+    /// <param name="recordings">
+    /// <c>--companion-microphone &lt;folder&gt;</c>: recorded phrases (.wav) to hear instead, one a press, for acceptance on a
+    /// machine without a microphone; debug builds only.
+    /// </param>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public static IMicrophone Microphone(string? recordings) =>
+        IsDebug && recordings is { Length: > 0 } ? new RecordedMicrophone(recordings) : new WindowsMicrophone();
 
     static LocalBrainSetup? Local(string folder, string? engineFolder, ICompanionData data)
     {

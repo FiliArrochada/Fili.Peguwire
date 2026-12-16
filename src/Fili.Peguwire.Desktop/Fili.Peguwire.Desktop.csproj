@@ -42,6 +42,13 @@
           Link="reporters\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- whisper.cpp for voice input (D75), where Whisper.net looks for it. It needs Microsoft's C++ runtime,
+       which build/pack.cs puts beside it: a computer without Visual Studio may not have it. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
+    <None Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" Link="runtimes\win-x64\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
     <!-- Pairing over SSH: joining computers (client) and letting devices in (offer side, askpass). -->
@@ -52,6 +59,7 @@
     <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Companion.Brain.Local\Fili.Peguwire.Companion.Brain.Local.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.Voice.Whisper\Fili.Peguwire.Voice.Whisper.csproj" />
     <!-- Pairing through Peguwire's own web gateway: joining (client) and letting devices in (the gateway). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web.Host\Fili.Peguwire.Transport.Web.Host.csproj" />
@@ -71,6 +79,9 @@
     <PackageReference Include="Tmds.DBus.Protocol" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
     <PackageReference Include="System.Speech" />
+    <PackageReference Include="NAudio.WinMM" />
+    <!-- Only its Windows x64 files, below: its own targets would copy every system's into every build. -->
+    <PackageReference Include="Whisper.net.Runtime" ExcludeAssets="all" GeneratePathProperty="true" />
     <!-- Dev tools only in Debug. Avalonia 12 ships them as AvaloniaUI.DiagnosticsSupport. -->
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>

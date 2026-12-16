@@ -46,6 +46,10 @@ consolidated here; statuses are its: **V** verified (a page or probe, 2026-12-05
 | **Browser** (later for voice) | Web Speech with `processLocally`: Edge preview V for en, pt-PT, es, **not fr** (Canary and Dev channels only, behind a flag: not shippable to the public); Chrome U; none on Safari or Chrome Android (V). The default recogniser is C with an unknown destination, so off | `speechSynthesis` with local voices only (the OS's), L, V |
 | **macOS, iOS** (later) | `SFSpeechRecognizer` on-device for en, es, fr (I); **pt-PT server only** (I), so off unless opted in | `AVSpeechSynthesizer`, L, V, pt-PT included |
 
+**Since 2026-12-16 (D75)** Windows hears pt-PT, and any other app language it has no recogniser for, through
+Whisper small on the computer, once the person downloads it ([19](19-phase6.md) § Voice input in Portuguese). The
+rest of this section is the study as it stood.
+
 **The gap the data does not close.** No head has a confirmed local recogniser for pt-PT except
 Edge's preview, which is not shippable. D25's cloud opt-in is the only route that works across heads today. **Which cloud
 recogniser** is not chosen: Azure and Google list pt-PT speech to text (V), OpenAI names no pt-PT (V)
@@ -76,9 +80,9 @@ it, the cell falls back as written. Unverified cells are resolved by the run nam
 | Head | Language | F5 spoken alerts | F6 voice answers | F9 spoken stop | Verified by |
 |---|---|---|---|---|---|
 | Windows desktop | en | local voice (installed, F1) | local constrained (en-US installed, F1); dictation by cloud | local | F1 (this desktop); the Windows desktop pass ([11](11-quality.md)) lists installed recognisers and voices first |
-| Windows desktop | pt-PT | local voice (Helia) **if the person installed it**, else silent with a notice | **no local pack**: typing/buttons, or cloud (free answers only; a confirmation stays typed or by button) | **chord and button only** | the same; F1 found no pt-PT voice installed |
-| Windows desktop | es | local voice if installed, else silent with a notice | local constrained if its recogniser is installed (U), else typing/buttons, or cloud | local if installed, else chord and button | the same |
-| Windows desktop | fr | local voice if installed, else silent with a notice | local constrained if its pack is installed (pack exists, V), else typing/buttons, or cloud | local if installed, else chord and button | the same |
+| Windows desktop | pt-PT | local voice (Helia) **if the person installed it**, else silent with a notice | **no local pack**: Whisper once downloaded (D75), else typing/buttons | **chord and button only** | the same; F1 found no pt-PT voice installed |
+| Windows desktop | es | local voice if installed, else silent with a notice | local constrained if its recogniser is installed (U), else Whisper once downloaded (D75, unmeasured), else typing/buttons | local if installed, else chord and button | the same |
+| Windows desktop | fr | local voice if installed, else silent with a notice | local constrained if its pack is installed (pack exists, V), else Whisper once downloaded (D75, unmeasured), else typing/buttons | local if installed, else chord and button | the same |
 | Linux desktop | en, pt-PT, es, fr | espeak-ng if installed, else silent with a notice | **no local recogniser**: typing/buttons, or cloud (free answers only; a confirmation stays typed or by button) | **chord and button only** | the Linux VM pass |
 | Android | en, pt-PT, es, fr | embedded voice if the engine has the language, else silent | on-device if `checkRecognitionSupport` says so (U per phone; pt-PT unconfirmed), else typing/buttons, or cloud | on-device if supported, else chord and button | the real-phone pass (D26), each language |
 | Page | all | not in the MVP | not in the MVP | not in the MVP | — |

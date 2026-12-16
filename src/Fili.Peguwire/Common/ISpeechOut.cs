@@ -1,3 +1,5 @@
+using Fili.Peguwire.Companion.Brains;
+
 namespace Fili.Peguwire.Common;
 
 /// <summary>
@@ -57,6 +59,18 @@ public interface ISpeechIn
     bool Refused { get; }
 
     /// <summary>
+    /// Whether the spoken stop can be watched for in <paramref name="language"/> (F9): not with a recogniser too heavy
+    /// to run for as long as a turn does. The stop is its button, its chord, and the word after a press there.
+    /// </summary>
+    bool CanWatchStop(string language) => true;
+
+    /// <summary>
+    /// The speech model Peguwire itself downloads for a language the system cannot hear (D75), where this head has
+    /// one; null: <see cref="DownloadAsync"/> asks the system instead.
+    /// </summary>
+    ISpeechModel? Model => null;
+
+    /// <summary>
     /// The device's own recogniser lacks <paramref name="language"/> but can get it from its maker (Android 13+
     /// offers to download it, at the person's request: owner, 2026-12-09). Never another region's: a language
     /// the recogniser offers only for another region is not offered. False where the system cannot say.
@@ -68,6 +82,20 @@ public interface ISpeechIn
     /// approve, or wait for Wi-Fi); the app downloads nothing itself. Never throws for the system's failures.
     /// </summary>
     Task<SpeechDownload> DownloadAsync(string language, CancellationToken cancel) => Task.FromResult(SpeechDownload.Failed);
+}
+
+/// <summary>A speech model Peguwire downloads at the person's request, checks by its hash and removes at their request.</summary>
+public interface ISpeechModel
+{
+    /// <summary>Its name, size, licence and publisher, shown before anything is downloaded.</summary>
+    LocalModelInfo Info { get; }
+
+    bool Downloaded { get; }
+
+    /// <summary>Downloads it, reporting the share done (0–1); never kept unless its hash matches. Never throws for the network or the disk.</summary>
+    Task<LocalDownload> DownloadAsync(IProgress<double> progress, CancellationToken cancel);
+
+    void Remove();
 }
 
 /// <summary>What became of asking the system to download a recogniser language.</summary>

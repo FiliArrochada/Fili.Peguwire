@@ -677,6 +677,82 @@ public sealed class CompanionViewModelTests : IDisposable
         Assert.Empty(deaf.Asked);
     }
 
+    sealed class FakeSpeechModel : ISpeechModel
+    {
+        public LocalModelInfo Info { get; } = new("Tiny ear", 190_000_000, "MIT", "its maker");
+        public bool Downloaded { get; private set; }
+        public bool Held { get; set; }
+        public int Downloads { get; private set; }
+        public Queue<LocalDownload> Outcomes { get; } = new();
+
+        public async Task<LocalDownload> DownloadAsync(IProgress<double> progress, CancellationToken cancel)
+        {
+            Downloads++;
+            if (Outcomes.TryDequeue(out var outcome))
+            {
+                Downloaded = outcome == LocalDownload.Done;
+                return outcome;
+            }
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancel);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            return LocalDownload.Cancelled;
+        }
+
+        public void Remove() => Downloaded = Held;
+    }
+
+    [Fact]
+    public async Task Peguwires_own_speech_model_is_described_first_downloaded_when_taken_cancelled_and_removed()
+    {
+        var model = new FakeSpeechModel();
+        var ear = new VoiceTests.FakeEar("xx-XX") { Downloadable = [Tr.CultureName], Model = model };
+        var panel = Panel();
+        panel.Listener = new Listener(() => ear, new Speaker(() => null));
+
+        await panel.TalkAsync();
+        Assert.True(panel.VoiceDownloadOffered);
+        Assert.Equal(0, model.Downloads); // offered, never done unasked
+        foreach (var part in new[] { "Tiny ear", "190", "MIT", "its maker" })
+            Assert.Contains(part, panel.Lines[^1].Text, StringComparison.Ordinal);
+        Assert.Contains("190", panel.VoiceDownloadText, StringComparison.Ordinal);
+
+        var downloading = panel.DownloadVoiceAsync();
+        Assert.True(panel.VoiceModelDownloading);
+        await panel.TalkAsync();
+        Assert.Equal(Tr.Voice_ModelDownloading, panel.Lines[^1].Text); // still coming, not offered twice
+        Assert.False(panel.VoiceDownloadOffered);
+        panel.CancelVoiceModel();
+        await downloading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(Tr.Companion_LocalCancelled, panel.Lines[^1].Text);
+        Assert.False(panel.VoiceModelDownloading);
+
+        model.Outcomes.Enqueue(LocalDownload.HashMismatch);
+        await panel.TalkAsync();
+        await panel.DownloadVoiceAsync();
+        Assert.Equal(Tr.Companion_LocalHashMismatch, panel.Lines[^1].Text);
+        Assert.False(panel.VoiceModelDownloaded);
+
+        model.Outcomes.Enqueue(LocalDownload.Done);
+        await panel.TalkAsync();
+        await panel.DownloadVoiceAsync();
+        Assert.Equal(Tr.Voice_Downloaded, panel.Lines[^1].Text);
+        Assert.True(panel.VoiceModelDownloaded);
+        Assert.Empty(ear.Asked); // the system was asked for nothing
+
+        model.Held = true;
+        panel.RemoveVoiceModel();
+        Assert.Equal(Tr.Voice_ModelNotRemoved, panel.Message);
+        model.Held = false;
+        panel.RemoveVoiceModel();
+        Assert.Equal(Tr.Voice_ModelRemoved, panel.Message);
+        Assert.False(panel.VoiceModelDownloaded);
+    }
+
     [Fact]
     public async Task A_press_while_the_language_downloads_says_it_is_still_coming()
     {
