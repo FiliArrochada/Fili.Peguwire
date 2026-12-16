@@ -7,7 +7,7 @@ using static Fili.Peguwire.Localization.Texts;
 namespace Fili.Peguwire.Updates;
 
 /// <summary>
-/// App updates: a check shortly after start (unless turned off in Settings) and on request; a newer
+/// App updates: a check shortly after start and every hour after (unless turned off in Settings) and on request; a newer
 /// version downloads in the background, then a line in the sidebar offers <i>Restart to update</i>.
 /// Nothing restarts until the person asks; a download left alone applies quietly after the window
 /// closes. Closing for the update is the normal close: panes detach, programs keep running.
@@ -65,11 +65,27 @@ public sealed partial class UpdatesViewModel : ObservableObject
             NotesRequested?.Invoke(ReadyVersion ?? "", Notes!);
     }
 
-    /// <summary>Schedules the first check, when the settings allow it and this build can update.</summary>
+    /// <summary>How long after each automatic check the next one waits: an app left open for days still hears of a release.</summary>
+    public static readonly TimeSpan RecheckInterval = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Schedules the automatic checks, when this build can update: the first after <see cref="FirstCheckDelay"/>,
+    /// then one every <see cref="RecheckInterval"/> until an update is ready. Settings › Check for updates is read
+    /// at each one, so turning it off or on needs no restart.
+    /// </summary>
     public void Start()
     {
-        if (_client.Unavailable is null && _settings.Current.CheckForUpdates != false)
-            _ui.PostAfter(FirstCheckDelay, () => _ = CheckAsync(manual: false));
+        if (_client.Unavailable is null)
+            _ui.PostAfter(FirstCheckDelay, () => _ = AutomaticCheckAsync());
+    }
+
+    async Task AutomaticCheckAsync()
+    {
+        if (_settings.Current.CheckForUpdates != false)
+            await CheckAsync(manual: false);
+        // A ready update stays offered until the person restarts; the next start checks again.
+        if (!IsReady)
+            _ui.PostAfter(RecheckInterval, () => _ = AutomaticCheckAsync());
     }
 
     /// <summary>Checks now; a manual check says what it found, an automatic one only speaks about a new version.</summary>
@@ -118,7 +134,7 @@ public sealed partial class UpdatesViewModel : ObservableObject
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // Offline or a feed problem: say so only when asked, try again next start.
+            // Offline or a feed problem: say so only when asked, try again at the next check.
             Say(manual ? Fmt(Tr.Updates_Failed, e.Message) : "");
         }
         finally

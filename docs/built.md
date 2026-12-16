@@ -1053,7 +1053,8 @@ shows them.
 - **Limits:** command-line errors are English only. `--profile` with an unknown name exits 2.
 
 ### Self-update
-- **Does:** every head checks 20 s after start (unless turned off in Settings) and on request, and
+- **Does:** every head checks 20 s after start and then every hour until an update is ready (unless
+  turned off in Settings, read at each check; hourly since 2026-12-15), and on request, and
   applies an update only when the person asks; the button says how (`IUpdateClient.Apply`). *Desktop*
   (Velopack): downloads in the background, offers *Restart to update* or applies quietly after the
   window closes; refuses, naming the program, when something still runs from the install folder.

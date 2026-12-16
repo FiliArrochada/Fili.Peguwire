@@ -20,7 +20,7 @@ public partial class French
     public string Settings_ConnectionCommand => "commande";
     public string Settings_AddConnection => "Ajouter une connexion";
     public string Settings_Updates => "Mises à jour";
-    public string Settings_CheckUpdates => "Chercher les mises à jour au démarrage";
+    public string Settings_CheckUpdates => "Chercher les mises à jour au démarrage et toutes les heures";
     public string Settings_UpdatesNote => "Met à jour cette application seulement. Herdr Core se met à jour lui-même (hc update).";
     public string Settings_Log => "Journal";
     public string Settings_DetailedLog => "Tenir un journal détaillé";

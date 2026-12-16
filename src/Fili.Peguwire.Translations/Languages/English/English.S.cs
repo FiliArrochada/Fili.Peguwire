@@ -20,7 +20,7 @@ public partial class English
     public string Settings_ConnectionCommand => "command";
     public string Settings_AddConnection => "Add connection";
     public string Settings_Updates => "Updates";
-    public string Settings_CheckUpdates => "Check for updates at start";
+    public string Settings_CheckUpdates => "Check for updates at start and every hour";
     public string Settings_UpdatesNote => "Updates this app only. Herdr Core updates itself (hc update).";
     public string Settings_Log => "Log";
     public string Settings_DetailedLog => "Keep a detailed log";

@@ -20,7 +20,7 @@ public partial class Portuguese
     public string Settings_ConnectionCommand => "comando";
     public string Settings_AddConnection => "Adicionar ligação";
     public string Settings_Updates => "Atualizações";
-    public string Settings_CheckUpdates => "Procurar atualizações ao abrir";
+    public string Settings_CheckUpdates => "Procurar atualizações ao abrir e de hora a hora";
     public string Settings_UpdatesNote => "Atualiza só esta aplicação. O Herdr Core atualiza-se sozinho (hc update).";
     public string Settings_Log => "Registo";
     public string Settings_DetailedLog => "Manter um registo detalhado";

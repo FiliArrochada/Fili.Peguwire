@@ -15,11 +15,14 @@ public sealed class UpdatesViewModelTests : IDisposable
         public string? Newer { get; set; }
         public string? Notes { get; set; }
         public Exception? Fails { get; set; }
-        public int Downloads, Applies;
+        public int Checks, Downloads, Applies;
         public bool? Restarted;
 
-        public Task<string?> CheckAsync(CancellationToken cancellationToken) =>
-            Fails is { } e ? Task.FromException<string?>(e) : Task.FromResult(Newer);
+        public Task<string?> CheckAsync(CancellationToken cancellationToken)
+        {
+            Checks++;
+            return Fails is { } e ? Task.FromException<string?>(e) : Task.FromResult(Newer);
+        }
 
         public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken)
         {
@@ -58,15 +61,52 @@ public sealed class UpdatesViewModelTests : IDisposable
     }
 
     [Fact]
-    public void The_first_check_waits_after_start_and_can_be_turned_off()
+    public void The_first_check_waits_after_start_then_one_comes_every_hour()
     {
         new UpdatesViewModel(_client, Settings(), _ui).Start();
         Assert.Equal(UpdatesViewModel.FirstCheckDelay, Assert.Single(_ui.Due).Delay);
+        Assert.Equal(0, _client.Checks);
 
-        _ui.Due.Clear();
-        var off = Settings();
-        off.Update(s => s with { CheckForUpdates = false });
-        new UpdatesViewModel(_client, off, _ui).Start();
+        for (var hour = 1; hour <= 3; hour++)
+        {
+            _ui.FireDue();
+            Assert.Equal(hour, _client.Checks);
+            Assert.Equal(TimeSpan.FromHours(1), Assert.Single(_ui.Due).Delay);
+        }
+
+        _client.Fails = new HttpRequestException("offline"); // a failed check is not the last one
+        _ui.FireDue();
+        Assert.Equal(4, _client.Checks);
+        Assert.Single(_ui.Due);
+    }
+
+    [Fact]
+    public void Turning_checks_off_or_on_takes_effect_at_the_next_one()
+    {
+        var settings = Settings();
+        settings.Update(s => s with { CheckForUpdates = false });
+        new UpdatesViewModel(_client, settings, _ui).Start();
+
+        _ui.FireDue();
+        _ui.FireDue();
+        Assert.Equal(0, _client.Checks);
+
+        settings.Update(s => s with { CheckForUpdates = true });
+        _ui.FireDue();
+        Assert.Equal(1, _client.Checks);
+    }
+
+    [Fact]
+    public void Once_an_update_is_ready_the_hourly_checks_stop()
+    {
+        _client.Newer = "0.2.0";
+        var vm = new UpdatesViewModel(_client, Settings(), _ui);
+        vm.Start();
+
+        _ui.FireDue();
+
+        Assert.True(vm.IsReady);
+        Assert.Equal(1, _client.Checks);
         Assert.Empty(_ui.Due);
     }
 

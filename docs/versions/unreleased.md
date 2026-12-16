@@ -11,6 +11,10 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Peguwire looks for updates every hour.** Besides the check shortly after it starts, a Peguwire
+  left open now looks for a new version every hour, so you hear of one without restarting. Turning
+  *Check for updates* off in Settings stops it at once.
+
 ### Fixed
 
 ## Before you update

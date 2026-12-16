@@ -20,7 +20,7 @@ public partial class Spanish
     public string Settings_ConnectionCommand => "comando";
     public string Settings_AddConnection => "Añadir conexión";
     public string Settings_Updates => "Actualizaciones";
-    public string Settings_CheckUpdates => "Buscar actualizaciones al iniciar";
+    public string Settings_CheckUpdates => "Buscar actualizaciones al iniciar y cada hora";
     public string Settings_UpdatesNote => "Solo actualiza esta aplicación. Herdr Core se actualiza solo (hc update).";
     public string Settings_Log => "Registro";
     public string Settings_DetailedLog => "Mantener un registro detallado";
