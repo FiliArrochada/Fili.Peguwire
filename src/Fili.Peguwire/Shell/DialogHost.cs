@@ -194,6 +194,8 @@ static class DialogFocus
     /// The first field (a form docks its buttons first, so not simply the first stop), else the first
     /// button; nothing when the content already put focus inside (a confirmation's Cancel). Text that
     /// can only be selected is not a field, nor is a page's tab (Settings starts at its first setting).
+    /// A form whose usual starting field is not its first marks it with class <c>first-field</c> (New
+    /// terminal's folder, below the computer and workspace).
     /// </summary>
     public static void FirstField(Visual root)
     {
@@ -202,7 +204,9 @@ static class DialogFocus
             return;
         var stops = root.GetVisualDescendants().OfType<InputElement>()
             .Where(e => e.Focusable && e.IsEffectivelyVisible && e.IsEffectivelyEnabled && e is not (TextBlock or TabItem)).ToList();
-        (stops.FirstOrDefault(e => e is not Button || e is ToggleButton) ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
+        (stops.FirstOrDefault(e => e.Classes.Contains("first-field"))
+            ?? stops.FirstOrDefault(e => e is not Button || e is ToggleButton)
+            ?? stops.FirstOrDefault())?.Focus(NavigationMethod.Tab);
     }
 }
 

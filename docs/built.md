@@ -269,7 +269,8 @@ platform). *Seen live* records where a person or a live run saw it work.
 
 ### Keyboard and focus
 - **Does:** dialogs and the drawer take focus, cycle Tab and give it back; Esc closes them; first
-  focus goes to the first field.
+  focus goes to the first field, or to one marked `first-field` (New terminal's folder, which sits
+  after the computer and workspace and before the program; since 2026-12-16).
 - **Code:** `Shell/DialogHost.cs` (`DialogFocus`), `DrawerHost`. Tests: view tests (Escape closes a
   dialog with focus anywhere, the pairing code's focus steps); `CommandPaletteTests` (arrows wrap,
   Enter runs).

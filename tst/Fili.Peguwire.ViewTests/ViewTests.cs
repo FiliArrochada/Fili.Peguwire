@@ -463,6 +463,67 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>New terminal opens on its folder (owner, 2026-12-16): after the computer and workspace, before the program, and it has the keyboard.</summary>
+    [AvaloniaFact]
+    public async Task New_terminal_opens_on_its_folder()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var layer = new Panel { IsVisible = false };
+        var window = Show(layer, 560, 900);
+        try
+        {
+            var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+                computers: [new("local", "This computer", false), new("box", "box", true)], computer: "local") { Folder = @"D:\work" };
+            var shown = new OverlayDialogHost(layer).ShowAsync("New terminal", _ => new NewTerminalView { DataContext = dialog });
+            Settle();
+
+            var folder = layer.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "FolderBox");
+            Assert.Same(folder, window.FocusManager?.GetFocusedElement());
+            double Y(Visual v) => v.TranslatePoint(new Point(0, 0), layer)!.Value.Y;
+            var visible = layer.GetVisualDescendants().OfType<InputElement>().Where(e => e.IsEffectivelyVisible).ToList();
+            var dropdowns = visible.OfType<ComboBox>().Where(c => Y(c) < Y(folder)).ToList();
+            Assert.Equal(2, dropdowns.Count); // the computer and the workspace
+            var shell = visible.OfType<RadioButton>().First();
+            Assert.True(Y(shell) > Y(folder), "the program's choice sits above the folder");
+
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Settle();
+            Assert.Null(await shown);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>Run as administrator is the shell's alone (owner, 2026-12-16): under the Shell choice, gone with Agent.</summary>
+    [AvaloniaFact]
+    public async Task Run_as_administrator_sits_under_the_shell_choice()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var dialog = new NewTerminalViewModel([], _ => Task.FromResult<string?>(null),
+            computers: [new("local", "This computer", false)], computer: "local");
+        var window = Show(new NewTerminalView { DataContext = dialog }, 560, 900);
+        try
+        {
+            double Y(Visual v) => v.TranslatePoint(new Point(0, 0), window)!.Value.Y;
+            var box = window.GetVisualDescendants().OfType<CheckBox>().Single();
+            var (shell, agent) = (window.GetVisualDescendants().OfType<RadioButton>().First(), window.GetVisualDescendants().OfType<RadioButton>().Last());
+            Assert.True(box.IsEffectivelyVisible);
+            Assert.True(Y(shell) < Y(box) && Y(box) < Y(agent), "the box sits between Shell and Agent");
+
+            dialog.IsAgent = true;
+            Settle();
+            Assert.False(box.IsEffectivelyVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     /// <summary>On a phone-width view, Tab from the drawer button reaches the settings gear (an unconfirmed report said never).</summary>
     [AvaloniaFact]
     public async Task On_a_narrow_view_tab_reaches_the_settings_gear()
