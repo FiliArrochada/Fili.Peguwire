@@ -159,10 +159,10 @@ answered as refused, as Android answers only one.
 | 1 | Every MVP row's live test | Desktop: F1–F9 passed (phases 3–5). Page: F1 and BR5. Phone (2026-12-09, below): BR5 and **F5 passed** in English and pt-PT; F6 heard by voice in English on a second phone, by tap and by hold (no computer paired: BR5's answer over a core unseen); **F9 unverified** (pt-PT has no recogniser) |
 | 2 | Steps beat the baseline | F1 in 1 (desktop, page); F3 ≤ 2 and F4 in 2 (phase 3); F6 in 2 on a phone (press, speak), **over a paired computer unseen** |
 | 3 | Time targets per brain | Met for both offered brains over 20 turns: the model server ([17](17-phase4.md)) and Claude Code (§ Claude Code measured, below: median 3.10 s, p90 3.99 s). Copilot not offered. BR2 offered by the owner's decision though a free-tier key missed the budget (§ 6b), with its warning; a paid key is unmeasured |
-| 4 | Every Must requirement | Passing on the desktop; FR-7 on the phone passed (2026-12-09); **FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there) |
+| 4 | Every Must requirement | Passing on the desktop; FR-7 on the phone passed (2026-12-09); **FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there). The phone no longer holds the desktop's release (D71) |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
 | 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
-| 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition has no engine |
+| 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition on Windows built, its check with a real microphone open (D75) |
 | 8 | No local model; BR5 with no brain | Yes, on desktop, page and phone |
 | 9 | Nothing regresses | Unit and view suites green |
 | 10 | Packages | System.Speech (phase 5) in the desktop's notices; none copyleft |
@@ -186,6 +186,65 @@ the person's data never went); its own self-test first (passed, 5.0 s) and one w
 33 tool calls (one to three a turn). Reported usage: about 9,400 input and 175 output tokens a turn (187,000 and
 3,500 in all), Claude's own estimate of cost $0.08 for the 20 (it fell from about $0.007 to $0.002 a turn as its
 cache warmed). Real turns spent: 22 (the self-test, the warm-up and the 20).
+
+### Copilot CLI measured (2026-12-15, D72)
+
+Copilot CLI 1.0.125 on the owner's subscription, on this computer (Windows), its default model (Claude Sonnet
+5.5, medium effort), driven by the real `CopilotBrain` (its self-test, containment, a new session each turn) with
+fixture tools in four languages (a harness outside the repo; the person's data never went).
+
+| Turns | Median (first text = whole turn: not streamed) | p90 | Range | NFR-2 |
+|---|---|---|---|---|
+| 17, all answered | 5.97 s | 8.26 s | 3.39–8.36 s | **misses** first text at the median (≤ 5 s); meets the other three (≤ 10 s; ≤ 8 s / 15 s) |
+
+24 tool calls (one to three a turn). About 1.9 s of each turn is Copilot starting. A turn costs one premium request.
+**Seventeen turns, not NFR-2's twenty:** of the owner's 20 requests, three went to finding why the self-test failed.
+So it stays unoffered. What could change that: showing its text as it comes (ACP sends it in pieces; the
+brain waits for the whole), or a lower effort. Neither is measured.
+
+**Found and fixed, each with a test red on a planted bug:**
+
+- **The self-test refused a contained Copilot.** 1.0.125's `session.tool_baseline` carries each tool's whole
+  definition, and the reader took every string of every list in it for a tool, a schema's `required` fields too. It
+  failed closed. It now reads only the tools' entries, the names in their definitions and `toolOrigins`; an entry it
+  cannot read fails the check. The real self-test then passed: exactly the seven tools, the sentinel untouched.
+- **The turn's words stayed in Copilot's home.** Beside the session folder, 1.0.125 keeps an index of its sessions,
+  `session-store.db`, with the words in it. It now goes with the session when the turn ends; seen gone after the
+  real turns. Nobody was affected: Copilot was never offered.
+
+Two risks recorded in [17](17-phase4.md) are settled by this run: how the baseline lists tools, and whether a real
+Copilot's permission titles are exactly the tools' names (they are).
+
+### Voice input in Portuguese (2026-12-16, D75)
+
+Windows has no European Portuguese recogniser, so Whisper small (q5_1, whisper.cpp through Whisper.net, MIT) was
+tried on the owner's voice: one phone recording, the panel's eight choices said twice (16) and six other phrases
+that must not be taken. Timed on a desktop Ryzen 5 7600.
+
+| Setup | Choices right | Other phrases taken | A choice taken for another | Median |
+|---|---|---|---|---|
+| Whisper alone | 7 of 16 | 0 of 6 | 0 | 2.5 s |
+| Told the phrases | 15 of 16 | 0 of 6 | 0 | 2.7 s |
+| Told the phrases, looking at 10 s in place of 30 | 13 of 16 | 0 of 6 | 0 | 0.8 s |
+| **As built:** the last, long phrases one letter off, through the app's own capture | **14 of 16** | 0 of 6 | 0 | 1.0 s, after 0.7 s of quiet |
+
+The misses as built: "Utilização e reposições" once and "parar" once (heard as "parada" in the runs above).
+**The one-letter rule was chosen after seeing these results, so a second recording has to confirm it.**
+
+- **Built:** `Fili.Peguwire.Voice.Whisper` (`WhisperSpeechIn`: Windows' recogniser first, else Whisper;
+  `PhraseCapture`: where a phrase starts and ends; `WhisperEngine`), `ChoiceMatch.PickNear`, the panel's offer with
+  its size, progress, cancel and removal. The model loads while the person speaks and is freed after each press:
+  436 MB at the peak, 68 MB after. Offered only on a 64-bit Intel or AMD processor with AVX2 and FMA.
+- **Riskiest part, proven first:** whisper.cpp's Windows files need Microsoft's C++ runtime, which a computer
+  without Visual Studio may lack. `pack.cs` ships it beside them, and the published files were seen to load that copy.
+  Not yet seen on a computer that has none.
+- **Seen live** in a debug build, in Portuguese, with recorded phrases for a microphone
+  (`--companion-microphone <folder>`): the offer, the real download, a question heard and answered, "não" heard,
+  "Abre o terminal" refused.
+- **Tests:** `WhisperSpeechInTests`, `VoiceTests`, `CompanionViewModelTests` and a view test, red on sixteen
+  planted bugs and on one real one (the cancel button ran off the panel).
+- **Open:** the second recording; a real microphone; a computer without the C++ runtime; Spanish and French on a
+  real voice; a slower computer's times.
 
 ### BR2 tried on a real provider (2026-12-08)
 

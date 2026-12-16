@@ -78,6 +78,11 @@ question, never a decision. Dates are when the owner answered.
 | D68 | **If S1–S3 pass, BR6 is built in the working tree behind `--companion`** (debug builds), its ADR and requirements written as proposed for the owner's review; nothing committed. | "Yes, behind the flag" | 2026-12-14 |
 | D69 | **If no model within 2.5 GB passes S1, one larger model just above it is tried** to see whether size is the cause; both are reported, and nothing is built on the larger one. | "Try the next tier" | 2026-12-14 |
 | D70 | **BR6 stops after S1.** No model within 2.5 GB passed; Qwen3.5 9B (5.68 GB) passed but fits neither D58 nor an 8 GB phone. The code stays behind `--companion`, offered to no one; S2 and S3 are not run further; ADR-0032 is on hold. | "Stop BR6 here" | 2026-12-15 |
+| D71 | **The first release is the desktop's.** The phone and the page keep the companion behind its flag until the phone's open checks pass ([19](19-phase6.md) § The MVP gate). | "Desktop first" | 2026-12-15 |
+| D72 | **Copilot CLI is measured** (20 premium requests), and offered only if it meets NFR-2. It missed one of the four limits ([19](19-phase6.md) § Copilot CLI measured), so it stays unoffered. | "Spend the 20 requests" | 2026-12-15 |
+| D73 | **BR6 stays on hold**, its code kept, until a small enough model passes S1 (confirms D70). | "Keep on hold" | 2026-12-15 |
+| D74 | **European Portuguese voice input on Windows comes before the first release:** the options are researched and brought to the owner before anything is built. Other gaps in voice input do not hold it. | "Portuguese on Windows" | 2026-12-15 |
+| D75 | **Whisper small is Windows' second recogniser**, for any app language Windows has none for: downloaded only when asked (190 MB, hash-checked, removable), run on the computer, told the phrases to expect. A phrase of three words or more may be one letter off; a short word must be exact. **No spoken stop with it.** The release waits for a check with a real microphone on the owner's PC ([19](19-phase6.md) § Voice input in Portuguese). | "Fast, forgive one letter"; "Any language Windows lacks"; "Leave it out for now"; "I'll plug in a microphone" | 2026-12-16 |
 **Study answers (plan e86969):**
 
 - **O1, a cloud key for BR2.** "i have no cloud api key, unless any inside a vm works." No key was

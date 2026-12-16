@@ -177,21 +177,21 @@ the owner pushes.
 Phases 1 to 6 are built behind `--companion` (the desktop) or `-p:PeguwireCompanion=true` (the phone and
 the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).
-- **Before the MVP gate:** the phone's voice on a real phone (D26), per language; a full BR2 answer on a phone
-  with a real key (BR2 is wired on the phone and the desktop since 2026-12-08 and reached Google from an
-  emulator; Claude Code's 20 timed turns passed the same day). Source:
+- **The desktop's MVP gate, first (D71):** pt-PT voice input on Windows is built (D75) and needs a second
+  recording, a real microphone and a computer without Microsoft's C++ runtime; the flag removed on the desktop only, *Settings › Companion* in the Settings window, the guide's
+  companion page (with a line to warm a model server first), the first release note.
+- **The phone's gate, after it:** voice input (F6) over a paired computer, and F9; a full BR2 answer with a real
+  key (BR2 is wired there and reached Google from an emulator). Spoken alerts (F5) passed on a real phone in
+  English and pt-PT; no phone recogniser has pt-PT. Source:
   [19](design/29-companion/19-phase6.md) § The MVP gate. Needs: the owner (a phone, a key).
-- **Leftovers from phase 4:** Copilot CLI measured over 20 turns (20 premium requests, the owner's to
-  spend), then offered through a self-test the person starts, its home under the companion's folder and
-  removed by *Delete all*; BR2 measured on a paid key (a free tier missed the budget, 2026-12-08). Source:
-  [17](design/29-companion/17-phase4.md) § Record. Needs: the owner (requests, a key). (A cold model server's
-  first turn now says, when it times out, to ask again once its model has loaded; the guide gets its companion
-  page at the MVP gate.)
+- **Leftovers from phase 4:** Copilot CLI missed NFR-2's first-text limit by a second (5.97 s, 17 turns, D72):
+  showing its text as it comes may meet it, measured again (20 more premium requests); offered, it also needs a
+  self-test the person starts and its home removed by *Delete all*. BR2 measured on a paid key (a free tier
+  missed the budget, 2026-12-08). Source: [19](design/29-companion/19-phase6.md) § Copilot CLI measured,
+  [17](design/29-companion/17-phase4.md) § Record. Needs: the owner (requests, a key).
 - **Leftovers from phase 5:** cloud dictation (left unbuilt by the owner's choice); voice input on
-  Linux and macOS; a pt-PT recogniser on Windows; a test with a real microphone in a room. Source:
+  Linux and macOS; a test with a real microphone in a room. Source:
   [18](design/29-companion/18-phase5.md) § Record.
-- **The MVP gate:** the flag removed, *Settings › Companion* in the Settings window, the guide's companion
-  page (with a line to warm a model server first), the first release note. Needs: the owner.
 - **BR6, a model on the device:** on hold (D70): no model within 2.5 GB passed S1. Reopening it needs a model
   that does, or the owner changing D58–D60. Source: [20](design/29-companion/20-on-device-brain.md).
 

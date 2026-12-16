@@ -315,12 +315,14 @@ Found while building the second BR1 and the model brains ([17](17-phase4.md)); n
   passes. A Copilot that stopped writing `session.tool_baseline` would be refused, never let through.
 - **A permission is granted by the tool call's title** being exactly one of Peguwire's tool names. A wrong
   grant can only reach a tool that was offered, and only Peguwire's seven pass the check; any other title
-  ends the turn. If a real Copilot titles its calls otherwise, its turns end (it fails closed).
-- **The baseline is read as Copilot 1.0.117 wrote it** (tool names under `name` or `toolName`). A version
-  that listed a tool under another key would hide it from the check; the self-test runs again for every
-  version, and the end-to-end run checks the shape.
-- **Whether Copilot keeps the words elsewhere in its home** (a log, a history) is not yet checked on the
-  real CLI; only `session-state` is cleared after each turn.
+  ends the turn. A real Copilot (1.0.125) titles them exactly so; one that did not would have its turns ended
+  (it fails closed).
+- **The baseline is read as Copilot 1.0.125 writes it** (`tools`, the names in their definitions,
+  `toolOrigins`); an entry it cannot read fails the check. A version that listed a tool in some other place
+  would hide it; the self-test runs again for every version.
+- **Copilot keeps the words in two places in its home:** `session-state` and `session-store.db`, its index of
+  sessions (found 2026-12-15, 1.0.125). Both go when the turn ends; nothing else there held any. A later version
+  may add a third.
 - **An ACP message line has no length limit** (the answer itself is capped at 64 KiB characters).
 - **Copilot on Linux gets the session bus** (`DBUS_SESSION_BUS_ADDRESS`), which its keyring needs; it
   could reach other services on that bus as the person can.
@@ -347,7 +349,10 @@ Found while building voice ([18](18-phase5.md)); none blocks the phase 5 gate.
 - **The confidence floor is 0.5**, set from measured Spanish ("parar" at 0.59). With only a handful of
   choices in the grammar, a wrong word above the floor is possible; *yes* never approves anything and
   *no* only refuses, so a mishearing cannot start, type or approve.
-- **pt-PT has no recogniser** on Windows: voice input says so in words and stays off.
+- **Whisper is native code run in the app** (D75), for a language Windows has no recogniser for. It reads a model
+  file pinned by address, size and SHA-256 and checked as it downloads; a file changed on the disk later is not
+  hashed again (the companion's folder is user-only). The download tells Hugging Face the computer's address and
+  nothing of the person. Audio stays in memory while a press listens and is never written; logs hold kinds and times.
 - **On Linux speech-dispatcher is spawned** by the app when none answers, on a user-only socket under
   the runtime folder; the spoken words reach that daemon and whichever output module it uses (espeak-ng
   locally, or a module the person configured to speak elsewhere).
