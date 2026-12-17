@@ -5,6 +5,7 @@
              xmlns:s="using:Fili.Peguwire.Settings"
              xmlns:shell="using:Fili.Peguwire.Shell"
              xmlns:setup="using:Fili.Peguwire.AgentSetup"
+             xmlns:companion="using:Fili.Peguwire.Companion"
              x:Class="Fili.Peguwire.Settings.SettingsView"
              x:DataType="s:SettingsViewModel">
 
@@ -354,6 +355,11 @@
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
+      </TabItem>
+
+      <!-- The companion (design 29), only where the head has one. Like the agents' page, it acts at once. -->
+      <TabItem x:Name="CompanionPage" Header="{loc:Localize Companion_Title}" IsVisible="{Binding HasCompanion}">
+        <companion:CompanionSettingsView DataContext="{Binding Companion}" />
       </TabItem>
 
       <TabItem Header="{loc:Localize Settings_Shortcuts}" IsVisible="{Binding HasKeyboard}">

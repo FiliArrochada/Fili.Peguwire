@@ -255,6 +255,7 @@ public partial interface IMessages
     string Companion_CardShare { get; }
     string Companion_CardRefuse { get; }
     string Companion_Settings { get; }
+    string Companion_SettingsNote { get; }
     string Companion_Brain { get; }
     /// <summary>{0} the destination.</summary>
     string Companion_SendsTo { get; }

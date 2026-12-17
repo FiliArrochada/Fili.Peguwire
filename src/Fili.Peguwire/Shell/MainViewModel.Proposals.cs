@@ -27,7 +27,12 @@ public sealed partial class MainViewModel
     public Companion.CompanionViewModel? Companion
     {
         get => _companion;
-        set => SetProperty(ref _companion, value);
+        set
+        {
+            if (value is not null)
+                value.SettingsAsked = () => ShowSettings(atCompanion: true);
+            SetProperty(ref _companion, value);
+        }
     }
 
     Companion.CompanionViewModel? _companion;

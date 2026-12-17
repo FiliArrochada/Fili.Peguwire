@@ -869,6 +869,12 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     // ---- turns ----
 
+    /// <summary>Opens the Settings window at the companion's page (set by the window's view model).</summary>
+    public Action? SettingsAsked { get; set; }
+
+    [RelayCommand]
+    void OpenSettings() => SettingsAsked?.Invoke();
+
     [RelayCommand]
     public void Toggle()
     {

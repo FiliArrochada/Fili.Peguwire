@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shell="using:Fili.Peguwire.Shell"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:c="using:Fili.Peguwire.Companion"
@@ -177,92 +176,9 @@
           </StackPanel>
         </Expander>
 
-        <!-- The companion's settings: the brain and its declaration (FR-10), the path (D28), local only (FR-14), the store. -->
-        <Expander Header="{loc:Localize Companion_Settings}" HorizontalAlignment="Stretch">
-          <StackPanel Spacing="8">
-            <ComboBox x:Name="BrainBox" ItemsSource="{Binding Brains}" SelectedItem="{Binding SelectedBrain, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
-                      AutomationProperties.Name="{loc:Localize Companion_Brain}" />
-            <Button x:Name="TestClaudeButton" Classes="outlined" Command="{Binding TestClaudeCommand}" IsVisible="{Binding CanTestClaude}" HorizontalAlignment="Left"
-                    AutomationProperties.Name="{loc:Localize Companion_TestClaude}">
-              <TextBlock Text="{loc:Localize Companion_TestClaude}" TextWrapping="Wrap" />
-            </Button>
-            <!-- BR3: a model server the person runs (an OpenAI-compatible address and its model); blank address removes it. -->
-            <StackPanel Spacing="4" IsVisible="{Binding CanSetServer}">
-              <TextBox x:Name="ServerAddressBox" Text="{Binding ServerAddress}" PlaceholderText="{loc:Localize Companion_ServerAddress}"
-                       AutomationProperties.Name="{loc:Localize Companion_ServerAddress}" />
-              <TextBox x:Name="ServerModelBox" Text="{Binding ServerModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
-                       AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
-              <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseServerCommand}" HorizontalAlignment="Left"
-                      Content="{loc:Localize Companion_UseServer}" AutomationProperties.Name="{loc:Localize Companion_UseServer}" />
-            </StackPanel>
-            <!-- BR2: a provider reached with the person's own key; the key is hidden as typed, kept only in the secret store,
-                 never shown again; a blank address removes the provider and its key. -->
-            <StackPanel Spacing="4" IsVisible="{Binding CanSetKeyed}">
-              <TextBox x:Name="KeyedAddressBox" Text="{Binding KeyedAddress}" PlaceholderText="{loc:Localize Companion_KeyedAddress}"
-                       AutomationProperties.Name="{loc:Localize Companion_KeyedAddress}" />
-              <TextBox x:Name="KeyedModelBox" Text="{Binding KeyedModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
-                       AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
-              <TextBox x:Name="KeyedKeyBox" Text="{Binding KeyedKey}" PasswordChar="•" PlaceholderText="{loc:Localize Companion_KeyedKey}"
-                       AutomationProperties.Name="{loc:Localize Companion_KeyedKey}" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding KeySaved}" Text="{loc:Localize Companion_KeySaved}" />
-              <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseKeyedCommand}" HorizontalAlignment="Left"
-                      Content="{loc:Localize Companion_UseKeyed}" AutomationProperties.Name="{loc:Localize Companion_UseKeyed}" />
-            </StackPanel>
-            <!-- BR6 (ADR-0032): a model on this device. Its name, size, licence and source before anything is downloaded
-                 (D53, D61–D63); the download only on the button; removal deletes it. -->
-            <StackPanel Spacing="4" IsVisible="{Binding CanSetLocal}">
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize Companion_LocalName}" />
-              <TextBlock x:Name="LocalAboutText" Classes="caption" TextWrapping="Wrap" Text="{Binding LocalAbout}" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Localize Companion_LocalStays}" />
-              <TextBlock x:Name="LocalUnavailableText" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding LocalUnavailableShown}"
-                         Text="{Binding LocalUnavailableText}" />
-              <Button x:Name="DownloadLocalButton" Classes="outlined" Command="{Binding DownloadLocalCommand}" IsVisible="{Binding LocalCanDownload}"
-                      HorizontalAlignment="Left" Content="{Binding LocalDownloadText}" AutomationProperties.Name="{Binding LocalDownloadText}" />
-              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding LocalDownloading}">
-                <ProgressBar Minimum="0" Maximum="1" Value="{Binding LocalProgress}" MinWidth="160" VerticalAlignment="Center"
-                             AutomationProperties.Name="{Binding LocalProgressText}" />
-                <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding LocalProgressText}" />
-                <Button x:Name="CancelLocalButton" Classes="outlined" Command="{Binding CancelLocalCommand}"
-                        Content="{loc:Localize Companion_LocalCancel}" AutomationProperties.Name="{loc:Localize Companion_LocalCancel}" />
-              </StackPanel>
-              <Button x:Name="RemoveLocalButton" Classes="outlined" Command="{Binding RemoveLocalCommand}" IsVisible="{Binding LocalDownloaded}"
-                      HorizontalAlignment="Left" Content="{loc:Localize Companion_LocalRemove}" AutomationProperties.Name="{loc:Localize Companion_LocalRemove}" />
-            </StackPanel>
-            <Button x:Name="RemoveVoiceModelButton" Classes="outlined" Command="{Binding RemoveVoiceModelCommand}" IsVisible="{Binding VoiceModelDownloaded}"
-                    HorizontalAlignment="Left" Content="{loc:Localize Voice_ModelRemove}" AutomationProperties.Name="{loc:Localize Voice_ModelRemove}" />
-            <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Classes="caption" Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,2" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <StackPanel Spacing="4" IsVisible="{Binding Leaves}">
-              <CheckBox IsChecked="{Binding PathOn}" IsEnabled="{Binding !LocalOnly}">
-                <TextBlock Text="{Binding PathOnText}" TextWrapping="Wrap" />
-              </CheckBox>
-              <CheckBox IsChecked="{Binding PathNotes}" IsEnabled="{Binding PathOn}">
-                <TextBlock Text="{loc:Localize Companion_PathNotes}" TextWrapping="Wrap" />
-              </CheckBox>
-              <CheckBox IsChecked="{Binding PathHistory}" IsEnabled="{Binding PathOn}">
-                <TextBlock Text="{loc:Localize Companion_PathHistory}" TextWrapping="Wrap" />
-              </CheckBox>
-            </StackPanel>
-            <CheckBox IsChecked="{Binding LocalOnly}">
-              <TextBlock Text="{loc:Localize Companion_LocalOnly}" TextWrapping="Wrap" />
-            </CheckBox>
-            <CheckBox x:Name="SpeakAlertsBox" IsChecked="{Binding SpeakAlerts}">
-              <TextBlock Text="{loc:Localize Companion_SpeakAlerts}" TextWrapping="Wrap" />
-            </CheckBox>
-            <TextBlock Classes="caption" Text="{Binding StoreText}" TextWrapping="Wrap" />
-            <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
-                       IsVisible="{Binding OffersOthers}" />
-            <WrapPanel ItemSpacing="8" LineSpacing="8">
-              <Button x:Name="ExportButton" Classes="outlined" Content="{loc:Localize Companion_Export}" />
-              <Button x:Name="DeleteAllButton" Classes="text" Content="{loc:Localize Companion_DeleteAll}" />
-            </WrapPanel>
-          </StackPanel>
-        </Expander>
+        <!-- The companion's settings are a page of the Settings window; this opens it there. -->
+        <Button x:Name="OpenSettingsButton" Classes="outlined" HorizontalAlignment="Left" Command="{Binding OpenSettingsCommand}"
+                Content="{loc:Localize Companion_Settings}" AutomationProperties.Name="{loc:Localize Companion_Settings}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

@@ -169,7 +169,7 @@ public partial class English
     public string Companion_AskUsage => "Usage and resets";
     public string Companion_AskBriefing => "What happened while I was away?";
     public string Companion_Br5Intro => "With no model, I answer only from Peguwire’s own data, through these buttons:";
-    public string Companion_ButtonsOnly => "With no model, ask with the buttons above. To type questions, choose a brain in the companion settings below.";
+    public string Companion_ButtonsOnly => "With no model, ask with the buttons above. To type questions, choose a brain in the companion settings.";
     public string Companion_NobodyWaits => "No terminal needs you.";
     public string Companion_Waits => "{0} needs you ({1} min).";
     public string Companion_NothingFinished => "Nothing finished since you last looked.";
@@ -196,7 +196,7 @@ public partial class English
     public string Companion_Br5Instead => "Answered instead by Peguwire, with no model:";
     public string Companion_FailMissing => "{0} could not be found or did not answer.";
     public string Companion_FailNotSelfTested => "{0} has not passed its safety self-test, so your words were not sent.";
-    public string Companion_FailPathOff => "Sending to {0} is off, so your words were not sent. Turn it on under Settings below.";
+    public string Companion_FailPathOff => "Sending to {0} is off, so your words were not sent. Turn it on in the companion settings.";
     public string Companion_FailError => "{0} ended the turn with an error of its own.";
     public string Companion_FailQuota => "{0}'s quota is used up for now. Wait, or choose another brain.";
     public string Companion_FailQuotaUntil => "{0}'s quota is used up until {1}. Wait, or choose another brain.";
@@ -225,6 +225,7 @@ public partial class English
     public string Companion_CardShare => "Share these";
     public string Companion_CardRefuse => "Don’t share";
     public string Companion_Settings => "Companion settings";
+    public string Companion_SettingsNote => "These act at once, not on Save.";
     public string Companion_Brain => "Brain";
     public string Companion_SendsTo => "Sends your words to: {0}";
     public string Companion_StaysHere => "Nothing leaves this device.";

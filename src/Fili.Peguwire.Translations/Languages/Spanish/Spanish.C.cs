@@ -169,7 +169,7 @@ public partial class Spanish
     public string Companion_AskUsage => "Uso y reinicios";
     public string Companion_AskBriefing => "¿Qué pasó mientras no estaba?";
     public string Companion_Br5Intro => "Sin modelo, respondo solo con los datos del propio Peguwire, mediante estos botones:";
-    public string Companion_ButtonsOnly => "Sin modelo, pregunte con los botones de arriba. Para escribir preguntas, elija un cerebro en los ajustes del compañero, más abajo.";
+    public string Companion_ButtonsOnly => "Sin modelo, pregunte con los botones de arriba. Para escribir preguntas, elija un cerebro en los ajustes del compañero.";
     public string Companion_NobodyWaits => "Ningún terminal le necesita.";
     public string Companion_Waits => "{0} le necesita ({1} min).";
     public string Companion_NothingFinished => "Nada terminó desde la última vez que miró.";
@@ -187,7 +187,7 @@ public partial class Spanish
     public string Companion_Stop => "Detener";
     public string Companion_Stopped => "Detenido. Las sugerencias pendientes se retiraron; no se tocó ningún terminal.";
     public string Companion_Ask => "Preguntar";
-    public string Companion_AskLabel => "Pregunta al compañero";
+    public string Companion_AskLabel => "Pregunte al compañero";
     public string Companion_Busy => "Aún respondiendo a la última pregunta.";
     public string Companion_Thinking => "Respondiendo…";
     public string Companion_You => "Usted";
@@ -196,7 +196,7 @@ public partial class Spanish
     public string Companion_Br5Instead => "Respondido en su lugar por Peguwire, sin modelo:";
     public string Companion_FailMissing => "{0} no se encontró o no respondió.";
     public string Companion_FailNotSelfTested => "{0} no ha superado su autoprueba de seguridad, así que sus palabras no se enviaron.";
-    public string Companion_FailPathOff => "El envío a {0} está desactivado, así que sus palabras no se enviaron. Actívelo en los ajustes de abajo.";
+    public string Companion_FailPathOff => "El envío a {0} está desactivado, así que sus palabras no se enviaron. Actívelo en los ajustes del compañero.";
     public string Companion_FailError => "{0} terminó el turno con un error propio.";
     public string Companion_FailQuota => "La cuota de {0} se ha agotado por ahora. Espere o elija otro cerebro.";
     public string Companion_FailQuotaUntil => "La cuota de {0} se ha agotado hasta {1}. Espere o elija otro cerebro.";
@@ -225,6 +225,7 @@ public partial class Spanish
     public string Companion_CardShare => "Compartir estos";
     public string Companion_CardRefuse => "No compartir";
     public string Companion_Settings => "Ajustes del compañero";
+    public string Companion_SettingsNote => "Estos ajustes se aplican al momento, no al guardar.";
     public string Companion_Brain => "Cerebro";
     public string Companion_SendsTo => "Envía sus palabras a: {0}";
     public string Companion_StaysHere => "Nada sale de este dispositivo.";

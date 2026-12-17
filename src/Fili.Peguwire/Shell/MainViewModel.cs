@@ -2144,12 +2144,16 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenSettings()
+    private void OpenSettings() => ShowSettings(atCompanion: false);
+
+    void ShowSettings(bool atCompanion)
     {
         var opened = _settings.Current.Connections;
         SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved => SaveSettings(opened, saved),
             onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null)
-            { AgentSetup = AgentSetupForSettings(), Log = Log, Diagnostics = DiagnosticsText });
+            {
+                AgentSetup = AgentSetupForSettings(), Companion = Companion, AtCompanion = atCompanion, Log = Log, Diagnostics = DiagnosticsText,
+            });
     }
 
     void SaveSettings(IReadOnlyList<ConnectionProfile> opened, AppSettings saved)

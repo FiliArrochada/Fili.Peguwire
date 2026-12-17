@@ -178,6 +178,8 @@ to one store at once; every entry is there and every file parses (`CompanionStor
 
 1. The companion's settings live in the panel, not in the Settings window, while it is behind the
    development flag. The Settings window lists the companion's chords only where the companion is on.
+   (Moved on 2026-12-16: they are the Settings window's *Companion* page, shown only where the companion is on;
+   the panel keeps a button that opens it. They still act at once, not on Save.)
 2. Claude Code is listed only after a self-test the person starts (*Test Claude Code*: one real turn
    of fixed words over tools that read nothing). It is not run on its own at start.
 3. `IBrain` returns one answer per turn, not a stream (`Streams = false`). The panel shows the answer

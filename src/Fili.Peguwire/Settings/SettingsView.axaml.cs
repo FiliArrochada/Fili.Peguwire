@@ -75,6 +75,11 @@ public partial class SettingsView : UserControl
             if (Pages.SelectedItem == AgentsPage && DataContext is SettingsViewModel { AgentSetup: { } agents })
                 _ = agents.LoadOnceAsync();
         };
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is SettingsViewModel { AtCompanion: true, HasCompanion: true })
+                Pages.SelectedItem = CompanionPage;
+        };
     }
 
     /// <summary>What went wrong with a log button, said under them (and by a screen reader); null hides it.</summary>

@@ -852,7 +852,7 @@ second one running beside it. Crush
   companion at all. BR5 answers from code, by buttons only (D67): who needs
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
   the person has run its self-test and turned on its path; so can a model server the person runs (an
-  OpenAI-compatible address and model, set in the panel; its declaration says where the words go and warns
+  OpenAI-compatible address and model, set in its settings; its declaration says where the words go and warns
   when they travel unencrypted), and a provider reached with the person's own key (its https address, a model and
   the key, which goes only to this device's secret store and is never shown again; its declaration warns that
   answers may be slow). A brain is offered once its turns were measured within the time targets, the keyed
@@ -877,8 +877,9 @@ second one running beside it. Crush
   the phone is unlocked, Android 9 and later), the page BR5 alone. A full answer from a keyed provider on a phone
   has not been seen yet (no key was typed there). The store is `%LocalAppData%\Peguwire\companion` on the desktop (user-only),
   `no_backup/companion` in the phone app's sandbox, and the site's storage on the page (`Peguwire.companion.*`,
-  2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings live in
-  the panel. `--companion-script <file>` adds a scripted brain for acceptance runs.
+  2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings are
+  the *Companion* page of the Settings window (`CompanionSettingsView`), which acts at once, not on *Save*.
+  `--companion-script <file>` adds a scripted brain for acceptance runs.
 - **BR6, a model on the device (on hold, ADR-0032, D70):** built but offered to no one, as no model within 2.5 GB
   passed S1. BR5 is buttons only (D67). The setup downloads its one vetted model (pinned by SHA-256, from its
   publisher) on a device reporting 7 GiB or more, in a build that carries llama.cpp's `llama-server`: `--companion-engine <folder>`
@@ -889,7 +890,7 @@ second one running beside it. Crush
   `SiteKeyValueStorage`, the heads' registrations under `PEGUWIRE_COMPANION`. Docs: design 29 phase 6 (19).
 
 ### The companion's voice
-- **Does:** with *Speak* on in the panel, alerts are spoken while Peguwire is not in front, and each
+- **Does:** with *Speak* on in its settings, alerts are spoken while Peguwire is not in front, and each
   proposal is read back as it opens ("Answer *machine*: …", "Start: …"), in the app's language; a missing
   voice is said once, in words, with how to add one. Push to talk (the panel's microphone button or
   Ctrl+Shift+M): a tap listens until the person has spoken (15 s at most), a hold of half a second or more
@@ -922,8 +923,8 @@ second one running beside it. Crush
   app's. An Honor's permission dialogs took no taps, not even adb's (`pm grant` instead). An emulator on
   Android 7.1 says voice is unavailable, in words.
 - **Limits:** voice input is Windows only on a computer; Whisper was measured on one Portuguese voice, not in Spanish or French; Linux speaks but does not
-  listen; macOS and the page have no voice. Seen live on test machines from recorded speech, never a
-  real microphone in a room. Nothing heard or spoken is logged or stored.
+  listen; macOS and the page have no voice. Seen live on test machines from recorded speech, and by the
+  owner in Portuguese with a headset microphone (2026-12-17). Nothing heard or spoken is logged or stored.
 
 ## The Pasture
 

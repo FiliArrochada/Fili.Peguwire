@@ -313,7 +313,6 @@ public sealed class ViewTests : IAsyncDisposable
                                                    && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()))
                 .Select(s => s.Line.Trim()).ToList();
             Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
-            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TestClaudeButton").IsEffectivelyVisible);
             Assert.Contains(Spoken(view), s => s.Line.Contains(Tr.Companion_NobodyWaits, StringComparison.Ordinal));
 
             // Narrow: the same panel as a drawer over a scrim, the docked one hidden.
@@ -344,6 +343,7 @@ public sealed class ViewTests : IAsyncDisposable
         App.ApplyTheme(Themes.Dark);
         await FillAsync();
         var window = Show(new MainView { DataContext = _vm });
+        Window? extra = null;
         try
         {
             var book = new Companion.Proposals.ProposalBook();
@@ -354,10 +354,10 @@ public sealed class ViewTests : IAsyncDisposable
             companion.Toggle();
             Settle();
             var pane = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CompanionPane");
-            foreach (var expander in pane.GetVisualDescendants().OfType<Expander>())
-                expander.IsExpanded = true;
-            Settle();
-            bool Shown(string name) => pane.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name).IsEffectivelyVisible;
+            var settings = Show(new Companion.CompanionSettingsView { DataContext = companion }, 600, 700);
+            extra = settings;
+            bool Shown(string name) => new[] { (Visual)pane, settings }.SelectMany(v => v.GetVisualDescendants()).OfType<Control>()
+                .Single(c => c.Name == name).IsEffectivelyVisible;
             void Only(string? name)
             {
                 Settle();
@@ -388,6 +388,80 @@ public sealed class ViewTests : IAsyncDisposable
         }
         finally
         {
+            extra?.Close();
+            _vm.Companion = null;
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// Settings › Companion: the panel's button opens the Settings window at its page, which acts at once; every part is
+    /// named for a screen reader; Enter in a server's box uses it, and does not press the window's Save and lose it.
+    /// </summary>
+    [AvaloniaTheory]
+    [MemberData(nameof(Variants))]
+    public async Task The_companion_s_settings_are_a_page_of_the_settings_window(string theme)
+    {
+        App.ApplyTheme(theme);
+        await FillAsync();
+        var main = new MainView { DataContext = _vm };
+        var window = Show(main);
+        Window? dialog = null;
+        try
+        {
+            main.Dialogs = new WindowDialogHost(window);
+            TabItem Page() => window.OwnedWindows.Single().GetVisualDescendants().OfType<TabItem>().Single(t => t.Name == "CompanionPage");
+            _vm.OpenSettingsCommand.Execute(null);
+            Settle();
+            Assert.False(Page().IsVisible); // no companion: no page
+            window.OwnedWindows.Single().Close();
+            Settle();
+
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions
+                {
+                    StoreFolder = Path.Combine(_dir, "companion"),
+                    ClaudeFound = () => true,
+                    ClaudeSelfTest = _ => Task.FromResult(false),
+                    MakeServer = (_, _) => null, // refuses every address, and says so
+                },
+                _computers, new InlineDispatcher(), _settings, new Companion.Proposals.ProposalBook(), NullLogger.Instance);
+            _vm.OpenSettingsCommand.Execute(null);
+            Settle();
+            Assert.True(Page().IsVisible);
+            Assert.False(Page().IsSelected); // from the window's own button: its first page
+            window.OwnedWindows.Single().Close();
+            companion.Toggle();
+            Settle();
+
+            var open = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "OpenSettingsButton" && b.IsEffectivelyVisible);
+            open.Command!.Execute(null);
+            Settle();
+            dialog = window.OwnedWindows.Single();
+            Assert.True(Page().IsSelected);
+            var view = dialog.GetVisualDescendants().OfType<Companion.CompanionSettingsView>().Single();
+            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TestClaudeButton").IsEffectivelyVisible);
+            Capture(dialog, $"settings-companion-{theme}");
+            AutomationControlType[] needWords = [AutomationControlType.Button, AutomationControlType.Edit, AutomationControlType.ComboBox,
+                AutomationControlType.CheckBox, AutomationControlType.List];
+            Assert.DoesNotContain(Spoken(view), s => needWords.Contains(s.Peer.GetAutomationControlType()) && s.Peer.IsControlElement()
+                                                     && !s.Peer.IsOffscreen() && string.IsNullOrWhiteSpace(s.Peer.GetName()));
+
+            var address = view.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "ServerAddressBox");
+            address.Text = "http://192.0.2.1:1234/v1";
+            address.Focus();
+            dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Settle();
+            Assert.Single(window.OwnedWindows); // still open
+            var said = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "SettingsMessage");
+            Assert.Equal(Tr.Companion_ServerRefused, said.Text);
+            Assert.True(said.IsEffectivelyVisible);
+            var page = view.GetVisualAncestors().OfType<TabControl>().First();
+            Assert.InRange(said.TranslatePoint(new Point(0, said.Bounds.Height), page)!.Value.Y, 1, page.Bounds.Height); // in sight, not scrolled away
+            AssertNoProblems();
+        }
+        finally
+        {
+            dialog?.Close();
             _vm.Companion = null;
             await DoneAsync(window);
         }

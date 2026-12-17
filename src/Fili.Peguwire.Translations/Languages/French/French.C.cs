@@ -169,7 +169,7 @@ public partial class French
     public string Companion_AskUsage => "Utilisation et réinitialisations";
     public string Companion_AskBriefing => "Que s’est-il passé en mon absence ?";
     public string Companion_Br5Intro => "Sans modèle, je réponds seulement avec les données de Peguwire, par ces boutons :";
-    public string Companion_ButtonsOnly => "Sans modèle, posez vos questions avec les boutons ci-dessus. Pour écrire des questions, choisissez un cerveau dans les réglages du compagnon, ci-dessous.";
+    public string Companion_ButtonsOnly => "Sans modèle, posez vos questions avec les boutons ci-dessus. Pour écrire des questions, choisissez un cerveau dans les réglages du compagnon.";
     public string Companion_NobodyWaits => "Aucun terminal n’a besoin de vous.";
     public string Companion_Waits => "{0} a besoin de vous ({1} min).";
     public string Companion_NothingFinished => "Rien ne s’est terminé depuis votre dernier passage.";
@@ -196,7 +196,7 @@ public partial class French
     public string Companion_Br5Instead => "Réponse donnée à la place par Peguwire, sans modèle :";
     public string Companion_FailMissing => "{0} est introuvable ou n’a pas répondu.";
     public string Companion_FailNotSelfTested => "{0} n’a pas réussi son autotest de sécurité : vos mots n’ont pas été envoyés.";
-    public string Companion_FailPathOff => "L’envoi vers {0} est désactivé : vos mots n’ont pas été envoyés. Activez-le dans les réglages ci-dessous.";
+    public string Companion_FailPathOff => "L’envoi vers {0} est désactivé : vos mots n’ont pas été envoyés. Activez-le dans les réglages du compagnon.";
     public string Companion_FailError => "{0} a terminé le tour par une erreur qui lui est propre.";
     public string Companion_FailQuota => "Le quota de {0} est épuisé pour le moment. Patientez ou choisissez un autre cerveau.";
     public string Companion_FailQuotaUntil => "Le quota de {0} est épuisé jusqu’à {1}. Patientez ou choisissez un autre cerveau.";
@@ -225,6 +225,7 @@ public partial class French
     public string Companion_CardShare => "Partager ceux-ci";
     public string Companion_CardRefuse => "Ne pas partager";
     public string Companion_Settings => "Réglages du compagnon";
+    public string Companion_SettingsNote => "Ces réglages s’appliquent tout de suite, pas à l’enregistrement.";
     public string Companion_Brain => "Cerveau";
     public string Companion_SendsTo => "Envoie vos mots à : {0}";
     public string Companion_StaysHere => "Rien ne quitte cet appareil.";

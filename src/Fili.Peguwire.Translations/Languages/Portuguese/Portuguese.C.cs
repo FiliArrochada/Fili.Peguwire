@@ -169,7 +169,7 @@ public partial class Portuguese
     public string Companion_AskUsage => "Utilização e reposições";
     public string Companion_AskBriefing => "O que aconteceu enquanto estive fora?";
     public string Companion_Br5Intro => "Sem modelo, respondo só com os dados do próprio Peguwire, através destes botões:";
-    public string Companion_ButtonsOnly => "Sem modelo, pergunte com os botões acima. Para escrever perguntas, escolha um cérebro nas definições do companheiro, abaixo.";
+    public string Companion_ButtonsOnly => "Sem modelo, pergunte com os botões acima. Para escrever perguntas, escolha um cérebro nas definições do companheiro.";
     public string Companion_NobodyWaits => "Nenhum terminal precisa de si.";
     public string Companion_Waits => "{0} precisa de si ({1} min).";
     public string Companion_NothingFinished => "Nada terminou desde a última vez que viu.";
@@ -196,7 +196,7 @@ public partial class Portuguese
     public string Companion_Br5Instead => "Respondido em vez disso pelo Peguwire, sem modelo:";
     public string Companion_FailMissing => "{0} não foi encontrado ou não respondeu.";
     public string Companion_FailNotSelfTested => "{0} não passou o seu autoteste de segurança, por isso as suas palavras não foram enviadas.";
-    public string Companion_FailPathOff => "O envio para {0} está desligado, por isso as suas palavras não foram enviadas. Ligue-o nas definições abaixo.";
+    public string Companion_FailPathOff => "O envio para {0} está desligado, por isso as suas palavras não foram enviadas. Ligue-o nas definições do companheiro.";
     public string Companion_FailError => "{0} terminou a vez com um erro próprio.";
     public string Companion_FailQuota => "A quota de {0} está esgotada por agora. Aguarde ou escolha outro cérebro.";
     public string Companion_FailQuotaUntil => "A quota de {0} está esgotada até {1}. Aguarde ou escolha outro cérebro.";
@@ -225,6 +225,7 @@ public partial class Portuguese
     public string Companion_CardShare => "Partilhar estes";
     public string Companion_CardRefuse => "Não partilhar";
     public string Companion_Settings => "Definições do companheiro";
+    public string Companion_SettingsNote => "Estas definições têm efeito de imediato, não ao guardar.";
     public string Companion_Brain => "Cérebro";
     public string Companion_SendsTo => "Envia as suas palavras para: {0}";
     public string Companion_StaysHere => "Nada sai deste dispositivo.";

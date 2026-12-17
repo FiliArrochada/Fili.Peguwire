@@ -111,6 +111,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Keep running while out of sight (Android).</summary>
     [ObservableProperty] private bool _keepRunning;
 
+    /// <summary>The companion, whose page acts at once, not on Save; null where there is none, and then no page.</summary>
+    public Companion.CompanionViewModel? Companion { get; init; }
+
+    public bool HasCompanion => Companion is not null;
+
+    /// <summary>Open at the companion's page (its panel's button) rather than the first.</summary>
+    public bool AtCompanion { get; init; }
+
     /// <summary>
     /// This run's always-on log (docs/design/26; the desktop and Android); null where there is none (a page, a
     /// <c>--log</c> run): the Log section is not shown then and the stored choice is kept.
