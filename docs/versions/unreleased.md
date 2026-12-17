@@ -22,6 +22,9 @@ Meet the companion: a panel that tells you what your agents have been doing, wit
 
 ### Improved
 
+- **A ready update reads in one line.** *Version … is ready* now has the sidebar's width, with *What's new* and
+  *Restart to update* as two small buttons under it instead of beside it.
+
 ### Fixed
 
 ## Before you update

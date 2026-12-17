@@ -261,14 +261,21 @@
                              Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
             <TextBlock Classes="caption" Text="{Binding Connection.LogoutNote}" TextWrapping="Wrap" />
           </DockPanel>
-          <!-- Peguwire's own update: a line, and a restart only when the person asks. -->
-          <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0" IsVisible="{Binding Updates.HasMessage}">
-            <Button DockPanel.Dock="Right" Classes="text small" Content="{Binding Updates.ApplyLabel}"
-                    Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.IsReady}" />
-            <Button x:Name="WhatsNew" DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Updates_WhatsNew}"
-                    Command="{Binding Updates.ShowNotesCommand}" IsVisible="{Binding Updates.HasNotes}" />
-            <TextBlock Classes="caption" Text="{Binding Updates.Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
-          </DockPanel>
+          <!-- Peguwire's own update: the line takes the sidebar's width, and under it What's new and a restart
+               only when the person asks, as icons side by side. -->
+          <StackPanel x:Name="UpdateNotice" DockPanel.Dock="Bottom" Margin="16,4,8,0" Spacing="2" IsVisible="{Binding Updates.HasMessage}">
+            <TextBlock Classes="caption" Text="{Binding Updates.Message}" TextWrapping="Wrap" />
+            <StackPanel x:Name="UpdateActions" Orientation="Horizontal" Spacing="4" Margin="-8,0,0,0">
+              <Button x:Name="WhatsNew" Classes="icon small" Command="{Binding Updates.ShowNotesCommand}" IsVisible="{Binding Updates.HasNotes}"
+                      ToolTip.Tip="{loc:Localize Updates_WhatsNew}" AutomationProperties.Name="{loc:Localize Updates_WhatsNew}">
+                <PathIcon Data="{icons:PeguIcon NewBox}" />
+              </Button>
+              <Button x:Name="ApplyUpdate" Classes="icon small" Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.IsReady}"
+                      ToolTip.Tip="{Binding Updates.ApplyLabel}" AutomationProperties.Name="{Binding Updates.ApplyLabel}">
+                <PathIcon Data="{Binding Updates.ApplyIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+              </Button>
+            </StackPanel>
+          </StackPanel>
           <!-- The tree's heading, the tree, the agents: one grid, so whichever is open takes the room the other gives up when folded (MainView.ApplyFolds). -->
           <Grid x:Name="SidebarSections" RowDefinitions="Auto,*,Auto">
           <!-- One computer: its workspaces, + a new one. Every computer (docs/design/16): the computers,

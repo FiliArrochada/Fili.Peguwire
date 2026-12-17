@@ -1065,10 +1065,11 @@ shows them.
 ### Self-update
 - **Does:** every head checks 20 s after start and then every hour until an update is ready (unless
   turned off in Settings, read at each check; hourly since 2026-12-15), and on request, and
-  applies an update only when the person asks; the button says how (`IUpdateClient.Apply`). *Desktop*
+  applies an update only when the person asks; the button's icon and tooltip say how (`IUpdateClient.Apply`,
+  `UpdatesViewModel.ApplyIcon`/`ApplyLabel`), an icon under the sidebar's *Version … is ready* line. *Desktop*
   (Velopack): downloads in the background, offers *Restart to update* or applies quietly after the
   window closes; refuses, naming the program, when something still runs from the install folder.
-  *What's new* beside it shows the ready version's notes from the feed (`NotesMarkdown`, read as plain
+  *What's new*, the icon before it, shows the ready version's notes from the feed (`NotesMarkdown`, read as plain
   words by `ReleaseNotesText`; never HTML).
   Uninstalling on Windows names such a program too. *Android*: reads the release feed's latest release
   (GitHub's `releases/latest`, or a URL serving the same shape), downloads

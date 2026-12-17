@@ -800,6 +800,52 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_ready_update_says_so_across_the_sidebar_with_its_two_icons_under_the_words()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var ui = new InlineDispatcher();
+        var updates = new UpdatesViewModel(new NotesUpdateClient("# 0.9.0\n\n- Sheep sit closer."), _settings, ui);
+        var vm = new MainViewModel(_computers, _settings, ui, () => new BlankView(), NullLoggerFactory.Instance, updates, new NoWindowLauncher());
+        var main = new MainView { DataContext = vm };
+        var window = Show(main);
+        try
+        {
+            await updates.CheckAsync(manual: false);
+            Settle();
+
+            var notice = window.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "UpdateNotice");
+            var words = notice.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == updates.Message);
+            Button Named(string name) => notice.GetVisualDescendants().OfType<Button>().Single(b => b.Name == name);
+            var whatsNew = Named("WhatsNew");
+            var apply = Named("ApplyUpdate");
+            Assert.True(whatsNew.IsEffectivelyVisible && apply.IsEffectivelyVisible);
+
+            // The words have the notice's whole width, on a line of their own above the icons.
+            Assert.Equal(notice.Bounds.Width, words.Bounds.Width, 0.5);
+            var wordsBottom = words.TranslatePoint(new Point(0, words.Bounds.Height), notice)!.Value.Y;
+            var whatsNewAt = whatsNew.TranslatePoint(default, notice)!.Value;
+            var applyAt = apply.TranslatePoint(default, notice)!.Value;
+            Assert.True(whatsNewAt.Y >= wordsBottom, $"icons at {whatsNewAt.Y}, words end at {wordsBottom}");
+
+            // Side by side: one row, What's new first, each an icon with its words as tooltip and name.
+            Assert.Equal(whatsNewAt.Y, applyAt.Y, 0.5);
+            Assert.True(applyAt.X > whatsNewAt.X);
+            Assert.Null(whatsNew.Content as string);
+            Assert.Null(apply.Content as string);
+            Assert.Equal(Tr.Updates_WhatsNew, ToolTip.GetTip(whatsNew));
+            Assert.Equal(Tr.Updates_WhatsNew, AutomationProperties.GetName(whatsNew));
+            Assert.Equal(updates.ApplyLabel, ToolTip.GetTip(apply));
+            Assert.Equal(updates.ApplyLabel, AutomationProperties.GetName(apply));
+            Capture(window, "update-ready-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_ready_updates_notes_open_from_the_sidebar_as_words_not_markdown()
     {
         App.ApplyTheme(Themes.Dark);

@@ -223,6 +223,17 @@ public sealed class UpdatesViewModelTests : IDisposable
         Assert.Equal("Version 0.1.0 is the latest.", vm.Message);
     }
 
+    [Theory]
+    [InlineData(UpdateApply.Restart, Material.Icons.MaterialIconKind.Restart)]
+    [InlineData(UpdateApply.Install, Material.Icons.MaterialIconKind.Download)]
+    [InlineData(UpdateApply.Reload, Material.Icons.MaterialIconKind.Refresh)]
+    [InlineData(UpdateApply.Store, Material.Icons.MaterialIconKind.StorefrontOutline)]
+    public void The_apply_icon_shows_how_this_head_applies_an_update(UpdateApply apply, Material.Icons.MaterialIconKind icon)
+    {
+        _client.Apply = apply;
+        Assert.Equal(icon, new UpdatesViewModel(_client, Settings(), _ui).ApplyIcon);
+    }
+
     [Fact]
     public async Task A_phone_downloads_then_installs_only_when_asked_and_never_on_close()
     {

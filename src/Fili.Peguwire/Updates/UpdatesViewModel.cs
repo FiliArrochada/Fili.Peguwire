@@ -152,6 +152,15 @@ public sealed partial class UpdatesViewModel : ObservableObject
         _ => Tr.Main_RestartToUpdate,
     };
 
+    /// <summary>The glyph of the icon button that applies a ready update, beside <see cref="ApplyLabel"/> as its tooltip and name.</summary>
+    public Material.Icons.MaterialIconKind ApplyIcon => _client.Apply switch
+    {
+        UpdateApply.Install => Material.Icons.MaterialIconKind.Download,
+        UpdateApply.Reload => Material.Icons.MaterialIconKind.Refresh,
+        UpdateApply.Store => Material.Icons.MaterialIconKind.StorefrontOutline,
+        _ => Material.Icons.MaterialIconKind.Restart,
+    };
+
     /// <summary>
     /// Applies the download, only ever at the person's request. On the desktop the updater waits for the window
     /// to close, then starts the new version; elsewhere the head puts it in place now (the system's installer,

@@ -29,8 +29,9 @@ with no administrator prompt. A portable zip is there too.
 
 ## Updates
 
-On Windows and Linux, Peguwire checks for a new version when it starts, and *Restart to update*
-appears when one is ready. Turn that off in *Settings › General › Updates*, or check at any time
+On Windows and Linux, Peguwire checks for a new version when it starts. When one is ready, the
+bottom of the sidebar says so, with two buttons under it: *What's new* shows its notes, and
+*Restart to update* (the circular arrow) installs it. Turn that off in *Settings › General › Updates*, or check at any time
 with *Check for updates* in the command palette. This updates Peguwire only, never Herdr Core.
 
 Next: [Your first terminal](02-first-terminal.md).
