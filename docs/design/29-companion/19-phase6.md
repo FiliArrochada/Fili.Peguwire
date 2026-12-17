@@ -162,7 +162,7 @@ answered as refused, as Android answers only one.
 | 4 | Every Must requirement | Passing on the desktop; FR-7 on the phone passed (2026-12-09); **FR-8 on the phone unverified**; FR-20's BR2 wired and reached on an emulator, a full answer on a phone unseen (no key typed there). The phone no longer holds the desktop's release (D71) |
 | 5 | Threat and failure tests | Each red once on a planted bug (phase records) |
 | 6 | The data rule | The canary and log-call tests in the suite, green; `AgentContractTests` unchanged |
-| 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition on Windows built, its check with a real microphone open (D75) |
+| 7 | Four languages | Every string in four (the build insists); voice cells tested on the desktop; pt-PT recognition on Windows built and checked with a real microphone (D75) |
 | 8 | No local model; BR5 with no brain | Yes, on desktop, page and phone |
 | 9 | Nothing regresses | Unit and view suites green |
 | 10 | Packages | System.Speech (phase 5) in the desktop's notices; none copyleft |
@@ -229,7 +229,13 @@ that must not be taken. Timed on a desktop Ryzen 5 7600.
 | **As built:** the last, long phrases one letter off, through the app's own capture | **14 of 16** | 0 of 6 | 0 | 1.0 s, after 0.7 s of quiet |
 
 The misses as built: "Utilização e reposições" once and "parar" once (heard as "parada" in the runs above).
-**The one-letter rule was chosen after seeing these results, so a second recording has to confirm it.**
+The one-letter rule was chosen after seeing these results, so a second recording had to confirm it.
+
+**The second recording (2026-12-17):** the same 22 phrases, said once more by the owner into a headset microphone
+on that desktop, through the app's own microphone, capture and engine. **15 of 16 choices right, 0 of 6 other
+phrases taken, no choice taken for another**, about 0.8 s after the capture ended. The miss is "parar" again (heard
+as "para dar"; 2 of its 4 tries over both recordings). The rule let nothing wrong through, but every right answer
+matched without it, so this shows it did no harm, not that it helps.
 
 - **Built:** `Fili.Peguwire.Voice.Whisper` (`WhisperSpeechIn`: Windows' recogniser first, else Whisper;
   `PhraseCapture`: where a phrase starts and ends; `WhisperEngine`), `ChoiceMatch.PickNear`, the panel's offer with
@@ -243,8 +249,11 @@ The misses as built: "Utilização e reposições" once and "parar" once (heard 
   "Abre o terminal" refused.
 - **Tests:** `WhisperSpeechInTests`, `VoiceTests`, `CompanionViewModelTests` and a view test, red on sixteen
   planted bugs and on one real one (the cancel button ran off the panel).
-- **Open:** the second recording; a real microphone; a computer without the C++ runtime; Spanish and French on a
-  real voice; a slower computer's times.
+- **The owner's check with a real microphone (2026-12-17), passed:** a debug build in Portuguese, the headset above:
+  the offer and the real download, a question answered, "não" heard, "Abre o terminal" refused, silence ended by
+  itself. The spoken presses were held and let go, 0.7 to 0.8 s each in Whisper.
+- **Open:** a computer without the C++ runtime; Spanish and French on a real voice; a slower computer's times;
+  "parar", missed half the time (a miss does nothing, and the panel's *Stop* button still stops).
 
 ### BR2 tried on a real provider (2026-12-08)
 
