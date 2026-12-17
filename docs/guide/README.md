@@ -18,6 +18,8 @@ Start with the first three pages. The rest you can read when you need them.
 7. [A web browser, or Remote Desktop](07-browser-and-remote-desktop.md).
 8. [Shortcuts and the command palette](08-shortcuts.md).
 9. [When something does not work](09-troubleshooting.md): by what you see, and how to ask for help.
+10. [The companion](10-companion.md): ask what your agents have been doing, by button, in your own
+    words or by voice.
 
 Three ideas are worth knowing from the start:
 

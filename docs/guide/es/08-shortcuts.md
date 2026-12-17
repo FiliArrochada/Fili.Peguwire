@@ -25,6 +25,9 @@ recientes…*, *Buscar actualizaciones* y cambiar el tamaño de un panel.
 | De la primera a la novena pestaña del panel | `Alt+1` a `Alt+9` | `Alt+1` a `Alt+9` |
 | Ir a la barra lateral (Esc vuelve) | `Ctrl+Shift+E` | `Cmd+Shift+E` |
 | El pasto o los paneles | `Ctrl+Shift+H` | `Cmd+Shift+H` |
+| El compañero | `Ctrl+Shift+K` | `Cmd+Shift+K` |
+| Detener al compañero | `Ctrl+Shift+.` | `Cmd+Shift+.` |
+| Hablar con el compañero | `Ctrl+Shift+M` | `Cmd+Shift+M` |
 
 Cambie cualquiera de ellos en *Ajustes › Atajos*: haga clic en un cuadro y pulse las teclas. Cada uno
 necesita Ctrl o Alt (o Cmd en un Mac), y esas teclas nunca llegan al terminal. Retroceso desactiva uno.

@@ -177,9 +177,10 @@ the owner pushes.
 Phases 1 to 6 are built behind `--companion` (the desktop) or `-p:PeguwireCompanion=true` (the phone and
 the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).
-- **The desktop's MVP gate, first (D71):** pt-PT voice input on Windows is built (D75) and needs a second
-  recording, a real microphone and a computer without Microsoft's C++ runtime; the flag removed on the desktop only, *Settings › Companion* in the Settings window, the guide's
-  companion page (with a line to warm a model server first), the first release note.
+- **The desktop's MVP gate, first (D71):** pt-PT voice input on Windows is built (D75) and passed the
+  owner's check with a real microphone (2026-12-17); it still needs a computer without Microsoft's C++ runtime.
+  Then the first release note, and the flag removed on the desktop only. The guide's companion page is written
+  (2026-12-17, four languages, no pictures yet). The companion's settings are in the Settings window since 2026-12-16.
 - **The phone's gate, after it:** voice input (F6) over a paired computer, and F9; a full BR2 answer with a real
   key (BR2 is wired there and reached Google from an emulator). Spoken alerts (F5) passed on a real phone in
   English and pt-PT; no phone recogniser has pt-PT. Source:

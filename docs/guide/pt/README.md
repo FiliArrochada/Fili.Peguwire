@@ -19,6 +19,8 @@ Comece pelas três primeiras páginas. As restantes pode lê-las quando precisar
 7. [Um navegador, ou o Ambiente de Trabalho Remoto](07-browser-and-remote-desktop.md).
 8. [Atalhos e a paleta de comandos](08-shortcuts.md).
 9. [Quando algo não funciona](09-troubleshooting.md): pelo que vê, e como pedir ajuda.
+10. [O companheiro](10-companion.md): pergunte o que os seus agentes têm feito, com botões, por
+    palavras suas ou por voz.
 
 Há três ideias que vale a pena conhecer desde o início:
 

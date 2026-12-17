@@ -25,6 +25,9 @@ recentes…*, *Procurar atualizações* e redimensionar um painel.
 | Do primeiro ao nono separador do painel | `Alt+1` a `Alt+9` | `Alt+1` a `Alt+9` |
 | Ir para a barra lateral (Esc volta) | `Ctrl+Shift+E` | `Cmd+Shift+E` |
 | A pastagem ou os painéis | `Ctrl+Shift+H` | `Cmd+Shift+H` |
+| O companheiro | `Ctrl+Shift+K` | `Cmd+Shift+K` |
+| Parar o companheiro | `Ctrl+Shift+.` | `Cmd+Shift+.` |
+| Falar com o companheiro | `Ctrl+Shift+M` | `Cmd+Shift+M` |
 
 Altere qualquer um deles em *Definições › Atalhos*: clique numa caixa e prima as teclas. Cada um
 precisa de Ctrl ou Alt (ou Cmd num Mac), e essas teclas nunca chegam ao terminal. Backspace desliga

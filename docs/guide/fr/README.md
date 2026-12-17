@@ -20,6 +20,8 @@ Commencez par les trois premières pages. Les autres, vous les lirez quand vous 
 8. [Raccourcis et palette de commandes](08-shortcuts.md).
 9. [Quand quelque chose ne marche pas](09-troubleshooting.md) : selon ce que vous voyez, et comment
    demander de l’aide.
+10. [Le compagnon](10-companion.md) : demandez ce que vos agents ont fait, avec des boutons, vos
+    propres mots ou la voix.
 
 Trois idées valent la peine d’être connues dès le départ :
 

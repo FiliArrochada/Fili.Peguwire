@@ -25,6 +25,9 @@ d’état affiche son raccourci pour mémoire. Parmi ce qu’on ne trouve que da
 | Premier à neuvième onglet du volet | `Alt+1` à `Alt+9` | `Alt+1` à `Alt+9` |
 | Aller à la barre latérale (Échap pour revenir) | `Ctrl+Shift+E` | `Cmd+Shift+E` |
 | Le Pâturage ou les volets | `Ctrl+Shift+H` | `Cmd+Shift+H` |
+| Le compagnon | `Ctrl+Shift+K` | `Cmd+Shift+K` |
+| Arrêter le compagnon | `Ctrl+Shift+.` | `Cmd+Shift+.` |
+| Parler au compagnon | `Ctrl+Shift+M` | `Cmd+Shift+M` |
 
 Modifiez-en n’importe lequel dans *Paramètres › Raccourcis* : cliquez dans une case et appuyez sur
 les touches. Chacun demande Ctrl ou Alt (ou Cmd sur un Mac), et ces touches n’atteignent jamais le
