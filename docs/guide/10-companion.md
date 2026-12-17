@@ -88,4 +88,7 @@ stay on this computer, in the folder the settings page names.
 - **Delete all conversations and notes…** removes them from this computer. What you already sent to a
   provider stays with that provider.
 
+**Uninstalling Peguwire** keeps them on the computer. To remove them too, use *Delete all conversations
+and notes…* first.
+
 Back to the [guide](README.md).

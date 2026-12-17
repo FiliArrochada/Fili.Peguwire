@@ -14,9 +14,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Fili.Peguwire.Desktop;
 
 /// <summary>
-/// The companion on the desktop (16 § 3c), behind <c>--companion</c> in a debug build until the MVP gate (owner
-/// decision 5). Its store is <c>companion</c> beside the logs, in the local (never roaming) data folder, made
-/// user-only; a folder that cannot be made so turns the companion off. Claude Code is offered as a brain only once
+/// The companion on the desktop (16 § 3c), in every build (D71). Its folder is in the local (never roaming) data
+/// folder, outside the install (<see cref="CompanionSetup.DesktopRoot"/>), made user-only; a folder that cannot be made so turns the companion off. Claude Code is offered as a brain only once
 /// its containment self-test passed for the version found (owner decision 3); the person starts that test.
 /// </summary>
 static class DesktopCompanion
@@ -27,25 +26,27 @@ static class DesktopCompanion
     const bool IsDebug = false;
 #endif
 
-    public static bool Asked(string[] args) => IsDebug && args.Contains("--companion");
+    /// <summary>
+    /// The companion's folder: the person's own, or beside a settings file named for this run
+    /// (<paramref name="settingsFile"/>, from <c>--settings</c>), so a trial run never writes among their notes.
+    /// </summary>
+    public static string RootFor(string? settingsFile) =>
+        settingsFile is { Length: > 0 } ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settingsFile))!, "companion") : CompanionSetup.DesktopRoot;
 
-    /// <summary>Beside the logs, never under the settings (<see cref="CompanionSetup.DesktopRoot"/>).</summary>
-    public static string Root => CompanionSetup.DesktopRoot;
-
+    /// <param name="root">The companion's folder (<see cref="RootFor"/>).</param>
     /// <param name="script">
     /// <c>--companion-script &lt;file&gt;</c>: a scripted brain for acceptance runs (F2), offered after BR5; debug builds only.
     /// </param>
     /// <param name="engine">
     /// <c>--companion-engine &lt;folder&gt;</c>: a folder holding llama.cpp's <c>llama-server</c>, for BR6 (ADR-0032);
-    /// debug builds only, until a build carries the engine (D68). Without it BR6 says this build has no engine.
+    /// debug builds only, until a build carries the engine (D68). Without it BR6 is not shown at all (on hold, D73).
     /// </param>
-    public static void Register(IServiceCollection services, string? script = null, string? engine = null)
+    public static void Register(IServiceCollection services, string root, string? script = null, string? engine = null)
     {
-        var store = Path.Combine(Root, "store");
-        Directory.CreateDirectory(store);
-        if (UserOnlyFolder.Ensure(Root) != FolderRefusal.None || UserOnlyFolder.Ensure(store) != FolderRefusal.None)
+        var store = Path.Combine(root, "store");
+        if (UserOnlyFolder.Ensure(root) != FolderRefusal.None || UserOnlyFolder.Ensure(store) != FolderRefusal.None)
             return; // no companion rather than a store others could read
-        var claude = new ClaudeOffer(Root);
+        var claude = new ClaudeOffer(root);
         services.AddSingleton(claude);
         services.AddSingleton(new CompanionOptions
         {
@@ -60,7 +61,7 @@ static class DesktopCompanion
             // where there is none, BR2 is not offered.
             MakeKeyed = (address, model, key) => ModelBrain.Make(BrainKinds.Keyed, address, model, key),
             // BR6: a model on this computer, its engine a child process on a socket in the user-only folder (ADR-0032).
-            MakeLocal = (folder, data) => Local(folder, IsDebug ? engine : null, data),
+            MakeLocal = IsDebug && engine is { Length: > 0 } ? (folder, data) => Local(folder, engine, data) : null,
         });
     }
 
@@ -72,14 +73,13 @@ static class DesktopCompanion
     public static IMicrophone Microphone(string? recordings) =>
         IsDebug && recordings is { Length: > 0 } ? new RecordedMicrophone(recordings) : new WindowsMicrophone();
 
-    static LocalBrainSetup? Local(string folder, string? engineFolder, ICompanionData data)
+    static LocalBrainSetup? Local(string folder, string engineFolder, ICompanionData data)
     {
         var local = Path.Combine(folder, "local");
-        Directory.CreateDirectory(local);
         if (UserOnlyFolder.Ensure(local) != FolderRefusal.None)
             return null; // no BR6 rather than a socket others could reach
-        var executable = engineFolder is { Length: > 0 } ? Path.Combine(engineFolder, OperatingSystem.IsWindows() ? "llama-server.exe" : "llama-server") : null;
-        var engine = executable is not null && File.Exists(executable) ? new ProcessEngine(new EngineOptions { Executable = executable, Folder = local }) : null;
+        var executable = Path.Combine(engineFolder, OperatingSystem.IsWindows() ? "llama-server.exe" : "llama-server");
+        var engine = File.Exists(executable) ? new ProcessEngine(new EngineOptions { Executable = executable, Folder = local }) : null;
         return new LocalBrainSetup(folder, engine, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes, data);
     }
 }
@@ -107,12 +107,13 @@ sealed class ClaudeOffer
     /// <summary>The brain, once the version found passed its self-test; null until then.</summary>
     public IBrain? Offered() => _offered;
 
+    /// <summary>Starts Claude Code for its version only once a version passed: most people never choose it.</summary>
     async Task RefreshAsync(CancellationToken cancel)
     {
-        if (_brain is null || await _brain.VersionAsync(cancel).ConfigureAwait(false) is not { } version)
-            return;
         try
         {
+            if (_brain is null || !_book.AnyPassed() || await _brain.VersionAsync(cancel).ConfigureAwait(false) is not { } version)
+                return;
             _offered = _book.StateOf(version) == SelfTestState.Passed ? new ClaudeCodeBrainAdapter(_brain) : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

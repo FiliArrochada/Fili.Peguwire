@@ -839,17 +839,16 @@ second one running beside it. Crush
 - **Shipped:** 0.5.0.
 - **Limits:** kept 180 days / 2,000 entries. Not on a browser page. No live run recorded.
 
-## The companion (development builds only)
+## The companion
 
 ### The companion panel
-- **Does:** behind `--companion` in a debug build (on in the *Demo* launch profile), a panel at the
+- **Does:** on in every desktop build, a panel at the
   right of the main window (a drawer when narrow), opened by its title-bar button or Ctrl+Shift+K, with a
   badge when something happened since the window was last in front. Its mascot is the Pasture's shepherd, on
   that button and beside the panel's title, breathing while it listens or answers, and at rest beside each of its
   answers (`ShepherdPicture`; the chat
   icon in High Contrast). In the Pasture cutaway it also stands beside this computer's house, and clicking it
-  opens or closes the panel. Without the flag there is no
-  companion at all. BR5 answers from code, by buttons only (D67): who needs
+  opens or closes the panel. BR5 answers from code, by buttons only (D67): who needs
   you, what finished, advice, usage resets, the briefing (F1, one step). Claude Code can be the brain once
   the person has run its self-test and turned on its path; so can a model server the person runs (an
   OpenAI-compatible address and model, set in its settings; its declaration says where the words go and warns
@@ -871,11 +870,13 @@ second one running beside it. Crush
   data, the scripted brain), `Desktop/DesktopCompanion.cs`. Tests: `Companion/*Tests`,
   `MainViewModelProposalTests`, the companion view tests.
 - **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.
-- **Shipped:** not yet: debug builds only until the MVP gate.
+- **Shipped:** the desktop, next version.
 - **Limits:** on a phone and a page only in a Debug build with `-p:PeguwireCompanion=true` (no command line
   there); the phone has BR5 and a keyed provider (its key sealed by a Keystore key of its own that opens only while
   the phone is unlocked, Android 9 and later), the page BR5 alone. A full answer from a keyed provider on a phone
-  has not been seen yet (no key was typed there). The store is `%LocalAppData%\Peguwire\companion` on the desktop (user-only),
+  has not been seen yet (no key was typed there). The store is `%LocalAppData%\Peguwire Companion` on
+  Windows (outside the install, which the installer deletes when run again; D76), `~/.local/share/Peguwire/companion`
+  on Linux, user-only, and `companion` beside the file in a run with `--settings`;
   `no_backup/companion` in the phone app's sandbox, and the site's storage on the page (`Peguwire.companion.*`,
   2 MB of it: a conversation that finds no room drops the oldest others, and says so; a note never). Settings are
   the *Companion* page of the Settings window (`CompanionSettingsView`), which acts at once, not on *Save*.
@@ -909,7 +910,7 @@ second one running beside it. Crush
   `--companion-microphone <folder>` (debug) hears 16 kHz recordings, one a press. Tests:
   `Companion/WhisperSpeechInTests`, `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
 - **Docs:** design 29 (phase 5 in 18).
-- **Shipped:** not yet: behind `--companion`.
+- **Shipped:** the desktop, next version.
 - **Android:** `AndroidSpeech.cs` in its head: local text-to-speech, and the on-device recogniser (Android 12+)
   matched to the choices by `Voice/ChoiceMatch` (a whole result only); the microphone is asked for at the first
   press, and `RECORD_AUDIO` is declared only in a companion build. A language the recogniser lacks but Android

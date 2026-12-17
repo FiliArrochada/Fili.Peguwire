@@ -385,6 +385,17 @@ public class ContainmentTests
         Assert.True(UserOnlyFolder.IsUserOnly(folder.GetAccessControl(), me));
     }
 
+    /// <summary>The desktop asks for its folder at every start: one that cannot be made is refused, never thrown.</summary>
+    [Fact]
+    public void AFolderThatCannotBeMadeIsRefusedNotThrown()
+    {
+        using var dir = new ScratchDir();
+        var file = Path.Combine(dir.Path, "companion");
+        File.WriteAllText(file, "a file in the folder's place");
+        Assert.Equal(FolderRefusal.NotMade, UserOnlyFolder.Ensure(file));
+        Assert.Equal(FolderRefusal.NotMade, UserOnlyFolder.Ensure(Path.Combine(file, "store")));
+    }
+
     [Fact]
     public async Task OnLinuxAFolderIsMadeTheUsersAlone()
     {

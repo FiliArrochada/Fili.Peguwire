@@ -55,6 +55,9 @@ public sealed class SelfTestBook(string file, TimeProvider? time = null)
     public SelfTestState StateOf(AgentVersion version) =>
         Locked(f => f.Entries.FirstOrDefault(e => e.Is(version))?.State ?? SelfTestState.Pending, write: false);
 
+    /// <summary>Whether any version passed: without one, no agent needs starting to ask its version.</summary>
+    public bool AnyPassed() => Locked(f => f.Entries.Any(e => e.State == SelfTestState.Passed), write: false);
+
     /// <summary>
     /// Starts a run if the version may be tested and no other run holds it (one self-test per version, across
     /// the desktop's processes): the state becomes <see cref="SelfTestState.Interrupted"/> at once, so an app

@@ -83,6 +83,7 @@ question, never a decision. Dates are when the owner answered.
 | D73 | **BR6 stays on hold**, its code kept, until a small enough model passes S1 (confirms D70). | "Keep on hold" | 2026-12-15 |
 | D74 | **European Portuguese voice input on Windows comes before the first release:** the options are researched and brought to the owner before anything is built. Other gaps in voice input do not hold it. | "Portuguese on Windows" | 2026-12-15 |
 | D75 | **Whisper small is Windows' second recogniser**, for any app language Windows has none for: downloaded only when asked (190 MB, hash-checked, removable), run on the computer, told the phrases to expect. A phrase of three words or more may be one letter off; a short word must be exact. **No spoken stop with it.** The check the release waited for, with a real microphone on the owner's PC, passed on 2026-12-17 ([19](19-phase6.md) § Voice input in Portuguese). | "Fast, forgive one letter"; "Any language Windows lacks"; "Leave it out for now"; "I'll plug in a microphone" | 2026-12-16 |
+| D76 | **The companion's folder on Windows is `%LocalAppData%\Peguwire Companion`, outside the install:** running `Setup.exe` again deletes the install's folder, notes included. It stays after an uninstall; the guide says to delete first (ADR-0026, amended). | "yes" | 2026-12-17 |
 **Study answers (plan e86969):**
 
 - **O1, a cloud key for BR2.** "i have no cloud api key, unless any inside a vm works." No key was

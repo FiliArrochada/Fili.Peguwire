@@ -157,16 +157,20 @@ public sealed class CompanionStoreTests : IDisposable
     }
 
     [Fact]
-    public void The_desktop_store_is_local_beside_the_logs_never_under_them_or_the_roaming_settings()
+    public void The_desktop_store_is_local_never_under_the_logs_the_roaming_settings_or_the_install()
     {
         var root = Path.GetFullPath(CompanionSetup.DesktopRoot);
         var logs = Path.GetFullPath(Fili.Peguwire.Common.AppLog.Folder);
         var settings = Path.GetFullPath(new Fili.Peguwire.Settings.SettingsStore().Folder!);
-        Assert.Equal(Path.GetDirectoryName(logs), Path.GetDirectoryName(root));
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        Assert.True(Under(root, local));
         Assert.False(Under(root, logs));
         Assert.False(Under(root, settings));
         if (OperatingSystem.IsWindows())
             Assert.False(Under(root, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData))); // roaming
+        // The install, which Setup.exe deletes when run again (D76); elsewhere that folder is only the app's data.
+        Assert.False(Under(CompanionSetup.DesktopRootIn(local, windows: true), Path.Combine(local, "Peguwire")));
+        Assert.Equal(Path.Combine(local, "Peguwire", "companion"), CompanionSetup.DesktopRootIn(local, windows: false));
 
         static bool Under(string path, string folder) =>
             path.StartsWith(folder.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);

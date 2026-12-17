@@ -192,8 +192,8 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   Claude Code's prompts are menus whose Enter takes the highlighted option. A companion's answer types
   nothing: `ConsentGate` re-checks live (`AnswerCheck`) and only focuses the pane
   (`MainViewModel.GoAnswerAsync`).
-- **The companion is behind `--companion` in debug builds** (design 29; on in the *Demo* profile).
-  Without it, `CompanionOptions` is unregistered and `MainViewModel.Companion` null. Its store is
+- **The companion is on in every desktop build** (design 29, D71), and on the phone and the page only with
+  `-p:PeguwireCompanion=true`: without it, `CompanionOptions` is unregistered and `MainViewModel.Companion` null. Its store is
   `CompanionSetup.DesktopRoot`, user-only, never roaming; if that fails, there is no companion. Only
   the person writes notes; a conversation never keeps a tool's arguments or results. Every real Claude
   turn is counted. `--companion-script <file>` adds a scripted brain for acceptance runs;

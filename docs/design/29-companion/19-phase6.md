@@ -252,7 +252,13 @@ matched without it, so this shows it did no harm, not that it helps.
 - **The owner's check with a real microphone (2026-12-17), passed:** a debug build in Portuguese, the headset above:
   the offer and the real download, a question answered, "não" heard, "Abre o terminal" refused, silence ended by
   itself. The spoken presses were held and let go, 0.7 to 0.8 s each in Whisper.
-- **Open:** a computer without the C++ runtime; Spanish and French on a real voice; a slower computer's times;
+- **A computer without Microsoft's C++ runtime (2026-12-17), passed:** a clean Windows 11 test machine, none of the
+  four files in System32. The app's own `WhisperEngine`, run by a small probe on the voice files the packed installer
+  put there, heard a synthesised English phrase word for word (3.4 s); with the four files taken away the same
+  probe failed to load whisper.cpp. Not tried there: the talk button (the machine has no microphone).
+- **The installer, same machine:** a pack of v0.10.1's code updated to this one on close; files put in the companion's
+  folder were unchanged after the update, `Setup.exe` run again, and an uninstall.
+- **Open:** Spanish and French on a real voice; a slower computer's times;
   "parar", missed half the time (a miss does nothing, and the panel's *Stop* button still stops).
 
 ### BR2 tried on a real provider (2026-12-08)

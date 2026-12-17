@@ -23,6 +23,9 @@ public enum FolderRefusal
 
     /// <summary>An instruction file sits in a folder above it (Claude Code may read those).</summary>
     InstructionsAbove,
+
+    /// <summary>It could not be made or read: a full or read-only disk, or something else in its place.</summary>
+    NotMade,
 }
 
 /// <summary>
@@ -63,13 +66,23 @@ public static class UserOnlyFolder
         return false;
     }
 
-    /// <summary>Makes <paramref name="path"/> user-only; <see cref="FolderRefusal.None"/> when it is.</summary>
+    /// <summary>
+    /// Makes <paramref name="path"/> user-only; <see cref="FolderRefusal.None"/> when it is. A folder that cannot be
+    /// made is a refusal, never an exception: the desktop asks for one at every start.
+    /// </summary>
     public static FolderRefusal Ensure(string path)
     {
-        var info = Directory.CreateDirectory(path);
-        if (info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            return FolderRefusal.Link;
-        return OperatingSystem.IsWindows() ? Windows(info) : Unix(path);
+        try
+        {
+            var info = Directory.CreateDirectory(path);
+            if (info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                return FolderRefusal.Link;
+            return OperatingSystem.IsWindows() ? Windows(info) : Unix(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return FolderRefusal.NotMade;
+        }
     }
 
     /// <summary>

@@ -96,9 +96,8 @@ internal static class Program
 
         // Bare switches must not be handed to the key/value configuration parser.
         var local = args.Contains("--local");
-        // --demo is the one demo: made-up terminals on this computer, East Farm beside it, and the companion.
+        // --demo is the one demo: made-up terminals on this computer, and East Farm beside it.
         var demo = DemoRun.Asked(args);
-        var companion = DesktopCompanion.Asked(args) || demo;
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { Args = args.Where(a => a is not "--local" and not "--demo" and not "--companion").ToArray(), DisableDefaults = false,
             ContentRootPath = AppContext.BaseDirectory }); // not the working folder, which LeaveInstallFolder may have moved
         var settingsFile = builder.Configuration["settings"] is { Length: > 0 } file
@@ -190,9 +189,9 @@ internal static class Program
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();
         if (demo)
             builder.Services.AddSingleton(new Pasture.ValleyAlpha(demo));
-        // The companion (design 29), only when asked for in a debug build until the MVP gate (16, owner decision 5).
-        if (companion)
-            DesktopCompanion.Register(builder.Services, builder.Configuration["companion-script"], builder.Configuration["companion-engine"]);
+        // The companion (design 29), in every desktop run (D71). --companion, which once asked for it, is still let through.
+        var companionRoot = DesktopCompanion.RootFor(builder.Configuration["settings"]);
+        DesktopCompanion.Register(builder.Services, companionRoot, builder.Configuration["companion-script"], builder.Configuration["companion-engine"]);
         // What an agent runs under a terminal's shell, for Start again: Windows' cores report only the shell.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<ILocalProcesses, WindowsLocalProcesses>();
@@ -219,7 +218,7 @@ internal static class Program
             builder.Services.AddSingleton<WindowsSpeechIn>();
             builder.Services.AddSingleton<ISpeechIn>(p => OperatingSystem.IsWindows()
                 ? new WhisperSpeechIn(p.GetRequiredService<WindowsSpeechIn>(), DesktopCompanion.Microphone(builder.Configuration["companion-microphone"]),
-                    new WhisperEngine(), Path.Combine(CompanionSetup.DesktopRoot, "voice"), WhisperEngine.Supported, p.GetRequiredService<ILogger<WhisperSpeechIn>>())
+                    new WhisperEngine(), Path.Combine(companionRoot, "voice"), WhisperEngine.Supported, p.GetRequiredService<ILogger<WhisperSpeechIn>>())
                 : throw new PlatformNotSupportedException());
         }
         else if (OperatingSystem.IsLinux())

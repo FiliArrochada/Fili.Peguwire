@@ -89,4 +89,7 @@ ficam neste computador, na pasta que a página de definições indica.
 - **Apagar todas as conversas e notas…** remove-as deste computador. O que já enviou a um fornecedor
   fica com esse fornecedor.
 
+**Desinstalar o Peguwire** deixa-as no computador. Para as remover também, use primeiro *Apagar todas as
+conversas e notas…*.
+
 Voltar ao [guia](README.md).

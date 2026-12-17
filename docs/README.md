@@ -39,7 +39,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [26](design/26-conflicting-agents.md) | Agents sharing a working tree | built |
 | [27](design/27-may-be-stuck.md) | May be stuck | built |
 | [28](design/28-advice-log.md) | The advice log | built |
-| [29](design/29-companion/00-map.md) | An AI companion: the study (a folder of pages) | study, Stage 1b |
+| [29](design/29-companion/00-map.md) | An AI companion: the study (a folder of pages) | built; on in desktop builds |
 | [30](design/30-pasture-valley.md) | Pasture Valley | opt-in desktop alpha and playtest |
 | [31](design/31-pasture-workbench-study.md) | Pasture and Workbench | debug comparison and study protocol |
 | [32](design/32-resuming-agents.md) | Resuming agents on *Start again*: every agent's resume and hooks | table built for Claude, Copilot, Gemini, Codex, OpenCode; the other agents studied |

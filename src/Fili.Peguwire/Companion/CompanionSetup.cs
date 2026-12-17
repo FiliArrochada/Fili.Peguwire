@@ -13,13 +13,12 @@ using Microsoft.Extensions.Logging;
 namespace Fili.Peguwire.Companion;
 
 /// <summary>
-/// Turns the companion on (16 § 3c): registered only by a head that runs it, today the desktop's development
-/// builds with <c>--companion</c> (owner decision 5: behind a flag until the MVP gate). Without it the app has no
-/// companion: no panel, no button, no chords.
+/// Turns the companion on (16 § 3c): registered only by a head that runs it, the desktop always (D71) and the phone
+/// and the page only in a companion build. Without it the app has no companion: no panel, no button, no chords.
 /// </summary>
 public sealed record CompanionOptions
 {
-    /// <summary>The store's folder, made user-only by the head (ADR-0026: local, not roaming, beside the logs); unused with <see cref="Medium"/>.</summary>
+    /// <summary>The store's folder, made user-only by the head (ADR-0026: local, not roaming); unused with <see cref="Medium"/>.</summary>
     public string StoreFolder { get; init; } = "";
 
     /// <summary>Where the store lives when not in a folder (the page's site storage); null: <see cref="StoreFolder"/>.</summary>
@@ -60,11 +59,19 @@ public sealed record CompanionOptions
 public static class CompanionSetup
 {
     /// <summary>
-    /// The desktop's companion folder (ADR-0026): <c>%LocalAppData%\Peguwire\companion</c>,
-    /// <c>~/.local/share/Peguwire/companion</c>. Local, never roaming: beside the logs (<see cref="Common.AppLog.Folder"/>), never under
-    /// them or under the settings' folder, which roams. The head makes it user-only before using it.
+    /// The desktop's companion folder (ADR-0026, D76): <c>%LocalAppData%\Peguwire Companion</c> on Windows,
+    /// <c>~/.local/share/Peguwire/companion</c> elsewhere. Local, never roaming, and never under the logs or the
+    /// settings. The head makes it user-only before using it. Frozen once published.
     /// </summary>
-    public static string DesktopRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Peguwire", "companion");
+    public static string DesktopRoot => DesktopRootIn(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), OperatingSystem.IsWindows());
+
+    /// <summary>
+    /// On Windows <c>Peguwire</c> in that folder is the install: the installer, run again over it, and the uninstaller
+    /// delete all of it, so the person's notes are kept beside it, never in it.
+    /// </summary>
+    internal static string DesktopRootIn(string localData, bool windows) =>
+        windows ? Path.Combine(localData, "Peguwire Companion") : Path.Combine(localData, "Peguwire", "companion");
 
     /// <summary>
     /// The phone's companion folder (ADR-0026, 09): <c>companion</c> in the app's no-backup folder, inside its sandbox

@@ -95,4 +95,7 @@ conversations et les notes restent sur cet ordinateur, dans le dossier que la pa
 - **Supprimer toutes les conversations et notes…** les retire de cet ordinateur. Ce que vous avez déjà
   envoyé à un fournisseur reste chez lui.
 
+**Désinstaller Peguwire** les laisse sur l’ordinateur. Pour les retirer aussi, utilisez d’abord *Supprimer
+toutes les conversations et notes…*.
+
 Retour au [guide](README.md).

@@ -62,7 +62,7 @@ first, every test red once on a planted bug, nothing committed.
 - **`CompanionStore`** (ADR-0026): conversations (what the person saw: words, answer text, brain
   kind, tool names and outcomes, plan ids, reported usage; never tool arguments or results) and notes
   (written only by the person, with source and time). On the desktop `companion/` in the local,
-  non-roaming data folder beside the logs, user-only, one store per device under a file lock.
+  non-roaming data folder (outside the install since D76), user-only, one store per device under a file lock.
 - Notes: add, edit, delete, keyword search with no embedding model (FR-21); a note copied from a
   conversation is shown and editable first and keeps its *from conversation* mark (FR-31).
 - Export (one readable file to a place the person picks, said to be a readable copy) and delete one
@@ -92,7 +92,7 @@ first, every test red once on a planted bug, nothing committed.
 | Gate | Tests |
 |---|---|
 | F1 in one step for any number of terminals | the briefing's sections, order and ids on fixtures; one step on the demo core by UI Automation, < 500 ms |
-| Store location tests per head | the desktop's folder: local, non-roaming, beside the logs, never under the settings or the logs, user-only; two processes writing at once lose nothing |
+| Store location tests per head | the desktop's folder: local, non-roaming, outside the install (D76), never under the settings or the logs, user-only; two processes writing at once lose nothing |
 | Also | every BR5 question answered and an unknown one listed; a brain failure shown as a typed state and BR5 answering; the stop withdraws proposals, ends the brain and touches no terminal; no tool argument or result in the store; a tool call cannot change notes; the badge appears only after a change since the window was last in front; the consent card's view shows exactly the items |
 
 Each test fails once on a planted bug before it counts; no planted bug stays.

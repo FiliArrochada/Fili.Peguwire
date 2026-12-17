@@ -89,4 +89,7 @@ conversaciones y las notas se quedan en este ordenador, en la carpeta que indica
 - **Eliminar todas las conversaciones y notas…** las quita de este ordenador. Lo que ya envió a un
   proveedor se queda con ese proveedor.
 
+**Desinstalar Peguwire** las deja en el ordenador. Para quitarlas también, use antes *Eliminar todas las
+conversaciones y notas…*.
+
 Volver a la [guía](README.md).

@@ -108,6 +108,21 @@ public class SelfTestTests
     }
 
     [Fact]
+    public void TheBookSaysWhetherAnyVersionPassedSoNoAgentIsStartedForNothing()
+    {
+        using var dir = new ScratchDir();
+        var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"));
+        Assert.False(book.AnyPassed());
+        var version = new AgentVersion("claude", "path", "hash", "1.0", "subscription");
+        Assert.True(book.Begin(version));
+        Assert.False(book.AnyPassed()); // begun is not passed
+        book.Finish(version, SelfTestState.Passed);
+        Assert.True(book.AnyPassed());
+        book.Revoke(version);
+        Assert.False(book.AnyPassed());
+    }
+
+    [Fact]
     public async Task APassUnderOneLaunchProfileIsNoPassUnderTheOther()
     {
         using var rig = new Rig();

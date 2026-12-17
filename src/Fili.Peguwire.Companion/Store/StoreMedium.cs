@@ -45,7 +45,7 @@ public interface IStoreMedium
 }
 
 /// <summary>
-/// The store in a folder the caller makes user-only (the desktop's beside the logs; the phone's in the app's own
+/// The store in a folder the caller makes user-only (the desktop's in local data; the phone's in the app's own
 /// no-backup folder). The desktop runs one process per core and every one writes here, so each read and each change
 /// happens under one file lock (<c>.lock</c>, opened unshared), and a file is replaced whole through a temporary
 /// file: no change is lost to another process, and none is read torn. <c>notes</c> is <c>notes.json</c>,

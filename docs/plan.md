@@ -174,12 +174,14 @@ the owner pushes.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
 
 ### The companion (design 29)
-Phases 1 to 6 are built behind `--companion` (the desktop) or `-p:PeguwireCompanion=true` (the phone and
-the page) in debug builds ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
+Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and
+the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).
 - **The desktop's MVP gate, first (D71):** pt-PT voice input on Windows is built (D75) and passed the
-  owner's check with a real microphone (2026-12-17); it still needs a computer without Microsoft's C++ runtime.
-  Then the first release note, and the flag removed on the desktop only. The guide's companion page is written
+  owner's check with a real microphone (2026-12-17) and a computer without Microsoft's C++ runtime (the same day).
+  Left: the companion's own features on a packed release build (F1 to F4 with a real brain); install, update,
+  reinstall and uninstall passed. Done 2026-12-17: the flag removed on the desktop, the release
+  note, the companion's folder outside the install (D76). The guide's companion page is written
   (2026-12-17, four languages, no pictures yet). The companion's settings are in the Settings window since 2026-12-16.
 - **The phone's gate, after it:** voice input (F6) over a paired computer, and F9; a full BR2 answer with a real
   key (BR2 is wired there and reached Google from an emulator). Spoken alerts (F5) passed on a real phone in

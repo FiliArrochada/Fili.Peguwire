@@ -41,6 +41,11 @@ backups) and the person stays in control of them?
   that a provider keeps what it received under its terms.
 - **Nothing else is kept** in the MVP: no facts extracted about the person.
 
+**Amended 2026-12-17 (D76): outside the install.** On Windows the data folder named above is also where the app is
+installed, and Velopack's installer, run again over an install, deletes all of it, as its uninstaller does. The
+desktop's folder there is `%LocalAppData%\Peguwire Companion`. It stays after an uninstall, which the guide says. A run
+with `--settings` keeps its own beside that file, as it does its keys.
+
 **Alternatives.**
 
 1. Keep conversations in the settings file.
