@@ -63,7 +63,7 @@ public sealed class AppCompanionData(MachineRegistry computers, IUiDispatcher ui
             : []).ConfigureAwait(false);
 
     /// <summary>The agent's name and the task as one quoted argument, under the app's shell rule (null when refused).</summary>
-    public string? StartCommand(string computer, string agent, string task) => Shell.MainViewModel.CommandLine([agent, task], null);
+    public string? StartCommand(string computer, string agent, string task) => Common.ShellCommand.CommandLine([agent, task], null);
 
     static AgentRecord? RecordOf(TerminalItemViewModel item) => AgentRecord.FromLabel(item.Terminal.Labels.GetValueOrDefault(AgentRecord.Label));
 

@@ -145,7 +145,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   whichever order, unknown fields included, or two computers rewrite each other forever. A deletion
   stays a marker; a copy a newer build wrote, or one this build cannot read, is never written.
 - **New terminal › Agent shows the line before it runs** (`AgentStart.Plan`, quoted by
-  `MainViewModel.CommandLine`); a task the shell would read goes into `.peguwire/task-….md` through the
+  `ShellCommand.CommandLine`); a task the shell would read goes into `.peguwire/task-….md` through the
   core, never escaped by guess. A task only for agents proved to take one (`AgentRow.PromptChecked`).
 - **Display names live in the layout document** (`names`, by address): the core cannot rename.
 - **Unread clears on focus, not on attach** (ADR-0017): `SeenTracker`, 1 s of keyboard focus.
@@ -185,7 +185,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   entry. `Sessions/AdviceLog` (design 28) only records advice, never changes what it does; a new kind
   goes in `AdviceKinds` and `AdviceWatch.Seen`.
 - **The app types into an agent only after a confirmation that shows word for word what it will
-  type** (`Terminals/StartFresh`, its `Plan`). A shell command goes through `MainViewModel.CommandLine`,
+  type** (`Terminals/StartFresh`, its `Plan`). A shell command goes through `ShellCommand.CommandLine`,
   which refuses (null) an argument the shell would read as more than text, never escaping by guess.
   Peguwire checks only that the handoff file exists (`ITerminalActions.FileExistsAsync`) and never
   reads, copies or keeps it. Never `force` a send, and never type or press a key in an agent's prompt:

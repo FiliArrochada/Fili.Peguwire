@@ -861,39 +861,6 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void A_command_is_typed_as_each_shell_reads_it()
-    {
-        Assert.Equal("claude --continue", MainViewModel.CommandLine(["claude", "--continue"], "pwsh.exe"));
-        Assert.Equal(@"& 'C:\Program Files\x\claude.exe' 'it''s'", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "it's"], @"C:\x\pwsh.exe"));
-        Assert.Equal("\"C:\\Program Files\\x\\claude.exe\" -p", MainViewModel.CommandLine([@"C:\Program Files\x\claude.exe", "-p"], "cmd.exe"));
-        Assert.Equal(@"claude 'it'\''s here'", MainViewModel.CommandLine(["claude", "it's here"], "/bin/bash"));
-        // A path from either kind of computer, read on either.
-        Assert.Equal(["pwsh", "bash", "claude", ".bashrc"],
-            new[] { @"C:\x\pwsh.exe", "/usr/bin/bash", "claude", ".bashrc" }.Select(MainViewModel.ProgramName));
-    }
-
-    [Theory]
-    // cmd: a quote ends the quoting (what follows runs), % and ! expand even inside quotes.
-    [InlineData("cmd.exe", "x\" & calc & \"")]
-    [InlineData("cmd.exe", "%USERPROFILE%")]
-    [InlineData("cmd.exe", "now!")]
-    // Any shell: a control character ends the line early.
-    [InlineData("pwsh.exe", "a\rcalc")]
-    [InlineData("/bin/bash", "a\ncalc")]
-    public void An_argument_a_shell_would_read_as_more_than_text_is_not_typed(string shell, string argument) =>
-        Assert.Null(MainViewModel.CommandLine(["claude", argument], shell));
-
-    [Fact]
-    public void Quotes_hold_whatever_each_shell_could_mistake_for_their_end()
-    {
-        // PowerShell ends a single-quoted string at a typographic quote too (the French read request has one).
-        Assert.Equal("claude 'là où il s’’est arrêté'", MainViewModel.CommandLine(["claude", "là où il s’est arrêté"], "pwsh.exe"));
-        // cmd hands the program a backslash before the closing quote as escaping it: doubled.
-        Assert.Equal("x.exe \"C:\\a b\\\\\" -p", MainViewModel.CommandLine(["x.exe", @"C:\a b\", "-p"], "cmd.exe"));
-        Assert.Equal("claude \"a & b | c\"", MainViewModel.CommandLine(["claude", "a & b | c"], "cmd.exe"));
-    }
-
-    [Fact]
     public async Task A_command_that_cannot_be_typed_safely_starts_nothing_and_says_why()
     {
         // The recorded program comes from the layout document, which any client of the core can write.

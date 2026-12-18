@@ -1,4 +1,5 @@
 using System.Text;
+using Fili.Peguwire.Common;
 
 namespace Fili.Peguwire.Transport.Ssh.Host;
 
@@ -91,12 +92,8 @@ public static class AdminKeysScript
     /// <summary>The script as <c>-EncodedCommand</c> takes it (UTF-16LE, base64): no quoting through the command line.</summary>
     public static string Encode(string script) => Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
 
-    /// <summary>
-    /// A PowerShell single-quoted literal: only a single quote is special, written twice. PowerShell takes
-    /// the typographic ‘ ’ ‚ ‛ as single quotes too, so a path such as <c>O’Brien</c> would end the literal.
-    /// </summary>
-    public static string Quote(string value) =>
-        "'" + string.Concat(value.Select(c => c is '\'' or '‘' or '’' or '‚' or '‛' ? $"{c}{c}" : $"{c}")) + "'";
+    /// <summary>A PowerShell single-quoted literal (<see cref="ShellCommand.PowerShellQuoted"/>).</summary>
+    public static string Quote(string value) => ShellCommand.PowerShellQuoted(value);
 
     /// <summary>The lines as one script that stops at the first error.</summary>
     internal static string Script(params string[] lines) =>

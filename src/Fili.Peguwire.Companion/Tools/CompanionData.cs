@@ -86,7 +86,7 @@ public interface ICompanionData
 
     /// <summary>
     /// The command that starts <paramref name="agent"/> on <paramref name="task"/>, under the app's shell rule
-    /// (<c>MainViewModel.CommandLine</c>); null when the shell would read the task as more than text.
+    /// (<c>ShellCommand.CommandLine</c>); null when the shell would read the task as more than text.
     /// </summary>
     string? StartCommand(string computer, string agent, string task);
 }

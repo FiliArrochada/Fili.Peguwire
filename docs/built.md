@@ -183,7 +183,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   them); options as typed; a first task for the 15 proved to take one and stay open
   (`AgentRow.PromptChecked`; design 33 §5.1 and §8.1: all but Kimi, Reasonix, Goose, Junie, Hermes
   and Cline). The line is built by
-  `AgentStart.Plan`, quoted through `MainViewModel.CommandLine` for that computer's shell (cmd or sh),
+  `AgentStart.Plan`, quoted through `ShellCommand.CommandLine` for that computer's shell (cmd or sh),
   and shown before *Start*. A task the shell would read (a line break, a leading `-`, cmd's `"` `%` `!`)
   or too long for Windows (8000) is written first through the core (`file.write`, which makes the
   folder) to `.peguwire/task-<date>-<time>.md`, and the agent is asked to read it; nothing starts if that

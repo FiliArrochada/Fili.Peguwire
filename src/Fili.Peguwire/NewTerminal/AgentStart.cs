@@ -34,7 +34,7 @@ public sealed record AgentStartPlan(string Line, TaskFile? File);
 /// <summary>
 /// Builds what a built-in agent template runs (design 33 §4.2, §4.3). The program and the task are quoted for
 /// the shell the core runs a line in (<c>sh -c</c>; on Windows <c>%COMSPEC% /d /s /c</c>) by
-/// <see cref="Shell.MainViewModel.CommandLine"/>; the options follow as the person typed them, in their own
+/// <see cref="Common.ShellCommand.CommandLine"/>; the options follow as the person typed them, in their own
 /// dialog. A task that cannot go on the line (several lines, a character that shell would read, a line past
 /// Windows' limit) is written to <see cref="FileName"/> in the folder, and the agent is asked to read it.
 /// </summary>
@@ -69,7 +69,7 @@ public static class AgentStart
         var opts = options.Trim();
         if (opts.Any(char.IsControl))
             return (null, Tr.NewTerminal_AgentOptionsOneLine);
-        var head = Shell.MainViewModel.CommandLine(template.Head, shell)!;
+        var head = Common.ShellCommand.CommandLine(template.Head, shell)!;
         var start = opts.Length > 0 ? head + " " + opts : head;
 
         var words = task.Trim();
@@ -95,6 +95,6 @@ public static class AgentStart
         if (task.Contains('\n') || task.Contains('\r') || task.StartsWith('-'))
             return null;
         IReadOnlyList<string> argv = template.Row.PositionalPrompt ? [task] : [template.Row.PromptFlags[0], task];
-        return Shell.MainViewModel.CommandLine(argv, shell);
+        return Common.ShellCommand.CommandLine(argv, shell);
     }
 }

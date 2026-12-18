@@ -125,7 +125,7 @@ public class StartFreshTests
             "run",
             // Its old conversation not brought back; the request to read is its first prompt, so nothing is
             // typed into the agent itself (one asking something first runs it once answered).
-            "type t9: " + Fili.Peguwire.Shell.MainViewModel.CommandLine(["claude", "--model", "opus", Read], "pwsh"),
+            "type t9: " + Fili.Peguwire.Common.ShellCommand.CommandLine(["claude", "--model", "opus", Read], "pwsh"),
         ], core.Calls);
         Assert.Equal((File, "C:/src/app/web", null), core.Checked); // where the agent ran, not the shell's first folder
     }

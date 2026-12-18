@@ -1,5 +1,4 @@
 using Fili.Peguwire.Agents;
-using Fili.Peguwire.Shell;
 
 namespace Fili.Peguwire.Common;
 
@@ -124,7 +123,7 @@ public static class AgentSessions
     {
         if (argv.Count == 0)
             return null;
-        var name = MainViewModel.ProgramName(argv[0]).ToLowerInvariant();
+        var name = ShellCommand.ProgramName(argv[0]).ToLowerInvariant();
         return Rows.FirstOrDefault(r => r.Programs.Contains(name))
             ?? Rows.FirstOrDefault(r => r.Scripts.Count > 0 && argv.Skip(1)
                 .Any(a => a.Split('/', '\\').Any(part => r.Scripts.Contains(part.ToLowerInvariant()))));
@@ -136,7 +135,7 @@ public static class AgentSessions
     /// </summary>
     static int Head(AgentRow row, IReadOnlyList<string> argv)
     {
-        if (row.Programs.Contains(MainViewModel.ProgramName(argv[0]).ToLowerInvariant()))
+        if (row.Programs.Contains(ShellCommand.ProgramName(argv[0]).ToLowerInvariant()))
             return 1;
         for (var i = 1; i < argv.Count; i++)
             if (argv[i].Split('/', '\\').Any(part => row.Scripts.Contains(part.ToLowerInvariant())))

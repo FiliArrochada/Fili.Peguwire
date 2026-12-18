@@ -137,7 +137,7 @@ public static class StartFresh
         var command = withPrompt ?? FreshArgv(agent);
         var typed = program is { Argv.Count: > 0 } && !Shell.MainViewModel.RunsItself(from, program);
         return new Plan(file, Fmt(Tr.Handoff_Request, file), program?.Cwd is { Length: > 0 } where ? where : from.Cwd, command,
-            typed ? Shell.MainViewModel.CommandLine(command, from.Argv.FirstOrDefault()) : null, typed, withPrompt is null ? read : null);
+            typed ? Common.ShellCommand.CommandLine(command, from.Argv.FirstOrDefault()) : null, typed, withPrompt is null ? read : null);
     }
 
     /// <summary>
@@ -150,7 +150,7 @@ public static class StartFresh
         // A command run as the program has no shell to quote for: shown as a POSIX shell would read it.
         var start = plan.Typed
             ? (Tr.Handoff_TypesCommand, plan.Line ?? "")
-            : (Tr.Handoff_RunsCommand, Shell.MainViewModel.CommandLine(plan.Command, "sh") ?? string.Join(' ', plan.Command));
+            : (Tr.Handoff_RunsCommand, Common.ShellCommand.CommandLine(plan.Command, "sh") ?? string.Join(' ', plan.Command));
         List<(string, string)> shown = [(Fmt(Tr.Handoff_TypesFirst, title), plan.Request), start];
         if (plan.ReadLater is { } read)
             shown.Add((Tr.Handoff_TypesRead, read));
