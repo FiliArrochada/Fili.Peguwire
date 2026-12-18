@@ -31,5 +31,5 @@ public sealed class FlagConverter : IValueConverter
     });
 
     /// <summary>Where <paramref name="country"/>'s flag is bundled.</summary>
-    public static Uri Uri(string country) => new($"avares://Fili.Peguwire/Assets/Flags/{country.ToLowerInvariant()}.png");
+    public static Uri Uri(string country) => new($"avares://Fili.Peguwire.GUI/Assets/Flags/{country.ToLowerInvariant()}.png");
 }

@@ -173,7 +173,7 @@ if (head == "Desktop" && runtime == "win-x64")
         "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files", []));
 }
 
-// The Pasture's art and font, inside the app itself (src/Fili.Peguwire/Assets/Pasture) in every head: all CC0,
+// The Pasture's art and font, inside the app itself (src/Fili.Peguwire.GUI/Assets/Pasture) in every head: all CC0,
 // credited although no credit is required. Where each came from and how it was checked: ASSET_CREDITS.md.
 (string Title, string Author, string Url)[] art =
 [

@@ -1,17 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The shared app: views, view models, connection and settings, for every head (Desktop,
-       Android, iOS, Browser). A head adds only what its platform has (docs/design/15). -->
+  <!-- What the app knows and decides, without drawing it: connections, terminals, workspaces, pairing,
+       settings, updates, agent setup and their view models. No Avalonia: the views, the theme, the
+       terminal control and anything drawn live in Fili.Peguwire.GUI, which references this. -->
   <PropertyGroup>
     <RootNamespace>Fili.Peguwire</RootNamespace>
     <AssemblyName>Fili.Peguwire</AssemblyName>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Fili.Peguwire.GUI" />
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
     <InternalsVisibleTo Include="Fili.Peguwire.ViewTests" />
-    <!-- The heads compose the app's own services (the lag monitor, the log file), not a public API. -->
+    <!-- The heads compose the app's own services (the log file, the settings store), not a public API. -->
     <InternalsVisibleTo Include="Fili.Peguwire.Desktop" />
     <InternalsVisibleTo Include="Fili.Peguwire.Android" />
     <InternalsVisibleTo Include="Fili.Peguwire.iOS" />
@@ -19,27 +20,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" />
-    <!-- Control structure: the Fili.Theme.MudAvalonia theme, published as the
-         Fili.MudAvalonia.Theme package. It replaces FluentTheme and carries its own forked base. -->
-    <PackageReference Include="Fili.MudAvalonia.Theme" />
-    <!-- Icons: Material Design path data only, drawn as PathIcon (Icons/PeguIcon.cs). -->
-    <PackageReference Include="Material.Icons" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <!-- Herdr Core's protocol: connection, terminal mirror, streams. -->
     <PackageReference Include="HerdrNet" />
+    <!-- Icon kinds a view model names (Material Design path data only, no Avalonia); the views draw them. -->
+    <PackageReference Include="Material.Icons" />
   </ItemGroup>
 
-  <!-- The release feed for heads that update from GitHub themselves (GitHubReleases.FeedUrl: the phone).
-       The release build passes -p:PeguwireUpdateUrl=...; a build without it cannot update. -->
+  <!-- The release feed for heads that update from GitHub themselves (GitHubReleases.FeedUrl: the phone),
+       read from this assembly. The release build passes -p:PeguwireUpdateUrl=...; a build without it cannot update. -->
   <ItemGroup Condition="'$(PeguwireUpdateUrl)' != ''">
     <AssemblyMetadata Include="UpdateUrl" Value="$(PeguwireUpdateUrl)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- The window icon (fili-icon.png) and the Pasture's sprites. -->
-    <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -49,33 +41,8 @@
     <!-- What agents report (label peguwire.agent, document peguwire.history), read through the reporter's own types. -->
     <ProjectReference Include="..\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Layout\Fili.Peguwire.Layout.csproj" />
-    <!-- The companion's proposals (design 29): confirmed only by a button here, checked again before anything runs. -->
+    <!-- The companion's proposals (design 29): confirmed only by a button in the GUI, checked again before anything runs. -->
     <ProjectReference Include="..\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
   </ItemGroup>
-
-  <!--
-    Devolutions.Terminal.Control: the published package (2026.3.8 or later, which tells engine
-    replies and focus apart from typing, ADR-0004/0005). Only to work on the control itself, set
-    DevolutionsTerminalSrc (an environment variable or -p:DevolutionsTerminalSrc=<clone>) to a clone
-    of devolutions-terminal, and it is built from that clone instead.
-  -->
-  <PropertyGroup>
-    <DevolutionsControlProject>$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Control\Devolutions.Terminal.Control.csproj</DevolutionsControlProject>
-    <UseLocalDevolutions Condition="'$(DevolutionsTerminalSrc)' != '' And Exists('$(DevolutionsControlProject)')">true</UseLocalDevolutions>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(UseLocalDevolutions)' == 'true'">
-    <ProjectReference Include="$(DevolutionsControlProject)" />
-    <!-- The control references these with PrivateAssets (its package bundles them), so name them here. -->
-    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Connection\Devolutions.Terminal.Connection.csproj" />
-    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Settings\Devolutions.Terminal.Settings.csproj" />
-    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Render\Devolutions.Terminal.Render.csproj" />
-    <ProjectReference Include="$(DevolutionsTerminalSrc)\src\Devolutions.Terminal.Core\Devolutions.Terminal.Core.csproj" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(UseLocalDevolutions)' != 'true'">
-    <PackageReference Include="Devolutions.Terminal.Control" />
-  </ItemGroup>
-  <Target Name="ReportTerminalControl" BeforeTargets="CoreCompile">
-    <Message Importance="high" Condition="'$(UseLocalDevolutions)' == 'true'" Text="Fili.Peguwire: Devolutions.Terminal.Control from the clone at $(DevolutionsTerminalSrc)" />
-  </Target>
 
 </Project>

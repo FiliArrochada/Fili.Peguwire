@@ -318,7 +318,7 @@ public class StartFreshTests
     [InlineData("/bin/bash", "node|/home/dev/.local/node/bin/gemini", false)]
     [InlineData("gemini", "codex", false)]
     public void An_agent_runs_itself_when_it_is_the_terminals_own_program(string own, string recorded, bool itself) =>
-        Assert.Equal(itself, Fili.Peguwire.Shell.MainViewModel.RunsItself(
+        Assert.Equal(itself, Fili.Peguwire.Common.AgentSessions.RunsItself(
             Agent() with { Argv = own.Split('|') }, new TerminalProgram { Argv = recorded.Split('|') }));
 
     [Theory]

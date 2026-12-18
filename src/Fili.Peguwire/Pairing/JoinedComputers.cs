@@ -1,4 +1,5 @@
 using Fili.Peguwire.Connection;
+using Fili.Peguwire.Common;
 using Fili.Peguwire.Settings;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging;
@@ -15,12 +16,12 @@ namespace Fili.Peguwire.Pairing;
 /// the window shows them all. A computer that closes the line saying it unpaired this desktop is
 /// forgotten, as a phone forgets it (<see cref="IUnpairingCarrier"/>).
 /// </summary>
-/// <param name="onUi">Runs an action on the UI thread (the app's dispatcher; tests run it at once).</param>
+/// <param name="ui">The UI thread: an unpairing heard on a line is handled there.</param>
 public sealed class JoinedComputers(SettingsStore settings, ISecretStore secrets, IEnumerable<IPairingTransport> transports,
-    ILogger<JoinedComputers> logger, Action<Action>? onUi = null) : IComputerJoining, IJoinedCarriers
+    ILogger<JoinedComputers> logger, IUiDispatcher ui) : IComputerJoining, IJoinedCarriers
 {
     readonly IReadOnlyList<IPairingTransport> _transports = [.. transports];
-    readonly Action<Action> _onUi = onUi ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
+    readonly Action<Action> _onUi = ui.Post;
 
     /// <summary>Every joined computer, by its connection's name.</summary>
     public IReadOnlyList<PairedMachine> Machines =>

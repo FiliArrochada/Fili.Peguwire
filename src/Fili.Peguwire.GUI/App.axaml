@@ -8,7 +8,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <!-- Peguwire's own tokens (radius, scrim, type sizes, dialog padding, hit targets). -->
-        <ResourceInclude Source="avares://Fili.Peguwire/Themes/Tokens.axaml" />
+        <ResourceInclude Source="avares://Fili.Peguwire.GUI/Themes/Tokens.axaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- Peguwire's palette over the theme's (docs/design/14, pass 24). The chrome is one quiet surface
            next to the terminal's black, and the accent is neutral: colour in the window means a state
@@ -72,7 +72,7 @@
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/Themes/Base/FiliBaseTheme.axaml" />
     <StyleInclude Source="avares://Fili.Theme.MudAvalonia/FiliTheme.axaml" />
     <!-- Peguwire's classes on top of the theme's (type roles, stale and ended rows). -->
-    <StyleInclude Source="avares://Fili.Peguwire/Themes/PeguStyles.axaml" />
+    <StyleInclude Source="avares://Fili.Peguwire.GUI/Themes/PeguStyles.axaml" />
     <!-- A window that draws its own title bar shows the wordmark there, not the title text over it
          (the taskbar still names the window). Opacity, because the template binds visibility itself. -->
     <Style Selector="WindowDrawnDecorations /template/ Panel#PART_TitleTextPanel">

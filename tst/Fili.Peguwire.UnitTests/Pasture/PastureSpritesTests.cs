@@ -10,7 +10,7 @@ namespace Fili.Peguwire.UnitTests;
 public class PastureSpritesTests
 {
     static readonly string Repo = RepoRoot();
-    static readonly string Assets = Path.Combine(Repo, "src", "Fili.Peguwire", "Assets", "Pasture");
+    static readonly string Assets = Path.Combine(Repo, "src", "Fili.Peguwire.GUI", "Assets", "Pasture");
 
     static string RepoRoot()
     {

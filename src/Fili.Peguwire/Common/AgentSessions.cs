@@ -1,4 +1,6 @@
 using Fili.Peguwire.Agents;
+using Fili.Peguwire.Workspaces;
+using HerdrNet.Model;
 
 namespace Fili.Peguwire.Common;
 
@@ -128,6 +130,18 @@ public static class AgentSessions
             ?? Rows.FirstOrDefault(r => r.Scripts.Count > 0 && argv.Skip(1)
                 .Any(a => a.Split('/', '\\').Any(part => r.Scripts.Contains(part.ToLowerInvariant()))));
     }
+
+    /// <summary>
+    /// True when the agent recorded for <paramref name="terminal"/> is that terminal's own program (<c>hc run
+    /// codex</c>; a Linux core names the agent itself) rather than a command typed into its shell. Starting
+    /// it again then runs it directly and types nothing: typed, the agent would get its own name as a message.
+    /// The same agent counts too (<see cref="Of"/>): the core names <c>gemini</c>, its process is
+    /// <c>node …/bin/gemini</c>.
+    /// </summary>
+    internal static bool RunsItself(Terminal terminal, TerminalProgram? program) =>
+        program is { Argv.Count: > 0 } && terminal.Argv.Count > 0
+        && (string.Equals(ShellCommand.ProgramName(terminal.Argv[0]), ShellCommand.ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase)
+            || Of(terminal.Argv) is { } agent && agent == Of(program.Argv));
 
     /// <summary>
     /// How many words of <paramref name="argv"/> run the agent: its program (1), or an interpreter up to

@@ -37,3 +37,13 @@ internal sealed class InlineDispatcher : IUiDispatcher
         public void Dispose() => Cancelled = true;
     }
 }
+
+/// <summary>Holds every post in <see cref="Posted"/> until a test runs them; delayed actions never run.</summary>
+internal sealed class QueuedDispatcher(List<Action> posted) : IUiDispatcher
+{
+    public List<Action> Posted { get; } = posted;
+
+    public void Post(Action action) => Posted.Add(action);
+
+    public IDisposable PostAfter(TimeSpan delay, Action action) => new InlineDispatcher.Cancel();
+}

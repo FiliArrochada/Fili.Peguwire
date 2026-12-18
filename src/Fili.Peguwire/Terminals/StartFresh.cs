@@ -135,7 +135,7 @@ public static class StartFresh
         var read = Fmt(Tr.Handoff_Read, file);
         var withPrompt = WithFirstPrompt(FreshArgv(agent), read);
         var command = withPrompt ?? FreshArgv(agent);
-        var typed = program is { Argv.Count: > 0 } && !Shell.MainViewModel.RunsItself(from, program);
+        var typed = program is { Argv.Count: > 0 } && !Common.AgentSessions.RunsItself(from, program);
         return new Plan(file, Fmt(Tr.Handoff_Request, file), program?.Cwd is { Length: > 0 } where ? where : from.Cwd, command,
             typed ? Common.ShellCommand.CommandLine(command, from.Argv.FirstOrDefault()) : null, typed, withPrompt is null ? read : null);
     }

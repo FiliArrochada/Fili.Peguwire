@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.GUI\Fili.Peguwire.GUI.csproj" />
   </ItemGroup>
 
 </Project>

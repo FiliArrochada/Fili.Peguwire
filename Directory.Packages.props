@@ -22,7 +22,7 @@
 
   <ItemGroup Label="Terminal">
     <!-- 2026.3.8 is the first with input sources, the flood fix and touch selection (ADR-0004); never go below it.
-         A local clone replaces it only when one is given (see src/Fili.Peguwire/Fili.Peguwire.csproj). -->
+         A local clone replaces it only when one is given (see src/Fili.Peguwire.GUI/Fili.Peguwire.GUI.csproj). -->
     <PackageVersion Include="Devolutions.Terminal.Control" Version="2027.1.0" />
   </ItemGroup>
 

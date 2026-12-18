@@ -21,7 +21,7 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     SettingsStore Store() => new(Path.Combine(_dir, "settings.json"));
 
     ComputerPairing Pairing(SettingsStore store) =>
-        new(store, _secrets, Options.Create(_options), _supervisor, [new SshTransport()], NullLogger<ComputerPairing>.Instance);
+        new(store, _secrets, Options.Create(_options), _supervisor, [new SshTransport()], NullLogger<ComputerPairing>.Instance, new InlineDispatcher());
 
     // Port 1 on loopback: nothing answers, so the background attempts fail fast and touch nothing.
     static string Link(string id, string name, string user = "me") =>
@@ -105,7 +105,7 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     {
         var hearing = new HearingTransport();
         var pairing = new ComputerPairing(Store(), _secrets, Options.Create(_options), _supervisor, [hearing],
-            NullLogger<ComputerPairing>.Instance, onUi: a => a());
+            NullLogger<ComputerPairing>.Instance, new InlineDispatcher());
         pairing.Pair(Link("a1", "desk"));
         pairing.Pair(Link("b2", "laptop", user: "other"));
         PairedMachine? removed = null;

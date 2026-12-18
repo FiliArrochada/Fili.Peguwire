@@ -7,7 +7,7 @@ beside a free download is fine, and so is a name-your-own-price page that accept
 asset itself is free for commercial use (owner, 2026-11-29). Peguwire is all rights reserved,
 so copyleft art (GPL, CC BY-SA) is not used either. Total cost: €0.
 
-Every third-party file under `src/Fili.Peguwire/Assets/Pasture` is listed here (a unit test checks it),
+Every third-party file under `src/Fili.Peguwire.GUI/Assets/Pasture` is listed here (a unit test checks it),
 and its catalogue entry is `PastureSprites` (design 23, ADR-0024).
 
 ## In use
@@ -106,7 +106,7 @@ the two in one paddock.
 
 Where no eligible free asset had the picture, it was drawn for Peguwire in the Mini World style
 (its outline, cell size and palette), from scratch, not traced from any pack. All rights reserved,
-like the app. Under `src/Fili.Peguwire/Assets/Pasture/Peguwire/`:
+like the app. Under `src/Fili.Peguwire.GUI/Assets/Pasture/Peguwire/`:
 
 | File | What |
 |---|---|

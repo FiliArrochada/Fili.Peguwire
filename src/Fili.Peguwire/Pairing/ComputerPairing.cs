@@ -1,3 +1,4 @@
+using Fili.Peguwire.Common;
 using Fili.Peguwire.Settings;
 using HerdrNet;
 using HerdrNet.Transport;
@@ -26,12 +27,12 @@ public sealed class ComputerPairing : IComputerPairing
     IUnpairingCarrier? _heard;
     bool _started;
 
-    /// <param name="onUi">Runs an action on the UI thread (the app's dispatcher; tests run it at once).</param>
+    /// <param name="ui">The UI thread: an unpairing heard on the line is handled there.</param>
     public ComputerPairing(SettingsStore settings, ISecretStore secrets, IOptions<HerdrOptions> options, ConnectionSupervisor supervisor,
-        IEnumerable<IPairingTransport> transports, ILogger<ComputerPairing> logger, Action<Action>? onUi = null)
+        IEnumerable<IPairingTransport> transports, ILogger<ComputerPairing> logger, IUiDispatcher ui)
     {
         (_settings, _secrets, _options, _supervisor, _logger) = (settings, secrets, options.Value, supervisor, logger);
-        _onUi = onUi ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
+        _onUi = ui.Post;
         _transports = [.. transports];
         // Until there is a computer nothing can be reached; a phone has no core of its own to try.
         UseCarrier();

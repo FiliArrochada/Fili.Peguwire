@@ -34,7 +34,7 @@ public sealed record SpriteSheet(string Path, SpriteSource Source, int Columns, 
 
     public int Height => Rows * Cell;
 
-    public Uri Uri => new($"avares://Fili.Peguwire/Assets/Pasture/{Path}");
+    public Uri Uri => new($"avares://Fili.Peguwire.GUI/Assets/Pasture/{Path}");
 
     /// <summary>The cell at <paramref name="column"/>, <paramref name="row"/>, in the sheet's pixels.</summary>
     public PixelRect CellAt(int column, int row) => new(column * Cell, row * Cell, Cell, Cell);
@@ -105,7 +105,7 @@ public static class PastureSprites
     /// <summary>monogram (Vinícius Menézio, CC0): a pixel font for the Pasture's signs, family "monogram".</summary>
     public const string Font = "Fonts/monogram.ttf";
 
-    public static Uri FontFamily => new("avares://Fili.Peguwire/Assets/Pasture/Fonts#monogram");
+    public static Uri FontFamily => new("avares://Fili.Peguwire.GUI/Assets/Pasture/Fonts#monogram");
 
     public static IReadOnlyList<SpriteSheet> All { get; } =
     [

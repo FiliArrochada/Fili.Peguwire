@@ -9,8 +9,15 @@ its version in `Directory.Packages.props`). What is built, area by area, is `doc
 left is `docs/plan.md`; `docs/README.md` maps the rest (`docs/design/`, `docs/adr/`, the guide, the
 release notes, `docs/live-testing.md`). The architecture is `docs/design/04-final-architecture.md`.
 
-**Shape** (`docs/design/15`; macOS and iOS wait for a Mac): `src/Fili.Peguwire` is the shared app, a
-library; `AddPeguwire` registers what every head shares, with stand-ins for platform services
+**Shape** (`docs/design/15`; macOS and iOS wait for a Mac): **`src/Fili.Peguwire` is what the app
+knows and decides, and never references Avalonia**: connections, terminals, workspaces, pairing,
+settings, sessions, updates, voice, agent setup and their view models. **`src/Fili.Peguwire.GUI` is
+the shared graphical app over it**, a library: views, the theme, the terminal control, and anything
+else that needs Avalonia. Both use the same namespaces (`Fili.Peguwire.Terminals`, …), folder by
+folder. The plain project reaches the UI thread only through `IUiDispatcher` (`AvaloniaUiDispatcher`
+is the GUI's). The release feed's `UpdateUrl` metadata is on `Fili.Peguwire`'s assembly, where
+`GitHubReleases` reads it; the GUI's resources are `avares://Fili.Peguwire.GUI/…`. In the GUI,
+`AddPeguwire` registers what every head shares, with stand-ins for platform services
 (`IWindowLauncher`, `IUpdateClient`). `src/Fili.Peguwire.Desktop` is the desktop head (`Program`,
 `VelopackUpdateClient`, `ProcessWindowLauncher`, the manifest, the licence files).
 `Fili.Peguwire.Android`, `.iOS` and `.Browser` are single-view heads

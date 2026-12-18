@@ -25,7 +25,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.GUI\Fili.Peguwire.GUI.csproj" />
     <!-- Joining a computer through its web gateway, or through a relay with TLS in managed code. -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Web\Fili.Peguwire.Transport.Web.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Relay.Browser\Fili.Peguwire.Transport.Relay.Browser.csproj" />

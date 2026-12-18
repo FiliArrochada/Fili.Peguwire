@@ -20,7 +20,7 @@ public sealed class JoinedComputersTests : IDisposable
     public JoinedComputersTests()
     {
         _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
-        _joins = new JoinedComputers(_settings, _secrets, [new SshTransport()], NullLogger<JoinedComputers>.Instance);
+        _joins = new JoinedComputers(_settings, _secrets, [new SshTransport()], NullLogger<JoinedComputers>.Instance, new InlineDispatcher());
     }
 
     static string Link(string id, string name, string host = "10.0.0.5", string user = "me") =>
@@ -201,7 +201,7 @@ public sealed class JoinedComputersTests : IDisposable
     {
         var hearing = new HearingTransport();
         var posted = new List<Action>();
-        var joins = new JoinedComputers(_settings, _secrets, [hearing], NullLogger<JoinedComputers>.Instance, onUi: posted.Add);
+        var joins = new JoinedComputers(_settings, _secrets, [hearing], NullLogger<JoinedComputers>.Instance, new QueuedDispatcher(posted));
         joins.Pair(Link("a1", "box"));
         joins.Pair(Link("b2", "laptop", host: "10.0.0.6"));
         var changed = 0;
@@ -284,7 +284,7 @@ public sealed class JoinedComputersTests : IDisposable
     [Fact]
     public void A_code_of_a_kind_this_build_cannot_carry_is_refused_and_leaves_nothing()
     {
-        var joins = new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance);
+        var joins = new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance, new InlineDispatcher());
 
         Assert.Equal(Tr.Pair_NotACode, joins.Pair(Link("a1", "box")));
         Assert.Empty(_settings.Current.Connections);
@@ -298,6 +298,6 @@ public sealed class JoinedComputersTests : IDisposable
         var machine = Assert.Single(_joins.Machines);
 
         Assert.IsType<SshCarrier>(Carriers.Find<SshCarrier>(_joins.For(machine)));
-        Assert.IsType<NoCarrier>(new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance).For(machine));
+        Assert.IsType<NoCarrier>(new JoinedComputers(_settings, _secrets, [], NullLogger<JoinedComputers>.Instance, new InlineDispatcher()).For(machine));
     }
 }

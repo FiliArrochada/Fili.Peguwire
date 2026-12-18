@@ -1690,23 +1690,6 @@ public sealed partial class MainViewModel : ObservableObject
         static string Plain(string s) => new([.. s.ToLowerInvariant().Where(char.IsLetterOrDigit)]);
     }
 
-    /// <summary>
-    /// A program's name from its path, without folder or extension, whichever computer the path is from:
-    /// <c>\</c> and <c>/</c> both end a folder (Path splits only on this computer's, so on Linux a Windows
-    /// core's <c>C:\x\pwsh.exe</c> was all one name).
-    /// </summary>
-    /// <summary>
-    /// True when the agent recorded for <paramref name="terminal"/> is that terminal's own program (<c>hc run
-    /// codex</c>; a Linux core names the agent itself) rather than a command typed into its shell. Starting
-    /// it again then runs it directly and types nothing: typed, the agent would get its own name as a message.
-    /// The same agent counts too (<see cref="AgentSessions.Of"/>): the core names <c>gemini</c>, its process is
-    /// <c>node …/bin/gemini</c>.
-    /// </summary>
-    internal static bool RunsItself(Terminal terminal, TerminalProgram? program) =>
-        program is { Argv.Count: > 0 } && terminal.Argv.Count > 0
-        && (string.Equals(ProgramName(terminal.Argv[0]), ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase)
-            || AgentSessions.Of(terminal.Argv) is { } agent && agent == AgentSessions.Of(program.Argv));
-
     async Task<string?> StartAgainCoreAsync(TerminalItemViewModel item)
     {
         if (!item.IsEnded)
@@ -1723,7 +1706,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (program?.Cwd is { } where)
             options = options with { Cwd = where };
         // The agent was the terminal's own program: run it as recorded (a Claude's --resume kept), type nothing.
-        var itself = RunsItself(item.Terminal, program);
+        var itself = AgentSessions.RunsItself(item.Terminal, program);
         if (itself)
             options = options with { Argv = program!.Argv };
         // What will be typed is known before anything starts: a line that cannot be typed safely starts nothing.

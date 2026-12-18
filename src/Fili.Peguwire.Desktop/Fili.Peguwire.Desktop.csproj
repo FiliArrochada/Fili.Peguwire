@@ -50,7 +50,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <ProjectReference Include="..\Fili.Peguwire.GUI\Fili.Peguwire.GUI.csproj" />
     <!-- Pairing over SSH: joining computers (client) and letting devices in (offer side, askpass). -->
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
     <ProjectReference Include="..\Fili.Peguwire.Transport.Ssh.Host\Fili.Peguwire.Transport.Ssh.Host.csproj" />
