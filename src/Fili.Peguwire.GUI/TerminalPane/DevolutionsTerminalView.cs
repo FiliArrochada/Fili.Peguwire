@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using Devolutions.Terminal;
 using Devolutions.Terminal.Connection;
 using Devolutions.Terminal.Settings;
+using Fili.Peguwire.Shell;
 
 namespace Fili.Peguwire.TerminalPane;
 
@@ -79,8 +80,17 @@ public sealed class DevolutionsTerminalView : ITerminalView
     /// <inheritdoc />
     public Task PasteAsync() => _control.PasteAsync();
 
-    /// <inheritdoc />
+    /// <summary>The control to put on screen.</summary>
     public Control Control => _control;
+
+    /// <inheritdoc />
+    public object Visual => _control;
+
+    /// <inheritdoc />
+    public void SetAccessibleName(string name) => TerminalControl.SetAccessibleName(_control, name);
+
+    /// <inheritdoc />
+    public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol) => TerminalControl.PressKey(_control, key, modifiers, symbol);
 
     /// <inheritdoc />
     public event Action<ReadOnlyMemory<byte>>? Typed;

@@ -458,7 +458,9 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
     sealed class QuietView : ITerminalView
     {
-        public Control Control { get; } = new Border();
+        public object Visual { get; } = new();
+        public void SetAccessibleName(string name) { }
+        public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol) { }
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }

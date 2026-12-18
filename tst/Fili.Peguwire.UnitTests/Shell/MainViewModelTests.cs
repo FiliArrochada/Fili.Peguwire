@@ -1517,7 +1517,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     /// <summary>A view that is never laid out: measuring waits forever, so no pane attaches in a test.</summary>
     sealed class SilentView : ITerminalView
     {
-        public Control Control { get; } = new Border(); // named for screen readers, never shown in a test
+        public object Visual { get; } = new(); // never shown in a test
+        public void SetAccessibleName(string name) { }
+        public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol) { }
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }

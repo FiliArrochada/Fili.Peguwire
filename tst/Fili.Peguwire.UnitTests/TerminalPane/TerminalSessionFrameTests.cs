@@ -1,6 +1,6 @@
 using System.Buffers;
 using System.Buffers.Binary;
-using Avalonia.Controls;
+using Fili.Peguwire.Shell;
 using Fili.Peguwire.TerminalPane;
 using Kind = Fili.Peguwire.UnitTests.ScriptedCore.Kind;
 
@@ -18,7 +18,9 @@ public class TerminalSessionFrameTests
     /// <summary>A view the test drives: it raises the control's events, and holds each feed until let go.</summary>
     sealed class HeldView : ITerminalView
     {
-        public Control Control { get; } = new Border();
+        public object Visual { get; } = new();
+        public void SetAccessibleName(string name) { }
+        public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol) { }
         public string? ColorScheme { get; set; }
         public double? FontSize { get; set; }
         public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }

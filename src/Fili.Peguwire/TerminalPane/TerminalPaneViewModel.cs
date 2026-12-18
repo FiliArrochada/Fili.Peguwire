@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Shell;
@@ -17,7 +16,7 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     {
         _session = session;
         _view = view;
-        View = view.Control;
+        View = view.Visual;
         session.StateChanged += state => ui.Post(() => Show(state));
         Show(session.State);
     }
@@ -25,8 +24,8 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// <summary>The terminal shown.</summary>
     public string Address => _session.Address;
 
-    /// <summary>The emulator control.</summary>
-    public Control View { get; }
+    /// <summary>The emulator control, as <see cref="ITerminalView.Visual"/>.</summary>
+    public object View { get; }
 
     [ObservableProperty] private string _overlay = "";
     [ObservableProperty] private bool _hasOverlay;
@@ -41,11 +40,7 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// What a screen reader says when focus is in this terminal: which terminal, and where the pane is.
     /// Set on the control itself, where keyboard focus lands (the control calls itself just "Terminal").
     /// </summary>
-    public void SetAccessibleName(string name)
-    {
-        if (Avalonia.Automation.AutomationProperties.GetName(View) != name)
-            Avalonia.Automation.AutomationProperties.SetName(View, name);
-    }
+    public void SetAccessibleName(string name) => _view.SetAccessibleName(name);
 
     /// <summary>Starts measuring and attaching.</summary>
     public void Start() => _session.Start();
@@ -69,16 +64,8 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// </summary>
     public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol)
     {
-        if (_session.State != TerminalSessionState.Live)
-            return;
-        View.RaiseEvent(new Avalonia.Input.KeyEventArgs
-        {
-            RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key.ToAvalonia(), KeyModifiers = modifiers.ToAvalonia(), KeySymbol = symbol, Source = View,
-        });
-        View.RaiseEvent(new Avalonia.Input.KeyEventArgs
-        {
-            RoutedEvent = Avalonia.Input.InputElement.KeyUpEvent, Key = key.ToAvalonia(), KeyModifiers = modifiers.ToAvalonia(), KeySymbol = symbol, Source = View,
-        });
+        if (_session.State == TerminalSessionState.Live)
+            _view.PressKey(key, modifiers, symbol);
     }
 
     /// <summary>Pastes the clipboard as typed input, only while live.</summary>

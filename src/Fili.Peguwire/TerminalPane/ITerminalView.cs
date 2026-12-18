@@ -1,5 +1,5 @@
 using System.Buffers;
-using Avalonia.Controls;
+using Fili.Peguwire.Shell;
 
 namespace Fili.Peguwire.TerminalPane;
 
@@ -9,8 +9,23 @@ namespace Fili.Peguwire.TerminalPane;
 /// </summary>
 public interface ITerminalView
 {
-    /// <summary>The control to put on screen.</summary>
-    Control Control { get; }
+    /// <summary>
+    /// What the GUI puts on screen: always the same object, so the view never changes parent. Only the
+    /// GUI looks inside it.
+    /// </summary>
+    object Visual { get; }
+
+    /// <summary>
+    /// What a screen reader says when focus is in this terminal, set on the control itself, where
+    /// keyboard focus lands (UI thread).
+    /// </summary>
+    void SetAccessibleName(string name);
+
+    /// <summary>
+    /// A key pressed and let go, as if typed (UI thread). The control encodes it for the program's input
+    /// mode, so it reaches <see cref="Typed"/> as typing does.
+    /// </summary>
+    void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol);
 
     /// <summary>The size in cells the control will have, once it has been laid out (ADR-0008: attach at this size).</summary>
     Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken);

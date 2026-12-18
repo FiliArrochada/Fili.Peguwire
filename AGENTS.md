@@ -12,10 +12,11 @@ release notes, `docs/live-testing.md`). The architecture is `docs/design/04-fina
 **Shape** (`docs/design/15`; macOS and iOS wait for a Mac): **`src/Fili.Peguwire` is what the app
 knows and decides, and never references Avalonia**: connections, terminals, workspaces, pairing,
 settings, sessions, updates, voice, agent setup, the companion, new terminal, saved templates and
-their view models. **`src/Fili.Peguwire.GUI` is the shared graphical app over it**, a library: views,
-the theme, the terminal control (`TerminalSession`), pixel art, the Pasture's drawing and view
-models, `MainViewModel` (it takes Avalonia keys), and anything else that needs Avalonia. A file that
-needs none of that belongs in `Fili.Peguwire`. Both use the same namespaces (`Fili.Peguwire.Terminals`, …), folder by
+their view models, the panes (`TerminalSession`, `TerminalPaneViewModel`, `ITerminalView`, whose
+`Visual` only the GUI looks inside). **`src/Fili.Peguwire.GUI` is the shared graphical app over it**,
+a library: views, the theme, the terminal control (`DevolutionsTerminalView`; what a view does to its
+control is `TerminalControl`), pixel art, the Pasture's drawing and view models, `MainViewModel` (for
+now), and anything else that needs Avalonia. A file that needs none of that belongs in `Fili.Peguwire`. Both use the same namespaces (`Fili.Peguwire.Terminals`, …), folder by
 folder. The plain project reaches the UI thread only through `IUiDispatcher` (`AvaloniaUiDispatcher`
 is the GUI's). The release feed's `UpdateUrl` metadata is on `Fili.Peguwire`'s assembly, where
 `GitHubReleases` reads it; the GUI's resources are `avares://Fili.Peguwire.GUI/…`. In the GUI,

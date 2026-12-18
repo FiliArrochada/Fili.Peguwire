@@ -59,7 +59,7 @@ public sealed partial class PaneSlotViewModel(int index) : ObservableObject, IUn
     private TerminalPaneViewModel? _pane;
 
     /// <summary>The terminal's view, none for an empty pane (a path through a null pane would be logged).</summary>
-    public Avalonia.Controls.Control? View => Pane?.View;
+    public object? View => Pane?.View;
 
     /// <summary>The terminal's sidebar row, when the list has it.</summary>
     [ObservableProperty] private TerminalItemViewModel? _item;

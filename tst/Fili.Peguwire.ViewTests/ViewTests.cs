@@ -910,6 +910,57 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_key_pressed_for_the_person_reaches_the_program_pressed_and_let_go()
+    {
+        // The touch key row has no real keys: the view raises them on its control, which encodes them for
+        // the program's input mode. In win32-input-mode the program hears the press and the release apart.
+        var view = new DevolutionsTerminalView();
+        var window = new Window { Width = 400, Height = 200, Content = view.Control };
+        window.Show();
+        await view.StartAsync(40, 5, CancellationToken.None);
+        var typed = new List<string>();
+        view.Typed += bytes => typed.Add(System.Text.Encoding.UTF8.GetString(bytes.Span));
+
+        view.PressKey(ChordKey.Up, ChordModifiers.None, null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("ESC[A", string.Join("|", typed).Replace("\u001b", "ESC"));
+
+        typed.Clear();
+        await view.FeedAsync(new ReadOnlySequence<byte>("\u001b[?9001h"u8.ToArray()), CancellationToken.None);
+        Dispatcher.UIThread.RunJobs();
+        view.PressKey(ChordKey.Up, ChordModifiers.Control, null);
+        Dispatcher.UIThread.RunJobs();
+        // Up (virtual key 38) with Ctrl (8): pressed (1), then let go (0).
+        Assert.Equal("ESC[38;0;0;1;8;1_|ESC[38;0;0;0;8;1_", string.Join("|", typed).Replace("\u001b", "ESC"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Each_panes_terminal_is_named_where_keyboard_focus_lands()
+    {
+        // A screen reader in a terminal hears which terminal and where its pane is: the name is on the
+        // control itself, which otherwise calls itself just "Terminal".
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm });
+        try
+        {
+            var panes = _vm.Slots.Where(s => s.Pane is not null).ToList();
+            Assert.NotEmpty(panes);
+            foreach (var slot in panes)
+            {
+                Assert.NotEqual("", slot.AccessibleName);
+                Assert.Equal(slot.AccessibleName, Avalonia.Automation.AutomationProperties.GetName((Control)slot.View!));
+            }
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void A_proposed_new_terminal_shows_the_task_whole_and_Enter_does_not_start_it()
     {
         // Design 29 (D36): only the Start button confirms a companion's plan; Enter in the dialog must not.
@@ -3583,7 +3634,10 @@ public sealed class ViewTests : IAsyncDisposable
 
     sealed class BlankView : ITerminalView
     {
-        public Control Control { get; } = new DragEater();
+        readonly Control _control = new DragEater();
+        public object Visual => _control;
+        public void SetAccessibleName(string name) => TerminalControl.SetAccessibleName(_control, name);
+        public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol) => TerminalControl.PressKey(_control, key, modifiers, symbol);
         public Task<(ushort Cols, ushort Rows)> MeasureAsync(CancellationToken cancellationToken) =>
             Task.Delay(Timeout.Infinite, cancellationToken).ContinueWith<(ushort, ushort)>(_ => (80, 24), TaskScheduler.Default);
         public string? ColorScheme { get; set; }
