@@ -6,16 +6,16 @@
   </PropertyGroup>
 
   <ItemGroup Label="Avalonia">
-    <!-- The theme 1.2.0 is forked from Avalonia 12.1.5 and needs it as a minimum. -->
+    <!-- The theme 1.2.1 needs Avalonia 12.1.5 or later, below 13. -->
     <!-- Keep framework packages on that version: a mismatched pair fails at runtime, not at build. -->
-    <PackageVersion Include="Avalonia" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Android" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.iOS" Version="12.1.5" />
-    <PackageVersion Include="Avalonia.Browser" Version="12.1.5" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Android" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.iOS" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Browser" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <!-- The theme; its assembly and every avares:// path are Fili.Theme.MudAvalonia. -->
-    <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.0" />
+    <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.1" />
     <!-- Material Design path data only (MIT, no Avalonia code), drawn through the theme's PathIcon. -->
     <PackageVersion Include="Material.Icons" Version="3.0.2" />
   </ItemGroup>
@@ -23,30 +23,30 @@
   <ItemGroup Label="Terminal">
     <!-- 2026.3.8 is the first with input sources, the flood fix and touch selection (ADR-0004); never go below it.
          A local clone replaces it only when one is given (see src/Fili.Peguwire/Fili.Peguwire.csproj). -->
-    <PackageVersion Include="Devolutions.Terminal.Control" Version="2026.3.8" />
+    <PackageVersion Include="Devolutions.Terminal.Control" Version="2027.1.0" />
   </ItemGroup>
 
   <ItemGroup Label="Runtime">
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <!-- The companion's typed log facade, without the hosting stack; the version Hosting brings. -->
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
     <!-- Herdr Core's protocol; its first three numbers are the core API it follows (hc 0.1.22). -->
     <PackageVersion Include="HerdrNet" Version="0.1.22.2" />
   </ItemGroup>
 
   <ItemGroup Label="Pairing">
     <!-- A phone's SSH client to hc connect on its computer (MIT; BouncyCastle under MIT too). -->
-    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+    <PackageVersion Include="SSH.NET" Version="2026.0.1" />
     <!-- A page's TLS through a relay, all managed code (MIT): the browser has no SslStream. SSH.NET asks for the same version. -->
     <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <!-- The pairing QR code, drawn by the desktop (MIT). -->
-    <PackageVersion Include="QRCoder" Version="1.8.1" />
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
     <!-- Windows DPAPI: a desktop keeps a joined computer's key encrypted to the account (MIT). -->
     <!-- sshd's own log on Windows (OpenSSH/Operational), read while a code waits; the version Hosting brings. -->
-    <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.10" />
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
-    <PackageVersion Include="System.Speech" Version="10.0.14" />
+    <PackageVersion Include="System.Diagnostics.EventLog" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <PackageVersion Include="System.Speech" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Voice input">
@@ -54,7 +54,7 @@
     <PackageVersion Include="Whisper.net" Version="1.9.1" />
     <PackageVersion Include="Whisper.net.Runtime" Version="1.9.1" />
     <!-- The microphone on Windows (MIT). -->
-    <PackageVersion Include="NAudio.WinMM" Version="3.3.0" />
+    <PackageVersion Include="NAudio.WinMM" Version="3.4.0" />
   </ItemGroup>
 
   <ItemGroup Label="Packaging">
@@ -66,16 +66,16 @@
 
   <ItemGroup Label="Build scripts">
     <!-- Pinned for QRCoder (the pairing code on the desktop), which brings it in. -->
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.14" />
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
     <!-- Views built with the real theme, no window on screen (Fili.Peguwire.ViewTests). Keep in step with Avalonia. -->
-    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.2" />
     <!-- Real drawing in the view tests, so a run can save what a view looks like (PEGUWIRE_CAPTURE). -->
-    <PackageVersion Include="Avalonia.Skia" Version="12.1.5" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
   </ItemGroup>
 
 </Project>
