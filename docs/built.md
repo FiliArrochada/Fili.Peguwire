@@ -712,7 +712,9 @@ second one running beside it. Crush
 
 - **Does:** design 21 §4–§6. From a Herdr Core terminal an agent runs `peguwire ls` (workspaces, their
   terminals, what each pane shows and its tabs, terminals in none), `workspace new <name>` (prints the
-  id), `move <t> <workspace|none>` (label `peguwire.workspace`; leaving one takes it off its panes, as
+  id), `workspace remove <workspace>` (only an empty one: refused, naming them, while any terminal
+  carries its label, a finished one included; the app's `RemoveWorkspace`, no label or terminal
+  touched), `move <t> <workspace|none>` (label `peguwire.workspace`; leaving one takes it off its panes, as
   the app does), `place [<t>] [--beside <t>] [--tab]` (split to the right of the caller, or of
   `--beside`, when on screen in its workspace, or a tab in that pane, always once at
   `LayoutPresets.MaxPanes`; otherwise where the app would open it, `LayoutPlanner.Place`; a terminal in
@@ -737,7 +739,8 @@ second one running beside it. Crush
   `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AsksStoreTests`, view test
   `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
-  warning), and a flag reaching a running window as its notice.
+  warning), and a flag reaching a running window as its notice. `workspace remove` and its MCP tool
+  on 2026-12-18, the same way: refused while a terminal belonged to it, removed once empty.
 - **Limits:** an agent finds `peguwire` only where *Set up reporting* or *Teach* copied it (below).
   `place` cannot tell the window's shape, so it always splits to the right. An ask on a
   terminal no viewer lists any more (removed) is not shown and stays in `peguwire.asks` until that
@@ -781,7 +784,7 @@ second one running beside it. Crush
 
 - **Does:** design 21 §7. `peguwire mcp [--session <s>]` is a stdio MCP server (JSON-RPC 2.0, a
   message a line; protocol 2025-06-18, 2025-03-26 or 2024-11-05, the client's when it is one of
-  them) with six tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_move`, `peguwire_place`,
+  them) with seven tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_workspace_remove`, `peguwire_move`, `peguwire_place`,
   `peguwire_name`, `peguwire_flag`. Each runs the verb itself (`LayoutVerbs`, JSON) on its own
   connection, so every rule of the command holds; a verb not done is a tool error with its reason, no
   core is one too, and the server keeps serving. The caller is `HC_TERMINAL_ID` as for the command.

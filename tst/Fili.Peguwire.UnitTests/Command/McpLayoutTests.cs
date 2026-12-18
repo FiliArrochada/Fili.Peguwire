@@ -97,6 +97,15 @@ public sealed class McpLayoutTests
 
         var ls = Outcome(await Call(server, "peguwire_ls", "{}"));
         Assert.Equal("t1", JsonDocument.Parse(ls.Text).RootElement.GetProperty("caller").GetString());
+
+        // Removing a workspace a terminal still belongs to is a tool error; emptied, it goes.
+        var refused = Outcome(await Call(server, "peguwire_workspace_remove", """{"workspace":"Review"}"""));
+        Assert.True(refused.IsError);
+        Assert.Contains("t2", refused.Text);
+        Assert.NotNull(_core.Layout.Find(id));
+        Assert.False(Outcome(await Call(server, "peguwire_move", """{"terminal":"t2","workspace":"none"}""")).IsError);
+        Assert.False(Outcome(await Call(server, "peguwire_workspace_remove", """{"workspace":"Review"}""")).IsError);
+        Assert.Null(_core.Layout.Find(id));
     }
 
     [Theory]
@@ -106,6 +115,8 @@ public sealed class McpLayoutTests
     [InlineData("peguwire_move", """{"terminal":"t2","workspace":"none","force":true}""")]
     [InlineData("peguwire_place", """{"tab":"yes"}""")]
     [InlineData("peguwire_name", """{"terminal":7,"name":"x"}""")]
+    [InlineData("peguwire_workspace_remove", """{}""")]
+    [InlineData("peguwire_workspace_remove", """{"workspace":"--force"}""")]
     public async Task Arguments_that_do_not_fit_are_refused_before_any_core_is_reached(string tool, string arguments)
     {
         var outcome = Outcome(await Call(Server(), tool, arguments));

@@ -20,6 +20,9 @@ internal static class Skill
             workspace.
         peguwire workspace new <name>
             Makes a workspace; prints its id.
+        peguwire workspace remove <workspace>
+            Removes a workspace (by id or name) from the layout, only once it is empty: no terminal
+            belongs to it, a finished one included. Move each out first (move <t> none).
         peguwire move <t> <workspace|none>
             Into a workspace (by id or name), or out of every one. Leaving one takes it off its panes.
         peguwire place [<t>] [--beside <t>] [--tab]

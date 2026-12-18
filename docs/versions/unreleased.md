@@ -9,6 +9,12 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Agents can remove a workspace they no longer need.** `peguwire workspace remove <workspace>` (and
+  the `peguwire_workspace_remove` tool in `peguwire mcp`) takes a workspace out of the layout once it
+  is empty, so a finished agent's workspace no longer stays behind for you to close by hand. It is
+  refused while any terminal still belongs to the workspace, a finished one included, and it never
+  ends or removes a terminal.
+
 ### Improved
 
 ### Fixed

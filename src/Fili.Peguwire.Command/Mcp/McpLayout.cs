@@ -20,7 +20,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
     /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
-    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag"];
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag"];
 
     /// <summary>How long one tool call may take, connecting included.</summary>
     static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
@@ -142,6 +142,8 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     [
         new("peguwire_ls", "Workspaces, their terminals and panes (what each pane shows, its tabs), and terminals in no workspace. JSON.", []),
         new("peguwire_workspace_new", "Makes a workspace; answers its id.", [("name", "The workspace's name.", true, false)]),
+        new("peguwire_workspace_remove", "Removes an empty workspace from the layout. Refused while any terminal belongs to it, a finished one included: move each out first (peguwire_move with workspace none). Never ends or removes a terminal.",
+            [("workspace", "A workspace's id or name.", true, false)]),
         new("peguwire_move", "Moves a terminal into a workspace, or out of every one. Leaving one takes it off its panes.",
             [("terminal", TerminalWords, true, false), ("workspace", "A workspace's id or name, or none.", true, false)]),
         new("peguwire_place", "Puts a terminal on its workspace's screen: split beside another (by default the caller, when on screen there), or as a tab in that pane. A terminal in no workspace: move it first.",
@@ -254,6 +256,9 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
                 break;
             case "peguwire_workspace_new":
                 verb.AddRange(["workspace", "new", given["name"]]);
+                break;
+            case "peguwire_workspace_remove":
+                verb.AddRange(["workspace", "remove", given["workspace"]]);
                 break;
             case "peguwire_move":
                 verb.AddRange(["move", given["terminal"], given["workspace"]]);

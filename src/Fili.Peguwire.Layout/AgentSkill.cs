@@ -67,6 +67,9 @@ public static class AgentSkill
         peguwire place t7                    # t7 beside you
         ```
 
+        A workspace you made and no longer need: move its terminals out (`peguwire move t7 none`), then
+        `peguwire workspace remove "Review"`. Only an empty workspace is removed.
+
         `flag` is for when you need the person, never to report progress. Nothing here ends, removes or
         types into a terminal, or takes the person's focus; never try to.
 

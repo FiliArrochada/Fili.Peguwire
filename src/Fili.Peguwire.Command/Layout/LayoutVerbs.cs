@@ -6,11 +6,12 @@ using HerdrNet.Model;
 namespace Fili.Peguwire.Command.Layout;
 
 /// <summary>
-/// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>move</c>, <c>place</c>,
-/// <c>name</c> and <c>flag</c>. Each edits only what is Peguwire's: core document <c>peguwire</c> by the
-/// app's own pure edits (re-applied on a version clash), label <c>peguwire.workspace</c>, label
-/// <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, removes, types into or
-/// focuses anything (ADR-0009, §6). Exit codes: 0 done, 1 not done (said why on stderr), 2 usage.
+/// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>workspace remove</c>,
+/// <c>move</c>, <c>place</c>, <c>name</c> and <c>flag</c>. Each edits only what is Peguwire's: core document
+/// <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label <c>peguwire.workspace</c>,
+/// label <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, removes, types into or
+/// focuses a terminal (ADR-0009, §6); the one thing it removes is an empty workspace from the layout.
+/// Exit codes: 0 done, 1 not done (said why on stderr), 2 usage.
 /// Never logs or echoes a note.
 /// </summary>
 internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now)
@@ -33,6 +34,8 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
                 return await LsAsync(cancel).ConfigureAwait(false);
             case ["workspace", "new", var name] when !string.IsNullOrWhiteSpace(name):
                 return await NewWorkspaceAsync(name.Trim(), cancel).ConfigureAwait(false);
+            case ["workspace", "remove", var spec] when !string.IsNullOrWhiteSpace(spec):
+                return await RemoveWorkspaceAsync(spec, cancel).ConfigureAwait(false);
             case ["move", var t, var to]:
                 return await MoveAsync(t, to, cancel).ConfigureAwait(false);
             case ["name", var t, var name]:
@@ -158,7 +161,7 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
         w.WriteEndObject();
     }
 
-    // ── workspace new, move, name ───────────────────────────────────────────────────────────────
+    // ── workspace new, workspace remove, move, name ─────────────────────────────────────────────
 
     async Task<int> NewWorkspaceAsync(string name, CancellationToken cancel)
     {
@@ -167,6 +170,27 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
             return NotDone;
         output.WriteLine(id);
         return Done;
+    }
+
+    /// <summary>
+    /// Takes an empty workspace out of the layout, by the app's own edit (<see cref="WorkspaceDocument.RemoveWorkspace"/>).
+    /// Refused while any terminal belongs to it (label <c>peguwire.workspace</c>), a finished one included:
+    /// the terminals are moved out first (<c>move &lt;t&gt; none</c>), so nothing is ended, removed or relabelled
+    /// here. A workspace another viewer already removed is done.
+    /// </summary>
+    async Task<int> RemoveWorkspaceAsync(string spec, CancellationToken cancel)
+    {
+        var (terminals, document) = await ReadAsync(cancel).ConfigureAwait(false);
+        if (Workspace(document, spec) is not { } ws)
+            return NotDone;
+        var members = terminals.Where(t => t.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel) == ws.Id).Select(t => t.Address).ToList();
+        if (members.Count > 0)
+        {
+            error.WriteLine($"peguwire: {ws.Name} still holds {string.Join(", ", members)}; move each out first (peguwire move <t> none, or into another workspace). Only an empty workspace is removed.");
+            return NotDone;
+        }
+        return await UpdateLayoutAsync(d => d.Find(ws.Id) is null ? d : d.RemoveWorkspace(ws.Id), cancel).ConfigureAwait(false)
+            ? Done : NotDone;
     }
 
     async Task<int> MoveAsync(string spec, string to, CancellationToken cancel)

@@ -94,7 +94,9 @@ the owner pushes.
 ### Agents
 - **Agent control: `peguwire` layout verbs** (`ls`, `workspace new`, `move`, `place`, `name`, `flag`):
   **built 2026-12-14** (built.md *Agents arrange the layout*), with `peguwire --skill`; seen live on a
-  scratch core (the verbs, and a flag reaching the window as a notice).
+  scratch core (the verbs, and a flag reaching the window as a notice). `workspace remove` (an empty
+  workspace only) added 2026-12-18, CLI and MCP; seen live the same day on a NativeAOT build and a
+  scratch core (refused while a terminal belonged to it, removed once empty, terminals untouched).
 - **Teach agents Peguwire** (Settings › Agents, writes a skill file per agent): **built 2026-12-14**
   (built.md *Teach agents Peguwire*), for Claude Code, Codex, Copilot CLI, OpenCode, Gemini CLI and
   Antigravity; the skill names the program by where *Teach* copies it. Seen in a real Claude Code

@@ -112,6 +112,49 @@ public sealed class LayoutVerbsTests
     }
 
     [Fact]
+    public async Task Workspace_remove_takes_only_an_empty_workspace_and_never_touches_a_terminal()
+    {
+        var w = await NewWorkspace("Review");
+        var kept = await NewWorkspace("Other");
+        await Run(null, "move", "t1", w);
+        await Run(null, "place", "t1");
+
+        // Still holding t1: refused, said why, nothing written.
+        var version = _core.Documents[WorkspaceDocument.Name].Version;
+        Assert.Equal(LayoutVerbs.NotDone, await Run(null, "workspace", "remove", "Review"));
+        Assert.Contains("t1", _err.ToString());
+        Assert.NotNull(_core.Layout.Find(w));
+        Assert.Equal(version, _core.Documents[WorkspaceDocument.Name].Version);
+
+        // Moved out, it goes (by name), and nothing but the layout changes: no label, no terminal.
+        await Run(null, "move", "t1", "none");
+        var labelled = _core.Labelled.Count;
+        Assert.Equal(LayoutVerbs.Done, await Run(null, "workspace", "remove", "Review"));
+        Assert.Null(_core.Layout.Find(w));
+        Assert.NotNull(_core.Layout.Find(kept));
+        Assert.Equal(labelled, _core.Labelled.Count);
+        Assert.Equal(3, _core.Terminals.Count);
+
+        // By id too; one no longer there is refused with its reason.
+        Assert.Equal(LayoutVerbs.Done, await Run(null, "workspace", "remove", kept));
+        Assert.Empty(_core.Layout.Workspaces);
+        Assert.Equal(LayoutVerbs.NotDone, await Run(null, "workspace", "remove", kept));
+        Assert.Contains("no workspace", _err.ToString());
+        Assert.Equal(LayoutVerbs.Usage, await Run(null, "workspace", "remove"));
+    }
+
+    [Fact]
+    public async Task A_finished_terminal_still_holds_its_workspace()
+    {
+        var w = await NewWorkspace("Done work");
+        _core.Terminals[2] = _core.Terminals[2] with { State = "exited", Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = w } };
+
+        Assert.Equal(LayoutVerbs.NotDone, await Run(null, "workspace", "remove", w));
+        Assert.Contains("t3", _err.ToString());
+        Assert.NotNull(_core.Layout.Find(w));
+    }
+
+    [Fact]
     public async Task Flag_makes_it_unread_and_leaves_one_ask_per_terminal_the_newest()
     {
         Assert.Equal(LayoutVerbs.Done, await Run("t1", "flag", "t2", "--note", "tests failed"));

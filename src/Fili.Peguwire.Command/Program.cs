@@ -35,7 +35,7 @@ internal static class Program
         The companion's tool bridge, and how its agent is started so that it ends with Peguwire:
         both started by Peguwire for its companion, never by hand.
 
-        peguwire [--session <s>] [--json] ls | workspace new | move | place | name | flag ...
+        peguwire [--session <s>] [--json] ls | workspace new | workspace remove | move | place | name | flag ...
         peguwire --skill [--as <agent>]
         peguwire mcp [--session <s>]
 
