@@ -179,8 +179,9 @@ the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-ph
 [19](design/29-companion/19-phase6.md)).
 - **The desktop's MVP gate, first (D71):** pt-PT voice input on Windows is built (D75) and passed the
   owner's check with a real microphone (2026-12-17) and a computer without Microsoft's C++ runtime (the same day).
-  Left: the companion's own features on a packed release build (F1 to F4 with a real brain); install, update,
-  reinstall and uninstall passed. Done 2026-12-17: the flag removed on the desktop, the release
+  The release build passed end to end (F1 to F4, F7 to F9, with Claude Code) and so did install, update, reinstall and
+  uninstall ([19](design/29-companion/19-phase6.md) § The release build). Follow-ups and the sidebar's names, found
+  there, were fixed before the release (D77) and seen working on a Release build. Done 2026-12-17: the flag removed on the desktop, the release
   note, the companion's folder outside the install (D76). The guide's companion page is written
   (2026-12-17, four languages, no pictures yet). The companion's settings are in the Settings window since 2026-12-16.
 - **The phone's gate, after it:** voice input (F6) over a paired computer, and F9; a full BR2 answer with a real

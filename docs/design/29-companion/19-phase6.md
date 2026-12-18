@@ -173,6 +173,38 @@ answered as refused, as Android answers only one.
 (below), but not yet over a paired computer, and F9 on a phone is unseen; a full BR2 answer on it needs a real key; per
 [11](11-quality.md) the phone would ship BR5 and BR2 with typing and buttons. Removing the flag is the owner's.
 
+### The release build, end to end (2026-12-17)
+
+A Release build of the desktop with the companion on and no flag, in Portuguese, on the demo core (made-up
+terminals), its own settings and companion folder; driven through UI Automation. Claude Code 2.1.352 on the owner's
+subscription: **9 real turns** (the self-test and 8 questions), by the owner's leave.
+
+| Check | Seen |
+|---|---|
+| F1, BR5 | *Who needs me?* and the briefing answered in one press each, from code |
+| F7 | Claude Code offered only after its self-test passed; chosen and saved; with the path off, the question was answered by BR5 and nothing was sent; the path on, it answered |
+| F2 | a usage question answered right from the demo's numbers (6 to 10 s a turn, each figure with up to 2 s of the driver's own) |
+| F3 | the proposal opened *New terminal* with the task, the folder of the terminal named, and the agent picked by code (Claude, not Codex at 97%); *Cancel* started nothing |
+| F4 | *Answer codex-tests* showed the suggested "yes"; *Answer in the terminal* closed it and typed nothing (the terminal still waiting, its screen unchanged) |
+| F9 | *Stop* about 2 s into a turn: "stopped", no usage, no answer later, no Claude Code or helper left running |
+| F8 | a note copied from an answer (marked so) and one typed; both back after a restart; the conversations kept as time, kind and words, tool entries with no text; *Delete all* left the empty `.lock` only |
+
+Not tried on it: spoken alerts (F5) and the talk button (F6), both seen on debug builds; export.
+
+**Found, for the owner:**
+
+- **Each question stands alone.** A turn carries only the new words, and Claude Code ends answers with "tell me which
+  and I'll propose it"; the follow-up then starts from nothing (seen three times: it asked again for the task). Asking
+  everything in one message worked.
+- **The companion does not know the names in the sidebar.** FR-30 gives it "terminal 35", never the core's name
+  (`build-watch`), which an agent could set; asked about `build-watch`, it could not find it.
+
+**Both fixed before the release (D77), seen on a new Release build (2026-12-18, 4 real turns: the self-test and
+three questions).** "Start a new agent to fix the failing build" was answered with a question, its terminals shown
+as "build-watch (Terminal 35)"; the reply "Beside build-watch." alone gave the proposal beside terminal 35, the
+dialog filled (*Cancel* started nothing); a usage question in the same conversation answered in 10 s. The store held
+the three questions as typed and the answers without the sidebar's names; nothing was left running.
+
 ### Claude Code measured (2026-12-08, the owner's request)
 
 Claude Code 2.1.339 on the owner's subscription, on this computer, driven by the real `ClaudeCodeBrain`
