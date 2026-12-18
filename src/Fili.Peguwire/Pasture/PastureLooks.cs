@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using Fili.Peguwire.Settings;
 
 namespace Fili.Peguwire.Pasture;
@@ -10,7 +9,8 @@ public enum Season { Spring, Summer, Autumn, Winter }
 /// The Pasture's looks (docs/design/20 §3), chosen in Settings › Pasture and kept on this device: a field
 /// that follows the seasons, the shepherd's shirt and the bleat. All are off by default; none adds information
 /// or rewards anything. Set on the UI thread at start and when the
-/// settings are saved; drawn controls redraw on <see cref="Changed"/>.
+/// settings are saved; drawn controls redraw on <see cref="Changed"/>. What they look like is the GUI's
+/// (<c>PastureColours</c>).
 /// </summary>
 public static class PastureLooks
 {
@@ -29,8 +29,8 @@ public static class PastureLooks
     /// <summary>A bleat when an agent comes to need the person while no Peguwire window is active (design 20 §3: opt-in).</summary>
     public static bool Bleat { get; private set; }
 
-    /// <summary>What the shepherd wears (a dye over the farmer's undyed shirt); null: undyed.</summary>
-    public static SpriteDye? Shirt { get; private set; }
+    /// <summary>The shepherd's shirt, a dye's word as settings keep it (<c>PastureDyes.Shirts</c>); null: undyed.</summary>
+    public static string? Shirt { get; private set; }
 
     /// <summary>The looks changed: drawn controls redraw.</summary>
     public static event Action? Changed;
@@ -39,7 +39,7 @@ public static class PastureLooks
     public static void Apply(AppSettings settings)
     {
         var hemisphere = settings.PastureSeasons is North or South ? settings.PastureSeasons : null;
-        var shirt = PastureDyes.ShirtOf(settings.PastureShirt);
+        var shirt = settings.PastureShirt is { Length: > 0 } word ? word : null;
         var (quiet, bleat) = (settings.PastureQuiet == true, settings.PastureBleat == true);
         if (Hemisphere == hemisphere && Shirt == shirt && Quiet == quiet && Bleat == bleat)
             return;
@@ -70,31 +70,4 @@ public static class PastureLooks
 
     /// <summary>This device's local time; tests set another.</summary>
     internal static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
-
-    /// <summary>A season's hue: spring grass, summer straw, autumn bracken, winter frost.</summary>
-    public static Color Hue(Season season) => season switch
-    {
-        Season.Spring => Color.FromRgb(0x6F, 0xBF, 0x5A),
-        Season.Summer => Color.FromRgb(0xC9, 0xB4, 0x4A),
-        Season.Autumn => Color.FromRgb(0xB8, 0x74, 0x3A),
-        _ => Color.FromRgb(0xA9, 0xC4, 0xD6),
-    };
-
-    /// <summary>
-    /// <paramref name="ground"/> (the theme's quiet ground colour) moved a third of the way to the season's
-    /// hue: the fence and trodden ground stay low-contrast background in every theme.
-    /// </summary>
-    public static Color Ground(Color ground, Season season)
-    {
-        var hue = Hue(season);
-        static byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) / 3.0);
-        return Color.FromArgb(ground.A, Mix(ground.R, hue.R), Mix(ground.G, hue.G), Mix(ground.B, hue.B));
-    }
-
-    /// <summary>The faint wash of the season over a paddock's grass.</summary>
-    public static Color Wash(Season season)
-    {
-        var hue = Hue(season);
-        return Color.FromArgb(0x14, hue.R, hue.G, hue.B);
-    }
 }

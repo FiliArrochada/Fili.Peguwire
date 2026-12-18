@@ -33,10 +33,10 @@ public class PastureLooksTests
         var ground = Color.FromRgb(0x30, 0x30, 0x30);
         foreach (var season in Enum.GetValues<Season>())
         {
-            var hue = PastureLooks.Hue(season);
-            var tinted = PastureLooks.Ground(ground, season);
+            var hue = PastureColours.Hue(season);
+            var tinted = PastureColours.Ground(ground, season);
             Assert.True(Math.Abs(tinted.G - ground.G) <= Math.Abs(hue.G - ground.G) / 2.0, $"{season}: {tinted}");
-            Assert.True(PastureLooks.Wash(season).A < 0x20, $"{season}'s wash is faint");
+            Assert.True(PastureColours.Wash(season).A < 0x20, $"{season}'s wash is faint");
         }
     }
 
@@ -90,5 +90,39 @@ public class PastureLooksTests
         var vm = new SettingsViewModel(new AppSettings { PastureSeasons = "east" }, _ => { }, mac: false);
 
         Assert.Null(vm.PastureSeasons.Value);
+    }
+}
+
+/// <summary>The shirt chosen is the one the shepherd is drawn in; the looks are shared, so these run alone.</summary>
+[Collection(nameof(PastureLooksCollection))]
+public class PastureShirtTests
+{
+    [Fact]
+    public void The_shepherd_wears_the_shirt_chosen_and_a_word_this_build_lacks_is_undyed()
+    {
+        var changes = 0;
+        void Changed() => changes++;
+        PastureLooks.Changed += Changed;
+        try
+        {
+            PastureLooks.Apply(new AppSettings { PastureShirt = "green" });
+            Assert.Same(PastureDyes.ShirtOf("green"), PastureColours.Shirt);
+            Assert.Equal("green", PastureColours.Shirt!.Key);
+            Assert.Equal(1, changes); // drawn controls redraw
+
+            PastureLooks.Apply(new AppSettings { PastureShirt = "green" });
+            Assert.Equal(1, changes); // the same looks again: nothing to redraw
+
+            PastureLooks.Apply(new AppSettings { PastureShirt = "tartan" }); // a newer build's word
+            Assert.Null(PastureColours.Shirt);
+
+            PastureLooks.Apply(new AppSettings());
+            Assert.Null(PastureColours.Shirt);
+        }
+        finally
+        {
+            PastureLooks.Changed -= Changed;
+            PastureLooks.Apply(new AppSettings());
+        }
     }
 }

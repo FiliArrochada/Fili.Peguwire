@@ -62,7 +62,7 @@ public sealed class ShepherdPicture : Control, IPixelStepper
         using (context.PushRenderOptions(PastureScene.Nearest))
         using (context.PushTransform(Matrix.CreateScale(unit, unit) * Matrix.CreateTranslation(left, top)))
         using (context.PushClip(new Rect(0, 0, Figure.Width, Figure.Height)))
-            PastureScene.Draw(context, PastureSprites.ShepherdWaits, Frame, -Figure.X, -Figure.Y, PastureLooks.Shirt);
+            PastureScene.Draw(context, PastureSprites.ShepherdWaits, Frame, -Figure.X, -Figure.Y, PastureColours.Shirt);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
