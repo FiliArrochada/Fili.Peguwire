@@ -88,7 +88,7 @@ public static class CompanionSetup
         var card = new CardRelay();
         CompanionViewModel? panel = null;
         var br5 = new Br5Brain(data, () => panel?.LastLooked ?? 0);
-        var turns = new CompanionTurns(store, new CompanionTools(data, log, book), paths, card, book, br5);
+        var turns = new CompanionTurns(store, new CompanionTools(data, log, book), paths, card, book, br5) { Data = data };
         panel = new CompanionViewModel(turns, br5, options.Claude, store, paths, settings, ui, data)
         {
             ClaudeFound = options.ClaudeFound,

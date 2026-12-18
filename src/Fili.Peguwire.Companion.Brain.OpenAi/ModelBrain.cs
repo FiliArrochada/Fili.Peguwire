@@ -55,6 +55,7 @@ public sealed class ModelBrain : IBrain, IDisposable
             Streams = false,
             Cost = endpoint.Key is { Length: > 0 } ? BrainCost.PersonsKey : BrainCost.None,
             Contained = false,
+            TakesEarlier = true,
         };
     }
 

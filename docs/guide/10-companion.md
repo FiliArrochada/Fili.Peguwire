@@ -46,9 +46,11 @@ A provider's free keys are often slow: 10 to 30 seconds for an answer.
 
 ## What a brain can see
 
-- **Your question**, and the conversation so far.
-- **What Peguwire shows about your agents**: terminal names, states, waiting times, advice and usage
-  limits.
+- **Your question**, and your last three questions in this conversation with its answers.
+- **What Peguwire shows about your agents**: states, waiting times, advice and usage limits, with
+  the names you gave terminals, or else "terminal 35". A name an agent gave a terminal is never sent;
+  when you use one, Peguwire tells the brain which terminal you mean, and its answers show the name
+  beside "terminal 35".
 - **Your notes and your agents' past sessions**, only if you allow them to be asked for in the
   settings, and then only the ones on a card where you choose *Share these*.
 

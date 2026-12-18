@@ -23,6 +23,7 @@ public sealed class ClaudeCodeBrainAdapter(ClaudeCodeBrain brain) : IBrain
         Streams = false,
         Cost = brain.Profile == "api-key" ? BrainCost.PersonsKey : BrainCost.PersonsPlan,
         Contained = true,
+        TakesEarlier = true,
     };
 
     public async Task<BrainAnswer> TurnAsync(string words, ICompanionTools tools, CompanionTurn turn, CancellationToken cancel)

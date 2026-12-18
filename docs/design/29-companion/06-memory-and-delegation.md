@@ -68,6 +68,19 @@ character rule (letters, marks, digits, punctuation, symbols and ordinary spaces
 no format, private-use or tag characters), are capped at 64 characters (provisional) and are marked
 untrusted (threat T1).
 
+**The sidebar's names (D77).** The sidebar shows the core's name, which a brain never sees, so a person asking
+about `build-watch` was not understood. When the person's own words hold a sidebar name as a whole word (three
+characters or more, at most five), Peguwire adds a line of its own saying which terminal it is (`"build-watch" is
+terminal 35`), quoting the person's typing, never the sidebar's text: a core name the person did not type still
+never goes. The other way, the panel shows an answer's "terminal 35" as "build-watch (terminal 35)" when exactly
+one terminal has that number and its name passes the character rule; on screen only, never sent, spoken or stored.
+
+**Earlier questions (D77).** A brain that takes them is given, with each question, the conversation's last three
+questions and its own answers to them (each capped), so a follow-up ("beside terminal 35") follows the question it
+answers. Only what already went to that destination goes again. An answer from a turn that read the notes or the
+history is left out, since a card shares them for that turn only. BR5 (it matches the words) and BR6 (its fact
+check traces names to this turn's tools) get the words alone. The store still keeps the words as typed.
+
 ## Consent inside a turn
 
 Consent for C3 and C4 (D28) cannot be checked before the turn, because the brain asks for them

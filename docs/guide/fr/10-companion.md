@@ -48,9 +48,11 @@ Les clés gratuites d’un fournisseur sont souvent lentes : 10 à 30 secondes 
 
 ## Ce qu’un cerveau peut voir
 
-- **Votre question**, et la conversation jusque-là.
-- **Ce que Peguwire affiche de vos agents** : noms des terminaux, états, temps d’attente, conseils et
-  limites d’utilisation.
+- **Votre question**, et vos trois dernières questions de cette conversation avec leurs réponses.
+- **Ce que Peguwire affiche de vos agents** : états, temps d’attente, conseils et limites
+  d’utilisation, avec les noms que vous avez donnés aux terminaux, sinon « terminal 35 ». Un nom
+  qu’un agent a donné à un terminal n’est jamais envoyé ; quand vous l’utilisez, Peguwire dit au cerveau
+  de quel terminal il s’agit, et ses réponses affichent le nom à côté de « terminal 35 ».
 - **Vos notes et les sessions passées de vos agents**, seulement si vous permettez dans les réglages
   qu’elles soient demandées, et seulement celles d’une carte où vous choisissez *Partager ceux-ci*.
 

@@ -150,6 +150,7 @@ public sealed class CopilotBrainAdapter(CopilotBrain brain) : IBrain
         Streams = false,
         Cost = BrainCost.PersonsPlan,
         Contained = true,
+        TakesEarlier = true,
     };
 
     public async Task<BrainAnswer> TurnAsync(string words, ICompanionTools tools, CompanionTurn turn, CancellationToken cancel) =>

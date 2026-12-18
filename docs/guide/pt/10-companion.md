@@ -46,9 +46,11 @@ As chaves gratuitas de um fornecedor são muitas vezes lentas: 10 a 30 segundos 
 
 ## O que um cérebro pode ver
 
-- **A sua pergunta**, e a conversa até aí.
-- **O que o Peguwire mostra sobre os seus agentes**: nomes dos terminais, estados, tempos de espera,
-  conselhos e limites de utilização.
+- **A sua pergunta**, e as suas três últimas perguntas desta conversa com as respostas.
+- **O que o Peguwire mostra sobre os seus agentes**: estados, tempos de espera, conselhos e limites de
+  utilização, com os nomes que deu aos terminais, ou então "terminal 35". Um nome que um agente deu a
+  um terminal nunca é enviado; quando o usa, o Peguwire diz ao cérebro de que terminal se trata, e as
+  respostas mostram o nome ao lado de "terminal 35".
 - **As suas notas e as sessões passadas dos seus agentes**, só se permitir nas definições que sejam
   pedidas, e mesmo assim só as que estiverem num cartão em que escolha *Partilhar estes*.
 

@@ -34,6 +34,12 @@ public sealed class CompanionTurns(CompanionStore store, ICompanionTools tools, 
     /// <summary>A turn's limit (FR-33, provisional), its clock paused while a consent card waits.</summary>
     public TimeSpan Limit { get; init; } = TimeSpan.FromMinutes(3);
 
+    /// <summary>
+    /// The terminals, for the sidebar names the person's words hold (D77, <see cref="SidebarNames.Named"/>); none named
+    /// without it.
+    /// </summary>
+    public ICompanionData? Data { get; init; }
+
     readonly Lock _lock = new();
     CancellationTokenSource? _running;
 
@@ -69,10 +75,15 @@ public sealed class CompanionTurns(CompanionStore store, ICompanionTools tools, 
             conversation = Keep(() => conversation is not null && store.FindConversation(conversation)?.Brain == kind
                 ? conversation
                 : store.StartConversation(kind));
+            // What came before this question, read before it is recorded (D77): only for a brain that takes it.
+            var sent = brain.Capabilities.TakesEarlier
+                ? EarlierTurns.Compose(EarlierTurns.Of(conversation is null ? null : Keep(() => store.FindConversation(conversation))),
+                    await NamedAsync(words, stop.Token).ConfigureAwait(false), words)
+                : words;
             Record(conversation, new ConversationEntry { Kind = EntryKind.Asked, Text = words });
 
             var recording = new RecordingTools(tools);
-            var answer = await AskAsync(brain, words, recording, stop.Token).ConfigureAwait(false);
+            var answer = await AskAsync(brain, sent, recording, stop.Token).ConfigureAwait(false);
             foreach (var use in recording.Uses)
                 Record(conversation, new ConversationEntry { Kind = use.Plan is null ? EntryKind.Tool : EntryKind.Proposed, Tool = use.Tool, Outcome = use.Outcome, Plan = use.Plan });
             Record(conversation, Entry(answer));
@@ -120,6 +131,21 @@ public sealed class CompanionTurns(CompanionStore store, ICompanionTools tools, 
         }
         var withdrawn = book.WithdrawAll();
         return new StopResult(stopped, withdrawn, clock.Elapsed);
+    }
+
+    /// <summary>The sidebar names in <paramref name="words"/>; none when the terminals cannot be read.</summary>
+    async Task<IReadOnlyList<string>> NamedAsync(string words, CancellationToken cancel)
+    {
+        if (Data is null)
+            return [];
+        try
+        {
+            return SidebarNames.Named(words, await Data.TerminalsAsync(cancel).ConfigureAwait(false));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return []; // the names only help: a question goes without them rather than not at all
+        }
     }
 
     async Task<BrainAnswer> AskAsync(IBrain brain, string words, ICompanionTools with, CancellationToken stop)

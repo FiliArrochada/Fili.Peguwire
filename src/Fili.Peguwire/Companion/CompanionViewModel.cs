@@ -924,7 +924,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             }
             if (outcome.Conversation is { } kept)
                 _conversations[kind] = kept;
-            Show(brain, outcome);
+            Show(brain, outcome, await TerminalsAsync().ConfigureAwait(true));
             Message = "";
         }
         finally
@@ -933,11 +933,25 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         }
     }
 
-    void Show(IBrain brain, TurnOutcome outcome)
+    /// <summary>The terminals as the mirror holds them, for the sidebar's names beside an answer's; none when unreadable.</summary>
+    async Task<IReadOnlyList<TerminalSnapshot>> TerminalsAsync()
+    {
+        try
+        {
+            return await _data.TerminalsAsync(CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return [];
+        }
+    }
+
+    void Show(IBrain brain, TurnOutcome outcome, IReadOnlyList<TerminalSnapshot> terminals)
     {
         var name = NameOf(brain);
+        // "terminal 35" as the sidebar calls it too (D77): on screen only; the store keeps the answer as given.
         if (outcome.Answer.Answered)
-            Lines.Add(new CompanionLine(name, outcome.Answer.Text ?? "", false, false, UsageText(outcome.Answer.Usage, brain)));
+            Lines.Add(new CompanionLine(name, SidebarNames.Shown(outcome.Answer.Text ?? "", terminals), false, false, UsageText(outcome.Answer.Usage, brain)));
         else
             Lines.Add(new CompanionLine(name, FailureText(outcome.Answer.Failure, name, Shown(brain.Capabilities.Path), outcome.Answer.ResetsAt, brain.Capabilities.Kind), false, true, UsageText(outcome.Answer.Usage, brain)));
         if (outcome.Fallback is { Answered: true } fallback)

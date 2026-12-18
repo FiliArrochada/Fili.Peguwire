@@ -15,7 +15,8 @@ Meet the companion: a panel that tells you what your agents have been doing, wit
   what finished and what happened while you were away, with no AI model and nothing sent anywhere.
 - **Ask it in your own words**, if you choose: through Claude Code on your own plan, a model server you run, or a
   provider you have a key for. Nothing is sent until you allow it, it never sees what your terminals show, and it can
-  only suggest: nothing starts or is typed without you.
+  only suggest: nothing starts or is typed without you. It follows the conversation, so a reply such as "beside that
+  one" works, and it knows the names in your sidebar when you use them.
 - **Talk to it on Windows**, with the microphone button or `Ctrl+Shift+M`. Where Windows does not recognise your
   language, such as European Portuguese, it offers a download that runs on your computer.
 - **Notes** you write yourself, kept on your computer. [The guide](../guide/10-companion.md) explains it all.

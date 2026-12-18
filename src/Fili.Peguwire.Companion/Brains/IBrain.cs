@@ -80,6 +80,13 @@ public sealed record BrainCapabilities
 
     /// <summary>It runs as a contained process whose offered tools are checked each turn (phase 1).</summary>
     public bool Contained { get; init; }
+
+    /// <summary>
+    /// It is given the conversation's earlier questions and answers with each new question (D77,
+    /// <see cref="Turns.EarlierTurns"/>), so a follow-up means something. Off for BR5, which matches the words
+    /// themselves, and for BR6, whose fact check traces every name to this turn's tools.
+    /// </summary>
+    public bool TakesEarlier { get; init; }
 }
 
 /// <summary>Why a turn gave no answer (FR-24): a typed state, said in words by the view, never a provider's message.</summary>
