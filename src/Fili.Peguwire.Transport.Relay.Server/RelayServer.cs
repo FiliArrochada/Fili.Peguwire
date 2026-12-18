@@ -220,7 +220,8 @@ public sealed class RelayServer(string key, ILogger? logger = null, SitePages? s
         return null;
     }
 
-    static async Task BridgeAsync(Stream a, Stream b, CancellationToken cancellationToken)
+    /// <summary>Passes bytes both ways until either side ends, fails or is cancelled; never throws for those.</summary>
+    internal static async Task BridgeAsync(Stream a, Stream b, CancellationToken cancellationToken)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var up = PumpAsync(a, b, stop.Token);
@@ -242,7 +243,10 @@ public sealed class RelayServer(string key, ILogger? logger = null, SitePages? s
                 await to.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or WebSocketException)
+        // InvalidOperationException: a write to a socket the other side closed (a computer that unpairs closes
+        // its socket while the device's bytes may still be on their way).
+        catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or WebSocketException
+                                      or InvalidOperationException)
         {
         }
     }

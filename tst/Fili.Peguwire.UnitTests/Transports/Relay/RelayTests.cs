@@ -21,6 +21,37 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>Devices reach a computer through a relay, TLS end to end, by a token of their own (ADR-0019, step 3). Loopback only.</summary>
 public sealed class RelayTests : IAsyncDisposable
 {
+    [Fact]
+    public async Task A_write_to_a_socket_the_other_side_closed_ends_the_bridge_quietly()
+    {
+        // A computer that unpairs closes its socket while the device's bytes may still be on their way to it.
+        var device = new MemoryStream([1, 2, 3]);
+
+        await RelayServer.BridgeAsync(device, new ClosedForWriting(), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    /// <summary>Reads nothing until cancelled; a write throws as a closed WebSocket's stream does.</summary>
+    sealed class ClosedForWriting : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("The WebSocket is closed.");
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
     const string Key = "a-relay-key-of-some-length", Good = "a-token-the-computer-knows-and-it-is-long-enough";
     const string Room = "room-for-this-computer-1";
 

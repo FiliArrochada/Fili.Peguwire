@@ -24,5 +24,7 @@ do first. The rules are in README.md. -->
   them.
 - **Letting a phone in by SSH works for an administrator whose folder name has a ’ in it.** A path
   such as `C:\Users\O’Brien` broke the step that asks Windows for permission.
+- **The relay no longer logs an error when a computer unpairs mid-session.** A device still sending
+  at that moment is now disconnected quietly.
 
 ## Before you update
