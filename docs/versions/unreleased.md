@@ -19,4 +19,8 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **A layout saved by a newer Peguwire is no longer wiped.** If a newer version stored your workspaces
+  in a shape this one cannot read, it now leaves them alone instead of starting empty and saving over
+  them.
+
 ## Before you update

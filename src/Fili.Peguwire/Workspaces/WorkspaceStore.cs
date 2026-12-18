@@ -239,6 +239,12 @@ public sealed class WorkspaceStore
         {
             document = WorkspaceDocument.Parse(value);
         }
+        catch (JsonException e) when (FormatOf(value) is { } v and > WorkspaceDocument.SupportedVersion)
+        {
+            // A newer build reshaped it: shown as nothing, and kept its format so it is never written over.
+            _logger.LogWarning("Layout document version {Version} is format {Format}, newer than this build reads ({Message}); left as it is", version, v, e.Message);
+            document = WorkspaceDocument.Empty with { V = v };
+        }
         catch (JsonException e)
         {
             // Not ours to understand: start over, and the next write replaces it.
@@ -248,6 +254,11 @@ public sealed class WorkspaceStore
 
         Set(document, version);
     }
+
+    /// <summary>The document's <c>v</c>, read before the typed read so a reshaped newer layout is named as such.</summary>
+    static int? FormatOf(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Object && value.TryGetProperty("v", out var v)
+        && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
 
     void Set(WorkspaceDocument document, ulong version)
     {

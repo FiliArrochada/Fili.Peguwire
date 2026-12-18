@@ -338,6 +338,21 @@ public class WorkspaceStoreTests
     }
 
     [Fact]
+    public async Task A_newer_layout_this_build_cannot_read_is_never_written_over()
+    {
+        var docs = new Docs();
+        var reshaped = JsonDocument.Parse("""{"v":2,"workspaces":{"w-1":{"name":"One"}}}""").RootElement;
+        docs.Write(reshaped);
+        var store = new WorkspaceStore(docs, new InlineDispatcher());
+        await store.RefreshAsync();
+
+        Assert.True(store.IsReadOnly);
+        Assert.False(await store.UpdateAsync(d => d.AddWorkspace("w-2", "Two", "t-2")));
+        Assert.Equal(0, docs.Sets);
+        Assert.Equal(reshaped.GetRawText(), docs.Value.GetRawText());
+    }
+
+    [Fact]
     public async Task A_value_that_is_not_a_layout_reads_as_empty()
     {
         var docs = new Docs();
