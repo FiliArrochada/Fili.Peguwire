@@ -22,5 +22,7 @@ do first. The rules are in README.md. -->
 - **A layout saved by a newer Peguwire is no longer wiped.** If a newer version stored your workspaces
   in a shape this one cannot read, it now leaves them alone instead of starting empty and saving over
   them.
+- **Letting a phone in by SSH works for an administrator whose folder name has a ’ in it.** A path
+  such as `C:\Users\O’Brien` broke the step that asks Windows for permission.
 
 ## Before you update

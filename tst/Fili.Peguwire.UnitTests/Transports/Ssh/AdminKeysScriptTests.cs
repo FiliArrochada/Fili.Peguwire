@@ -16,6 +16,25 @@ public sealed class AdminKeysScriptTests : IDisposable
         Assert.Equal(@"'it''s ""C:\Program Files\hc.exe"" $x `n'", AdminKeysScript.Quote(@"it's ""C:\Program Files\hc.exe"" $x `n"));
 
     [Fact]
+    public void Typographic_single_quotes_are_doubled_too() =>
+        Assert.Equal("'O‘‘Brien’’s ‚‚x‛‛'", AdminKeysScript.Quote("O‘Brien’s ‚x‛"));
+
+    [Fact]
+    public void A_path_with_a_typographic_quote_reaches_the_file_it_names()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+        // PowerShell ends a single-quoted literal at ’ as at ': undoubled, the script names another file.
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(_dir, "O’Brien")).FullName, "administrators_authorized_keys");
+        File.WriteAllText(file, "ssh-ed25519 AAAAother someone@box");
+        var line = $"restrict,command=\"hc connect\" ssh-ed25519 AAAAphone {Tag}abc123:pixel";
+
+        Run(AdminKeysScript.Append(file, line));
+
+        Assert.Equal(["ssh-ed25519 AAAAother someone@box", line], File.ReadAllLines(file));
+    }
+
+    [Fact]
     public void A_key_line_with_a_newline_is_refused() =>
         Assert.Throws<ArgumentException>(() => AdminKeysScript.Append(KeysFile, "ssh-ed25519 AAAA\nssh-rsa BBBB"));
 
