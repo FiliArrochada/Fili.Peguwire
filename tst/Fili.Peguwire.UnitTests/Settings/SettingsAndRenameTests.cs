@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Fili.Peguwire.Settings;
 using Fili.Peguwire.Shell;
 using Fili.Peguwire.Terminals;
@@ -15,11 +14,11 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string>(), mac: false);
 
-        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
-        Assert.Null(map.Find(Key.Tab, KeyModifiers.Control)); // no tabs: Ctrl+Tab is the program's
-        Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Control | KeyModifiers.Shift));
-        Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Control | KeyModifiers.Shift));
-        Assert.Null(map.Find(Key.C, KeyModifiers.Control)); // Ctrl+C is the program's
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
+        Assert.Null(map.Find(ChordKey.Tab, ChordModifiers.Control)); // no tabs: Ctrl+Tab is the program's
+        Assert.Equal(ChordMap.Copy, map.Find(ChordKey.C, ChordModifiers.Control | ChordModifiers.Shift));
+        Assert.Equal(ChordMap.Paste, map.Find(ChordKey.V, ChordModifiers.Control | ChordModifiers.Shift));
+        Assert.Null(map.Find(ChordKey.C, ChordModifiers.Control)); // Ctrl+C is the program's
         Assert.Equal("Ctrl+Shift+T", map.Gesture(ChordMap.NewTerminal));
     }
 
@@ -27,8 +26,8 @@ public class ChordMapTests
     public void The_companion_s_chords_are_listed_in_settings_only_where_the_companion_is_on()
     {
         var map = new ChordMap(new Dictionary<string, string>(), mac: false);
-        Assert.Equal(ChordMap.Companion, map.Find(Key.K, KeyModifiers.Control | KeyModifiers.Shift));
-        Assert.Equal(ChordMap.CompanionStop, map.Find(Key.OemPeriod, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Companion, map.Find(ChordKey.K, ChordModifiers.Control | ChordModifiers.Shift));
+        Assert.Equal(ChordMap.CompanionStop, map.Find(ChordKey.OemPeriod, ChordModifiers.Control | ChordModifiers.Shift));
 
         string[] companion = [ChordMap.Companion, ChordMap.CompanionStop];
         Assert.DoesNotContain(new SettingsViewModel(new AppSettings(), _ => { }, mac: false).Chords, r => companion.Contains(r.Id));
@@ -57,8 +56,8 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Palette] = "Ctrl+Alt+K" }, mac: false);
 
-        Assert.Equal(ChordMap.Palette, map.Find(Key.K, KeyModifiers.Control | KeyModifiers.Alt));
-        Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.K, ChordModifiers.Control | ChordModifiers.Alt));
+        Assert.Null(map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
         Assert.Equal("Ctrl+Alt+K", map.Gesture(ChordMap.Palette));
     }
 
@@ -67,8 +66,8 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string> { ["nextTab"] = "Ctrl+Alt+T", ["previousTab"] = "Ctrl+Alt+Y" }, mac: false);
 
-        Assert.Null(map.Find(Key.T, KeyModifiers.Control | KeyModifiers.Alt));
-        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Find(ChordKey.T, ChordModifiers.Control | ChordModifiers.Alt));
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
     }
 
     [Fact]
@@ -76,7 +75,7 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Copy] = "" }, mac: false);
 
-        Assert.Null(map.Find(Key.C, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Null(map.Find(ChordKey.C, ChordModifiers.Control | ChordModifiers.Shift));
         Assert.Null(map.Gesture(ChordMap.Copy));
     }
 
@@ -88,7 +87,7 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Palette] = text }, mac: false);
 
-        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
     }
 
     [Fact]
@@ -96,7 +95,7 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string> { [ChordMap.Paste] = "Ctrl+Shift+P" }, mac: false);
 
-        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
         Assert.Null(map.Gesture(ChordMap.Paste));
     }
 
@@ -114,11 +113,11 @@ public class ChordMapTests
     {
         var map = new ChordMap(new Dictionary<string, string>(), mac: true);
 
-        Assert.Equal(ChordMap.Palette, map.Find(Key.P, KeyModifiers.Meta | KeyModifiers.Shift));
-        Assert.Equal(ChordMap.Copy, map.Find(Key.C, KeyModifiers.Meta));
-        Assert.Equal(ChordMap.Paste, map.Find(Key.V, KeyModifiers.Meta));
-        Assert.Null(map.Find(Key.C, KeyModifiers.Control));
-        Assert.Null(map.Find(Key.P, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Palette, map.Find(ChordKey.P, ChordModifiers.Meta | ChordModifiers.Shift));
+        Assert.Equal(ChordMap.Copy, map.Find(ChordKey.C, ChordModifiers.Meta));
+        Assert.Equal(ChordMap.Paste, map.Find(ChordKey.V, ChordModifiers.Meta));
+        Assert.Null(map.Find(ChordKey.C, ChordModifiers.Control));
+        Assert.Null(map.Find(ChordKey.P, ChordModifiers.Control | ChordModifiers.Shift));
         Assert.Equal("Cmd+Shift+P", map.Gesture(ChordMap.Palette));
     }
 
@@ -130,9 +129,9 @@ public class ChordMapTests
         Assert.Equal("Alt+Shift+=", map.Gesture(ChordMap.SplitRight));
         Assert.Equal("Alt+Shift+-", map.Gesture(ChordMap.SplitDown));
         Assert.Equal("Ctrl+Shift+.", map.Gesture(ChordMap.CompanionStop));
-        Assert.Equal("Ctrl+Alt+1", ChordMap.Shown(KeyGesture.Parse("Ctrl+Alt+D1")));
+        Assert.Equal("Ctrl+Alt+1", ChordMap.Shown(Chord.Parse("Ctrl+Alt+D1")));
         Assert.Equal("Ctrl+PageDown", map.Gesture(ChordMap.NextPaneTab));
-        Assert.Equal("Alt+Shift+OemPlus", ChordMap.Format(map.KeyOf(ChordMap.SplitRight)!));
+        Assert.Equal("Alt+Shift+OemPlus", ChordMap.Format(map.KeyOf(ChordMap.SplitRight)!.Value));
     }
 
     [Fact]
@@ -141,8 +140,8 @@ public class ChordMapTests
         var gesture = ChordMap.Validate("Cmd+Alt+K", out _, mac: true);
 
         Assert.NotNull(gesture);
-        Assert.Equal("Cmd+Alt+K", ChordMap.Format(gesture, mac: true));
-        Assert.Equal(gesture, ChordMap.Validate(ChordMap.Format(gesture, mac: true), out _, mac: true));
+        Assert.Equal("Cmd+Alt+K", ChordMap.Format(gesture.Value, mac: true));
+        Assert.Equal(gesture, ChordMap.Validate(ChordMap.Format(gesture.Value, mac: true), out _, mac: true));
     }
 
     [Fact]

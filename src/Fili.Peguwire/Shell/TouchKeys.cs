@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Fili.Peguwire.Shell;
@@ -22,9 +21,9 @@ public sealed partial class TouchKeys : ObservableObject
     public bool IsHeld => Ctrl || Alt;
 
     /// <summary>The held modifiers, now let go: they apply to one key only.</summary>
-    public KeyModifiers Take()
+    public ChordModifiers Take()
     {
-        var modifiers = (Ctrl ? KeyModifiers.Control : KeyModifiers.None) | (Alt ? KeyModifiers.Alt : KeyModifiers.None);
+        var modifiers = (Ctrl ? ChordModifiers.Control : ChordModifiers.None) | (Alt ? ChordModifiers.Alt : ChordModifiers.None);
         (Ctrl, Alt) = (false, false);
         return modifiers;
     }
@@ -33,17 +32,17 @@ public sealed partial class TouchKeys : ObservableObject
     /// The key a touch keyboard's text stands for, when a modifier is held: a letter, a digit or a space
     /// (Ctrl+C, Alt+B). Anything else is typed as it is, and the modifier stays held.
     /// </summary>
-    public static (Key Key, string Symbol)? KeyFor(string? text)
+    public static (ChordKey Key, string Symbol)? KeyFor(string? text)
     {
         if (text is not { Length: 1 })
             return null;
         var c = text[0];
         return c switch
         {
-            >= 'a' and <= 'z' => (Key.A + (c - 'a'), text),
-            >= 'A' and <= 'Z' => (Key.A + (c - 'A'), char.ToLowerInvariant(c).ToString()),
-            >= '0' and <= '9' => (Key.D0 + (c - '0'), text),
-            ' ' => (Key.Space, text),
+            >= 'a' and <= 'z' => (ChordKey.A + (c - 'a'), text),
+            >= 'A' and <= 'Z' => (ChordKey.A + (c - 'A'), char.ToLowerInvariant(c).ToString()),
+            >= '0' and <= '9' => (ChordKey.D0 + (c - '0'), text),
+            ' ' => (ChordKey.Space, text),
             _ => null,
         };
     }

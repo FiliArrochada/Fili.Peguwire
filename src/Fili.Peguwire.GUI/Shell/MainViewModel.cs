@@ -1869,7 +1869,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// terminal, with the held modifiers, which it then lets go. The terminal encodes it as it would a
     /// real key, in whatever mode the program asked for.
     /// </summary>
-    public void PressKey(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers with = Avalonia.Input.KeyModifiers.None, string? symbol = null)
+    public void PressKey(ChordKey key, ChordModifiers with = ChordModifiers.None, string? symbol = null)
     {
         var modifiers = with | Keys.Take();
         FocusedPane?.PressKey(key, modifiers, symbol);
@@ -1956,9 +1956,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _closePaneTip = "";
 
     /// <summary>The layout menu's split items' shortcuts, shown in the menu's own column.</summary>
-    [ObservableProperty] private Avalonia.Input.KeyGesture? _splitRightKey;
+    [ObservableProperty] private Chord? _splitRightKey;
 
-    [ObservableProperty] private Avalonia.Input.KeyGesture? _splitDownKey;
+    [ObservableProperty] private Chord? _splitDownKey;
 
     /// <summary>Raised to show the settings window; the view opens it.</summary>
     public event Action<SettingsViewModel>? SettingsRequested;

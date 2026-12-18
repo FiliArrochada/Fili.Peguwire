@@ -342,7 +342,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 else
                 {
                     taken[written] = row.Title;
-                    if (written != ChordMap.Format(Avalonia.Input.KeyGesture.Parse(row.Default), _mac))
+                    if (written != ChordMap.Format(Chord.Parse(row.Default), _mac))
                         chords[row.Id] = written;
                 }
             }

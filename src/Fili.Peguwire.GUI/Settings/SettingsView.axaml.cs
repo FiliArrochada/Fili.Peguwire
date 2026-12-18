@@ -101,9 +101,9 @@ public partial class SettingsView : UserControl
         }
 
         if (e.Key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin
-            || !ChordMap.HasCommandModifier(e.KeyModifiers))
+            || !ChordMap.HasCommandModifier(e.KeyModifiers.ToChord()))
             return; // a modifier alone, or plain keys (Tab moves on, Esc and Enter close)
-        row.Text = ChordMap.Format(new KeyGesture(e.Key, e.KeyModifiers));
+        row.Text = ChordMap.Format(ChordInput.ChordOf(e));
         e.Handled = true;
     }
 }

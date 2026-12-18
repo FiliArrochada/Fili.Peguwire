@@ -722,7 +722,7 @@ public partial class MainView : UserControl
     /// <summary>The companion's stop chord, wherever focus is (FR-17): a dialog open for a proposal included.</summary>
     bool StopChord(KeyEventArgs e)
     {
-        if (ViewModel is not { Companion: { } companion } vm || vm.Chords.Find(e.Key, e.KeyModifiers) != ChordMap.CompanionStop)
+        if (ViewModel is not { Companion: { } companion } vm || vm.Chords.Find(e.Key.ToChord(), e.KeyModifiers.ToChord()) != ChordMap.CompanionStop)
             return false;
         companion.Stop();
         return true;
@@ -1263,7 +1263,7 @@ public partial class MainView : UserControl
     {
         if (ViewModel is not { } vm || vm.Palette.IsOpen)
             return;
-        Action? chord = vm.Chords.Find(e.Key, e.KeyModifiers) switch
+        Action? chord = vm.Chords.Find(e.Key.ToChord(), e.KeyModifiers.ToChord()) switch
         {
             ChordMap.Palette => OpenPalette,
             ChordMap.NewTerminal => () => vm.NewTerminalCommand.Execute(null),
@@ -1473,9 +1473,9 @@ public partial class MainView : UserControl
         switch (tag)
         {
             case "ShiftTab":
-                vm.PressKey(Key.Tab, KeyModifiers.Shift);
+                vm.PressKey(ChordKey.Tab, ChordModifiers.Shift);
                 break;
-            case var name when Enum.TryParse<Key>(name, out var key):
+            case var name when Enum.TryParse<ChordKey>(name, out var key):
                 vm.PressKey(key);
                 break;
         }

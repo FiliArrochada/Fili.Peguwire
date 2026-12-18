@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Fili.Peguwire.Common;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -6,7 +5,7 @@ namespace Fili.Peguwire.Shell;
 
 /// <summary>An app action that has a shortcut (<c>06</c> §5).</summary>
 /// <param name="Id">Stable id, the key in <c>settings.json</c>.</param>
-/// <param name="Default">The default gesture on Windows and Linux, as <see cref="KeyGesture.Parse"/> reads it.</param>
+/// <param name="Default">The default gesture on Windows and Linux, as <see cref="Chord.Parse"/> reads it.</param>
 /// <param name="MacDefault">The default on macOS (Cmd where the others use Ctrl+Shift); null: the same.</param>
 public sealed record ChordAction(string Id, string Default, string? MacDefault = null)
 {
@@ -113,8 +112,8 @@ public sealed class ChordMap
     public static ChordMap Default { get; } = new(new Dictionary<string, string>());
 
     readonly bool _mac;
-    readonly Dictionary<string, KeyGesture> _byId = [];
-    readonly Dictionary<(Key, KeyModifiers), string> _byKeys = [];
+    readonly Dictionary<string, Chord> _byId = [];
+    readonly Dictionary<(ChordKey, ChordModifiers), string> _byKeys = [];
 
     /// <summary>
     /// The defaults with <paramref name="overrides"/> (action id → gesture). An override that does not
@@ -127,8 +126,8 @@ public sealed class ChordMap
         _mac = mac ?? PlatformDefaults.IsMac;
         foreach (var action in Actions)
         {
-            var fallback = KeyGesture.Parse(action.DefaultFor(_mac));
-            KeyGesture gesture;
+            var fallback = Chord.Parse(action.DefaultFor(_mac));
+            Chord gesture;
             if (overrides.TryGetValue(action.Id, out var text))
             {
                 if (text.Trim().Length == 0)
@@ -140,16 +139,16 @@ public sealed class ChordMap
                 gesture = fallback;
             }
 
-            if (_byKeys.TryAdd((gesture.Key, gesture.KeyModifiers), action.Id))
+            if (_byKeys.TryAdd((gesture.Key, gesture.Modifiers), action.Id))
                 _byId[action.Id] = gesture;
         }
     }
 
     /// <summary>The action bound to this key, if any.</summary>
-    public string? Find(Key key, KeyModifiers modifiers) => _byKeys.GetValueOrDefault((key, modifiers));
+    public string? Find(ChordKey key, ChordModifiers modifiers) => _byKeys.GetValueOrDefault((key, modifiers));
 
     /// <summary>The key bound to an action, for a menu item's shortcut column; null when it has none.</summary>
-    public KeyGesture? KeyOf(string id) => _byId.GetValueOrDefault(id);
+    public Chord? KeyOf(string id) => _byId.GetValueOrDefault(id);
 
     /// <summary>The gesture shown for an action ("Ctrl+Shift+P", "Cmd+Shift+P"); null when it has none.</summary>
     public string? Gesture(string id) => _byId.TryGetValue(id, out var g) ? Shown(g, _mac) : null;
@@ -158,18 +157,18 @@ public sealed class ChordMap
     /// Whether these modifiers make a key an app shortcut rather than typing: Ctrl or Alt, or Cmd on
     /// macOS (the Windows key belongs to the OS).
     /// </summary>
-    public static bool HasCommandModifier(KeyModifiers modifiers, bool? mac = null) =>
-        (modifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0
-        || ((mac ?? PlatformDefaults.IsMac) && modifiers.HasFlag(KeyModifiers.Meta));
+    public static bool HasCommandModifier(ChordModifiers modifiers, bool? mac = null) =>
+        (modifiers & (ChordModifiers.Control | ChordModifiers.Alt)) != 0
+        || ((mac ?? PlatformDefaults.IsMac) && modifiers.HasFlag(ChordModifiers.Meta));
 
     /// <summary>Parses a gesture for an app shortcut; null with a reason when it cannot be one.</summary>
-    public static KeyGesture? Validate(string text, out string? error, bool? mac = null)
+    public static Chord? Validate(string text, out string? error, bool? mac = null)
     {
         var isMac = mac ?? PlatformDefaults.IsMac;
-        KeyGesture gesture;
+        Chord gesture;
         try
         {
-            gesture = KeyGesture.Parse(text.Trim());
+            gesture = Chord.Parse(text.Trim());
         }
         catch (Exception e) when (e is ArgumentException or FormatException)
         {
@@ -177,13 +176,13 @@ public sealed class ChordMap
             return null;
         }
 
-        if (gesture.Key == Key.None)
+        if (gesture.Key == ChordKey.None)
         {
             error = Tr.Chord_NeedsKey;
             return null;
         }
 
-        if (!HasCommandModifier(gesture.KeyModifiers, isMac))
+        if (!HasCommandModifier(gesture.Modifiers, isMac))
         {
             error = isMac ? Tr.Chord_NeedsModifierMac : Tr.Chord_NeedsModifier;
             return null;
@@ -193,14 +192,14 @@ public sealed class ChordMap
         return gesture;
     }
 
-    /// <summary>A gesture written the way <see cref="KeyGesture.Parse"/> reads it back (Meta as Cmd on macOS).</summary>
-    public static string Format(KeyGesture gesture, bool? mac = null) =>
+    /// <summary>A gesture written the way <see cref="Chord.Parse"/> reads it back (Meta as Cmd on macOS).</summary>
+    public static string Format(Chord gesture, bool? mac = null) =>
         string.Join("+", new[]
         {
-            gesture.KeyModifiers.HasFlag(KeyModifiers.Control) ? "Ctrl" : null,
-            gesture.KeyModifiers.HasFlag(KeyModifiers.Meta) ? (mac ?? PlatformDefaults.IsMac) ? "Cmd" : "Meta" : null,
-            gesture.KeyModifiers.HasFlag(KeyModifiers.Alt) ? "Alt" : null,
-            gesture.KeyModifiers.HasFlag(KeyModifiers.Shift) ? "Shift" : null,
+            gesture.Modifiers.HasFlag(ChordModifiers.Control) ? "Ctrl" : null,
+            gesture.Modifiers.HasFlag(ChordModifiers.Meta) ? (mac ?? PlatformDefaults.IsMac) ? "Cmd" : "Meta" : null,
+            gesture.Modifiers.HasFlag(ChordModifiers.Alt) ? "Alt" : null,
+            gesture.Modifiers.HasFlag(ChordModifiers.Shift) ? "Shift" : null,
             gesture.Key.ToString(),
         }.OfType<string>());
 
@@ -208,27 +207,27 @@ public sealed class ChordMap
     /// A gesture as a person reads it ("Alt+Shift+=", not "Alt+Shift+OemPlus"): <see cref="Format"/> with
     /// the key printed on the keycap. Only for showing; settings keep <see cref="Format"/>'s text.
     /// </summary>
-    public static string Shown(KeyGesture gesture, bool? mac = null)
+    public static string Shown(Chord gesture, bool? mac = null)
     {
         var written = Format(gesture, mac);
         var key = gesture.Key.ToString();
         return written[..^key.Length] + KeyCap(gesture.Key);
     }
 
-    static string KeyCap(Key key) => key switch
+    static string KeyCap(ChordKey key) => key switch
     {
-        >= Key.D0 and <= Key.D9 => ((char)('0' + (key - Key.D0))).ToString(),
-        Key.OemPlus => "=",
-        Key.OemMinus => "-",
-        Key.OemComma => ",",
-        Key.OemPeriod => ".",
-        Key.OemOpenBrackets => "[",
-        Key.OemCloseBrackets => "]",
-        Key.OemSemicolon => ";",
-        Key.OemQuotes => "'",
-        Key.OemQuestion => "/",
-        Key.OemPipe or Key.OemBackslash => "\\",
-        Key.OemTilde => "`",
+        >= ChordKey.D0 and <= ChordKey.D9 => ((char)('0' + (key - ChordKey.D0))).ToString(),
+        ChordKey.OemPlus => "=",
+        ChordKey.OemMinus => "-",
+        ChordKey.OemComma => ",",
+        ChordKey.OemPeriod => ".",
+        ChordKey.OemOpenBrackets => "[",
+        ChordKey.OemCloseBrackets => "]",
+        ChordKey.OemSemicolon => ";",
+        ChordKey.OemQuotes => "'",
+        ChordKey.OemQuestion => "/",
+        ChordKey.OemPipe or ChordKey.OemBackslash => "\\",
+        ChordKey.OemTilde => "`",
         _ => key.ToString(),
     };
 }

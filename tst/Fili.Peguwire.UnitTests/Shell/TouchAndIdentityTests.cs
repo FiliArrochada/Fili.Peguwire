@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Fili.Peguwire.Connection;
@@ -15,18 +14,18 @@ public class TouchAndIdentityTests
         var keys = new TouchKeys { Ctrl = true, Alt = true };
 
         Assert.True(keys.IsHeld);
-        Assert.Equal(KeyModifiers.Control | KeyModifiers.Alt, keys.Take());
+        Assert.Equal(ChordModifiers.Control | ChordModifiers.Alt, keys.Take());
         Assert.False(keys.IsHeld);
-        Assert.Equal(KeyModifiers.None, keys.Take());
+        Assert.Equal(ChordModifiers.None, keys.Take());
     }
 
     [Theory]
-    [InlineData("c", Key.C, "c")]
-    [InlineData("C", Key.C, "c")]
-    [InlineData("z", Key.Z, "z")]
-    [InlineData("7", Key.D7, "7")]
-    [InlineData(" ", Key.Space, " ")]
-    public void Touch_keyboard_text_stands_for_its_key_while_a_modifier_is_held(string text, Key key, string symbol) =>
+    [InlineData("c", ChordKey.C, "c")]
+    [InlineData("C", ChordKey.C, "c")]
+    [InlineData("z", ChordKey.Z, "z")]
+    [InlineData("7", ChordKey.D7, "7")]
+    [InlineData(" ", ChordKey.Space, " ")]
+    public void Touch_keyboard_text_stands_for_its_key_while_a_modifier_is_held(string text, ChordKey key, string symbol) =>
         Assert.Equal((key, symbol), TouchKeys.KeyFor(text));
 
     [Theory]

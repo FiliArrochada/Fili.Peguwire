@@ -39,7 +39,7 @@ public class PastureSettingsTests
         var map = new ChordMap(new Dictionary<string, string>(), mac: false);
 
         Assert.Equal("Ctrl+Shift+H", map.Gesture(ChordMap.Pasture));
-        Assert.Equal(ChordMap.Pasture, map.Find(Avalonia.Input.Key.H, Avalonia.Input.KeyModifiers.Control | Avalonia.Input.KeyModifiers.Shift));
+        Assert.Equal(ChordMap.Pasture, map.Find(Fili.Peguwire.Shell.ChordKey.H, Fili.Peguwire.Shell.ChordModifiers.Control | Fili.Peguwire.Shell.ChordModifiers.Shift));
         Assert.Equal(ChordMap.Actions.Count, ChordMap.Actions.Select(a => a.Default).Distinct().Count()); // no default shared
         Assert.NotEqual(ChordMap.Pasture, ChordMap.Actions.Single(a => a.Id == ChordMap.Pasture).Title); // named, not its id
     }

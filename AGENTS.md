@@ -141,7 +141,10 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   commands, paths. No placeholder on a usually-filled field: the theme floats it as a label.
 - **App chords are taken in a tunnel `KeyDown` on the main view** (`MainView.OnChord`), marked
   handled so the program never sees them. The bindings are `ChordMap` (defaults plus `settings.json`
-  overrides); every one needs Ctrl or Alt, and ending or removing a terminal is never one.
+  overrides); every one needs Ctrl or Alt, and ending or removing a terminal is never one. Keys outside
+  the GUI are `Chord`/`ChordKey`/`ChordModifiers`, Avalonia's names and numbers, so the GUI converts by
+  cast (`ChordInput`); `Chord.Parse` reads saved text exactly as `KeyGesture.Parse` did, and
+  `ChordKeyTests` holds both to Avalonia's.
 - **What differs per OS lives in `PlatformDefaults`**: on macOS the shortcuts default to Cmd. Code and
   tests that depend on the platform take it as a parameter (`mac:`) so they pass on every OS.
 - **A sheep is a logical agent** (ADR-0024): its id rides on label `peguwire.sheep`, what it is lives in

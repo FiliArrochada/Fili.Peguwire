@@ -706,10 +706,10 @@
             <Button.Flyout>
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <!-- InputGesture only shows the key in the menu's shortcut column; the view's chords take it. -->
-                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right" InputGesture="{Binding SplitRightKey}">
+                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitRight}" Command="{Binding SplitCommand}" CommandParameter="right" InputGesture="{Binding SplitRightKey, Converter={x:Static shell:ShellConverters.Gesture}}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitVertical}" /></MenuItem.Icon>
                 </MenuItem>
-                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down" InputGesture="{Binding SplitDownKey}">
+                <MenuItem Classes="chord" Header="{loc:Localize Main_SplitDown}" Command="{Binding SplitCommand}" CommandParameter="down" InputGesture="{Binding SplitDownKey, Converter={x:Static shell:ShellConverters.Gesture}}">
                   <MenuItem.Icon><PathIcon Data="{icons:PeguIcon ArrowSplitHorizontal}" /></MenuItem.Icon>
                 </MenuItem>
                 <Separator />

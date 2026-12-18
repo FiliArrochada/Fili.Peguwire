@@ -32,7 +32,10 @@ public static class ShellConverters
     /// text names a punctuation key by its enum ("OemPlus").
     /// </summary>
     public static readonly IValueConverter ChordText = new FuncValueConverter<KeyGesture?, string?>(gesture =>
-        gesture is null ? null : ChordMap.Shown(gesture));
+        gesture is null ? null : ChordMap.Shown(new Chord(gesture.Key.ToChord(), gesture.KeyModifiers.ToChord())));
+
+    /// <summary>A view model's shortcut as a menu item's <c>InputGesture</c>; null shows none.</summary>
+    public static readonly IValueConverter Gesture = new FuncValueConverter<Chord?, KeyGesture?>(chord => chord?.ToGesture());
 
     /// <summary>A stored theme word (<c>system</c>, <c>light</c>, <c>dark</c>, <c>high-contrast</c>) in the current language; the stored value is unchanged.</summary>
     public static readonly IValueConverter ThemeName = new FuncValueConverter<string?, string?>(word => word switch

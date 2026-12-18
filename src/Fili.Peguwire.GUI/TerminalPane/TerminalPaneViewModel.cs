@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Fili.Peguwire.Common;
+using Fili.Peguwire.Shell;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.TerminalPane;
@@ -66,17 +67,17 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// live. The control encodes it for the program's input mode, so arrows follow cursor-key mode and
     /// win32-input-mode gets its press and release. Goes as DATA, in the same queue as typing (ADR-0005).
     /// </summary>
-    public void PressKey(Avalonia.Input.Key key, Avalonia.Input.KeyModifiers modifiers, string? symbol)
+    public void PressKey(ChordKey key, ChordModifiers modifiers, string? symbol)
     {
         if (_session.State != TerminalSessionState.Live)
             return;
         View.RaiseEvent(new Avalonia.Input.KeyEventArgs
         {
-            RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers, KeySymbol = symbol, Source = View,
+            RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent, Key = key.ToAvalonia(), KeyModifiers = modifiers.ToAvalonia(), KeySymbol = symbol, Source = View,
         });
         View.RaiseEvent(new Avalonia.Input.KeyEventArgs
         {
-            RoutedEvent = Avalonia.Input.InputElement.KeyUpEvent, Key = key, KeyModifiers = modifiers, KeySymbol = symbol, Source = View,
+            RoutedEvent = Avalonia.Input.InputElement.KeyUpEvent, Key = key.ToAvalonia(), KeyModifiers = modifiers.ToAvalonia(), KeySymbol = symbol, Source = View,
         });
     }
 
