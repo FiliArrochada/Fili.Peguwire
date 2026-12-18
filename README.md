@@ -8,7 +8,7 @@
 [![License: All rights reserved](https://img.shields.io/badge/License-All_rights_reserved-5b4fe0.svg?style=for-the-badge)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512bd4.svg?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![UI: Avalonia 12](https://img.shields.io/badge/UI-Avalonia_12-8b44ac.svg?style=for-the-badge)](https://avaloniaui.net/)
-[![Herdr Core 0.1.21](https://img.shields.io/badge/Herdr_Core-0.1.21-2e7d32.svg?style=for-the-badge)](https://github.com/herdrdev/herdr-core)
+[![Herdr Core 0.1.22](https://img.shields.io/badge/Herdr_Core-0.1.22-2e7d32.svg?style=for-the-badge)](https://github.com/herdrdev/herdr-core)
 [![Platforms: Windows, Linux, Android, browser](https://img.shields.io/badge/Platforms-Windows_%7C_Linux_%7C_Android_%7C_browser-0078d4.svg?style=for-the-badge)](#layout)
 [![Testing: xUnit](https://img.shields.io/badge/Testing-xUnit-ad1457.svg?style=for-the-badge)](https://xunit.net/)
 [![Status: released](https://img.shields.io/badge/Status-released-2e7d32.svg?style=for-the-badge)](docs/built.md)
