@@ -259,84 +259,30 @@ public sealed class AdviceLog
 
     /// <summary>
     /// Merges <paramref name="changed"/> into <paramref name="file"/> (an entry with the same identity is replaced),
-    /// drops what is past keeping, and gives back what it holds. A file that cannot be read as a log is kept
-    /// aside, never written over.
+    /// drops what is past keeping, and gives back what it holds (<see cref="EntriesFile.Save"/>).
     /// </summary>
     internal static IReadOnlyList<AdviceEntry> Save(string file, IEnumerable<AdviceEntry> changed, DateTimeOffset now)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        for (var attempt = 0; ; attempt++)
+        var result = new List<AdviceEntry>();
+        EntriesFile.Save(file, entries =>
         {
-            try
-            {
-                using var f = new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                var kept = new List<AdviceEntry>();
-                if (f.Length > 0)
-                {
-                    try
-                    {
-                        var entries = JsonNode.Parse(f)?["entries"] as JsonArray ?? throw new JsonException("no entries");
-                        kept.AddRange(entries.Select(AdviceEntry.Read).OfType<AdviceEntry>());
-                    }
-                    catch (JsonException)
-                    {
-                        f.Dispose();
-                        File.Move(file, $"{file}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}");
-                        continue;
-                    }
-                }
-                var byIdentity = kept.ToDictionary(e => e.Identity);
-                foreach (var e in changed)
-                    byIdentity[e.Identity] = e;
-                var since = (now - KeepFor).ToUnixTimeMilliseconds();
-                var result = byIdentity.Values.Where(e => e.At >= since).OrderBy(e => e.At).ToList();
-                if (result.Count > MaxEntries)
-                    result = result[^MaxEntries..];
-                f.SetLength(0);
-                f.Position = 0;
-                JsonSerializer.Serialize(f, new JsonObject { ["v"] = 1, ["entries"] = new JsonArray([.. result.Select(e => (JsonNode)e.ToJson())]) });
-                return result;
-            }
-            catch (IOException) when (attempt < 20)
-            {
-                Thread.Sleep(25); // another window is writing the same computer's log
-            }
-        }
+            var byIdentity = entries.Select(AdviceEntry.Read).OfType<AdviceEntry>().ToDictionary(e => e.Identity);
+            foreach (var e in changed)
+                byIdentity[e.Identity] = e;
+            var since = (now - KeepFor).ToUnixTimeMilliseconds();
+            result = byIdentity.Values.Where(e => e.At >= since).OrderBy(e => e.At).ToList();
+            if (result.Count > MaxEntries)
+                result = result[^MaxEntries..];
+            return new JsonArray(result.Select(e => (JsonNode?)e.ToJson()).ToArray());
+        });
+        return result;
     }
 
     /// <summary>
-    /// Every logged entry on this device, each with its computer's core id (<see cref="HistoryArchive.ReadAll"/>'s
-    /// rule: a file of none of <paramref name="coreIds"/> keeps its file name). One that cannot be read is skipped.
+    /// Every logged entry on this device, each with its computer's core id (<see cref="EntriesFile.ReadAll"/>).
     /// </summary>
-    public static IReadOnlyList<(string CoreId, AdviceEntry Entry)> ReadAll(string? settingsFolder, IEnumerable<string> coreIds)
-    {
-        var folder = Folder(settingsFolder);
-        if (folder is null || !Directory.Exists(folder))
-            return [];
-        var byFile = coreIds.Distinct().ToDictionary(HistoryArchive.FileName, id => id, StringComparer.OrdinalIgnoreCase);
-        var all = new List<(string, AdviceEntry)>();
-        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
-        {
-            var coreId = byFile.GetValueOrDefault(Path.GetFileName(file)) ?? Path.GetFileNameWithoutExtension(file);
-            for (var attempt = 0; attempt < 10; attempt++)
-            {
-                try
-                {
-                    using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    if (JsonNode.Parse(f)?["entries"] is JsonArray entries)
-                        all.AddRange(entries.Select(AdviceEntry.Read).OfType<AdviceEntry>().Select(e => (coreId, e)));
-                    break;
-                }
-                catch (IOException) when (attempt < 9)
-                {
-                    Thread.Sleep(25); // a window is writing this computer's log
-                }
-                catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
-                {
-                    break;
-                }
-            }
-        }
-        return all;
-    }
+    public static IReadOnlyList<(string CoreId, AdviceEntry Entry)> ReadAll(string? settingsFolder, IEnumerable<string> coreIds) =>
+        EntriesFile.ReadAll(Folder(settingsFolder), coreIds)
+            .SelectMany(f => f.Entries.Select(AdviceEntry.Read).OfType<AdviceEntry>().Select(e => (f.CoreId, e)))
+            .ToList();
 }

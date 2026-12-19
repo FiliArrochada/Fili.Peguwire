@@ -115,42 +115,12 @@ public sealed class HistoryArchive
 
     /// <summary>
     /// Every archived session on this device, each with its computer's core id, from the files under
-    /// <paramref name="settingsFolder"/> (the *Agents* window, design 25). <paramref name="coreIds"/> are the
-    /// computers known, so a file is told by its own core id; a file of none of them keeps its file name.
-    /// A file being merged is waited for briefly, then skipped; one that cannot be read is skipped.
+    /// <paramref name="settingsFolder"/> (the *Agents* window, design 25), as <see cref="EntriesFile.ReadAll"/> reads them.
     /// </summary>
-    public static IReadOnlyList<ArchivedEntry> ReadAll(string? settingsFolder, IEnumerable<string> coreIds)
-    {
-        var folder = settingsFolder is null ? null : Path.Combine(settingsFolder, "history");
-        if (folder is null || !Directory.Exists(folder))
-            return [];
-        var byFile = coreIds.Distinct().ToDictionary(FileName, id => id, StringComparer.OrdinalIgnoreCase);
-        var all = new List<ArchivedEntry>();
-        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
-        {
-            var name = Path.GetFileName(file);
-            var coreId = byFile.GetValueOrDefault(name) ?? Path.GetFileNameWithoutExtension(file);
-            for (var attempt = 0; attempt < 10; attempt++)
-            {
-                try
-                {
-                    using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    if (JsonNode.Parse(f)?["entries"] is JsonArray entries)
-                        all.AddRange(entries.Select(HistoryEntry.Read).OfType<HistoryEntry>().Select(e => new ArchivedEntry(coreId, e)));
-                    break;
-                }
-                catch (IOException) when (attempt < 9)
-                {
-                    Thread.Sleep(25); // a window is merging this core's sessions
-                }
-                catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
-                {
-                    break;
-                }
-            }
-        }
-        return all;
-    }
+    public static IReadOnlyList<ArchivedEntry> ReadAll(string? settingsFolder, IEnumerable<string> coreIds) =>
+        EntriesFile.ReadAll(settingsFolder is null ? null : Path.Combine(settingsFolder, "history"), coreIds)
+            .SelectMany(f => f.Entries.Select(HistoryEntry.Read).OfType<HistoryEntry>().Select(e => new ArchivedEntry(f.CoreId, e)))
+            .ToList();
 
     /// <summary>The entries of a history document this build reads (version 1), else null.</summary>
     internal static JsonArray? Entries(JsonElement value)
@@ -162,45 +132,10 @@ public sealed class HistoryArchive
     }
 
     /// <summary>
-    /// Merges <paramref name="incoming"/> into the archive file under an exclusive open (several windows
-    /// share the folder), and gives back every session it holds. A file that cannot be read as an archive
-    /// is kept aside, never written over.
+    /// Merges <paramref name="incoming"/> into the archive file (<see cref="EntriesFile.Save"/>), and gives back
+    /// every session it holds.
     /// </summary>
-    internal static JsonArray Save(string file, JsonArray incoming)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        for (var attempt = 0; ; attempt++)
-        {
-            try
-            {
-                using var f = new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                var archived = new JsonArray();
-                if (f.Length > 0)
-                {
-                    try
-                    {
-                        archived = JsonNode.Parse(f)?["entries"] as JsonArray ?? throw new JsonException("no entries");
-                    }
-                    catch (JsonException)
-                    {
-                        f.Dispose();
-                        File.Move(file, $"{file}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}");
-                        continue;
-                    }
-                }
-                var merged = Merge(archived, incoming);
-                f.SetLength(0);
-                f.Position = 0;
-                var copy = (JsonArray)merged.DeepClone(); // the document takes merged as its child
-                JsonSerializer.Serialize(f, new JsonObject { ["v"] = 1, ["entries"] = merged });
-                return copy;
-            }
-            catch (IOException) when (attempt < 20)
-            {
-                Thread.Sleep(25); // another window is merging the same core's sessions
-            }
-        }
-    }
+    internal static JsonArray Save(string file, JsonArray incoming) => EntriesFile.Save(file, archived => Merge(archived, incoming));
 
     /// <summary>
     /// Every session in either, one entry each per lifetime in the document (by agent, session id and
