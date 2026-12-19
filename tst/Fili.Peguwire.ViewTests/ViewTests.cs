@@ -1477,6 +1477,45 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// A finger on a row (<see cref="TerminalDrag"/>): a tap opens it; a long press is its menu only, and the
+    /// finger lifting after it opens nothing, by Peguwire or by the tree.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_tap_on_a_row_opens_it_and_a_long_press_only_opens_its_menu()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var tree = view.GetVisualDescendants().OfType<TreeView>().Single(t => t.Name == "Tree");
+            TreeViewItem RowOf(string address) => tree.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext == _terminals.Find(address));
+            var finger = new Pointer(Pointer.GetNextFreeId(), PointerType.Touch, true);
+            void Press(TreeViewItem row) => row.RaiseEvent(new PointerPressedEventArgs(row, finger, window, row.TranslatePoint(new Point(20, 12), window)!.Value, 0,
+                new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed), KeyModifiers.None));
+            void Lift(TreeViewItem row) => row.RaiseEvent(new PointerReleasedEventArgs(row, finger, window, row.TranslatePoint(new Point(20, 12), window)!.Value, 1,
+                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased), KeyModifiers.None, MouseButton.Left));
+
+            Press(RowOf("t1"));
+            Lift(RowOf("t1"));
+            Settle();
+            Assert.Same(_terminals.Find("t1"), _vm.SelectedNode);
+
+            Press(RowOf("t2"));
+            RowOf("t2").RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = Control.ContextRequestedEvent });
+            Lift(RowOf("t2"));
+            Settle();
+            Assert.Same(_terminals.Find("t1"), _vm.SelectedNode);
+            Assert.Equal("t1", Assert.Single(_vm.Slots).Ref);
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_terminal_dragged_onto_the_sidebar_goes_into_a_workspace_and_out_again()
     {

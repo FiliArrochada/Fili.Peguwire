@@ -114,7 +114,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   mark. Drop a row on a pane's title or use *Open as tab*; Ctrl+PageDown/PageUp and Alt+1–9 switch. At
   8 panes new terminals stack on the focused pane. A tab dragged to another pane leaves its own,
   which keeps the rest; in that pane's middle it joins its tabs (owner, 2026-12-14)
-  (`MainViewModel.Drop`; the press in `MainView.OnPaneTitlePressed`).
+  (`MainViewModel.Drop`; the press in `TerminalDrag.OnPaneTitlePressed`).
 - **Code:** `WorkspaceDocument` (`stacks`, `StackAt`, `AddToPane`, `ShowInPane`, `CloseInPane`).
   Tests: `PaneTabsTests`, a view test.
 - **Docs:** ADR-0020; guide 04.
