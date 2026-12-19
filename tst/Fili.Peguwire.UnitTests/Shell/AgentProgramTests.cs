@@ -30,7 +30,7 @@ public sealed class AgentProgramTests
     [Fact]
     public void A_terminal_whose_own_program_is_the_agent_records_that_command_not_the_app_name()
     {
-        var program = MainViewModel.AgentProgram(ClaudeItself())!;
+        var program = AgentPrograms.Of(ClaudeItself())!;
         // As it was started: the command hc run found claude.EXE by.
         Assert.Equal(["claude", "--settings", "h.json", "say ready"], program.Argv);
         Assert.Equal(@"D:\work", program.Cwd);
@@ -58,12 +58,12 @@ public sealed class AgentProgramTests
     [Fact]
     public void An_agent_that_is_the_terminals_own_program_is_recorded_as_started_not_by_the_binary_under_it()
     {
-        var program = MainViewModel.AgentProgram(CodexItself())!;
+        var program = AgentPrograms.Of(CodexItself())!;
         Assert.Equal(["codex", "-c", "x=y"], program.Argv);
         Assert.Equal("/home/u/work", program.Cwd);
         // A shell's own program is still never taken for the agent.
         var shell = CodexItself() with { Argv = ["/bin/bash"] };
-        Assert.Equal(CodexItself().Foreground!.Argv, MainViewModel.AgentProgram(shell)!.Argv);
+        Assert.Equal(CodexItself().Foreground!.Argv, AgentPrograms.Of(shell)!.Argv);
     }
 
     [Theory]
@@ -82,7 +82,7 @@ public sealed class AgentProgramTests
             Status = new TerminalStatus { State = "done", App = app },
             Foreground = new ForegroundProcess { Pid = 400, Name = name, Argv = argv.Split('|'), Cwd = "/home/u/work" },
         };
-        Assert.Equal([started], MainViewModel.AgentProgram(terminal)!.Argv);
+        Assert.Equal([started], AgentPrograms.Of(terminal)!.Argv);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class AgentProgramTests
             Status = new TerminalStatus { State = "done", App = "antigravity" },
             Foreground = new ForegroundProcess { Pid = 400, Name = "agy", Argv = argv, Cwd = "/home/u/work" },
         };
-        Assert.Equal(argv, MainViewModel.AgentProgram(terminal)!.Argv);
+        Assert.Equal(argv, AgentPrograms.Of(terminal)!.Argv);
     }
 
     [Fact]
@@ -114,18 +114,18 @@ public sealed class AgentProgramTests
             Foreground = new ForegroundProcess { Pid = 400, Name = "node", Argv = foreground, Cwd = "/home/u/work" },
         };
         var pi = Of(["pi"], "pi", ["node", "/home/u/.local/node/bin/pi"]);
-        Assert.Equal(["pi"], MainViewModel.AgentProgram(pi)!.Argv);
+        Assert.Equal(["pi"], AgentPrograms.Of(pi)!.Argv);
         // Two letters inside another name are not Pi: a shell running pip, a node api server.
-        Assert.Null(MainViewModel.AgentProgram(Of(["bash"], "pi", ["pip", "install", "x"]) with
+        Assert.Null(AgentPrograms.Of(Of(["bash"], "pi", ["pip", "install", "x"]) with
         {
             Foreground = new ForegroundProcess { Pid = 401, Name = "pip", Argv = ["pip", "install", "x"], Cwd = "/w" },
         }));
-        Assert.Null(MainViewModel.AgentProgram(Of(["bash"], "pi", ["node", "/srv/api/server.js"]) with
+        Assert.Null(AgentPrograms.Of(Of(["bash"], "pi", ["node", "/srv/api/server.js"]) with
         {
             Foreground = new ForegroundProcess { Pid = 401, Name = "node", Argv = ["node", "/srv/api/server.js"], Cwd = "/w" },
         }));
         // A short name no agent has is nothing.
-        Assert.Null(MainViewModel.AgentProgram(Of(["xy"], "xy", ["xy"])));
+        Assert.Null(AgentPrograms.Of(Of(["xy"], "xy", ["xy"])));
     }
 
     [Fact]
@@ -141,11 +141,11 @@ public sealed class AgentProgramTests
             Status = new TerminalStatus { State = "done", App = "cursor" },
             Foreground = null,
         };
-        var program = MainViewModel.AgentProgram(terminal)!;
+        var program = AgentPrograms.Of(terminal)!;
         Assert.Equal(["cursor-agent", "--trust"], program.Argv);
         Assert.Equal("/home/u/work", program.Cwd);
         // A shell, though, says nothing without one.
-        Assert.Null(MainViewModel.AgentProgram(terminal with { Argv = ["/bin/bash"] }));
+        Assert.Null(AgentPrograms.Of(terminal with { Argv = ["/bin/bash"] }));
     }
 
     [Theory]

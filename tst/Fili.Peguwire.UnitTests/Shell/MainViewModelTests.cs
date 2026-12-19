@@ -565,23 +565,23 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     [Fact]
     public void An_agent_is_recognised_by_its_name_or_its_script_and_nothing_else_is()
     {
-        Assert.Equal(Claude.Argv, MainViewModel.AgentProgram(Agent("t1", "working", Claude))!.Argv);
-        Assert.Equal(@"D:\work", MainViewModel.AgentProgram(Agent("t1", "working", Claude))!.Cwd);
+        Assert.Equal(Claude.Argv, AgentPrograms.Of(Agent("t1", "working", Claude))!.Argv);
+        Assert.Equal(@"D:\work", AgentPrograms.Of(Agent("t1", "working", Claude))!.Cwd);
         // Run by an interpreter, its script names the app; an app that says more of its name still matches.
         var node = new ForegroundProcess { Pid = 201, Name = "node.exe", Argv = ["node", @"C:\npm\node_modules\@anthropic-ai\claude-code\cli.js"] };
-        Assert.NotNull(MainViewModel.AgentProgram(Agent("t1", "working", node)));
-        Assert.NotNull(MainViewModel.AgentProgram(Agent("t1", "working", Claude, app: "claude-code")));
+        Assert.NotNull(AgentPrograms.Of(Agent("t1", "working", node)));
+        Assert.NotNull(AgentPrograms.Of(Agent("t1", "working", Claude, app: "claude-code")));
         // Something the agent runs for itself, the shell itself, an ended terminal, a report without an app: nothing.
-        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", new ForegroundProcess { Pid = 202, Name = "npm.cmd", Argv = ["npm", "test"] })));
+        Assert.Null(AgentPrograms.Of(Agent("t1", "working", new ForegroundProcess { Pid = 202, Name = "npm.cmd", Argv = ["npm", "test"] })));
         // On Windows the core names the shell whatever runs in it: the reporting app is the command, in the
         // shell's folder of the moment; a name that is no command gives nothing.
         var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe", "-NoExit"], Cwd = @"D:\repo" };
-        var windows = MainViewModel.AgentProgram(Agent("t1", "working", shell))!;
+        var windows = AgentPrograms.Of(Agent("t1", "working", shell))!;
         Assert.Equal(["claude"], windows.Argv);
         Assert.Equal(@"D:\repo", windows.Cwd);
-        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", shell, app: "Claude Code")));
-        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", Claude) with { State = TerminalStates.Finished }));
-        Assert.Null(MainViewModel.AgentProgram(Agent("t1", "working", Claude) with { Status = new TerminalStatus { State = "working" } }));
+        Assert.Null(AgentPrograms.Of(Agent("t1", "working", shell, app: "Claude Code")));
+        Assert.Null(AgentPrograms.Of(Agent("t1", "working", Claude) with { State = TerminalStates.Finished }));
+        Assert.Null(AgentPrograms.Of(Agent("t1", "working", Claude) with { Status = new TerminalStatus { State = "working" } }));
     }
 
     sealed class Running(params LocalProcess[] under) : ILocalProcesses
@@ -639,13 +639,13 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         // Idle, nothing started: the file alone says.
         var idle = new Running(claude);
         idle.Conversations[200] = inFile;
-        Assert.Equal(["claude.exe", "--resume", inFile], MainViewModel.AgentProgram(Agent("t1", "done", shell), idle)!.Argv);
+        Assert.Equal(["claude.exe", "--resume", inFile], AgentPrograms.Of(Agent("t1", "done", shell), idle)!.Argv);
         // Both: the file.
         var both = new Running(claude, child);
         both.Conversations[200] = inFile;
-        Assert.Equal(["claude.exe", "--resume", inFile], MainViewModel.AgentProgram(Agent("t1", "done", shell), both)!.Argv);
+        Assert.Equal(["claude.exe", "--resume", inFile], AgentPrograms.Of(Agent("t1", "done", shell), both)!.Argv);
         // No file: what it started, as before.
-        Assert.Equal(["claude.exe", "--resume", inChild], MainViewModel.AgentProgram(Agent("t1", "done", shell), new Running(claude, child))!.Argv);
+        Assert.Equal(["claude.exe", "--resume", inChild], AgentPrograms.Of(Agent("t1", "done", shell), new Running(claude, child))!.Argv);
     }
 
     [Fact]
@@ -686,7 +686,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var claude = new LocalProcess("claude.exe", [@"C:\Users\me\.local\bin\claude.exe", "--continue"], @"D:\repo\app");
         var running = new Running(new LocalProcess("git.exe", ["git", "status"], @"D:\repo\app"), claude);
 
-        var found = MainViewModel.AgentProgram(Agent("t1", "working", shell), running)!;
+        var found = AgentPrograms.Of(Agent("t1", "working", shell), running)!;
 
         Assert.Equal(claude.Argv, found.Argv);
         Assert.Equal(@"D:\repo\app", found.Cwd);
@@ -694,9 +694,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         // Through a shim, the script names it (cmd /c claude.cmd, then node …\claude-code\cli.js): the nearest.
         var shim = new LocalProcess("cmd.exe", ["cmd.exe", "/d", "/c", @"C:\npm\claude.cmd"], @"D:\repo\app");
         var node = new LocalProcess("node.exe", ["node", @"C:\npm\node_modules\@anthropic-ai\claude-code\cli.js"], @"D:\repo\app");
-        Assert.Equal(shim.Argv, MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(shim, node))!.Argv);
+        Assert.Equal(shim.Argv, AgentPrograms.Of(Agent("t1", "working", shell), new Running(shim, node))!.Argv);
         // Nothing of it under the shell: the app's name, in the shell's folder.
-        var fallback = MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(new LocalProcess("git.exe", ["git"], @"D:\x")))!;
+        var fallback = AgentPrograms.Of(Agent("t1", "working", shell), new Running(new LocalProcess("git.exe", ["git"], @"D:\x")))!;
         Assert.Equal(["claude"], fallback.Argv);
         Assert.Equal(@"D:\repo", fallback.Cwd);
     }
@@ -716,18 +716,18 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var later = new LocalProcess("bash.exe", ["bash"], @"D:\repo", at.AddMinutes(5), In(now), Pid: 202, Parent: 200);
         var grandchild = new LocalProcess("git.exe", ["git"], @"D:\repo", at.AddMinutes(6), In(now), Pid: 203, Parent: 202);
 
-        var found = MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude, child, later, grandchild), out var started)!;
+        var found = AgentPrograms.Of(Agent("t1", "working", shell), new Running(claude, child, later, grandchild), out var started)!;
 
         Assert.Equal([@"C:\bin\claude.exe", "--model", "opus", "--resume", now], found.Argv);
         Assert.Equal(at, started);
-        Assert.Equal([@"C:\bin\claude.exe", "--resume", first], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = [@"C:\bin\claude.exe", "-c"] }, child))!.Argv);
+        Assert.Equal([@"C:\bin\claude.exe", "--resume", first], AgentPrograms.Of(Agent("t1", "working", shell), new Running(claude with { Argv = [@"C:\bin\claude.exe", "-c"] }, child))!.Argv);
         // A new Claude that has started nothing yet: its inherited id says nothing, the command is as typed.
-        Assert.Equal(["claude.exe"], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }))!.Argv);
+        Assert.Equal(["claude.exe"], AgentPrograms.Of(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }))!.Argv);
         // Something beside Claude (not started by it) does not speak for it either.
         var beside = new LocalProcess("node.exe", ["node", "x.js"], @"D:\repo", at.AddMinutes(9), In(now), Pid: 300, Parent: 100);
-        Assert.Equal(["claude.exe"], MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }, beside))!.Argv);
+        Assert.Equal(["claude.exe"], AgentPrograms.Of(Agent("t1", "working", shell), new Running(claude with { Argv = ["claude.exe"] }, beside))!.Argv);
         // Without an id the command is as it was.
-        Assert.Equal(claude.Argv, MainViewModel.AgentProgram(Agent("t1", "working", shell), new Running(claude, child with { Environment = null }))!.Argv);
+        Assert.Equal(claude.Argv, AgentPrograms.Of(Agent("t1", "working", shell), new Running(claude, child with { Environment = null }))!.Argv);
     }
 
     [Theory]
@@ -825,11 +825,11 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         const string session = "06a6dd2c-bc1f-44a4-b675-bf7c64e82295";
         // Started, or its first turn failed: Gemini has not saved it, so --resume would fail (seen live).
-        Assert.Null(MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Turns = 1 }));
-        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Model = "gemini-3.8-flash" }));
-        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, ContextUsed = 10964 }));
+        Assert.Null(AgentPrograms.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Turns = 1 }));
+        Assert.Equal(session, AgentPrograms.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, Model = "gemini-3.8-flash" }));
+        Assert.Equal(session, AgentPrograms.ReportedConversation(new AgentReport { Agent = "gemini", Session = session, ContextUsed = 10964 }));
         // Other agents save a session as it starts.
-        Assert.Equal(session, MainViewModel.ReportedConversation(new AgentReport { Agent = "codex", Session = session }));
+        Assert.Equal(session, AgentPrograms.ReportedConversation(new AgentReport { Agent = "codex", Session = session }));
     }
 
     [Fact]

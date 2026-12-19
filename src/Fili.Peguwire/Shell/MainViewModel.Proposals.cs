@@ -164,7 +164,7 @@ public sealed partial class MainViewModel
         var terminal = await machine.Actions.GetLiveAsync(plan.Address);
         var live = terminal is null ? null
             : new LiveTarget(terminal.IsLive, terminal.CreatedMs, terminal.Status?.State, AgentRecord.FromLabel(terminal.Labels.GetValueOrDefault(AgentRecord.Label)));
-        var verdict = AnswerCheck.Verify(plan, live, here, here && terminal is not null && AgentProcessRuns(terminal, _processes));
+        var verdict = AnswerCheck.Verify(plan, live, here, here && terminal is not null && AgentPrograms.Runs(terminal, _processes));
         if (Refusal(verdict) is { } refused)
             return refused;
         if (Slots.FirstOrDefault(s => s.Item is { } i && i.Address == plan.Address && OwnerOf(i) == machine) is not { Pane: not null } slot)
