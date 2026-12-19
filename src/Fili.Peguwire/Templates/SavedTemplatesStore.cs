@@ -16,15 +16,9 @@ namespace Fili.Peguwire.Templates;
 /// </summary>
 public sealed class SavedTemplatesStore
 {
-    internal const int ConflictRetries = 3;
+    internal const int ConflictRetries = CoreDocument.ConflictRetries;
 
-    sealed record Snapshot(SavedTemplatesDocument Document, ulong Version, bool Loaded, bool Unreadable = false);
-
-    readonly IWorkspaceDocuments _documents;
-    readonly IUiDispatcher _ui;
-    readonly ILogger _logger;
-    readonly SemaphoreSlim _gate = new(1, 1);
-    Snapshot _snapshot = new(SavedTemplatesDocument.Empty, 0, false);
+    readonly CoreDocumentStore<SavedTemplatesDocument> _doc;
     TerminalMirror? _mirror;
 
     /// <summary>The store over <paramref name="supervisor"/>'s core, following its connection.</summary>
@@ -42,25 +36,24 @@ public sealed class SavedTemplatesStore
             Follow(mirror);
     }
 
-    internal SavedTemplatesStore(IWorkspaceDocuments documents, IUiDispatcher ui, ILogger? logger = null)
-    {
-        _documents = documents;
-        _ui = ui;
-        _logger = logger ?? NullLogger.Instance;
-    }
+    internal SavedTemplatesStore(IWorkspaceDocuments documents, IUiDispatcher ui, ILogger? logger = null) =>
+        _doc = new(documents, ui, logger ?? NullLogger.Instance, "Saved templates", SavedTemplatesDocument.Empty, Read,
+            d => d.V > SavedTemplatesDocument.SupportedVersion, d => d.ToJson(), (a, b) => a.SameAs(b));
 
-    public SavedTemplatesDocument Document => Volatile.Read(ref _snapshot).Document;
+    public SavedTemplatesDocument Document => _doc.Document;
 
     /// <summary>Read from its core (since it last connected).</summary>
-    public bool IsLoaded => Volatile.Read(ref _snapshot).Loaded;
+    public bool IsLoaded => _doc.IsLoaded;
 
     /// <summary>Not a copy this build may write: unreadable, or from a newer build.</summary>
-    public bool IsReadOnly => WriteBlocked(Volatile.Read(ref _snapshot));
-
-    static bool WriteBlocked(Snapshot s) => s.Unreadable || s.Document.V > SavedTemplatesDocument.SupportedVersion;
+    public bool IsReadOnly => _doc.IsReadOnly;
 
     /// <summary>Raised on the UI thread after <see cref="Document"/> or <see cref="IsLoaded"/> changed.</summary>
-    public event Action? Changed;
+    public event Action? Changed
+    {
+        add => _doc.Changed += value;
+        remove => _doc.Changed -= value;
+    }
 
     void Follow(TerminalMirror? mirror)
     {
@@ -76,96 +69,26 @@ public sealed class SavedTemplatesStore
     void OnMirrorChanged(MirrorChange change)
     {
         if (change.Kind == MirrorChangeKind.DocumentChanged
-            && change.Event?.AsDoc() is { Name: SavedTemplatesDocument.Name } doc && doc.Version > Volatile.Read(ref _snapshot).Version)
+            && change.Event?.AsDoc() is { Name: SavedTemplatesDocument.Name } doc && doc.Version > _doc.Version)
             _ = RefreshAsync();
     }
 
     /// <summary>Its core went away: what it held no longer counts until it is read again.</summary>
-    internal void Lost()
+    internal void Lost() => _doc.Forget(now: false);
+
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => _doc.RefreshAsync(cancellationToken);
+
+    /// <inheritdoc cref="CoreDocumentStore{TDocument}.UpdateAsync"/>
+    public Task<bool> UpdateAsync(Func<SavedTemplatesDocument, SavedTemplatesDocument> change, CancellationToken cancellationToken = default) =>
+        _doc.UpdateAsync(change, cancellationToken);
+
+    static (SavedTemplatesDocument, bool) Read(JsonElement value, ulong version, ILogger logger)
     {
-        Volatile.Write(ref _snapshot, new Snapshot(SavedTemplatesDocument.Empty, 0, false));
-        _ui.Post(() => Changed?.Invoke());
-    }
-
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
-    {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await LoadAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogDebug("Saved templates not read: {Message}", e.Message);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    /// <summary>
-    /// Applies <paramref name="change"/> (a pure function of the document) and stores it, re-reading and re-applying
-    /// on a conflict. False when not stored (not connected, read-only, too many conflicts).
-    /// </summary>
-    public async Task<bool> UpdateAsync(Func<SavedTemplatesDocument, SavedTemplatesDocument> change, CancellationToken cancellationToken = default)
-    {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (!IsLoaded)
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            for (var attempt = 0; attempt <= ConflictRetries; attempt++)
-            {
-                var current = Volatile.Read(ref _snapshot);
-                if (WriteBlocked(current))
-                    return false;
-                var next = change(current.Document);
-                if (next.SameAs(current.Document))
-                    return true;
-                if (await _documents.TrySetAsync(next.ToJson(), current.Version, cancellationToken).ConfigureAwait(false) is { } version)
-                {
-                    Set(next, version);
-                    return true;
-                }
-
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            _logger.LogWarning("Saved templates not stored: the document kept changing ({Retries} conflicts)", ConflictRetries + 1);
-            return false;
-        }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogInformation("Saved templates not stored: {Message}", e.Message);
-            return false;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    async Task LoadAsync(CancellationToken cancellationToken)
-    {
-        var (value, version) = await _documents.GetAsync(cancellationToken).ConfigureAwait(false);
-        var current = Volatile.Read(ref _snapshot);
-        if (current.Loaded && current.Version == version)
-            return;
         if (SavedTemplatesDocument.Readable(value))
-            Set(SavedTemplatesDocument.Parse(value), version);
-        else
-        {
-            // Never start empty and write that back: it would destroy what a newer build or a hand edit made.
-            _logger.LogWarning("Saved templates version {Version} are not in a shape this build reads; left as they are", version);
-            Set(SavedTemplatesDocument.Empty, version, unreadable: true);
-        }
-    }
-
-    void Set(SavedTemplatesDocument document, ulong version, bool unreadable = false)
-    {
-        Volatile.Write(ref _snapshot, new Snapshot(document, version, true, unreadable));
-        _ui.Post(() => Changed?.Invoke());
+            return (SavedTemplatesDocument.Parse(value), false);
+        // Never start empty and write that back: it would destroy what a newer build or a hand edit made.
+        logger.LogWarning("Saved templates version {Version} are not in a shape this build reads; left as they are", version);
+        return (SavedTemplatesDocument.Empty, true);
     }
 }
 

@@ -18,17 +18,11 @@ namespace Fili.Peguwire.Pasture;
 /// </summary>
 public sealed class FlockStore
 {
-    internal const int ConflictRetries = 3;
+    internal const int ConflictRetries = CoreDocument.ConflictRetries;
 
-    /// <param name="Unreadable">The stored value is not a flock this build can read: shown empty, never written.</param>
-    sealed record Snapshot(FlockDocument Document, ulong Version, bool Loaded, bool Unreadable = false);
-
-    readonly IWorkspaceDocuments _documents;
-    readonly IUiDispatcher _ui;
+    readonly CoreDocumentStore<FlockDocument> _doc;
     readonly TimeProvider _time;
     readonly ILogger _logger;
-    readonly SemaphoreSlim _gate = new(1, 1);
-    Snapshot _snapshot = new(FlockDocument.Empty, 0, false);
     TerminalMirror? _mirror;
     int _requests;
     readonly ITerminalActions? _actions;
@@ -47,30 +41,31 @@ public sealed class FlockStore
 
     internal FlockStore(IWorkspaceDocuments documents, IUiDispatcher ui, TimeProvider time, ILogger? logger = null, ITerminalActions? actions = null)
     {
-        _documents = documents;
-        _ui = ui;
         _time = time;
         _logger = logger ?? NullLogger.Instance;
         _actions = actions;
+        _doc = new(documents, ui, _logger, "Flock document", FlockDocument.Empty, Read,
+            d => d.V > FlockDocument.SupportedVersion, d => d.ToJson());
     }
 
-    public FlockDocument Document => Volatile.Read(ref _snapshot).Document;
+    public FlockDocument Document => _doc.Document;
 
-    public ulong Version => Volatile.Read(ref _snapshot).Version;
+    public ulong Version => _doc.Version;
 
-    public bool IsLoaded => Volatile.Read(ref _snapshot).Loaded;
+    public bool IsLoaded => _doc.IsLoaded;
 
     /// <summary>
     /// A newer Peguwire wrote it, or it is not a flock this build can read: never written by this build,
     /// so a reshaped document from a newer version (or a hand edit) is left for whoever can read it.
     /// </summary>
-    public bool IsReadOnly => Volatile.Read(ref _snapshot) is var s && WriteBlocked(s);
-
-    static bool WriteBlocked(Snapshot snapshot) =>
-        snapshot.Unreadable || snapshot.Document.V > FlockDocument.SupportedVersion;
+    public bool IsReadOnly => _doc.IsReadOnly;
 
     /// <summary>Raised on the UI thread after <see cref="Document"/> changed.</summary>
-    public event Action? Changed;
+    public event Action? Changed
+    {
+        add => _doc.Changed += value;
+        remove => _doc.Changed -= value;
+    }
 
     /// <summary>The sheep whose terminal is <paramref name="terminal"/>, if it has one: its id and record (null until stored).</summary>
     public (string Id, Sheep? Sheep)? SheepOf(Terminal terminal) =>
@@ -132,94 +127,26 @@ public sealed class FlockStore
         while (Interlocked.Add(ref _requests, -served) > 0);
     }
 
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => _doc.RefreshAsync(cancellationToken);
+
+    /// <inheritdoc cref="CoreDocumentStore{TDocument}.UpdateAsync"/>
+    public Task<bool> UpdateAsync(Func<FlockDocument, FlockDocument> change, CancellationToken cancellationToken = default) =>
+        _doc.UpdateAsync(change, cancellationToken);
+
+    static (FlockDocument, bool) Read(JsonElement value, ulong version, ILogger logger)
     {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await LoadAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogDebug("Flock document not read: {Message}", e.Message);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    /// <summary>
-    /// Applies <paramref name="change"/> (a pure function of the document) and stores it, re-reading and
-    /// re-applying on a conflict. False when not stored (not connected, read-only, too many conflicts).
-    /// </summary>
-    public async Task<bool> UpdateAsync(Func<FlockDocument, FlockDocument> change, CancellationToken cancellationToken = default)
-    {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (!IsLoaded)
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            for (var attempt = 0; attempt <= ConflictRetries; attempt++)
-            {
-                var current = Volatile.Read(ref _snapshot);
-                if (WriteBlocked(current))
-                    return false;
-                var next = change(current.Document);
-                if (ReferenceEquals(next, current.Document))
-                    return true;
-                if (await _documents.TrySetAsync(next.ToJson(), current.Version, cancellationToken).ConfigureAwait(false) is { } version)
-                {
-                    Set(next, version);
-                    return true;
-                }
-
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            _logger.LogWarning("Flock change not stored: the document kept changing ({Retries} conflicts)", ConflictRetries + 1);
-            return false;
-        }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogInformation("Flock change not stored: {Message}", e.Message);
-            return false;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    async Task LoadAsync(CancellationToken cancellationToken)
-    {
-        var (value, version) = await _documents.GetAsync(cancellationToken).ConfigureAwait(false);
-        var current = Volatile.Read(ref _snapshot);
-        if (current.Loaded && current.Version == version)
-            return;
-        try
-        {
-            Set(FlockDocument.Parse(value), version);
+            return (FlockDocument.Parse(value), false);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             // Never start empty and write that back: it would destroy a flock a newer build reshaped.
-            if (FormatOf(value) is { } v and > FlockDocument.SupportedVersion)
-                _logger.LogWarning("Flock document version {Version} is format {Format}, newer than this build reads; left as it is", version, v);
+            if (CoreDocument.FormatOf(value) is { } v and > FlockDocument.SupportedVersion)
+                logger.LogWarning("Flock document version {Version} is format {Format}, newer than this build reads; left as it is", version, v);
             else
-                _logger.LogWarning("Flock document version {Version} is not a flock this build reads ({Message}); left as it is", version, e.Message);
-            Set(FlockDocument.Empty, version, unreadable: true);
+                logger.LogWarning("Flock document version {Version} is not a flock this build reads ({Message}); left as it is", version, e.Message);
+            return (FlockDocument.Empty, true);
         }
-    }
-
-    /// <summary>The document's <c>v</c>, read before the typed read so a reshaped newer flock is named as such.</summary>
-    static int? FormatOf(JsonElement value) =>
-        value.ValueKind == JsonValueKind.Object && value.TryGetProperty("v", out var v)
-        && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
-
-    void Set(FlockDocument document, ulong version, bool unreadable = false)
-    {
-        Volatile.Write(ref _snapshot, new Snapshot(document, version, true, unreadable));
-        _ui.Post(() => Changed?.Invoke());
     }
 }

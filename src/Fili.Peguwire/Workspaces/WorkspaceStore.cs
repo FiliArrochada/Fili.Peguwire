@@ -43,22 +43,18 @@ internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor, st
 }
 
 /// <summary>
-/// The layout document (ADR-0006, blueprint §3.5): read on every connection and whenever the mirror
+/// The layout document (ADR-0006, blueprint Â§3.5): read on every connection and whenever the mirror
 /// reports a newer version (another viewer wrote it); written read-modify-write with the version
-/// read, re-reading and re-applying on <c>conflict</c> up to three times. One operation at a time.
+/// read, re-reading and re-applying on <c>conflict</c> up to three times (<see cref="CoreDocumentStore{T}"/>).
+/// One operation at a time.
 /// </summary>
 public sealed class WorkspaceStore
 {
     /// <summary>Retries after the first conflicting write.</summary>
-    internal const int ConflictRetries = 3;
+    internal const int ConflictRetries = CoreDocument.ConflictRetries;
 
-    sealed record Snapshot(WorkspaceDocument Document, ulong Version, bool Loaded);
-
-    readonly IWorkspaceDocuments _documents;
-    readonly IUiDispatcher _ui;
+    readonly CoreDocumentStore<WorkspaceDocument> _doc;
     readonly ILogger _logger;
-    readonly SemaphoreSlim _gate = new(1, 1);
-    Snapshot _snapshot = new(WorkspaceDocument.Empty, 0, false);
     TerminalMirror? _mirror;
 
     public WorkspaceStore(ConnectionSupervisor supervisor, IUiDispatcher ui, ILogger<WorkspaceStore> logger)
@@ -80,25 +76,30 @@ public sealed class WorkspaceStore
 
     internal WorkspaceStore(IWorkspaceDocuments documents, IUiDispatcher ui, ILogger? logger = null)
     {
-        _documents = documents;
-        _ui = ui;
         _logger = logger ?? NullLogger.Instance;
+        // Only a newer build's layout is never written: one that is not a layout at all is replaced by the next write.
+        _doc = new(documents, ui, _logger, "Layout document", WorkspaceDocument.Empty, Read,
+            d => d.V > WorkspaceDocument.SupportedVersion, d => d.ToJson());
     }
 
     /// <summary>The document as last read or written. Empty until <see cref="IsLoaded"/>.</summary>
-    public WorkspaceDocument Document => Volatile.Read(ref _snapshot).Document;
+    public WorkspaceDocument Document => _doc.Document;
 
     /// <summary>The version of <see cref="Document"/> in the core.</summary>
-    public ulong Version => Volatile.Read(ref _snapshot).Version;
+    public ulong Version => _doc.Version;
 
     /// <summary>The document has been read at least once.</summary>
-    public bool IsLoaded => Volatile.Read(ref _snapshot).Loaded;
+    public bool IsLoaded => _doc.IsLoaded;
 
     /// <summary>A newer Peguwire wrote it: shown, never written by this build.</summary>
-    public bool IsReadOnly => Document.V > WorkspaceDocument.SupportedVersion;
+    public bool IsReadOnly => _doc.IsReadOnly;
 
     /// <summary>Raised on the UI thread after <see cref="Document"/> changed.</summary>
-    public event Action? Changed;
+    public event Action? Changed
+    {
+        add => _doc.Changed += value;
+        remove => _doc.Changed -= value;
+    }
 
     /// <summary>
     /// Forgets the document now (UI thread): its core is no longer the one in use. The next connection
@@ -107,8 +108,7 @@ public sealed class WorkspaceStore
     public void Clear()
     {
         Follow(null);
-        Volatile.Write(ref _snapshot, new Snapshot(WorkspaceDocument.Empty, 0, false));
-        Changed?.Invoke();
+        _doc.Forget(now: true);
     }
 
     void Follow(TerminalMirror? mirror)
@@ -162,107 +162,29 @@ public sealed class WorkspaceStore
     }
 
     /// <summary>Reads the document again. Failures (not connected, a bad value) keep what is shown.</summary>
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    public Task RefreshAsync(CancellationToken cancellationToken = default) => _doc.RefreshAsync(cancellationToken);
+
+    /// <inheritdoc cref="CoreDocumentStore{TDocument}.UpdateAsync"/>
+    public Task<bool> UpdateAsync(Func<WorkspaceDocument, WorkspaceDocument> change, CancellationToken cancellationToken = default) =>
+        _doc.UpdateAsync(change, cancellationToken);
+
+    static (WorkspaceDocument, bool) Read(JsonElement value, ulong version, ILogger logger)
     {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await LoadAsync(cancellationToken).ConfigureAwait(false);
+            return (WorkspaceDocument.Parse(value), false);
         }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogDebug("Layout document not read: {Message}", e.Message);
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    /// <summary>
-    /// Applies <paramref name="change"/> to the current document and stores it. On a conflict reads the
-    /// document again and applies <paramref name="change"/> to that, so the change must be a function of
-    /// its input. False when it could not be stored (not connected, read-only, too many conflicts).
-    /// </summary>
-    public async Task<bool> UpdateAsync(Func<WorkspaceDocument, WorkspaceDocument> change, CancellationToken cancellationToken = default)
-    {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (!IsLoaded)
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            for (var attempt = 0; attempt <= ConflictRetries; attempt++)
-            {
-                var current = Volatile.Read(ref _snapshot);
-                if (current.Document.V > WorkspaceDocument.SupportedVersion)
-                {
-                    _logger.LogWarning("Layout document has version {Version}, newer than this build reads ({Supported}); not written",
-                        current.Document.V, WorkspaceDocument.SupportedVersion);
-                    return false;
-                }
-
-                var next = change(current.Document);
-                if (ReferenceEquals(next, current.Document))
-                    return true;
-                if (await _documents.TrySetAsync(next.ToJson(), current.Version, cancellationToken).ConfigureAwait(false) is { } version)
-                {
-                    Set(next, version);
-                    return true;
-                }
-
-                _logger.LogDebug("Layout document changed since version {Version}; reading it again", current.Version);
-                await LoadAsync(cancellationToken).ConfigureAwait(false);
-            }
-
-            _logger.LogWarning("Layout change not stored: the document kept changing ({Retries} conflicts)", ConflictRetries + 1);
-            return false;
-        }
-        catch (Exception e) when (e is HerdrException or InvalidOperationException)
-        {
-            _logger.LogInformation("Layout change not stored: {Message}", e.Message);
-            return false;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    async Task LoadAsync(CancellationToken cancellationToken)
-    {
-        var (value, version) = await _documents.GetAsync(cancellationToken).ConfigureAwait(false);
-        var current = Volatile.Read(ref _snapshot);
-        if (current.Loaded && current.Version == version)
-            return;
-        WorkspaceDocument document;
-        try
-        {
-            document = WorkspaceDocument.Parse(value);
-        }
-        catch (JsonException e) when (FormatOf(value) is { } v and > WorkspaceDocument.SupportedVersion)
+        catch (JsonException e) when (CoreDocument.FormatOf(value) is { } v and > WorkspaceDocument.SupportedVersion)
         {
             // A newer build reshaped it: shown as nothing, and kept its format so it is never written over.
-            _logger.LogWarning("Layout document version {Version} is format {Format}, newer than this build reads ({Message}); left as it is", version, v, e.Message);
-            document = WorkspaceDocument.Empty with { V = v };
+            logger.LogWarning("Layout document version {Version} is format {Format}, newer than this build reads ({Message}); left as it is", version, v, e.Message);
+            return (WorkspaceDocument.Empty with { V = v }, false);
         }
         catch (JsonException e)
         {
             // Not ours to understand: start over, and the next write replaces it.
-            _logger.LogWarning("Layout document version {Version} is not a layout ({Message}); starting empty", version, e.Message);
-            document = WorkspaceDocument.Empty;
+            logger.LogWarning("Layout document version {Version} is not a layout ({Message}); starting empty", version, e.Message);
+            return (WorkspaceDocument.Empty, false);
         }
-
-        Set(document, version);
-    }
-
-    /// <summary>The document's <c>v</c>, read before the typed read so a reshaped newer layout is named as such.</summary>
-    static int? FormatOf(JsonElement value) =>
-        value.ValueKind == JsonValueKind.Object && value.TryGetProperty("v", out var v)
-        && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
-
-    void Set(WorkspaceDocument document, ulong version)
-    {
-        Volatile.Write(ref _snapshot, new Snapshot(document, version, true));
-        _ui.Post(() => Changed?.Invoke());
     }
 }
