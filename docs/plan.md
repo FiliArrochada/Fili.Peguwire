@@ -12,9 +12,9 @@ Sources marked *retired* are pages deleted on 2026-12-04 (`git show bdc576c^:doc
 
 ## Next release
 
-0.8.0 is the latest version ([its notes](versions/0.8.0.md)); what is done since is in
-[unreleased.md](versions/unreleased.md). A version is cut with `build/bump.cs` and published by a tag
-the owner pushes.
+Every version and its notes are listed in [versions/README.md](versions/README.md), newest first;
+what is done since the last one is in [unreleased.md](versions/unreleased.md). A version is cut with
+`build/bump.cs` and published by a tag the owner pushes.
 
 ## Planned work
 
