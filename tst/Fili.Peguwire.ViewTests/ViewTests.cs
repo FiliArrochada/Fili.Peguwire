@@ -1940,6 +1940,17 @@ public sealed class ViewTests : IAsyncDisposable
             var templateChoice = windows[1].GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "SavedTemplateChoice");
             Assert.True(templateChoice.IsEffectivelyVisible);
             Assert.Equal("Reviewer", Assert.IsType<Fili.Peguwire.NewTerminal.SavedTemplateChoice>(templateChoice.SelectedItem).Label);
+            // A hint under a field (style TextBlock.hint) wraps and is the theme's secondary text, in every dialog.
+            var hints = windows.SelectMany(w => w.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("hint"))).ToList();
+            Assert.True(hints.Count >= 10, $"only {hints.Count} hints shown");
+            Assert.All(hints, h =>
+            {
+                Assert.Equal(Avalonia.Media.TextWrapping.Wrap, h.TextWrapping);
+                Assert.Same(h.FindResource("FiliTextSecondaryBrush"), h.Foreground);
+            });
+            // A form's section (style StackPanel.section) keeps its label close to its fields, in Settings, New terminal and the editor.
+            foreach (var form in new[] { windows[0], windows[1], windows[3] })
+                Assert.All(form.GetVisualDescendants().OfType<StackPanel>().Where(s => s.Classes.Contains("section")).ToList(), s => Assert.Equal(4, s.Spacing));
             Capture(windows[1], $"new-terminal-{theme}");
             Capture(windows[3], $"template-editor-{theme}");
             Capture(windows[0], $"settings-{theme}");

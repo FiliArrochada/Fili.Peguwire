@@ -14,7 +14,7 @@
                AutomationProperties.LiveSetting="Polite" />
     <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Spacing="8" Margin="0,16,16,8">
-        <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+        <TextBlock Classes="caption hint"
                    Text="{loc:Localize Companion_SettingsNote}" />
         <ComboBox x:Name="BrainBox" ItemsSource="{Binding Brains}" SelectedItem="{Binding SelectedBrain, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
                   AutomationProperties.Name="{loc:Localize Companion_Brain}" />

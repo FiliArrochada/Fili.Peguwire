@@ -131,6 +131,16 @@
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
   </Style>
+  <!-- A hint under a field or a choice (with the theme's caption: Classes="caption hint"): wrapped, secondary. -->
+  <Style Selector="TextBlock.hint">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
+  </Style>
+  <!-- A form's section (Settings, New terminal, the template editor): its label sits close to its fields;
+       sections keep their distance (the form's own spacing). -->
+  <Style Selector="StackPanel.section">
+    <Setter Property="Spacing" Value="4" />
+  </Style>
   <!-- A sidebar group (a workspace, a computer): the row's size, one step heavier. -->
   <Style Selector="TextBlock.group">
     <Setter Property="FontSize" Value="{DynamicResource PeguRowFontSize}" />

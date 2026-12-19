@@ -9,11 +9,6 @@
 
 	<!-- Width set in code, as the new-terminal dialog's: fixed in a window of its own, at most that in a view. -->
 	<StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
-		<StackPanel.Styles>
-			<Style Selector="StackPanel.section">
-				<Setter Property="Spacing" Value="4" />
-			</Style>
-		</StackPanel.Styles>
 
 		<!-- Section labels rather than placeholders: these fields are usually filled when editing. -->
 		<StackPanel Classes="section">
@@ -26,7 +21,7 @@
 		<StackPanel Classes="section">
 			<TextBlock Classes="section" Text="{loc:Localize Template_Description}" />
 			<TextBox Text="{Binding Description}" AutomationProperties.Name="{loc:Localize Template_Description}" />
-			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+			<TextBlock Classes="caption hint"
 					   Text="{loc:Localize Template_DescriptionNote}" />
 		</StackPanel>
 
@@ -45,7 +40,7 @@
 		<StackPanel Classes="section">
 			<TextBlock Classes="section" Text="{loc:Localize Template_Options}" />
 			<TextBox Text="{Binding Options}" FontFamily="{DynamicResource PeguMonoFontFamily}" AutomationProperties.Name="{loc:Localize Template_Options}" />
-			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+			<TextBlock Classes="caption hint"
 					   Text="{loc:Localize Template_OptionsNote}" />
 		</StackPanel>
 
@@ -53,13 +48,13 @@
 			<TextBlock Classes="section" Text="{loc:Localize Template_Instructions}" />
 			<TextBox Text="{Binding Instructions}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="280"
 					 AutomationProperties.Name="{loc:Localize Template_Instructions}" />
-			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+			<TextBlock Classes="caption hint"
 					   Text="{loc:Localize Template_InstructionsNote}" />
 			<TextBlock Classes="caption" Text="{Binding InstructionsError}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
 					   IsVisible="{Binding InstructionsError.Length}" />
 		</StackPanel>
 
-		<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+		<TextBlock Classes="caption hint"
 				   Text="{loc:Localize Template_Everywhere}" />
 		<TextBlock Classes="body2" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
 				   IsVisible="{Binding Error.Length}" />

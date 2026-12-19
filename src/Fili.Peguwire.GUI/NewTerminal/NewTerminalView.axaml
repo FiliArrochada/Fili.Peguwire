@@ -9,12 +9,6 @@
 
 	<!-- Width set in code: fixed in a window of its own, at most that inside a view (a phone). -->
 	<StackPanel x:Name="Form" Margin="{DynamicResource PeguDialogPadding}" Spacing="{DynamicResource PeguSectionGap}">
-		<StackPanel.Styles>
-			<!-- A section's label sits close to its field; sections keep their distance. -->
-			<Style Selector="StackPanel.section">
-				<Setter Property="Spacing" Value="4" />
-			</Style>
-		</StackPanel.Styles>
 
 		<!-- A companion's plan (design 29, FR-32): what it proposes, the task whole; Enter does not start it. -->
 		<StackPanel x:Name="Proposal" Classes="section" IsVisible="{Binding IsProposed}">
@@ -43,7 +37,7 @@
 				<!-- No placeholder: the folder is usually filled, and the theme would float it above as a second label. -->
 				<TextBox x:Name="FolderBox" Classes="first-field" Text="{Binding Folder}" AutomationProperties.Name="{loc:Localize NewTerminal_Folder}" />
 			</DockPanel>
-			<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+			<TextBlock Classes="caption hint"
 					   IsVisible="{Binding !IsLocal}"
 					   Text="{loc:Localize NewTerminal_FolderNote}" />
 		</StackPanel>
@@ -59,7 +53,7 @@
 				<!-- An administrator's shell: sudo typed into it, so Windows asks on that computer's screen. -->
 				<StackPanel x:Name="AdministratorSection" Spacing="2" Margin="28,0,0,0" IsVisible="{Binding IsShell}">
 					<CheckBox Content="{loc:Localize NewTerminal_AsAdministrator}" IsChecked="{Binding AsAdministrator}" IsEnabled="{Binding CanBeAdministrator}" />
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   IsVisible="{Binding AsAdministrator}"
 							   Text="{loc:Localize NewTerminal_AsAdministratorNote}" />
 				</StackPanel>
@@ -85,7 +79,7 @@
 							</ComboBox.ItemTemplate>
 						</ComboBox>
 					</DockPanel>
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   IsVisible="{Binding SavedTemplateNote.Length}" Text="{Binding SavedTemplateNote}" />
 					<ComboBox ItemsSource="{Binding Agents}" SelectedItem="{Binding Agent, Converter={x:Static shell:ShellConverters.KeepChoice}}" HorizontalAlignment="Stretch"
 							  AutomationProperties.Name="{loc:Localize NewTerminal_AgentChoose}">
@@ -100,20 +94,20 @@
 					<TextBox Text="{Binding AgentTask}" IsEnabled="{Binding AgentTakesTask}" PlaceholderText="{loc:Localize NewTerminal_AgentTask}" ToolTip.Tip="{loc:Localize NewTerminal_AgentTaskHint}"
 							 AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
 							 AutomationProperties.Name="{loc:Localize NewTerminal_AgentTask}" />
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   IsVisible="{Binding AgentNoTaskNote.Length}" Text="{Binding AgentNoTaskNote}" />
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   IsVisible="{Binding AgentChecking}" Text="{loc:Localize NewTerminal_AgentChecking}" />
 					<StackPanel Spacing="2" IsVisible="{Binding AgentLine.Length}">
 						<TextBlock Classes="caption" Foreground="{DynamicResource FiliTextSecondaryBrush}" Text="{loc:Localize NewTerminal_AgentRuns}" />
 						<TextBlock x:Name="AgentLine" Classes="mono" TextWrapping="Wrap" Text="{Binding AgentLine}"
 								   AutomationProperties.Name="{loc:Localize NewTerminal_AgentRuns}" />
 					</StackPanel>
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   IsVisible="{Binding AgentFileNote.Length}" Text="{Binding AgentFileNote}" />
 					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
 							   IsVisible="{Binding AgentProblem.Length}" Text="{Binding AgentProblem}" />
-					<TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+					<TextBlock Classes="caption hint"
 							   Text="{loc:Localize NewTerminal_AgentTrust}" />
 					<Button Classes="text" HorizontalAlignment="Left" Content="{loc:Localize NewTerminal_EditAsCommand}" Command="{Binding EditAsCommandCommand}" />
 				</StackPanel>

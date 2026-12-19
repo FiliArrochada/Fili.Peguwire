@@ -21,10 +21,6 @@
   </UserControl.Resources>
 
   <UserControl.Styles>
-    <!-- A section's label sits close to its fields; sections keep their distance. -->
-    <Style Selector="StackPanel.section">
-      <Setter Property="Spacing" Value="4" />
-    </Style>
     <Style Selector="StackPanel.page">
       <Setter Property="Spacing" Value="{DynamicResource PeguSectionGap}" />
       <Setter Property="Margin" Value="0,16,16,8" />
@@ -89,7 +85,7 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{Binding MotionNote}" />
             </StackPanel>
 
@@ -101,7 +97,7 @@
                 <NumericUpDown x:Name="FontSizeBox" Grid.Column="2" Value="{Binding FontSize}" Minimum="6" Maximum="48" Increment="1"
                                FormatString="0.#" AutomationProperties.Name="{loc:Localize Settings_FontSize}" />
               </Grid>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_FontNote}" />
             </StackPanel>
 
@@ -115,7 +111,7 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_SidebarNote}" />
             </StackPanel>
 
@@ -142,7 +138,7 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_PastureNote}" />
             </StackPanel>
 
@@ -153,7 +149,7 @@
               <CheckBox IsChecked="{Binding Notify}" AutomationProperties.Name="{loc:Localize Settings_NotifyShow}">
                 <TextBlock Text="{loc:Localize Settings_NotifyShow}" TextWrapping="Wrap" />
               </CheckBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_NotifyNote}" />
               <!-- On here, but the system shows none (Android: the permission refused): said, with the way back. -->
               <StackPanel IsVisible="{Binding NotifyBlocked}" Margin="0,4,0,4">
@@ -165,14 +161,14 @@
               <CheckBox IsChecked="{Binding KeepRunning}" IsVisible="{Binding CanKeepRunning}" AutomationProperties.Name="{loc:Localize Settings_KeepRunning}">
                 <TextBlock Text="{loc:Localize Settings_KeepRunning}" TextWrapping="Wrap" />
               </CheckBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_KeepRunningNote}" IsVisible="{Binding CanKeepRunning}" />
             </StackPanel>
 
             <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
               <TextBlock Classes="section" Text="{loc:Localize Settings_Updates}" />
               <CheckBox Content="{loc:Localize Settings_CheckUpdates}" IsChecked="{Binding CheckForUpdates}" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_UpdatesNote}" />
             </StackPanel>
 
@@ -185,7 +181,7 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{Binding RenderingNote}" />
             </StackPanel>
 
@@ -196,13 +192,13 @@
               <CheckBox IsChecked="{Binding DetailedLog}" AutomationProperties.Name="{loc:Localize Settings_DetailedLog}">
                 <TextBlock Text="{loc:Localize Settings_DetailedLog}" TextWrapping="Wrap" />
               </CheckBox>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{Binding LogNote}" />
               <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                 <Button x:Name="OpenLogFolder" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_OpenLogFolder}" IsVisible="{Binding OnComputer}" />
                 <Button x:Name="CopyDiagnostics" Classes="outlined" Margin="0,0,8,4" Content="{loc:Localize Settings_CopyDiagnostics}" />
               </WrapPanel>
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_DiagnosticsNote}" />
               <TextBlock x:Name="LogStatus" Classes="caption" TextWrapping="Wrap" IsVisible="False"
                          AutomationProperties.LiveSetting="Polite" />
@@ -229,7 +225,7 @@
 
             <StackPanel Classes="section">
               <TextBlock Classes="section" Text="{loc:Localize Settings_Connections}" />
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_ConnectionsNote}" />
               <!-- This computer first: no command, only its badge (docs/design/16). -->
               <StackPanel Spacing="2" Margin="0,2">
@@ -284,7 +280,7 @@
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <!-- Scoped to the setup, null where the app carries no reporter: a null DataContext is not logged. -->
           <StackPanel Classes="page" DataContext="{Binding AgentSetup}" x:DataType="setup:AgentSetupViewModel">
-            <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+            <TextBlock Classes="caption hint"
                        Text="{loc:Localize Setup_Note}" />
             <ItemsControl ItemsSource="{Binding Computers, FallbackValue={x:Null}}">
               <ItemsControl.ItemTemplate>
@@ -346,7 +342,7 @@
             </ItemsControl>
             <!-- The advice log (design 28 §3): said it exists, with a way to delete it. -->
             <StackPanel Classes="section" Spacing="6" IsVisible="{Binding CanClearAdvice, FallbackValue=False}">
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Setup_AdviceLog}" />
               <Button x:Name="ClearAdviceButton" Classes="outlined" HorizontalAlignment="Left" Content="{loc:Localize Setup_ClearAdvice}"
                       Command="{Binding ClearAdviceLogCommand, FallbackValue={x:Null}}" />
@@ -366,7 +362,7 @@
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Classes="page">
             <StackPanel Classes="section">
-              <TextBlock Classes="caption" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+              <TextBlock Classes="caption hint"
                          Text="{loc:Localize Settings_ShortcutsNote}" />
               <ItemsControl ItemsSource="{Binding Chords}">
                 <ItemsControl.ItemTemplate>
