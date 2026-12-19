@@ -26,5 +26,7 @@ do first. The rules are in README.md. -->
   such as `C:\Users\O’Brien` broke the step that asks Windows for permission.
 - **The relay no longer logs an error when a computer unpairs mid-session.** A device still sending
   at that moment is now disconnected quietly.
+- **Settings › Motion and Rendering are kept.** Choosing them and saving now sticks; before, the
+  choice was lost and the next start went back to the default.
 
 ## Before you update

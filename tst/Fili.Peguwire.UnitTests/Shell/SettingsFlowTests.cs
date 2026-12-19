@@ -23,25 +23,49 @@ public sealed class SettingsFlowTests : IDisposable
     /// <summary>Every field the settings window shows, each away from its default.</summary>
     static AppSettings EveryField(AppSettings s) => s with
     {
-        Language = "por", Theme = "light", FontFace = "Cascadia Mono", FontSize = 14, HcPath = "hc-here", CheckForUpdates = false,
+        Language = "por", Theme = "light", Motion = false, SoftwareRendering = true, NoGpuFound = true,
+        FontFace = "Cascadia Mono", FontSize = 14, HcPath = "hc-here", CheckForUpdates = false,
         Chords = new Dictionary<string, string> { ["palette"] = "Ctrl+K" }, Sidebar = "tree", LocalBadge = "PC", LocalAccent = 3,
         LocalName = "desk", PastureAtStart = true, PastureSeasons = "winter", PastureShirt = "red", PastureQuiet = true,
         PastureBleat = false, Notifications = true, KeepRunning = true, DetailedLog = true,
     };
 
+    /// <summary>
+    /// The settings the window does not write: kept by the rest of the app, or by the window through its own path
+    /// (<see cref="SettingsFlow.SavedConnections"/>). Every other property of <see cref="AppSettings"/> is the window's.
+    /// </summary>
+    static readonly HashSet<string> NotTheWindows =
+    [
+        nameof(AppSettings.Connections), nameof(AppSettings.AgentStarts), nameof(AppSettings.Session), nameof(AppSettings.LastViewByCore),
+        nameof(AppSettings.SidebarWidth), nameof(AppSettings.SidebarHidden), nameof(AppSettings.TipsSeen), nameof(AppSettings.GetStartedDone),
+        nameof(AppSettings.GetStartedTerminals), nameof(AppSettings.GetStartedHidden), nameof(AppSettings.UsageReadings),
+        nameof(AppSettings.SidebarTreeFolded), nameof(AppSettings.SidebarAgentsFolded), nameof(AppSettings.CompanionBrain),
+        nameof(AppSettings.CompanionPaths), nameof(AppSettings.SpeakAlerts), nameof(AppSettings.CompanionLocalOnly),
+        nameof(AppSettings.CompanionServer), nameof(AppSettings.CompanionKeyed), nameof(AppSettings.LastComputer), nameof(AppSettings.CoreIds),
+        nameof(AppSettings.ProjectNames), nameof(AppSettings.Computers), nameof(AppSettings.ActiveComputer), nameof(AppSettings.AdminDevices),
+        nameof(AppSettings.WebDevices), nameof(AppSettings.WebGatewayPort), nameof(AppSettings.RelayAddress), nameof(AppSettings.RelayRoom),
+        nameof(AppSettings.RelayDevices), nameof(AppSettings.RdpComputer), nameof(AppSettings.RdpDevices),
+    ];
+
+    static IEnumerable<System.Reflection.PropertyInfo> WindowFields() =>
+        typeof(AppSettings).GetProperties().Where(p => p.CanWrite && p.Name != "EqualityContract" && !NotTheWindows.Contains(p.Name));
+
+    static string Json(object? value) => System.Text.Json.JsonSerializer.Serialize(value);
+
     [Fact]
     public void Saving_keeps_every_field_the_window_shows()
     {
-        var saved = EveryField(_settings.Current);
+        var opened = _settings.Current;
+        var saved = EveryField(opened);
+        // A new setting is either the window's, and then changed above, or listed in NotTheWindows.
+        foreach (var p in WindowFields())
+            Assert.True(Json(p.GetValue(saved)) != Json(p.GetValue(opened)), $"{p.Name}: set it in EveryField or list it in NotTheWindows");
 
-        Flow().Save(_settings.Current.Connections, saved, log: null);
+        Flow().Save(opened.Connections, saved, log: null);
 
-        Assert.Equal(Shown(saved), Shown(_settings.Current));
+        foreach (var p in WindowFields())
+            Assert.True(Json(p.GetValue(saved)) == Json(p.GetValue(_settings.Current)), $"{p.Name} was not saved");
     }
-
-    static string Shown(AppSettings s) => string.Join("|", s.Language, s.Theme, s.FontFace, s.FontSize, s.HcPath, s.CheckForUpdates,
-        string.Join(",", s.Chords.Select(c => $"{c.Key}={c.Value}")), s.Sidebar, s.LocalBadge, s.LocalAccent, s.LocalName,
-        s.PastureAtStart, s.PastureSeasons, s.PastureShirt, s.PastureQuiet, s.PastureBleat, s.Notifications, s.KeepRunning, s.DetailedLog);
 
     [Fact]
     public void Saving_leaves_what_the_window_does_not_show_as_it_is_now()

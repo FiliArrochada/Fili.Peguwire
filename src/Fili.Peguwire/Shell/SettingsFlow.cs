@@ -37,7 +37,8 @@ public sealed class SettingsFlow(SettingsStore settings, Func<IReadOnlyList<Mach
         // Only the window's fields: the last view may have moved on while it was open.
         settings.Update(s => s with
         {
-            Language = saved.Language, Theme = saved.Theme, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
+            Language = saved.Language, Theme = saved.Theme, Motion = saved.Motion,
+            SoftwareRendering = saved.SoftwareRendering, NoGpuFound = saved.NoGpuFound, FontFace = saved.FontFace, FontSize = saved.FontSize, HcPath = saved.HcPath, CheckForUpdates = saved.CheckForUpdates,
             Chords = saved.Chords, Connections = SavedConnections(opened, saved.Connections, s.Connections),
             Sidebar = saved.Sidebar, LocalBadge = saved.LocalBadge, LocalAccent = saved.LocalAccent, LocalName = saved.LocalName,
             PastureAtStart = saved.PastureAtStart, PastureSeasons = saved.PastureSeasons,
