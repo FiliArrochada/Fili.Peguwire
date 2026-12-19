@@ -1030,7 +1030,7 @@ shows them.
 - **Shipped:** 0.1.0, in pages (General, Connections, Shortcuts); sidebar width 0.1.1; this computer's
   name and the hidden sidebar 0.1.2; Agents page and sidebar folds 0.3.0; folds kept per device and the
   log 0.4.0.
-- **Limits:** a new setting must also be copied back in `MainViewModel.OpenSettings`, or the Settings
+- **Limits:** a new setting must also be copied back in `SettingsFlow.Save`, or the Settings
   window drops it.
 
 ### The log and *Copy diagnostics*

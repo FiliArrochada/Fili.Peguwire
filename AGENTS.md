@@ -63,7 +63,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
 
 - **Add a setting:** a nullable `init` property on `AppSettings` (null = default, so older files
   read), the field in `SettingsViewModel` (read from `current`, written in the saved record) and
-  `SettingsView.axaml`, and list it in `MainViewModel.OpenSettings`'s `with { … }`, or the Settings
+  `SettingsView.axaml`, and list it in `SettingsFlow.Save`'s `with { … }`, or the Settings
   window drops it. A collection needs a fill-in in `SettingsStore` for files that lack it.
 - **Add a view test:** an `[AvaloniaFact]` in `tst/Fili.Peguwire.ViewTests/ViewTests.cs`, a theme
   through `App.ApplyTheme`, the view built as its neighbours do; `PEGUWIRE_CAPTURE=<folder>` saves

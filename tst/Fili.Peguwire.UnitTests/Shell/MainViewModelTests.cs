@@ -1328,7 +1328,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         IReadOnlyList<Connection.ConnectionProfile> now = [Joined("box", "a1", true), Joined("desk", "d1", null), Joined("lab", "l1", true)];
         IReadOnlyList<Connection.ConnectionProfile> saved = [Joined("box", "a1", null), Joined("desk", "d1", true), Joined("lab2", "l1", null)];
 
-        var kept = MainViewModel.SavedConnections(opened, saved, now);
+        var kept = SettingsFlow.SavedConnections(opened, saved, now);
 
         Assert.Equal([("box", (bool?)true), ("desk", null), ("lab2", null)], kept.Select(c => (c.Name, c.Linked)));
     }
