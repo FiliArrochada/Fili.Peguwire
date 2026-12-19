@@ -1236,7 +1236,7 @@
           </Border>
           <!-- Agents asking the person to look (peguwire flag, design 21 §5): until shown or dismissed, here or
                on any other viewer. The note is the agent's own words, shown as written. Nothing moves focus. -->
-          <ItemsControl x:Name="AskList" ItemsSource="{Binding Asks}" IsVisible="{Binding HasAsks}" HorizontalAlignment="Center">
+          <ItemsControl x:Name="AskList" ItemsSource="{Binding Asks}" IsVisible="{Binding AskList.HasAsks}" HorizontalAlignment="Center">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="shell:AskNotice">
                 <Border Classes="paper elevation4" Padding="16,8" Margin="0,8,0,0" MaxWidth="640"

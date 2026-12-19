@@ -896,11 +896,11 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     [Fact]
     public void Each_shell_becomes_an_administrators_its_own_way()
     {
-        Assert.Equal("sudo pwsh", MainViewModel.AdministratorLine(@"C:\Program Files\PowerShell\7\pwsh.exe"));
-        Assert.Equal("sudo powershell", MainViewModel.AdministratorLine(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"));
-        Assert.Equal("sudo cmd", MainViewModel.AdministratorLine("cmd.exe"));
-        Assert.Equal("sudo -s", MainViewModel.AdministratorLine("/bin/bash"));
-        Assert.Equal("sudo -s", MainViewModel.AdministratorLine("zsh"));
+        Assert.Equal("sudo pwsh", NewTerminalFlow.AdministratorLine(@"C:\Program Files\PowerShell\7\pwsh.exe"));
+        Assert.Equal("sudo powershell", NewTerminalFlow.AdministratorLine(@"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"));
+        Assert.Equal("sudo cmd", NewTerminalFlow.AdministratorLine("cmd.exe"));
+        Assert.Equal("sudo -s", NewTerminalFlow.AdministratorLine("/bin/bash"));
+        Assert.Equal("sudo -s", NewTerminalFlow.AdministratorLine("zsh"));
 
         // Only the shell: a template or a command starts as the core says.
         var dialog = new NewTerminal.NewTerminalViewModel([], _ => Task.FromResult<string?>(null)) { AsAdministrator = true };

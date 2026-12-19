@@ -69,7 +69,7 @@ public sealed partial class MainViewModel
         switch (proposal.Plan)
         {
             case StartPlan start:
-                await OpenNewTerminalAsync(machine, new ProposedStart(machine.Key, start.Folder, start.CommandLine, start.Agent, start.Task,
+                await _newTerminals.OpenAsync(machine, new ProposedStart(machine.Key, start.Folder, start.CommandLine, start.Agent, start.Task,
                     unchanged => ConfirmStart(proposal, unchanged), () => book.Withdraw(proposal.Id), closed => WhenWithdrawn(proposal.Id, closed)));
                 break;
             case AnswerPlan answer:

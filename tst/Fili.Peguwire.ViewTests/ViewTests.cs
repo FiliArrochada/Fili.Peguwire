@@ -1907,7 +1907,7 @@ public sealed class ViewTests : IAsyncDisposable
             var (shown, dismissed) = (0, 0);
             _vm.Asks.Add(new Shell.AskNotice("pc|t2|5", "helper", new Workspaces.Ask { At = 5, Note = "tests failed" },
                 () => { shown++; return Task.CompletedTask; }, () => { dismissed++; return Task.CompletedTask; }));
-            _vm.HasAsks = true;
+            _vm.AskList.HasAsks = true;
             Settle();
 
             var list = view.FindControl<ItemsControl>("AskList")!;

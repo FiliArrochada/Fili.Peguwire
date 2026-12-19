@@ -134,6 +134,9 @@ public sealed partial class MainViewModel : ObservableObject
         _current = computers.Find(settings.Current.LastComputer ?? "") ?? primary;
         // Saved templates (design 33 §4.5): a copy on each computer's core, kept in step, shown merged.
         SavedTemplates = new SavedTemplatesSync(() => _templateStores.Values.ToList());
+        _newTerminals = new NewTerminalFlow(computers, settings, ui, SavedTemplates, (request, on) => StartTerminalAsync(request, on),
+            dialog => NewTerminalRequested?.Invoke(dialog), editor => TemplateEditorRequested?.Invoke(editor), notice => ShowNotice(notice));
+        AskList = new AskList(item => OpenAsync(item), error => ShowError(error));
         foreach (var m in computers.All)
             Follow(m);
         computers.Changed += OnComputersChanged;
@@ -175,9 +178,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Agents asking the person to look (peguwire flag, design 21 §5): shown with the terminal's name, so
         // again as the terminals list.
         var asks = new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
-        _askStores[machine] = asks;
-        asks.Changed += RefreshAsks;
-        machine.Terminals.Synced += RefreshAsks;
+        AskList.Follow(machine, asks);
         SavedTemplates.Watch();
         // Its flock names the sheep in the Pasture (design 23 §D).
         if (machine.Flock is { } flock)
@@ -213,9 +214,7 @@ public sealed partial class MainViewModel : ObservableObject
         // A computer that left no longer counts among the saved templates' copies.
         foreach (var gone in _templateStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
             _templateStores.Remove(gone);
-        foreach (var gone in _askStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
-            _askStores.Remove(gone);
-        RefreshAsks();
+        AskList.Keep(Computers.All);
         if (!Computers.All.Contains(_current))
             SetCurrent(Computers.Primary);
         ApplyBadges();
@@ -2045,7 +2044,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <inheritdoc cref="WindowAlerts.ApplyKeepRunning"/>
     public void ApplyKeepRunning() => _alerts.ApplyKeepRunning();
 
-    // ---- New terminal (P5) ------------------------------------------------------------------
+    // ---- New terminal (P5): the dialog is NewTerminalFlow's, where it shows is the window's -------------
 
     /// <summary>Raised to show the new-terminal dialog; the view opens it.</summary>
     public event Action<NewTerminalViewModel>? NewTerminalRequested;
@@ -2059,50 +2058,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each computer's copy of the saved templates.</summary>
     readonly Dictionary<Machine, SavedTemplatesStore> _templateStores = [];
 
-    /// <summary>Each computer's open asks (core document <c>peguwire.asks</c>).</summary>
-    readonly Dictionary<Machine, AsksStore> _askStores = [];
+    readonly NewTerminalFlow _newTerminals;
 
-    /// <summary>
-    /// Agents asking the person to look (design 21 §5), oldest first: one per terminal, on a terminal this
-    /// window lists. Shown and cleared here; an ask on a terminal not listed waits until it is.
-    /// </summary>
-    public ObservableCollection<AskNotice> Asks { get; } = [];
+    /// <summary>Agents asking the person to look (design 21 §5).</summary>
+    public AskList AskList { get; }
 
-    [ObservableProperty] private bool _hasAsks;
-
-    void RefreshAsks()
-    {
-        var now = new List<(string Key, Machine Machine, TerminalItemViewModel Item, Ask Ask)>();
-        foreach (var (machine, store) in _askStores)
-            foreach (var (address, ask) in store.Document.Asks)
-                if (machine.Terminals.Find(address) is { } item)
-                    now.Add(($"{machine.Key}|{address}|{ask.At}", machine, item, ask));
-        now.Sort((a, b) => a.Ask.At.CompareTo(b.Ask.At));
-        if (now.Select(n => n.Key).SequenceEqual(Asks.Select(a => a.Key))
-            && now.Select(n => n.Item.Title).SequenceEqual(Asks.Select(a => a.Terminal)))
-            return;
-        Asks.Clear();
-        foreach (var (key, machine, item, ask) in now)
-        {
-            var (address, at) = (item.Address, ask.At);
-            Asks.Add(new AskNotice(key, item.Title, ask,
-                async () =>
-                {
-                    if (machine.Terminals.Find(address) is { } shown)
-                        await OpenAsync(shown);
-                    await ClearAskAsync(machine, address, at);
-                },
-                () => ClearAskAsync(machine, address, at)));
-        }
-        HasAsks = Asks.Count > 0;
-    }
-
-    async Task ClearAskAsync(Machine machine, string address, long at)
-    {
-        if (_askStores.GetValueOrDefault(machine) is { } store && !await store.ClearAsync(address, at))
-            ShowError(Tr.Core_NotConnected);
-        RefreshAsks();
-    }
+    /// <inheritdoc cref="AskList.Items"/>
+    public ObservableCollection<AskNotice> Asks => AskList.Items;
 
     /// <summary>
     /// The computer a new terminal starts on: the focused terminal's (docs/design/16), else the shown
@@ -2119,106 +2081,8 @@ public sealed partial class MainViewModel : ObservableObject
         // The chord calls Execute, which does not ask CanExecute first.
         if (!CanStartTerminal)
             return;
-        await OpenNewTerminalAsync(StartsOn, null);
+        await _newTerminals.OpenAsync(StartsOn, null);
     }
-
-    /// <summary>The new-terminal dialog on <paramref name="on"/>, filled from a companion's plan when there is one.</summary>
-    async Task OpenNewTerminalAsync(Machine on, ProposedStart? proposal)
-    {
-        // Every connected computer may run it (it shows here either way); the focused terminal's first.
-        var choices = Computers.All.Where(m => m.Connection.IsConnected)
-            .Select(m => new ComputerChoice(m.Key, m.Name, m.Active.IsRemote)).ToList();
-        var dialog = new NewTerminalViewModel(WorkspaceChoices(on),
-            request => StartTerminalAsync(request, Computers.Find(request.Computer ?? "") ?? on), remote: on.Active.IsRemote,
-            computers: choices, computer: on.Key);
-        dialog.ComputerChanged += async choice =>
-        {
-            if (Computers.Find(choice.Key) is not { } machine)
-                return;
-            // A terminal joins a workspace of the computer it starts on: that computer's are offered.
-            dialog.SetWorkspaces(WorkspaceChoices(machine));
-            dialog.Recall(_settings.Current.AgentStarts?.GetValueOrDefault(machine.Key), choose: false);
-            _ = FindAgentsAsync(dialog, choice, machine);
-        };
-        // Saved templates are every computer's: the list follows them while the dialog is open.
-        dialog.SetSavedTemplates(SavedTemplates.Shown);
-        void TemplatesChanged() => _ui.Post(() => dialog.SetSavedTemplates(SavedTemplates.Shown));
-        SavedTemplates.Changed += TemplatesChanged;
-        dialog.Closed += _ => SavedTemplates.Changed -= TemplatesChanged;
-        // A template is made or edited, kept on every connected computer; the list is set again after, choosing it.
-        dialog.TemplateEditRequested += async editing =>
-        {
-            var editor = new TemplateEditorViewModel(SavedTemplates.SaveAsync, SavedTemplates.DeleteAsync, SavedTemplates.Shown, editing,
-                dialog.Agent?.Template.Row.Agent, dialog.AgentOptions);
-            var closed = new TaskCompletionSource<SavedTemplate?>();
-            editor.Closed += closed.SetResult;
-            TemplateEditorRequested?.Invoke(editor);
-            var saved = await closed.Task;
-            dialog.SetSavedTemplates(SavedTemplates.Shown, saved?.Id);
-        };
-        if (proposal is not null)
-            dialog.Propose(proposal);
-        else
-            dialog.Recall(_settings.Current.AgentStarts?.GetValueOrDefault(on.Key), choose: true);
-        // This device remembers the last agent started on each computer (design 33 §4.4).
-        dialog.AgentStarted += memory =>
-        {
-            var key = dialog.Computer?.Key ?? on.Key;
-            _settings.Update(s => s with { AgentStarts = new Dictionary<string, AgentStartMemory>(s.AgentStarts ?? []) { [key] = memory } });
-        };
-        NewTerminalRequested?.Invoke(dialog);
-        await FindAgentsAsync(dialog, dialog.Computer, on);
-    }
-
-    /// <summary>
-    /// Tells the dialog which agents <paramref name="machine"/> has, as Settings › Agents finds them, and whether
-    /// its shell is Windows' (design 33 §4.1). Only if <paramref name="choice"/> is still the dialog's computer:
-    /// a slower answer for the one before must not land. A computer that cannot say leaves every agent offered,
-    /// quoted for a POSIX shell only when it answered as one.
-    /// </summary>
-    static async Task FindAgentsAsync(NewTerminalViewModel dialog, ComputerChoice? choice, Machine machine)
-    {
-        IReadOnlySet<string>? found = null;
-        bool? windows = null;
-        try
-        {
-            var service = new AgentSetup.AgentSetupService(new AgentSetup.CoreComputerFiles(machine.Supervisor), NoReporters.Instance);
-            if (await service.PlacesAsync() is { } places)
-            {
-                windows = places.Windows;
-                var have = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var agent in AgentStart.All)
-                    if (await service.StateAsync(places, agent.Setup) != AgentSetup.SetupState.NotFound)
-                        have.Add(agent.Row.Agent);
-                found = have;
-            }
-        }
-        catch (Exception e) when (e is HerdrException or IOException or InvalidOperationException)
-        {
-            // Not found out: every agent stays offered.
-        }
-        // This computer's system is known without asking; another's only from its answer.
-        if (windows is null && choice is not { Remote: true })
-            windows = OperatingSystem.IsWindows();
-        if (dialog.Computer != choice)
-            return;
-        if (windows is { } isWindows)
-            dialog.SetAgents(found, isWindows);
-        else
-            dialog.AgentNoAnswer = true;
-    }
-
-    /// <summary>No reporter: the dialog only asks where things are and which agents are there.</summary>
-    sealed class NoReporters : AgentSetup.IReporterBinaries
-    {
-        public static readonly NoReporters Instance = new();
-        public byte[]? For(string rid) => null;
-        public Version? Version => null;
-    }
-
-    /// <summary>The workspaces the new-terminal dialog offers on <paramref name="machine"/>: its own.</summary>
-    static IReadOnlyList<WorkspaceChoice> WorkspaceChoices(Machine machine) =>
-        [.. machine.Store.Document.Workspaces.Select(w => new WorkspaceChoice(w.Id, w.Name))];
 
     /// <summary>Starts the terminal on the computer the request names (else the shown one), then shows it.</summary>
     internal Task<string?> StartTerminalAsync(NewTerminalRequest request) =>
@@ -2241,7 +2105,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
         if (request.AsAdministrator)
-            _ = BecomeAdministratorAsync(on, started);
+            _ = _newTerminals.BecomeAdministratorAsync(on, started);
         if (joinsOwn)
             SetCurrent(on);
 
@@ -2261,64 +2125,6 @@ public sealed partial class MainViewModel : ObservableObject
             Show(placement.Workspace, placement.Tab, placement.Pane);
         return null; // it runs; a layout write that failed only means it shows in the sidebar
     }
-
-    /// <summary>
-    /// Types into a shell just started the <c>sudo</c> that makes it an administrator's (<see cref="AdministratorLine"/>),
-    /// once its computer's list says which shell it is. Nothing is typed when that never comes: a guess could
-    /// be a command the shell does not know.
-    /// </summary>
-    async Task BecomeAdministratorAsync(Machine on, string address)
-    {
-        if (await ShellOfAsync(on, address, TimeSpan.FromSeconds(5)) is not { } shell)
-        {
-            ShowNotice(Tr.NewTerminal_AsAdministratorUnknown);
-            return;
-        }
-
-        if (await on.Actions.SendAsync(address, AdministratorLine(shell)) is { } failed)
-            ShowNotice(failed);
-    }
-
-    /// <summary>The program a terminal runs, once its computer's list has it; null if it does not within <paramref name="wait"/>.</summary>
-    static async Task<string?> ShellOfAsync(Machine on, string address, TimeSpan wait)
-    {
-        string? Found() => on.Terminals.Items.FirstOrDefault(t => t.Address == address)?.Terminal.Argv.FirstOrDefault();
-        if (Found() is { } now)
-            return now;
-        var found = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Check()
-        {
-            if (Found() is { } shell)
-                found.TrySetResult(shell);
-        }
-        on.Terminals.Synced += Check;
-        try
-        {
-            Check(); // a sync between the first look and the subscription
-            return await found.Task.WaitAsync(wait);
-        }
-        catch (TimeoutException)
-        {
-            return null;
-        }
-        finally
-        {
-            on.Terminals.Synced -= Check;
-        }
-    }
-
-    /// <summary>
-    /// What makes <paramref name="shell"/> an administrator's: on Windows the same shell under Windows' own
-    /// <c>sudo</c> (its Inline mode keeps it in this terminal), elsewhere <c>sudo -s</c>, a root shell of the
-    /// person's own kind. Leaving it (<c>exit</c>) comes back to the shell it was typed into.
-    /// </summary>
-    internal static string AdministratorLine(string shell) =>
-        LooksWindows(shell) ? "sudo " + ProgramName(shell).ToLowerInvariant() : "sudo -s";
-
-    /// <summary>A Windows program: a drive, a backslash or an .exe, or a shell only Windows starts by default (pwsh too: sudo pwsh works anywhere).</summary>
-    static bool LooksWindows(string path) =>
-        path.Contains('\\') || path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (path.Length > 1 && path[1] == ':')
-        || ProgramName(path).ToLowerInvariant() is "pwsh" or "powershell" or "cmd";
 
     // ---- Navigation and the palette -------------------------------------------------------
 
