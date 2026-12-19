@@ -32,9 +32,22 @@ public sealed class CoreMachineSource(ConnectionSupervisor supervisor) : IMachin
 }
 
 /// <summary>One machine in the sidebar: its name, the host it reached, and its line now.</summary>
-public sealed partial class MachineItemViewModel(string name) : ObservableObject
+public sealed partial class MachineItemViewModel : ObservableObject, IComputerLine
 {
-    public string Name { get; } = name;
+    /// <param name="reconnect">Asks the core to dial this machine again (<see cref="MachinesViewModel.ReconnectCommand"/>).</param>
+    public MachineItemViewModel(string name, Func<MachineItemViewModel, Task> reconnect)
+    {
+        Name = name;
+        Reconnect = new AsyncRelayCommand(() => reconnect(this));
+    }
+
+    public string Name { get; }
+
+    public string? Note => LogoutNote is { Length: > 0 } note ? note : null;
+    public bool NoteWarns => true;
+    public System.Windows.Input.ICommand Reconnect { get; }
+    public string ReconnectText => Tr.Main_Reconnect;
+    public Material.Icons.MaterialIconKind ReconnectIcon => Material.Icons.MaterialIconKind.LinkVariant;
 
     [ObservableProperty] private string _detail = "";
     [ObservableProperty] private string _state = "";
@@ -47,7 +60,9 @@ public sealed partial class MachineItemViewModel(string name) : ObservableObject
     [ObservableProperty] private string _coreId = "";
 
     /// <summary>Its programs stop when its user's last login ends (<see cref="LogoutNotes"/>); empty otherwise.</summary>
-    [ObservableProperty] private string _logoutNote = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Note))]
+    private string _logoutNote = "";
 
     /// <summary>Not connected and not already trying: <i>Reconnect</i> makes sense.</summary>
     [ObservableProperty] private bool _canReconnect;
@@ -165,7 +180,7 @@ public sealed partial class MachinesViewModel : ObservableObject
         var wanted = new List<MachineItemViewModel>();
         foreach (var m in machines)
         {
-            var item = known.GetValueOrDefault(m.Name) ?? new MachineItemViewModel(m.Name);
+            var item = known.GetValueOrDefault(m.Name) ?? new MachineItemViewModel(m.Name, ReconnectCommand.ExecuteAsync);
             item.Apply(m);
             wanted.Add(item);
         }

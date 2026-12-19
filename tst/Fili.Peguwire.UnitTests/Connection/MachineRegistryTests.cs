@@ -169,6 +169,11 @@ public sealed class MachineRegistryTests : IDisposable
         Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());   // neither is connected: no computer row in the list
         Assert.Equal([Machine.LocalKey, "profile:box"], vm.AwayComputers.Select(r => r.Machine.Key));
         Assert.True(vm.HasAwayComputers);
+        // Its line (D81) reconnects as its connection's banner does: the same command, words and icon.
+        IComputerLine box = vm.AwayComputers[1];
+        var connection = vm.AwayComputers[1].Machine.Connection;
+        Assert.Same(connection.RetryCommand, box.Reconnect);
+        Assert.Equal((connection.ActionText, connection.ActionIcon, false), (box.ReconnectText, box.ReconnectIcon, box.NoteWarns));
         await vm.CloseAsync();
     }
 

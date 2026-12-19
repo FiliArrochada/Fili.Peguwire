@@ -109,7 +109,7 @@ public sealed partial class ComputerNodeViewModel : ObservableObject
 }
 
 /// <summary>One computer: its name, what its connection is doing, and Reconnect when it waits.</summary>
-public sealed partial class ComputerRowViewModel : ObservableObject
+public sealed partial class ComputerRowViewModel : ObservableObject, IComputerLine
 {
     readonly MachineRegistry _registry;
 
@@ -143,13 +143,24 @@ public sealed partial class ComputerRowViewModel : ObservableObject
     /// <summary>Reconnect (or start its core) shows only while it is not connected.</summary>
     public bool CanReconnect => !Machine.Connection.IsConnected && Machine.Connection.HasAction;
 
+    public string? Note => Problem;
+    public bool NoteWarns => false;
+
+    /// <summary>The connection's own button: reconnect, start its core, pair or restart it here, as its banner says.</summary>
+    public System.Windows.Input.ICommand Reconnect => Machine.Connection.RetryCommand;
+    public string ReconnectText => Machine.Connection.ActionText;
+    public Material.Icons.MaterialIconKind ReconnectIcon => Machine.Connection.ActionIcon;
+
     void OnConnectionChanged(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(nameof(Detail));
         OnPropertyChanged(nameof(Why));
         OnPropertyChanged(nameof(Problem));
+        OnPropertyChanged(nameof(Note));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(CanReconnect));
+        OnPropertyChanged(nameof(ReconnectText));
+        OnPropertyChanged(nameof(ReconnectIcon));
     }
 
     internal void Detach() => Machine.Connection.PropertyChanged -= OnConnectionChanged;

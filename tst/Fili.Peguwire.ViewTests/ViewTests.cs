@@ -63,6 +63,7 @@ public sealed class ViewTests : IAsyncDisposable
     readonly MachineRegistry _computers;
     readonly SettingsStore _settings;
     readonly ProblemSink _problems = new();
+    readonly NoMachines _machineSource = new();
 
     public ViewTests()
     {
@@ -79,7 +80,7 @@ public sealed class ViewTests : IAsyncDisposable
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
         _flock = new Pasture.FlockStore(new MemoryDocuments(), ui, TimeProvider.System, actions: _actions);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, store,
-            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions, _flock);
+            new MachinesViewModel(_machineSource, ui, NullLogger.Instance), _actions, _flock);
         _vm = new MainViewModel(_computers = new MachineRegistry(machine), settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher());
     }
@@ -1470,6 +1471,57 @@ public sealed class ViewTests : IAsyncDisposable
             window.Show();
             Settle();
             AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// A machine a core added is drawn by the shared computer line (D81): its note under the detail with
+    /// the warning sign, and the same icon Reconnect as every computer row, which dials it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_machine_a_core_added_has_the_computer_line_and_its_icon_reconnect_dials_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _vm.Machines.Apply([new MachineView
+        {
+            Name = "gondor", Host = "gondor.lan", State = MachineStates.Unreachable, Why = "ssh: timeout",
+            KeepsRunningAfterLogout = false, LogoutLingerUser = "me",
+        }]);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var panel = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MachinesPanel");
+            Assert.True(panel.IsEffectivelyVisible);
+            Capture(window, "machines-panel");
+            var gondor = _vm.Machines.Items.Single();
+            Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == gondor.LogoutNote);
+            Assert.Single(panel.GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible && i.Foreground == i.FindResource("FiliWarningTextBrush"));
+
+            var reconnect = Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible);
+            Assert.Null(reconnect.Content as string);                                    // an icon, not a word
+            Assert.Equal(Tr.Main_Reconnect, AutomationProperties.GetName(reconnect));
+            Assert.Equal(Tr.Main_Reconnect, ToolTip.GetTip(reconnect));
+
+            // The dot and the reconnect sit on the name's line, not the middle of a row the note makes tall.
+            double Middle(Control c) => c.TranslatePoint(new Point(0, c.Bounds.Height / 2), panel)!.Value.Y;
+            var name = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "gondor");
+            var dot = panel.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Single();
+            Assert.InRange(Middle(dot) - Middle(name), -1, 1);
+            Assert.InRange(Middle(reconnect) - Middle(name), -1, 1);
+            var detail = panel.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == gondor.Detail);
+            var detailAt = detail.TranslatePoint(default, panel)!.Value.Y;
+
+            reconnect.Command!.Execute(reconnect.CommandParameter);
+            Settle();
+            Assert.Equal(["gondor"], _machineSource.Dialled);
+            Assert.True(gondor.IsConnected);
+            Assert.False(reconnect.IsEffectivelyVisible);                                // connected: nothing to reconnect
+            Assert.Equal(detailAt, detail.TranslatePoint(default, panel)!.Value.Y);       // and the line under the name stays put
         }
         finally
         {
@@ -3712,10 +3764,17 @@ public sealed class ViewTests : IAsyncDisposable
             Task.FromResult<(string?, string?)>(FreshStarts ? ("t9", null) : (null, "not here"));
     }
 
+    /// <summary>Lists none (a test applies its own); a dial is recorded and connects.</summary>
     sealed class NoMachines : IMachineSource
     {
+        public List<string> Dialled { get; } = [];
         public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default)
+        {
+            Dialled.Add(machine);
+            return Task.FromResult(new MachineView { Name = machine, State = MachineStates.Connected });
+        }
     }
 
     /// <summary>A pane's terminal that is shown but never attaches: measuring waits until the pane closes.</summary>

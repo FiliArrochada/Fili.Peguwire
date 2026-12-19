@@ -26,6 +26,36 @@
                    Foreground="{Binding Accent, Converter={x:Static shell:ShellConverters.AccentTextBrush}}" />
       </Border>
     </DataTemplate>
+    <!-- A computer's reconnect: the same icon button on every computer row (D81). What it does (reconnect,
+         start its core, pair) is its tooltip and accessible name. -->
+    <DataTemplate x:Key="ReconnectButton" x:DataType="connection:IComputerLine">
+      <Button Classes="icon small" VerticalAlignment="Center" IsVisible="{Binding CanReconnect}" Command="{Binding Reconnect}"
+              ToolTip.Tip="{Binding ReconnectText}" AutomationProperties.Name="{Binding ReconnectText}">
+        <PathIcon Data="{Binding ReconnectIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
+      </Button>
+    </DataTemplate>
+    <!-- One computer's line under the tree (D81): a machine its core added, or a computer away in one list.
+         Its dot, name, detail, a note when there is one (a warning carries its sign), and its reconnect.
+         The dot and the reconnect sit on the name's line, however long the note under it. -->
+    <DataTemplate x:Key="ComputerLine" x:DataType="connection:IComputerLine">
+      <Grid Margin="0,2" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ToolTip.Tip="{Binding Why}">
+        <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                 Fill="{Binding IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
+        <TextBlock Grid.Column="1" Classes="body2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+        <!-- Taller than the name's line: it reaches past it rather than push the detail down when it shows. -->
+        <ContentControl x:Name="LineReconnect" Grid.Column="2" Margin="4,-8" VerticalAlignment="Center"
+                        Content="{Binding}" ContentTemplate="{StaticResource ReconnectButton}" />
+        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="0">
+          <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+          <DockPanel IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <PathIcon Width="12" Height="12" DockPanel.Dock="Left" Margin="0,2,4,0" VerticalAlignment="Top" IsVisible="{Binding NoteWarns}"
+                      Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
+            <TextBlock Classes="caption hint" Text="{Binding Note}" />
+          </DockPanel>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
     <!-- A terminal's state, the same picture everywhere (Icons/StateArt): a shape of its own per state,
          in the state's colour, moving only while something happens. Where rows are dense (tree, tabs,
          agents) the picture stands alone and the word is its tooltip; the row's accessible name says it
@@ -198,31 +228,7 @@
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding Machines.HasMachines}"
                       x:Name="MachinesPanel">
             <TextBlock Classes="section" Text="{Binding Machines.Header}" />
-            <ItemsControl ItemsSource="{Binding Machines.Items}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="connection:MachineItemViewModel">
-                  <DockPanel Margin="0,2" ToolTip.Tip="{Binding Why}">
-                    <Button DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Main_Reconnect}" IsVisible="{Binding CanReconnect}"
-                            Command="{Binding $parent[ItemsControl].((shell:MainViewModel)DataContext).Machines.ReconnectCommand}"
-                            CommandParameter="{Binding}" />
-                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
-                             Fill="{Binding IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
-                    <StackPanel Spacing="0">
-                      <TextBlock Classes="body2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
-                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                      <!-- hc 0.1.21: its programs stop at its user's last logout (no systemd lingering). -->
-                      <DockPanel IsVisible="{Binding LogoutNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <PathIcon Width="12" Height="12" DockPanel.Dock="Left" Margin="0,2,4,0" VerticalAlignment="Top"
-                                         Data="{icons:PeguIcon AlertOutline}" Foreground="{DynamicResource FiliWarningTextBrush}" />
-                        <TextBlock Classes="caption" Text="{Binding LogoutNote}" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                      </DockPanel>
-                    </StackPanel>
-                  </DockPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Machines.Items}" ItemTemplate="{StaticResource ComputerLine}" />
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
@@ -230,29 +236,7 @@
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding HasAwayComputers}"
                       x:Name="AwayComputersPanel">
             <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" />
-            <ItemsControl ItemsSource="{Binding AwayComputers}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="connection:ComputerRowViewModel">
-                  <DockPanel Margin="0,2" ToolTip.Tip="{Binding Why}">
-                    <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" IsVisible="{Binding CanReconnect}"
-                            Command="{Binding Machine.Connection.RetryCommand}"
-                            ToolTip.Tip="{Binding Machine.Connection.ActionText}" AutomationProperties.Name="{Binding Machine.Connection.ActionText}">
-                      <PathIcon Data="{Binding Machine.Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
-                    </Button>
-                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
-                             Fill="{Binding IsConnected, Converter={x:Static shell:ShellConverters.MachineDot}}" />
-                    <StackPanel Spacing="0">
-                      <TextBlock Classes="body2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
-                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                      <TextBlock Classes="caption" Text="{Binding Problem}" TextWrapping="Wrap"
-                                 IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-                    </StackPanel>
-                  </DockPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
           </StackPanel>
           <!-- The connected core said its programs stop at its user's last logout (hc 0.1.21). -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0"
@@ -372,11 +356,7 @@
                           ToolTip.Tip="{loc:Localize Main_NewWorkspace}" AutomationProperties.Name="{loc:Localize Main_NewWorkspace}">
                     <PathIcon Data="{icons:PeguIcon FolderPlusOutline}" />
                   </Button>
-                  <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" IsVisible="{Binding Row.CanReconnect}"
-                          Command="{Binding Machine.Connection.RetryCommand}"
-                          ToolTip.Tip="{Binding Machine.Connection.ActionText}" AutomationProperties.Name="{Binding Machine.Connection.ActionText}">
-                    <PathIcon Data="{Binding Machine.Connection.ActionIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
-                  </Button>
+                  <ContentControl DockPanel.Dock="Right" Content="{Binding Row}" ContentTemplate="{StaticResource ReconnectButton}" />
                   <!-- The computer's icon opens and closes it (the tree has no expand arrow). -->
                   <Button DockPanel.Dock="Left" Classes="icon small rowToggle" Margin="0,0,10,0" VerticalAlignment="Center"
                           ToolTip.Tip="{Binding IsExpanded, Converter={x:Static shell:ShellConverters.ExpandWord}}"

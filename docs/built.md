@@ -374,8 +374,10 @@ platform). *Seen live* records where a person or a live run saw it work.
 ### Machines a core added (`hc machine add`)
 - **Does:** the sidebar's *Machines* lists the machines the connected core added, each with the host it
   reached and its line (connected, connecting, needs login, unreachable); their terminals show in the
-  list as `machine/tN`. *Reconnect* asks the core to dial one again. A machine whose programs stop at
-  logout says so.
+  list as `machine/tN`. Its reconnect icon (tooltip *Reconnect*) asks the core to dial one again. A
+  machine whose programs stop at logout says so, with the warning sign. It is drawn by the same
+  `ComputerLine` template as a computer away in one list, and its reconnect is the `ReconnectButton`
+  every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81).
 - **Code:** `Connection/MachinesViewModel.cs` (read every 10 s while connected), `LogoutNotes.cs`. Tests:
   `MachinesViewModelTests`.
 - **Docs:** ADR-0011.

@@ -19,6 +19,9 @@ do first. The rules are in README.md. -->
 
 - **A step that fails in the background now says so.** If a shortcut, a drop or a divider move
   fails, Peguwire shows the error instead of doing nothing or closing; the log records it too.
+- **Every computer in the sidebar reconnects with the same button.** A machine your core added now
+  has the same small reconnect icon as your other computers, with *Reconnect* as its tooltip, in
+  place of a *Reconnect* word button.
 
 ### Fixed
 
