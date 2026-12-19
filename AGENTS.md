@@ -141,7 +141,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   no-break space U+00A0 before `:` `;` `?` `!`. Never translated: the wordmark, Herdr Core's words,
   commands, paths. No placeholder on a usually-filled field: the theme floats it as a label.
 - **App chords are taken in a tunnel `KeyDown` on the main view** (`MainView.OnChord`), marked
-  handled so the program never sees them. The bindings are `ChordMap` (defaults plus `settings.json`
+  handled so the program never sees them; what each does is `MainViewModel.ChordAction`. The bindings are `ChordMap` (defaults plus `settings.json`
   overrides); every one needs Ctrl or Alt, and ending or removing a terminal is never one. Keys outside
   the GUI are `Chord`/`ChordKey`/`ChordModifiers`, Avalonia's names and numbers, so the GUI converts by
   cast (`ChordInput`); `Chord.Parse` reads saved text exactly as `KeyGesture.Parse` did, and

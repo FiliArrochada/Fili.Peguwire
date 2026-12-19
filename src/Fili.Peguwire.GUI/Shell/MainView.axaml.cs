@@ -1225,13 +1225,8 @@ public partial class MainView : UserControl
         ViewModel?.SaveSidebarWidth(SidebarPane.Width);
     }
 
-    /// <summary>Within <see cref="SidebarWidths"/>, and never so wide the panes have less than they keep.</summary>
-    double SidebarWidthFor(double wanted)
-    {
-        // Before the first layout the view has no width yet: only the fixed bounds apply.
-        var room = Bounds.Width > 0 ? Bounds.Width - SidebarWidths.PanesKeep : SidebarWidths.Max;
-        return Math.Clamp(wanted, SidebarWidths.Min, Math.Max(SidebarWidths.Min, Math.Min(SidebarWidths.Max, room)));
-    }
+    /// <summary>Within <see cref="SidebarWidths"/> for this view's width (<see cref="SidebarWidths.Clamp"/>).</summary>
+    double SidebarWidthFor(double wanted) => SidebarWidths.Clamp(wanted, Bounds.Width);
 
     /// <summary>Keyboard focus to the sidebar, on the selected row (else the first); Esc there returns to the pane.</summary>
     void FocusSidebar()
@@ -1261,52 +1256,22 @@ public partial class MainView : UserControl
 
     void OnChord(object? sender, KeyEventArgs e)
     {
-        if (ViewModel is not { } vm || vm.Palette.IsOpen)
-            return;
-        Action? chord = vm.Chords.Find(e.Key.ToChord(), e.KeyModifiers.ToChord()) switch
-        {
-            ChordMap.Palette => OpenPalette,
-            ChordMap.NewTerminal => () => vm.NewTerminalCommand.Execute(null),
-            ChordMap.NextNeedsYou => () => _ = vm.JumpToNextNeedsYouAsync(),
-            ChordMap.MarkRead => () => _ = vm.MarkFocusedReadAsync(),
-            ChordMap.FocusLeft => () => vm.FocusPaneBy(-1, 0),
-            ChordMap.FocusRight => () => vm.FocusPaneBy(1, 0),
-            ChordMap.FocusUp => () => vm.FocusPaneBy(0, -1),
-            ChordMap.FocusDown => () => vm.FocusPaneBy(0, 1),
-            ChordMap.Copy => () => _ = vm.CopyFocusedAsync(),
-            ChordMap.Paste => () => _ = vm.PasteFocusedAsync(),
-            ChordMap.SplitRight => () => _ = vm.SplitFocusedAsync(SplitSide.Right),
-            ChordMap.SplitDown => () => _ = vm.SplitFocusedAsync(SplitSide.Bottom),
-            ChordMap.ClosePane => () => _ = vm.CloseFocusedPaneAsync(),
-            ChordMap.NextPaneTab => () => _ = vm.ShowNextTabAsync(1),
-            ChordMap.PreviousPaneTab => () => _ = vm.ShowNextTabAsync(-1),
-            ChordMap.FocusSidebar => FocusSidebar,
-            ChordMap.Pasture => () => vm.SwitchPastureCommand.Execute(null),
-            ChordMap.Companion when vm.Companion is { } companion => () => ToggleCompanion(companion),
-            ChordMap.CompanionStop when vm.Companion is { } companion => companion.Stop,
-            ChordMap.CompanionTalk when vm.Companion is { } companion => () => _ = companion.TalkAsync(),
-            _ => TabNumber(e) is { } n && n <= vm.FocusedTabCount && vm.FocusedTabCount > 1 ? () => _ = vm.ShowTabNumberAsync(n) : null,
-        };
-        if (chord is null)
+        if (ViewModel is not { } vm || vm.ChordAction(ChordInput.ChordOf(e), ViewChordsOf(vm)) is not { } chord)
             return;
         e.Handled = true; // never reaches the program
         chord();
     }
 
-    /// <summary>
-    /// Alt+1–9 (owner, ADR-0020): the focused pane's n-th tab. Taken only while that pane has n tabs, so a
-    /// program that reads Alt+digit (readline, irssi) still gets it everywhere else.
-    /// </summary>
-    static int? TabNumber(KeyEventArgs e) =>
-        e.KeyModifiers == KeyModifiers.Alt && e.Key is >= Key.D1 and <= Key.D9 ? e.Key - Key.D0 : null;
+    /// <summary>What the chords ask of this view (<see cref="MainViewModel.ChordAction"/>).</summary>
+    ViewChords ViewChordsOf(MainViewModel vm) =>
+        new(OpenPalette, FocusSidebar, () => { if (vm.Companion is { } companion) ToggleCompanion(companion); });
 
     /// <summary>A paste the program could run line by line, or a large one, is confirmed first; Cancel is the default.</summary>
-    Task<bool> ConfirmPasteAsync(string address, int lines, int characters) =>
-        Confirm(lines > 1 ? Fmt(Tr.Paste_Lines, lines, address) : Fmt(Tr.Paste_Chars, characters, address),
-            lines > 1
-                ? Tr.Paste_NotBracketed
-                : Tr.Paste_Large,
-            Tr.Palette_Paste, destructive: false);
+    Task<bool> ConfirmPasteAsync(string address, int lines, int characters)
+    {
+        var question = Questions.Paste(address, lines, characters);
+        return Confirm(question.Title, question.Body, Tr.Palette_Paste, destructive: false);
+    }
 
     /// <summary>The recent notices, newest first: the time, then the words (errors in the error colour).</summary>
     static Control RecentNotices(MainViewModel vm, Action<object?> close)
@@ -1491,106 +1456,53 @@ public partial class MainView : UserControl
     }
 
     /// <summary>
-    /// Context menus are built when asked, from the current workspaces. View actions first; below a
-    /// separator, the two that end a program or drop its record, each behind a confirmation (P13).
-    /// Null for a row with nothing to offer (a computer).
+    /// A row's context menu, built when asked from its choices now (<see cref="MainViewModel.RowMenu"/>); this
+    /// view only draws them and does what only it can (asks, confirms, copies). Null for a row with nothing to offer.
     /// </summary>
-    ContextMenu? NodeMenu(object node)
-    {
-        if (ViewModel is not { } vm)
-            return null;
-        var items = new List<Control>();
-        switch (node)
-        {
-            case TerminalItemViewModel terminal:
-            {
-                // ADR-0020: beside the shown terminal of the focused pane, as a tab.
-                items.Add(Item(Tr.Menu_OpenAsTab, () => vm.OpenAsTabCommand.ExecuteAsync(terminal), enabled: !vm.IsLayoutReadOnly, icon: MaterialIconKind.TabPlus));
-                items.Add(Item(Tr.Palette_MarkRead, () => vm.MarkReadAsync(terminal), enabled: terminal.IsUnread, icon: MaterialIconKind.CheckAll));
-                items.Add(Item(terminal.IsPinned ? Tr.Menu_Unpin : Tr.Menu_Pin, () => vm.TogglePinAsync(terminal),
-                    icon: terminal.IsPinned ? MaterialIconKind.PinOffOutline : MaterialIconKind.PinOutline));
-                items.Add(Item(Tr.Menu_Rename, async () =>
-                {
-                    if (await Prompt(Tr.Menu_RenameTerminal, terminal.Title, Tr.Menu_RenameTerminalHint) is { } name)
-                        await vm.RenameTerminalAsync(terminal, name);
-                }, enabled: !vm.IsLayoutReadOnly, icon: MaterialIconKind.PencilOutline));
-                // Its own colours and font size, over its workspace's and Settings'; the one in use is checked.
-                var look = vm.LookOf(terminal);
-                var editable = !terminal.Owner?.Store.IsReadOnly ?? !vm.IsLayoutReadOnly;
-                var ownColours = new MenuItem { Header = Tr.Menu_TerminalColours, Icon = Icon(MaterialIconKind.PaletteOutline), IsEnabled = editable };
-                ownColours.ItemsSource = new[] { Item(Tr.Menu_AsItsWorkspace, () => vm.SetTerminalSchemeAsync(terminal, null), icon: look?.Scheme is null ? MaterialIconKind.Check : null) }
-                    .Concat(TerminalPane.TerminalSchemes.All.Select(s => Item(s, () => vm.SetTerminalSchemeAsync(terminal, s), icon: s == look?.Scheme ? MaterialIconKind.Check : null)))
-                    .ToList();
-                items.Add(ownColours);
-                var ownSize = new MenuItem { Header = Tr.Settings_FontSize, Icon = Icon(MaterialIconKind.FormatSize), IsEnabled = editable };
-                ownSize.ItemsSource = new[] { Item(Tr.Menu_AsInSettings, () => vm.SetTerminalFontSizeAsync(terminal, null), icon: look?.FontSize is null ? MaterialIconKind.Check : null) }
-                    .Concat(MainViewModel.FontSizes.Select(s => Item(s.ToString(System.Globalization.CultureInfo.CurrentCulture), () => vm.SetTerminalFontSizeAsync(terminal, s),
-                        icon: s == look?.FontSize ? MaterialIconKind.Check : null)))
-                    .ToList();
-                items.Add(ownSize);
-                items.Add(Item(terminal.IsKept ? Tr.Menu_StopKeeping : Tr.Menu_Keep, () => vm.ToggleKeepAsync(terminal), enabled: !terminal.IsEnded,
-                    icon: terminal.IsKept ? MaterialIconKind.ShieldOffOutline : MaterialIconKind.ShieldOutline));
-                var current = terminal.Terminal.Labels.GetValueOrDefault(WorkspaceDocument.WorkspaceLabel);
-                var move = new MenuItem { Header = Tr.Menu_MoveTo, Icon = Icon(MaterialIconKind.FolderMoveOutline) };
-                foreach (var (id, name) in vm.WorkspaceChoices(terminal))
-                    move.Items.Add(Item(name, () => vm.MoveToWorkspaceAsync(terminal, id), enabled: id != current));
-                items.Add(move);
-                // Out of its workspace: it goes back to the sidebar's top level, beside the workspaces.
-                if (!string.IsNullOrEmpty(current))
-                    items.Add(Item(Tr.Menu_RemoveFromWorkspace, () => vm.MoveToWorkspaceAsync(terminal, null), icon: MaterialIconKind.FolderRemoveOutline));
-                // Only for an agent whose hooks report (docs/design/22 §J): nothing to show otherwise.
-                if (terminal.HasAgent)
-                    items.Add(Item(Tr.Agent_Details, () => ShowAgentDetailsAsync(terminal), icon: MaterialIconKind.ChartBoxOutline));
-                items.Add(Item(Tr.Menu_CopyAddress, () => vm.UseClipboardAsync(() => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(terminal.Address) ?? Task.CompletedTask), icon: MaterialIconKind.ContentCopy));
-                items.Add(new Separator());
-                // Ended (a reboot, say): a new terminal with its command and folder takes its place.
-            {
-                // An agent whose session was never recorded: off, and its tooltip says why (design 32 §6).
-                var why = terminal.IsEnded ? vm.NotResumable(terminal) : null;
-                var again = Item(Tr.Menu_StartAgain, () => vm.StartAgainAsync(terminal), enabled: terminal.IsEnded && why is null, icon: MaterialIconKind.Restart);
-                if (why is not null)
-                {
-                    ToolTip.SetTip(again, why);
-                    ToolTip.SetShowOnDisabled(again, true);
-                    AutomationProperties.SetHelpText(again, why);
-                }
-                items.Add(again);
-            }
-                // A reporting agent between turns: it writes a handoff and starts fresh beside itself (docs/design/22 D19).
-                if (StartFresh.Offered(terminal))
-                    items.Add(Item(Tr.Handoff_Menu, () => ConfirmStartFreshAsync(vm, terminal), icon: MaterialIconKind.Autorenew));
-                items.Add(Item(Tr.Menu_End, () => ConfirmEndAsync(vm, terminal), enabled: !terminal.IsEnded, icon: MaterialIconKind.StopCircleOutline));
-                items.Add(Item(Tr.Menu_RemoveFromList, () => ConfirmRemoveAsync(vm, terminal), enabled: terminal.IsEnded, icon: MaterialIconKind.DeleteOutline));
-                break;
-            }
-            case WorkspaceGroupViewModel { WorkspaceId: { } id } group when !vm.IsLayoutReadOnly:
-                items.Add(Item(Tr.Menu_Rename, async () =>
-                {
-                    if (await Prompt(Tr.Menu_RenameWorkspace, group.Name) is { } name)
-                        await vm.RenameWorkspaceAsync(id, name);
-                }, icon: MaterialIconKind.PencilOutline));
-                var colours = new MenuItem { Header = Tr.Menu_TerminalColours, Icon = Icon(MaterialIconKind.PaletteOutline) };
-                var scheme = vm.SchemeOf(id);
-                // The current scheme carries a check, in the icon column.
-                colours.ItemsSource = TerminalPane.TerminalSchemes.All
-                    .Select(s => Item(s, () => vm.SetSchemeAsync(id, s), icon: s == scheme ? MaterialIconKind.Check : null))
-                    .ToList();
-                items.Add(colours);
-                items.Add(Item(Tr.Menu_StartAllAgain, () => vm.StartAllAgainAsync(group), enabled: group.Terminals.Any(t => t.IsEnded), icon: MaterialIconKind.Restart));
-                items.Add(Item(Tr.Menu_RemoveWorkspace, () => vm.RemoveWorkspaceAsync(id), icon: MaterialIconKind.DeleteOutline));
-                break;
-            default:
-                return null;
-        }
+    ContextMenu? NodeMenu(object node) =>
+        ViewModel is { } vm && vm.RowMenu(node, RowMenuViewOf(vm)) is { } entries
+            ? new ContextMenu { ItemsSource = entries.Select(MenuControl).ToList() }
+            : null;
 
-        return new ContextMenu { ItemsSource = items };
+    /// <summary>What a row's menu asks of this view.</summary>
+    RowMenuView RowMenuViewOf(MainViewModel vm) => new(
+        (title, text, hint) => Prompt(title, text, hint),
+        ShowAgentDetailsAsync,
+        terminal => ConfirmStartFreshAsync(vm, terminal),
+        terminal => ConfirmEndAsync(vm, terminal),
+        terminal => ConfirmRemoveAsync(vm, terminal),
+        text => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask);
+
+    /// <summary>A menu entry as drawn: a separator, a submenu, or an item that acts; one that is off says why when it can.</summary>
+    static Control MenuControl(MenuEntry entry)
+    {
+        if (entry.IsSeparator)
+            return new Separator();
+        var item = new MenuItem
+        {
+            Header = entry.Header, IsEnabled = entry.Enabled,
+            Icon = entry.Glyph == MenuGlyph.None ? null : new PathIcon { Data = PeguIcons.Get(GlyphKind(entry.Glyph)) },
+        };
+        if (entry.Children is { } children)
+            item.ItemsSource = children.Select(MenuControl).ToList();
+        if (entry.Run is { } run)
+            item.Click += async (_, _) => await run();
+        if (entry.DisabledWhy is { } why)
+        {
+            ToolTip.SetTip(item, why);
+            ToolTip.SetShowOnDisabled(item, true);
+            AutomationProperties.SetHelpText(item, why);
+        }
+        return item;
     }
+
+    /// <summary>The icon a glyph names: each <see cref="MenuGlyph"/> is named as its icon (MenuGlyphTests).</summary>
+    internal static MaterialIconKind GlyphKind(MenuGlyph glyph) => Enum.Parse<MaterialIconKind>(glyph.ToString());
 
     async Task ConfirmEndAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
-        var program = terminal.Terminal.Foreground?.Name is { Length: > 0 } fg ? fg : terminal.Detail;
-        var where = terminal.Terminal.Cwd is { Length: > 0 } cwd ? Fmt(Tr.End_Where, cwd) : "";
-        var title = Fmt(Tr.End_Title, terminal.Address, terminal.Title);
+        var question = Questions.End(terminal);
+        var title = question.Title;
         // Cancel is the default; End, or End and remove (its record goes too, once the core has it finished).
         var answer = await Dialogs.ShowAsync(title, close =>
         {
@@ -1601,7 +1513,7 @@ public partial class MainView : UserControl
             andRemove.Click += (_, _) => close(true);
             end.Click += (_, _) => close(false);
             FocusWhenShown(cancel);
-            return Message(title, Fmt(Tr.End_Body, program, where), cancel, andRemove, end);
+            return Message(title, question.Body, cancel, andRemove, end);
         });
         if (answer is bool remove)
             await vm.EndConfirmedAsync(terminal, remove);
@@ -1649,19 +1561,11 @@ public partial class MainView : UserControl
 
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
-        if (await Confirm(Fmt(Tr.Remove_Title, terminal.Address, terminal.Title), Tr.Remove_Body, Tr.Common_Remove))
+        var question = Questions.Remove(terminal);
+        if (await Confirm(question.Title, question.Body, Tr.Common_Remove))
             await vm.RemoveConfirmedAsync(terminal);
     }
 
-    static MenuItem Item(string header, Func<Task> action, bool enabled = true, MaterialIconKind? icon = null)
-    {
-        var item = new MenuItem { Header = header, IsEnabled = enabled, Icon = icon is { } kind ? Icon(kind) : null };
-        item.Click += async (_, _) => await action();
-        return item;
-    }
-
-    /// <summary>A menu item's glyph; its header still says what it does.</summary>
-    static PathIcon Icon(MaterialIconKind kind) => new() { Data = PeguIcons.Get(kind) };
 
     /// <summary>A yes/no question whose safe answer is the default (Esc and Enter both cancel).</summary>
     /// <summary>
@@ -1672,22 +1576,17 @@ public partial class MainView : UserControl
     async Task ConfirmStartFreshAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         var now = DateTimeOffset.Now; // the file named here is the one asked for
-        if (vm.PlanStartFresh(terminal, now) is not { } plan)
+        var plan = vm.PlanStartFresh(terminal, now);
+        var refused = Questions.StartFreshRefused(terminal, plan);
+        if (refused is not null || plan is null)
         {
-            vm.ShowError(Fmt(Tr.Handoff_NotKnown, terminal.Title));
-            return;
-        }
-        if (plan.Unsafe)
-        {
-            vm.ShowError(Fmt(Tr.Notice_UnsafeCommand, terminal.Title));
+            vm.ShowError(refused ?? "");
             return;
         }
         // The saving first, when known: opened from "↻ ≈ 51.5k", the dialog says what that number is for.
-        var body = Fmt(Tr.Handoff_Body, terminal.Title, plan.File);
-        if (terminal.FreshSaving is { Length: > 0 } saving)
-            body = $"{saving}\n\n{body}";
+        var question = Questions.Handoff(terminal, plan);
         // Destructive: once the fresh agent is up, the old one is ended (the body says so).
-        if (await Confirm(Fmt(Tr.Handoff_Title, terminal.Title), body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
+        if (await Confirm(question.Title, question.Body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
                 literals: StartFresh.Shown(plan, terminal.Title)))
             await vm.StartFreshConfirmedAsync(terminal, plan);
     }

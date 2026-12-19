@@ -13,6 +13,7 @@ using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using static Fili.Peguwire.Localization.Texts;
 using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
 
 namespace Fili.Peguwire.UnitTests;
@@ -52,6 +53,103 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
 
     /// <summary>Every terminal view made, oldest first: the last one made for a terminal is the one on screen.</summary>
     readonly List<SilentView> _made = [];
+
+    readonly List<string> _viewDid = [];
+
+    /// <summary>A view that records what a row's menu asked of it; a prompt answers from <paramref name="answers"/>.</summary>
+    RowMenuView MenuView(params string?[] answers)
+    {
+        var left = new Queue<string?>(answers);
+        Task Did(string what) { _viewDid.Add(what); return Task.CompletedTask; }
+        return new RowMenuView(
+            (title, _, _) => { _viewDid.Add("prompt"); return Task.FromResult(left.Count > 0 ? left.Dequeue() : null); },
+            t => Did("details:" + t.Address), t => Did("fresh:" + t.Address), t => Did("end:" + t.Address),
+            t => Did("remove:" + t.Address), text => Did("copy:" + text));
+    }
+
+    static MenuEntry Entry(IReadOnlyList<MenuEntry> menu, string header) => Assert.Single(menu, e => e.Header == header);
+
+    [Fact]
+    public async Task A_live_terminals_menu_ends_it_only_through_the_views_question_below_the_line_and_never_removes_it()
+    {
+        var w = await InWorkspace("t1");
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var other = _store.Document.Workspaces[^1].Id;
+
+        var menu = _vm.RowMenu(Row("t1"), MenuView())!;
+
+        var line = menu.ToList().FindIndex(e => e.IsSeparator);
+        Assert.True(line > 0);
+        Assert.True(menu.ToList().FindIndex(e => e.Header == Tr.Menu_End) > line);
+        Assert.True(Entry(menu, Tr.Menu_End).Enabled);
+        Assert.False(Entry(menu, Tr.Menu_RemoveFromList).Enabled);
+        Assert.False(Entry(menu, Tr.Menu_StartAgain).Enabled);
+        // Its own workspace is where it is; the others it can go to.
+        var moves = Entry(menu, Tr.Menu_MoveTo).Children!;
+        Assert.Equal([(w, false), (other, true)], _store.Document.Workspaces.Select(ws => (ws.Id, moves.Single(m => m.Header == ws.Name).Enabled)));
+        Assert.Contains(menu, e => e.Header == Tr.Menu_RemoveFromWorkspace);
+
+        await Entry(menu, Tr.Menu_End).Run!();
+        await Entry(menu, Tr.Menu_CopyAddress).Run!();
+        Assert.Equal(["end:t1", "copy:t1"], _viewDid);
+    }
+
+    [Fact]
+    public void An_ended_terminals_menu_offers_removing_its_record_not_ending_it()
+    {
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished) });
+
+        var menu = _vm.RowMenu(Row("t1"), MenuView())!;
+
+        Assert.False(Entry(menu, Tr.Menu_End).Enabled);
+        Assert.True(Entry(menu, Tr.Menu_RemoveFromList).Enabled);
+        Assert.DoesNotContain(menu, e => e.Header == Tr.Menu_RemoveFromWorkspace); // in no workspace
+    }
+
+    [Fact]
+    public async Task Renaming_from_a_rows_menu_asks_the_view_and_a_cancelled_question_renames_nothing()
+    {
+        await InWorkspace("t1");
+        var menu = _vm.RowMenu(Row("t1"), MenuView(null, "Nightly build"))!;
+
+        await Entry(menu, Tr.Menu_Rename).Run!();
+        Assert.False(_store.Document.Names.ContainsKey("t1"));
+        await Entry(menu, Tr.Menu_Rename).Run!();
+
+        Assert.Equal("Nightly build", _store.Document.Names["t1"]);
+        Assert.Equal(["prompt", "prompt"], _viewDid);
+    }
+
+    [Fact]
+    public void A_row_that_is_neither_a_terminal_nor_a_workspace_has_no_menu() =>
+        Assert.Null(_vm.RowMenu(new object(), MenuView()));
+
+    ViewChords ViewChords() => new(() => _viewDid.Add("palette"), () => _viewDid.Add("sidebar"), () => _viewDid.Add("companion"));
+
+    Chord KeyOf(string id) => _vm.Chords.KeyOf(id) ?? throw new InvalidOperationException(id + " has no key");
+
+    [Fact]
+    public void A_chord_asks_the_view_for_what_only_it_does_and_none_is_taken_while_the_palette_is_open()
+    {
+        _vm.ChordAction(KeyOf(ChordMap.Palette), ViewChords())!();
+        _vm.ChordAction(KeyOf(ChordMap.FocusSidebar), ViewChords())!();
+        Assert.Equal(["palette", "sidebar"], _viewDid);
+
+        _vm.Palette.Open([]);
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Palette), ViewChords()));
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.NewTerminal), ViewChords()));
+    }
+
+    [Fact]
+    public void The_companions_chords_and_Alt_digit_go_to_the_program_when_there_is_nothing_for_them_here()
+    {
+        _vm.Chords = new ChordMap(new Dictionary<string, string> { [ChordMap.Companion] = "Ctrl+Alt+C" });
+
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Companion), ViewChords())); // no companion in this window
+        Assert.Null(_vm.ChordAction(new Chord(ChordKey.D2, ChordModifiers.Alt), ViewChords())); // no pane with tabs
+        Assert.NotNull(_vm.ChordAction(KeyOf(ChordMap.NewTerminal), ViewChords()));
+        Assert.Empty(_viewDid);
+    }
 
     [Fact]
     public async Task A_terminal_can_have_its_own_colours_and_font_size_and_only_its_pane_attaches_again()

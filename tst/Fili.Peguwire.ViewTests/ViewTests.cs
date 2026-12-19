@@ -734,6 +734,12 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             var menu = (ContextMenu?)typeof(MainView).GetField("_openMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view);
             Assert.True(menu is { IsOpen: true });
+            // Drawn from the row's entries (MainViewModel.RowMenu): one line, End with its glyph, Move to a submenu.
+            var drawn = menu!.Items.OfType<Control>().ToList();
+            Assert.Single(drawn.OfType<Separator>());
+            var end = drawn.OfType<MenuItem>().Single(i => i.Header as string == Tr.Menu_End);
+            Assert.True(end is { IsEnabled: true, Icon: PathIcon });
+            Assert.NotEmpty(drawn.OfType<MenuItem>().Single(i => i.Header as string == Tr.Menu_MoveTo).Items);
 
             window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             Settle();
