@@ -103,6 +103,8 @@ public sealed partial class MainViewModel : ObservableObject
         _views = views;
         _loggers = loggers;
         _logger = loggers.CreateLogger<MainViewModel>();
+        _alerts = new WindowAlerts(settings, _logger, ui, notice => ShowNotice(notice), () => Companion is not null,
+            () => FocusedTerminal, item => OwnerOf(item).KnownCoreId);
         Connection = connection;
         Terminals = terminals;
         // What counts as read follows the panes, which show the current computer's terminals.
@@ -855,7 +857,7 @@ public sealed partial class MainViewModel : ObservableObject
             (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
             DoneCount = all.Count(i => !i.IsEnded && i.State == TerminalDisplayState.Done);
             HasNeedsYou = NeedsYouText.Length > 0;
-            CheckAlerts(all);
+            _alerts.Check(all, ShowsPasture);
             SaveView();
         }
         finally
@@ -1159,7 +1161,7 @@ public sealed partial class MainViewModel : ObservableObject
             slot.IsFocused = slot.Index == index;
         NotifyPaneSwitcher();
         SyncTreeSelection();
-        NoteOpened();
+        _alerts.NoteOpened();
         if (Slots.FirstOrDefault(s => s.Index == index)?.Pane is { } pane)
             pane.RequestFocus();
     }
@@ -1184,7 +1186,7 @@ public sealed partial class MainViewModel : ObservableObject
         // A new terminal starts on the focused terminal's computer, which may be away.
         NewTerminalCommand.NotifyCanExecuteChanged();
         // The Pasture's shepherd stands by the sheep you are working with (design 23 G15).
-        Pasture.Watch(FocusedTerminal, _inFront);
+        Pasture.Watch(FocusedTerminal, _alerts.InFront);
     }
 
     /// <summary>Gives keyboard focus back to the focused pane (after a button outside the panes took it).</summary>
@@ -1198,7 +1200,7 @@ public sealed partial class MainViewModel : ObservableObject
             s.IsFocused = ReferenceEquals(s, slot);
         NotifyPaneSwitcher();
         SyncTreeSelection();
-        NoteOpened();
+        _alerts.NoteOpened();
     }
 
     // ---- Workspaces -------------------------------------------------------------------------
@@ -1482,7 +1484,7 @@ public sealed partial class MainViewModel : ObservableObject
         var outcome = await StartFresh.RunAsync(owner.Actions, item.Terminal, item.Title, plan, text => ShowNotice(text));
         // Its handoff arrived and the fresh agent started: the *Start fresh* advice was acted on (design 28).
         if (outcome.Started is not null)
-            AdviceActed(item, Sessions.AdviceEvents.StartedFresh);
+            _alerts.Acted(item, Sessions.AdviceEvents.StartedFresh);
         if (outcome is { Started: { } started, Failed: false })
             await TakePlaceAsync(owner, item.Address, started);
         if (outcome is { Started: { } fresh, Ready: true })
@@ -2195,133 +2197,37 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public void WindowActive(bool active)
     {
-        if (Companion is { } companion && active != _inFront)
+        if (Companion is { } companion && active != _alerts.InFront)
             _ = companion.WindowActiveChangedAsync(active);
-        _inFront = active;
+        _alerts.InFront = active;
         _seen.WindowActive(active);
         Pasture.Watch(FocusedTerminal, active);
     }
 
-    // ---- Alerts (docs/design/22 step 4) --------------------------------------------------------
+    // ---- Alerts (docs/design/22 step 4) and the advice log (design 28): WindowAlerts ----------------
 
-    bool _inFront = true;
-    AlertDesk? _desk;
+    readonly WindowAlerts _alerts;
 
-    /// <summary>
-    /// Where alerts are decided, for the window and, while a phone's app is out of sight, for
-    /// <see cref="HiddenAlerts"/> (whose platform sets <see cref="AlertDesk.Hidden"/>).
-    /// </summary>
-    public AlertDesk Alerts => _desk ??= new AlertDesk(() => Notifications,
-        () => Notifications is { } n && _settings.Current.NotificationsOn(n.OnByDefault), _logger,
-        speaker: Speaker, speakOn: () => Companion is not null && _settings.Current.SpeakAlerts == true);
+    /// <inheritdoc cref="WindowAlerts.Desk"/>
+    public AlertDesk Alerts => _alerts.Desk;
 
-    /// <summary>The head's voices, where it has them (set by the app before the view shows, as <see cref="Notifications"/>).</summary>
-    public ISpeechOut? Speech { get; set; }
+    /// <inheritdoc cref="WindowAlerts.Speech"/>
+    public ISpeechOut? Speech { get => _alerts.Speech; set => _alerts.Speech = value; }
 
-    Voice.Speaker? _speaker;
+    /// <inheritdoc cref="WindowAlerts.Speaker"/>
+    public Voice.Speaker Speaker => _alerts.Speaker;
 
-    /// <summary>Says the app's lines through <see cref="Speech"/>, one after another (F5, the read-back).</summary>
-    public Voice.Speaker Speaker
-    {
-        get
-        {
-            if (_speaker is null)
-            {
-                _speaker = new Voice.Speaker(() => Speech, _logger);
-                _speaker.NoVoice += notice => _ui.Post(() => ShowNotice(notice));
-            }
-            return _speaker;
-        }
-    }
+    /// <inheritdoc cref="WindowAlerts.Notifications"/>
+    public ISystemNotifications? Notifications { get => _alerts.Notifications; set => _alerts.Notifications = value; }
 
-    /// <summary>The system's notifications, where the head has them (set by the app before the view shows).</summary>
-    public ISystemNotifications? Notifications { get; set; }
+    /// <inheritdoc cref="WindowAlerts.Check"/>
+    public void CheckAlerts() => _alerts.Check(AllItems, ShowsPasture);
 
-    /// <summary>
-    /// Says what changed that the person would want to hear (<see cref="AgentAlertWatch"/>): a usage
-    /// limit that reset is a notice in the window (the reset notice); while the window is not in front,
-    /// that and an agent coming to need the person are a system notification too, if they are on
-    /// (D15). Runs at every refresh and on the window's timer, as a reset time passes with no report.
-    /// </summary>
-    public void CheckAlerts() => CheckAlerts(AllItems);
+    /// <inheritdoc cref="WindowAlerts.ClearAdviceLogAsync"/>
+    public Task ClearAdviceLogAsync() => _alerts.ClearAdviceLogAsync();
 
-    void CheckAlerts(IEnumerable<TerminalItemViewModel> items)
-    {
-        var live = items.Where(i => !i.IsEnded).ToList();
-        if (Alerts.FromWindow(live.Select(AlertDesk.Of), _inFront, ShowsPasture) is { } notice)
-            ShowNotice(notice);
-        // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
-        foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
-            ShowNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))));
-        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3).
-        foreach (var (_, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => ($"{i.Owner?.Key}/{i.Address}", i.Title))))
-            ShowNotice(Fmt(Tr.Notice_MayBeStuck, title));
-        // The advice log (design 28): what was shown and what followed, on this device only; it changes nothing shown.
-        NoteOpened();
-        var shares = SharedTrees.Of(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>());
-        LogAdvice(_advice.Look(live.Where(i => OwnerOf(i).KnownCoreId is { Length: > 0 }).Select(i =>
-        {
-            var key = AdviceKey(i);
-            return new AdviceWatch.Seen(key, OwnerOf(i).KnownCoreId!, i.Agent, i.State == TerminalDisplayState.Working,
-                i.HasFreshCue, i.MayBeStuck, shares.GetValueOrDefault(key));
-        })));
-    }
-
-    readonly SharedTreeWatch _sharedTrees = new();
-    readonly StuckWatch _stuck = new();
-
-    // ---- The advice log (design 28, D29) ---------------------------------------------------------
-
-    readonly AdviceWatch _advice = new();
-    Sessions.AdviceLog? _adviceLog;
-
-    Sessions.AdviceLog AdviceLog => _adviceLog ??= new Sessions.AdviceLog(_settings.Folder, _logger);
-
-    /// <summary>A terminal's key in the watches: its computer and address.</summary>
-    static string AdviceKey(TerminalItemViewModel item) => $"{item.Owner?.Key}/{item.Address}";
-
-    void LogAdvice(IReadOnlyList<(string CoreId, Sessions.AdviceEntry Entry)> changed)
-    {
-        if (changed.Count > 0)
-            _ = AdviceLog.SaveAsync(changed, DateTimeOffset.Now);
-    }
-
-    /// <summary>The person acted through Peguwire on <paramref name="item"/> while it showed advice (<see cref="Sessions.AdviceEvents"/>).</summary>
-    void AdviceActed(TerminalItemViewModel? item, string how)
-    {
-        if (item is not null)
-            LogAdvice(_advice.Acted(AdviceKey(item), how));
-    }
-
-    string? _openedKey;
-
-    /// <summary>
-    /// The focused pane came to hold another terminal (the person opened it, from wherever): advice showing on
-    /// it was acted on, *opened*. Focus coming back to the same terminal is not an opening.
-    /// </summary>
-    void NoteOpened()
-    {
-        var focused = FocusedTerminal;
-        var key = focused is null ? null : AdviceKey(focused);
-        if (key == _openedKey)
-            return;
-        _openedKey = key;
-        AdviceActed(focused, Sessions.AdviceEvents.Opened);
-    }
-
-    /// <summary>Deletes this device's advice log (*Settings › Agents*); advice showing now is not written again.</summary>
-    public async Task ClearAdviceLogAsync()
-    {
-        _advice.Forget();
-        await AdviceLog.ClearAsync();
-    }
-
-    /// <summary>Keeps the app running in the background as the settings say, where the head can (Android).</summary>
-    public void ApplyKeepRunning()
-    {
-        if (Notifications is { CanKeepRunning: true } system)
-            system.KeepRunning(_settings.Current.KeepRunning == true);
-    }
+    /// <inheritdoc cref="WindowAlerts.ApplyKeepRunning"/>
+    public void ApplyKeepRunning() => _alerts.ApplyKeepRunning();
 
     // ---- New terminal (P5) ------------------------------------------------------------------
 
