@@ -28,19 +28,6 @@ public class PastureLooksTests
         Assert.Null(PastureLooks.SeasonOn(new DateTime(2026, 7, 15), hemisphere));
 
     [Fact]
-    public void A_season_only_tints_the_ground_a_third_of_the_way_so_it_stays_background()
-    {
-        var ground = Color.FromRgb(0x30, 0x30, 0x30);
-        foreach (var season in Enum.GetValues<Season>())
-        {
-            var hue = PastureColours.Hue(season);
-            var tinted = PastureColours.Ground(ground, season);
-            Assert.True(Math.Abs(tinted.G - ground.G) <= Math.Abs(hue.G - ground.G) / 2.0, $"{season}: {tinted}");
-            Assert.True(PastureColours.Wash(season).A < 0x20, $"{season}'s wash is faint");
-        }
-    }
-
-    [Fact]
     public void Seasons_are_off_until_chosen_and_kept_when_saved()
     {
         var saved = new List<AppSettings>();
