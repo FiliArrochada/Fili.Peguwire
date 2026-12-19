@@ -23,6 +23,7 @@ public partial class Spanish
     public string Main_HideSidebar => "Ocultar la barra lateral";
     public string Main_FoldSection => "Contraer o expandir";
     public string Main_DialogFailed => "No se pudo abrir: {0}";
+    public string Main_ActionFailed => "Eso no funcionó: {0}";
     public string Main_Computers => "Ordenadores";
     public string Main_InUse => "en uso";
     public string Main_UseComputer => "Usar {0}";

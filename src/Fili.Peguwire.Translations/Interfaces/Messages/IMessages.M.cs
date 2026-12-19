@@ -27,6 +27,7 @@ public partial interface IMessages
     /// <summary>A sidebar section heading's tooltip: a click folds or unfolds what is under it.</summary>
     string Main_FoldSection { get; }
     string Main_DialogFailed { get; }
+    string Main_ActionFailed { get; }
     string Main_Computers { get; }
     string Main_InUse { get; }
     string Main_UseComputer { get; }

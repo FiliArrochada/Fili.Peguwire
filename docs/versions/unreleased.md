@@ -17,6 +17,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **A step that fails in the background now says so.** If a shortcut, a drop or a divider move
+  fails, Peguwire shows the error instead of doing nothing or closing; the log records it too.
+
 ### Fixed
 
 - **A layout saved by a newer Peguwire is no longer wiped.** If a newer version stored your workspaces

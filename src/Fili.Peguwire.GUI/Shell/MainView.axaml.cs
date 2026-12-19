@@ -822,7 +822,21 @@ public partial class MainView : UserControl
         _pending = new PendingDrag(e, e.GetPosition(this), address, slot.Index, null);
     }
 
-    async void OnDragPointerMoved(object? sender, PointerEventArgs e)
+    /// <summary>
+    /// A handler's work (Avalonia's handlers return void): a failure is logged and shown by
+    /// <see cref="MainViewModel.Fire"/>, never ends the app; with no view model it is only observed.
+    /// </summary>
+    void Fire(Task work, string what)
+    {
+        if (ViewModel is { } vm)
+            vm.Fire(work, what);
+        else
+            work.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+    }
+
+    void OnDragPointerMoved(object? sender, PointerEventArgs e) => Fire(OnDragPointerMovedAsync(sender, e), nameof(OnDragPointerMoved));
+
+    async Task OnDragPointerMovedAsync(object? sender, PointerEventArgs e)
     {
         if (_pending is not { } pending)
             return;
@@ -954,7 +968,9 @@ public partial class MainView : UserControl
     /// screen can still reach a workspace out of sight. A timer keeps it going while the pointer rests
     /// there (a drag reports only moves), and the outline follows whatever comes under the pointer.
     /// </summary>
-    async void ScrollWhileDragging(string pane, Point inViewer)
+    void ScrollWhileDragging(string pane, Point inViewer) => Fire(ScrollWhileDraggingAsync(pane, inViewer), nameof(ScrollWhileDragging));
+
+    async Task ScrollWhileDraggingAsync(string pane, Point inViewer)
     {
         (_dragPane, _dragAt) = (pane, inViewer);
         var height = TreeScroller()?.Bounds.Height ?? 0;
@@ -1010,7 +1026,9 @@ public partial class MainView : UserControl
             ClearSidebarDrop();
     }
 
-    async void OnSidebarDrop(object? sender, DragEventArgs e)
+    void OnSidebarDrop(object? sender, DragEventArgs e) => Fire(OnSidebarDropAsync(sender, e), nameof(OnSidebarDrop));
+
+    async Task OnSidebarDropAsync(object? sender, DragEventArgs e)
     {
         StopDragScroll();
         var (row, target) = SidebarDrop(e);
@@ -1129,7 +1147,9 @@ public partial class MainView : UserControl
         ShowPreview(panel, preview);
     }
 
-    async void OnPaneDrop(object? sender, DragEventArgs e)
+    void OnPaneDrop(object? sender, DragEventArgs e) => Fire(OnPaneDropAsync(sender, e), nameof(OnPaneDrop));
+
+    async Task OnPaneDropAsync(object? sender, DragEventArgs e)
     {
         DropPreview.IsVisible = false;
         if (ViewModel is not { } vm || Dragged(e) is not { } dragged || DropTarget(e) is not { } target)
@@ -1166,7 +1186,9 @@ public partial class MainView : UserControl
             vm.PreviewRatio(divider.Divider.Path, ratio);
     }
 
-    async void OnDividerDoublePressed(object? sender, PointerPressedEventArgs e)
+    void OnDividerDoublePressed(object? sender, PointerPressedEventArgs e) => Fire(OnDividerDoublePressedAsync(sender, e), nameof(OnDividerDoublePressed));
+
+    async Task OnDividerDoublePressedAsync(object? sender, PointerPressedEventArgs e)
     {
         if (e.ClickCount != 2 || !e.GetCurrentPoint(DividerLayer).Properties.IsLeftButtonPressed
             || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Thumb>().FirstOrDefault()?.DataContext is not DividerViewModel divider
@@ -1176,7 +1198,9 @@ public partial class MainView : UserControl
         await vm.SetRatioAsync(divider.Divider.Path, SplitNode.DefaultRatio);
     }
 
-    async void OnDividerDragCompleted(object? sender, VectorEventArgs e)
+    void OnDividerDragCompleted(object? sender, VectorEventArgs e) => Fire(OnDividerDragCompletedAsync(sender, e), nameof(OnDividerDragCompleted));
+
+    async Task OnDividerDragCompletedAsync(object? sender, VectorEventArgs e)
     {
         if ((e.Source as Control)?.DataContext is not DividerViewModel divider || ViewModel is not { } vm)
             return;
@@ -1339,7 +1363,9 @@ public partial class MainView : UserControl
         PaletteBox.Focus();
     }
 
-    async void OnPaletteKey(object? sender, KeyEventArgs e)
+    void OnPaletteKey(object? sender, KeyEventArgs e) => Fire(OnPaletteKeyAsync(sender, e), nameof(OnPaletteKey));
+
+    async Task OnPaletteKeyAsync(object? sender, KeyEventArgs e)
     {
         if (ViewModel is not { } vm)
             return;

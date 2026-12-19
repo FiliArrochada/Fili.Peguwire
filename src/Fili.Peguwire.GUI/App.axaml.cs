@@ -70,8 +70,24 @@ public partial class App : Application
         }
     }
 
+    static bool _watchingFailures;
+
+    /// <summary>
+    /// Failures nothing else caught are logged: a task nobody awaited (.NET only drops it), and an exception on
+    /// the UI thread, which still ends the app as before but now says why in the log.
+    /// </summary>
+    static void LogUncaught(ILogger? log)
+    {
+        if (log is null || _watchingFailures)
+            return;
+        _watchingFailures = true;
+        TaskScheduler.UnobservedTaskException += (_, e) => log.LogError(e.Exception, "A task failed and nothing awaited it");
+        Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) => log.LogCritical(e.Exception, "Unhandled on the UI thread");
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
+        LogUncaught(_services?.GetService<ILoggerFactory>()?.CreateLogger("Fili.Peguwire.Uncaught"));
         // Workspace and computer colours follow the theme: their brushes are recoloured, not swapped.
         IdentityPalette.Apply(ActualThemeVariant);
         ActualThemeVariantChanged += (_, _) => IdentityPalette.Apply(ActualThemeVariant);

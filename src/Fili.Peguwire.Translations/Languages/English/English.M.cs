@@ -23,6 +23,7 @@ public partial class English
     public string Main_HideSidebar => "Hide the sidebar";
     public string Main_FoldSection => "Fold or unfold";
     public string Main_DialogFailed => "That could not open: {0}";
+    public string Main_ActionFailed => "That did not work: {0}";
     public string Main_Computers => "Computers";
     public string Main_InUse => "in use";
     public string Main_UseComputer => "Use {0}";

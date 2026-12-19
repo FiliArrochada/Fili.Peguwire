@@ -117,7 +117,7 @@ public sealed partial class MainViewModel : ObservableObject
         _seen = new SeenTracker(ui.PostAfter, p => ItemOf(p)?.IsUnread == true, p =>
         {
             if (ItemOf(p) is { } item)
-                _ = MarkReadAsync(item);
+                Fire(MarkReadAsync(item), "MarkReadAsync");
         });
         Chords = new ChordMap(settings.Current.Chords);
         // Step 4 only where this device lets others in (a computer); it ticks once any way in lists a device.
@@ -370,6 +370,24 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _logger.LogError(e, "A dialog failed to open");
         ShowError(Fmt(Tr.Main_DialogFailed, e.Message));
+    }
+
+    /// <summary>
+    /// Runs work nobody waits for (a chord, a drop, a handler): a failure is logged and shown as an error, never
+    /// lost and never fatal. The error is shown on the UI thread, whichever thread the work ended on.
+    /// </summary>
+    public async void Fire(Task work, string what)
+    {
+        try
+        {
+            await work;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "{What} failed", what);
+            var text = Fmt(Tr.Main_ActionFailed, e.Message);
+            _ui.Post(() => ShowError(text));
+        }
     }
 
     /// <summary>Something did not work: shown until dismissed, and kept.</summary>
@@ -646,7 +664,7 @@ public sealed partial class MainViewModel : ObservableObject
         switch (value)
         {
             case TerminalItemViewModel item:
-                _ = OpenAsync(item);
+                Fire(OpenAsync(item), "OpenAsync");
                 break;
             case WorkspaceGroupViewModel { WorkspaceId: { } id } group:
                 if (group.Owner is { } owner)
@@ -1931,7 +1949,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void WindowActive(bool active)
     {
         if (Companion is { } companion && active != _alerts.InFront)
-            _ = companion.WindowActiveChangedAsync(active);
+            Fire(companion.WindowActiveChangedAsync(active), "companion.WindowActiveChangedAsync");
         _alerts.InFront = active;
         _seen.WindowActive(active);
         Pasture.Watch(FocusedTerminal, active);
@@ -2023,7 +2041,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (started is null)
             return error ?? Tr.Notice_NotStarted;
         if (request.AsAdministrator)
-            _ = _newTerminals.BecomeAdministratorAsync(on, started);
+            Fire(_newTerminals.BecomeAdministratorAsync(on, started), "BecomeAdministratorAsync");
         if (joinsOwn)
             SetCurrent(on);
 

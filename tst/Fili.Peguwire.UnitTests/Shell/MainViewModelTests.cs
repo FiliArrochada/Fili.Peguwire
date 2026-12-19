@@ -251,6 +251,16 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Work_nobody_waits_for_shows_its_failure_and_the_app_goes_on()
+    {
+        _vm.Fire(Task.FromException(new IOException("disk gone")), "test work");
+
+        Assert.True(_vm.HasNotice);
+        Assert.True(_vm.NoticeIsError);
+        Assert.Contains("disk gone", _vm.Notice);
+    }
+
+    [Fact]
     public void An_error_stays_until_dismissed_and_is_kept()
     {
         _vm.ReportDialogFailure(new InvalidOperationException("boom"));

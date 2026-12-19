@@ -30,6 +30,7 @@ public partial class French
     public string Main_SameCoreAs => "Même core que {0}";
     public string Main_AddComputer => "Associer";
     public string Main_DialogFailed => "Impossible d’ouvrir : {0}";
+    public string Main_ActionFailed => "Cela n’a pas fonctionné : {0}";
     public string Main_Layout => "Disposition";
     public string Main_LayoutTip => "Diviser le volet actif ou choisir une disposition";
     public string Main_SplitRight => "Diviser le volet à droite";
