@@ -1799,7 +1799,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Raised to show the settings window; the view opens it.</summary>
     public event Action<SettingsViewModel>? SettingsRequested;
 
-    /// <summary>Raised after saved settings are in use, for what only the view can apply (the theme).</summary>
+    /// <summary>Raised after saved settings are in use, for what only the view can apply (the theme, motion).</summary>
     public event Action<AppSettings>? SettingsApplied;
 
     /// <summary>The theme in use, as a <see cref="Themes"/> word: the tab bar's theme menu marks it.</summary>
@@ -1842,6 +1842,22 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         _settings.Update(s => s with { Language = chosen });
         SettingsApplied?.Invoke(_settings.Current);
+        ApplyLanguage(chosen: true);
+    }
+
+    /// <summary>
+    /// The language saved is the one in use: every word the app shows follows at once, whether or not a view
+    /// listens to <see cref="SettingsApplied"/>. Only a new choice switches it, so saving other settings never
+    /// touches the language in use.
+    /// </summary>
+    void ApplyLanguage(bool chosen)
+    {
+        if (!chosen)
+            return;
+        var before = Localization.Localizer.Instance.Current;
+        Localization.Localizer.Instance.SetLanguage(_settings.Current.Language);
+        if (Localization.Localizer.Instance.Current != before)
+            RefreshLanguage();
         OnLanguageShown();
     }
 
@@ -1878,12 +1894,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Keeps what the settings window saved (<see cref="SettingsFlow.Save"/>), then takes it into use.</summary>
     void SaveSettings(IReadOnlyList<ConnectionProfile> opened, AppSettings saved)
     {
+        var languageChanged = _settings.Current.Language != saved.Language;
         var fontChanged = _settingsFlow.Save(opened, saved, Log);
         ApplyKeepRunning();
         ApplySettings(fontChanged);
         OnPropertyChanged(nameof(Theme));
         SettingsApplied?.Invoke(saved);
-        OnLanguageShown();
+        ApplyLanguage(languageChanged);
     }
 
     /// <summary>This run's always-on log (the desktop's); null where there is none (a phone, a page, <c>--log</c>).</summary>

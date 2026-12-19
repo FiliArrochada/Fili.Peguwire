@@ -531,10 +531,6 @@ public partial class MainView : UserControl
             {
                 App.ApplyTheme(settings.Theme);
                 App.ApplyMotion(settings);
-                var before = Localization.Localizer.Instance.Current;
-                Localization.Localizer.Instance.SetLanguage(settings.Language);
-                if (Localization.Localizer.Instance.Current != before)
-                    vm.RefreshLanguage();
             };
             // A Task, never async void: a failure building the dialog stays in it rather than ending the app.
             vm.PairRequested += link => _ = PairAsync(vm, link);

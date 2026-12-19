@@ -48,6 +48,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), processes: _running);
     }
 
+    /// <summary>The view model under test, for a class that must run in another collection (<see cref="LanguageSwitch"/>).</summary>
+    internal MainViewModel Vm => _vm;
+
+    /// <summary>The settings file, as the next start reads it.</summary>
+    internal AppSettings Stored => new SettingsStore(Path.Combine(_dir, "settings.json")).Current;
+
     /// <summary>What runs under each shell on "this computer": nothing unless a test says.</summary>
     readonly Running _running = new();
 
@@ -1217,22 +1223,6 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Settings_saved_from_the_window_are_kept_language_included()
-    {
-        SettingsViewModel? dialog = null;
-        _vm.SettingsRequested += d => dialog = d;
-        _vm.OpenSettingsCommand.Execute(null);
-
-        dialog!.Language = dialog.LanguageChoices.Single(c => c.Code == "fra");
-        dialog.Theme = dialog.ThemeChoices.First(t => t != dialog.Theme);
-        var theme = dialog.Theme;
-        dialog.SaveCommand.Execute(null);
-
-        var stored = new SettingsStore(Path.Combine(_dir, "settings.json")).Current; // as the next start reads it
-        Assert.Equal(("fra", theme), (stored.Language, stored.Theme));
-    }
-
-    [Fact]
     public void The_theme_menu_saves_and_applies_a_choice_at_once()
     {
         AppSettings? applied = null;
@@ -1246,27 +1236,6 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal(Themes.HighContrast, applied?.Theme);
         Assert.Contains(nameof(MainViewModel.Theme), changed);
         Assert.Equal(Themes.HighContrast, new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Theme);
-    }
-
-    [Fact]
-    public void The_language_menu_saves_a_choice_at_once_and_marks_it()
-    {
-        AppSettings? applied = null;
-        _vm.SettingsApplied += s => applied = s;
-
-        _vm.SetLanguageCommand.Execute("por");
-
-        Assert.Equal(("por", "por"), (_vm.Language, applied?.Language));
-        Assert.Equal("por", new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Language);
-        Assert.Equal(["por"], _vm.LanguageMenu.Where(e => e.IsCurrent).Select(e => e.Code));
-        // Every language offered has its flag; following the system has none (a glyph instead).
-        Assert.All(_vm.LanguageMenu.Skip(1), e => Assert.False(string.IsNullOrEmpty(e.FlagCountry)));
-        Assert.Null(_vm.LanguageMenu[0].FlagCountry);
-
-        _vm.SetLanguageCommand.Execute("");
-
-        Assert.Null(_vm.Language);
-        Assert.True(_vm.LanguageMenu[0].IsCurrent);
     }
 
     [Fact]
