@@ -1,5 +1,10 @@
 # 32. Resuming agents on Start again
 
+**Status:** partly built (2026-12-12, released in 0.7.0): the resume table (`AgentSessions`) with 21 agents,
+all but Claude and Copilot resumed live through *Start again*, and the button disabled with its
+reason when there is no resumable id. Not built: Amp, Auggie, Codebuff, Warp Oz, Crush and Aider
+(§5; what is left is in [plan.md](../plan.md)).
+
 *Start again* runs an ended terminal's agent again. Until 2026-12-11 only a Claude came back to its
 conversation; every other agent started a new session. That day Copilot joined it. This page holds
 what is known about every terminal coding agent on the market, and how each could be resumed. The

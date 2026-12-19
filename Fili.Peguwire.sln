@@ -40,6 +40,15 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".solution-items", ".solutio
 		THIRD-PARTY-NOTICES.md = THIRD-PARTY-NOTICES.md
 	EndProjectSection
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{B60CCF6D-781D-49D7-8E35-37C5BDEAD3A6}"
+	ProjectSection(SolutionItems) = preProject
+		docs\README.md = docs\README.md
+		docs\built.md = docs\built.md
+		docs\plan.md = docs\plan.md
+		docs\decisions.md = docs\decisions.md
+		docs\versions\unreleased.md = docs\versions\unreleased.md
+	EndProjectSection
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.ViewTests", "tst\Fili.Peguwire.ViewTests\Fili.Peguwire.ViewTests.csproj", "{B6095DA6-0591-4EC6-9DCD-9C5A3CD06244}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fili.Peguwire.Transport.Ssh.Host", "src\Fili.Peguwire.Transport.Ssh.Host\Fili.Peguwire.Transport.Ssh.Host.csproj", "{1C93A577-DA6C-4382-9CF9-AE06C2621922}"
