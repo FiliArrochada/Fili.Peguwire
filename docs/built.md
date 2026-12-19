@@ -143,7 +143,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   press anywhere else (the pane's note, the Pasture, a workspace's *Start all again*) starts nothing
   and says why (`NotResumable`). A program no agent reported in starts again as it was.
 - **Removal watch:** every removal Peguwire sends is told to that computer's `RemovalWatch` first
-  (`MainViewModel.RemoveOnAsync`), and kill and rm are logged at warning level
+  (`TerminalLifecycle.RemoveOnAsync`), and kill and rm are logged at warning level
   (`CoreTerminalActions.Destructive`), so the default log always has them. A row that leaves the list
   with no removal from Peguwire (`TerminalListViewModel.Gone`) is logged, and two or more within
   `RemovalWatch.Burst` (5 s) are said in a notice. The watch only reports; it never changes what is
@@ -157,7 +157,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   the programs it starts (the newest says the conversation). This computer's terminals are looked at
   again every 30 s at a sync (`RecheckEvery`). A plain `claude` keeps a recorded id only while it is
   the same process. Those two variables are the only ones the reader keeps.
-- **Code:** `Terminals/TerminalActions.cs`, `Terminals/RemovalWatch.cs`, `MainViewModel` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
+- **Code:** `Terminals/TerminalActions.cs`, `Terminals/RemovalWatch.cs`, `Shell/TerminalLifecycle.cs` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
   `StartAgainCoreAsync`), `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
   `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`.
 - **Docs:** ADR-0009; design 22 §A, D22.
@@ -679,7 +679,7 @@ second one running beside it. Crush
   conversation, more of which a smaller session saves) and prices a cache write by the cache's lifetime
   (2× for the one-hour cache); a cold cache is said in the tooltip and the confirmation, never a
   reason by itself (D30).
-  The fresh terminal takes the old one's place through `TakePlaceAsync`, as *Start again* does.
+  The fresh terminal takes the old one's place through `TerminalLifecycle.TakePlaceAsync`, as *Start again* does.
   Success is the file, never the turn's end (an agent may decline). Nothing happens at compaction:
   Claude gives the agent no turn at `PreCompact`.
 - **Code:** `Terminals/StartFresh.cs`, `Sessions/FreshSizes.cs`, `Icons/TraceOutline.cs`. Tests:

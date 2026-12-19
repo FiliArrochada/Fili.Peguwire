@@ -88,12 +88,12 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
 - **The app never ends a program.** No `terminal.kill`, `terminal.rm`, `server.stop` or
   `server.restart` except behind an explicit, confirmed user action (ADR-0009); closing a pane,
   switching workspace or closing the window only detaches. Kill and rm go only through
-  `ITerminalActions`, called only by `MainViewModel.EndConfirmedAsync`/`RemoveConfirmedAsync` from
+  `ITerminalActions`, called only by `TerminalLifecycle.EndConfirmedAsync`/`RemoveConfirmedAsync` from
   `MainView`'s confirmation dialogs: never a chord or palette entry. Two exceptions (owner):
   *Start again* rm's the ended record it replaced once the new terminal runs (`StartAgainCoreAsync`,
   rm only); *Start fresh* kills the old terminal once the fresh agent is `Outcome.Ready`
   (`StartFreshConfirmedAsync`, kill only, as its confirmation says). Every removal is told to
-  `RemovalWatch` first (`MainViewModel.RemoveOnAsync`); it only reports, never changes what is removed.
+  `RemovalWatch` first (`TerminalLifecycle.RemoveOnAsync`); it only reports, never changes what is removed.
 - **Never log terminal bytes or call parameters.** Addresses, sizes, timings and counts only.
 - **Pairing: one project per way in** (ADR-0019). `Fili.Peguwire.Transport.<Type>` is the client and
   references only `Fili.Peguwire.Transport` (contracts, `PairingLink`, `PairedMachine`, `ComputerCertificate`,

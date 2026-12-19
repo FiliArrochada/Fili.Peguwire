@@ -616,6 +616,23 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Empty(_actions.Runs);
     }
 
+    [Fact]
+    public async Task An_ended_terminal_shown_on_its_own_is_replaced_there_by_the_one_started_again()
+    {
+        // t2 in no workspace, ended, shown on its own (no layout holds it).
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t2"] = T("t2", state: TerminalStates.Finished) });
+        _vm.SelectedNode = Row("t2");
+        Assert.True(_vm.IsLoose);
+
+        _actions.Starts = "t9";
+        await _vm.StartAgainAsync(Row("t2"));
+
+        // On screen at once, before the list has heard of it; the ended one is gone.
+        Assert.True(_vm.IsLoose);
+        Assert.Equal("t9", Assert.Single(_vm.Slots).Ref);
+        Assert.Equal(["t2"], _actions.Removed);
+    }
+
     /// <summary>An agent that is t4's own program, between turns, reporting, shown in its workspace's one pane.</summary>
     async Task<TerminalItemViewModel> FreshReady(string program)
     {
@@ -1106,14 +1123,14 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public void Start_again_is_offered_only_for_an_agent_whose_session_was_recorded(string argv, bool blocked)
     {
         var terminal = T("t1", state: TerminalStates.Finished) with { Reported = true };
-        Assert.Equal(blocked, MainViewModel.ResumesNothing(terminal, new TerminalProgram { Argv = argv.Split('|') }));
+        Assert.Equal(blocked, TerminalLifecycle.ResumesNothing(terminal, new TerminalProgram { Argv = argv.Split('|') }));
     }
 
     [Fact]
     public void A_terminal_no_agent_reported_in_starts_again_as_it_was()
     {
-        Assert.False(MainViewModel.ResumesNothing(T("t1", state: TerminalStates.Finished), null));
-        Assert.True(MainViewModel.ResumesNothing(T("t1", state: TerminalStates.Finished) with { Reported = true }, null));
+        Assert.False(TerminalLifecycle.ResumesNothing(T("t1", state: TerminalStates.Finished), null));
+        Assert.True(TerminalLifecycle.ResumesNothing(T("t1", state: TerminalStates.Finished) with { Reported = true }, null));
     }
 
     [Fact]
@@ -1141,7 +1158,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         var ended = T("box/t3", state: TerminalStates.Finished) with { Name = "agent", Argv = [] };
 
-        var options = MainViewModel.AgainOptions(ended, nameTaken: true);
+        var options = TerminalLifecycle.AgainOptions(ended, nameTaken: true);
 
         Assert.Null(options.Name);
         Assert.Null(options.Argv); // none recorded: the machine's shell
@@ -1162,7 +1179,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
             },
         };
 
-        var labels = MainViewModel.AgainOptions(ended).Labels!;
+        var labels = TerminalLifecycle.AgainOptions(ended).Labels!;
 
         Assert.Equal(["peguwire.sheep"], labels.Keys);
     }

@@ -266,7 +266,7 @@ public class FlockTests
     [Fact]
     public void Start_again_carries_the_sheep_label_to_the_new_terminal()
     {
-        var options = MainViewModel.AgainOptions(Agent("t1", 1000, sheep: "s", live: false));
+        var options = TerminalLifecycle.AgainOptions(Agent("t1", 1000, sheep: "s", live: false));
 
         Assert.Equal("s", options.Labels![FlockDocument.SheepLabel]);
     }
