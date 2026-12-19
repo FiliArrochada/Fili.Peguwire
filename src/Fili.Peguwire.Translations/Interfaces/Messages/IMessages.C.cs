@@ -238,7 +238,6 @@ public partial interface IMessages
     string Companion_Badge { get; }
     string Companion_Notes { get; }
     string Companion_NoteText { get; }
-    string Companion_NoteAdd { get; }
     string Companion_NoteSave { get; }
     string Companion_NoteEdit { get; }
     string Companion_NoteDelete { get; }
@@ -285,8 +284,6 @@ public partial interface IMessages
     string Companion_StoreUnreadable { get; }
     /// <summary>The exported file's heading.</summary>
     string Companion_ExportTitle { get; }
-    string Companion_SelfTestPassed { get; }
-    string Companion_SelfTestNot { get; }
     /// <summary>Runs its safety self-test: fixed words, none of the person's data.</summary>
     string Companion_TestClaude { get; }
     string Companion_TestingClaude { get; }

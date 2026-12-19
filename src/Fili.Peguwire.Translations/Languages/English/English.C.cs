@@ -211,7 +211,6 @@ public partial class English
     public string Companion_Badge => "Something happened since you last looked";
     public string Companion_Notes => "Notes";
     public string Companion_NoteText => "Note";
-    public string Companion_NoteAdd => "Add note";
     public string Companion_NoteSave => "Save note";
     public string Companion_NoteEdit => "Edit note";
     public string Companion_NoteDelete => "Delete note";
@@ -251,8 +250,6 @@ public partial class English
     public string Companion_SiteStorage => "this site’s storage in this browser";
     public string Companion_StoreUnreadable => "A file of the companion’s store can’t be read, so nothing was changed. Delete all clears it.";
     public string Companion_ExportTitle => "Companion export";
-    public string Companion_SelfTestPassed => "Its safety self-test passed for this version.";
-    public string Companion_SelfTestNot => "Its safety self-test runs before your first words go.";
     public string Companion_TestClaude => "Test Claude Code before offering it (one turn)";
     public string Companion_TestingClaude => "Testing Claude Code…";
     public string Companion_TestPassed => "Claude Code passed its safety self-test and can be chosen.";

@@ -2,7 +2,6 @@ namespace Fili.Peguwire.Translations.Languages;
 
 public partial class Portuguese
 {
-    public string Keys_Row => "Teclas do terminal";
     public string Keys_EscCap => "Esc";
     public string Keys_TabCap => "Tab";
     public string Keys_ShiftTabCap => "⇧Tab";

@@ -2,7 +2,6 @@ namespace Fili.Peguwire.Translations.Languages;
 
 public partial class English
 {
-    public string Keys_Row => "Terminal keys";
     public string Keys_EscCap => "Esc";
     public string Keys_TabCap => "Tab";
     public string Keys_ShiftTabCap => "⇧Tab";

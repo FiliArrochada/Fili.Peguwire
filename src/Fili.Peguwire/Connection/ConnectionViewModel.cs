@@ -121,9 +121,6 @@ public sealed partial class ConnectionViewModel : ObservableObject
         return null;
     }
 
-    /// <summary>The connection this window uses, for its title; null for this machine's core.</summary>
-    public string? ProfileName => _profile?.Name;
-
     /// <summary>
     /// Skips the wait and connects now. When the core was stopped, or a command's line dropped, that
     /// attempt may start Herdr Core: the person asked, and the banner said so.

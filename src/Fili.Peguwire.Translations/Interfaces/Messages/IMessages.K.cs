@@ -2,7 +2,6 @@ namespace Fili.Peguwire.Translations.Interfaces;
 
 public partial interface IMessages
 {
-    string Keys_Row { get; }
     string Keys_EscCap { get; }
     string Keys_TabCap { get; }
     string Keys_ShiftTabCap { get; }

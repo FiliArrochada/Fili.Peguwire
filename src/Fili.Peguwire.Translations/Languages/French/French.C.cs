@@ -211,7 +211,6 @@ public partial class French
     public string Companion_Badge => "Il s’est passé quelque chose depuis votre dernier passage";
     public string Companion_Notes => "Notes";
     public string Companion_NoteText => "Note";
-    public string Companion_NoteAdd => "Ajouter la note";
     public string Companion_NoteSave => "Enregistrer la note";
     public string Companion_NoteEdit => "Modifier la note";
     public string Companion_NoteDelete => "Supprimer la note";
@@ -251,8 +250,6 @@ public partial class French
     public string Companion_SiteStorage => "le stockage de ce site dans ce navigateur";
     public string Companion_StoreUnreadable => "Un fichier du stockage du compagnon est illisible, donc rien n’a été modifié. Tout supprimer l’efface.";
     public string Companion_ExportTitle => "Export du compagnon";
-    public string Companion_SelfTestPassed => "Son autotest de sécurité a réussi pour cette version.";
-    public string Companion_SelfTestNot => "Son autotest de sécurité s’exécute avant l’envoi de vos premiers mots.";
     public string Companion_TestClaude => "Tester Claude Code avant de le proposer (un tour)";
     public string Companion_TestingClaude => "Test de Claude Code…";
     public string Companion_TestPassed => "Claude Code a réussi son autotest de sécurité et peut être choisi.";

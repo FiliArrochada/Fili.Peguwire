@@ -50,9 +50,6 @@ public sealed partial class MainViewModel
         book.Added += proposal => _ui.Post(() => _ = ShowProposalAsync(proposal));
     }
 
-    /// <summary>The stop: every pending proposal goes; a dialog still open for one then confirms nothing.</summary>
-    public int WithdrawProposals() => _book?.WithdrawAll() ?? 0;
-
     internal async Task ShowProposalAsync(Proposal proposal)
     {
         // Added is posted here: a plan withdrawn before it arrived (the stop) opens no dialog.

@@ -211,7 +211,6 @@ public partial class Portuguese
     public string Companion_Badge => "Algo aconteceu desde a última vez que viu";
     public string Companion_Notes => "Notas";
     public string Companion_NoteText => "Nota";
-    public string Companion_NoteAdd => "Adicionar nota";
     public string Companion_NoteSave => "Guardar nota";
     public string Companion_NoteEdit => "Editar nota";
     public string Companion_NoteDelete => "Apagar nota";
@@ -251,8 +250,6 @@ public partial class Portuguese
     public string Companion_SiteStorage => "o armazenamento deste site neste navegador";
     public string Companion_StoreUnreadable => "Um ficheiro do arquivo do companheiro não pode ser lido, por isso nada foi alterado. Apagar tudo limpa-o.";
     public string Companion_ExportTitle => "Exportação do companheiro";
-    public string Companion_SelfTestPassed => "O seu autoteste de segurança passou nesta versão.";
-    public string Companion_SelfTestNot => "O seu autoteste de segurança corre antes de as suas primeiras palavras seguirem.";
     public string Companion_TestClaude => "Testar o Claude Code antes de o oferecer (uma vez)";
     public string Companion_TestingClaude => "A testar o Claude Code…";
     public string Companion_TestPassed => "O Claude Code passou o autoteste de segurança e pode ser escolhido.";

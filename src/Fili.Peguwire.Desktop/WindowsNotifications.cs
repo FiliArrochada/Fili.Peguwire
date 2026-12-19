@@ -10,6 +10,14 @@ using Microsoft.Win32;
 namespace Fili.Peguwire.Desktop;
 
 /// <summary>
+/// What a click on a notification starts: this app's program when this run is the one-per-person app (a
+/// plain start, which brings it forward); null for a run beside it (<c>--demo</c>, <c>--session</c>,
+/// <c>--profile</c>, <c>--local</c>), whose notifications open nothing rather than the other app.
+/// </summary>
+public sealed record NotificationClick(string? Program);
+
+[SupportedOSPlatform("windows")]
+/// <summary>
 /// Windows' toast notifications (docs/design/22 step 4), through WinRT called as COM, since this head
 /// targets plain <c>net10.0</c> and has no WinRT projection. An unpackaged app needs an application
 /// user model id the shell knows: Peguwire registers <see cref="AppId"/> under
@@ -27,14 +35,6 @@ namespace Fili.Peguwire.Desktop;
 /// the app open or closed, and needs no COM server. Tried live 2026-11-30.
 /// </para>
 /// </summary>
-/// <summary>
-/// What a click on a notification starts: this app's program when this run is the one-per-person app (a
-/// plain start, which brings it forward); null for a run beside it (<c>--demo</c>, <c>--session</c>,
-/// <c>--profile</c>, <c>--local</c>), whose notifications open nothing rather than the other app.
-/// </summary>
-public sealed record NotificationClick(string? Program);
-
-[SupportedOSPlatform("windows")]
 public sealed class WindowsNotifications(ILogger<WindowsNotifications> log, NotificationClick click) : ISystemNotifications
 {
     /// <summary>The application user model id: frozen once published, as Windows files the person's notification settings under it.</summary>

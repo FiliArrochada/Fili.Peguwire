@@ -67,10 +67,6 @@ static class DemoRun
     sealed record Planned(string Name, string? Workspace, string[] Argv, bool Ends = false, string? Report = null);
 
     /// <summary>
-    /// Where the made-up agents work: the repo's gitignored <c>artifacts/demo/agents</c>, beside the demo's
-    /// settings, so a handoff one writes (<i>Start fresh with handoff</i>) lands there and nowhere else.
-    /// </summary>
-    /// <summary>
     /// One Claude account's windows, the same in both its terminals (the line shows one per agent). Its 5h
     /// is at 62% after 2h50m, so at that pace it fills about 1h45m from now, before its reset in 2h10m:
     /// the status bar shows the pace forecast ("claude 5h 62% · full ≈ …"), which codex, past 80%, cannot.
@@ -78,6 +74,10 @@ static class DemoRun
     static readonly (int Minutes, double Percent, TimeSpan ResetsIn)[] ClaudeLimits =
         [(300, 62, new TimeSpan(2, 10, 0)), (10_080, 41, new TimeSpan(1, 8, 0, 0))];
 
+    /// <summary>
+    /// Where the made-up agents work: the repo's gitignored <c>artifacts/demo/agents</c>, beside the demo's
+    /// settings, so a handoff one writes (<i>Start fresh with handoff</i>) lands there and nowhere else.
+    /// </summary>
     static string AgentsFolder() => Path.Combine(Path.GetDirectoryName(SettingsFile())!, "agents");
 
     /// <summary>

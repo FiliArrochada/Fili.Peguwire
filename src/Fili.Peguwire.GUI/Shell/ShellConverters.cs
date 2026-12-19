@@ -47,10 +47,6 @@ public static class ShellConverters
         _ => word,
     });
 
-    /// <summary>A stored word shown as a label: "dark" reads "Dark". The stored value is unchanged.</summary>
-    public static readonly IValueConverter Capitalized = new FuncValueConverter<string?, string?>(s =>
-        s is { Length: > 0 } ? char.ToUpperInvariant(s[0]) + s[1..] : s);
-
     /// <summary>
     /// A pane note shows (has text, at foot, banner shown) unless it would sit at the foot under the
     /// connection banner, which already says what happened (and the row says how the terminal ended),
@@ -77,9 +73,6 @@ public static class ShellConverters
     /// <summary>A sidebar row's icon button says what a press does: Collapse when it is open, Expand when shut.</summary>
     public static readonly IValueConverter ExpandWord = new FuncValueConverter<bool, string>(open =>
         open ? Localization.Texts.Tr.Main_Collapse : Localization.Texts.Tr.Main_Expand);
-
-    /// <summary>Panes in a split get a border; a single pane is only the terminal.</summary>
-    public static readonly IValueConverter SplitBorder = new FuncValueConverter<bool, Thickness>(split => split ? new Thickness(1) : default);
 
     /// <summary>A divider's pointer: left-right for an upright one, up-down for a flat one.</summary>
     public static readonly IValueConverter DividerCursor = new FuncValueConverter<bool, Cursor>(vertical =>

@@ -2,7 +2,6 @@ namespace Fili.Peguwire.Translations.Languages;
 
 public partial class French
 {
-    public string Keys_Row => "Touches du terminal";
     public string Keys_EscCap => "Échap";
     public string Keys_TabCap => "Tab";
     public string Keys_ShiftTabCap => "⇧Tab";

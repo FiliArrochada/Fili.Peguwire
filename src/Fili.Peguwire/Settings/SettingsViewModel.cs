@@ -424,9 +424,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     static string? Blank(string text) => text.Trim() is { Length: > 0 } t ? t.ToUpperInvariant() : null;
 
-    /// <summary>True when the hc path differs from the one this run started with: it applies at the next start.</summary>
-    public bool HcPathNeedsRestart => (HcPath.Trim().Trim('"') is { Length: > 0 } p ? p : null) != _original.HcPath;
-
     [RelayCommand]
     private void Save()
     {

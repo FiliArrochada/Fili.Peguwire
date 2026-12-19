@@ -148,7 +148,6 @@ public static class ClaudeCodeRun
     /// One turn. Internal: the person's words reach an agent only through <see cref="ClaudeCodeBrain"/>, which
     /// checks the version's self-test first (D46).
     /// </summary>
-
     internal static async Task<AgentRunResult> RunAsync(ClaudeCodeOptions o, string words, ICompanionTools tools, ILogger log, CancellationToken stop,
         IReleaseGate? release = null, TurnClock? turnLimit = null)
     {
