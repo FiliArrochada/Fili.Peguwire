@@ -309,7 +309,9 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         NewTerminal.NewTerminalViewModel? dialog = null;
-        _vm.NewTerminalRequested += d => dialog = d;
+        var view = new RecordingShellView();
+        _vm.Attach(view);
+        view.NewTerminalRequested += d => dialog = d;
 
         await _vm.NewTerminalCommand.ExecuteAsync(null);
 

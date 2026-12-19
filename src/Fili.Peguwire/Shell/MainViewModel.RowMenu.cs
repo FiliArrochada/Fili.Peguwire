@@ -13,14 +13,17 @@ public partial class MainViewModel
     /// the view's confirmation (P13); for a workspace, its name, colours and terminals. Null for a row with
     /// nothing to offer (a computer, or a workspace while the layout is read-only).
     /// </summary>
-    public IReadOnlyList<MenuEntry>? RowMenu(object node, RowMenuView view) => node switch
+    public IReadOnlyList<MenuEntry>? RowMenu(object node) => View is { } view ? RowMenu(node, view) : null;
+
+    /// <inheritdoc cref="RowMenu(object)"/>
+    internal IReadOnlyList<MenuEntry>? RowMenu(object node, IShellView view) => node switch
     {
         TerminalItemViewModel terminal => TerminalMenu(terminal, view),
         WorkspaceGroupViewModel { WorkspaceId: { } id } group when !IsLayoutReadOnly => WorkspaceMenu(group, id, view),
         _ => null,
     };
 
-    List<MenuEntry> TerminalMenu(TerminalItemViewModel terminal, RowMenuView view)
+    List<MenuEntry> TerminalMenu(TerminalItemViewModel terminal, IShellView view)
     {
         var items = new List<MenuEntry>
         {
@@ -79,7 +82,7 @@ public partial class MainViewModel
         return items;
     }
 
-    List<MenuEntry> WorkspaceMenu(WorkspaceGroupViewModel group, string id, RowMenuView view)
+    List<MenuEntry> WorkspaceMenu(WorkspaceGroupViewModel group, string id, IShellView view)
     {
         // The current scheme carries a check, in the icon column.
         var scheme = SchemeOf(id);

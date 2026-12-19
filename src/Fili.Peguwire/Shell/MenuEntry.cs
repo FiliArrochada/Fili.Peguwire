@@ -26,18 +26,3 @@ public sealed record MenuEntry(string Header, Func<Task>? Run = null, bool Enabl
     /// <summary>A line between groups of items.</summary>
     public static MenuEntry Separator { get; } = new("") { IsSeparator = true };
 }
-
-/// <summary>What only the view can do from a row's menu: ask, confirm, show, copy.</summary>
-/// <param name="Prompt">Asks for a name: the question, the name now, a hint (or null); null when cancelled.</param>
-/// <param name="AgentDetails">Shows an agent's details.</param>
-/// <param name="ConfirmStartFresh">Asks before *Start fresh with handoff*, and starts it on a yes.</param>
-/// <param name="ConfirmEnd">Asks before *End*, and ends on a yes.</param>
-/// <param name="ConfirmRemove">Asks before *Remove from list*, and removes on a yes.</param>
-/// <param name="CopyText">Puts text on the clipboard.</param>
-public sealed record RowMenuView(
-    Func<string, string, string?, Task<string?>> Prompt,
-    Func<Terminals.TerminalItemViewModel, Task> AgentDetails,
-    Func<Terminals.TerminalItemViewModel, Task> ConfirmStartFresh,
-    Func<Terminals.TerminalItemViewModel, Task> ConfirmEnd,
-    Func<Terminals.TerminalItemViewModel, Task> ConfirmRemove,
-    Func<string, Task> CopyText);

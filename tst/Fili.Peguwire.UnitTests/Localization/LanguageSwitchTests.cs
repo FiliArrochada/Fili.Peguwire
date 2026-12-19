@@ -44,7 +44,7 @@ public class LanguageSwitchTests
     {
         await using var main = new MainViewModelTests();
         Settings.SettingsViewModel? dialog = null;
-        main.Vm.SettingsRequested += d => dialog = d;
+        main.View.SettingsRequested += d => dialog = d;
         try
         {
             main.Vm.OpenSettingsCommand.Execute(null);
@@ -67,7 +67,7 @@ public class LanguageSwitchTests
     {
         await using var main = new MainViewModelTests();
         Settings.SettingsViewModel? dialog = null;
-        main.Vm.SettingsRequested += d => dialog = d;
+        main.View.SettingsRequested += d => dialog = d;
         try
         {
             Localizer.Instance.SetLanguage("fra"); // in use, though the settings follow the system
@@ -89,7 +89,7 @@ public class LanguageSwitchTests
         await using var main = new MainViewModelTests();
         var vm = main.Vm;
         Settings.AppSettings? applied = null;
-        vm.SettingsApplied += s => applied = s;
+        main.View.SettingsApplied += s => applied = s;
         try
         {
             vm.SetLanguageCommand.Execute("por");

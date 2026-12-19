@@ -2,9 +2,6 @@ using Fili.Peguwire.Workspaces;
 
 namespace Fili.Peguwire.Shell;
 
-/// <summary>What only the view can do when a chord asks for it: open the palette, focus the sidebar, toggle the companion.</summary>
-public sealed record ViewChords(Action OpenPalette, Action FocusSidebar, Action ToggleCompanion);
-
 public partial class MainViewModel
 {
     /// <summary>
@@ -12,7 +9,10 @@ public partial class MainViewModel
     /// none while the palette is open, the companion's only while there is one, and Alt+1–9 only while the
     /// focused pane has that many tabs (<see cref="TabNumber"/>).
     /// </summary>
-    public Action? ChordAction(Chord chord, ViewChords view)
+    public Action? ChordAction(Chord chord) => View is { } view ? ChordAction(chord, view) : null;
+
+    /// <inheritdoc cref="ChordAction(Chord)"/>
+    internal Action? ChordAction(Chord chord, IShellView view)
     {
         if (Palette.IsOpen)
             return null;

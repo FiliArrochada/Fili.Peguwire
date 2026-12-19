@@ -42,7 +42,7 @@ public sealed partial class MainViewModelTests
     (NewTerminalViewModel Dialog, Proposal Proposal) Proposed(ProposalBook book)
     {
         NewTerminalViewModel? opened = null;
-        _vm.NewTerminalRequested += d => opened = d;
+        _view.NewTerminalRequested += d => opened = d;
         var proposal = book.Add(Start())!;
         Assert.NotNull(opened);
         return (opened, proposal);
@@ -133,7 +133,7 @@ public sealed partial class MainViewModelTests
     {
         var (book, _) = Proposing();
         var opened = 0;
-        _vm.NewTerminalRequested += _ => opened++;
+        _view.NewTerminalRequested += _ => opened++;
         var (_, proposal) = Proposed(book); // opened once, as added
         book.WithdrawAll(); // the stop, before a second delivery of the post
 
@@ -152,7 +152,7 @@ public sealed partial class MainViewModelTests
         Assert.Empty(book.Pending);
 
         var opened = 0;
-        _vm.NewTerminalRequested += _ => opened++;
+        _view.NewTerminalRequested += _ => opened++;
         book.Add(Start(computer: "core-elsewhere"));
         Assert.Equal(0, opened);
         Assert.Empty(book.Pending);
@@ -175,7 +175,7 @@ public sealed partial class MainViewModelTests
     {
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Waiting() });
         AnswerConfirmation? asked = null;
-        _vm.AnswerRequested += a => asked = a;
+        _view.AnswerRequested += a => asked = a;
         var proposal = book.Add(new AnswerPlan { Computer = "core-a", Address = "t1", Started = 1000, Seq = 3, Agent = "claude", Text = "yes, go on" })!;
         Assert.NotNull(asked);
         return (asked, proposal);

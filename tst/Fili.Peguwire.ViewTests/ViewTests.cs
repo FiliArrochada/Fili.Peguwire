@@ -2674,7 +2674,7 @@ public sealed class ViewTests : IAsyncDisposable
         var settings = new SettingsViewModel(new AppSettings(), _ => { }, mac: false)
         {
             AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)],
-                new LinuxReporter(), _vm.ConfirmSetup!) { ClearAdvice = _vm.ClearAdviceLogAsync },
+                new LinuxReporter(), _vm.View!.ConfirmSetupAsync) { ClearAdvice = _vm.ClearAdviceLogAsync },
         };
         // A log of advice shown, to clear (design 28 §3).
         Directory.CreateDirectory(Path.Combine(_dir, "advice"));
@@ -2770,7 +2770,7 @@ public sealed class ViewTests : IAsyncDisposable
         pc.Dirs.Add("/home/dev/.claude");
         var settings = new SettingsViewModel(new AppSettings(), _ => { }, mac: false)
         {
-            AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)], new LinuxReporter(), _vm.ConfirmSetup!),
+            AgentSetup = new Fili.Peguwire.AgentSetup.AgentSetupViewModel([("dev-box", pc)], new LinuxReporter(), _vm.View!.ConfirmSetupAsync),
         };
         var view = new SettingsView { DataContext = settings };
         Window? settingsWindow = null, compareWindow = null;

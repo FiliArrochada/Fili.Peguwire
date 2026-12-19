@@ -121,7 +121,7 @@ public sealed partial class MainViewModel : ObservableObject
         });
         Chords = new ChordMap(settings.Current.Chords);
         // Step 4 only where this device lets others in (a computer); it ticks once any way in lists a device.
-        GetStarted = new GetStartedViewModel(settings, () => NewTerminalCommand.ExecuteAsync(null), () => StatesRequested?.Invoke(),
+        GetStarted = new GetStartedViewModel(settings, () => NewTerminalCommand.ExecuteAsync(null), () => View?.ShowStates(),
             PairingMethods.Count > 0 ? () => RequestPair() : null);
         CheckPaired();
         // The + beside Computers pairs a device (docs/design/17); where nothing pairs, it opens the connections.
@@ -135,7 +135,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Saved templates (design 33 §4.5): a copy on each computer's core, kept in step, shown merged.
         SavedTemplates = new SavedTemplatesSync(() => _templateStores.Values.ToList());
         _newTerminals = new NewTerminalFlow(computers, settings, ui, SavedTemplates, (request, on) => StartTerminalAsync(request, on),
-            dialog => NewTerminalRequested?.Invoke(dialog), editor => TemplateEditorRequested?.Invoke(editor), notice => ShowNotice(notice));
+            dialog => View?.ShowNewTerminal(dialog), editor => View?.ShowTemplateEditor(editor), notice => ShowNotice(notice));
         AskList = new AskList(item => OpenAsync(item), error => ShowError(error));
         _settingsFlow = new SettingsFlow(settings, () => computers.All, Joins, () => Links);
         foreach (var m in computers.All)
@@ -351,8 +351,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>There is something to read again: the status bar offers it.</summary>
     [ObservableProperty] private bool _hasRecentNotices;
 
-    /// <summary>The view shows <see cref="RecentNotices"/>.</summary>
-    public event Action? RecentNoticesRequested;
 
     [RelayCommand]
     private void DismissNotice()
@@ -363,7 +361,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowRecentNotices() => RecentNoticesRequested?.Invoke();
+    private void ShowRecentNotices() => View?.ShowRecentNotices();
+
+    /// <summary>The view, once it has attached itself: what only it can do (<see cref="IShellView"/>).</summary>
+    public IShellView? View { get; private set; }
+
+    /// <summary>The view attaches itself once its view model is set.</summary>
+    public void Attach(IShellView view) => View = view;
 
     /// <summary>A dialog could not open: say so, and log what happened (type and message, no content).</summary>
     public void ReportDialogFailure(Exception e)
@@ -438,17 +442,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Peguwire's own updates (never the core's).</summary>
     public UpdatesViewModel Updates { get; }
 
-    /// <summary>Raised to show the About window (version, licence, third-party notices).</summary>
-    public event Action? AboutRequested;
 
     /// <summary>The *Get started* card (design 19 §4 A), in the empty pane area and from the palette.</summary>
     public GetStartedViewModel GetStarted { get; }
 
-    /// <summary>The palette asked for *Get started*: the view opens it as a dialog.</summary>
-    public event Action? GetStartedRequested;
 
-    /// <summary>*Show me* on *Get started*: the view shows how each state looks.</summary>
-    public event Action? StatesRequested;
 
     /// <summary>
     /// Ticks *Get started*'s step 4 once a way in lists a device: off the UI thread, as listing reads files (the
@@ -482,7 +480,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Opens About (the status bar's version).</summary>
     [RelayCommand]
-    void ShowAbout() => AboutRequested?.Invoke();
+    void ShowAbout() => View?.ShowAbout();
 
     /// <summary>
     /// The window shows the Pasture in place of the panes (docs/design/20, owner 2026-12-01: one or the
@@ -537,8 +535,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A phone's paired computers, for the sidebar.</summary>
     public Pairing.ComputerListViewModel ComputerList { get; }
 
-    /// <summary>The view opens the Pair dialog, with a scanned link filled in when there is one.</summary>
-    public event Action<string?>? PairRequested;
 
     /// <summary>
     /// Opens the Pair dialog: the + beside Computers, the palette, the banner's button, or a
@@ -547,7 +543,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void RequestPair(string? link = null)
     {
         if (CanPair)
-            PairRequested?.Invoke(link);
+            View?.ShowPair(link);
     }
 
     public TerminalListViewModel Terminals { get; }
@@ -1154,7 +1150,7 @@ public sealed partial class MainViewModel : ObservableObject
         var view = _views();
         view.ColorScheme = look.Scheme;
         view.FontSize = look.FontSize;
-        view.ConfirmPaste = (lines, characters) => ConfirmPaste?.Invoke(address, lines, characters) ?? Task.FromResult(false);
+        view.ConfirmPaste = (lines, characters) => View?.ConfirmPasteAsync(address, lines, characters) ?? Task.FromResult(false);
         var supervisor = machine.Supervisor;
         var session = new TerminalSession(address, view, ct => supervisor.WaitForConnectionAsync(ct), _loggers.CreateLogger<TerminalSession>());
         var pane = new TerminalPaneViewModel(session, view, _ui);
@@ -1619,8 +1615,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- Clipboard ---------------------------------------------------------------------------
 
-    /// <summary>Asks before a paste of several lines, or a large one (address, lines, characters); true to paste. Set by the window.</summary>
-    public Func<string, int, int, Task<bool>>? ConfirmPaste { get; set; }
 
     TerminalPaneViewModel? FocusedPane => Slots.FirstOrDefault(s => s.Index == _focusedPane)?.Pane;
 
@@ -1796,11 +1790,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private Chord? _splitDownKey;
 
-    /// <summary>Raised to show the settings window; the view opens it.</summary>
-    public event Action<SettingsViewModel>? SettingsRequested;
 
-    /// <summary>Raised after saved settings are in use, for what only the view can apply (the theme, motion).</summary>
-    public event Action<AppSettings>? SettingsApplied;
 
     /// <summary>The theme in use, as a <see cref="Themes"/> word: the tab bar's theme menu marks it.</summary>
     public string Theme => Themes.Normalize(_settings.Current.Theme);
@@ -1813,7 +1803,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         _settings.Update(s => s with { Theme = theme });
         OnPropertyChanged(nameof(Theme));
-        SettingsApplied?.Invoke(_settings.Current);
+        View?.ApplySettings(_settings.Current);
     }
 
     /// <summary>The language chosen in settings (ISO 639-2), or null to follow the system: the bar's language menu marks it.</summary>
@@ -1841,13 +1831,13 @@ public sealed partial class MainViewModel : ObservableObject
         if (chosen == Language)
             return;
         _settings.Update(s => s with { Language = chosen });
-        SettingsApplied?.Invoke(_settings.Current);
+        View?.ApplySettings(_settings.Current);
         ApplyLanguage(chosen: true);
     }
 
     /// <summary>
     /// The language saved is the one in use: every word the app shows follows at once, whether or not a view
-    /// listens to <see cref="SettingsApplied"/>. Only a new choice switches it, so saving other settings never
+    /// is attached (<see cref="IShellView.ApplySettings"/> is the theme and motion). Only a new choice switches it, so saving other settings never
     /// touches the language in use.
     /// </summary>
     void ApplyLanguage(bool chosen)
@@ -1869,14 +1859,12 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(LanguageTip));
     }
 
-    /// <summary>Raised to open the *Agents* window (design 25): the archived sessions compared.</summary>
-    public event Action<Sessions.CompareViewModel>? CompareRequested;
 
     readonly SettingsFlow _settingsFlow;
 
     /// <inheritdoc cref="SettingsFlow.Compare"/>
     [RelayCommand]
-    private void OpenCompare() => CompareRequested?.Invoke(_settingsFlow.Compare());
+    private void OpenCompare() => View?.ShowCompare(_settingsFlow.Compare());
 
     [RelayCommand]
     private void OpenSettings() => ShowSettings(atCompanion: false);
@@ -1884,7 +1872,7 @@ public sealed partial class MainViewModel : ObservableObject
     void ShowSettings(bool atCompanion)
     {
         var opened = _settings.Current.Connections;
-        SettingsRequested?.Invoke(new SettingsViewModel(_settings.Current, saved => SaveSettings(opened, saved),
+        View?.ShowSettings(new SettingsViewModel(_settings.Current, saved => SaveSettings(opened, saved),
             onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null)
             {
                 AgentSetup = AgentSetupForSettings(), Companion = Companion, AtCompanion = atCompanion, Log = Log, Diagnostics = DiagnosticsText,
@@ -1899,7 +1887,7 @@ public sealed partial class MainViewModel : ObservableObject
         ApplyKeepRunning();
         ApplySettings(fontChanged);
         OnPropertyChanged(nameof(Theme));
-        SettingsApplied?.Invoke(saved);
+        View?.ApplySettings(saved);
         ApplyLanguage(languageChanged);
     }
 
@@ -1909,21 +1897,16 @@ public sealed partial class MainViewModel : ObservableObject
     /// <inheritdoc cref="SettingsFlow.Diagnostics"/>
     public string DiagnosticsText() => _settingsFlow.Diagnostics(Log);
 
-    /// <summary>
-    /// Shows a planned settings change and asks before it is made (the view's dialog). Null: no view
-    /// to ask in, so Settings › Agents is not offered.
-    /// </summary>
-    public Func<AgentSetup.SetupPreview, Task<bool>>? ConfirmSetup { get; set; }
 
     /// <summary>The reporters this app carries (the desktop's build ships them); replaced in tests.</summary>
     public AgentSetup.IReporterBinaries? Reporters { get; set; } = new AgentSetup.ShippedReporters();
 
     /// <summary>Settings › Agents for every computer in the window; null where it cannot be offered (no reporter, no view, not a computer).</summary>
     AgentSetup.AgentSetupViewModel? AgentSetupForSettings() =>
-        _access.OnComputer && ConfirmSetup is { } confirm && Reporters is { } reporters
+        _access.OnComputer && View is { } shell && Reporters is { } reporters
             && (reporters is not AgentSetup.ShippedReporters shipped || shipped.Any)
             ? new AgentSetup.AgentSetupViewModel(
-                Computers.All.Select(m => (m.Name, (AgentSetup.IComputerFiles)new AgentSetup.CoreComputerFiles(m.Supervisor))), reporters, confirm)
+                Computers.All.Select(m => (m.Name, (AgentSetup.IComputerFiles)new AgentSetup.CoreComputerFiles(m.Supervisor))), reporters, shell.ConfirmSetupAsync)
             {
                 ClearAdvice = _settings.Folder is null ? null : ClearAdviceLogAsync,
             }
@@ -1999,11 +1982,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---- New terminal (P5): the dialog is NewTerminalFlow's, where it shows is the window's -------------
 
-    /// <summary>Raised to show the new-terminal dialog; the view opens it.</summary>
-    public event Action<NewTerminalViewModel>? NewTerminalRequested;
 
-    /// <summary>A template is to be made or edited (from the new-terminal dialog): the view shows the editor.</summary>
-    public event Action<TemplateEditorViewModel>? TemplateEditorRequested;
 
     /// <summary>The person's saved templates on every connected computer, merged (design 33 §4.5).</summary>
     public SavedTemplatesSync SavedTemplates { get; }
@@ -2126,8 +2105,8 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_Settings, null, () => { OpenSettingsCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Compare_Open, null, () => { OpenCompareCommand.Execute(null); return Task.CompletedTask; }),
             new(Tr.Palette_CheckUpdates, null, () => Updates.CheckNowCommand.ExecuteAsync(null)),
-            new(Tr.Palette_About, null, () => { AboutRequested?.Invoke(); return Task.CompletedTask; }),
-            new(Tr.GetStarted_Title, null, () => { GetStarted.Bring(); GetStartedRequested?.Invoke(); return Task.CompletedTask; }),
+            new(Tr.Palette_About, null, () => { View?.ShowAbout(); return Task.CompletedTask; }),
+            new(Tr.GetStarted_Title, null, () => { GetStarted.Bring(); View?.ShowGetStarted(); return Task.CompletedTask; }),
         };
         // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
         commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),
@@ -2260,11 +2239,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     bool _tipShown;
 
-    /// <summary>
-    /// Shows a tip by what it is about (<see cref="Tips"/>), set by the view, which places it: false when what it points at
-    /// is not on screen (not laid out yet, a closed drawer), so it waits for the next time.
-    /// </summary>
-    public Func<string, bool>? ShowTip { get; set; }
 
     /// <summary>Whether a keyboard is the usual way in here: the palette's chord is taught only then.</summary>
     public bool HasKeyboard { get; init; } = PlatformDefaults.HasKeyboard;
@@ -2275,8 +2249,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     internal void Reached(string tip)
     {
-        if (_tipShown || ShowTip is not { } show || (tip == Tips.Palette && !HasKeyboard) || _settings.Current.TipsSeen?.Contains(tip) == true
-            || !show(tip))
+        if (_tipShown || View is not { } shell || (tip == Tips.Palette && !HasKeyboard) || _settings.Current.TipsSeen?.Contains(tip) == true
+            || !shell.ShowTip(tip))
             return;
         _tipShown = true;
         _settings.Update(s => s with { TipsSeen = (s.TipsSeen ?? []).Append(tip).ToList() });

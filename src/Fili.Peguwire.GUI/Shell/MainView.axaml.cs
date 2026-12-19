@@ -493,60 +493,9 @@ public partial class MainView : UserControl
                     ShowPastureOrPanes(vm, moveFocus: true);
             };
             ShowPastureOrPanes(vm, moveFocus: false);
-            vm.NewTerminalRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_NewTerminal, close =>
-            {
-                dialog.Closed += _ => close(null);
-                return new NewTerminalView { DataContext = dialog };
-            });
-            vm.AnswerRequested += answer => _ = ConfirmAnswerAsync(vm, answer);
-            // Over the new-terminal dialog: an overlay stacks it, a window opens it over the main one.
-            vm.TemplateEditorRequested += async editor =>
-            {
-                await Dialogs.ShowAsync(editor.Title, close =>
-                {
-                    editor.Closed += _ => close(null);
-                    return new TemplateEditorView { DataContext = editor };
-                });
-                // Escape or the window's close button: cancelled (nothing once it was saved).
-                editor.CancelCommand.Execute(null);
-            };
-            vm.ConfirmSetup = ConfirmSetupAsync;
-            vm.SettingsRequested += dialog => _ = Dialogs.ShowAsync(Tr.Main_Settings, close =>
-            {
-                dialog.Closed += () => close(null);
-                return new SettingsView { DataContext = dialog };
-            }, DialogSize.Form);
-            vm.CompareRequested += compare => _ = Dialogs.ShowAsync(Tr.Compare_Title, close =>
-            {
-                var view = new Sessions.CompareView { DataContext = compare };
-                view.Closed += () => close(null);
-                view.RenameRequested += async row =>
-                {
-                    if (await Prompt(Tr.Compare_RenameTitle, row.Name) is { } name)
-                        compare.Rename(row, name);
-                };
-                return view;
-            }, DialogSize.Large);
-            vm.SettingsApplied += settings =>
-            {
-                App.ApplyTheme(settings.Theme);
-                App.ApplyMotion(settings);
-            };
-            // A Task, never async void: a failure building the dialog stays in it rather than ending the app.
-            vm.PairRequested += link => _ = PairAsync(vm, link);
+            vm.Attach(this);
             vm.Connection.PairRequested += () => vm.RequestPair();
             vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
-            vm.ConfirmPaste = ConfirmPasteAsync;
-            vm.AboutRequested += () => _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(vm.Updates.Version, () => close(null)), DialogSize.Large);
-            vm.ShowTip = ShowTip;
-            vm.GetStartedRequested += () => _ = Dialogs.ShowAsync(Tr.GetStarted_Title, close =>
-            {
-                var card = new GetStartedView { DataContext = vm.GetStarted };
-                // An overlay titles the card itself; a window's small title bar does not.
-                card.Get<TextBlock>("Heading").IsVisible = !Dialogs.ShowsTitle;
-                return WithOk(card, close);
-            });
-            vm.StatesRequested += () => _ = Dialogs.ShowAsync(Tr.GetStarted_StatesTitle, close => WithOk(new AgentStatesView { MaxWidth = 520 }, close));
             vm.Updates.NotesRequested += (version, notes) => _ = Dialogs.ShowAsync(Fmt(Tr.Updates_NotesTitle, version), close => NotesContent(Fmt(Tr.Updates_NotesTitle, version), notes, close), DialogSize.Form);
             vm.ValleyResearchNavigation += inbox =>
             {
@@ -557,7 +506,6 @@ public partial class MainView : UserControl
                 else
                     study.Find();
             };
-            vm.RecentNoticesRequested += () => _ = Dialogs.ShowAsync(Tr.Notice_Recent, close => RecentNotices(vm, close));
         };
         // The button goes away with the banner once connected: give the keys back to the pane, or they go nowhere.
         BannerAction.Click += (_, _) => Dispatcher.Post(() => ViewModel?.RefocusPane());
@@ -1276,15 +1224,11 @@ public partial class MainView : UserControl
 
     void OnChord(object? sender, KeyEventArgs e)
     {
-        if (ViewModel is not { } vm || vm.ChordAction(ChordInput.ChordOf(e), ViewChordsOf(vm)) is not { } chord)
+        if (ViewModel is not { } vm || vm.ChordAction(ChordInput.ChordOf(e)) is not { } chord)
             return;
         e.Handled = true; // never reaches the program
         chord();
     }
-
-    /// <summary>What the chords ask of this view (<see cref="MainViewModel.ChordAction"/>).</summary>
-    ViewChords ViewChordsOf(MainViewModel vm) =>
-        new(OpenPalette, FocusSidebar, () => { if (vm.Companion is { } companion) ToggleCompanion(companion); });
 
     /// <summary>A paste the program could run line by line, or a large one, is confirmed first; Cancel is the default.</summary>
     Task<bool> ConfirmPasteAsync(string address, int lines, int characters)
@@ -1482,18 +1426,9 @@ public partial class MainView : UserControl
     /// view only draws them and does what only it can (asks, confirms, copies). Null for a row with nothing to offer.
     /// </summary>
     ContextMenu? NodeMenu(object node) =>
-        ViewModel is { } vm && vm.RowMenu(node, RowMenuViewOf(vm)) is { } entries
+        ViewModel is { } vm && vm.RowMenu(node) is { } entries
             ? new ContextMenu { ItemsSource = entries.Select(MenuControl).ToList() }
             : null;
-
-    /// <summary>What a row's menu asks of this view.</summary>
-    RowMenuView RowMenuViewOf(MainViewModel vm) => new(
-        (title, text, hint) => Prompt(title, text, hint),
-        ShowAgentDetailsAsync,
-        terminal => ConfirmStartFreshAsync(vm, terminal),
-        terminal => ConfirmEndAsync(vm, terminal),
-        terminal => ConfirmRemoveAsync(vm, terminal),
-        text => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask);
 
     /// <summary>A menu entry as drawn: a separator, a submenu, or an item that acts; one that is off says why when it can.</summary>
     static Control MenuControl(MenuEntry entry)

@@ -37,8 +37,6 @@ public sealed partial class MainViewModel
 
     Companion.CompanionViewModel? _companion;
 
-    /// <summary>An answer is to be confirmed: the view shows it (its pane is already on screen).</summary>
-    public event Action<AnswerConfirmation>? AnswerRequested;
 
     /// <summary>
     /// Takes the companion's proposals (set by the app once): each one added opens today's dialog for it, a
@@ -126,7 +124,7 @@ public sealed partial class MainViewModel
         var lines = new List<string> { Tr.Companion_AnswerShown };
         if (!here)
             lines.Add(Tr.Companion_AnswerUnconfirmed);
-        AnswerRequested?.Invoke(new AnswerConfirmation(Fmt(Tr.Companion_AnswerTitle, item.Title), Fmt(Tr.Companion_AnswerLead, item.Title, plan.Agent),
+        View?.ConfirmAnswer(new AnswerConfirmation(Fmt(Tr.Companion_AnswerTitle, item.Title), Fmt(Tr.Companion_AnswerLead, item.Title, plan.Agent),
             plan.Text, string.Join("\n\n", lines), () => GoAnswerAsync(machine, proposal, plan, here), () => _book!.Withdraw(proposal.Id),
             closed => WhenWithdrawn(proposal.Id, closed)));
     }

@@ -46,7 +46,14 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, _store, joined, _actions);
         _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => { var v = new SilentView(); _made.Add(v); return v; }, NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), processes: _running);
+        _vm.Attach(_view);
     }
+
+    /// <summary>The view the view model under test asks things of.</summary>
+    readonly RecordingShellView _view = new();
+
+    /// <inheritdoc cref="_view"/>
+    internal RecordingShellView View => _view;
 
     /// <summary>The view model under test, for a class that must run in another collection (<see cref="LanguageSwitch"/>).</summary>
     internal MainViewModel Vm => _vm;
@@ -60,17 +67,11 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     /// <summary>Every terminal view made, oldest first: the last one made for a terminal is the one on screen.</summary>
     readonly List<SilentView> _made = [];
 
-    readonly List<string> _viewDid = [];
-
-    /// <summary>A view that records what a row's menu asked of it; a prompt answers from <paramref name="answers"/>.</summary>
-    RowMenuView MenuView(params string?[] answers)
+    /// <summary>Prompts answer <paramref name="answers"/> in turn, then cancel.</summary>
+    void Answering(params string?[] answers)
     {
-        var left = new Queue<string?>(answers);
-        Task Did(string what) { _viewDid.Add(what); return Task.CompletedTask; }
-        return new RowMenuView(
-            (title, _, _) => { _viewDid.Add("prompt"); return Task.FromResult(left.Count > 0 ? left.Dequeue() : null); },
-            t => Did("details:" + t.Address), t => Did("fresh:" + t.Address), t => Did("end:" + t.Address),
-            t => Did("remove:" + t.Address), text => Did("copy:" + text));
+        foreach (var answer in answers)
+            _view.Answers.Enqueue(answer);
     }
 
     static MenuEntry Entry(IReadOnlyList<MenuEntry> menu, string header) => Assert.Single(menu, e => e.Header == header);
@@ -82,7 +83,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         await _vm.NewWorkspaceCommand.ExecuteAsync(null);
         var other = _store.Document.Workspaces[^1].Id;
 
-        var menu = _vm.RowMenu(Row("t1"), MenuView())!;
+        var menu = _vm.RowMenu(Row("t1"))!;
 
         var line = menu.ToList().FindIndex(e => e.IsSeparator);
         Assert.True(line > 0);
@@ -97,7 +98,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
 
         await Entry(menu, Tr.Menu_End).Run!();
         await Entry(menu, Tr.Menu_CopyAddress).Run!();
-        Assert.Equal(["end:t1", "copy:t1"], _viewDid);
+        Assert.Equal(["end:t1", "copy:t1"], _view.Did);
     }
 
     [Fact]
@@ -105,7 +106,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", state: TerminalStates.Finished) });
 
-        var menu = _vm.RowMenu(Row("t1"), MenuView())!;
+        var menu = _vm.RowMenu(Row("t1"))!;
 
         Assert.False(Entry(menu, Tr.Menu_End).Enabled);
         Assert.True(Entry(menu, Tr.Menu_RemoveFromList).Enabled);
@@ -116,34 +117,34 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task Renaming_from_a_rows_menu_asks_the_view_and_a_cancelled_question_renames_nothing()
     {
         await InWorkspace("t1");
-        var menu = _vm.RowMenu(Row("t1"), MenuView(null, "Nightly build"))!;
+        Answering(null, "Nightly build");
+        var menu = _vm.RowMenu(Row("t1"))!;
 
         await Entry(menu, Tr.Menu_Rename).Run!();
         Assert.False(_store.Document.Names.ContainsKey("t1"));
         await Entry(menu, Tr.Menu_Rename).Run!();
 
         Assert.Equal("Nightly build", _store.Document.Names["t1"]);
-        Assert.Equal(["prompt", "prompt"], _viewDid);
+        Assert.Equal(["prompt", "prompt"], _view.Did);
     }
 
     [Fact]
     public void A_row_that_is_neither_a_terminal_nor_a_workspace_has_no_menu() =>
-        Assert.Null(_vm.RowMenu(new object(), MenuView()));
+        Assert.Null(_vm.RowMenu(new object()));
 
-    ViewChords ViewChords() => new(() => _viewDid.Add("palette"), () => _viewDid.Add("sidebar"), () => _viewDid.Add("companion"));
 
     Chord KeyOf(string id) => _vm.Chords.KeyOf(id) ?? throw new InvalidOperationException(id + " has no key");
 
     [Fact]
     public void A_chord_asks_the_view_for_what_only_it_does_and_none_is_taken_while_the_palette_is_open()
     {
-        _vm.ChordAction(KeyOf(ChordMap.Palette), ViewChords())!();
-        _vm.ChordAction(KeyOf(ChordMap.FocusSidebar), ViewChords())!();
-        Assert.Equal(["palette", "sidebar"], _viewDid);
+        _vm.ChordAction(KeyOf(ChordMap.Palette))!();
+        _vm.ChordAction(KeyOf(ChordMap.FocusSidebar))!();
+        Assert.Equal(["palette", "sidebar"], _view.Did);
 
         _vm.Palette.Open([]);
-        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Palette), ViewChords()));
-        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.NewTerminal), ViewChords()));
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Palette)));
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.NewTerminal)));
     }
 
     [Fact]
@@ -151,10 +152,10 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _vm.Chords = new ChordMap(new Dictionary<string, string> { [ChordMap.Companion] = "Ctrl+Alt+C" });
 
-        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Companion), ViewChords())); // no companion in this window
-        Assert.Null(_vm.ChordAction(new Chord(ChordKey.D2, ChordModifiers.Alt), ViewChords())); // no pane with tabs
-        Assert.NotNull(_vm.ChordAction(KeyOf(ChordMap.NewTerminal), ViewChords()));
-        Assert.Empty(_viewDid);
+        Assert.Null(_vm.ChordAction(KeyOf(ChordMap.Companion))); // no companion in this window
+        Assert.Null(_vm.ChordAction(new Chord(ChordKey.D2, ChordModifiers.Alt))); // no pane with tabs
+        Assert.NotNull(_vm.ChordAction(KeyOf(ChordMap.NewTerminal)));
+        Assert.Empty(_view.Did);
     }
 
     [Fact]
@@ -194,7 +195,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         var shown = new List<string>();
         var onScreen = false;
-        _vm.ShowTip = tip =>
+        _view.ShowTip = tip =>
         {
             if (!onScreen)
                 return false;
@@ -221,7 +222,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task Get_started_follows_the_terminals_listed_and_the_palette_opens_it()
     {
         var opened = 0;
-        _vm.GetStartedRequested += () => opened++;
+        _view.GetStartedRequested += () => opened++;
         Assert.Equal(3, _vm.GetStarted.Steps.Count); // nothing to let a device in with here: no pairing step
 
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", "working") });
@@ -238,7 +239,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _settings.Update(s => s with { TipsSeen = [Tips.States, Tips.Palette] });
         var shown = new List<string>();
-        _vm.ShowTip = tip =>
+        _view.ShowTip = tip =>
         {
             shown.Add(tip);
             return true;
@@ -314,7 +315,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.False(Assert.Single(_vm.RecentNotices).IsError);
 
         var asked = false;
-        _vm.RecentNoticesRequested += () => asked = true;
+        _view.RecentNoticesRequested += () => asked = true;
         _vm.OpenPalette();
         await _vm.Palette.Items.Single(i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Palette_RecentNotices).Run();
         Assert.True(asked);
@@ -1226,7 +1227,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public void The_theme_menu_saves_and_applies_a_choice_at_once()
     {
         AppSettings? applied = null;
-        _vm.SettingsApplied += s => applied = s;
+        _view.SettingsApplied += s => applied = s;
         var changed = new List<string?>();
         _vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -1243,7 +1244,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _vm.SetThemeCommand.Execute(Themes.Light);
         var applied = 0;
-        _vm.SettingsApplied += _ => applied++;
+        _view.SettingsApplied += _ => applied++;
 
         _vm.SetThemeCommand.Execute("sepia");
         _vm.SetThemeCommand.Execute(Themes.Light);
@@ -1304,7 +1305,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: new FakeComputers());
         var asked = new List<string?>();
-        vm.PairRequested += asked.Add;
+        var view = new RecordingShellView();
+        vm.Attach(view);
+        view.PairRequested += asked.Add;
 
         vm.ComputerRows.AddCommand.Execute(null);
         vm.OpenPalette();
@@ -1328,7 +1331,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
         SettingsViewModel? dialog = null;
-        vm.SettingsRequested += d => dialog = d;
+        var view = new RecordingShellView();
+        vm.Attach(view);
+        view.SettingsRequested += d => dialog = d;
         vm.OpenSettingsCommand.Execute(null);
 
         dialog!.Connections.Single().RemoveCommand.Execute(null);
@@ -1356,7 +1361,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
             Links = new Pairing.ComputerLinks(core, "/opt/peguwire/Fili.Peguwire.Desktop"),
         };
         SettingsViewModel? dialog = null;
-        vm.SettingsRequested += d => dialog = d;
+        var view = new RecordingShellView();
+        vm.Attach(view);
+        view.SettingsRequested += d => dialog = d;
         vm.OpenSettingsCommand.Execute(null);
 
         dialog!.Connections.Single().Name = "homelab";
@@ -1383,7 +1390,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
         SettingsViewModel? dialog = null;
-        vm.SettingsRequested += d => dialog = d;
+        var view = new RecordingShellView();
+        vm.Attach(view);
+        view.SettingsRequested += d => dialog = d;
         vm.OpenSettingsCommand.Execute(null);
 
         // While it is open, box unpairs this desktop (forgotten, key gone) and laptop is joined.
@@ -1443,7 +1452,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public void Where_nothing_pairs_the_plus_opens_the_connections()
     {
         var opened = false;
-        _vm.SettingsRequested += _ => opened = true;
+        _view.SettingsRequested += _ => opened = true;
 
         _vm.ComputerRows.AddCommand.Execute(null);
 

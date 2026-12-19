@@ -29,7 +29,9 @@ joining a computer (`ComputerPairing`). The solution builds every head, so it ne
 and wasm-tools workloads. Anything that starts a process, uses Velopack or needs `Avalonia.Desktop`
 belongs in the desktop head (or a desktop-only `.Host` project), behind an interface in the base.
 
-**The app is `MainView`** (a `UserControl`); `MainWindow` only hosts it on the desktop. **Dialogs open
+**The app is `MainView`** (a `UserControl`); `MainWindow` only hosts it on the desktop. `MainViewModel`
+reaches it only through `IShellView` (dialogs, questions, theme, focus, clipboard), which the view attaches
+once (`MainViewModel.Attach`); tests attach a `RecordingShellView`. **Dialogs open
 through `MainView.Dialogs` (`IDialogHost`), never `new Window` / `ShowDialog` in the base**:
 `WindowDialogHost` on the desktop, `OverlayDialogHost` (in `DialogLayer`) where there is one view. A
 dialog's content is a `UserControl` (`NewTerminalView`, `SettingsView`, `AboutView`) or built in code,
