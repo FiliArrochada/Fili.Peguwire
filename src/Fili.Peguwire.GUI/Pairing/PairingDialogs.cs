@@ -797,7 +797,7 @@ public static class PairingDialogs
         });
     }
 
-    static StackPanel Body(double width) => new() { Margin = new Thickness(24, 16), Spacing = 14, MaxWidth = width };
+    static StackPanel Body(double width) => Shell.DialogParts.Body(14, width);
 
     static TextBlock Text(string text) => new() { Text = text, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
 
@@ -865,10 +865,5 @@ public static class PairingDialogs
         return button;
     }
 
-    static Control Buttons(params Button[] buttons)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        row.Children.AddRange(buttons);
-        return row;
-    }
+    static Control Buttons(params Button[] buttons) => Shell.DialogParts.Buttons(buttons);
 }

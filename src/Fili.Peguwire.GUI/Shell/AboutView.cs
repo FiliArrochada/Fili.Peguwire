@@ -18,9 +18,8 @@ public sealed class AboutView : UserControl
         var closeButton = new Button { Content = Tr.Common_Close, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
         closeButton.Click += (_, _) => close();
         var text = $"{Read(LicenceFile)}\n\n{Read(NoticesFile)}";
-        Content = new DockPanel
+        var page = new DockPanel
         {
-            Margin = new Thickness(24, 16),
             Children =
             {
                 Top(new TextBlock { Text = $"Peguwire {version}", Classes = { "h6" } }),
@@ -39,6 +38,9 @@ public sealed class AboutView : UserControl
                 },
             },
         };
+        // The dialogs' padding token, following the theme.
+        page.Bind(MarginProperty, page.GetResourceObservable("PeguDialogPadding"));
+        Content = page;
     }
 
     static Control Top(Control c)

@@ -299,7 +299,7 @@ public sealed class OverlayDialogHost(Panel layer) : IDialogHost
         KeyboardNavigation.SetTabNavigation(card, KeyboardNavigationMode.Cycle);
         frame.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Key.Escape)
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None)
             {
                 Close(null);
                 e.Handled = true;

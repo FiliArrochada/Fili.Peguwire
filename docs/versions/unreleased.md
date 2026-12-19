@@ -31,5 +31,7 @@ do first. The rules are in README.md. -->
   at that moment is now disconnected quietly.
 - **Settings › Motion and Rendering are kept.** Choosing them and saving now sticks; before, the
   choice was lost and the next start went back to the default.
+- **On a phone or a page, a dialog closes on Escape alone.** Escape with Shift, Ctrl or Alt held
+  closed it as well, unlike on a computer; now both close only on Escape itself.
 
 ## Before you update

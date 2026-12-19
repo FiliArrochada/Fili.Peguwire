@@ -260,6 +260,7 @@ public partial class MainView : UserControl
         InitializeComponent();
         // Made again as it opens too, so the names follow a language changed in Settings.
         LanguageMenu.Opening += (_, _) => FillLanguageMenu();
+        _ask = new ShellDialogs(this, () => Dialogs);
         Dialogs = _overlay = new OverlayDialogHost(DialogLayer);
         SetTouch(OperatingSystem.IsAndroid() || OperatingSystem.IsIOS());
         AddHandler(PointerPressedEvent, (_, e) => SetTouch(e.Pointer.Type == PointerType.Touch), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -413,7 +414,7 @@ public partial class MainView : UserControl
             if (e.Source is Button { Classes: var c, DataContext: TerminalItemViewModel { Agent: not null } item } && c.Contains("agentSummary"))
             {
                 e.Handled = true;
-                _ = ShowAgentDetailsAsync(item);
+                _ = _ask.ShowAgentDetailsAsync(item);
             }
             else if (e.Source is Button { Classes: var f, DataContext: TerminalItemViewModel fresh } && f.Contains("freshCue")
                      && ViewModel is { } vm && StartFresh.Offered(fresh))
@@ -428,7 +429,7 @@ public partial class MainView : UserControl
             if (e.Source is Button { Classes: var c, DataContext: UsageWarning warning } && c.Contains("usageWarning"))
             {
                 e.Handled = true;
-                _ = ShowAgentDetailsAsync(warning.Row);
+                _ = _ask.ShowAgentDetailsAsync(warning.Row);
             }
         });
         // A full split opens a terminal by splitting the focused pane along its longer side on screen.
@@ -496,7 +497,7 @@ public partial class MainView : UserControl
             vm.Attach(this);
             vm.Connection.PairRequested += () => vm.RequestPair();
             vm.Connection.RestartHereRequested += () => _ = ConfirmRestartHereAsync(vm.Connection);
-            vm.Updates.NotesRequested += (version, notes) => _ = Dialogs.ShowAsync(Fmt(Tr.Updates_NotesTitle, version), close => NotesContent(Fmt(Tr.Updates_NotesTitle, version), notes, close), DialogSize.Form);
+            vm.Updates.NotesRequested += (version, notes) => _ = Dialogs.ShowAsync(Fmt(Tr.Updates_NotesTitle, version), close => _ask.NotesContent(Fmt(Tr.Updates_NotesTitle, version), notes, close), DialogSize.Form);
             vm.ValleyResearchNavigation += inbox =>
             {
                 if (PastureHost.Children.FirstOrDefault() is not Pasture.ValleyStudyView study)
@@ -520,7 +521,7 @@ public partial class MainView : UserControl
                 return;
             var picked = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Tr.Dlg_WhereIsHc, AllowMultiple = false });
             if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path && vm.Connection.UseHc(path) is { } error)
-                await Inform(Tr.Dlg_FileCannotBeUsed, error);
+                await _ask.Inform(Tr.Dlg_FileCannotBeUsed, error);
         };
         Banner.SizeChanged += (_, e) => PlaceBannerActions(e.NewSize.Width);
         // ssh's questions wait until the view is on screen: a dialog window needs a shown owner.
@@ -586,49 +587,10 @@ public partial class MainView : UserControl
                 closeDialog = close;
                 if (gone.IsCancellationRequested)
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => close(null));
-                return SshQuestionContent(title, question, hostKey, close);
+                return _ask.SshQuestionContent(title, question, hostKey, close);
             });
             return answer as string;
         });
-
-    Control SshQuestionContent(string title, SshQuestion question, bool hostKey, Action<object?> close)
-    {
-        var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 560 };
-        if (!Dialogs.ShowsTitle)
-            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(new TextBlock { Text = hostKey ? Tr.Ssh_HostKeyNote : Tr.Ssh_AskNote, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
-        // ssh's words, never translated: they carry the host, the key type and the fingerprint.
-        body.Children.Add(new SelectableTextBlock
-        {
-            Text = question.Prompt.Trim(),
-            FontFamily = TokenOf.TerminalFont,
-            FontSize = TokenOf.CaptionFontSize(this),
-            TextWrapping = TextWrapping.Wrap,
-        });
-        var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
-        cancel.Click += (_, _) => close(null);
-        Button go;
-        if (hostKey)
-        {
-            // Trusting is never the default: Enter and Esc both cancel.
-            cancel.IsDefault = true;
-            go = new Button { Content = Tr.Ssh_Trust, Classes = { "filled", "primary" } };
-            go.Click += (_, _) => close(SshQuestion.Yes);
-            FocusWhenShown(cancel);
-        }
-        else
-        {
-            var box = new TextBox { PasswordChar = '•', MinWidth = 300 };
-            AutomationProperties.SetName(box, Tr.Ssh_Answer);
-            body.Children.Add(box);
-            go = new Button { Content = Tr.Ssh_Connect, IsDefault = true, Classes = { "filled", "primary" } };
-            go.Click += (_, _) => close(box.Text ?? "");
-            FocusWhenShown(box);
-        }
-
-        body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, go } });
-        return body;
-    }
 
     /// <summary>
     /// Where dialogs open: in this view by default; the desktop window puts them in windows. Callers
@@ -1234,7 +1196,7 @@ public partial class MainView : UserControl
     Task<bool> ConfirmPasteAsync(string address, int lines, int characters)
     {
         var question = Questions.Paste(address, lines, characters);
-        return Confirm(question.Title, question.Body, Tr.Palette_Paste, destructive: false);
+        return _ask.Confirm(question.Title, question.Body, Tr.Palette_Paste, destructive: false);
     }
 
     /// <summary>The recent notices, newest first: the time, then the words (errors in the error colour).</summary>
@@ -1287,6 +1249,9 @@ public partial class MainView : UserControl
     }
 
     readonly OverlayDialogHost _overlay;
+
+    /// <summary>How this view's dialogs are built (<see cref="ShellDialogs"/>).</summary>
+    readonly ShellDialogs _ask;
 
     /// <summary>The row's or tab's menu last opened, for Back.</summary>
     ContextMenu? _openMenu;
@@ -1463,14 +1428,13 @@ public partial class MainView : UserControl
         // Cancel is the default; End, or End and remove (its record goes too, once the core has it finished).
         var answer = await Dialogs.ShowAsync(title, close =>
         {
-            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
+            var cancel = DialogParts.Cancel(() => close(null));
             var andRemove = new Button { Content = Tr.End_ActionAndRemove, Classes = { "outlined", "error" } };
             var end = new Button { Content = Tr.End_Action, Classes = { "filled", "error" } };
-            cancel.Click += (_, _) => close(null);
             andRemove.Click += (_, _) => close(true);
             end.Click += (_, _) => close(false);
-            FocusWhenShown(cancel);
-            return Message(title, question.Body, cancel, andRemove, end);
+            DialogParts.FocusWhenShown(cancel);
+            return _ask.Message(title, question.Body, cancel, andRemove, end);
         });
         if (answer is bool remove)
             await vm.EndConfirmedAsync(terminal, remove);
@@ -1482,10 +1446,10 @@ public partial class MainView : UserControl
     /// </summary>
     async Task ConfirmRestartHereAsync(Connection.ConnectionViewModel connection)
     {
-        if (!await Confirm(Tr.Restart_Title, Tr.Restart_Body, Tr.Restart_Action))
+        if (!await _ask.Confirm(Tr.Restart_Title, Tr.Restart_Body, Tr.Restart_Action))
             return;
         if (await connection.RestartHereAsync() is { } failed)
-            await Inform(Tr.Restart_Title, failed);
+            await _ask.Inform(Tr.Restart_Title, failed);
     }
 
     /// <summary>
@@ -1500,7 +1464,7 @@ public partial class MainView : UserControl
         try
         {
             // Withdrawn while shown (the stop, its time out): the dialog closes as Cancel would.
-            confirmed = await Confirm(answer.Title, answer.Message, Tr.Companion_AnswerGo, destructive: false,
+            confirmed = await _ask.Confirm(answer.Title, answer.Message, Tr.Companion_AnswerGo, destructive: false,
                 literals: [(answer.Lead, answer.Text)], closer: cancel => listening = answer.WhenWithdrawn?.Invoke(cancel));
         }
         finally
@@ -1519,12 +1483,11 @@ public partial class MainView : UserControl
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         var question = Questions.Remove(terminal);
-        if (await Confirm(question.Title, question.Body, Tr.Common_Remove))
+        if (await _ask.Confirm(question.Title, question.Body, Tr.Common_Remove))
             await vm.RemoveConfirmedAsync(terminal);
     }
 
 
-    /// <summary>A yes/no question whose safe answer is the default (Esc and Enter both cancel).</summary>
     /// <summary>
     /// *Start fresh with handoff* types into the agent and starts another, so it is said and confirmed
     /// first (D11), showing each text it types and the command it starts word for word (22d step 4); Cancel
@@ -1543,7 +1506,7 @@ public partial class MainView : UserControl
         // The saving first, when known: opened from "↻ ≈ 51.5k", the dialog says what that number is for.
         var question = Questions.Handoff(terminal, plan);
         // Destructive: once the fresh agent is up, the old one is ended (the body says so).
-        if (await Confirm(question.Title, question.Body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
+        if (await _ask.Confirm(question.Title, question.Body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
                 literals: StartFresh.Shown(plan, terminal.Title)))
             await vm.StartFreshConfirmedAsync(terminal, plan);
     }
@@ -1589,132 +1552,6 @@ public partial class MainView : UserControl
         rows[1].Height = treeOpen ? GridLength.Star : GridLength.Auto;
         rows[2].Height = treeOpen || !agentsOpen ? GridLength.Auto : GridLength.Star;
         AgentsScroll.MaxHeight = treeOpen ? Math.Max(120, Sidebar.Bounds.Height / 2 - 40) : double.PositiveInfinity;
-    }
-
-    /// <summary>
-    /// A question with Cancel (the default) and <paramref name="action"/>. A window's own title bar is
-    /// narrow and the heading repeats the question, so <paramref name="windowTitle"/> can name it shorter
-    /// there; an overlay, whose card shows the title as its heading, always gets the question.
-    /// </summary>
-    async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null,
-        IReadOnlyList<(string Caption, string Text)>? literals = null, Action<Action>? closer = null)
-    {
-        var answer = await Dialogs.ShowAsync(Dialogs.ShowsTitle ? title : windowTitle ?? title, close =>
-        {
-            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
-            var go = new Button { Content = action, Classes = { "filled", destructive ? "error" : "primary" } };
-            cancel.Click += (_, _) => close(false);
-            go.Click += (_, _) => close(true);
-            closer?.Invoke(() => close(false));
-            FocusWhenShown(cancel);
-            return Message(title, message, literals, cancel, go);
-        });
-        return answer is true;
-    }
-
-    /// <summary>
-    /// Every fact the agent's hooks reported (docs/design/22 §J), label beside value, as it was when
-    /// opened. Numbers and ids only, as the report carries; selectable, so a session id can be copied.
-    /// </summary>
-    Task ShowAgentDetailsAsync(TerminalItemViewModel terminal)
-    {
-        if (terminal.Agent is not { } report)
-            return Task.CompletedTask;
-        var title = $"{Tr.Agent_Details} · {terminal.Title}";
-        return Dialogs.ShowAsync(title, close =>
-        {
-            var rows = AgentTexts.DetailRows(report, terminal.Clock);
-            // Label, a usage window's bar (as the sidebar's limits line draws it), value; other facts span the bar's column.
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), ColumnSpacing = 16, RowSpacing = 6 };
-            for (var i = 0; i < rows.Count; i++)
-            {
-                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                var label = new TextBlock { Text = rows[i].Label, Classes = { "body2" }, Foreground = this.FindResource("FiliTextSecondaryBrush") as IBrush };
-                // Heard in reading order, label then value ("Model", "opus"): a text is heard as its text, whatever name it is given.
-                var value = new SelectableTextBlock { Text = rows[i].Value, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
-                Grid.SetRow(label, i);
-                Grid.SetRow(value, i);
-                grid.Children.Add(label);
-                if (rows[i].Bar is { } share)
-                {
-                    // Drawn only: the value beside it says the share in words, so a screen reader skips it.
-                    var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
-                    var band = AgentTexts.Band(share);
-                    foreach (var filled in AgentTexts.QuotaCells(share))
-                    {
-                        var cell = new Border { Classes = { "quotaCell" } };
-                        cell.Classes.Set("filled", filled);
-                        cell.Classes.Set("mid", band == QuotaBand.Mid);
-                        cell.Classes.Set("high", band == QuotaBand.High);
-                        bar.Children.Add(cell);
-                    }
-                    AutomationProperties.SetAccessibilityView(bar, AccessibilityView.Raw);
-                    Grid.SetRow(bar, i);
-                    Grid.SetColumn(bar, 1);
-                    Grid.SetColumn(value, 2);
-                    grid.Children.Add(value);
-                    grid.Children.Add(bar);
-                }
-                else
-                {
-                    Grid.SetColumn(value, 1);
-                    Grid.SetColumnSpan(value, 2);
-                    grid.Children.Add(value);
-                }
-            }
-            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
-            ok.Click += (_, _) => close(null);
-            FocusWhenShown(ok);
-            var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MinWidth = 320, MaxWidth = 480 };
-            if (!Dialogs.ShowsTitle)
-                body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
-            body.Children.Add(grid);
-            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } });
-            return body;
-        });
-    }
-
-    /// <summary>
-    /// Settings › Agents asks before it changes an agent's settings (D9): what Peguwire copies where,
-    /// the change itself line by line (added lines marked +, taken out -), and what follows. Cancel is
-    /// the default; the change is made only on Set up.
-    /// </summary>
-    async Task<bool> ConfirmSetupAsync(AgentSetup.SetupPreview preview)
-    {
-        var answer = await Dialogs.ShowAsync(preview.Title, close =>
-        {
-            var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 720 };
-            if (!Dialogs.ShowsTitle)
-                body.Children.Add(new TextBlock { Text = preview.Title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
-            body.Children.Add(new SelectableTextBlock { Text = preview.Body, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
-            var diff = new SelectableTextBlock { FontFamily = TokenOf.TerminalFont, FontSize = TokenOf.CaptionFontSize(this) };
-            var added = this.FindResource("FiliSuccessTextBrush") as IBrush;
-            var removed = this.FindResource("FiliErrorTextBrush") as IBrush;
-            var quiet = this.FindResource("FiliTextSecondaryBrush") as IBrush;
-            diff.Inlines = [];
-            foreach (var line in preview.Diff)
-            {
-                // The mark says it as well as the colour: + added, - taken out.
-                var (mark, brush) = line.Kind switch { '+' => ("+ ", added), '-' => ("- ", removed), '…' => ("  …", quiet), _ => ("  ", quiet) };
-                diff.Inlines.Add(new Avalonia.Controls.Documents.Run(mark + line.Text + "\n") { Foreground = brush });
-            }
-            body.Children.Add(new Border
-            {
-                BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
-                CornerRadius = TokenOf.Radius(this), Padding = new Thickness(8),
-                Child = new ScrollViewer { MaxHeight = 320, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, Content = diff },
-            });
-            foreach (var note in preview.Notes)
-                body.Children.Add(new TextBlock { Text = note, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Foreground = quiet });
-            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = true, Classes = { "text" } };
-            var go = new Button { Content = preview.Action ?? Tr.Setup_Action, Classes = { "filled", "primary" } };
-            cancel.Click += (_, _) => close(false);
-            go.Click += (_, _) => close(true);
-            FocusWhenShown(cancel);
-            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, go } });
-            return body;
-        }, DialogSize.Form);
-        return answer is true;
     }
 
     /// <summary>
@@ -1765,11 +1602,6 @@ public partial class MainView : UserControl
         BannerActions.Margin = under ? new Thickness(0, 8, 0, 0) : default;
     }
 
-    /// <summary>
-    /// A ready update's release notes (<see cref="Updates.ReleaseNotesText"/>): its headings, each item with its bold
-    /// headline, and the words, selectable, in a scroll; one button closes it. The version heading the notes open
-    /// with is left out: the dialog's title says it.
-    /// </summary>
     /// <summary>The pairing dialog; once it closes, *Get started*'s step 4 looks for a paired device.</summary>
     async Task PairAsync(MainViewModel vm, string? link)
     {
@@ -1780,122 +1612,4 @@ public partial class MainView : UserControl
                 vm.DeviceArrivals, vm.Links));
         vm.CheckPaired();
     }
-
-    /// <summary>A dialog's content with *OK* under it, which closes it (and Escape, Enter).</summary>
-    Control WithOk(Control content, Action<object?> close)
-    {
-        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
-        ok.Click += (_, _) => close(null);
-        FocusWhenShown(ok);
-        return new StackPanel
-        {
-            Margin = DialogPadding, Spacing = 12, MaxWidth = 560,
-            Children = { content, new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } } },
-        };
-    }
-
-    Control NotesContent(string title, string markdown, Action<object?> close)
-    {
-        var body = new StackPanel { Margin = DialogPadding, Spacing = 12, MaxWidth = 640 };
-        if (!Dialogs.ShowsTitle)
-            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
-        var notes = new StackPanel { Spacing = 8 };
-        foreach (var block in Updates.ReleaseNotesText.Read(markdown).SkipWhile(b => b is { Kind: Updates.NoteKind.Heading, Level: 1 }))
-        {
-            if (block.Kind == Updates.NoteKind.Heading)
-            {
-                notes.Children.Add(new TextBlock { Text = block.Text, Classes = { block.Level <= 2 ? "subtitle1" : "subtitle2" }, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-                continue;
-            }
-            var words = new SelectableTextBlock { Classes = { "body2" }, TextWrapping = TextWrapping.Wrap, Inlines = [] };
-            if (block.Kind == Updates.NoteKind.Item)
-                words.Inlines.Add(new Avalonia.Controls.Documents.Run("• "));
-            if (block.Bold.Length > 0)
-                words.Inlines.Add(new Avalonia.Controls.Documents.Run(block.Bold + " ") { FontWeight = FontWeight.SemiBold });
-            words.Inlines.Add(new Avalonia.Controls.Documents.Run(block.Text));
-            notes.Children.Add(words);
-        }
-        body.Children.Add(new ScrollViewer { MaxHeight = 420, Content = notes });
-        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
-        ok.Click += (_, _) => close(null);
-        FocusWhenShown(ok);
-        body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Children = { ok } });
-        return body;
-    }
-
-    /// <summary>A message with one OK button.</summary>
-    Task Inform(string title, string message) => Dialogs.ShowAsync(title, close =>
-    {
-        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
-        ok.Click += (_, _) => close(null);
-        FocusWhenShown(ok);
-        return Message(title, message, ok);
-    });
-
-    /// <summary>A dialog's body: the title as a heading where the host does not show it, the text, the buttons at the right.</summary>
-    Control Message(string title, string message, params Button[] buttons) => Message(title, message, null, buttons);
-
-    /// <summary>
-    /// As <see cref="Message(string, string, Button[])"/>, then each of <paramref name="literals"/>: its
-    /// caption, and below it the text itself in the terminal's font, framed and selectable, so what will be
-    /// typed or run stands apart from the dialog's own words.
-    /// </summary>
-    Control Message(string title, string message, IReadOnlyList<(string Caption, string Text)>? literals, params Button[] buttons)
-    {
-        var body = new StackPanel { Margin = DialogPadding, Spacing = 16, MaxWidth = literals is { Count: > 0 } ? 520 : 420 };
-        if (!Dialogs.ShowsTitle)
-            body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(new TextBlock { Text = message, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap });
-        foreach (var (caption, text) in literals ?? [])
-            body.Children.Add(new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = caption, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap, Foreground = this.FindResource("FiliTextSecondaryBrush") as IBrush },
-                    new Border
-                    {
-                        BorderThickness = new Thickness(1), BorderBrush = this.FindResource("FiliDividerBrush") as IBrush,
-                        CornerRadius = TokenOf.Radius(this), Padding = new Thickness(8),
-                        Child = new SelectableTextBlock { Text = text, FontFamily = TokenOf.TerminalFont, FontSize = TokenOf.CaptionFontSize(this), TextWrapping = TextWrapping.Wrap },
-                    },
-                },
-            });
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        row.Children.AddRange(buttons);
-        body.Children.Add(row);
-        return body;
-    }
-
-    /// <summary>Focuses <paramref name="control"/> once it is on screen, in a window or an overlay alike.</summary>
-    static void FocusWhenShown(Control control, Action? then = null) =>
-        control.AttachedToVisualTree += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            control.Focus();
-            then?.Invoke();
-        });
-
-    /// <summary>A one-line text prompt; null when cancelled.</summary>
-    async Task<string?> Prompt(string title, string text, string? hint = null) =>
-        await Dialogs.ShowAsync(title, close =>
-        {
-            var box = new TextBox { Text = text, MinWidth = 280 };
-            var hintText = new TextBlock { Text = hint ?? "", Classes = { "caption" }, IsVisible = hint is not null, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 };
-            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, Classes = { "filled", "primary" } };
-            var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, Classes = { "text" } };
-            ok.Click += (_, _) => close(box.Text);
-            cancel.Click += (_, _) => close(null);
-            FocusWhenShown(box, box.SelectAll);
-            var body = new StackPanel { Margin = DialogPadding, Spacing = 12 };
-            // Like every other dialog: a heading where the host shows no title (a window shows it only in its bar).
-            if (!Dialogs.ShowsTitle)
-                body.Children.Add(new TextBlock { Text = title, Classes = { "h6" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 });
-            body.Children.Add(box);
-            body.Children.Add(hintText);
-            body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, ok } });
-            return body;
-        }) as string;
-
-    /// <summary>The dialogs' inner padding (token <c>PeguDialogPadding</c>).</summary>
-    Thickness DialogPadding => this.TryFindResource("PeguDialogPadding", out var value) && value is Thickness padding ? padding : new Thickness(24, 16);
 }

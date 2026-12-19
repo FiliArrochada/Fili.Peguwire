@@ -606,12 +606,61 @@ public sealed class ViewTests : IAsyncDisposable
             }
             Assert.Equal(["Cancel", "Rename", "field", "Cancel", "field", "Rename", "Cancel", "field"], stops);
 
+            // Escape with a modifier is someone else's chord, as in a window: the dialog stays.
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.Shift);
+            Settle();
+            Assert.False(shown.IsCompleted);
+
             window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
             Settle();
             Assert.True(shown.IsCompleted);
             Assert.Null(await shown);
             Assert.False(layer.IsVisible);
             Assert.Same(behind, Focused());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// Every question built in code (<see cref="ShellDialogs"/>, <see cref="DialogParts"/>) is alike: on an overlay its
+    /// title is its heading; Cancel is the default and Escape, and only the action says yes; a message's OK closes it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_question_built_in_code_heads_itself_cancels_by_default_and_a_messages_ok_closes_it()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var layer = new Panel { IsVisible = false };
+        var owner = new Panel { Children = { layer } };
+        var window = Show(owner, 400, 700);
+        try
+        {
+            var host = new OverlayDialogHost(layer);
+            var ask = new ShellDialogs(owner, () => host);
+            static void Click(Button b) => b.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+
+            var asked = ask.Confirm("End t1?", "It stops.", "End");
+            Settle();
+            var buttons = layer.GetVisualDescendants().OfType<Button>().ToList();
+            var cancel = Assert.Single(buttons, b => b.IsCancel);
+            var end = Assert.Single(buttons, b => b.Content as string == "End");
+            Assert.True(cancel.IsDefault);
+            Assert.False(end.IsDefault || end.IsCancel);
+            // The overlay's card heads it; the body does not say it again.
+            Assert.Single(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "End t1?");
+            Click(end);
+            Settle();
+            Assert.True(await asked);
+
+            var told = ask.Inform("Restart", "Could not.");
+            Settle();
+            Click(Assert.Single(layer.GetVisualDescendants().OfType<Button>()));
+            Settle();
+            Assert.True(told.IsCompleted);
+            Assert.False(layer.IsVisible);
             AssertNoProblems();
         }
         finally

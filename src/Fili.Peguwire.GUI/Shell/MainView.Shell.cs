@@ -45,7 +45,7 @@ public partial class MainView : IShellView
         view.Closed += () => close(null);
         view.RenameRequested += async row =>
         {
-            if (await Prompt(Tr.Compare_RenameTitle, row.Name) is { } name)
+            if (await _ask.Prompt(Tr.Compare_RenameTitle, row.Name) is { } name)
                 compare.Rename(row, name);
         };
         return view;
@@ -59,11 +59,11 @@ public partial class MainView : IShellView
         var card = new GetStartedView { DataContext = Vm.GetStarted };
         // An overlay titles the card itself; a window's small title bar does not.
         card.Get<TextBlock>("Heading").IsVisible = !Dialogs.ShowsTitle;
-        return WithOk(card, close);
+        return _ask.WithOk(card, close);
     });
 
     void IShellView.ShowStates() =>
-        _ = Dialogs.ShowAsync(Tr.GetStarted_StatesTitle, close => WithOk(new AgentStatesView { MaxWidth = 520 }, close));
+        _ = Dialogs.ShowAsync(Tr.GetStarted_StatesTitle, close => _ask.WithOk(new AgentStatesView { MaxWidth = 520 }, close));
 
     void IShellView.ShowRecentNotices() => _ = Dialogs.ShowAsync(Tr.Notice_Recent, close => RecentNotices(Vm, close));
 
@@ -72,7 +72,7 @@ public partial class MainView : IShellView
 
     void IShellView.ConfirmAnswer(AnswerConfirmation answer) => _ = ConfirmAnswerAsync(Vm, answer);
 
-    Task<bool> IShellView.ConfirmSetupAsync(AgentSetup.SetupPreview preview) => ConfirmSetupAsync(preview);
+    Task<bool> IShellView.ConfirmSetupAsync(AgentSetup.SetupPreview preview) => _ask.ConfirmSetupAsync(preview);
 
     Task<bool> IShellView.ConfirmPasteAsync(string address, int lines, int characters) => ConfirmPasteAsync(address, lines, characters);
 
@@ -94,9 +94,9 @@ public partial class MainView : IShellView
             ToggleCompanion(companion);
     }
 
-    Task<string?> IShellView.Prompt(string title, string text, string? hint) => Prompt(title, text, hint);
+    Task<string?> IShellView.Prompt(string title, string text, string? hint) => _ask.Prompt(title, text, hint);
 
-    Task IShellView.AgentDetails(TerminalItemViewModel terminal) => ShowAgentDetailsAsync(terminal);
+    Task IShellView.AgentDetails(TerminalItemViewModel terminal) => _ask.ShowAgentDetailsAsync(terminal);
 
     Task IShellView.ConfirmStartFresh(TerminalItemViewModel terminal) => ConfirmStartFreshAsync(Vm, terminal);
 
