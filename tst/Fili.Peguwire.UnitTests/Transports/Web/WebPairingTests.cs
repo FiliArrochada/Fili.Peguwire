@@ -244,14 +244,6 @@ public sealed class WebPairingTests : IAsyncDisposable
         Assert.Equal(Tr.Pair_WebNoStore, web.Unavailable);
     }
 
-    sealed class MemorySecrets : ISecretStore
-    {
-        readonly Dictionary<string, string> _items = [];
-        public void Save(string id, string secret) => _items[id] = secret;
-        public string? Load(string id) => _items.GetValueOrDefault(id);
-        public void Delete(string id) => _items.Remove(id);
-    }
-
     [Fact]
     public async Task Nothing_listens_at_start_with_no_device_let_in()
     {

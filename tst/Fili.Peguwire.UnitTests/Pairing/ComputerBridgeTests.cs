@@ -154,17 +154,6 @@ public class ComputerBridgeTests
         }
     }
 
-    sealed class MemorySecrets : ISecretStore
-    {
-        readonly Dictionary<string, string> _secrets = [];
-
-        public void Save(string id, string secret) => _secrets[id] = secret;
-
-        public string? Load(string id) => _secrets.GetValueOrDefault(id);
-
-        public void Delete(string id) => _secrets.Remove(id);
-    }
-
     /// <summary>The far side: answers with fixed bytes, then ends; keeps what it was sent.</summary>
     sealed class FakeRemote(byte[] answer) : MemoryStream(answer)
     {

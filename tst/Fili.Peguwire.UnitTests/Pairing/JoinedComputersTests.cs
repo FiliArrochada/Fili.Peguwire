@@ -86,7 +86,7 @@ public sealed class JoinedComputersTests : IDisposable
     [Fact]
     public void A_key_that_cannot_be_kept_pairs_nothing()
     {
-        _secrets.Refuse = true;
+        _secrets.Refuses = true;
 
         var why = _joins.Pair(Link("a1", "box"));
 
@@ -250,33 +250,6 @@ public sealed class JoinedComputersTests : IDisposable
         public void SayUnpaired() => Unpaired?.Invoke();
         public string Description => "test";
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new HerdrNet.HerdrCoreUnavailableException(Description);
-    }
-
-    sealed class MemorySecrets : ISecretStore
-    {
-        readonly Dictionary<string, string> _items = [];
-        public bool Refuse { get; set; }
-
-        public void Save(string id, string secret)
-        {
-            if (Refuse)
-                throw new InvalidOperationException("no keyring");
-            _items[id] = secret;
-        }
-
-        public int Loads { get; private set; }
-        public Action? OnLoad { get; set; }
-
-        /// <summary>A keyring whose unlock prompt went unanswered: reads give nothing, as the desktop's store does.</summary>
-        public bool Locked { get; set; }
-
-        public string? Load(string id)
-        {
-            Loads++;
-            OnLoad?.Invoke();
-            return Locked ? null : _items.GetValueOrDefault(id);
-        }
-        public void Delete(string id) => _items.Remove(id);
     }
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);

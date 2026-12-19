@@ -147,23 +147,6 @@ public sealed class ComputerPairingTests : IAsyncDisposable
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new HerdrCoreUnavailableException(Description);
     }
 
-    sealed class MemorySecrets : ISecretStore
-    {
-        readonly Dictionary<string, string> _items = [];
-
-        /// <summary>Saving fails from then on, as a locked keyring or a full disk does.</summary>
-        public bool Refuses { get; set; }
-
-        public void Save(string id, string secret)
-        {
-            if (Refuses)
-                throw new IOException("the store is locked");
-            _items[id] = secret;
-        }
-        public string? Load(string id) => _items.GetValueOrDefault(id);
-        public void Delete(string id) => _items.Remove(id);
-    }
-
     public async ValueTask DisposeAsync()
     {
         await _supervisor.DisposeAsync();

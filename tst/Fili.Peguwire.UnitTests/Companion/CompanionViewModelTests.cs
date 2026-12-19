@@ -61,24 +61,6 @@ public sealed class CompanionViewModelTests : IDisposable
         return panel;
     }
 
-    /// <summary>A secret store in memory that can be told to refuse, and counts what it was asked.</summary>
-    sealed class MemorySecrets : ISecretStore
-    {
-        public Dictionary<string, string> Kept { get; } = [];
-        public bool Refuse { get; set; }
-
-        public void Save(string id, string secret)
-        {
-            if (Refuse)
-                throw new InvalidOperationException("refused");
-            Kept[id] = secret;
-        }
-
-        public string? Load(string id) => Kept.GetValueOrDefault(id);
-
-        public void Delete(string id) => Kept.Remove(id);
-    }
-
     /// <summary>The heads' factory: a real keyed model brain, refused as it refuses (FR-29); the key it got is kept for the test.</summary>
     static Func<string, string, string, IBrain?> RealKeyed(List<string>? keys = null) => (address, model, key) =>
     {
@@ -153,7 +135,7 @@ public sealed class CompanionViewModelTests : IDisposable
         panel.UseKeyed();
         Assert.Equal(Tr.Companion_KeyedIncomplete, panel.Message); // no key typed and none saved
 
-        secrets.Refuse = true;
+        secrets.Refuses = true;
         panel.KeyedKey = Canary;
         panel.UseKeyed();
         Assert.Equal(Tr.Companion_KeyNotKept, panel.Message); // a store that refuses: no brain on a key not kept

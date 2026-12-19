@@ -368,18 +368,4 @@ public sealed class RelayTests : IAsyncDisposable
             Directory.Delete(dir, recursive: true);
         }
     }
-
-    sealed class MemorySecrets : ISecretStore
-    {
-        readonly Dictionary<string, string> _items = [];
-        public bool Refuses { get; init; }
-        public void Save(string id, string secret)
-        {
-            if (Refuses)
-                throw new IOException("the store is locked");
-            _items[id] = secret;
-        }
-        public string? Load(string id) => _items.GetValueOrDefault(id);
-        public void Delete(string id) => _items.Remove(id);
-    }
 }
