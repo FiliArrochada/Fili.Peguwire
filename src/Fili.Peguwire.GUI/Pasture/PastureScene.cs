@@ -33,17 +33,14 @@ public static class PastureScene
         return bitmap;
     }
 
-    static readonly Dictionary<(SpriteSheet, SpriteDye?, int, bool), Bitmap> Made = [];
+    static readonly Dictionary<(SpriteSheet, SpriteDye), Bitmap> Made = [];
 
-    /// <summary>
-    /// A sheet with its wool grown to look <paramref name="wool"/> (<see cref="PastureWool"/>) and then
-    /// <paramref name="dye"/>'s colours swapped in, made once and kept (UI thread); the sheet itself with neither.
-    /// </summary>
-    public static Bitmap Sheet(SpriteSheet sheet, SpriteDye? dye, int wool = 0, bool curly = false)
+    /// <summary>A sheet with <paramref name="dye"/>'s colours swapped in, made once and kept (UI thread); the sheet itself with none.</summary>
+    public static Bitmap Sheet(SpriteSheet sheet, SpriteDye? dye)
     {
-        if (dye is null && wool <= 0 && !curly)
+        if (dye is null)
             return Sheet(sheet);
-        if (Made.TryGetValue((sheet, dye, wool, curly), out var done))
+        if (Made.TryGetValue((sheet, dye), out var done))
             return done;
         using var stream = AssetLoader.Open(sheet.Uri);
         var bitmap = WriteableBitmap.Decode(stream);
@@ -57,17 +54,13 @@ public static class PastureScene
                 System.Runtime.InteropServices.Marshal.Copy(frame.Address + y * frame.RowBytes, rgba, y * width * 4, width * 4);
             if (bgra)
                 SwapRedBlue(rgba);
-            PastureWool.Grow(rgba, width, wool);
-            if (curly)
-                PastureWool.Curl(rgba, width);
-            if (dye is not null)
-                PastureDyes.Apply(rgba, dye);
+            PastureDyes.Apply(rgba, dye);
             if (bgra)
                 SwapRedBlue(rgba);
             for (var y = 0; y < height; y++)
                 System.Runtime.InteropServices.Marshal.Copy(rgba, y * width * 4, frame.Address + y * frame.RowBytes, width * 4);
         }
-        Made[(sheet, dye, wool, curly)] = bitmap;
+        Made[(sheet, dye)] = bitmap;
         return bitmap;
 
         static void SwapRedBlue(byte[] pixels)
@@ -77,11 +70,11 @@ public static class PastureScene
         }
     }
 
-    /// <summary>Draws frame <paramref name="frame"/> of <paramref name="animation"/> with its corner at (<paramref name="x"/>, <paramref name="y"/>) art pixels, its wool grown and dyed when asked.</summary>
-    public static void Draw(DrawingContext context, SpriteAnimation animation, int frame, double x, double y, SpriteDye? dye = null, int wool = 0, bool curly = false)
+    /// <summary>Draws frame <paramref name="frame"/> of <paramref name="animation"/> with its corner at (<paramref name="x"/>, <paramref name="y"/>) art pixels, dyed when asked.</summary>
+    public static void Draw(DrawingContext context, SpriteAnimation animation, int frame, double x, double y, SpriteDye? dye = null)
     {
         var cell = animation.Frame(frame);
-        context.DrawImage(Sheet(animation.Sheet, dye, wool, curly), new Rect(cell.X, cell.Y, cell.Width, cell.Height), new Rect(x, y, cell.Width, cell.Height));
+        context.DrawImage(Sheet(animation.Sheet, dye), new Rect(cell.X, cell.Y, cell.Width, cell.Height), new Rect(x, y, cell.Width, cell.Height));
     }
 
     /// <summary>
@@ -91,7 +84,7 @@ public static class PastureScene
     public static void DrawPart(DrawingContext context, SpriteAnimation animation, PixelRect part, double x, double y)
     {
         var cell = animation.Frame(0);
-        context.DrawImage(Sheet(animation.Sheet, null, 0, false),
+        context.DrawImage(Sheet(animation.Sheet),
             new Rect(cell.X + part.X, cell.Y + part.Y, part.Width, part.Height), new Rect(x, y, part.Width, part.Height));
     }
 

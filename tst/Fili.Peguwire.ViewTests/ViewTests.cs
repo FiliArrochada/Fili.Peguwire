@@ -2311,7 +2311,7 @@ public sealed class ViewTests : IAsyncDisposable
     [AvaloniaFact]
     public void A_dyed_sheet_keeps_every_outline_and_clear_pixel_where_it_was()
     {
-        foreach (var (sheet, dye) in new[] { (Pasture.PastureSprites.Sheep, Pasture.PastureDyes.Fleeces[1]), (Pasture.PastureSprites.SheepPoses, Pasture.PastureDyes.Fleeces[0]), (Pasture.PastureSprites.Shepherd, Pasture.PastureDyes.Shirts[0]) })
+        foreach (var (sheet, dye) in new[] { (Pasture.PastureSprites.Shepherd, Pasture.PastureDyes.Shirts[0]), (Pasture.PastureSprites.Shepherd, Pasture.PastureDyes.Shirts[3]) })
         {
             var (plain, dyed) = (Bytes(Pasture.PastureScene.Sheet(sheet)), Bytes(Pasture.PastureScene.Sheet(sheet, dye)));
             Assert.Equal(plain.Length, dyed.Length);

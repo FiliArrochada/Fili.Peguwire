@@ -135,6 +135,10 @@ public sealed record FlockDocument
             ? this with { Sheep = new Dictionary<string, Sheep>(Sheep) { [id] = new Sheep { Born = terminal.CreatedMs, Address = terminal.Address } } }
             : this;
 
+    // ---- Editing the flock by hand: names, looks, quests, keepsakes, breeds -------------------------
+    // Possible to delete (owner, D79, 2026-12-19): no part of the app calls these since the cutaway replaced the
+    // Pastures that did; kept for now. The fields they write stay frozen in peguwire.flock either way.
+
     /// <summary>The longest a sheep's name may be (PR-18: the document stays within the core's size).</summary>
     public const int NameLength = 40;
 
@@ -149,7 +153,7 @@ public sealed record FlockDocument
     }
 
     /// <summary>
-    /// Gives a sheep a look (its fleece, <see cref="PastureDyes.Fleeces"/>' words); null or blank is the sheet's white.
+    /// Gives a sheep a look (its fleece's word: brown, black); null or blank is the sheet's white.
     /// The same instance for an unknown id or the same look.
     /// </summary>
     public FlockDocument WithLook(string id, string? look)
@@ -277,6 +281,8 @@ public sealed record FlockDocument
         var next = sheep with { Breed = string.IsNullOrWhiteSpace(breed) ? null : breed };
         return next.Equals(sheep) ? this : this with { Sheep = new Dictionary<string, Sheep>(Sheep) { [id] = next } };
     }
+
+    // ---- End of the editing no part of the app calls (D79) ----------------------------------------
 
     /// <summary>The document a core holds: JSON null (never written) is empty.</summary>
     public static FlockDocument Parse(JsonElement value) =>

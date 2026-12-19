@@ -978,9 +978,9 @@ second one running beside it. Crush
 - **Does:** cosmetic only, never spoken: the ground follows the seasons, and the shepherd's shirt. An
   opt-in bleat sounds when a sheep comes to need you while no window is active (desktop); *Quiet*
   stops it.
-- **Code:** `Pasture/PastureLooks.cs`, `PastureDyes.cs`, `PastureWool.cs`, `PastureBleat.cs`, `BleatFile.cs` (on
+- **Code:** `Pasture/PastureLooks.cs`, `PastureDyes.cs`, `PastureBleat.cs`, `BleatFile.cs` (on
   Linux the sound's file: the user's own folder, a new name each run, deleted on close), Desktop
-  `DesktopPastureSound.cs`. Tests: `PastureLooksTests`, `PastureWoolTests`, `PastureBleatTests`,
+  `DesktopPastureSound.cs`. Tests: `PastureLooksTests`, `PastureBleatTests`,
   `BleatFileTests`.
 - **Docs:** design 23 §Q.
 - **Shipped:** seasons 0.2.0; the rest 0.3.0.

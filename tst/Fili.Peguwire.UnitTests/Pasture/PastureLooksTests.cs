@@ -60,10 +60,10 @@ public class PastureLooksTests
     }
 
     [Fact]
-    public void A_dye_swaps_only_wool_or_cloth_never_the_outline_face_or_eyes()
+    public void A_dye_swaps_only_cloth_never_the_outline_face_or_eyes()
     {
         Color[] untouched = [Color.FromRgb(15, 15, 15), Color.FromRgb(23, 23, 23), Color.FromRgb(235, 204, 162), Color.FromRgb(14, 19, 0), Color.FromRgb(255, 165, 169), Color.FromRgb(211, 160, 97)];
-        foreach (var dye in PastureDyes.Fleeces.Concat(PastureDyes.Shirts))
+        foreach (var dye in PastureDyes.Shirts)
         {
             Assert.Equal(5, dye.Swaps.Count);
             Assert.DoesNotContain(dye.Swaps.Keys, untouched.Contains);

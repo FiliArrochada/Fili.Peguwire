@@ -32,7 +32,7 @@ Files taken from the archive (renamed folder: `User Interface` → `UserInterfac
 
 | File | Used for |
 |---|---|
-| `MiniWorld/Animals/Sheep.png` | Sheep: walk in four directions; also drawn brown or black, black-faced or curly by swapping some of its colours when the app runs (CC0 allows modification) |
+| `MiniWorld/Animals/Sheep.png` | Sheep: walk in four directions |
 | `MiniWorld/Animals/HornedSheep.png` | Ram (a breed look); catalogued, not drawn yet |
 | `MiniWorld/Characters/Workers/FarmerTemplate.png` | The shepherd; its undyed shirt is given the colour picked in the house by swapping its greys when the app runs |
 | `MiniWorld/Ground/Grass.png` | Pasture ground |

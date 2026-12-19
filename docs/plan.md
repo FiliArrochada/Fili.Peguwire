@@ -219,6 +219,10 @@ Pasture continues from it. Open:
 - **The cutaway on a phone and a page**: never seen live. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
+  The fleece, breed and grown-wool drawing is gone (D78).
+- **`FlockDocument`'s editing could go** (D79): `WithName` to `WithBreed`, between the markers in
+  `Pasture/FlockDocument.cs`, which no part of the app calls. Kept for now; delete it, with its tests in
+  `FlockTests`, on the owner's word. The fields stay frozen in `peguwire.flock` either way.
 
 ## Open bugs and leftovers
 

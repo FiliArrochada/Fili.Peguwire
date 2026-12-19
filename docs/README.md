@@ -6,6 +6,7 @@ Start with the first two pages; the rest is detail behind them.
 |---|---|
 | [built.md](built.md) | **What Peguwire does today**, area by area: what each feature does, its code, its docs, the release that shipped it, its limits |
 | [plan.md](plan.md) | **What is left**: planned work, open bugs, what waits on the owner or hardware, docs to bring up to date |
+| [decisions.md](decisions.md) | The owner's decisions in their own words, from D78 (earlier ones are in the designs and ADRs) |
 | [guide/](guide/README.md) | The user guide: task pages for people using Peguwire |
 | [agents.md](agents.md) | **Peguwire and agents**: how Peguwire learns about agents, what it does with them, what it never does, what each agent gets |
 | [versions/](versions/README.md) | Release notes, one page per version; [unreleased.md](versions/unreleased.md) is what `master` adds |

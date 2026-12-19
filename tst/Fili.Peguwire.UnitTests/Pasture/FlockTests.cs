@@ -154,25 +154,22 @@ public class FlockTests
     {
         var flock = FlockDocument.Empty.Reconcile([Agent("t1", 1000, sheep: "s")], Now);
 
-        var curly = flock.WithBreed("s", PastureDyes.Curly);
+        var curly = flock.WithBreed("s", "curly");
 
         Assert.Equal("curly", FlockDocument.Parse(curly.ToJson()).Sheep["s"].Breed);
         Assert.NotEqual(flock, curly);
         Assert.Same(curly, curly.WithBreed("s", "curly"));
         Assert.Null(curly.WithBreed("s", "").Sheep["s"].Breed);
-        Assert.Equal(["curly", "blackface"], PastureDyes.Breeds); // frozen words
         var unknown = FlockDocument.Parse(JsonDocument.Parse("""{"v":1,"sheep":{"s":{"born":1,"address":"t1","breed":"merino"}}}""").RootElement);
         Assert.Equal("merino", unknown.WithName("s", "Dolly").Sheep["s"].Breed);
     }
 
     [Fact]
-    public void A_fleece_word_this_build_does_not_know_is_drawn_white_and_kept()
+    public void A_fleece_word_this_build_does_not_know_is_kept()
     {
         var flock = FlockDocument.Parse(JsonDocument.Parse("""{"v":1,"sheep":{"s":{"born":1,"address":"t1","look":"golden"}}}""").RootElement);
 
         Assert.Equal("golden", flock.WithName("s", "Dolly").Sheep["s"].Look);
-        Assert.Null(PastureDyes.FleeceOf("golden"));
-        Assert.Equal(["brown", "black"], PastureDyes.Fleeces.Select(d => d.Key));
         Assert.Equal(["blue", "red", "green", "brown"], PastureDyes.Shirts.Select(d => d.Key)); // frozen words, kept in files
     }
 

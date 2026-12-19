@@ -237,7 +237,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   `ValleyCutawayView`, the same on every head and in release builds; `MainViewModel.Valley` always
   exists. There is no other layout and no switch to one; the Pasture grows from the cutaway. Its
   sprites are free CC0 sheets only, catalogued in `PastureSprites` and credited in `ASSET_CREDITS.md`
-  (both tested); looks come from palette swaps of the sheets (`PastureDyes`, `PastureWool`), never new
+  (both tested); looks come from palette swaps of the sheets (`PastureDyes`), never new
   art per combination. High Contrast shows the words alone. A look is never said to a screen reader; a
   fact always is. **A yard's sheep stand on the fence's tiles, one each** (`HutYard.Tile`), with the
   terminal's own state icon on its corner, and move with its state (`PenSheep`, on `PixelMotion`):
