@@ -12,6 +12,12 @@ public enum Season { Spring, Summer, Autumn, Winter }
 /// settings are saved; drawn controls redraw on <see cref="Changed"/>. What they look like is the GUI's
 /// (<c>PastureColours</c>).
 /// </summary>
+/// <remarks>
+/// Static on purpose: one display preference for the whole app, like <c>PixelMotion.Enabled</c>, read
+/// by drawing code deep in the views (the shepherd, the valley, the field) that has no view model to
+/// carry it. An instance would have to be passed through each of them for no gain. Tests that change it
+/// join collection <c>PastureLooksCollection</c>, which runs alone.
+/// </remarks>
 public static class PastureLooks
 {
     /// <summary>The words settings use for a hemisphere, frozen once published.</summary>

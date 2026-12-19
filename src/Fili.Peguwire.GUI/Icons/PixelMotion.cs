@@ -12,7 +12,8 @@ namespace Fili.Peguwire.Icons;
 /// refresh rate, so a terminal flood keeps the UI thread. No picture alternates light and dark more
 /// than three times a second (WCAG 2.3.1), and motion can be turned off in Settings (WCAG 2.2.2); by
 /// default it follows the system's own setting (<see cref="Common.PlatformDefaults.SystemAllowsMotion"/>).
-/// UI thread only.
+/// UI thread only. Static on purpose: one clock and one setting for every moving icon in the app, read
+/// by drawing code that has no view model to carry them, as with <see cref="Pasture.PastureLooks"/>.
 /// </remarks>
 public static class PixelMotion
 {
