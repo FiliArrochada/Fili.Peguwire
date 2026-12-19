@@ -29,6 +29,7 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
 
     readonly HerdrOptions _options;
     readonly SettingsStore _settings;
+    readonly Fili.Peguwire.Pairing.TokenDeviceRoster _devices;
     readonly ILogger _logger;
     readonly ILogger _listenerLogger;
     readonly ISecretStore? _secrets;
@@ -47,6 +48,7 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
     {
         _options = options.Value;
         _settings = settings;
+        _devices = new(settings, s => s.RelayDevices, (s, l) => s with { RelayDevices = l });
         _logger = loggers.CreateLogger<RelayPairingMethod>();
         _listenerLogger = loggers.CreateLogger<RelayListener>();
         _secrets = secrets;
@@ -59,7 +61,7 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
 
     string? Hc => HcLocator.Find(_options.HcPath);
 
-    string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
+    string Session => Fili.Peguwire.Common.HcSession.Of(_options);
 
     public string? Unavailable =>
         _secrets is null ? Tr.Pair_RelayNoStore
@@ -147,17 +149,11 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
     {
         if (Relay is not { } relay || Key is null)
             throw new InvalidOperationException(Tr.Pair_RelayNotSetUp);
-        var name = deviceName.Trim() is { Length: > 0 } n ? n : "device";
+        var (name, id, token) = Fili.Peguwire.Pairing.TokenDeviceRoster.New(deviceName);
         var room = _settings.Current.RelayRoom ?? RelayAddress.NewRoom();
-        var id = Guid.NewGuid().ToString("N")[..10];
-        var token = DeviceTokens.New();
         var code = new RelayCode(_settings.Current.ComputerName, relay.AbsoluteUri, room, ComputerCertificate.Fingerprint(Certificate()), token, id);
         var link = code.ToLink();
-        _settings.Update(s => s with
-        {
-            RelayRoom = room,
-            RelayDevices = [.. s.RelayDevices ?? [], new TokenDevice(id, name, DeviceTokens.Hash(token))],
-        });
+        _devices.Add(id, name, token, s => s with { RelayRoom = room });
         Listen(restart: false);
         _logger.LogInformation("Let in device {Id} through the relay", id);
         // Every release's relay serves the browser page too (docs/relay.md).
@@ -165,12 +161,11 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
             [.. PairingOffer.ScanSteps, Fmt(Tr.Pair_RelayBrowser, RelayAddress.Page(relay).AbsoluteUri)]);
     }
 
-    public IReadOnlyList<PairedDevice> Devices() =>
-        [.. (_settings.Current.RelayDevices ?? []).Select(d => new PairedDevice(d.Id, d.Name))];
+    public IReadOnlyList<PairedDevice> Devices() => _devices.Devices();
 
     public void Unpair(string id)
     {
-        _settings.Update(s => s with { RelayDevices = [.. (s.RelayDevices ?? []).Where(d => d.Id != id)] });
+        _devices.Remove(id);
         RelayListener? listener;
         lock (_gate)
             listener = _listener;
@@ -180,7 +175,7 @@ public sealed class RelayPairingMethod : IPairingMethod, IPairingSetup, IHostedS
             StopListening();
     }
 
-    string? Authorize(string token) => DeviceTokens.Find(_settings.Current.RelayDevices, token);
+    string? Authorize(string token) => _devices.Authorize(token);
 
     /// <summary>Starts waiting on the relay (again, with the current setup, when <paramref name="restart"/>).</summary>
     void Listen(bool restart)

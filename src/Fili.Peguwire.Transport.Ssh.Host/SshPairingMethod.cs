@@ -66,7 +66,7 @@ public sealed class SshPairingMethod : IPairingMethod
     /// <summary>The port this machine's SSH server listens on (its configuration), which every local check uses too.</summary>
     public int DefaultPort => SshdConfig.Port();
 
-    string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
+    string Session => Fili.Peguwire.Common.HcSession.Of(_options);
 
     /// <summary>What a paired device's key may run, as the person reads it.</summary>
     public string ForcedCommand => KeyCommand.Replace("\\\"", "\"", StringComparison.Ordinal);

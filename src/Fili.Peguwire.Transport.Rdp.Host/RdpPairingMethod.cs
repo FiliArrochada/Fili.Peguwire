@@ -20,6 +20,7 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 {
     readonly HerdrOptions _options;
     readonly SettingsStore _settings;
+    readonly Fili.Peguwire.Pairing.TokenDeviceRoster _devices;
     readonly ILogger _logger;
     readonly ILogger _listenerLogger;
     readonly Func<IHerdrTransport>? _core;
@@ -37,6 +38,7 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     {
         _options = options.Value;
         _settings = settings;
+        _devices = new(settings, s => s.RdpDevices, (s, l) => s with { RdpDevices = l });
         _logger = loggers.CreateLogger<RdpPairingMethod>();
         _listenerLogger = loggers.CreateLogger<RdpListener>();
         _core = core;
@@ -50,7 +52,7 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     string? Hc => HcLocator.Find(_options.HcPath);
 
-    string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
+    string Session => Fili.Peguwire.Common.HcSession.Of(_options);
 
     public string? Unavailable =>
         !_windows ? Tr.Pair_RdpWindowsOnly
@@ -79,29 +81,22 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     public PairingOffer Offer(string deviceName, string host, int port)
     {
-        var name = deviceName.Trim() is { Length: > 0 } n ? n : "device";
+        var (name, id, token) = Fili.Peguwire.Pairing.TokenDeviceRoster.New(deviceName);
         var computer = _settings.Current.RdpComputer is { } known && RdpWire.IsComputerId(known) ? known : RdpWire.NewComputerId();
-        var id = Guid.NewGuid().ToString("N")[..10];
-        var token = DeviceTokens.New();
         var code = new RdpCode(_settings.Current.ComputerName, Environment.UserName, computer, token, id);
         var link = code.ToLink();
-        _settings.Update(s => s with
-        {
-            RdpComputer = computer,
-            RdpDevices = [.. s.RdpDevices ?? [], new TokenDevice(id, name, DeviceTokens.Hash(token))],
-        });
+        _devices.Add(id, name, token, s => s with { RdpComputer = computer });
         Listen();
         _logger.LogInformation("Let in device {Id} through Remote Desktop", id);
         // No camera: the other computer pastes the code, then its Remote Desktop loads the plug-in.
         return new PairingOffer(id, link, Tr.Pair_RdpWarning, Modules(link), [Fmt(Tr.Pair_StepRdpPaste, Tr.Pair_DeviceTitle, Tr.Pair_Join), Tr.Pair_StepRdpReopen]);
     }
 
-    public IReadOnlyList<PairedDevice> Devices() =>
-        [.. (_settings.Current.RdpDevices ?? []).Select(d => new PairedDevice(d.Id, d.Name))];
+    public IReadOnlyList<PairedDevice> Devices() => _devices.Devices();
 
     public void Unpair(string id)
     {
-        _settings.Update(s => s with { RdpDevices = [.. (s.RdpDevices ?? []).Where(d => d.Id != id)] });
+        _devices.Remove(id);
         RdpListener? listener;
         lock (_gate)
             listener = _listener;
@@ -111,7 +106,7 @@ public sealed class RdpPairingMethod : IPairingMethod, IHostedService, IAsyncDis
             StopListening();
     }
 
-    string? Authorize(string token) => DeviceTokens.Find(_settings.Current.RdpDevices, token);
+    string? Authorize(string token) => _devices.Authorize(token);
 
     void Listen()
     {

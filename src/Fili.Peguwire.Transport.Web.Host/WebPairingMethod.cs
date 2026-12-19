@@ -30,6 +30,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     readonly HerdrOptions _options;
     readonly SettingsStore _settings;
+    readonly Fili.Peguwire.Pairing.TokenDeviceRoster _devices;
     readonly ILogger _logger;
     readonly ILogger _gatewayLogger;
     readonly Func<IHerdrTransport>? _core;
@@ -58,6 +59,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         _secrets = secrets;
         _options = options.Value;
         _settings = settings;
+        _devices = new(settings, s => s.WebDevices, (s, l) => s with { WebDevices = l });
         _logger = loggers.CreateLogger<WebPairingMethod>();
         _gatewayLogger = loggers.CreateLogger<WebGateway>();
         _core = core;
@@ -70,7 +72,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     string? Hc => HcLocator.Find(_options.HcPath);
 
-    string Session => _options.Session ?? Environment.GetEnvironmentVariable("HC_SESSION") ?? "default";
+    string Session => Fili.Peguwire.Common.HcSession.Of(_options);
 
     public string? Unavailable =>
         _secrets is null ? Tr.Pair_WebNoStore
@@ -97,7 +99,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
 
     public PairingOffer Offer(string deviceName, string host, int port)
     {
-        var name = deviceName.Trim() is { Length: > 0 } n ? n : "device";
+        var (name, id, token) = Fili.Peguwire.Pairing.TokenDeviceRoster.New(deviceName);
         // Before anything is recorded: the page's address is built from the host below, and a host that is no host
         // name or IP address used to throw there (UriFormatException), after the device was let in, and end the app.
         if (Uri.CheckHostName(host) == UriHostNameType.Unknown)
@@ -105,30 +107,23 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
         // One gateway, one port: devices already let in hold codes for the port it listens on.
         if (ListeningPort is { } listening && listening != port && Devices().Count > 0)
             throw new InvalidOperationException(Fmt(Tr.Pair_WebPortTaken, listening));
-        var id = Guid.NewGuid().ToString("N")[..10];
-        var token = DeviceTokens.New();
         var fingerprint = ComputerCertificate.Fingerprint(Certificate());
         var code = new WebCode(_settings.Current.ComputerName, host, port, fingerprint, token, id);
         var link = code.ToLink();
         // Listening comes first: the device is recorded only once the gateway can take it.
         EnsureListening(port);
-        _settings.Update(s => s with
-        {
-            WebDevices = [.. s.WebDevices ?? [], new TokenDevice(id, name, DeviceTokens.Hash(token))],
-            WebGatewayPort = port,
-        });
+        _devices.Add(id, name, token, s => s with { WebGatewayPort = port });
         _logger.LogInformation("Let in device {Id} through the web gateway", id);
         // A browser is one more way for the other device, where the gateway serves the page.
         IReadOnlyList<string>? steps = _site is null ? null : [.. PairingOffer.ScanSteps, Fmt(Tr.Pair_WebBrowser, PageAddress(host, port))];
         return new PairingOffer(id, link, Fmt(Tr.Pair_WebWarning, host, port), Modules(link), steps);
     }
 
-    public IReadOnlyList<PairedDevice> Devices() =>
-        [.. (_settings.Current.WebDevices ?? []).Select(d => new PairedDevice(d.Id, d.Name))];
+    public IReadOnlyList<PairedDevice> Devices() => _devices.Devices();
 
     public void Unpair(string id)
     {
-        _settings.Update(s => s with { WebDevices = [.. (s.WebDevices ?? []).Where(d => d.Id != id)] });
+        _devices.Remove(id);
         WebGateway? gateway;
         lock (_gate)
             gateway = _gateway;
@@ -139,7 +134,7 @@ public sealed class WebPairingMethod : IPairingMethod, IHostedService, IAsyncDis
     }
 
     /// <summary>The device a token belongs to; null when none. Compared by hash in constant time.</summary>
-    string? Authorize(string token) => DeviceTokens.Find(_settings.Current.WebDevices, token);
+    string? Authorize(string token) => _devices.Authorize(token);
 
     void EnsureListening(int port)
     {

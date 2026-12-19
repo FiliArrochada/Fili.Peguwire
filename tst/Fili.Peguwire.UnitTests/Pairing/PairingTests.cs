@@ -8,6 +8,15 @@ public class PairingTests
     static SshCode Code() => new("desk", "192.0.2.20", 22, "ana", "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExample",
         "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----\n", "p-4f2a");
 
+    [Theory]
+    [InlineData("mine", "theirs", "mine")]
+    [InlineData(null, "theirs", "theirs")]
+    [InlineData(null, "", "default")] // an empty HC_SESSION names none
+    [InlineData("", null, "default")]
+    [InlineData(null, null, "default")]
+    public void A_way_in_serves_the_session_set_else_the_one_hc_session_names_else_default(string? set, string? hcSession, string served) =>
+        Assert.Equal(served, Common.HcSession.Of(new HerdrNet.HerdrOptions { Session = set }, hcSession));
+
     [Fact]
     public void A_pairing_link_carries_everything_and_reads_back()
     {
