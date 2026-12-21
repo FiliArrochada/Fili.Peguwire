@@ -31,7 +31,17 @@ anywhere else means this page's. Gathering the earlier ones here is a change of 
 
 ## Open questions
 
-None open here; the open work is in [plan.md](plan.md).
+From [design 35](design/35-lead-agent.md), a lead agent that coordinates other agents (raised
+2026-12-19):
+
+| # | Question | Why it matters | Options | Recommendation | Raised |
+|---|---|---|---|---|---|
+| Q1 | Who takes the lead role: the companion, or an ordinary coding agent in a Peguwire terminal? | The role writes files, runs commands and sends tasks; the companion reads and proposes only, contained by removal (29-D7, 29-D14), and its whole safety case rests on that. | (a) an ordinary agent leads; Peguwire carries its messages; the companion only reads and points; (b) the companion leads, reversing 29-D7 and 29-D14 for this role, with a new containment and threat model | (a) | 2026-12-19 |
+| Q2 | May Peguwire hand a waiting message to a running agent through its turn-end hook (never by typing into its prompt)? | Without it, a task reaches only a new agent (design 33's starting task). Typing into a prompt is ruled out ([agents.md](agents.md) §3). | (a) yes, per agent, after a live spike shows the hook delivers and the agent treats the text as data; (b) no: tasks go to new agents only | (a), spike first; (b) meanwhile | 2026-12-19 |
+| Q3 | May the companion read agents' words (reports, asks' notes)? | Its tool results hold numbers, ids and names only today ([08](design/29-companion/08-agentic-and-integrations.md) § Tools). | (a) yes, as a new data class, untrusted, asked each time as notes are (29-D28); (b) no: it counts and points ("3 reports, from t2 and t5"), the person reads them | (b) | 2026-12-19 |
+| Q4 | May Peguwire run a command an agent hands the person (a commit script) in a new plain terminal, after a confirmation showing it word for word? | The person now copies each one into a prompt, one at a time. | (a) yes, one command per confirmation, never into an agent's prompt; (b) a list with a copy button only | (a) | 2026-12-19 |
+| Q5 | How is the lead addressed so a restart does not lose its messages? | A session name changes when the session restarts. | (a) a role the person gives a terminal (label `peguwire.role`, unique per core, frozen once published), carried by *Start again*; (b) the terminal's name | (a) | 2026-12-19 |
+| Q6 | Does the first step reach agents on other computers? | Messages live in a core document; another computer's agents need a link (`peguwire link`, unbuilt). | (a) this computer's core first, other computers once `peguwire link` is built; (b) both at once | (a) | 2026-12-19 |
 
 ## Choices made without the owner
 

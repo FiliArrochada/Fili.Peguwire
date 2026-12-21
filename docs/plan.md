@@ -174,6 +174,12 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
+- **A lead agent that coordinates other agents**: messages between agents handed over at a turn end,
+  never typed into a prompt; a role address that survives a restart; a fixed report and task shape in
+  a core document; the person's queue of commands to run; the companion counting what waits. The
+  companion does not take the role itself (it reads and proposes only, 29-D7, 29-D14). Source:
+  [design 35](design/35-lead-agent.md) §4, riskiest first (the hook delivery spike). State: proposal;
+  waits on the owner's Q1–Q6 ([decisions.md](decisions.md#open-questions)).
 
 ### The companion (design 29)
 Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and
