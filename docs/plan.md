@@ -180,6 +180,11 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   companion does not take the role itself (it reads and proposes only, 29-D7, 29-D14). Source:
   [design 35](design/35-lead-agent.md) §4, riskiest first (the hook delivery spike). State: proposal;
   waits on the owner's Q1–Q6 ([decisions.md](decisions.md#open-questions)).
+- ***Start again* for agents and after a restart**: a `peguwire again` verb and MCP tool that start
+  only what Peguwire recorded as resumable, in an ended terminal's place, never typing and never
+  removing; and an app offer to start everything a restart ended again in one confirmation. Source:
+  [design 36](design/36-agents-start-again.md) §7, riskiest first (running each agent's resume line as
+  the terminal's own program). State: proposal; waits on the owner's Q7–Q12.
 
 ### The companion (design 29)
 Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and

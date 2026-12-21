@@ -101,3 +101,4 @@ adding an agent is one row and its tests, beside the reporter adapter it needs a
 | [design 32](design/32-resuming-agents.md) | Resuming every agent on *Start again* |
 | [design 33](design/33-agent-templates.md) | Starting an agent from a template |
 | [design 35](design/35-lead-agent.md) | A lead agent that coordinates other agents (proposal) |
+| [design 36](design/36-agents-start-again.md) | *Start again* for agents and after a restart (proposal) |

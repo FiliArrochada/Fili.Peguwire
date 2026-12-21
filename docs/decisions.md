@@ -43,6 +43,18 @@ From [design 35](design/35-lead-agent.md), a lead agent that coordinates other a
 | Q5 | How is the lead addressed so a restart does not lose its messages? | A session name changes when the session restarts. | (a) a role the person gives a terminal (label `peguwire.role`, unique per core, frozen once published), carried by *Start again*; (b) the terminal's name | (a) | 2026-12-19 |
 | Q6 | Does the first step reach agents on other computers? | Messages live in a core document; another computer's agents need a link (`peguwire link`, unbuilt). | (a) this computer's core first, other computers once `peguwire link` is built; (b) both at once | (a) | 2026-12-19 |
 
+From [design 36](design/36-agents-start-again.md), *Start again* for agents and after a restart
+(raised 2026-12-21):
+
+| # | Question | Why it matters | Options | Recommendation | Raised |
+|---|---|---|---|---|---|
+| Q7 | What happens to the ended record when an agent's call starts a terminal again? | The app removes it once the new one runs, allowed because the press is the person's (ADR-0009); the verbs never remove. | (a) left in place, marked as replaced, and the app offers one confirmation that removes every replaced record; (b) removed by the verb once the new one runs, as the app does; (c) left in place, unmarked | (a) | 2026-12-21 |
+| Q8 | What may one call start? | After a restart a lead had 14 terminals to bring back. | (a) named terminals, a whole workspace, or every terminal a restart ended (`--restarted`), each by the same per-terminal rules; (b) named terminals only | (a) | 2026-12-21 |
+| Q9 | A verb at all, or only the app's restart offer? | Starting a program on an agent's call is a new power for the verbs, which start nothing today. | (a) both: the verb (only what Peguwire recorded as resumable, in an ended terminal's place, never a caller's command) and the app's offer; (b) the app's offer only, so bringing terminals back stays the person's press | (a) | 2026-12-21 |
+| Q10 | Should the app offer to start everything again after a restart? | Herdr Core marks terminals a restart ended (`stopped_by_restart`); today each workspace is restarted from its own menu. | (a) yes: a notice when two or more ended that way, then one confirmation listing each and why any cannot resume, the person's press removing records as today; (b) no | (a) | 2026-12-21 |
+| Q11 | May a task ride along when an agent is started again? | Design 33 gives a new agent a task through its prompt argument or a task file, never typed; with a resume argument too it is proved for no agent. | (a) not in the first step; proved per agent later, as design 33 §8.1 did; (b) now, for agents whose prompt argument is proved | (a) | 2026-12-21 |
+| Q12 | How does the verb run the agent, since it may not type? | The app types the line into a new shell, so quitting the agent leaves a shell; a verb may not type. | (a) the recorded line as the new terminal's own program: quitting the agent ends the terminal; agents the spike cannot start that way are refused; (b) the verb types into the new shell (a new exception to "never types") | (a) | 2026-12-21 |
+
 ## Choices made without the owner
 
 None recorded yet.
