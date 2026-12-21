@@ -16,7 +16,7 @@ namespace Fili.Peguwire.UnitTests.Companion;
 /// <summary>The companion's panel (16 § 3c): badge, consent card, notes, stop, settings, export.</summary>
 public sealed class CompanionViewModelTests : IDisposable
 {
-    readonly ScratchDir _dir = new();
+    readonly TempFolder _dir = new();
     readonly FakeData _data = new();
     readonly ProposalBook _book = new();
     readonly PathConsent _paths = new();

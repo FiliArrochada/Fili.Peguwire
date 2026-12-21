@@ -348,24 +348,12 @@ public class AgentAlertTests
         Assert.True(gate.Open);
     }
 
-    sealed class Shown : ISystemNotifications
-    {
-        public int Count { get; private set; }
-        public bool OnByDefault => true;
-        public bool CanKeepRunning => true;
-        public bool Blocked => false;
-        public void Show(string key, string title, string body, string? open) => Count++;
-        public void Withdraw(string key) { }
-        public void KeepRunning(bool on) { }
-        public void OpenSystemSettings() { }
-    }
-
     [Fact]
     public void A_phone_back_in_front_sends_no_notification_before_the_window_hears_it_is()
     {
         // 22d #25: the platform sets Hidden at once; the window hears "in front" posted, after the work that
         // waited while the phone held its UI thread. That work's looks must not notify an app on screen.
-        var shown = new Shown();
+        var shown = new RecordingNotifications();
         var desk = new AlertDesk(() => shown, () => true);
         AlertSubject Row(TerminalDisplayState state) => new("c/t1", "t1", state, state.ToString(), null);
         desk.FromWindow([Row(TerminalDisplayState.Working)], inFront: true);
@@ -373,32 +361,20 @@ public class AgentAlertTests
         desk.Hidden = false;
 
         desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false); // queued before the window heard
-        Assert.Equal(0, shown.Count);
+        Assert.Equal(0, shown.Shown.Count);
 
         // Caught up, then truly behind other windows: notified as before.
         desk.FromWindow([Row(TerminalDisplayState.Working)], inFront: true);
         desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false);
-        Assert.Equal(1, shown.Count);
+        Assert.Equal(1, shown.Shown.Count);
     }
 
     // ---- Settings ----------------------------------------------------------------------------
 
-    sealed class Notifier(bool onByDefault, bool canKeepRunning, bool blocked = false) : ISystemNotifications
-    {
-        public bool OnByDefault => onByDefault;
-        public bool CanKeepRunning => canKeepRunning;
-        public bool Blocked => blocked;
-        public int Opened { get; private set; }
-        public void Show(string key, string title, string body, string? open) { }
-        public void Withdraw(string key) { }
-        public void KeepRunning(bool on) { }
-        public void OpenSystemSettings() => Opened++;
-    }
-
     [Fact]
     public void Notifications_the_phone_blocks_are_said_with_the_way_to_its_settings_only_while_they_are_on_here()
     {
-        var blocked = new Notifier(onByDefault: true, canKeepRunning: true, blocked: true);
+        var blocked = new RecordingNotifications(onByDefault: true, canKeepRunning: true, blocked: true);
         var vm = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: blocked);
         var changed = new List<string?>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
@@ -411,7 +387,7 @@ public class AgentAlertTests
         Assert.False(vm.NotifyBlocked);
         Assert.Contains(nameof(SettingsViewModel.NotifyBlocked), changed);
 
-        var allowed = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: new Notifier(true, true));
+        var allowed = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: new RecordingNotifications(true, true));
         Assert.False(allowed.NotifyBlocked);
         Assert.False(new SettingsViewModel(new AppSettings(), _ => { }).NotifyBlocked); // no notifications at all
     }
@@ -419,7 +395,7 @@ public class AgentAlertTests
     [Fact]
     public void On_a_phone_notifications_are_on_until_turned_off()
     {
-        var phone = new Notifier(onByDefault: true, canKeepRunning: true);
+        var phone = new RecordingNotifications(onByDefault: true, canKeepRunning: true);
         var vm = new SettingsViewModel(new AppSettings(), _ => { }, onComputer: false, notifier: phone);
 
         Assert.True(vm.HasNotifications);
@@ -437,7 +413,7 @@ public class AgentAlertTests
     [Fact]
     public void On_a_computer_they_are_off_until_asked_for_and_nothing_keeps_running()
     {
-        var desktop = new Notifier(onByDefault: false, canKeepRunning: false);
+        var desktop = new RecordingNotifications(onByDefault: false, canKeepRunning: false);
         var vm = new SettingsViewModel(new AppSettings { KeepRunning = true }, _ => { }, notifier: desktop);
 
         Assert.False(vm.Notify);

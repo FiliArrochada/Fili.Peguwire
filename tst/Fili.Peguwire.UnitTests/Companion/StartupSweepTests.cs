@@ -18,22 +18,16 @@ public class StartupSweepTests
     [Fact]
     public async Task ALeftoverConfigurationFileIsRemovedAtTheAppsStart()
     {
-        var folder = Directory.CreateTempSubdirectory("peguwire-sweep-").FullName;
-        try
-        {
-            var left = Path.Combine(folder, $"mcp-{DeadPid()}-0123456789abcdef.json");
-            var ours = Path.Combine(folder, $"mcp-{Environment.ProcessId}-0123456789abcdef.json"); // a run still going
-            File.WriteAllText(left, "{}");
-            File.WriteAllText(ours, "{}");
-            var (configs, _) = await CompanionFolders.SweepAtStartAsync(folder, new CapturingLogger());
-            Assert.Equal(1, configs);
-            Assert.False(File.Exists(left));
-            Assert.True(File.Exists(ours));
-        }
-        finally
-        {
-            Directory.Delete(folder, true);
-        }
+        using var temp = new TempFolder("peguwire-sweep-");
+        var folder = temp.Path;
+        var left = Path.Combine(folder, $"mcp-{DeadPid()}-0123456789abcdef.json");
+        var ours = Path.Combine(folder, $"mcp-{Environment.ProcessId}-0123456789abcdef.json"); // a run still going
+        File.WriteAllText(left, "{}");
+        File.WriteAllText(ours, "{}");
+        var (configs, _) = await CompanionFolders.SweepAtStartAsync(folder, new CapturingLogger());
+        Assert.Equal(1, configs);
+        Assert.False(File.Exists(left));
+        Assert.True(File.Exists(ours));
     }
 
     [Fact]

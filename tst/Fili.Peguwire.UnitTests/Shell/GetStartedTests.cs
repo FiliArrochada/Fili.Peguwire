@@ -6,9 +6,9 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The *Get started* card (design 19 §4 A): steps ticked by doing them, kept per device, across runs.</summary>
 public sealed class GetStartedTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-start-").FullName;
+    readonly TempFolder _dir = new("peguwire-start-");
 
-    string File => Path.Combine(_dir, "settings.json");
+    string File => Path.Combine(_dir.Path, "settings.json");
 
     /// <summary>A run of the app: the settings read again from the file, as a new start would.</summary>
     GetStartedViewModel Run(bool computer = true) =>
@@ -87,5 +87,5 @@ public sealed class GetStartedTests : IDisposable
         Assert.True(Run(computer: false).Shows);
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 }

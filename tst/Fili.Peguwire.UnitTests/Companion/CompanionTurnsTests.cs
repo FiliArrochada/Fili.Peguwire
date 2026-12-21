@@ -28,7 +28,7 @@ sealed class FakeBrain(string kind, bool leavesDevice, Func<string, ICompanionTo
 /// <summary>The turn runner and the stop (16 § 3a; FR-17, FR-24, ADR-0026).</summary>
 public sealed class CompanionTurnsTests : IDisposable
 {
-    readonly ScratchDir _dir = new();
+    readonly TempFolder _dir = new();
     readonly FakeData _data = new();
     readonly ProposalBook _book = new();
     readonly PathConsent _paths = new();

@@ -232,12 +232,12 @@ public class HistoryFieldTests
 /// <summary>A project's id (design 22 D24): one per folder on a computer, never the folder.</summary>
 public sealed class ProjectIdTests : IDisposable
 {
-    readonly string _folder = Path.Combine(Path.GetTempPath(), $"peguwire-salt-{Guid.NewGuid():N}");
+    readonly TempFolder _temp = new("peguwire-salt-");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
-    }
+    /// <summary>The salt's folder, not made yet: a test makes it, or the salt does.</summary>
+    string _folder => Path.Combine(_temp.Path, "salt");
+
+    public void Dispose() => _temp.Dispose();
 
     static readonly byte[] SaltA = [.. Enumerable.Range(0, 32).Select(i => (byte)i)];
     static readonly byte[] SaltB = [.. Enumerable.Range(1, 32).Select(i => (byte)i)];
@@ -311,12 +311,12 @@ public sealed class ProjectIdTests : IDisposable
 /// <summary>The record store's files: written whole, labelled in order, never without its lock (design 22d step 2).</summary>
 public sealed class RecordStoreFileTests : IDisposable
 {
-    readonly string _folder = Path.Combine(Path.GetTempPath(), $"peguwire-store-{Guid.NewGuid():N}");
+    readonly TempFolder _temp = new("peguwire-store-");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
-    }
+    /// <summary>The store's folder, not made yet: a test makes it, or the store does.</summary>
+    string _folder => Path.Combine(_temp.Path, "records");
+
+    public void Dispose() => _temp.Dispose();
 
     static AgentRecord R(long seq) => new() { Agent = "claude", Seq = seq };
 

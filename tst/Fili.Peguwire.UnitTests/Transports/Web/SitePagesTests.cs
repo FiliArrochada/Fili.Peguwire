@@ -13,14 +13,14 @@ public sealed class SitePagesTests : IDisposable
 {
     static readonly X509Certificate2 Certificate = ComputerCertificate.Create();
 
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-site-").FullName;
+    readonly TempFolder _dir = new("peguwire-site-");
     readonly string _root;
 
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public SitePagesTests()
     {
-        _root = Directory.CreateDirectory(Path.Combine(_dir, SitePages.Folder)).FullName;
+        _root = Directory.CreateDirectory(Path.Combine(_dir.Path, SitePages.Folder)).FullName;
         File.WriteAllText(Path.Combine(_root, "index.html"), "<html>page</html>");
         Directory.CreateDirectory(Path.Combine(_root, "_framework"));
         // Kept only compressed, as build/pack.cs ships most of the bundle.
@@ -28,10 +28,10 @@ public sealed class SitePagesTests : IDisposable
         using (var brotli = new BrotliStream(file, CompressionLevel.Fastest))
             brotli.Write("wasm-bytes"u8);
         File.WriteAllText(Path.Combine(_root, "notes.unknownkind"), "not served");
-        File.WriteAllText(Path.Combine(_dir, "outside.txt"), "not served");
+        File.WriteAllText(Path.Combine(_dir.Path, "outside.txt"), "not served");
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     SitePages Site => new(_root);
 
@@ -51,7 +51,7 @@ public sealed class SitePagesTests : IDisposable
     [Fact]
     public void The_page_is_found_beside_the_app_only_when_the_build_carries_it()
     {
-        Assert.NotNull(SitePages.Beside(_dir));
+        Assert.NotNull(SitePages.Beside(_dir.Path));
         Assert.Null(SitePages.Beside(_root));
 
         // As packed: index.html too is kept only compressed.
@@ -59,7 +59,7 @@ public sealed class SitePagesTests : IDisposable
         using (var brotli = new BrotliStream(file, CompressionLevel.Fastest))
             brotli.Write("<html>page</html>"u8);
         File.Delete(Path.Combine(_root, "index.html"));
-        Assert.NotNull(SitePages.Beside(_dir));
+        Assert.NotNull(SitePages.Beside(_dir.Path));
         Assert.Equal((Path.Combine(_root, "index.html.br"), "text/html", true), Site.Find(""));
     }
 

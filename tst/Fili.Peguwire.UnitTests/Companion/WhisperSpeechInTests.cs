@@ -17,17 +17,16 @@ public sealed class WhisperSpeechInTests : IDisposable
     static readonly TimeSpan Window = TimeSpan.FromSeconds(5);
     static CancellationToken Test => TestContext.Current.CancellationToken;
 
-    readonly string _folder = Path.Combine(Path.GetTempPath(), "peguwire-voice-" + Guid.NewGuid().ToString("N"));
+    readonly TempFolder _temp = new("peguwire-voice-");
+
+    /// <summary>The models' folder, not made yet: a test makes it, or a download does.</summary>
+    string _folder => Path.Combine(_temp.Path, "voice");
     static readonly byte[] Bytes = [1, 2, 3, 4];
 
     static readonly LocalModel Tiny = new(new LocalModelInfo("Tiny ear", 4, "MIT", "its maker"), new Uri("https://models.invalid/ear.bin"),
         Convert.ToHexStringLower(SHA256.HashData(Bytes)), "ear.bin");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_folder))
-            Directory.Delete(_folder, recursive: true);
-    }
+    public void Dispose() => _temp.Dispose();
 
     [Theory]
     [InlineData("Utilização em reposições.", "Utilização e reposições")] // one letter more, as Whisper wrote it

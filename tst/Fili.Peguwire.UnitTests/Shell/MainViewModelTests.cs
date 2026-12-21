@@ -25,7 +25,7 @@ namespace Fili.Peguwire.UnitTests;
 /// </summary>
 public sealed partial class MainViewModelTests : IAsyncDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-main-").FullName;
+    readonly TempFolder _dir = new("peguwire-main-");
     readonly ConnectionSupervisor _supervisor = new(new HerdrOptions());
     readonly MemoryDocuments _documents = new();
     readonly RecordingActions _actions = new();
@@ -38,11 +38,11 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public MainViewModelTests()
     {
         var ui = _ui;
-        var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var settings = _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         _terminals = new TerminalListViewModel(ui);
         _store = new WorkspaceStore(_documents, ui);
         var connection = new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui);
-        var joined = new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance);
+        var joined = new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor, connection, _terminals, _store, joined, _actions);
         _vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => { var v = new SilentView(); _made.Add(v); return v; }, NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), processes: _running);
@@ -59,7 +59,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     internal MainViewModel Vm => _vm;
 
     /// <summary>The settings file, as the next start reads it.</summary>
-    internal AppSettings Stored => new SettingsStore(Path.Combine(_dir, "settings.json")).Current;
+    internal AppSettings Stored => new SettingsStore(Path.Combine(_dir.Path, "settings.json")).Current;
 
     /// <summary>What runs under each shell on "this computer": nothing unless a test says.</summary>
     readonly Running _running = new();
@@ -210,7 +210,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         onScreen = true;
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", "blocked") });
         Assert.Equal([Tips.States], shown);
-        Assert.Equal([Tips.States], new SettingsStore(Path.Combine(_dir, "settings.json")).Current.TipsSeen); // kept for every run
+        Assert.Equal([Tips.States], new SettingsStore(Path.Combine(_dir.Path, "settings.json")).Current.TipsSeen); // kept for every run
 
         // Another tip reached in the same run waits for the next: closing a running pane teaches nothing now.
         _vm.SelectedNode = Row("t1");
@@ -1253,7 +1253,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal(Themes.HighContrast, _vm.Theme);
         Assert.Equal(Themes.HighContrast, applied?.Theme);
         Assert.Contains(nameof(MainViewModel.Theme), changed);
-        Assert.Equal(Themes.HighContrast, new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Theme);
+        Assert.Equal(Themes.HighContrast, new SettingsStore(Path.Combine(_dir.Path, "settings.json")).Current.Theme);
     }
 
     [Fact]
@@ -1290,12 +1290,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task A_phone_switching_computers_shows_nothing_of_the_old_one()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "phone.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "phone.json"));
         var terminals = new TerminalListViewModel(ui);
         var store = new WorkspaceStore(new MemoryDocuments(), ui);
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), terminals, store,
-            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         var pairing = new FakeComputers();
         var phone = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: pairing);
@@ -1315,10 +1315,10 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task The_plus_beside_computers_and_the_palette_open_pair_a_device()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "pairing.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "pairing.json"));
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
-            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: new FakeComputers());
         var asked = new List<string?>();
@@ -1338,12 +1338,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task A_joined_computer_removed_in_settings_takes_its_key_with_it()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "joined.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "joined.json"));
         var paired = new Transport.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh");
         settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = paired }] });
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
-            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         var joins = new FakeJoins();
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
@@ -1365,12 +1365,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task A_joined_computer_renamed_in_settings_loses_the_link_kept_under_its_old_name()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "renamed.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "renamed.json"));
         var paired = new Transport.PairedMachine("box", "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", "a1", "ssh");
         settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = paired }] });
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
-            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         var core = new OneLinkCore("box");
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: new FakeJoins())
@@ -1397,12 +1397,12 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     public async Task Settings_saved_keep_what_happened_to_joined_computers_while_the_window_was_open()
     {
         var ui = new InlineDispatcher();
-        var settings = new SettingsStore(Path.Combine(_dir, "meanwhile.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "meanwhile.json"));
         Transport.PairedMachine Paired(string name, string id) => new(name, "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", id, "ssh");
         settings.Update(s => s with { Connections = [new Connection.ConnectionProfile("box", "") { Paired = Paired("box", "a1") }] });
         var machine = new Machine(Machine.LocalKey, new ActiveConnection(null), _supervisor,
             new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui), new TerminalListViewModel(ui),
-            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+            new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         var joins = new FakeJoins();
         var vm = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), joins: joins);
@@ -1500,121 +1500,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         await _vm.CloseAsync();
         await _supervisor.DisposeAsync();
-        Directory.Delete(_dir, recursive: true);
-    }
-
-    /// <summary>The core's document, in memory.</summary>
-    sealed class MemoryDocuments : IWorkspaceDocuments
-    {
-        JsonElement _value = JsonDocument.Parse("null").RootElement;
-        ulong _version;
-
-        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((_value, _version));
-
-        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
-        {
-            if (version != _version)
-                return Task.FromResult<ulong?>(null);
-            (_value, _version) = (value, _version + 1);
-            return Task.FromResult<ulong?>(_version);
-        }
-    }
-
-    /// <summary>Records what was asked; ends and removes nothing.</summary>
-    sealed class RecordingActions : ITerminalActions
-    {
-        public List<string> Ended { get; } = [];
-        public List<(string Address, IReadOnlyDictionary<string, string> Labels)> Labelled { get; } = [];
-
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
-        {
-            Labelled.Add((address, labels));
-            return Task.FromResult<string?>(null);
-        }
-
-        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
-
-        public Task<string?> EndAsync(string address)
-        {
-            Ended.Add(address);
-            return Task.FromResult<string?>(null);
-        }
-
-        /// <summary>Removals alone (they are in <see cref="Ended"/> too).</summary>
-        public List<string> Removed { get; } = [];
-
-        public Task<string?> RemoveAsync(string address)
-        {
-            Removed.Add(address);
-            Ended.Add(address);
-            return Task.FromResult<string?>(null);
-        }
-
-        /// <summary>The address <see cref="RunAsync"/> starts; null: it refuses.</summary>
-        public string? Starts { get; set; }
-
-        /// <summary>What <see cref="RunAsync"/> was asked to start, in order.</summary>
-        public List<TerminalRunOptions> Runs { get; } = [];
-
-        /// <summary>Addresses for the next starts, before <see cref="Starts"/>.</summary>
-        public Queue<string> StartsNext { get; } = [];
-
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options)
-        {
-            Runs.Add(options);
-            return Task.FromResult<(string?, string?)>(StartsNext.TryDequeue(out var next) ? (next, null)
-                : Starts is { } address ? (address, null) : (null, "not here"));
-        }
-
-        /// <summary>For *Start fresh*: whether the handoff file is there afterwards (null: cannot tell).</summary>
-        public bool? FileThere { get; set; }
-
-        /// <summary>For *Start fresh*: what a fresh agent says once up (null: it did not come up in time).</summary>
-        public string? ComesUp { get; set; } = "idle";
-
-        public Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default)
-        {
-            Sent.Add((address, line));
-            return Task.FromResult<(bool, string?)>((true, null));
-        }
-
-        public Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult(FileThere);
-
-        /// <summary>Files written (an agent's task), with how many starts there had been by then.</summary>
-        public List<(string Path, string Text, string? Cwd, int RunsBefore)> Written { get; } = [];
-
-        /// <summary>Why writing a file fails; null: it is written.</summary>
-        public string? WriteFails { get; set; }
-
-        public Task<string?> WriteFileAsync(string path, string text, string? cwd)
-        {
-            if (WriteFails is null)
-                Written.Add((path, text, cwd, Runs.Count));
-            return Task.FromResult(WriteFails);
-        }
-
-        public Task<string?> WaitNotWorkingAsync(string address, TimeSpan limit, CancellationToken cancellationToken = default) =>
-            Task.FromResult(ComesUp);
-
-        /// <summary>What was typed into which terminal.</summary>
-        public List<(string Address, string Line)> Sent { get; } = [];
-
-        /// <summary>What <see cref="GetLiveAsync"/> answers, by address (a companion's answer is checked against it).</summary>
-        public Dictionary<string, Terminal> Live { get; } = [];
-
-        public Task<Terminal?> GetLiveAsync(string address) => Task.FromResult(Live.GetValueOrDefault(address));
-
-        public Task<string?> SendAsync(string address, string line)
-        {
-            Sent.Add((address, line));
-            return Task.FromResult<string?>(null);
-        }
-    }
-
-    sealed class NoMachines : IMachineSource
-    {
-        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        _dir.Dispose();
     }
 
     /// <summary>A view that is never laid out: measuring waits forever, so no pane attaches in a test.</summary>

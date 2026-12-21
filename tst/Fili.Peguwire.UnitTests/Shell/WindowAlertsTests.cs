@@ -12,30 +12,19 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>What the window says about the agents, and what the advice log keeps (docs/design/22, 27, 28).</summary>
 public sealed class WindowAlertsTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-alerts-" + Guid.NewGuid().ToString("N"));
+    readonly TempFolder _dir = new("peguwire-alerts-");
     readonly SettingsStore _settings;
     readonly List<string> _notices = [];
-    readonly Phone _phone = new();
+    readonly RecordingNotifications _phone = new(canKeepRunning: false);
     TerminalItemViewModel? _focused;
     string? _coreId; // none: nothing is logged (only a terminal on a known core is)
 
     public WindowAlertsTests()
     {
-        Directory.CreateDirectory(_dir);
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
-
-    sealed class Phone : ISystemNotifications
-    {
-        public List<string> Shown { get; } = [];
-        public bool OnByDefault => true;
-        public bool CanKeepRunning => false;
-        public void Show(string key, string title, string body, string? open) => Shown.Add(title);
-        public void Withdraw(string key) { }
-        public void KeepRunning(bool on) { }
-    }
+    public void Dispose() => _dir.Dispose();
 
     WindowAlerts Alerts() => new(_settings, NullLogger.Instance, new InlineDispatcher(), _notices.Add, () => false,
         () => _focused, _ => _coreId) { Notifications = _phone };

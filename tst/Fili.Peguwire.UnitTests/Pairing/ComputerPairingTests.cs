@@ -11,14 +11,14 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>A phone keeps every computer it paired with and uses one at a time.</summary>
 public sealed class ComputerPairingTests : IAsyncDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-computers-").FullName;
+    readonly TempFolder _dir = new("peguwire-computers-");
     readonly MemorySecrets _secrets = new();
     readonly HerdrOptions _options = new() { ReconnectDelays = [TimeSpan.FromHours(1)] };
     readonly ConnectionSupervisor _supervisor;
 
     public ComputerPairingTests() => _supervisor = new ConnectionSupervisor(_options);
 
-    SettingsStore Store() => new(Path.Combine(_dir, "settings.json"));
+    SettingsStore Store() => new(Path.Combine(_dir.Path, "settings.json"));
 
     ComputerPairing Pairing(SettingsStore store) =>
         new(store, _secrets, Options.Create(_options), _supervisor, [new SshTransport()], NullLogger<ComputerPairing>.Instance, new InlineDispatcher());
@@ -150,6 +150,6 @@ public sealed class ComputerPairingTests : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _supervisor.DisposeAsync();
-        Directory.Delete(_dir, recursive: true);
+        _dir.Dispose();
     }
 }

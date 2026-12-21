@@ -7,15 +7,15 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The hc connect helper's fixed path: kept up to date, even while a paired device runs it.</summary>
 public sealed class FileSwapTests : IDisposable
 {
-    readonly string _root = Directory.CreateTempSubdirectory("peguwire-fileswap-").FullName;
+    readonly TempFolder _root = new("peguwire-fileswap-");
 
-    string Target => Path.Combine(_root, "fixed", "helper.exe");
+    string Target => Path.Combine(_root.Path, "fixed", "helper.exe");
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => _root.Dispose();
 
     string Source(string text)
     {
-        var path = Path.Combine(_root, Guid.NewGuid().ToString("n"));
+        var path = Path.Combine(_root.Path, Guid.NewGuid().ToString("n"));
         File.WriteAllText(path, text);
         return path;
     }

@@ -24,19 +24,19 @@ namespace Fili.Peguwire.UnitTests;
 /// </summary>
 public sealed class SeveralComputersTests : IAsyncDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-several-").FullName;
+    readonly TempFolder _dir = new("peguwire-several-");
     readonly InlineDispatcher _ui = new();
     readonly SettingsStore _settings;
     readonly List<ConnectionSupervisor> _supervisors = [];
     readonly Machine _here;
     readonly Machine _box;
-    readonly Recording _hereActions = new();
-    readonly Recording _boxActions = new();
+    readonly RecordingActions _hereActions = new() { Starts = "t9" };
+    readonly RecordingActions _boxActions = new() { Starts = "t9" };
     readonly MainViewModel _vm;
 
     public SeveralComputersTests()
     {
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         _here = Make(Machine.LocalKey, null, _hereActions);
         _box = Make(Machine.ProfileKey("scratch-b"), new ConnectionProfile("scratch-b", "ssh box hc connect"), _boxActions);
         _vm = new MainViewModel(new MachineRegistry(_here, _box), _settings, _ui, () => new QuietView(), NullLoggerFactory.Instance,
@@ -45,7 +45,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _box.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1", status: "blocked"), ["t2"] = T("t2") });
     }
 
-    Machine Make(string key, ConnectionProfile? profile, Recording actions)
+    Machine Make(string key, ConnectionProfile? profile, RecordingActions actions)
     {
         // A scratch session nobody runs, reached only directly: a supervisor started here (Reconcile starts
         // a new computer's) finds no core, and never reaches the person's own or starts one (hc connect would).
@@ -57,8 +57,8 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _supervisors.Add(supervisor);
         var active = new ActiveConnection(profile);
         return new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, _ui, active),
-            new TerminalListViewModel(_ui), new WorkspaceStore(new Documents(), _ui),
-            new MachinesViewModel(new NoMachines(), _ui, NullLogger.Instance), actions);
+            new TerminalListViewModel(_ui), new WorkspaceStore(new MemoryDocuments(), _ui),
+            new MachinesViewModel(new TestMachines(), _ui, NullLogger.Instance), actions);
     }
 
     [Fact]
@@ -157,8 +157,8 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         await _vm.TogglePinAsync(_box.Terminals.Find("t1")!);
         await _vm.TogglePinAsync(_here.Terminals.Find("t1")!);
 
-        Assert.Equal(["t1"], _boxActions.Labelled);
-        Assert.Equal(["t1"], _hereActions.Labelled);
+        Assert.Equal(["t1"], _boxActions.Labelled.Select(l => l.Address));
+        Assert.Equal(["t1"], _hereActions.Labelled.Select(l => l.Address));
     }
 
     [Fact]
@@ -296,8 +296,8 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
         Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, workspace, Computer: _box.Key)));
 
-        Assert.Null(Assert.Single(_boxActions.Ran).Labels);              // that core has no such workspace
-        Assert.Empty(_hereActions.Ran);
+        Assert.Null(Assert.Single(_boxActions.Runs).Labels);              // that core has no such workspace
+        Assert.Empty(_hereActions.Runs);
         Assert.NotEmpty(_here.Store.Document.Locate("@core-b:t9"));
     }
 
@@ -336,7 +336,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
         Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, "w-b", Computer: _box.Key)));
 
-        Assert.Equal("w-b", Assert.Single(_boxActions.Ran).Labels![WorkspaceDocument.WorkspaceLabel]);
+        Assert.Equal("w-b", Assert.Single(_boxActions.Runs).Labels![WorkspaceDocument.WorkspaceLabel]);
         Assert.NotEmpty(_box.Store.Document.Locate("t9"));                  // in box's own layout
         Assert.Empty(_here.Store.Document.Locate("@core-b:t9"));
         Assert.Equal(_box.Key, _settings.Current.LastComputer);             // box's workspace is shown
@@ -411,51 +411,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         await _vm.CloseAsync();
         foreach (var s in _supervisors)
             await s.DisposeAsync();
-        Directory.Delete(_dir, recursive: true);
-    }
-
-    sealed class Documents : IWorkspaceDocuments
-    {
-        JsonElement _value = JsonDocument.Parse("null").RootElement;
-        ulong _version;
-        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((_value, _version));
-
-        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
-        {
-            if (version != _version)
-                return Task.FromResult<ulong?>(null);
-            (_value, _version) = (value, _version + 1);
-            return Task.FromResult<ulong?>(_version);
-        }
-    }
-
-    sealed class Recording : ITerminalActions
-    {
-        public List<string> Labelled { get; } = [];
-
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
-        {
-            Labelled.Add(address);
-            return Task.FromResult<string?>(null);
-        }
-
-        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
-        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
-        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public List<TerminalRunOptions> Ran { get; } = [];
-
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options)
-        {
-            Ran.Add(options);
-            return Task.FromResult<(string?, string?)>(("t9", null));
-        }
-        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
-    }
-
-    sealed class NoMachines : IMachineSource
-    {
-        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        _dir.Dispose();
     }
 
     sealed class QuietView : ITerminalView

@@ -15,7 +15,7 @@ namespace Fili.Peguwire.UnitTests.Companion;
 /// <summary>Follow-up questions and the sidebar's names (D77): what a brain is given, and what the panel shows.</summary>
 public sealed class FollowUpTests : IDisposable
 {
-    readonly ScratchDir _dir = new();
+    readonly TempFolder _dir = new();
     readonly FakeData _data = new();
     readonly ProposalBook _book = new();
     readonly PathConsent _paths = new();

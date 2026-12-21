@@ -8,9 +8,9 @@ public sealed class UsagePaceTests : IDisposable
 {
     static readonly DateTimeOffset Now = new(2026, 11, 29, 14, 0, 0, TimeSpan.Zero);
     static readonly DateTimeOffset Reset = Now.AddDays(3);
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-pace-").FullName;
+    readonly TempFolder _dir = new("peguwire-pace-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     static AgentLimit Week(double percent, DateTimeOffset? reset = null) => new("7d", 10_080, percent, reset ?? Reset);
 
@@ -79,7 +79,7 @@ public sealed class UsagePaceTests : IDisposable
     [Fact]
     public void The_readings_live_in_settings_so_a_restart_keeps_the_days_pace()
     {
-        var path = Path.Combine(_dir, "settings.json");
+        var path = Path.Combine(_dir.Path, "settings.json");
         var report = (double p, DateTimeOffset at) => new AgentReport { Agent = "claude", At = at, Limits = [Week(p)] };
         new UsagePace(new SettingsStore(path)).Saw(report(40, Now.AddHours(-24)));
 

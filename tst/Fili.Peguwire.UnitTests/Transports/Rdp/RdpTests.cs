@@ -246,40 +246,34 @@ public sealed class RdpTests : IAsyncDisposable
     [Fact]
     public async Task A_device_let_in_this_way_reaches_the_core_until_it_is_unpaired()
     {
-        var dir = Directory.CreateTempSubdirectory("peguwire-rdp-").FullName;
-        try
-        {
-            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
-            await using var method = new RdpPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, () => _core,
-                _client.Open, windows: true);
-            Assert.Null(method.Unavailable);
-            Assert.False(method.AsksAddress);
+        using var temp = new TempFolder("peguwire-rdp-");
+        var dir = temp.Path;
+        var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+        await using var method = new RdpPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, () => _core,
+            _client.Open, windows: true);
+        Assert.Null(method.Unavailable);
+        Assert.False(method.AsksAddress);
 
-            var offer = method.Offer("Laptop", "", 0);
-            var code = RdpCode.Parse(offer.Link)!;
-            Assert.Equal(settings.Current.RdpComputer, code.Computer);
-            Assert.Equal(Environment.UserName, code.User);
-            Assert.DoesNotContain(code.Token, File.ReadAllText(Path.Combine(dir, "settings.json")));
-            Assert.Equal("Laptop", Assert.Single(method.Devices()).Name);
-            await WebGatewayTests.WaitAsync(() => method.Offering);
+        var offer = method.Offer("Laptop", "", 0);
+        var code = RdpCode.Parse(offer.Link)!;
+        Assert.Equal(settings.Current.RdpComputer, code.Computer);
+        Assert.Equal(Environment.UserName, code.User);
+        Assert.DoesNotContain(code.Token, File.ReadAllText(Path.Combine(dir, "settings.json")));
+        Assert.Equal("Laptop", Assert.Single(method.Devices()).Name);
+        await WebGatewayTests.WaitAsync(() => method.Offering);
 
-            var carrier = new RdpCarrier(code.Computer, code.Token, "desk");
-            await using var stream = await carrier.OpenAsync(Token);
-            await stream.WriteAsync("x"u8.ToArray(), Token);
-            var back = new byte[1];
-            await stream.ReadExactlyAsync(back, Token);
+        var carrier = new RdpCarrier(code.Computer, code.Token, "desk");
+        await using var stream = await carrier.OpenAsync(Token);
+        await stream.WriteAsync("x"u8.ToArray(), Token);
+        var back = new byte[1];
+        await stream.ReadExactlyAsync(back, Token);
 
-            // A second device keeps the same computer id.
-            Assert.Equal(code.Computer, RdpCode.Parse(method.Offer("Other", "", 0).Link)!.Computer);
-            method.Unpair(code.Id);
-            Assert.Equal(0, await stream.ReadAsync(back, Token));
-            method.Unpair(Assert.Single(method.Devices()).Id);
-            Assert.False(method.Offering);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        // A second device keeps the same computer id.
+        Assert.Equal(code.Computer, RdpCode.Parse(method.Offer("Other", "", 0).Link)!.Computer);
+        method.Unpair(code.Id);
+        Assert.Equal(0, await stream.ReadAsync(back, Token));
+        method.Unpair(Assert.Single(method.Devices()).Id);
+        Assert.False(method.Offering);
     }
 
     [Fact]
@@ -296,7 +290,8 @@ public sealed class RdpTests : IAsyncDisposable
     public void The_plugin_is_copied_out_by_its_hash_and_named_in_the_add_in_key()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "mstsc's add-in key is Windows'.");
-        var dir = Directory.CreateTempSubdirectory("peguwire-rdp-").FullName;
+        using var temp = new TempFolder("peguwire-rdp-");
+        var dir = temp.Path;
         var key = $@"Software\Peguwire-test-{Guid.NewGuid():N}";
         try
         {
@@ -321,7 +316,6 @@ public sealed class RdpTests : IAsyncDisposable
         finally
         {
             Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(key, throwOnMissingSubKey: false);
-            Directory.Delete(dir, recursive: true);
         }
     }
 

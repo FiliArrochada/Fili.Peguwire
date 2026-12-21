@@ -9,11 +9,11 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The always-on log's switch (small or detailed, changed live), Settings' Log section and Copy diagnostics.</summary>
 public sealed class RunLogTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-run-").FullName;
+    readonly TempFolder _dir = new("peguwire-run-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
-    string File(string name) => Path.Combine(_dir, name);
+    string File(string name) => Path.Combine(_dir.Path, name);
 
     [Theory]
     [InlineData("Fili.Peguwire.Pairing.PairingCheck", LogLevel.Information, true)]
@@ -51,7 +51,7 @@ public sealed class RunLogTests : IDisposable
     public void The_home_folder_is_written_as_a_tilde_so_no_line_names_the_account()
     {
         var path = File("home.log");
-        var home = Path.Combine(_dir, "Zoe");
+        var home = Path.Combine(_dir.Path, "Zoe");
         var logger = new FileLoggerProvider(path, home: home + Path.DirectorySeparatorChar, user: "Zoe").CreateLogger("HerdrNet.HerdrConnection");
 
         logger.LogWarning("Connection to {Command} ended", Path.Combine(home, "AppData", "hc.exe") + " connect");
@@ -109,7 +109,7 @@ public sealed class RunLogTests : IDisposable
         Assert.Contains("Log: small, diag.log", text, StringComparison.Ordinal);
         Assert.Contains("Dial d1 ssh 192.0.2.23:22: failed", text, StringComparison.Ordinal);
         Assert.DoesNotContain("zoe", text, StringComparison.Ordinal);
-        Assert.DoesNotContain(_dir, text, StringComparison.Ordinal);
+        Assert.DoesNotContain(_dir.Path, text, StringComparison.Ordinal);
         Assert.EndsWith("Log: none this run", Diagnostics.Build([], null, DateTimeOffset.Now), StringComparison.Ordinal);
     }
 

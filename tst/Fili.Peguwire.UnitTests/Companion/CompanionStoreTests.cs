@@ -8,7 +8,7 @@ namespace Fili.Peguwire.UnitTests.Companion;
 /// <summary>The companion's store (ADR-0026, FR-16, FR-21; 16 § 3b): one folder, shared by every process on the device.</summary>
 public sealed class CompanionStoreTests : IDisposable
 {
-    readonly ScratchDir _dir = new();
+    readonly TempFolder _dir = new();
 
     public void Dispose() => _dir.Dispose();
 

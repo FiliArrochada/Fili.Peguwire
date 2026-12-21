@@ -14,24 +14,24 @@ namespace Fili.Peguwire.UnitTests.Companion;
 /// </summary>
 public sealed class CanarySearchTests : IDisposable
 {
-    readonly string _folder = Directory.CreateTempSubdirectory("peguwire-canary-").FullName;
+    readonly TempFolder _folder = new("peguwire-canary-");
     static readonly string Canary = "canary-" + Guid.NewGuid().ToString("N");
 
-    public void Dispose() => Directory.Delete(_folder, true);
+    public void Dispose() => _folder.Dispose();
 
     [Fact]
     public void Finds_the_phrase_as_utf8_utf16_and_base64_at_every_alignment()
     {
-        File.WriteAllText(Path.Combine(_folder, "a.log"), "x " + Canary + " y", new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(_folder, "b.dmp"), "x " + Canary + " y", Encoding.Unicode);
+        File.WriteAllText(Path.Combine(_folder.Path, "a.log"), "x " + Canary + " y", new UTF8Encoding(false));
+        File.WriteAllText(Path.Combine(_folder.Path, "b.dmp"), "x " + Canary + " y", Encoding.Unicode);
         for (var pad = 0; pad < 3; pad++)
         {
             // A label carries base64 JSON: the phrase sits at some offset inside it.
             var json = new string('{', pad) + "\"msg\":\"" + Canary + "\"}";
-            File.WriteAllText(Path.Combine(_folder, $"label{pad}.txt"), Convert.ToBase64String(Encoding.UTF8.GetBytes(json)));
+            File.WriteAllText(Path.Combine(_folder.Path, $"label{pad}.txt"), Convert.ToBase64String(Encoding.UTF8.GetBytes(json)));
         }
 
-        var hits = CanarySearch.Find(Canary, [_folder]);
+        var hits = CanarySearch.Find(Canary, [_folder.Path]);
 
         Assert.Contains(hits, h => h.Where.EndsWith("a.log") && h.Encoding == "utf-8");
         Assert.Contains(hits, h => h.Where.EndsWith("b.dmp") && h.Encoding == "utf-16");
@@ -42,15 +42,15 @@ public sealed class CanarySearchTests : IDisposable
     [Fact]
     public void Finds_the_phrase_in_captured_text_and_nothing_where_it_is_absent()
     {
-        File.WriteAllText(Path.Combine(_folder, "clean.log"), "counts and ids only");
+        File.WriteAllText(Path.Combine(_folder.Path, "clean.log"), "counts and ids only");
 
-        Assert.Empty(CanarySearch.Find(Canary, [_folder], [("exception", "Timeout after 3 s")]));
+        Assert.Empty(CanarySearch.Find(Canary, [_folder.Path], [("exception", "Timeout after 3 s")]));
         Assert.Single(CanarySearch.Find(Canary, [], [("exception", "failed: " + Canary)]));
     }
 
     [Fact]
     public void Refuses_a_canary_too_short_to_search_as_base64() =>
-        Assert.Throws<ArgumentException>(() => CanarySearch.Find("abc", [_folder]));
+        Assert.Throws<ArgumentException>(() => CanarySearch.Find("abc", [_folder.Path]));
 }
 
 [Collection(NetworkCollection.Name)]

@@ -26,7 +26,7 @@ public class ContainmentTests
     /// <summary>A scratch tree: the agent's folder (made by the run), the run folder with the stand-in's orders, and its outputs.</summary>
     sealed class Rig : IDisposable
     {
-        readonly ScratchDir _dir = new();
+        readonly TempFolder _dir = new();
         public string Root => _dir.Path;
         public string Folder => Path.Combine(Root, "agent");
         public string Run => Path.Combine(Root, "run");
@@ -299,7 +299,7 @@ public class ContainmentTests
     [Fact]
     public void TheConfigurationCarriesTheKeyOnlyInTheHelpersEnvironment()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var task = Task.Run(async () =>
         {
             await using var listener = BridgeListener.Open();
@@ -317,7 +317,7 @@ public class ContainmentTests
     [Fact]
     public void TheSweepRemovesOnlyConfigurationsWhoseAppIsGone()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var gone = Path.Combine(dir.Path, $"mcp-{int.MaxValue - 7}-00.json");
         var mine = Path.Combine(dir.Path, $"mcp-{Environment.ProcessId}-00.json");
         var other = Path.Combine(dir.Path, "notes.json");
@@ -334,7 +334,7 @@ public class ContainmentTests
     {
         if (OperatingSystem.IsWindows())
             return;
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var record = Path.Combine(dir.Path, $"run-{int.MaxValue - 7}-1.rec");
         File.WriteAllText(record, "1 m 0");
         File.SetUnixFileMode(record, UnixFileMode.None);
@@ -349,7 +349,7 @@ public class ContainmentTests
     {
         if (!OperatingSystem.IsWindows())
             return;
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var folder = Path.Combine(dir.Path, "f");
         Directory.CreateDirectory(folder); // inherits the temporary folder's access list
         Assert.Equal(FolderRefusal.None, UserOnlyFolder.Ensure(folder));
@@ -366,7 +366,7 @@ public class ContainmentTests
     {
         if (!OperatingSystem.IsWindows())
             return;
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var folder = new DirectoryInfo(Path.Combine(dir.Path, "f"));
         folder.Create();
         var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
@@ -389,7 +389,7 @@ public class ContainmentTests
     [Fact]
     public void AFolderThatCannotBeMadeIsRefusedNotThrown()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var file = Path.Combine(dir.Path, "companion");
         File.WriteAllText(file, "a file in the folder's place");
         Assert.Equal(FolderRefusal.NotMade, UserOnlyFolder.Ensure(file));
@@ -401,7 +401,7 @@ public class ContainmentTests
     {
         if (OperatingSystem.IsWindows())
             return;
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var folder = Path.Combine(dir.Path, "f");
         Directory.CreateDirectory(folder);
         File.SetUnixFileMode(folder, (UnixFileMode)0b111_101_101);
@@ -445,7 +445,7 @@ public class ContainmentTests
     {
         if (OperatingSystem.IsWindows())
             return;
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         const string Marker = "m0123456789abcdef";
         // A group of its own, as an agent has: peguwire spawn makes it, then becomes the stand-in, asleep, with
         // a child of its own whose environment no longer carries the marker.

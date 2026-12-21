@@ -8,11 +8,11 @@ public sealed class AdviceLogTests : IDisposable
 {
     static readonly DateTimeOffset Now = DateTimeOffset.FromUnixTimeMilliseconds(100_000_000_000);
 
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-advice-").FullName;
+    readonly TempFolder _dir = new("peguwire-advice-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
-    string File(string core = "core1") => Path.Combine(_dir, "advice", $"{core}.json");
+    string File(string core = "core1") => Path.Combine(_dir.Path, "advice", $"{core}.json");
 
     static AdviceEntry E(long at, string session = "s1", string? acted = null, string advice = AdviceKinds.Stuck) => new()
     {
@@ -91,32 +91,32 @@ public sealed class AdviceLogTests : IDisposable
         AdviceLog.Save(File(), [E(Ago(1))], Now);
 
         Assert.Single(Directory.EnumerateFiles(Path.GetDirectoryName(File())!, "core1.json.unreadable-*"));
-        Assert.Single(AdviceLog.ReadAll(_dir, ["core1"]));
+        Assert.Single(AdviceLog.ReadAll(_dir.Path, ["core1"]));
     }
 
     [Fact]
     public void Every_computer_s_log_is_read_with_its_core_id_and_clearing_deletes_them()
     {
-        var log = new AdviceLog(_dir);
+        var log = new AdviceLog(_dir.Path);
         AdviceLog.Save(File("core_a"), [E(Ago(1))], Now);
         AdviceLog.Save(File("core-b"), [E(Ago(2), "s2")], Now);
 
-        var read = AdviceLog.ReadAll(_dir, ["core:a"]);
+        var read = AdviceLog.ReadAll(_dir.Path, ["core:a"]);
 
         Assert.Equal(["core-b/s2", "core:a/s1"], read.Select(r => $"{r.CoreId}/{r.Entry.Session}").Order(StringComparer.Ordinal));
         log.ClearAsync().GetAwaiter().GetResult();
-        Assert.Empty(AdviceLog.ReadAll(_dir, ["core:a"]));
+        Assert.Empty(AdviceLog.ReadAll(_dir.Path, ["core:a"]));
         Assert.Empty(AdviceLog.ReadAll(null, []));
     }
 
     [Fact]
     public async Task Saving_writes_each_entry_to_its_computer_s_file()
     {
-        var log = new AdviceLog(_dir);
+        var log = new AdviceLog(_dir.Path);
 
         await log.SaveAsync([("core1", E(Ago(1))), ("core2", E(Ago(1), "s2")), ("core1", E(Ago(3), "s3"))], Now);
 
-        Assert.Equal(["core1/s1", "core1/s3", "core2/s2"], AdviceLog.ReadAll(_dir, ["core1", "core2"])
+        Assert.Equal(["core1/s1", "core1/s3", "core2/s2"], AdviceLog.ReadAll(_dir.Path, ["core1", "core2"])
             .Select(r => $"{r.CoreId}/{r.Entry.Session}").Order(StringComparer.Ordinal));
         await new AdviceLog(null).SaveAsync([("core1", E(1))], Now); // a page keeps no files: nothing, and no error
     }

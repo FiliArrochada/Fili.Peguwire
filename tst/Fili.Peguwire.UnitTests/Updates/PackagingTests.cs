@@ -48,17 +48,13 @@ public sealed class UpdatesViewModelTests : IDisposable
         }
     }
 
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly TempFolder _dir = new("peguwire-updates-");
     readonly InlineDispatcher _ui = new();
     readonly FakeClient _client = new();
 
-    SettingsStore Settings() => new(Path.Combine(_dir, "settings.json"));
+    SettingsStore Settings() => new(Path.Combine(_dir.Path, "settings.json"));
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-            Directory.Delete(_dir, recursive: true);
-    }
+    public void Dispose() => _dir.Dispose();
 
     [Fact]
     public void The_first_check_waits_after_start_then_one_comes_every_hour()
@@ -297,26 +293,25 @@ public sealed class UpdatesViewModelTests : IDisposable
 
 public sealed class ChooseHcTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly TempFolder _dir = new("peguwire-choosehc-");
     readonly HerdrOptions _options = new();
     readonly SettingsStore _settings;
     readonly ConnectionViewModel _vm;
 
     public ChooseHcTests()
     {
-        Directory.CreateDirectory(_dir);
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         _vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options), _settings, new InlineDispatcher());
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     [Fact]
     public void A_missing_file_or_another_program_is_refused_and_nothing_changes()
     {
-        Assert.Equal("No file there.", _vm.UseHc(Path.Combine(_dir, "hc.exe")));
+        Assert.Equal("No file there.", _vm.UseHc(Path.Combine(_dir.Path, "hc.exe")));
 
-        var other = Path.Combine(_dir, "notepad.exe");
+        var other = Path.Combine(_dir.Path, "notepad.exe");
         File.WriteAllText(other, "");
         Assert.Contains("not hc", _vm.UseHc(other));
 

@@ -18,7 +18,7 @@ public class SelfTestTests
 
     sealed class Rig : IDisposable
     {
-        readonly ScratchDir _dir = new();
+        readonly TempFolder _dir = new();
         public string Run => Path.Combine(_dir.Path, "run");
         public SelfTestBook Book { get; }
         public ClaudeCodeBrain Brain { get; }
@@ -110,7 +110,7 @@ public class SelfTestTests
     [Fact]
     public void TheBookSaysWhetherAnyVersionPassedSoNoAgentIsStartedForNothing()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"));
         Assert.False(book.AnyPassed());
         var version = new AgentVersion("claude", "path", "hash", "1.0", "subscription");

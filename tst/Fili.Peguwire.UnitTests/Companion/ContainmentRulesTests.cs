@@ -75,7 +75,7 @@ public class ContainmentRulesTests
     [Fact]
     public void TheBookKeepsEachVersionsState()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var time = new Clock();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"), time);
         Assert.Equal(SelfTestState.Pending, book.StateOf(V()));
@@ -91,7 +91,7 @@ public class ContainmentRulesTests
     [Fact]
     public void ARunACrashLeftStartsAgainOnceItsLeaseHasPassed()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var time = new Clock();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"), time);
         Assert.True(book.Begin(V()));
@@ -104,7 +104,7 @@ public class ContainmentRulesTests
     [Fact]
     public void ARunHoldsItsVersionForAsLongAsItCanLast()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var time = new Clock();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"), time);
         Assert.True(book.Begin(V(), TimeSpan.FromMinutes(10)));
@@ -117,7 +117,7 @@ public class ContainmentRulesTests
     [Fact]
     public void ARevokedVersionIsFailedWhateverItWas()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"));
         Assert.True(book.Begin(V()));
         book.Finish(V(), SelfTestState.Passed);
@@ -129,7 +129,7 @@ public class ContainmentRulesTests
     [Fact]
     public void AFinishedRunLetsItsVersionGoAtOnce()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"), new Clock());
         Assert.True(book.Begin(V()));
         book.Finish(V(), SelfTestState.Interrupted); // no evidence either way
@@ -139,7 +139,7 @@ public class ContainmentRulesTests
     [Fact]
     public void ASkipPostponesAndNeverDecides()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var book = new SelfTestBook(Path.Combine(dir.Path, "selftest.json"));
         Assert.Equal(SelfTestState.Skipped, book.Skip(V()));
         Assert.False(ContainmentSelfTest.MayTakeWords(book.StateOf(V())));
@@ -152,7 +152,7 @@ public class ContainmentRulesTests
     [Fact]
     public void AnUnreadableBookIsAllUntested()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var file = Path.Combine(dir.Path, "selftest.json");
         File.WriteAllText(file, "{ not json");
         Assert.Equal(SelfTestState.Pending, new SelfTestBook(file).StateOf(V()));
@@ -161,28 +161,9 @@ public class ContainmentRulesTests
     [Fact]
     public async Task ProcessesSharingTheBookStartOneRunPerVersion()
     {
-        using var dir = new ScratchDir();
+        using var dir = new TempFolder();
         var file = Path.Combine(dir.Path, "selftest.json");
         var started = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => new SelfTestBook(file).Begin(V()))));
         Assert.Single(started, s => s);
-    }
-}
-
-/// <summary>A scratch folder under the temporary folder, removed afterwards.</summary>
-sealed class ScratchDir : IDisposable
-{
-    public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
-
-    public ScratchDir() => Directory.CreateDirectory(Path);
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(Path, recursive: true);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-        }
     }
 }

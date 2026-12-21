@@ -228,34 +228,14 @@ public class LayoutPlannerTests
 
 public class WorkspaceStoreTests
 {
-    /// <summary>An in-memory core document with optional writers that sneak in first.</summary>
-    sealed class Docs : IWorkspaceDocuments
-    {
-        public JsonElement Value = JsonDocument.Parse("null").RootElement;
-        public ulong Version;
-        public int Sets;
-        public Queue<Func<WorkspaceDocument, WorkspaceDocument>> Interlopers = new();
-
-        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((Value, Version));
-
-        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
-        {
-            Sets++;
-            if (Interlopers.TryDequeue(out var other))
-                Write(other(WorkspaceDocument.Parse(Value)).ToJson());
-            if (version != Version)
-                return Task.FromResult<ulong?>(null);
-            Write(value);
-            return Task.FromResult<ulong?>(Version);
-        }
-
-        public void Write(JsonElement value) => (Value, Version) = (value, Version + 1);
-    }
+    /// <summary>Another viewer edits the layout just before this one's next write lands.</summary>
+    static void WritesFirst(MemoryDocuments docs, Func<WorkspaceDocument, WorkspaceDocument> edit) =>
+        docs.WritesFirst(v => edit(WorkspaceDocument.Parse(v)).ToJson());
 
     [Fact]
     public async Task Clear_forgets_the_document_until_the_next_core_is_read()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         await store.UpdateAsync(d => d.AddWorkspace("w-1", "One", "t-1"));
         var changed = 0;
@@ -269,7 +249,7 @@ public class WorkspaceStoreTests
     [Fact]
     public async Task An_update_writes_with_the_version_read()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         var changed = 0;
         store.Changed += () => changed++;
@@ -284,13 +264,13 @@ public class WorkspaceStoreTests
     [Fact]
     public async Task Panes_of_a_removed_terminal_are_emptied_and_nothing_is_written_when_none_shows_it()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t").WithTab("w", "t", x => x.WithPane(0, "t5")));
-        var sets = docs.Sets;
+        var sets = docs.Attempts;
 
         await store.ForgetGoneAsync(a => a != "t9");
-        Assert.Equal(sets, docs.Sets);
+        Assert.Equal(sets, docs.Attempts);
 
         await store.ForgetGoneAsync(a => a != "t5");
         Assert.Equal([null], WorkspaceDocument.Parse(docs.Value).Find("w")!.FindTab("t")!.Panes);
@@ -299,48 +279,48 @@ public class WorkspaceStoreTests
     [Fact]
     public async Task A_conflict_reads_again_and_reapplies_keeping_the_other_write()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         await store.RefreshAsync();
-        docs.Interlopers.Enqueue(d => d.AddWorkspace("w-other", "Theirs", "t-o"));
+        WritesFirst(docs, d => d.AddWorkspace("w-other", "Theirs", "t-o"));
 
         Assert.True(await store.UpdateAsync(d => d.AddWorkspace("w-mine", "Mine", "t-m")));
 
         Assert.Equal(["w-other", "w-mine"], WorkspaceDocument.Parse(docs.Value).Workspaces.Select(w => w.Id));
-        Assert.Equal(2, docs.Sets);
+        Assert.Equal(2, docs.Attempts);
     }
 
     [Fact]
     public async Task Gives_up_after_three_retries()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         for (var i = 0; i < 10; i++)
-            docs.Interlopers.Enqueue(d => d with { Names = new Dictionary<string, string>(d.Names) { [$"t{d.Names.Count}"] = "x" } });
+            WritesFirst(docs, d => d with { Names = new Dictionary<string, string>(d.Names) { [$"t{d.Names.Count}"] = "x" } });
 
         Assert.False(await store.UpdateAsync(d => d.AddWorkspace("w-1", "One", "t-1")));
 
-        Assert.Equal(WorkspaceStore.ConflictRetries + 1, docs.Sets);
+        Assert.Equal(WorkspaceStore.ConflictRetries + 1, docs.Attempts);
     }
 
     [Fact]
     public async Task A_newer_layout_version_is_shown_but_never_written()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         docs.Write(JsonDocument.Parse("""{"v":2,"workspaces":[{"id":"w-1","name":"One","tabs":[]}]}""").RootElement);
         var store = new WorkspaceStore(docs, new InlineDispatcher());
         await store.RefreshAsync();
 
         Assert.True(store.IsReadOnly);
         Assert.False(await store.UpdateAsync(d => d.RemoveWorkspace("w-1")));
-        Assert.Equal(0, docs.Sets);
+        Assert.Equal(0, docs.Attempts);
         Assert.Equal("One", Assert.Single(store.Document.Workspaces).Name);
     }
 
     [Fact]
     public async Task A_newer_layout_this_build_cannot_read_is_never_written_over()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var reshaped = JsonDocument.Parse("""{"v":2,"workspaces":{"w-1":{"name":"One"}}}""").RootElement;
         docs.Write(reshaped);
         var store = new WorkspaceStore(docs, new InlineDispatcher());
@@ -348,14 +328,14 @@ public class WorkspaceStoreTests
 
         Assert.True(store.IsReadOnly);
         Assert.False(await store.UpdateAsync(d => d.AddWorkspace("w-2", "Two", "t-2")));
-        Assert.Equal(0, docs.Sets);
+        Assert.Equal(0, docs.Attempts);
         Assert.Equal(reshaped.GetRawText(), docs.Value.GetRawText());
     }
 
     [Fact]
     public async Task A_value_that_is_not_a_layout_reads_as_empty()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         docs.Write(JsonDocument.Parse("[1,2,3]").RootElement);
         var store = new WorkspaceStore(docs, new InlineDispatcher());
 

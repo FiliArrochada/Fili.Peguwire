@@ -21,7 +21,7 @@ public class CopilotTests
 
     sealed class Rig : IDisposable
     {
-        readonly ScratchDir _dir = new();
+        readonly TempFolder _dir = new();
         public string Home => Path.Combine(_dir.Path, "home");
         public string Persons => Path.Combine(_dir.Path, "persons-config.json");
         public SelfTestBook Book { get; }

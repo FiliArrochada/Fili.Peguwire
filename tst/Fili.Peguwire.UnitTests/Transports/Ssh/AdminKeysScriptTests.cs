@@ -7,9 +7,9 @@ namespace Fili.Peguwire.UnitTests;
 public sealed class AdminKeysScriptTests : IDisposable
 {
     const string Tag = "peguwire-device:";
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-adminkeys-").FullName;
+    readonly TempFolder _dir = new("peguwire-adminkeys-");
 
-    string KeysFile => Path.Combine(_dir, "administrators_authorized_keys");
+    string KeysFile => Path.Combine(_dir.Path, "administrators_authorized_keys");
 
     [Fact]
     public void A_single_quote_is_doubled_and_nothing_else_changes() =>
@@ -25,7 +25,7 @@ public sealed class AdminKeysScriptTests : IDisposable
         if (!OperatingSystem.IsWindows())
             return;
         // PowerShell ends a single-quoted literal at ’ as at ': undoubled, the script names another file.
-        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(_dir, "O’Brien")).FullName, "administrators_authorized_keys");
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(_dir.Path, "O’Brien")).FullName, "administrators_authorized_keys");
         File.WriteAllText(file, "ssh-ed25519 AAAAother someone@box");
         var line = $"restrict,command=\"hc connect\" ssh-ed25519 AAAAphone {Tag}abc123:pixel";
 
@@ -161,5 +161,5 @@ public sealed class AdminKeysScriptTests : IDisposable
         return (process.ExitCode, error);
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 }

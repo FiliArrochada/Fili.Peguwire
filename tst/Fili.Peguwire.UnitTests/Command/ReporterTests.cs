@@ -214,9 +214,11 @@ public class ReadCallTests
 
 public class FileTailTests : IDisposable
 {
-    readonly string _file = Path.Combine(Path.GetTempPath(), $"peguwire-tail-{Guid.NewGuid():N}.jsonl");
+    readonly TempFolder _temp = new("peguwire-tail-");
 
-    public void Dispose() => File.Delete(_file);
+    string _file => Path.Combine(_temp.Path, "tail.jsonl");
+
+    public void Dispose() => _temp.Dispose();
 
     [Fact]
     public void Finds_the_last_marked_line_behind_a_long_tail()
@@ -238,12 +240,12 @@ public class FileTailTests : IDisposable
 
 public class RecordStoreTests : IDisposable
 {
-    readonly string _folder = Path.Combine(Path.GetTempPath(), $"peguwire-store-{Guid.NewGuid():N}");
+    readonly TempFolder _temp = new("peguwire-store-");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
-    }
+    /// <summary>The store's folder, not made yet: the store makes it.</summary>
+    string _folder => Path.Combine(_temp.Path, "records");
+
+    public void Dispose() => _temp.Dispose();
 
     [Fact]
     public void Keeps_the_last_record_per_key()

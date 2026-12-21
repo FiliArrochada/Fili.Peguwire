@@ -53,17 +53,17 @@ public static class ViewTestApp
 /// </summary>
 public sealed class ViewTests : IAsyncDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-views-").FullName;
+    readonly TempFolder _dir = new("peguwire-views-");
     readonly ConnectionSupervisor _supervisor = new(new HerdrOptions());
     readonly TerminalListViewModel _terminals;
-    readonly NoActions _actions = new();
+    readonly RecordingActions _actions = new() { TurnEnds = (false, "not here") }; // no fresh start unless a test lets one through
     readonly WorkspaceStore _store;
     readonly Pasture.FlockStore _flock;
     readonly MainViewModel _vm;
     readonly MachineRegistry _computers;
     readonly SettingsStore _settings;
     readonly ProblemSink _problems = new();
-    readonly NoMachines _machineSource = new();
+    readonly TestMachines _machineSource = new() { Connects = true };
 
     public ViewTests()
     {
@@ -72,7 +72,7 @@ public sealed class ViewTests : IAsyncDisposable
         if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE_LANGUAGE") is { Length: > 0 } language)
             Localization.Localizer.Instance.SetLanguage(language);
         var ui = new InlineDispatcher();
-        var settings = _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var settings = _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         // A returning person's: no one-time tip over every view (the tips' own test clears this).
         settings.Update(s => s with { TipsSeen = [Shell.Tips.States, Shell.Tips.Palette, Shell.Tips.KeepsRunning], GetStartedHidden = true });
         _terminals = new TerminalListViewModel(ui);
@@ -286,7 +286,7 @@ public sealed class ViewTests : IAsyncDisposable
             _vm.UseProposals(book, new Companion.Proposals.ConsentGate(book));
             var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions
                 {
-                    StoreFolder = Path.Combine(_dir, "companion"),
+                    StoreFolder = Path.Combine(_dir.Path, "companion"),
                     ClaudeFound = () => true, // its self-test button shows, and is checked for a name with the rest
                     ClaudeSelfTest = _ => Task.FromResult(false),
                 },
@@ -348,7 +348,7 @@ public sealed class ViewTests : IAsyncDisposable
         try
         {
             var book = new Companion.Proposals.ProposalBook();
-            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir.Path, "companion") },
                 _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
             var ear = new DownloadableEar();
             companion.Listener = new Voice.Listener(() => ear, new Voice.Speaker(() => null));
@@ -420,7 +420,7 @@ public sealed class ViewTests : IAsyncDisposable
 
             var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions
                 {
-                    StoreFolder = Path.Combine(_dir, "companion"),
+                    StoreFolder = Path.Combine(_dir.Path, "companion"),
                     ClaudeFound = () => true,
                     ClaudeSelfTest = _ => Task.FromResult(false),
                     MakeServer = (_, _) => null, // refuses every address, and says so
@@ -508,7 +508,7 @@ public sealed class ViewTests : IAsyncDisposable
         {
             main.Dialogs = new WindowDialogHost(window);
             var book = new Companion.Proposals.ProposalBook(); // the companion's own, as the app's runner holds it
-            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir.Path, "companion") },
                 _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
             Assert.NotNull(book.Add(new Companion.Proposals.AnswerPlan { Computer = "core-a", Address = "t2", Started = 1, Seq = 1, Agent = "claude", Text = "yes" }));
 
@@ -546,7 +546,7 @@ public sealed class ViewTests : IAsyncDisposable
         {
             main.Dialogs = new WindowDialogHost(window);
             var book = new Companion.Proposals.ProposalBook();
-            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir.Path, "companion") },
                 _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
             Assert.NotNull(book.Add(new Companion.Proposals.AnswerPlan { Computer = "core-a", Address = "t2", Started = 1, Seq = 1, Agent = "claude", Text = "yes" }));
 
@@ -2325,7 +2325,7 @@ public sealed class ViewTests : IAsyncDisposable
             var active = new ActiveConnection(profile);
             return new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
                 new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
-                new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions);
+                new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
         }
 
         var here = Make(Machine.LocalKey, null, hereSupervisor);
@@ -2617,7 +2617,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains(layer.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Then run in the new terminal:");
 
             // Started fresh, its handoff written: the cue's entry in the advice log was acted on (design 28).
-            _actions.FreshStarts = true;
+            (_actions.TurnEnds, _actions.FileThere, _actions.Starts) = ((true, null), true, "t9");
             layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Start fresh").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             for (var i = 0; i < 100 && (await AdviceLoggedAsync()).FirstOrDefault().Entry?.Acted is null; i++)
@@ -2782,7 +2782,7 @@ public sealed class ViewTests : IAsyncDisposable
             var logged = await AdviceLoggedAsync();
             var entry = Assert.Single(logged).Entry;
             Assert.Equal((Fili.Peguwire.Sessions.AdviceKinds.Stuck, 3), (entry.Advice, entry.Facts.SameFails));
-            Assert.DoesNotContain("api", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(_dir, "advice")).Single()));
+            Assert.DoesNotContain("api", File.ReadAllText(Directory.EnumerateFiles(Path.Combine(_dir.Path, "advice")).Single()));
             Assert.Null(entry.Acted);
 
             // The person opens api: the advice was acted on, opened.
@@ -2805,7 +2805,7 @@ public sealed class ViewTests : IAsyncDisposable
     {
         for (var i = 0; i < 100; i++)
         {
-            if (Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir, []) is { Count: > 0 } logged)
+            if (Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir.Path, []) is { Count: > 0 } logged)
                 return logged;
             await Task.Delay(20);
         }
@@ -2828,8 +2828,8 @@ public sealed class ViewTests : IAsyncDisposable
                 new LinuxReporter(), _vm.View!.ConfirmSetupAsync) { ClearAdvice = _vm.ClearAdviceLogAsync },
         };
         // A log of advice shown, to clear (design 28 §3).
-        Directory.CreateDirectory(Path.Combine(_dir, "advice"));
-        File.WriteAllText(Path.Combine(_dir, "advice", "core-1.json"), """{"v":1,"entries":[{"advice":"stuck","at":5}]}""");
+        Directory.CreateDirectory(Path.Combine(_dir.Path, "advice"));
+        File.WriteAllText(Path.Combine(_dir.Path, "advice", "core-1.json"), """{"v":1,"entries":[{"advice":"stuck","at":5}]}""");
         var view = new SettingsView { DataContext = settings };
         var settingsWindow = Show(view, 720, 640);
         try
@@ -2893,7 +2893,7 @@ public sealed class ViewTests : IAsyncDisposable
             for (var i = 0; i < 100 && settings.AgentSetup!.AdviceMessage.Length == 0; i++)
                 await Task.Delay(20);
             Settle();
-            Assert.Empty(Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir, []));
+            Assert.Empty(Fili.Peguwire.Sessions.AdviceLog.ReadAll(_dir.Path, []));
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "The advice log is cleared.");
             Capture(settingsWindow, "settings-agents-advice-cleared-dark");
             AssertNoProblems();
@@ -3691,7 +3691,7 @@ public sealed class ViewTests : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _supervisor.DisposeAsync();
-        Directory.Delete(_dir, recursive: true);
+        _dir.Dispose();
     }
 
     /// <summary>
@@ -3720,64 +3720,6 @@ public sealed class ViewTests : IAsyncDisposable
         public void Dispose() => Logger.Sink = _before;
     }
 
-    sealed class MemoryDocuments : IWorkspaceDocuments
-    {
-        JsonElement _value = JsonDocument.Parse("null").RootElement;
-        ulong _version;
-
-        public Task<(JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((_value, _version));
-
-        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
-        {
-            if (version != _version)
-                return Task.FromResult<ulong?>(null);
-            (_value, _version) = (value, _version + 1);
-            return Task.FromResult<ulong?>(_version);
-        }
-    }
-
-    /// <summary>Records labels; starts, ends and removes nothing.</summary>
-    sealed class NoActions : ITerminalActions
-    {
-        public List<(string Address, IReadOnlyDictionary<string, string> Labels)> Labelled { get; } = [];
-
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
-        {
-            Labelled.Add((address, labels));
-            return Task.FromResult<string?>(null);
-        }
-
-        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
-        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
-        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
-
-        /// <summary>A fresh start goes through: the agent ends its turn, its handoff is there, and the new terminal starts.</summary>
-        public bool FreshStarts { get; set; }
-
-        public Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default) =>
-            Task.FromResult(FreshStarts ? (true, (string?)null) : (false, (string?)"not here"));
-
-        public Task<bool?> FileExistsAsync(string path, string? cwd, string? on) => Task.FromResult<bool?>(FreshStarts ? true : null);
-
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) =>
-            Task.FromResult<(string?, string?)>(FreshStarts ? ("t9", null) : (null, "not here"));
-    }
-
-    /// <summary>Lists none (a test applies its own); a dial is recorded and connects.</summary>
-    sealed class NoMachines : IMachineSource
-    {
-        public List<string> Dialled { get; } = [];
-        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
-
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default)
-        {
-            Dialled.Add(machine);
-            return Task.FromResult(new MachineView { Name = machine, State = MachineStates.Connected });
-        }
-    }
-
-    /// <summary>A pane's terminal that is shown but never attaches: measuring waits until the pane closes.</summary>
     /// <summary>Takes every drag over it and refuses it, as the terminal control does (seen on Linux, 2026-12-14).</summary>
     sealed class DragEater : Border
     {
@@ -3866,7 +3808,7 @@ public sealed class ViewTests : IAsyncDisposable
         var east = new Machine(Machine.ProfileKey("East Farm"), active, supervisor,
             new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui, active),
             new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
-            new MachinesViewModel(new NoMachines(), ui, NullLogger.Instance), _actions) { KnownCoreId = "east" };
+            new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions) { KnownCoreId = "east" };
         var west = _computers.Primary;
         west.KnownCoreId = "west";
         var vm = new MainViewModel(new MachineRegistry(west, east), _settings, ui, () => new BlankView(),
@@ -3985,7 +3927,7 @@ public sealed class ViewTests : IAsyncDisposable
             // The companion is the shepherd by this computer's house, and only there; it opens and closes its panel.
             Button[] Shepherds() => cutaway.GetVisualDescendants().OfType<Button>().Where(b => b.Name == "CompanionShepherd" && b.IsEffectivelyVisible).ToArray();
             Assert.Empty(Shepherds());
-            var companion = vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir, "companion") },
+            var companion = vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir.Path, "companion") },
                 new MachineRegistry(west, east), ui, _settings, new Companion.Proposals.ProposalBook(), NullLogger.Instance);
             Settle();
             var shepherd = Assert.Single(Shepherds());

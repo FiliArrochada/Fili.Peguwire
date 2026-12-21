@@ -190,32 +190,26 @@ public sealed class ComputerLinksTests
     [Fact]
     public async Task Only_a_link_the_person_confirmed_here_counts_and_unlinking_takes_the_confirmation_back()
     {
-        var dir = Directory.CreateTempSubdirectory("peguwire-links-").FullName;
-        try
-        {
-            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
-            var desk = new ConnectionProfile("desk", "") { Paired = new PairedMachine("desk", "host", 0, "me", "fingerprint", "d1", "test") };
-            settings.Update(s => s with { Connections = [desk, new ConnectionProfile("typed", "ssh desk hc connect")] });
-            // Left on the core by a computer of this name forgotten while the core was out of reach.
-            var linker = new Linker { Machines = [new MachineView { Name = "desk", Via = true, Target = $"{WindowsBridge} bridge desk" }] };
-            var links = new ComputerLinks(linker, WindowsBridge, marks: settings);
-            bool? Mark() => settings.Current.Connections.Single(c => c.Name == "desk").Linked;
+        using var temp = new TempFolder("peguwire-links-");
+        var dir = temp.Path;
+        var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+        var desk = new ConnectionProfile("desk", "") { Paired = new PairedMachine("desk", "host", 0, "me", "fingerprint", "d1", "test") };
+        settings.Update(s => s with { Connections = [desk, new ConnectionProfile("typed", "ssh desk hc connect")] });
+        // Left on the core by a computer of this name forgotten while the core was out of reach.
+        var linker = new Linker { Machines = [new MachineView { Name = "desk", Via = true, Target = $"{WindowsBridge} bridge desk" }] };
+        var links = new ComputerLinks(linker, WindowsBridge, marks: settings);
+        bool? Mark() => settings.Current.Connections.Single(c => c.Name == "desk").Linked;
 
-            Assert.Empty((await links.LinkedAsync(["desk"]))!);
+        Assert.Empty((await links.LinkedAsync(["desk"]))!);
 
-            await links.LinkAsync("desk"); // the person confirms: kept, nothing added twice
-            Assert.Equal((true, 0), (Mark(), linker.Calls.Count));
-            Assert.Equal(["desk"], (await links.LinkedAsync(["desk"]))!.ToArray());
-            Assert.Null(settings.Current.Connections.Single(c => c.Name == "typed").Linked);
+        await links.LinkAsync("desk"); // the person confirms: kept, nothing added twice
+        Assert.Equal((true, 0), (Mark(), linker.Calls.Count));
+        Assert.Equal(["desk"], (await links.LinkedAsync(["desk"]))!.ToArray());
+        Assert.Null(settings.Current.Connections.Single(c => c.Name == "typed").Linked);
 
-            linker.Machines = null; // the core out of reach: the confirmation still goes
-            Assert.False(await links.ForgetLinkAsync("desk"));
-            Assert.Null(Mark());
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        linker.Machines = null; // the core out of reach: the confirmation still goes
+        Assert.False(await links.ForgetLinkAsync("desk"));
+        Assert.Null(Mark());
     }
 
     [Fact]

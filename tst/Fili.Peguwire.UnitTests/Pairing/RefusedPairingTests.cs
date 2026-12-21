@@ -11,18 +11,17 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>A paired computer that turns this device away: no countdown, no dialling until the person asks.</summary>
 public sealed class RefusedPairingTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly TempFolder _dir = new("peguwire-refused-");
     readonly HerdrOptions _options = new();
     readonly ConnectionViewModel _vm;
 
     public RefusedPairingTests()
     {
-        Directory.CreateDirectory(_dir);
         _vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options),
-            new SettingsStore(Path.Combine(_dir, "settings.json")), new InlineDispatcher());
+            new SettingsStore(Path.Combine(_dir.Path, "settings.json")), new InlineDispatcher());
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     [Theory]
     [InlineData(HerdrConnectionState.Connecting)]
@@ -89,7 +88,7 @@ public sealed class RefusedPairingTests : IDisposable
     public void A_device_with_no_computer_says_how_it_takes_a_code(bool browser, string starts, string ends, Material.Icons.MaterialIconKind icon)
     {
         var vm = new ConnectionViewModel(new ConnectionSupervisor(_options), Options.Create(_options),
-            new SettingsStore(Path.Combine(_dir, "settings.json")), new InlineDispatcher(), pairing: new NoComputer(), browser: browser);
+            new SettingsStore(Path.Combine(_dir.Path, "settings.json")), new InlineDispatcher(), pairing: new NoComputer(), browser: browser);
 
         Assert.StartsWith(starts, vm.Banner);
         Assert.EndsWith(ends + ".", vm.Banner);

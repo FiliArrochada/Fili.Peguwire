@@ -5,13 +5,12 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The Linux bleat's file (PR-19): the user's own folder, a name no one can know in advance, gone on close.</summary>
 public sealed class BleatFileTests : IDisposable
 {
-    readonly string _root = Path.Combine(Path.GetTempPath(), "bleat-tests-" + Guid.NewGuid().ToString("N"));
+    readonly TempFolder _temp = new("peguwire-bleat-");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
+    /// <summary>The runtime folder, not made yet: a test makes it, or writing does.</summary>
+    string _root => Path.Combine(_temp.Path, "run");
+
+    public void Dispose() => _temp.Dispose();
 
     [Theory]
     [InlineData("/run/user/1000", "/home/ana", "/run/user/1000")]

@@ -7,16 +7,15 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>What Settings keeps when the person saves, and the project names this device keeps.</summary>
 public sealed class SettingsFlowTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-settingsflow-" + Guid.NewGuid().ToString("N"));
+    readonly TempFolder _dir = new("peguwire-settingsflow-");
     readonly SettingsStore _settings;
 
     public SettingsFlowTests()
     {
-        Directory.CreateDirectory(_dir);
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     SettingsFlow Flow() => new(_settings, () => [], joins: null, links: () => null);
 
@@ -92,7 +91,7 @@ public sealed class SettingsFlowTests : IDisposable
     [Fact]
     public void A_detailed_log_follows_at_once()
     {
-        var log = new RunLog(Path.Combine(_dir, "run.log"), detailed: false);
+        var log = new RunLog(Path.Combine(_dir.Path, "run.log"), detailed: false);
 
         Flow().Save(_settings.Current.Connections, _settings.Current with { DetailedLog = true }, log);
 

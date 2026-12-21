@@ -15,13 +15,13 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>A desktop window's computers follow the saved connections (docs/design/16, phase B).</summary>
 public sealed class MachineRegistryTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-registry-").FullName;
+    readonly TempFolder _dir = new("peguwire-registry-");
     readonly InlineDispatcher _ui = new();
     readonly SettingsStore _settings;
     readonly List<Machine> _made = [];
     List<ConnectionProfile> _profiles = [];
 
-    public MachineRegistryTests() => _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+    public MachineRegistryTests() => _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
 
     /// <summary>A computer whose connection never answers: nothing is run, nothing is reached.</summary>
     Machine Make(string key, ConnectionProfile? profile)
@@ -30,8 +30,8 @@ public sealed class MachineRegistryTests : IDisposable
         var supervisor = new ConnectionSupervisor(options);
         var active = new ActiveConnection(profile);
         var machine = new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(options), _settings, _ui, active),
-            new TerminalListViewModel(_ui), new WorkspaceStore(new NoDocuments(), _ui),
-            new MachinesViewModel(new NoMachines(), _ui, NullLogger.Instance), new NoActions());
+            new TerminalListViewModel(_ui), new WorkspaceStore(new MemoryDocuments { Away = true }, _ui),
+            new MachinesViewModel(new TestMachines(), _ui, NullLogger.Instance), new RecordingActions());
         _made.Add(machine);
         return machine;
     }
@@ -208,34 +208,12 @@ public sealed class MachineRegistryTests : IDisposable
     {
         foreach (var m in _made)
             m.Supervisor.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(5));
-        Directory.Delete(_dir, recursive: true);
+        _dir.Dispose();
     }
 
     internal sealed class Nowhere : IHerdrTransport
     {
         public string Description => "nowhere";
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new IOException("No route to host.");
-    }
-
-    internal sealed class NoDocuments : IWorkspaceDocuments
-    {
-        public Task<(System.Text.Json.JsonElement, ulong)> GetAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
-        public Task<ulong?> TrySetAsync(System.Text.Json.JsonElement value, ulong version, CancellationToken cancellationToken) => throw new InvalidOperationException("not connected");
-    }
-
-    internal sealed class NoMachines : IMachineSource
-    {
-        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<MachineView>?>(null);
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
-
-    internal sealed class NoActions : ITerminalActions
-    {
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels) => Task.FromResult<string?>(null);
-        public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
-        public Task<string?> EndAsync(string address) => Task.FromResult<string?>(null);
-        public Task<string?> RemoveAsync(string address) => Task.FromResult<string?>(null);
-        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options) => Task.FromResult<(string?, string?)>((null, null));
-        public Task<string?> SendAsync(string address, string line) => Task.FromResult<string?>(null);
     }
 }

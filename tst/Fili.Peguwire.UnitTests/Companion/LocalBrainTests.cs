@@ -13,11 +13,11 @@ sealed class SocketEngine : ILocalEngine
 {
     readonly Socket _listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
     readonly CancellationTokenSource _stop = new();
-    readonly string _folder = Directory.CreateTempSubdirectory("peguwire-br6-").FullName;
+    readonly TempFolder _folder = new("peguwire-br6-");
 
     public SocketEngine(int port)
     {
-        Socket = Path.Combine(_folder, "engine.sock");
+        Socket = Path.Combine(_folder.Path, "engine.sock");
         _listener.Bind(new UnixDomainSocketEndPoint(Socket));
         _listener.Listen();
         _ = Task.Run(async () =>
@@ -59,13 +59,7 @@ sealed class SocketEngine : ILocalEngine
     {
         _stop.Cancel();
         _listener.Dispose();
-        try
-        {
-            Directory.Delete(_folder, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
+        _folder.Dispose();
     }
 }
 
@@ -148,57 +142,45 @@ public sealed class LocalBrainTests
     [Fact]
     public async Task A_download_is_kept_only_when_its_hash_is_the_pinned_one()
     {
-        var folder = Directory.CreateTempSubdirectory("peguwire-br6-").FullName;
-        try
-        {
-            var good = "a model file"u8.ToArray();
-            var tampered = "a model fild"u8.ToArray(); // same length, one byte changed
-            var store = new LocalModelStore(folder, Pinned(good), new BytesHandler(tampered));
-            Assert.Equal(LocalDownload.HashMismatch, await store.DownloadAsync(new Progress<double>(), Cancel));
-            Assert.False(store.Downloaded);
-            Assert.Empty(Directory.GetFiles(folder)); // nothing kept, not even the partial file
+        using var temp = new TempFolder("peguwire-br6-");
+        var folder = temp.Path;
+        var good = "a model file"u8.ToArray();
+        var tampered = "a model fild"u8.ToArray(); // same length, one byte changed
+        var store = new LocalModelStore(folder, Pinned(good), new BytesHandler(tampered));
+        Assert.Equal(LocalDownload.HashMismatch, await store.DownloadAsync(new Progress<double>(), Cancel));
+        Assert.False(store.Downloaded);
+        Assert.Empty(Directory.GetFiles(folder)); // nothing kept, not even the partial file
 
-            store = new LocalModelStore(folder, Pinned(good), new BytesHandler(good));
-            Assert.Equal(LocalDownload.Done, await store.DownloadAsync(new Progress<double>(), Cancel));
-            Assert.True(store.Downloaded);
-            Assert.Equal(good, await File.ReadAllBytesAsync(store.Path, Cancel));
+        store = new LocalModelStore(folder, Pinned(good), new BytesHandler(good));
+        Assert.Equal(LocalDownload.Done, await store.DownloadAsync(new Progress<double>(), Cancel));
+        Assert.True(store.Downloaded);
+        Assert.Equal(good, await File.ReadAllBytesAsync(store.Path, Cancel));
 
-            store.Remove();
-            Assert.False(store.Downloaded);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        store.Remove();
+        Assert.False(store.Downloaded);
     }
 
     [Fact]
     public void BR6_is_offered_only_with_its_engine_enough_memory_and_the_model_downloaded()
     {
-        var folder = Directory.CreateTempSubdirectory("peguwire-br6-").FullName;
-        try
-        {
-            var bytes = "m"u8.ToArray();
-            using var engine = new SocketEngine(1);
-            using var none = new LocalBrainSetup(folder, null, 16L << 30, new FakeData(), Pinned(bytes));
-            using var small = new LocalBrainSetup(folder, engine, 6L << 30, new FakeData(), Pinned(bytes));
-            using var ready = new LocalBrainSetup(folder, engine, 8L << 30, new FakeData(), Pinned(bytes));
-            Assert.Equal(LocalUnavailable.NoEngine, none.Why);
-            Assert.Equal(LocalUnavailable.TooLittleMemory, small.Why);
-            Assert.Equal(LocalUnavailable.None, ready.Why);
-            Assert.Null(ready.Brain); // not downloaded yet
+        using var temp = new TempFolder("peguwire-br6-");
+        var folder = temp.Path;
+        var bytes = "m"u8.ToArray();
+        using var engine = new SocketEngine(1);
+        using var none = new LocalBrainSetup(folder, null, 16L << 30, new FakeData(), Pinned(bytes));
+        using var small = new LocalBrainSetup(folder, engine, 6L << 30, new FakeData(), Pinned(bytes));
+        using var ready = new LocalBrainSetup(folder, engine, 8L << 30, new FakeData(), Pinned(bytes));
+        Assert.Equal(LocalUnavailable.NoEngine, none.Why);
+        Assert.Equal(LocalUnavailable.TooLittleMemory, small.Why);
+        Assert.Equal(LocalUnavailable.None, ready.Why);
+        Assert.Null(ready.Brain); // not downloaded yet
 
-            Directory.CreateDirectory(Path.GetDirectoryName(ready.ModelPath)!);
-            File.WriteAllBytes(ready.ModelPath, bytes);
-            Assert.Null(small.Brain);
-            var brain = Assert.IsType<LocalBrain>(ready.Brain);
-            Assert.False(brain.Capabilities.Path.LeavesDevice);
-            Assert.Equal(BrainKinds.Local, brain.Capabilities.Kind);
-        }
-        finally
-        {
-            Directory.Delete(folder, recursive: true);
-        }
+        Directory.CreateDirectory(Path.GetDirectoryName(ready.ModelPath)!);
+        File.WriteAllBytes(ready.ModelPath, bytes);
+        Assert.Null(small.Brain);
+        var brain = Assert.IsType<LocalBrain>(ready.Brain);
+        Assert.False(brain.Capabilities.Path.LeavesDevice);
+        Assert.Equal(BrainKinds.Local, brain.Capabilities.Kind);
     }
 
     static FakeData World()

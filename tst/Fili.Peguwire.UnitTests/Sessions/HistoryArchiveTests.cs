@@ -7,9 +7,9 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>This device's copy of every agent session the computers' history documents showed (design 22 step 5, D14).</summary>
 public sealed class HistoryArchiveTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-history-").FullName;
+    readonly TempFolder _dir = new("peguwire-history-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     static JsonArray Entries(string json) => (JsonArray)JsonNode.Parse(json)!;
 
@@ -20,14 +20,14 @@ public sealed class HistoryArchiveTests : IDisposable
     public void Every_archived_session_is_read_back_with_its_computer_and_a_file_that_cannot_be_read_is_skipped()
     {
         // A core id with characters a file name cannot hold is still told by its own id.
-        HistoryArchive.Save(Path.Combine(_dir, "history", "core_a.json"), Entries("""[{"agent":"claude","session":"a","end":10}]"""));
-        HistoryArchive.Save(Path.Combine(_dir, "history", "core-b.json"), Entries("""[{"agent":"codex","session":"b","end":20},{"agent":7}]"""));
-        File.WriteAllText(Path.Combine(_dir, "history", "broken.json"), "{not json");
+        HistoryArchive.Save(Path.Combine(_dir.Path, "history", "core_a.json"), Entries("""[{"agent":"claude","session":"a","end":10}]"""));
+        HistoryArchive.Save(Path.Combine(_dir.Path, "history", "core-b.json"), Entries("""[{"agent":"codex","session":"b","end":20},{"agent":7}]"""));
+        File.WriteAllText(Path.Combine(_dir.Path, "history", "broken.json"), "{not json");
 
-        var read = HistoryArchive.ReadAll(_dir, ["core:a"]);
+        var read = HistoryArchive.ReadAll(_dir.Path, ["core:a"]);
 
         Assert.Equal(["core-b/codex/b", "core:a/claude/a"], read.Select(e => $"{e.CoreId}/{e.Entry.Agent}/{e.Entry.Session}").Order(StringComparer.Ordinal));
-        Assert.Empty(HistoryArchive.ReadAll(Path.Combine(_dir, "none"), []));
+        Assert.Empty(HistoryArchive.ReadAll(Path.Combine(_dir.Path, "none"), []));
         Assert.Empty(HistoryArchive.ReadAll(null, []));
     }
 
@@ -91,7 +91,7 @@ public sealed class HistoryArchiveTests : IDisposable
     [Fact]
     public void The_file_grows_by_merging_and_a_second_window_merges_into_the_same_file()
     {
-        var file = Path.Combine(_dir, "history", "core-1.json");
+        var file = Path.Combine(_dir.Path, "history", "core-1.json");
 
         Assert.Equal(1, HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"a","end":1}]""")).Count);
         Assert.Equal(2, HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"b","end":2}]""")).Count);
@@ -106,7 +106,7 @@ public sealed class HistoryArchiveTests : IDisposable
     [Fact]
     public void A_file_that_is_not_an_archive_is_kept_aside_never_written_over()
     {
-        var file = Path.Combine(_dir, "history", "core-1.json");
+        var file = Path.Combine(_dir.Path, "history", "core-1.json");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "not json");
 

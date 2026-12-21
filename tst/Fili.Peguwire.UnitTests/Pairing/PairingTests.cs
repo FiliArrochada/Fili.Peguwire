@@ -69,19 +69,13 @@ public class PairingTests
         Assert.StartsWith("peguwire-pair:1:ssh:", Code().ToLink());
         Assert.Equal("ssh", PairingLink.KindOf(Code().ToLink()));
 
-        var dir = Directory.CreateTempSubdirectory("peguwire-kinds-").FullName;
-        try
-        {
-            var file = Path.Combine(dir, "settings.json");
-            var store = new Settings.SettingsStore(file);
-            store.Update(s => s with { Computers = [Code().ToMachine()] });
+        using var temp = new TempFolder("peguwire-kinds-");
+        var dir = temp.Path;
+        var file = Path.Combine(dir, "settings.json");
+        var store = new Settings.SettingsStore(file);
+        store.Update(s => s with { Computers = [Code().ToMachine()] });
 
-            Assert.Contains("\"kind\": \"ssh\"", File.ReadAllText(file));
-            Assert.Equal(SshCode.Kind, Assert.Single(new Settings.SettingsStore(file).Current.Computers!).Kind);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Contains("\"kind\": \"ssh\"", File.ReadAllText(file));
+        Assert.Equal(SshCode.Kind, Assert.Single(new Settings.SettingsStore(file).Current.Computers!).Kind);
     }
 }

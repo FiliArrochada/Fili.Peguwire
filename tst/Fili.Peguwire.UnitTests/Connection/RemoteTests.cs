@@ -57,14 +57,10 @@ public class CoreElsewhereTests
 
 public sealed class ConnectionSettingsTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("n"));
-    string FilePath => Path.Combine(_dir, "settings.json");
+    readonly TempFolder _dir = new("peguwire-remote-");
+    string FilePath => Path.Combine(_dir.Path, "settings.json");
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-            Directory.Delete(_dir, recursive: true);
-    }
+    public void Dispose() => _dir.Dispose();
 
     [Fact]
     public void Profiles_round_trip_and_find_by_name_ignoring_case()
@@ -200,28 +196,13 @@ public sealed class RemoteConnectionViewModelTests
 
 public sealed class MachinesViewModelTests
 {
-    sealed class FakeMachines : IMachineSource
-    {
-        public IReadOnlyList<MachineView>? Machines { get; set; } = [];
-        public List<string> Dialled { get; } = [];
-        public MachineView? DialResult { get; set; }
-
-        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(Machines);
-
-        public Task<MachineView> ConnectAsync(string machine, CancellationToken cancellationToken = default)
-        {
-            Dialled.Add(machine);
-            return DialResult is { } r ? Task.FromResult(r) : Task.FromException<MachineView>(new HerdrConnectionException("ssh: no route to host"));
-        }
-    }
-
     static MachineView Machine(string name, string state, string? why = null) =>
         new() { Name = name, Target = $"me@{name}", Id = name, Host = name + ".lan", Version = "0.1.18", State = state, Why = why };
 
     [Fact]
     public async Task Lists_on_connect_then_polls_until_disconnected()
     {
-        var source = new FakeMachines { Machines = [Machine("rohan", "connected"), Machine("gondor", "unreachable", "ssh: timeout")] };
+        var source = new TestMachines { Machines = [Machine("rohan", "connected"), Machine("gondor", "unreachable", "ssh: timeout")] };
         var ui = new InlineDispatcher();
         var vm = new MachinesViewModel(source, ui, NullLogger.Instance);
 
@@ -248,7 +229,7 @@ public sealed class MachinesViewModelTests
     [Fact]
     public void A_machine_whose_programs_stop_at_logout_says_how_to_keep_them()
     {
-        var vm = new MachinesViewModel(new FakeMachines(), new InlineDispatcher(), NullLogger.Instance);
+        var vm = new MachinesViewModel(new TestMachines { Machines = [] }, new InlineDispatcher(), NullLogger.Instance);
         vm.Apply([
             Machine("rohan", "connected") with { KeepsRunningAfterLogout = false, LogoutLingerUser = "me" },
             Machine("gondor", "connected") with { KeepsRunningAfterLogout = false },
@@ -267,7 +248,7 @@ public sealed class MachinesViewModelTests
     [Fact]
     public async Task Reconnect_dials_only_on_request_and_shows_why_it_failed()
     {
-        var source = new FakeMachines { Machines = [Machine("gondor", "needs_login")] };
+        var source = new TestMachines { Machines = [Machine("gondor", "needs_login")] };
         var vm = new MachinesViewModel(source, new InlineDispatcher(), NullLogger.Instance);
         vm.ConnectionChanged(true);
         await Task.Yield();

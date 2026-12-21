@@ -156,22 +156,16 @@ public class SameFailsTests
     [Fact]
     public void The_store_file_keeps_the_turns_failures_beside_the_record_and_an_older_file_has_none()
     {
-        var folder = Path.Combine(Path.GetTempPath(), $"peguwire-fails-{Guid.NewGuid():N}");
-        try
-        {
-            var store = new RecordStore(folder);
-            store.Update("k", _ => new Kept(new AgentRecord { Agent = "claude", Seq = 1 }, new Dictionary<string, int> { ["a1"] = 2 }));
-            Kept? seen = null;
-            store.Update("k", k => { seen = k; return null; });
-            Assert.Equal(2, seen!.Fails!["a1"]);
+        using var temp = new TempFolder("peguwire-fails-");
+        var folder = Path.Combine(temp.Path, "records"); // the store makes it
+        var store = new RecordStore(folder);
+        store.Update("k", _ => new Kept(new AgentRecord { Agent = "claude", Seq = 1 }, new Dictionary<string, int> { ["a1"] = 2 }));
+        Kept? seen = null;
+        store.Update("k", k => { seen = k; return null; });
+        Assert.Equal(2, seen!.Fails!["a1"]);
 
-            File.WriteAllText(Path.Combine(folder, "old.json"), """{"record":{"v":1,"seq":4,"agent":"claude"},"labelled":4}""");
-            Assert.Null(RecordStore.ReadKept(Path.Combine(folder, "old.json")).Fails);
-        }
-        finally
-        {
-            if (Directory.Exists(folder)) Directory.Delete(folder, true);
-        }
+        File.WriteAllText(Path.Combine(folder, "old.json"), """{"record":{"v":1,"seq":4,"agent":"claude"},"labelled":4}""");
+        Assert.Null(RecordStore.ReadKept(Path.Combine(folder, "old.json")).Fails);
     }
 
     static string Label(string value) => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(value));

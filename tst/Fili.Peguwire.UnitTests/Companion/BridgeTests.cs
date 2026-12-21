@@ -449,21 +449,15 @@ public class BridgeTests
             Assert.Skip("Unix socket");
             return;
         }
-        var parent = Directory.CreateTempSubdirectory("peguwire-bridge-test").FullName;
-        try
-        {
-            // A folder left open by someone is made user-only again.
-            Directory.CreateDirectory(Path.Combine(parent, BridgeListener.FolderName));
-            File.SetUnixFileMode(Path.Combine(parent, BridgeListener.FolderName), (UnixFileMode)0b111_111_111);
-            await using var listener = BridgeListener.Open(parent);
-            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, new DirectoryInfo(Path.GetDirectoryName(listener.Name)!).UnixFileMode);
-            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(listener.Name));
-            Assert.StartsWith(Path.Combine(parent, BridgeListener.FolderName), listener.Name, StringComparison.Ordinal);
-        }
-        finally
-        {
-            Directory.Delete(parent, recursive: true);
-        }
+        using var temp = new TempFolder("peguwire-bridge-test");
+        var parent = temp.Path;
+        // A folder left open by someone is made user-only again.
+        Directory.CreateDirectory(Path.Combine(parent, BridgeListener.FolderName));
+        File.SetUnixFileMode(Path.Combine(parent, BridgeListener.FolderName), (UnixFileMode)0b111_111_111);
+        await using var listener = BridgeListener.Open(parent);
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, new DirectoryInfo(Path.GetDirectoryName(listener.Name)!).UnixFileMode);
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(listener.Name));
+        Assert.StartsWith(Path.Combine(parent, BridgeListener.FolderName), listener.Name, StringComparison.Ordinal);
     }
 
     /// <summary>A stream the helper writes the agent's answers to, split into lines.</summary>

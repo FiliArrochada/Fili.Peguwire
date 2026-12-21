@@ -8,11 +8,11 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The always-on log: one line per line whatever it logs, exceptions by type, and kept small.</summary>
 public sealed class AppLogTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-log-").FullName;
+    readonly TempFolder _dir = new("peguwire-log-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
-    string File(string name) => Path.Combine(_dir, name);
+    string File(string name) => Path.Combine(_dir.Path, name);
 
     [Fact]
     public void A_logged_line_break_cannot_forge_a_second_line()
@@ -71,7 +71,7 @@ public sealed class AppLogTests : IDisposable
     [Fact]
     public void A_run_gets_a_file_of_its_own_in_a_folder_it_makes()
     {
-        var folder = Path.Combine(_dir, "logs");
+        var folder = Path.Combine(_dir.Path, "logs");
 
         var path = AppLog.Start(new DateTime(2026, 12, 2, 18, 0, 46), 4242, folder);
 
@@ -96,8 +96,8 @@ public sealed class AppLogTests : IDisposable
         Make("peguwire-c.log", 1, 2 * 1024 * 1024);
         Make("notes.txt", 30, 10);   // not a log: left alone
 
-        AppLog.Prune(_dir, now);
+        AppLog.Prune(_dir.Path, now);
 
-        Assert.Equal(["notes.txt", "peguwire-b.log", "peguwire-c.log"], Directory.GetFiles(_dir).Select(Path.GetFileName).Order());
+        Assert.Equal(["notes.txt", "peguwire-b.log", "peguwire-c.log"], Directory.GetFiles(_dir.Path).Select(Path.GetFileName).Order());
     }
 }

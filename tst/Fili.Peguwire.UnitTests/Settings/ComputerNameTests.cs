@@ -11,9 +11,9 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>A name the person gives this computer stands in for its hostname: in its status line and in the codes it gives.</summary>
 public sealed class ComputerNameTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-name-").FullName;
+    readonly TempFolder _dir = new("peguwire-name-");
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     [Theory]
     [InlineData("host-1", null, true, "host-1")]
@@ -33,7 +33,7 @@ public sealed class ComputerNameTests : IDisposable
     [Fact]
     public async Task A_code_this_computer_gives_carries_its_name()
     {
-        var settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         settings.Update(s => s with { LocalName = "desk" });
         await using var method = new RdpPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance,
             () => new WebGatewayTests.EchoCore(), () => null, windows: true);
@@ -41,6 +41,6 @@ public sealed class ComputerNameTests : IDisposable
         var code = RdpCode.Parse(method.Offer("Laptop", "", 0).Link)!;
 
         Assert.Equal("desk", code.Name);
-        Assert.Contains("\"localName\": \"desk\"", File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.Contains("\"localName\": \"desk\"", File.ReadAllText(Path.Combine(_dir.Path, "settings.json")));
     }
 }

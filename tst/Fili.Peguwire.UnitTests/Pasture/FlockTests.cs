@@ -271,7 +271,7 @@ public class FlockTests
     [Fact]
     public async Task A_sync_labels_the_terminal_and_stores_its_sheep()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var actions = new Labels();
         var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: actions);
         var t1 = Agent("t1", 1000);
@@ -286,7 +286,7 @@ public class FlockTests
     [Fact]
     public async Task Two_viewers_syncing_at_once_make_one_sheep()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         var time = new At(Now);
         var a = new FlockStore(docs, new InlineDispatcher(), time, actions: new Labels());
         var b = new FlockStore(docs, new InlineDispatcher(), time, actions: new Labels());
@@ -294,7 +294,7 @@ public class FlockTests
         await a.RefreshAsync();
         await b.RefreshAsync();
         // b reads, a writes before b does: b's write conflicts, and b re-applies to a's document.
-        docs.Interlopers.Enqueue(d => d.Reconcile(terminals[..1], Now));
+        docs.WritesFirst(v => FlockDocument.Parse(v).Reconcile(terminals[..1], Now).ToJson());
 
         await Task.WhenAll(a.SyncAsync(terminals), b.SyncAsync(terminals));
 
@@ -305,7 +305,7 @@ public class FlockTests
     [Fact]
     public async Task A_newer_flock_is_read_but_never_written()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         docs.Write(JsonDocument.Parse("""{"v":2,"sheep":{}}""").RootElement);
         var store = new FlockStore(docs, new InlineDispatcher(), TimeProvider.System, actions: new Labels());
 
@@ -320,7 +320,7 @@ public class FlockTests
     [InlineData("""["a","flock","of","another","shape"]""")]
     public async Task A_flock_this_build_cannot_read_is_never_written(string json)
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         docs.Write(JsonDocument.Parse(json).RootElement);
         var store = new FlockStore(docs, new InlineDispatcher(), TimeProvider.System, actions: new Labels());
 
@@ -334,7 +334,7 @@ public class FlockTests
     [Fact]
     public async Task A_flock_mended_by_another_viewer_is_written_again()
     {
-        var docs = new Docs();
+        var docs = new MemoryDocuments();
         docs.Write(JsonDocument.Parse("""{"v":1,"sheep":"not a map"}""").RootElement);
         var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: new Labels());
         await store.RefreshAsync();
@@ -349,29 +349,6 @@ public class FlockTests
     sealed class At(long ms) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.FromUnixTimeMilliseconds(ms);
-    }
-
-    sealed class Docs : IWorkspaceDocuments
-    {
-        public JsonElement Value { get; private set; } = JsonDocument.Parse("null").RootElement;
-
-        public ulong Version { get; private set; }
-
-        public Queue<Func<FlockDocument, FlockDocument>> Interlopers { get; } = new();
-
-        public Task<(JsonElement Value, ulong Version)> GetAsync(CancellationToken cancellationToken) => Task.FromResult((Value, Version));
-
-        public Task<ulong?> TrySetAsync(JsonElement value, ulong version, CancellationToken cancellationToken)
-        {
-            if (Interlopers.TryDequeue(out var other))
-                Write(other(FlockDocument.Parse(Value)).ToJson());
-            if (version != Version)
-                return Task.FromResult<ulong?>(null);
-            Write(value);
-            return Task.FromResult<ulong?>(Version);
-        }
-
-        public void Write(JsonElement value) => (Value, Version) = (value, Version + 1);
     }
 
     sealed class Labels : ITerminalActions

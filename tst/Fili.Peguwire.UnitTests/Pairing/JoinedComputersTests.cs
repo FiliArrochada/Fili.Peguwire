@@ -12,14 +12,14 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>A desktop joins computers by pairing code (docs/design/17): each becomes a saved connection over SSH.</summary>
 public sealed class JoinedComputersTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-joined-").FullName;
+    readonly TempFolder _dir = new("peguwire-joined-");
     readonly MemorySecrets _secrets = new();
     readonly SettingsStore _settings;
     readonly JoinedComputers _joins;
 
     public JoinedComputersTests()
     {
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         _joins = new JoinedComputers(_settings, _secrets, [new SshTransport()], NullLogger<JoinedComputers>.Instance, new InlineDispatcher());
     }
 
@@ -36,11 +36,11 @@ public sealed class JoinedComputersTests : IDisposable
 
         Assert.Null(_joins.Pair(Link("a1", "box")));
 
-        var profile = Assert.Single(new SettingsStore(Path.Combine(_dir, "settings.json")).Current.Connections);
+        var profile = Assert.Single(new SettingsStore(Path.Combine(_dir.Path, "settings.json")).Current.Connections);
         Assert.Equal(("box", "", "10.0.0.5", "a1"), (profile.Name, profile.Command, profile.Paired!.Host, profile.Paired.Id));
         Assert.Null(profile.Arguments);                                   // never a command, never this machine's core
         Assert.Equal(Key("a1"), _secrets.Load("a1"));
-        Assert.DoesNotContain("PRIVATE KEY", File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.DoesNotContain("PRIVATE KEY", File.ReadAllText(Path.Combine(_dir.Path, "settings.json")));
         Assert.Equal(1, changed);
         Assert.Null(_joins.Machine);                                      // nothing "in use": the window shows them all
     }
@@ -252,7 +252,7 @@ public sealed class JoinedComputersTests : IDisposable
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new HerdrNet.HerdrCoreUnavailableException(Description);
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 
     [Fact]
     public void A_code_of_a_kind_this_build_cannot_carry_is_refused_and_leaves_nothing()

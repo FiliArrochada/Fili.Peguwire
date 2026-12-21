@@ -5,7 +5,7 @@ namespace Fili.Peguwire.UnitTests.Transports.Ssh;
 /// <summary>Unpairing takes out only the device's own lines, and never leaves the keys file cut short.</summary>
 public sealed class KeysFileTests : IDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-keys-").FullName;
+    readonly TempFolder _dir = new("peguwire-keys-");
 
     [Fact]
     public void Unpairing_takes_out_the_devices_lines_and_leaves_every_other_byte()
@@ -28,7 +28,7 @@ public sealed class KeysFileTests : IDisposable
     [Fact]
     public void A_keys_file_that_cannot_be_written_stays_as_it_was()
     {
-        var path = Path.Combine(_dir, "authorized_keys");
+        var path = Path.Combine(_dir.Path, "authorized_keys");
         const string before = "ssh-ed25519 AAAA mine@laptop\nrestrict ssh-ed25519 BBBB peguwire-device:a1:Phone\n";
         File.WriteAllText(path, before);
         // The new file cannot be made where it goes (a folder holds its name): as a full disk would fail it.
@@ -44,7 +44,7 @@ public sealed class KeysFileTests : IDisposable
     [Fact]
     public void A_replaced_keys_file_keeps_its_mode()
     {
-        var path = Path.Combine(_dir, "authorized_keys");
+        var path = Path.Combine(_dir.Path, "authorized_keys");
         File.WriteAllText(path, "ssh-ed25519 AAAA mine@laptop\nrestrict ssh-ed25519 BBBB peguwire-device:a1:Phone\n");
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -60,8 +60,8 @@ public sealed class KeysFileTests : IDisposable
     [Fact]
     public void A_byte_order_mark_stays_and_none_is_added()
     {
-        var withMark = Path.Combine(_dir, "with");
-        var without = Path.Combine(_dir, "without");
+        var withMark = Path.Combine(_dir.Path, "with");
+        var without = Path.Combine(_dir.Path, "without");
         var text = "ssh-ed25519 AAAA mine@laptop\nrestrict ssh-ed25519 BBBB peguwire-device:a1:Phone\n";
         File.WriteAllText(withMark, text, new System.Text.UTF8Encoding(true));
         File.WriteAllText(without, text, new System.Text.UTF8Encoding(false));
@@ -74,5 +74,5 @@ public sealed class KeysFileTests : IDisposable
         Assert.Equal(kept, File.ReadAllBytes(without));
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => _dir.Dispose();
 }

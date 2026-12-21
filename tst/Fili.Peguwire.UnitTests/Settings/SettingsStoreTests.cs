@@ -4,7 +4,10 @@ namespace Fili.Peguwire.UnitTests;
 
 public sealed class SettingsStoreTests : IDisposable
 {
-    readonly string _dir = Path.Combine(Path.GetTempPath(), "peguwire-tests-" + Guid.NewGuid().ToString("N"));
+    readonly TempFolder _temp = new("peguwire-settings-");
+
+    /// <summary>The settings' folder, not made yet: a test makes it, or saving does.</summary>
+    string _dir => Path.Combine(_temp.Path, "Peguwire");
 
     string FilePath => Path.Combine(_dir, "settings.json");
 
@@ -155,9 +158,5 @@ public sealed class SettingsStoreTests : IDisposable
         }
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_dir))
-            Directory.Delete(_dir, recursive: true);
-    }
+    public void Dispose() => _temp.Dispose();
 }

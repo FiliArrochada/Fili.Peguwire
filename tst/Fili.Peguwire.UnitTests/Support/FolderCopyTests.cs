@@ -6,10 +6,10 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>The bridge's copy of the app: made whole, and repaired when a removal left it half empty.</summary>
 public sealed class FolderCopyTests : IDisposable
 {
-    readonly string _root = Directory.CreateTempSubdirectory("peguwire-foldercopy-").FullName;
+    readonly TempFolder _root = new("peguwire-foldercopy-");
 
-    string App => Path.Combine(_root, "app");
-    string Copy => Path.Combine(_root, "copy");
+    string App => Path.Combine(_root.Path, "app");
+    string Copy => Path.Combine(_root.Path, "copy");
 
     public FolderCopyTests()
     {
@@ -21,7 +21,7 @@ public sealed class FolderCopyTests : IDisposable
         File.WriteAllText(Path.Combine(App, "browser", "index.html"), "page");
     }
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => _root.Dispose();
 
     [Fact]
     public void A_new_copy_has_everything_but_the_folders_left_out()

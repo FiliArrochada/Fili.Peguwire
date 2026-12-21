@@ -10,7 +10,7 @@ public sealed class ReleaseNotesTests : IDisposable
 {
     const string Repository = "https://github.com/FiliArrochada/Fili.Peguwire";
     static readonly string Repo = FindRepo();
-    readonly string _root = Path.Combine(Path.GetTempPath(), "peguwire-tests", Guid.NewGuid().ToString("N"));
+    readonly TempFolder _root = new("peguwire-notes-");
 
     const string Index = """
         # Versions
@@ -49,7 +49,7 @@ public sealed class ReleaseNotesTests : IDisposable
 
     public ReleaseNotesTests()
     {
-        Directory.CreateDirectory(Path.Combine(_root, "docs", "versions"));
+        Directory.CreateDirectory(Path.Combine(_root.Path, "docs", "versions"));
         Write("Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <Version>0.2.0</Version>\n  </PropertyGroup>\n</Project>\n");
         Write("docs/relay.md", "# Running a relay\n");
         Write("docs/versions/README.md", Index);
@@ -57,11 +57,7 @@ public sealed class ReleaseNotesTests : IDisposable
         Write("docs/versions/0.2.0.md", "# 0.2.0\n\n## What changed\n\n### Fixed\n\n- **Something.**\n");
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_root))
-            Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => _root.Dispose();
 
     [Fact]
     public void The_notes_drop_comments_and_empty_groups_join_lines_and_point_links_at_the_tag()
@@ -161,7 +157,7 @@ public sealed class ReleaseNotesTests : IDisposable
         Bump("0.2.0-rc.1").Fails("is not above the current version");
         Write("docs/versions/0.3.0.md", "# 0.3.0\n");
         Bump("0.3.0").Fails("docs/versions/0.3.0.md already exists");
-        File.Delete(Path.Combine(_root, "docs/versions/0.3.0.md"));
+        File.Delete(Path.Combine(_root.Path, "docs/versions/0.3.0.md"));
         Write("docs/versions/unreleased.md", "# Unreleased\n\n## What changed\n\n### Added\n");
         Bump("0.3.0").Fails("nothing is listed under What changed");
         Write("docs/versions/unreleased.md", Changes);
@@ -174,11 +170,11 @@ public sealed class ReleaseNotesTests : IDisposable
     {
         var before = Snapshot();
         // The list of versions is written last: block it, after the page, unreleased.md and the version.
-        Directory.CreateDirectory(Path.Combine(_root, "docs", "versions", "README.md.bump-tmp"));
+        Directory.CreateDirectory(Path.Combine(_root.Path, "docs", "versions", "README.md.bump-tmp"));
 
         Bump("0.3.0").Fails("nothing changed");
 
-        Directory.Delete(Path.Combine(_root, "docs", "versions", "README.md.bump-tmp"));
+        Directory.Delete(Path.Combine(_root.Path, "docs", "versions", "README.md.bump-tmp"));
         Assert.Equal(before, Snapshot());
     }
 
@@ -212,20 +208,20 @@ public sealed class ReleaseNotesTests : IDisposable
 
     (string GitHub, string Package) Render(string tag)
     {
-        var (github, package) = (Path.Combine(_root, "out", "github.md"), Path.Combine(_root, "out", "package.md"));
+        var (github, package) = (Path.Combine(_root.Path, "out", "github.md"), Path.Combine(_root.Path, "out", "package.md"));
         Notes("--tag", tag, "--out", github, "--package-out", package).Succeeds();
         return (File.ReadAllText(github), File.ReadAllText(package));
     }
 
-    Outcome Notes(params string[] arguments) => Script("release-notes.cs", _root, arguments);
+    Outcome Notes(params string[] arguments) => Script("release-notes.cs", _root.Path, arguments);
 
-    Outcome Bump(string version) => Script("bump.cs", _root, "--version", version);
+    Outcome Bump(string version) => Script("bump.cs", _root.Path, "--version", version);
 
     Outcome Change(string[] paths, string messages = "A change\n", bool exempt = false)
     {
         Write("changed.txt", string.Join("\n", paths));
         Write("messages.txt", messages);
-        return Notes("--changed", Path.Combine(_root, "changed.txt"), "--messages", Path.Combine(_root, "messages.txt"),
+        return Notes("--changed", Path.Combine(_root.Path, "changed.txt"), "--messages", Path.Combine(_root.Path, "messages.txt"),
             "--exempt", exempt ? "true" : "false");
     }
 
@@ -254,15 +250,15 @@ public sealed class ReleaseNotesTests : IDisposable
 
     void Write(string path, string text)
     {
-        var full = Path.Combine(_root, path);
+        var full = Path.Combine(_root.Path, path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, text.ReplaceLineEndings("\n"));
     }
 
-    string Read(string path) => File.ReadAllText(Path.Combine(_root, path));
+    string Read(string path) => File.ReadAllText(Path.Combine(_root.Path, path));
 
-    string Snapshot() => string.Join("\n---\n", Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)
-        .Order(StringComparer.Ordinal).Select(f => Path.GetRelativePath(_root, f) + "\n" + File.ReadAllText(f)));
+    string Snapshot() => string.Join("\n---\n", Directory.EnumerateFiles(_root.Path, "*", SearchOption.AllDirectories)
+        .Order(StringComparer.Ordinal).Select(f => Path.GetRelativePath(_root.Path, f) + "\n" + File.ReadAllText(f)));
 
     static string FindRepo()
     {

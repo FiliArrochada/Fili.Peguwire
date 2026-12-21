@@ -13,17 +13,6 @@ namespace Fili.Peguwire.UnitTests;
 /// </summary>
 public class HiddenAlertTests
 {
-    sealed class Phone : ISystemNotifications
-    {
-        public List<(string Key, string Title, string Body)> Shown { get; } = [];
-        public bool OnByDefault => true;
-        public bool CanKeepRunning => true;
-        public List<string> Withdrawn { get; } = [];
-        public void Show(string key, string title, string body, string? open) => Shown.Add((key, title, body));
-        public void Withdraw(string key) => Withdrawn.Add(key);
-        public void KeepRunning(bool on) { }
-    }
-
     [Fact]
     public void A_terminal_answered_elsewhere_takes_its_notification_back()
     {
@@ -41,9 +30,9 @@ public class HiddenAlertTests
     static AlertSubject Row(string address, string status) =>
         AlertDesk.Of(new TerminalItemViewModel(T(address, status: status)) { Owner = null });
 
-    static (AlertDesk Desk, Phone Phone) Desk(bool on = true)
+    static (AlertDesk Desk, RecordingNotifications Phone) Desk(bool on = true)
     {
-        var phone = new Phone();
+        var phone = new RecordingNotifications();
         return (new AlertDesk(() => phone, () => on), phone);
     }
 

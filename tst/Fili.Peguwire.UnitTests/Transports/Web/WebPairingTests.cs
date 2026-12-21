@@ -16,7 +16,7 @@ namespace Fili.Peguwire.UnitTests;
 /// <summary>Letting a device in through the web gateway, and joining with the code it gives (ADR-0019, step 2).</summary>
 public sealed class WebPairingTests : IAsyncDisposable
 {
-    readonly string _dir = Directory.CreateTempSubdirectory("peguwire-web-").FullName;
+    readonly TempFolder _dir = new("peguwire-web-");
     readonly SettingsStore _settings;
     readonly WebGatewayTests.EchoCore _core = new();
     readonly MemorySecrets _secrets = new();
@@ -24,7 +24,7 @@ public sealed class WebPairingTests : IAsyncDisposable
 
     public WebPairingTests()
     {
-        _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
+        _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
         _web = Method(_settings);
     }
 
@@ -78,7 +78,7 @@ public sealed class WebPairingTests : IAsyncDisposable
 
         // The computer keeps a hash, never the token; the gateway listens on the port the code names.
         var joined = new WebTransport().Read(PairingLink.Normalize(offer.Link))!;
-        Assert.DoesNotContain(joined.Secret, File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.DoesNotContain(joined.Secret, File.ReadAllText(Path.Combine(_dir.Path, "settings.json")));
         Assert.Equal([new PairedDevice(offer.Id, "Tablet")], _web.Devices());
         Assert.Equal(port, _web.ListeningPort);
 
@@ -199,7 +199,7 @@ public sealed class WebPairingTests : IAsyncDisposable
         await _web.StopAsync(Token);
         Assert.Null(_web.ListeningPort);
 
-        await using var again = Method(new SettingsStore(Path.Combine(_dir, "settings.json")));
+        await using var again = Method(new SettingsStore(Path.Combine(_dir.Path, "settings.json")));
         await again.StartAsync(Token);
 
         Assert.Equal(port, again.ListeningPort);
@@ -211,20 +211,20 @@ public sealed class WebPairingTests : IAsyncDisposable
         var first = new WebTransport().Read(PairingLink.Normalize(_web.Offer("Phone", "127.0.0.1", FreePort()).Link))!;
         await _web.StopAsync(Token);
 
-        await using var again = Method(new SettingsStore(Path.Combine(_dir, "settings.json")));
+        await using var again = Method(new SettingsStore(Path.Combine(_dir.Path, "settings.json")));
         var second = new WebTransport().Read(PairingLink.Normalize(again.Offer("Tablet", "127.0.0.1", _settings.Current.WebGatewayPort!.Value).Link))!;
 
         Assert.Equal(first.Machine.HostKey, second.Machine.HostKey);
         Assert.NotNull(_secrets.Load(ComputerCertificate.SecretId));
-        Assert.DoesNotContain(_secrets.Load(ComputerCertificate.SecretId)!, File.ReadAllText(Path.Combine(_dir, "settings.json")));
+        Assert.DoesNotContain(_secrets.Load(ComputerCertificate.SecretId)!, File.ReadAllText(Path.Combine(_dir.Path, "settings.json")));
     }
 
     [Fact]
     public async Task A_build_carrying_the_browser_page_says_where_a_browser_opens_it()
     {
-        var site = Directory.CreateDirectory(Path.Combine(_dir, "site")).FullName;
+        var site = Directory.CreateDirectory(Path.Combine(_dir.Path, "site")).FullName;
         File.WriteAllText(Path.Combine(site, "index.html"), "<html></html>");
-        await using var withPage = new WebPairingMethod(Options.Create(new HerdrOptions()), new SettingsStore(Path.Combine(_dir, "page.json")),
+        await using var withPage = new WebPairingMethod(Options.Create(new HerdrOptions()), new SettingsStore(Path.Combine(_dir.Path, "page.json")),
             NullLoggerFactory.Instance, _secrets, () => _core, IPAddress.Loopback, new SitePages(site));
         var port = FreePort();
 
@@ -255,6 +255,6 @@ public sealed class WebPairingTests : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _web.DisposeAsync();
-        Directory.Delete(_dir, recursive: true);
+        _dir.Dispose();
     }
 }

@@ -232,53 +232,47 @@ public sealed class RelayTests : IAsyncDisposable
     public async Task A_computer_lets_a_device_in_through_its_relay_and_out_again()
     {
         var relay = await StartAsync();
-        var dir = Directory.CreateTempSubdirectory("peguwire-relay-").FullName;
-        try
+        using var temp = new TempFolder("peguwire-relay-");
+        var dir = temp.Path;
+        var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+        var secrets = new MemorySecrets();
+        await using var method = new RelayPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets, () => _core);
+
+        Assert.False(method.IsSetUp);
+        Assert.Throws<InvalidOperationException>(() => method.Offer("Phone", "", 0));
+        Assert.Equal(Tr.Pair_RelayBadAddress, method.SetUp("http://relay.example.org", Key));
+        Assert.Equal(Fmt(Tr.Pair_RelayShortKey, RelayPairingMethod.MinKeyLength), method.SetUp(relay.AbsoluteUri, "short"));
+        Assert.Null(method.SetUp(relay.AbsoluteUri, Key));
+        Assert.Null(method.SetUp(relay.AbsoluteUri, "")); // keeps the saved key
+
+        var offer = method.Offer("Phone", method.DefaultHost, method.DefaultPort);
+        var joined = new RelayTransport().Read(PairingLink.Normalize(offer.Link))!;
+        Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority), offer.Warning);
+        Assert.Equal([.. PairingOffer.ScanSteps, Fmt(Tr.Pair_RelayBrowser, $"http://{relay.Authority}/")], offer.Steps);
+        var file = File.ReadAllText(Path.Combine(dir, "settings.json"));
+        Assert.DoesNotContain(joined.Secret, file);
+        Assert.DoesNotContain(Key, file);
+        await WebGatewayTests.WaitAsync(() => _relay.Rooms == 1);
+
+        await using (var stream = await new RelayTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token))
         {
-            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
-            var secrets = new MemorySecrets();
-            await using var method = new RelayPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets, () => _core);
-
-            Assert.False(method.IsSetUp);
-            Assert.Throws<InvalidOperationException>(() => method.Offer("Phone", "", 0));
-            Assert.Equal(Tr.Pair_RelayBadAddress, method.SetUp("http://relay.example.org", Key));
-            Assert.Equal(Fmt(Tr.Pair_RelayShortKey, RelayPairingMethod.MinKeyLength), method.SetUp(relay.AbsoluteUri, "short"));
-            Assert.Null(method.SetUp(relay.AbsoluteUri, Key));
-            Assert.Null(method.SetUp(relay.AbsoluteUri, "")); // keeps the saved key
-
-            var offer = method.Offer("Phone", method.DefaultHost, method.DefaultPort);
-            var joined = new RelayTransport().Read(PairingLink.Normalize(offer.Link))!;
-            Assert.Equal(Fmt(Tr.Pair_RelayWarning, relay.Authority), offer.Warning);
-            Assert.Equal([.. PairingOffer.ScanSteps, Fmt(Tr.Pair_RelayBrowser, $"http://{relay.Authority}/")], offer.Steps);
-            var file = File.ReadAllText(Path.Combine(dir, "settings.json"));
-            Assert.DoesNotContain(joined.Secret, file);
-            Assert.DoesNotContain(Key, file);
-            await WebGatewayTests.WaitAsync(() => _relay.Rooms == 1);
-
-            await using (var stream = await new RelayTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token))
-            {
-                await stream.WriteAsync("x"u8.ToArray(), Token);
-                var back = new byte[1];
-                await stream.ReadExactlyAsync(back, Token);
-                Assert.Equal((byte)'x', back[0]);
-            }
-
-            // The same room for every device of this computer.
-            var second = RelayCode.Parse(PairingLink.Normalize(method.Offer("Tablet", "", 0).Link))!;
-            Assert.Equal(RelayCode.Parse(PairingLink.Normalize(offer.Link))!.Room, second.Room);
-
-            method.Unpair(offer.Id);
-            await Assert.ThrowsAsync<PairingRefusedException>(async () => await new RelayTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token));
-            method.Unpair(second.Id);
-
-            // The last device gone: it no longer waits on the relay.
-            Assert.False(method.Listening);
-            await WebGatewayTests.WaitAsync(() => _relay.Rooms == 0);
+            await stream.WriteAsync("x"u8.ToArray(), Token);
+            var back = new byte[1];
+            await stream.ReadExactlyAsync(back, Token);
+            Assert.Equal((byte)'x', back[0]);
         }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+
+        // The same room for every device of this computer.
+        var second = RelayCode.Parse(PairingLink.Normalize(method.Offer("Tablet", "", 0).Link))!;
+        Assert.Equal(RelayCode.Parse(PairingLink.Normalize(offer.Link))!.Room, second.Room);
+
+        method.Unpair(offer.Id);
+        await Assert.ThrowsAsync<PairingRefusedException>(async () => await new RelayTransport().Carrier(joined.Machine, joined.Secret).OpenAsync(Token));
+        method.Unpair(second.Id);
+
+        // The last device gone: it no longer waits on the relay.
+        Assert.False(method.Listening);
+        await WebGatewayTests.WaitAsync(() => _relay.Rooms == 0);
     }
 
     [Fact]
@@ -310,25 +304,19 @@ public sealed class RelayTests : IAsyncDisposable
     [Fact]
     public async Task The_relay_serves_the_browser_page_beside_it_and_its_own_paths_stay_sockets()
     {
-        var dir = Directory.CreateTempSubdirectory("peguwire-relay-site-").FullName;
-        try
-        {
-            File.WriteAllText(Path.Combine(dir, "index.html"), "<!DOCTYPE html><title>Peguwire</title>");
-            await using var server = new RelayServer(Key, site: new SitePages(dir));
-            await server.StartAsync(IPAddress.Loopback, 0, Token);
-            var relay = RelayAddress.Parse(server.Address!.AbsoluteUri)!;
-            using var http = new HttpClient();
+        using var temp = new TempFolder("peguwire-relay-site-");
+        var dir = temp.Path;
+        File.WriteAllText(Path.Combine(dir, "index.html"), "<!DOCTYPE html><title>Peguwire</title>");
+        await using var server = new RelayServer(Key, site: new SitePages(dir));
+        await server.StartAsync(IPAddress.Loopback, 0, Token);
+        var relay = RelayAddress.Parse(server.Address!.AbsoluteUri)!;
+        using var http = new HttpClient();
 
-            var page = await http.GetAsync(RelayAddress.Page(relay), Token);
-            Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-            Assert.Contains("<title>Peguwire</title>", await page.Content.ReadAsStringAsync(Token));
-            Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(new Uri(RelayAddress.Page(relay), "missing.js"), Token)).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync(RelayAddress.Join(relay, Room).AbsoluteUri.Replace("ws://", "http://"), Token)).StatusCode);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        var page = await http.GetAsync(RelayAddress.Page(relay), Token);
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        Assert.Contains("<title>Peguwire</title>", await page.Content.ReadAsStringAsync(Token));
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync(new Uri(RelayAddress.Page(relay), "missing.js"), Token)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync(RelayAddress.Join(relay, Room).AbsoluteUri.Replace("ws://", "http://"), Token)).StatusCode);
     }
 
     [Fact]
@@ -352,20 +340,14 @@ public sealed class RelayTests : IAsyncDisposable
     [Fact]
     public async Task A_relay_key_the_store_cannot_keep_says_so_and_changes_nothing()
     {
-        var dir = Directory.CreateTempSubdirectory("peguwire-relay-").FullName;
-        try
-        {
-            var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
-            var secrets = new MemorySecrets { Refuses = true };
-            await using var method = new RelayPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets, () => _core);
+        using var temp = new TempFolder("peguwire-relay-");
+        var dir = temp.Path;
+        var settings = new SettingsStore(Path.Combine(dir, "settings.json"));
+        var secrets = new MemorySecrets { Refuses = true };
+        await using var method = new RelayPairingMethod(Options.Create(new HerdrOptions()), settings, NullLoggerFactory.Instance, secrets, () => _core);
 
-            Assert.Equal(Fmt(Tr.Pair_RelayKeyNotKept, "the store is locked"), method.SetUp("https://relay.example.org", Key));
-            Assert.Null(settings.Current.RelayAddress);
-            Assert.False(method.IsSetUp);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
+        Assert.Equal(Fmt(Tr.Pair_RelayKeyNotKept, "the store is locked"), method.SetUp("https://relay.example.org", Key));
+        Assert.Null(settings.Current.RelayAddress);
+        Assert.False(method.IsSetUp);
     }
 }
