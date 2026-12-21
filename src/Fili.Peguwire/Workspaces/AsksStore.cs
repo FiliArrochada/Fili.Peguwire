@@ -14,7 +14,7 @@ namespace Fili.Peguwire.Workspaces;
 /// </summary>
 public sealed class AsksStore
 {
-    internal const int ConflictRetries = 3;
+    internal const int ConflictRetries = CoreDocument.ConflictRetries;
 
     readonly IWorkspaceDocuments _documents;
     readonly IUiDispatcher _ui;

@@ -44,6 +44,23 @@ public sealed class AsksStoreTests
     }
 
     [Fact]
+    public async Task Clearing_gives_up_after_three_retries_and_keeps_the_ask()
+    {
+        Write(AsksDocument.Empty.With("t1", new Ask { At = 10 }));
+        var store = new AsksStore(_documents, new InlineDispatcher());
+        for (var i = 0; i < 10; i++)
+        {
+            var at = 20 + i;
+            _documents.Interlopers.Enqueue(() => Write(Read().With($"o{at}", new Ask { At = at })));
+        }
+
+        Assert.False(await store.ClearAsync("t1", 10));
+
+        Assert.Equal(AsksStore.ConflictRetries + 1, _documents.Attempts);
+        Assert.Contains("t1", Read().Asks.Keys);
+    }
+
+    [Fact]
     public async Task Asks_a_newer_Peguwire_wrote_are_shown_but_never_written()
     {
         _documents.Value = JsonDocument.Parse("""{"v":2,"asks":{"t1":{"at":5}}}""").RootElement;
