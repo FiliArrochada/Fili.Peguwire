@@ -293,10 +293,11 @@ public class FlockTests
         Terminal[] terminals = [Agent("t1", 1000), Agent("t2", 2000)];
         await a.RefreshAsync();
         await b.RefreshAsync();
-        // b reads, a writes before b does: b's write conflicts, and b re-applies to a's document.
+        // Each viewer sees one terminal, so neither can write the whole flock alone: a viewer that
+        // wrote over the other's document instead of re-applying to it would lose that sheep.
         docs.WritesFirst(v => FlockDocument.Parse(v).Reconcile(terminals[..1], Now).ToJson());
 
-        await Task.WhenAll(a.SyncAsync(terminals), b.SyncAsync(terminals));
+        await Task.WhenAll(a.SyncAsync(terminals[..1]), b.SyncAsync(terminals[1..]));
 
         Assert.Equal(2, FlockDocument.Parse(docs.Value).Sheep.Count);
         Assert.Equal(FlockDocument.Parse(docs.Value).Sheep.Keys.Order(), terminals.Select(FlockDocument.NewId).Order());
