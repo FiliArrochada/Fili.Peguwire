@@ -1,7 +1,9 @@
 # 35. A lead agent that coordinates other agents
 
-**Status:** proposal (2026-12-19). Analysis only, nothing built. The owner's choices are
-[Q1–Q6](../decisions.md#open-questions); the work, once chosen, goes into [plan.md](../plan.md).
+**Status:** decided (2026-12-22): the owner answered Q1–Q6 as D82–D87 ([decisions.md](../decisions.md)): an
+ordinary agent leads, the hook after a spike, the companion counts and points, a copy button only (not a
+run), a role label, and this computer and linked ones at once. Nothing built yet; the work is in
+[plan.md](../plan.md).
 
 The owner asked whether Peguwire's companion (design 29) should take over a role they have been
 running by hand: a **lead agent** that coordinates coding agents working in several repositories at
@@ -100,15 +102,15 @@ Peguwire terminal, and Peguwire carries the messages the role needs; the compani
    as the layout verbs: never ends, types or focuses.
 4. **The person's queue of commands.** Every "run this" an agent hands the person (a commit script, a
    push) in one list across terminals, each shown word for word. Today the person copies each one into
-   a prompt. Peguwire could run one in a **new plain terminal** after a confirmation, as *Start again*
-   types into a shell only after showing the line; never into an agent's prompt, never more than one
-   per confirmation, and never on its own (Q4).
+   a prompt. Decided (D85): Peguwire **never runs them**; the list shows each with a copy button and
+   the person pastes it (a run in a new plain terminal was the recommendation, not taken).
 5. **The companion as a reader of the queue.** "What is waiting on me?" answered from the mail and asks
    documents: by counts and terminals (`3 reports, from t2 and t5; 1 command to run`) without the
    agents' words, or with them under a new consent class (Q3). A read tool only; 29-D7 and 29-D14 stand.
 6. **Linking computers from the app** (`peguwire link`, design 21 §9.1), so a lead on one computer
    reaches agents on another without the person typing `hc machine add`. Built 2026-12-22 as a
-   request the person confirms; whether the mail's first step reaches other computers is still Q6.
+   request the person confirms. Decided (D87): the mail's first step reaches this computer's core and
+   linked computers at once.
 
 What stays the lead agent's own, never Peguwire's: writing the shared records and handoffs, choosing
 what to send whom, the dry runs, and the commit scripts. Peguwire never commits, never runs a script

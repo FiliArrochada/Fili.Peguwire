@@ -26,5 +26,16 @@ detach; ending a program is a separate, deliberate command.
 it removes the ended record it replaced (`StartAgainCoreAsync`: rm only, never kill; a failed start
 leaves it).
 
+**Amendment (2026-12-22): a second removal, on an agent's call.** The owner chose (D88) that
+`peguwire again` (design 36), an agent's call and not the person's press, removes the ended record
+it replaced once the new terminal runs, exactly as *Start again* does: rm only, never kill, only the
+ended record that terminal replaced, and a failed start leaves it. What keeps it within this record's
+promise: the record is already ended, so no program dies; the verb starts only what Peguwire recorded
+as resumable in that terminal's place, never a command the caller gives (D90); and every removal is
+told to `RemovalWatch` first, like the app's. What it gives up: an agent can now make an ended
+terminal's record disappear without the person seeing it go, so a record the person meant to read
+later is replaced by the running terminal that resumed it. Nothing else changes: the verbs still
+never end a running terminal, and `terminal.kill` stays the person's confirmed action alone.
+
 **Alternatives.** Offer stop/restart behind a setting (one mistaken click away from killing every
 agent the user runs, including those started from the CLI).
