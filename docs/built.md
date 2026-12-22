@@ -765,7 +765,9 @@ second one running beside it. Crush
   scratch core): Claude Code (`-p`, only `peguwire` allowed) told the person must push, ran `peguwire --skill`,
   then handed `git -C "H:/scratch/repo" push origin main` with its own note, and the app showed it. On Windows
   Claude Code ran `peguwire` through its PowerShell tool: an allow rule for Bash alone left it waiting for
-  permission, and it fell back to saying the command in its answer.
+  permission, and it fell back to saying the command in its answer. Copilot CLI did the same the same day (D98,
+  `-p`, only `shell(peguwire)` allowed): through PowerShell it passed the whole command as one quoted argument
+  after `--`, and the notice showed it as given.
 - **Again** (design 36, D88–D93; built 2026-12-22): `peguwire again <t>... | --workspace <w> |
   --restarted` starts ended terminals again in their own place, as *Start again*: only what Peguwire
   recorded (the layout's `Programs`, else the terminal's own command), never anything the caller gives;
@@ -971,7 +973,10 @@ second one running beside it. Crush
   answers may be slow). A brain is offered once its turns were measured within the time targets, the keyed
   provider by the owner's decision with that warning; Copilot CLI is built but not offered yet. A provider's rate
   limit is said as its quota used up, with the reset when it gave one; a model server that times out says to ask
-  again once its model has loaded. Each answer shows its reported usage. Notes
+  again once its model has loaded. Each answer shows its reported usage. A brain's answer shows bold, italics,
+  inline code (in the monospace font) and list items with their marker and indent (D97: `AnswerMarkdown` reads
+  them, `AnswerText` sets the runs); anything else, a link included, stays as written and opens nothing, and the
+  answer's spoken name has no marks. The person's words and the panel's states stay plain. Notes
   (written only by the person, searchable regardless of case and accents; when no keyword matches, the newest
   go back to the brain marked unmatched, for a note in another language), the consent card for notes and history,
   export to a readable file, delete all. The stop (its button, or Ctrl+Shift+. anywhere) ends the turn and

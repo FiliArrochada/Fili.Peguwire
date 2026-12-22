@@ -190,8 +190,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   5. ~~The companion's read tool: counts and terminals only, never the words (D84)~~: built 2026-12-22 as
      two fields of `peguwire_agents` (built.md *Mail*, C11).
   State: decided 2026-12-22; all five steps built, and both seen with real agents on a scratch core the
-  same day (Claude Code handing a command; Claude Code as the companion naming what waits). Left: Copilot
-  handing a command.
+  same day (Claude Code handing a command; Claude Code as the companion naming what waits), and Copilot CLI
+  handing a command too (D98).
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs
@@ -202,9 +202,6 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   restart offer in a running window after a real restart. A task riding along stays later (D92).
 
 ### The companion (design 29)
-- **A brain's Markdown shows as written** (seen 2026-12-22): Claude Code answered with `**bold**` and `- `
-  lists, and the panel shows the marks. Either the panel renders a small Markdown subset or every brain is
-  told to answer in plain text (which changes what each brain is started with). State: the owner's choice.
 Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and
 the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).

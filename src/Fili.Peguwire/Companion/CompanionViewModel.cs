@@ -16,10 +16,16 @@ using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Companion;
 
-/// <summary>One line of the conversation as shown: plain text only, no links or pictures (16 § 3c).</summary>
+/// <summary>
+/// One line of the conversation as shown: no links or pictures (16 § 3c). A brain's answer shows bold, italics, code and
+/// lists (<see cref="AnswerMarkdown"/>, D97); the person's words and a state stay plain text.
+/// </summary>
 public sealed record CompanionLine(string Who, string Text, bool IsPerson, bool IsState, string? Usage)
 {
     public bool HasUsage => Usage is not null;
+
+    /// <summary>What a brain said, shown with the Markdown subset.</summary>
+    public bool IsAnswer => !IsPerson && !IsState;
 }
 
 /// <summary>A brain the person can choose.</summary>

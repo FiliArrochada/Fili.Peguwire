@@ -72,7 +72,7 @@ first, every test red once on a planted bug, nothing committed.
 
 ### 3c — CompanionView and Settings › Companion (desktop)
 
-- **`CompanionView`**: the conversation (plain text only, no links or images fetched), the briefing,
+- **`CompanionView`**: the conversation (plain text only, no links or images fetched; since D97 bold, italics, code and lists shown, still never a link), the briefing,
   notes, the consent card (phase 2's `IConsentCard`, shown for real), each turn's reported usage
   (FR-11: never an invented figure, an estimate labelled so) and the stop button.
 - **The briefing badge** (FR-18): a passive mark on the companion's button when something new

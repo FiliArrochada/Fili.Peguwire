@@ -496,6 +496,49 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// A brain's answer shows the Markdown subset (D97): bold, inline code in the monospace font and list items, its spoken
+    /// name without marks, and nothing in it a link; the person's own words stay as typed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_brains_answer_shows_bold_code_and_lists_and_is_said_without_marks()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var window = Show(new MainView { DataContext = _vm });
+        try
+        {
+            var book = new Companion.Proposals.ProposalBook();
+            _vm.UseProposals(book, new Companion.Proposals.ConsentGate(book));
+            var companion = _vm.Companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions { StoreFolder = Path.Combine(_dir.Path, "companion") },
+                _computers, new InlineDispatcher(), _settings, book, NullLogger.Instance);
+            companion.Toggle();
+            const string answer = "Two terminals need you:\n- **helper** wants you to run `git push`\n- **worker** wants you to *look*\nSee [the guide](https://example.com).";
+            companion.Lines.Add(new Companion.CompanionLine(Tr.Companion_You, "**not formatted**", IsPerson: true, IsState: false, Usage: null));
+            companion.Lines.Add(new Companion.CompanionLine(Tr.Companion_ClaudeName, answer, IsPerson: false, IsState: false, Usage: null));
+            Settle();
+
+            var view = window.GetVisualDescendants().OfType<Companion.CompanionView>().Single();
+            var block = view.GetVisualDescendants().OfType<SelectableTextBlock>().Single(b => b.Name == "AnswerBlock" && b.IsEffectivelyVisible);
+            var runs = block.Inlines!.OfType<Avalonia.Controls.Documents.Run>().ToList();
+            Assert.Equal(Avalonia.Media.FontWeight.Bold, runs.Single(r => r.Text == "helper").FontWeight);
+            Assert.Contains("Mono", runs.Single(r => r.Text == "git push").FontFamily.ToString(), StringComparison.Ordinal);
+            Assert.Equal(Avalonia.Media.FontStyle.Italic, runs.Single(r => r.Text == "look").FontStyle);
+            Assert.Equal(3, block.Inlines!.OfType<Avalonia.Controls.Documents.LineBreak>().Count());
+            Assert.Contains(runs, r => r.Text!.Contains("[the guide](https://example.com)", StringComparison.Ordinal));
+            Assert.Equal(Companion.AnswerMarkdown.Plain(answer), AutomationProperties.GetName(block));
+            Assert.DoesNotContain("*", AutomationProperties.GetName(block), StringComparison.Ordinal);
+            // The person's words: plain, marks and all.
+            Assert.Contains(view.GetVisualDescendants().OfType<SelectableTextBlock>(), b => b.IsEffectivelyVisible && b.Text == "**not formatted**");
+            Capture(window, "companion-answer-dark");
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
     /// The stop works wherever the person is (FR-17): with a dialog open in a window of its own, as on the
     /// desktop, its chord there stops the companion and withdraws every pending proposal.
     /// </summary>

@@ -218,7 +218,7 @@ socket's folder and mode are checked.
 `IBrain.TurnAsync` → read tools answer; a C3 or C4 result to a brain whose data leaves the device
 first asks the person in the tool layer and returns "not shared" if refused (D28,
 [06](06-memory-and-delegation.md) § Consent inside a turn); after such a release, the next BR1 turn
-starts a new agent session (D32) → text deltas shown **as plain text** (no Markdown images, no remote
+starts a new agent session (D32) → text deltas shown **as plain text** (since D97 with bold, italics, code and lists; no Markdown images, no remote
 fetches, no automatic links; addresses shown in full; test: an image-address canary in a brain's answer
 makes no outbound call under the network-blocking harness) → `TurnEnded` with the usage the brain reports →
 `CompanionStore` keeps what the person saw (words, answer, tool names and outcomes, plan ids), never
