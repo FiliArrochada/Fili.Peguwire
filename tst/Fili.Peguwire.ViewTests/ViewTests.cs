@@ -1210,9 +1210,9 @@ public sealed class ViewTests : IAsyncDisposable
                 var glyphRight = glyph.TranslatePoint(new Point(glyph.Bounds.Width, 0), item)!.Value.X;
                 var wordsLeft = words.TranslatePoint(default, item)!.Value.X;
                 Assert.True(glyphRight <= wordsLeft, $"{item.Header}: glyph ends at {glyphRight}, words start at {wordsLeft}");
-                // The one in use shows a check after its words (the theme draws no mark of its own), still with its words.
-                var check = words.GetVisualDescendants().OfType<PathIcon>().Where(p => p.Classes.Contains("chosen") && p.IsEffectivelyVisible && p.Bounds.Width > 0).ToList();
-                Assert.True(check.Count == (item.IsChecked ? 1 : 0), $"{item.Header}: {check.Count} checks, chosen {item.IsChecked}");
+                // The one in use shows one mark, the theme's, and keeps its words.
+                var marks = CheckMarks(item);
+                Assert.True(marks == (item.IsChecked ? 1 : 0), $"{item.Header}: {marks} marks, chosen {item.IsChecked}");
                 Assert.Contains(words.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == item.Header as string && t.Bounds.Width > 0);
             }
             for (var i = 0; i < 40; i++) Settle(); // past the flyout's fade-in
@@ -1223,6 +1223,19 @@ public sealed class ViewTests : IAsyncDisposable
         {
             await DoneAsync(window);
         }
+    }
+
+    /// <summary>
+    /// The marks a menu row shows as chosen: the theme's filled radio, and any check of the app's own
+    /// (a <c>chosen</c> icon) that would make it two.
+    /// </summary>
+    static int CheckMarks(MenuItem item)
+    {
+        var filled = item.TryFindResource("FiliRadioCheckedGeometry", item.ActualThemeVariant, out var g) ? g : null;
+        var theme = item.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+            .Count(p => p.Name == "PART_ToggleMark" && p.IsEffectivelyVisible && filled is not null && ReferenceEquals(p.Data, filled));
+        var own = item.GetVisualDescendants().OfType<PathIcon>().Count(p => p.Classes.Contains("chosen") && p.IsEffectivelyVisible);
+        return theme + own;
     }
 
     /// <summary>The language menu, made in code as it opens, marks the language in use the same way: the system's, here.</summary>
@@ -1242,8 +1255,8 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(items.Count >= 5, $"{items.Count} languages"); // the system's and four
             foreach (var item in items)
             {
-                var checks = item.GetVisualDescendants().OfType<PathIcon>().Count(p => p.Classes.Contains("chosen") && p.IsEffectivelyVisible);
-                Assert.True(checks == (item.IsChecked ? 1 : 0), $"{item.Header}: {checks} checks, chosen {item.IsChecked}");
+                var marks = CheckMarks(item);
+                Assert.True(marks == (item.IsChecked ? 1 : 0), $"{item.Header}: {marks} marks, chosen {item.IsChecked}");
             }
             Assert.Equal(items[0], Assert.Single(items, i => i.IsChecked)); // nothing saved: the system's
             AssertNoProblems();

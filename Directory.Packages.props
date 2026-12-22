@@ -15,7 +15,7 @@
     <PackageVersion Include="Avalonia.Browser" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <!-- The theme; its assembly and every avares:// path are Fili.Theme.MudAvalonia. -->
-    <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.1" />
+    <PackageVersion Include="Fili.MudAvalonia.Theme" Version="1.2.2" />
     <!-- Material Design path data only (MIT, no Avalonia code), drawn through the theme's PathIcon. -->
     <PackageVersion Include="Material.Icons" Version="3.0.2" />
   </ItemGroup>

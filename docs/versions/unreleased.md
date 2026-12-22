@@ -18,6 +18,8 @@ do first. The rules are in README.md. -->
 
 - **A shorter tooltip on an agent's row.** Who shares the agent's working tree now shows only when you
   hover the folder mark, not in the row's tooltip.
+- **The theme and language menus mark your choice the usual way.** Each row now ends in a round
+  choice mark, filled on the one in use, in place of a check after its name.
 
 ### Fixed
 

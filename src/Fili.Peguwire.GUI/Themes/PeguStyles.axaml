@@ -38,21 +38,6 @@
     <Setter Property="IsVisible" Value="True" />
   </Style>
 
-  <!-- A chosen menu item (the theme or language in use): a check after its words. The theme draws no mark
-       for a checked item that has an icon (seen 2026-12-14), and the glyph stays, so the words gain one;
-       styled with an activator, which outranks the template's binding of the header. -->
-  <Style Selector="MenuItem:checked /template/ ContentPresenter#PART_HeaderPresenter">
-    <Setter Property="Content">
-      <Template>
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="{Binding $parent[MenuItem].Header}" VerticalAlignment="Center" />
-          <PathIcon Classes="chosen" Data="{icons:PeguIcon Check}" Width="16" Height="16" VerticalAlignment="Center"
-                    Foreground="{DynamicResource FiliPrimaryBrush}" />
-        </StackPanel>
-      </Template>
-    </Setter>
-  </Style>
-
   <!-- An agent sharing its working tree with another (design 26): quiet, the warning colour only while both work. -->
   <Style Selector="PathIcon.sharedTree">
     <Setter Property="Width" Value="12" />
