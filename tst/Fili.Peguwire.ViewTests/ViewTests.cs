@@ -2456,6 +2456,7 @@ public sealed class ViewTests : IAsyncDisposable
         var vm = new MainViewModel(new MachineRegistry(here, box), _settings, ui, () => new BlankView(), NullLoggerFactory.Instance,
             new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
         await vm.NewWorkspaceCommand.ExecuteAsync(null);
+        (here.Connection.IsConnected, box.Connection.IsConnected) = (true, true); // one not connected has no row (D99)
         var view = new MainView { DataContext = vm };
         var window = Show(view);
         try
@@ -2484,6 +2485,15 @@ public sealed class ViewTests : IAsyncDisposable
             Click();
             Assert.True(workspace.IsExpanded);
             Assert.True(Shows("tileOpen"));
+
+            // box drops: its row leaves the tree for the computers below it, with its Reconnect (D99).
+            box.Connection.IsConnected = false;
+            Settle();
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<TreeViewItem>(), i => i.DataContext is ComputerNodeViewModel n && n.Machine == box);
+            var away = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "AwayComputersPanel");
+            Assert.True(away.IsEffectivelyVisible);
+            Assert.Contains(away.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "scratch-b");
+            Capture(window, "computers-away-dark");
             AssertNoProblems();
         }
         finally

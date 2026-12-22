@@ -962,20 +962,16 @@ public sealed partial class MainViewModel : ObservableObject
             if (!_nodes.TryGetValue(machine, out var node))
                 _nodes[machine] = node = new ComputerNodeViewModel(machine, Computers);
             node.IsCurrent = machine == _current;
+            // A computer that is not connected leaves the tree, in either look, for the computers below it,
+            // where its Reconnect is (owner, D99): never a row among the connected ones.
+            if (!machine.Connection.IsConnected)
+                away.Add(node.Row);
             // One list: every connected computer's workspaces side by side, each with its badge, then all
-            // their loose terminals. One that is away leaves the list for the computers below the tree,
-            // where its Reconnect is: never a computer's row among the workspaces.
-            if (IsOneList)
+            // their loose terminals.
+            else if (IsOneList)
             {
-                if (machine.Connection.IsConnected)
-                {
-                    roots.AddRange(machine.Tree.Groups);
-                    loose.AddRange(machine.Tree.Loose);
-                }
-                else
-                {
-                    away.Add(node.Row);
-                }
+                roots.AddRange(machine.Tree.Groups);
+                loose.AddRange(machine.Tree.Loose);
             }
             else
             {
@@ -992,8 +988,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// In one list, the computers that are away (<see cref="SyncTree"/>): listed below the tree with their
-    /// state and Reconnect, not among the workspaces. Empty with a node per computer.
+    /// The computers that are not connected (<see cref="SyncTree"/>, D99): listed below the tree with their
+    /// state, why, and Reconnect, never in the tree, whichever look the sidebar has.
     /// </summary>
     public ObservableCollection<ComputerRowViewModel> AwayComputers { get; } = [];
 

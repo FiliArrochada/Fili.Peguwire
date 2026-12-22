@@ -64,30 +64,31 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     [Fact]
     public void A_computer_not_reached_says_why_under_its_name_and_to_a_screen_reader_not_only_in_a_tooltip()
     {
-        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _box);
+        // Not connected, it is a line below the tree (D99): its note says why, as words on screen.
+        IComputerLine line = _vm.AwayComputers.Single(r => r.Machine == _box);
         var silent = Transport.Unreachable.ExplainAny(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
             "scratch-b", "192.0.2.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
 
         _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, silent, 3, null));
 
-        Assert.NotNull(node.Row.Problem);
-        Assert.Contains("did not answer at 192.0.2.23", node.Row.Problem, StringComparison.Ordinal);
-        Assert.Contains("did not answer at 192.0.2.23", node.AccessibleName, StringComparison.Ordinal);
+        Assert.Contains("did not answer at 192.0.2.23", line.Note, StringComparison.Ordinal);
+        Assert.DoesNotContain(_vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => n.Machine == _box);
     }
 
     [Fact]
     public void A_connected_computer_has_nothing_to_say_under_its_name()
     {
-        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
-
         _here.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connected, null, 0, null));
+        _here.Connection.IsConnected = true;
 
+        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
         Assert.Null(node.Row.Problem);
     }
 
     [Fact]
     public void The_tree_has_a_node_per_computer_and_the_agents_mix_them_with_badges()
     {
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         Assert.Equal([_here, _box], _vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));
         var agents = _vm.Agents.Groups.SelectMany(g => g.Items).ToList();
         Assert.Equal(2, agents.Count(a => a.Address == "t1"));         // the same address on each computer
@@ -98,6 +99,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     [Fact]
     public void A_line_parts_the_computers_and_none_parts_a_computers_loose_terminals_from_its_workspaces()
     {
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         // box: a workspace with t2, and t1 in none (alone, that would draw a line above t1).
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t2")).Wait();
         _box.Terminals.Sync(new Dictionary<string, Terminal>

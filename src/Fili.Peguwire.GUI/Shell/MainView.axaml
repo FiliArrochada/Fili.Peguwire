@@ -34,7 +34,7 @@
         <PathIcon Data="{Binding ReconnectIcon, Converter={x:Static icons:PeguIcons.KindToGeometry}}" />
       </Button>
     </DataTemplate>
-    <!-- One computer's line under the tree (D81): a machine its core added, or a computer away in one list.
+    <!-- One computer's line under the tree (D81): a machine its core added, or a computer not connected (D99).
          Its dot, name, detail, a note when there is one (a warning carries its sign), and its reconnect.
          The dot and the reconnect sit on the name's line, however long the note under it. -->
     <DataTemplate x:Key="ComputerLine" x:DataType="connection:IComputerLine">
@@ -232,7 +232,7 @@
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
-          <!-- One list (Settings): a computer that is away leaves the workspaces and waits here, with its Reconnect. -->
+          <!-- A computer that is not connected leaves the tree and waits here, with why and its Reconnect (D99). -->
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding HasAwayComputers}"
                       x:Name="AwayComputersPanel">
             <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" />

@@ -358,8 +358,9 @@ platform). *Seen live* records where a person or a live run saw it work.
 
 ### Every computer in one window
 - **Does:** the desktop shows this computer's core and every saved or paired computer at once, each a
-  sidebar node with its state, *Reconnect* and + for a workspace (or, a Settings choice, every
-  computer's workspaces in one list). Agents form one list across them; a badge (up to three letters,
+  sidebar node with its state and + for a workspace (or, a Settings choice, every
+  computer's workspaces in one list). A computer that is not connected leaves the tree in either look and
+  waits under *Computers* below it, with why and its reconnect icon, until it connects again (D99). Agents form one list across them; a badge (up to three letters,
   a colour, set in Settings › Connections) marks each terminal's computer; a pane can show another
   computer's terminal; *New terminal* asks which computer. This computer can be given a name in place
   of its hostname, shown in its status line and in the codes it gives.
@@ -384,7 +385,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   reached and its line (connected, connecting, needs login, unreachable); their terminals show in the
   list as `machine/tN`. Its reconnect icon (tooltip *Reconnect*) asks the core to dial one again. A
   machine whose programs stop at logout says so, with the warning sign. It is drawn by the same
-  `ComputerLine` template as a computer away in one list, and its reconnect is the `ReconnectButton`
+  `ComputerLine` template as a computer not connected (D99), and its reconnect is the `ReconnectButton`
   every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81).
 - **Code:** `Connection/MachinesViewModel.cs` (read every 10 s while connected), `LogoutNotes.cs`. Tests:
   `MachinesViewModelTests`.

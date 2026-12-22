@@ -36,6 +36,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Computers that are not connected wait below the sidebar's tree.** With a row per computer, one that
+  is not connected no longer sits greyed among the others: it waits under *Computers* at the bottom, with
+  why and its reconnect button, and returns to the tree once connected.
 - **The companion's answers are easier to read.** Bold, italics, code and lists in an answer now show as
   such, in place of the `**` and `-` marks around them; a screen reader no longer reads the marks.
 - **Buttons lead with an icon.** Everyday actions such as *Browse*, *Remove* and *Dismiss* are now icons, named

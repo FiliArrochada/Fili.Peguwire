@@ -147,6 +147,8 @@ public sealed class MachineRegistryTests : IDisposable
         using var registry = Registry();
 
         var vm = Window(registry);
+        foreach (var machine in registry.All)
+            machine.Connection.IsConnected = true;   // a computer not connected has no node (D99)
 
         var nodes = vm.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
         Assert.Equal([false, true], nodes.Select(n => n.IsCurrent));
@@ -177,18 +179,38 @@ public sealed class MachineRegistryTests : IDisposable
         await vm.CloseAsync();
     }
 
+    /// <summary>
+    /// With a node per computer too, one that is not connected leaves the tree for the computers below it, with its
+    /// Reconnect, and comes back once connected (owner, D99): never a row sticking out among the connected ones.
+    /// </summary>
     [Fact]
-    public async Task A_node_per_computer_keeps_one_that_is_away_in_the_tree()
+    public async Task A_node_per_computer_puts_one_not_connected_below_the_tree_until_it_connects()
     {
         _profiles = [new("box", "ssh box hc connect")];
         _settings.Update(s => s with { Connections = _profiles });
         using var registry = Registry();
-
         var vm = Window(registry);
+        var box = registry.All.Single(m => m.Key == "profile:box");
+        string[] Nodes() => vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine.Key).ToArray();
+        string[] Away() => vm.AwayComputers.Select(r => r.Machine.Key).ToArray();
 
-        Assert.Equal(2, vm.TreeRoots.OfType<ComputerNodeViewModel>().Count());
-        Assert.Empty(vm.AwayComputers);
+        Assert.True(vm.ShowsComputerNodes);
+        Assert.Empty(Nodes());                                      // neither is connected yet
+        Assert.Equal([Machine.LocalKey, "profile:box"], Away());
+        Assert.True(vm.HasAwayComputers);
+
+        registry.Primary.Connection.IsConnected = true;
+        Assert.Equal([Machine.LocalKey], Nodes());
+        Assert.Equal(["profile:box"], Away());
+
+        box.Connection.IsConnected = true;
+        Assert.Equal([Machine.LocalKey, "profile:box"], Nodes());
+        Assert.Empty(Away());
         Assert.False(vm.HasAwayComputers);
+
+        box.Connection.IsConnected = false;                         // drops: below the tree again
+        Assert.Equal([Machine.LocalKey], Nodes());
+        Assert.Equal(["profile:box"], Away());
         await vm.CloseAsync();
     }
 
