@@ -224,19 +224,15 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
-          <!-- The core's other machines (hc machine add): their terminals are the machine/tN rows above. -->
-          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding Machines.HasMachines}"
+          <!-- The Machines pane (D99): the core's other machines (hc machine add; their terminals are the machine/tN
+               rows above), then each computer here that is not connected, out of the tree, with why and its reconnect. -->
+          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding ShowsMachinesPane}"
                       x:Name="MachinesPanel">
-            <TextBlock Classes="section" Text="{Binding Machines.Header}" />
+            <TextBlock Classes="section" Text="{Binding MachinesPaneHeader}" />
             <ItemsControl ItemsSource="{Binding Machines.Items}" ItemTemplate="{StaticResource ComputerLine}" />
+            <ItemsControl x:Name="AwayComputersList" ItemsSource="{Binding AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-          <!-- A computer that is not connected leaves the tree and waits here, with why and its Reconnect (D99). -->
-          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding HasAwayComputers}"
-                      x:Name="AwayComputersPanel">
-            <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" />
-            <ItemsControl ItemsSource="{Binding AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
           </StackPanel>
           <!-- The connected core said its programs stop at its user's last logout (hc 0.1.21). -->
           <DockPanel DockPanel.Dock="Bottom" Margin="16,4,8,0"

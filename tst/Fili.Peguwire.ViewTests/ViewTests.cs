@@ -2486,13 +2486,15 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(workspace.IsExpanded);
             Assert.True(Shows("tileOpen"));
 
-            // box drops: its row leaves the tree for the computers below it, with its Reconnect (D99).
+            // box drops: its row leaves the tree for the Machines pane, with its Reconnect (D99): that pane, no other.
+            var machines = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MachinesPanel");
+            Assert.False(machines.IsEffectivelyVisible);                     // nothing in it yet
             box.Connection.IsConnected = false;
             Settle();
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<TreeViewItem>(), i => i.DataContext is ComputerNodeViewModel n && n.Machine == box);
-            var away = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "AwayComputersPanel");
-            Assert.True(away.IsEffectivelyVisible);
-            Assert.Contains(away.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "scratch-b");
+            Assert.True(machines.IsEffectivelyVisible);
+            Assert.Contains(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "scratch-b");
+            Assert.Contains(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Fmt(Tr.Machines_HeaderDown, 1));
             Capture(window, "computers-away-dark");
             AssertNoProblems();
         }

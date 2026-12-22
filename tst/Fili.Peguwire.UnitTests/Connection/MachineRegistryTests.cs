@@ -9,6 +9,7 @@ using HerdrNet.Model;
 using HerdrNet.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.UnitTests;
 
@@ -198,15 +199,20 @@ public sealed class MachineRegistryTests : IDisposable
         Assert.Empty(Nodes());                                      // neither is connected yet
         Assert.Equal([Machine.LocalKey, "profile:box"], Away());
         Assert.True(vm.HasAwayComputers);
+        Assert.True(vm.ShowsMachinesPane);                         // they wait in the Machines pane, counted in its heading
+        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 2), vm.MachinesPaneHeader);
 
         registry.Primary.Connection.IsConnected = true;
         Assert.Equal([Machine.LocalKey], Nodes());
         Assert.Equal(["profile:box"], Away());
+        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 1), vm.MachinesPaneHeader);
 
         box.Connection.IsConnected = true;
         Assert.Equal([Machine.LocalKey, "profile:box"], Nodes());
         Assert.Empty(Away());
         Assert.False(vm.HasAwayComputers);
+        Assert.False(vm.ShowsMachinesPane);                        // no machine of the core's either
+        Assert.Equal(Tr.Machines_Header, vm.MachinesPaneHeader);
 
         box.Connection.IsConnected = false;                         // drops: below the tree again
         Assert.Equal([Machine.LocalKey], Nodes());

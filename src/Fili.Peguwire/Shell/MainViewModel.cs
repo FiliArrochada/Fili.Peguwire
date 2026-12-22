@@ -103,6 +103,12 @@ public sealed partial class MainViewModel : ObservableObject
         _windows = windows;
         Updates = updates;
         Machines = machines;
+        // The Machines pane also lists the computers that are not connected (D99): its header counts both.
+        machines.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(MachinesViewModel.HasMachines) or nameof(MachinesViewModel.Header))
+                OnMachinesPaneChanged();
+        };
         _baseTitle = active.Profile is { } p ? $"Peguwire · {p.Name}" : "Peguwire";
         _windowTitle = _baseTitle;
         _settings = settings;
@@ -985,6 +991,7 @@ public sealed partial class MainViewModel : ObservableObject
         TreeRoots.SyncTo([.. roots, .. loose]);
         AwayComputers.SyncTo(away);
         HasAwayComputers = away.Count > 0;
+        OnMachinesPaneChanged(); // its heading counts them, whether or not one came or went
     }
 
     /// <summary>
@@ -994,6 +1001,24 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<ComputerRowViewModel> AwayComputers { get; } = [];
 
     [ObservableProperty] private bool _hasAwayComputers;
+
+    partial void OnHasAwayComputersChanged(bool value) => OnMachinesPaneChanged();
+
+    /// <summary>
+    /// The sidebar's one Machines pane (owner, D99): the machines the core added, then the computers that are not
+    /// connected, each with its reconnect. Shown when either has one.
+    /// </summary>
+    public bool ShowsMachinesPane => Machines.HasMachines || HasAwayComputers;
+
+    /// <summary>The Machines pane's heading: how many of its lines are not connected, the core's machines and the computers together.</summary>
+    public string MachinesPaneHeader =>
+        Machines.Items.Count(m => !m.IsConnected) + AwayComputers.Count is var down and > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
+
+    void OnMachinesPaneChanged()
+    {
+        OnPropertyChanged(nameof(ShowsMachinesPane));
+        OnPropertyChanged(nameof(MachinesPaneHeader));
+    }
 
     /// <summary>The person chose one list of workspaces over a node per computer (Settings, docs/design/16).</summary>
     public bool IsOneList => Computers.ShowsComputers && _settings.Current.Sidebar == SidebarLooks.OneList;
