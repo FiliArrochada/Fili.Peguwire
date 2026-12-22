@@ -815,8 +815,9 @@ second one running beside it. Crush
 
 ### Shared working tree
 - **Does:** two live agents on one computer in the same working tree get a folder mark on their rows and
-  pane headers ("shares its working tree with …"), in the warning colour while both work, and one notice
-  when that starts.
+  pane headers, in the warning colour while both work, and one notice when that starts. Hovering the mark
+  says whom it shares with ("shares its working tree with …"); the row's own tooltip leaves it out, a
+  screen reader still hears it in the row's name.
 - **Code:** `Terminals/SharedTrees.cs`; reporter `WorkingTree`. Tests: `SharedTreesTests`, a view test.
 - **Docs:** design 26, D27; guide 03.
 - **Shipped:** 0.5.0.

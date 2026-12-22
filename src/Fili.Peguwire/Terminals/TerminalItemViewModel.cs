@@ -285,10 +285,13 @@ public sealed partial class TerminalItemViewModel : ObservableObject
         Compose();
     }
 
-    /// <summary>The row's tooltip and spoken name from what it shows now.</summary>
+    /// <summary>
+    /// The row's tooltip and spoken name from what it shows now. The shared tree's words are the folder
+    /// mark's own tooltip, not the row's; its spoken name keeps them, as the mark is not read on its own.
+    /// </summary>
     void Compose()
     {
-        var tip = string.Join("\n", new[] { StuckText, SharedTreeText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        var tip = string.Join("\n", new[] { StuckText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
         RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in

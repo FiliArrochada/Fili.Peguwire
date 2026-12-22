@@ -11,6 +11,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **A shorter tooltip on an agent's row.** Who shares the agent's working tree now shows only when you
+  hover the folder mark, not in the row's tooltip.
+
 ### Fixed
 
 ## Before you update

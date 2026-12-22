@@ -29,7 +29,8 @@ public class SharedTreesTests
         Assert.True(api.SharesTree);
         Assert.False(api.SharesTreeWorking); // neither is working: the quiet mark
         Assert.Equal("Shares its working tree with api 2 (codex): their edits can overwrite each other.", api.SharedTreeText);
-        Assert.Contains(api.SharedTreeText, api.RowTip);
+        Assert.DoesNotContain(api.SharedTreeText, api.RowTip); // the folder mark's own tooltip says it
+        Assert.DoesNotContain("working tree", api.RowTip);
         Assert.Contains(api.SharedTreeText, api.AccessibleName);
         Assert.Contains("api (claude)", list.Find("t2")!.SharedTreeText);
         Assert.False(list.Find("t3")!.SharesTree);
