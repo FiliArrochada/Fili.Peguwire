@@ -7,7 +7,7 @@ namespace Fili.Peguwire.Command.Layout;
 
 /// <summary>
 /// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>workspace remove</c>,
-/// <c>move</c>, <c>place</c>, <c>name</c> and <c>flag</c>. Each edits only what is Peguwire's: core document
+/// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, and the requests <c>link</c> and <c>unlink</c>. Each edits only what is Peguwire's: core document
 /// <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label <c>peguwire.workspace</c>,
 /// label <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, removes, types into or
 /// focuses a terminal (ADR-0009, §6); the one thing it removes is an empty workspace from the layout.
@@ -24,7 +24,7 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
     internal const string SeenLabel = "herdr.seen";
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -44,6 +44,8 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
                 return await PlaceAsync(o.Positional.FirstOrDefault(), o.Values.GetValueOrDefault("--beside"), o.Flags.Contains("--tab"), cancel).ConfigureAwait(false);
             case ["flag", .. var rest] when Options(rest, ["--note"], []) is { } o && o.Positional.Count <= 1:
                 return await FlagAsync(o.Positional.FirstOrDefault(), o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
+            case [var verb and ("link" or "unlink"), .. var rest] when Options(rest, ["--note"], []) is { Positional.Count: 1 } o:
+                return await AskLinkAsync(o.Positional[0], verb == "link", o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
             default:
                 error.WriteLine("peguwire: unknown or incomplete command; see peguwire --skill.");
                 return Usage;
@@ -287,7 +289,45 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
         if (Terminal(terminals, document, spec ?? caller) is not { } t)
             return NotDone;
         await core.LabelAsync(t.Address, new Dictionary<string, string> { [SeenLabel] = "" }, cancel).ConfigureAwait(false);
-        var ask = new Ask { At = now(), By = caller, Note = note };
+        return await PutAskAsync(t.Address, new Ask { At = now(), By = caller, Note = note }, cancel).ConfigureAwait(false) ? Done : NotDone;
+    }
+
+    // ── link, unlink ────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Asks the person to let this computer's terminals reach a computer they joined, or to stop (design 21
+    /// §9.1, §10.3, §10.5: a terminal never links itself). Links nothing: it leaves a request in
+    /// <c>peguwire.asks</c>, keyed by the asking terminal and replacing its last ask, which the Peguwire on
+    /// this computer offers to link behind the same confirmation as *Get access*. Outside a terminal there is
+    /// no one asking: the person links it in Peguwire.
+    /// </summary>
+    async Task<int> AskLinkAsync(string computer, bool link, string? note, CancellationToken cancel)
+    {
+        if (caller is null)
+        {
+            error.WriteLine("peguwire: link a computer in Peguwire (Get access, under the computer you joined); from a terminal, this only asks the person.");
+            return NotDone;
+        }
+        computer = computer.Trim();
+        if (computer.Length is 0 or > AsksDocument.MaxComputer || computer.Any(char.IsControl))
+        {
+            error.WriteLine($"peguwire: name the computer as Peguwire lists it (1 to {AsksDocument.MaxComputer} characters, one line).");
+            return Usage;
+        }
+        var ask = link
+            ? new Ask { At = now(), By = caller, Note = note, Link = computer }
+            : new Ask { At = now(), By = caller, Note = note, Unlink = computer };
+        if (!await PutAskAsync(caller, ask, cancel).ConfigureAwait(false))
+            return NotDone;
+        output.WriteLine(link
+            ? $"Asked the person to let this computer's terminals reach {computer}. Nothing is linked until they confirm in Peguwire; then it is in hc machine ls. Wait; do not retry."
+            : $"Asked the person to stop this computer's terminals reaching {computer}. It stays linked until they confirm in Peguwire.");
+        return Done;
+    }
+
+    /// <summary>Sets <paramref name="address"/>'s ask, replacing its last; re-read on a clash. A document a newer build wrote is never written.</summary>
+    async Task<bool> PutAskAsync(string address, Ask ask, CancellationToken cancel)
+    {
         for (var attempt = 0; attempt <= ConflictRetries; attempt++)
         {
             var (value, version) = await core.GetAsync(AsksDocument.Name, cancel).ConfigureAwait(false);
@@ -295,13 +335,13 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
             if (!asks.Writable)
             {
                 error.WriteLine("peguwire: the asks were written by a newer Peguwire; not changed. Update Peguwire.");
-                return NotDone;
+                return false;
             }
-            if (await core.TrySetAsync(AsksDocument.Name, asks.With(t.Address, ask).ToJson(), version, cancel).ConfigureAwait(false))
-                return Done;
+            if (await core.TrySetAsync(AsksDocument.Name, asks.With(address, ask).ToJson(), version, cancel).ConfigureAwait(false))
+                return true;
         }
         error.WriteLine("peguwire: the asks kept changing; try again.");
-        return NotDone;
+        return false;
     }
 
     // ── shared ──────────────────────────────────────────────────────────────────────────────────

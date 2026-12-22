@@ -74,7 +74,7 @@ Peguwire terminal, and Peguwire carries the messages the role needs; the compani
 | A lead that survives a restart | *Start again* resumes an ended agent's session (21 agents), so the lead comes back as itself | design 32 |
 | Who started whom | "started by" lineage from `hc run` | built.md *Started by* |
 | A brain that answers "what is waiting on me?" from app state | The companion's read tools (`peguwire_agents`, `peguwire_advice`, …) and its briefing (F1) | design 29; built.md *The companion panel* |
-| Agents on other computers | `hc send` / `read` / `wait` to `machine/t3` once a computer is linked; `peguwire link` is still unbuilt | design 21 §9 |
+| Agents on other computers | `hc send` / `read` / `wait` to `machine/t3` once a computer is linked; `peguwire link` asks the person to link one (built 2026-12-22) | design 21 §9 |
 
 ## 4. What is missing, riskiest first
 
@@ -107,8 +107,8 @@ Peguwire terminal, and Peguwire carries the messages the role needs; the compani
    documents: by counts and terminals (`3 reports, from t2 and t5; 1 command to run`) without the
    agents' words, or with them under a new consent class (Q3). A read tool only; 29-D7 and 29-D14 stand.
 6. **Linking computers from the app** (`peguwire link`, design 21 §9.1), so a lead on one computer
-   reaches agents on another without the person typing `hc machine add`. Already planned; until it
-   is built, the mail reaches only terminals of the lead's own core (Q6).
+   reaches agents on another without the person typing `hc machine add`. Built 2026-12-22 as a
+   request the person confirms; whether the mail's first step reaches other computers is still Q6.
 
 What stays the lead agent's own, never Peguwire's: writing the shared records and handoffs, choosing
 what to send whom, the dry runs, and the commit scripts. Peguwire never commits, never runs a script

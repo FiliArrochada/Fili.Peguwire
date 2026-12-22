@@ -11,6 +11,12 @@ public partial class English
     public string Ask_Title => "{0} asks you to look";
     public string Ask_Show => "Show";
     public string Ask_Dismiss => "Dismiss";
+    public string Ask_LinkTitle => "{0} asks for this computer's terminals to reach {1}";
+    public string Ask_UnlinkTitle => "{0} asks for this computer's terminals to stop reaching {1}";
+    public string Ask_Review => "Review";
+    public string Ask_LinkReview => "An agent asked about {0}. Nothing changes until you choose below.";
+    public string Ask_LinkNotJoined => "This computer has not joined a computer called {0}.";
+    public string Ask_LinkElsewhere => "Only Peguwire on that terminal's computer can do this, under {0}.";
     public string Agent_Context => "context {0:0}%";
     public string Agent_CompactedOnce => "compacted once";
     public string Agent_CompactedMany => "compacted {0} times";

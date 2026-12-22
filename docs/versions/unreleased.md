@@ -9,6 +9,11 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Agents can ask to reach another computer.** `peguwire link <computer>` (and the MCP tool
+  `peguwire_link`) lets an agent ask for this computer's terminals to reach a computer you joined, or to
+  stop. Nothing is linked by the agent: a notice asks you, and *Review* opens the same option and
+  confirmation as *Get access*.
+
 ### Improved
 
 - **A shorter tooltip on an agent's row.** Who shares the agent's working tree now shows only when you

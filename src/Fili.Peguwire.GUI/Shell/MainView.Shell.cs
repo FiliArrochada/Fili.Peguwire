@@ -70,6 +70,12 @@ public partial class MainView : IShellView
     // A Task, never async void: a failure building the dialog stays in it rather than ending the app.
     void IShellView.ShowPair(string? link) => _ = PairAsync(Vm, link);
 
+    async Task IShellView.ShowLinkAsync(string computer)
+    {
+        if (Vm.Links is { } links)
+            await Dialogs.ShowAsync(Tr.Pair_Link, close => Pairing.PairingDialogs.LinkAsked(links, computer, () => close(null)));
+    }
+
     void IShellView.ConfirmAnswer(AnswerConfirmation answer) => _ = ConfirmAnswerAsync(Vm, answer);
 
     Task<bool> IShellView.ConfirmSetupAsync(AgentSetup.SetupPreview preview) => _ask.ConfirmSetupAsync(preview);

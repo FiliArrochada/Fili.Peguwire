@@ -415,7 +415,8 @@ platform). *Seen live* records where a person or a live run saw it work.
   32 at most, never shaped like `t7`; `-2` to `-9` added when a machine the person added has that
   name, which unlinking never touches) and recognised by its bridge line without quotes, as hc lists
   it; a `--settings` run passes its file to the bridge. The link is on this computer's own core
-  (`MachineRegistry.Local`), never a `--profile` run's other computer. The bridge finds a computer by
+  (`MachineRegistry.Local`), never a `--profile` run's other computer. An agent asks for one with
+  `peguwire link` (*Agents arrange the layout*), never makes one. The bridge finds a computer by
   name, so a computer forgotten (in *Pair*, in Settings, or when it unpairs this desktop:
   `JoinedComputers.Forgotten`) or renamed in Settings loses its link too (`ForgetLinkAsync`), or a
   computer joined later under that name would inherit it unconfirmed. With the core out of reach then,
@@ -730,6 +731,16 @@ second one running beside it. Crush
   viewer of that core shows it under the notice, with the terminal's name and the note as written:
   *Show* opens it by the usual rules, *Show* or *Dismiss* clears it for every viewer, never one asked
   again since it was shown. Nothing moves focus or switches a window.
+- **Link and unlink** (§9.1, §10.3, §10.5; built 2026-12-22): `peguwire link <computer> [--note <text>]`
+  and `unlink` link nothing. From a terminal they leave the person a request in `peguwire.asks`, keyed
+  by the asking terminal and replacing its last ask (fields `link` or `unlink`, the computer as the agent
+  gave it, ≤ 64 characters, one line; added fields, so an older build keeps them and shows a plain ask
+  on the asking terminal). Outside a terminal there is no one asking, so it is refused with where to do
+  it. The notice reads "*lead* asks for this computer's terminals to reach *desk*". The window on the
+  asking terminal's own computer (`MachineRegistry.Local`), where that computer was joined, adds
+  *Review*: the joined computer's own link line (`PairingDialogs.LinkAsked` around `LinkLine`), the
+  same option and confirmation as in *Get access*, and the ask is cleared once it closes. Any other
+  window says why it cannot (not joined here, or only Peguwire on that computer can). C1–C3.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
@@ -738,11 +749,14 @@ second one running beside it. Crush
   layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
 - **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutRun`, `LayoutCore`, `Skill`),
   `Fili.Peguwire.Layout/AsksDocument.cs`, `Workspaces/AsksStore.cs`, `Shell/AskNotice.cs`,
-  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AsksStoreTests`, view test
+  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AsksStoreTests`, `LinkRequestTests`, view test
   `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
   warning), and a flag reaching a running window as its notice. `workspace remove` and its MCP tool
-  on 2026-12-18, the same way: refused while a terminal belonged to it, removed once empty.
+  on 2026-12-18, the same way: refused while a terminal belonged to it, removed once empty. `link` on
+  2026-12-22 (a development build, a scratch core): as terminal t1 it left the request and said nothing
+  is linked until the person confirms; with no terminal it was refused (exit 1). The notice with
+  *Review* in a running window, and a link made from it, are not seen live yet (view test only).
 - **Limits:** an agent finds `peguwire` only where *Set up reporting* or *Teach* copied it (below).
   `place` cannot tell the window's shape, so it always splits to the right. An ask on a
   terminal no viewer lists any more (removed) is not shown and stays in `peguwire.asks` until that
@@ -780,14 +794,14 @@ second one running beside it. Crush
   from its path. The first text showed only `place t7`: the agent moved *helper* and never itself, so
   nothing was beside it. The skill now shows the whole way (a new workspace, yourself moved and placed
   first, then the other); run again, the agent did exactly that and the two shared the screen.
-- **Limits:** `peguwire link` is not built, so the skill says only to ask the person.
+- **Limits:** the skill says to ask with `peguwire link` and wait; an agent never links a computer.
 
 ### `peguwire mcp` (the layout verbs as MCP tools)
 
 - **Does:** design 21 §7. `peguwire mcp [--session <s>]` is a stdio MCP server (JSON-RPC 2.0, a
   message a line; protocol 2025-06-18, 2025-03-26 or 2024-11-05, the client's when it is one of
-  them) with seven tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_workspace_remove`, `peguwire_move`, `peguwire_place`,
-  `peguwire_name`, `peguwire_flag`. Each runs the verb itself (`LayoutVerbs`, JSON) on its own
+  them) with eight tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_workspace_remove`, `peguwire_move`, `peguwire_place`,
+  `peguwire_name`, `peguwire_flag`, `peguwire_link` (`link`, or `unlink` with `stop`). Each runs the verb itself (`LayoutVerbs`, JSON) on its own
   connection, so every rule of the command holds; a verb not done is a tool error with its reason, no
   core is one too, and the server keeps serving. The caller is `HC_TERMINAL_ID` as for the command.
 - **Arguments** are checked before any core is reached: an unknown one, a wrong type, or a terminal

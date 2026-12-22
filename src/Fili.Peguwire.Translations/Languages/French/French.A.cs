@@ -11,6 +11,12 @@ public partial class French
     public string Ask_Title => "{0} vous demande de regarder";
     public string Ask_Show => "Afficher";
     public string Ask_Dismiss => "Ignorer";
+    public string Ask_LinkTitle => "{0} demande que les terminaux de cet ordinateur atteignent {1}";
+    public string Ask_UnlinkTitle => "{0} demande que les terminaux de cet ordinateur n’atteignent plus {1}";
+    public string Ask_Review => "Examiner";
+    public string Ask_LinkReview => "Un agent a demandé à propos de {0}. Rien ne change tant que vous ne choisissez pas ci-dessous.";
+    public string Ask_LinkNotJoined => "Cet ordinateur n’a rejoint aucun ordinateur nommé {0}.";
+    public string Ask_LinkElsewhere => "Seul Peguwire sur l’ordinateur de ce terminal peut le faire, dans {0}.";
     public string Agent_Context => "contexte {0:0}\u00A0%";
     public string Agent_CompactedOnce => "compacté une fois";
     public string Agent_CompactedMany => "compacté {0} fois";

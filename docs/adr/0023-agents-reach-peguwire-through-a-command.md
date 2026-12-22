@@ -4,7 +4,8 @@
 
 The program and its name are built and shipped (with `report` only, design 22); since 2026-12-14 the
 layout verbs, `peguwire --skill`, *Teach agents Peguwire* and the `peguwire mcp` wrapper are built too
-(built.md); `peguwire link` is not. Design
+(built.md), and since 2026-12-22 `peguwire link`, as a request only: it never runs `hc machine add`
+itself, even outside a terminal (decisions.md C1). Design
 in [design 21](../design/21-agent-control.md). Keeps ADR-0006 (the
 layout is core document `peguwire`), ADR-0009 (nothing ends a program on its own) and ADR-0017
 (unread).

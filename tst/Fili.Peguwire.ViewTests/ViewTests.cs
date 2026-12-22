@@ -2081,6 +2081,19 @@ public sealed class ViewTests : IAsyncDisposable
             buttons.Single(b => b.Content as string == Tr.Ask_Dismiss).Command!.Execute(null);
             Settle();
             Assert.Equal((1, 1), (shown, dismissed));
+            Assert.DoesNotContain(buttons, b => b.IsVisible && b.Content as string == Tr.Ask_Review);
+
+            // A link request this window can act on: Review, beside Show and Dismiss.
+            var reviewed = 0;
+            _vm.Asks.Clear();
+            _vm.Asks.Add(new Shell.AskNotice("pc|t2|6|desk", "helper", new Workspaces.Ask { At = 6, Link = "desk" },
+                () => Task.CompletedTask, () => Task.CompletedTask, Shell.LinkReach.Here, () => { reviewed++; return Task.CompletedTask; }));
+            Settle();
+            Assert.Contains(Fmt(Tr.Ask_LinkTitle, "helper", "desk"), list.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Capture(window, "ask-link-dark");
+            list.GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && b.Content as string == Tr.Ask_Review).Command!.Execute(null);
+            Settle();
+            Assert.Equal(1, reviewed);
             AssertNoProblems();
         }
         finally

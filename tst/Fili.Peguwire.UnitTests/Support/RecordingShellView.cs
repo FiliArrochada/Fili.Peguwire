@@ -51,6 +51,7 @@ internal sealed class RecordingShellView : IShellView
     void IShellView.ShowStates() => StatesRequested?.Invoke();
     void IShellView.ShowRecentNotices() => RecentNoticesRequested?.Invoke();
     void IShellView.ShowPair(string? link) => PairRequested?.Invoke(link);
+    Task IShellView.ShowLinkAsync(string computer) => Done($"link:{computer}");
     void IShellView.ConfirmAnswer(AnswerConfirmation answer) => AnswerRequested?.Invoke(answer);
     Task<bool> IShellView.ConfirmSetupAsync(SetupPreview preview) => ConfirmSetup?.Invoke(preview) ?? Task.FromResult(false);
     Task<bool> IShellView.ConfirmPasteAsync(string address, int lines, int characters) =>

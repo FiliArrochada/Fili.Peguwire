@@ -35,10 +35,16 @@ internal static class Skill
             Asks the person to look: unread again, and a notice in every viewer until they show or
             dismiss it. One per terminal; a new flag replaces its last. The note is one plain line
             (200 characters at most), shown as written.
+        peguwire link <computer> [--note <text>]
+        peguwire unlink <computer> [--note <text>]
+            Asks the person to let this computer's terminals reach a computer they joined in Peguwire
+            (as Peguwire names it), or to stop. Links nothing itself: a notice asks the person, who
+            confirms in Peguwire. Until then the computer is not in hc machine ls; wait, do not retry.
+            Replaces your last flag or link request. Only from a Herdr Core terminal.
 
-        Rules: nothing here ends, removes or types into a terminal, and nothing takes the person's
-        focus or switches what a window shows. Only flag asks for attention; use it when you need the
-        person, not to report progress.
+        Rules: nothing here ends, removes or types into a terminal, links a computer, or takes the
+        person's focus or switches what a window shows. Only flag, link and unlink ask for attention;
+        use them when you need the person, not to report progress.
 
         """;
 }

@@ -106,6 +106,14 @@ public sealed class McpLayoutTests
         Assert.False(Outcome(await Call(server, "peguwire_move", """{"terminal":"t2","workspace":"none"}""")).IsError);
         Assert.False(Outcome(await Call(server, "peguwire_workspace_remove", """{"workspace":"Review"}""")).IsError);
         Assert.Null(_core.Layout.Find(id));
+
+        // A link request is the caller's, and links nothing; stop asks the other way.
+        var asked = Outcome(await Call(server, "peguwire_link", """{"computer":"desk","note":"its tests"}"""));
+        Assert.False(asked.IsError);
+        Assert.Contains("Nothing is linked", asked.Text);
+        Assert.Equal("desk", _core.Asks.Asks["t1"].Link);
+        Assert.False(Outcome(await Call(server, "peguwire_link", """{"computer":"desk","stop":true}""")).IsError);
+        Assert.Equal("desk", _core.Asks.Asks["t1"].Unlink);
     }
 
     [Theory]
@@ -117,6 +125,9 @@ public sealed class McpLayoutTests
     [InlineData("peguwire_name", """{"terminal":7,"name":"x"}""")]
     [InlineData("peguwire_workspace_remove", """{}""")]
     [InlineData("peguwire_workspace_remove", """{"workspace":"--force"}""")]
+    [InlineData("peguwire_link", """{}""")]
+    [InlineData("peguwire_link", """{"computer":"--note"}""")]
+    [InlineData("peguwire_link", """{"computer":"desk","stop":"yes"}""")]
     public async Task Arguments_that_do_not_fit_are_refused_before_any_core_is_reached(string tool, string arguments)
     {
         var outcome = Outcome(await Call(Server(), tool, arguments));

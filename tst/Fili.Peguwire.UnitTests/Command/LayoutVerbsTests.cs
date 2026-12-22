@@ -175,6 +175,39 @@ public sealed class LayoutVerbsTests
     }
 
     [Fact]
+    public async Task Link_and_unlink_only_leave_the_person_a_request_from_the_asking_terminal()
+    {
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "link", " desk ", "--note", "to run its tests"));
+        var ask = _core.Asks.Asks["t1"];
+        Assert.Equal("desk", ask.Link);
+        Assert.Null(ask.Unlink);
+        Assert.Equal("t1", ask.By);
+        Assert.Equal("to run its tests", ask.Note);
+        Assert.Contains("Nothing is linked until they confirm", _out.ToString());
+        // A request is not a look: no terminal is made unread, and nothing else is touched.
+        Assert.Empty(_core.Labelled);
+
+        // The asking terminal's newest request replaces its last, whichever kind.
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "unlink", "desk"));
+        Assert.Equal(["t1"], _core.Asks.Asks.Keys.ToArray());
+        Assert.Equal("desk", _core.Asks.Asks["t1"].Unlink);
+        Assert.Null(_core.Asks.Asks["t1"].Link);
+    }
+
+    [Theory]
+    [InlineData(null, LayoutVerbs.NotDone, "link", "desk")]           // outside a terminal: no one is asking
+    [InlineData("t1", LayoutVerbs.Usage, "link")]                     // no computer
+    [InlineData("t1", LayoutVerbs.Usage, "link", "desk", "laptop")]   // two
+    [InlineData("t1", LayoutVerbs.Usage, "link", "desk\nlaptop")]     // not one line
+    [InlineData("t1", LayoutVerbs.Usage, "link", "  ")]
+    [InlineData("t1", LayoutVerbs.Usage, "unlink", "desk", "--force")]
+    public async Task A_link_request_with_no_asker_or_no_plain_computer_is_refused(string? caller, int code, params string[] args)
+    {
+        Assert.Equal(code, await Run(caller, args));
+        Assert.Empty(_core.Asks.Asks);
+    }
+
+    [Fact]
     public async Task An_edit_that_meets_another_viewers_write_is_made_again_on_theirs()
     {
         var w = await NewWorkspace("Review");

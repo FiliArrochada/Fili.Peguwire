@@ -20,7 +20,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
     /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
-    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag"];
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link"];
 
     /// <summary>How long one tool call may take, connecting included.</summary>
     static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
@@ -152,6 +152,8 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             [("terminal", TerminalWords, true, false), ("name", "The name.", true, false)]),
         new("peguwire_flag", "Asks the person to look: unread again, and a notice in every viewer until they show or dismiss it. One per terminal; a new flag replaces its last. Use it when you need the person, not to report progress.",
             [("terminal", TerminalWords + " Left out: the caller.", false, false), ("note", "One plain line, 200 characters at most, shown as written.", false, false)]),
+        new("peguwire_link", "Asks the person to let this computer's terminals reach a computer they joined in Peguwire, or to stop (stop: true). Links nothing itself: a notice asks the person, who confirms in Peguwire; until then the computer is not in hc machine ls. Wait, do not retry. Replaces the caller's last flag or link request.",
+            [("computer", "The computer as Peguwire names it.", true, false), ("stop", "Ask to stop reaching it instead.", false, true), ("note", "One plain line, 200 characters at most, shown as written.", false, false)]),
     ];
 
     static void WriteTools(Utf8JsonWriter w)
@@ -244,7 +246,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
         }
         if (tool.Arguments.Any(a => a.Required && !given.ContainsKey(a.Name)))
             return null;
-        foreach (var key in (string[])["terminal", "beside", "workspace"])
+        foreach (var key in (string[])["terminal", "beside", "workspace", "computer"])
             if (given.TryGetValue(key, out var v) && (v.Length == 0 || v.StartsWith('-')))
                 return null;
 
@@ -276,6 +278,10 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
                 verb.Add("flag");
                 if (given.TryGetValue("terminal", out var f)) verb.Add(f);
                 if (given.TryGetValue("note", out var note)) verb.AddRange(["--note", note]);
+                break;
+            case "peguwire_link":
+                verb.AddRange([flags.Contains("stop") ? "unlink" : "link", given["computer"]]);
+                if (given.TryGetValue("note", out var why)) verb.AddRange(["--note", why]);
                 break;
             default:
                 return null;

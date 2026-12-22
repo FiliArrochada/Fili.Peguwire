@@ -87,7 +87,8 @@ public static class AgentSkill
         ```
 
         - Never link a computer yourself (`hc machine add`): a computer not in `hc machine ls` is the
-          person's to link, in Peguwire. Tell them what you need and wait.
+          person's to link, in Peguwire. Ask with `peguwire link <computer>` (a notice they confirm),
+          tell them what you need it for, and wait.
         - Never force a send, and never answer a question another agent's program asks the person.
         - A machine shown disconnected is a way in that is down: say so to the person rather than retrying
           in a loop.

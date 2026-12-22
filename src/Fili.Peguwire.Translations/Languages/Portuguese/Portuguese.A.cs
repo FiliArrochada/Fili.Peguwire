@@ -11,6 +11,12 @@ public partial class Portuguese
     public string Ask_Title => "{0} pede que veja";
     public string Ask_Show => "Mostrar";
     public string Ask_Dismiss => "Dispensar";
+    public string Ask_LinkTitle => "{0} pede que os terminais deste computador alcancem {1}";
+    public string Ask_UnlinkTitle => "{0} pede que os terminais deste computador deixem de alcançar {1}";
+    public string Ask_Review => "Rever";
+    public string Ask_LinkReview => "Um agente perguntou por {0}. Nada muda até escolher abaixo.";
+    public string Ask_LinkNotJoined => "Este computador não se juntou a nenhum computador chamado {0}.";
+    public string Ask_LinkElsewhere => "Só o Peguwire no computador desse terminal pode fazê-lo, em {0}.";
     public string Agent_Context => "contexto {0:0}\u00A0%";
     public string Agent_CompactedOnce => "compactado uma vez";
     public string Agent_CompactedMany => "compactado {0} vezes";

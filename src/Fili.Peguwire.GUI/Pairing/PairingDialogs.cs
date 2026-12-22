@@ -586,6 +586,19 @@ public static class PairingDialogs
     /// same computer and account paired again replaces its old key) and switches to it; each paired
     /// computer is listed with Forget.
     /// </summary>
+    /// <summary>
+    /// An agent asked for a link (<c>peguwire link</c>, design 21 §10.3): the joined computer's own link line, the
+    /// same option and confirmation as under it in *Get access*, and Done.
+    /// </summary>
+    public static Control LinkAsked(ComputerLinks links, string computer, Action close)
+    {
+        var body = Body(480);
+        body.Children.Add(Text(Fmt(Tr.Ask_LinkReview, computer)));
+        body.Children.Add(LinkLine(links, computer));
+        body.Children.Add(Buttons(Button(Tr.Common_Done, close, primary: true)));
+        return body;
+    }
+
     static Control Join(IComputerPairing pairing, Action close, string? link = null, ComputerLinks? links = null)
     {
         var body = Body(480);

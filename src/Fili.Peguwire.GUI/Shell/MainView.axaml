@@ -1223,12 +1223,16 @@
                         AutomationProperties.Name="{Binding Spoken}">
                   <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="12,0,-8,0" VerticalAlignment="Center">
+                      <!-- A link request (peguwire link), where this window can link that computer: the option and
+                           its confirmation, as in Get access. -->
+                      <Button Classes="text" Content="{loc:Localize Ask_Review}" Command="{Binding Review}" IsVisible="{Binding CanReview}" />
                       <Button Classes="text" Content="{loc:Localize Ask_Show}" Command="{Binding Show}" />
                       <Button Classes="text" Content="{loc:Localize Ask_Dismiss}" Command="{Binding Dismiss}" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Classes="body2" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                       <TextBlock Classes="caption" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
+                      <TextBlock Classes="caption" Text="{Binding Where}" TextWrapping="Wrap" IsVisible="{Binding HasWhere}" />
                     </StackPanel>
                   </DockPanel>
                 </Border>

@@ -34,6 +34,12 @@ public interface IShellView
     /// <summary>Opens *Pair a device*, or *Join a computer* with <paramref name="link"/> filled in.</summary>
     void ShowPair(string? link);
 
+    /// <summary>
+    /// Opens *Let this computer's terminals reach it* for the joined computer <paramref name="computer"/>, with
+    /// the same confirmation as under it in *Get access* (an agent asked, <c>peguwire link</c>); done once closed.
+    /// </summary>
+    Task ShowLinkAsync(string computer);
+
     /// <summary>Asks before typing a companion's proposed answer (it types only on a yes).</summary>
     void ConfirmAnswer(AnswerConfirmation answer);
 

@@ -262,7 +262,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   terminal out of panes takes it out of stacks (`Without`).
 - **Agents arrange the layout through `peguwire`** (`Fili.Peguwire.Command/Layout/`, design 21): the same
   pure edits as the app, from `src/Fili.Peguwire.Layout`, which stays Avalonia-free, translation-free and
-  AOT-safe (the command is NativeAOT). The verbs never end, remove, type into or focus a terminal; `workspace remove` takes only an empty workspace out of the layout. Core
+  AOT-safe (the command is NativeAOT). The verbs never end, remove, type into or focus a terminal; `workspace remove` takes only an empty workspace out of the layout, and `link`/`unlink` only leave the
+  person a request (an ask's `link`/`unlink` field): never `machine.add`/`machine.rm`, since only the app's
+  confirmation marks a link the bridge will carry. Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
   the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
   verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents

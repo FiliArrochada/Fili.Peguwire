@@ -14,7 +14,10 @@ namespace Fili.Peguwire.Shell;
 /// </summary>
 /// <param name="open">Shows a terminal, as opening it from the sidebar does.</param>
 /// <param name="showError">Says that an ask could not be cleared.</param>
-public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Action<string> showError) : ObservableObject
+/// <param name="reach">Whether this window can link a computer for an ask on that computer's core; none: it never can.</param>
+/// <param name="review">Opens the link option for a computer, behind its confirmation; done once closed.</param>
+public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Action<string> showError,
+    Func<Machine, string, LinkReach>? reach = null, Func<string, Task>? review = null) : ObservableObject
 {
     readonly Dictionary<Machine, AsksStore> _stores = [];
 
@@ -47,7 +50,7 @@ public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Acti
         foreach (var (machine, store) in _stores)
             foreach (var (address, ask) in store.Document.Asks)
                 if (machine.Terminals.Find(address) is { } item)
-                    now.Add(($"{machine.Key}|{address}|{ask.At}", machine, item, ask));
+                    now.Add(($"{machine.Key}|{address}|{ask.At}|{ask.Computer}", machine, item, ask));
         now.Sort((a, b) => a.Ask.At.CompareTo(b.Ask.At));
         if (now.Select(n => n.Key).SequenceEqual(Items.Select(a => a.Key))
             && now.Select(n => n.Item.Title).SequenceEqual(Items.Select(a => a.Terminal)))
@@ -55,7 +58,7 @@ public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Acti
         Items.Clear();
         foreach (var (key, machine, item, ask) in now)
         {
-            var (address, at) = (item.Address, ask.At);
+            var (address, at, computer) = (item.Address, ask.At, ask.Computer);
             Items.Add(new AskNotice(key, item.Title, ask,
                 async () =>
                 {
@@ -63,7 +66,15 @@ public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Acti
                         await open(shown);
                     await ClearAsync(machine, address, at);
                 },
-                () => ClearAsync(machine, address, at)));
+                () => ClearAsync(machine, address, at),
+                computer is not null && reach is not null ? reach(machine, computer) : LinkReach.Elsewhere,
+                computer is not null && review is not null
+                    ? async () =>
+                    {
+                        await review(computer);
+                        await ClearAsync(machine, address, at);
+                    }
+                    : null));
         }
         HasAsks = Items.Count > 0;
     }

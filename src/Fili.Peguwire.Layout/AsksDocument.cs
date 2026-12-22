@@ -46,12 +46,15 @@ public sealed record AsksDocument
         if (ask is null)
             asks.Remove(address);
         else
-            asks[address] = ask with { Note = Trimmed(ask.Note) };
+            asks[address] = ask with { Note = Trimmed(ask.Note, MaxNote), Link = Trimmed(ask.Link, MaxComputer), Unlink = Trimmed(ask.Unlink, MaxComputer) };
         return this with { Asks = asks };
     }
 
-    static string? Trimmed(string? note) =>
-        string.IsNullOrWhiteSpace(note) ? null : note.Trim() is var t && t.Length > MaxNote ? t[..MaxNote] : note.Trim();
+    /// <summary>The longest computer name a link request keeps: a computer's name, never a message.</summary>
+    public const int MaxComputer = 64;
+
+    static string? Trimmed(string? text, int max) =>
+        string.IsNullOrWhiteSpace(text) ? null : text.Trim() is var t && t.Length > max ? t[..max] : text.Trim();
 
     /// <summary>The stored value read leniently: never written yet, or not one this build reads, is empty.</summary>
     public static AsksDocument Parse(JsonElement value)
@@ -90,6 +93,24 @@ public sealed record Ask
     [JsonPropertyName("note")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Note { get; init; }
+
+    /// <summary>
+    /// <c>peguwire link</c> (design 21 §10.3): the joined computer the asking agent wants this computer's
+    /// terminals to reach. A request only: the person links it in Peguwire, behind the same confirmation as
+    /// *Get access*. Then the ask is keyed by the asking terminal. Agent-given text: shown as written.
+    /// </summary>
+    [JsonPropertyName("link")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Link { get; init; }
+
+    /// <summary><c>peguwire unlink</c>: the computer the asking agent wants this computer's terminals to stop reaching.</summary>
+    [JsonPropertyName("unlink")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Unlink { get; init; }
+
+    /// <summary>The computer a link or unlink request names; null for an ask to look.</summary>
+    [JsonIgnore]
+    public string? Computer => Link ?? Unlink;
 
     /// <summary>Fields a newer build wrote.</summary>
     [JsonExtensionData]

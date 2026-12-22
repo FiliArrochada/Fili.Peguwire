@@ -114,9 +114,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   command line would take as more than text is refused), through the core's `machine.add`/
   `machine.rm` (`CoreLinker`, HerdrNet 0.1.22.2; before it, hc's own command through `machine.exec`,
   whose refusals came on stderr); and the
-  option with its confirmation under each joined computer in *Get access*. Left: `peguwire link`/
-  `unlink` and the request a terminal leaves instead (design 21 §10.3), which wait on the layout verbs
-  above. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
+  option with its confirmation under each joined computer in *Get access*. `peguwire link`/`unlink`
+  and the request a terminal leaves instead (design 21 §10.3), with *Review* in the window: **built
+  2026-12-22** (built.md *Agents arrange the layout*; C1–C3), the command seen live on a scratch core.
+  Left: the notice and a link made from *Review*, seen in a running window. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
   shared network, current build): link confirmed, `connected`, the far terminal in the sidebar as
   `peguwire-win/t1`, the row then *can reach it*, and *Stop letting them* left no machine. On Linux hc
   keeps the via line's quotes, on Windows it drops them; both are recognised. Earlier on one Windows computer: two

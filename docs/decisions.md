@@ -41,7 +41,7 @@ From [design 35](design/35-lead-agent.md), a lead agent that coordinates other a
 | Q3 | May the companion read agents' words (reports, asks' notes)? | Its tool results hold numbers, ids and names only today ([08](design/29-companion/08-agentic-and-integrations.md) § Tools). | (a) yes, as a new data class, untrusted, asked each time as notes are (29-D28); (b) no: it counts and points ("3 reports, from t2 and t5"), the person reads them | (b) | 2026-12-19 |
 | Q4 | May Peguwire run a command an agent hands the person (a commit script) in a new plain terminal, after a confirmation showing it word for word? | The person now copies each one into a prompt, one at a time. | (a) yes, one command per confirmation, never into an agent's prompt; (b) a list with a copy button only | (a) | 2026-12-19 |
 | Q5 | How is the lead addressed so a restart does not lose its messages? | A session name changes when the session restarts. | (a) a role the person gives a terminal (label `peguwire.role`, unique per core, frozen once published), carried by *Start again*; (b) the terminal's name | (a) | 2026-12-19 |
-| Q6 | Does the first step reach agents on other computers? | Messages live in a core document; another computer's agents need a link (`peguwire link`, unbuilt). | (a) this computer's core first, other computers once `peguwire link` is built; (b) both at once | (a) | 2026-12-19 |
+| Q6 | Does the first step reach agents on other computers? | Messages live in a core document; another computer's agents need a link (`peguwire link`, built 2026-12-22 as a request the person confirms). | (a) this computer's core first, other computers once `peguwire link` is built; (b) both at once | (a) | 2026-12-19 |
 
 From [design 36](design/36-agents-start-again.md), *Start again* for agents and after a restart
 (raised 2026-12-21):
@@ -57,4 +57,8 @@ From [design 36](design/36-agents-start-again.md), *Start again* for agents and 
 
 ## Choices made without the owner
 
-None recorded yet.
+| # | Choice | Made by, when | Status |
+|---|---|---|---|
+| C1 | `peguwire link`/`unlink` never link, from a script either: from a terminal they leave a request, and outside one they are refused, saying to link in Peguwire. Design 21 §9.1 had them "the same for agents and scripts", but the bridge carries only a link the person confirmed in the app (the mark in its settings), which the command cannot make, so a link it made alone would not work. | Agent session (link verbs), 2026-12-22 | open |
+| C2 | A link request lives in `peguwire.asks`, under the asking terminal and replacing its last ask, as two added fields `link` and `unlink` (the computer, ≤ 64 characters). There is no new document, and an older build keeps the fields and shows a plain ask on that terminal. Names frozen once published. | Agent session (link verbs), 2026-12-22 | open |
+| C3 | Only the window on the asking terminal's own computer, which joined that computer, offers *Review*: the same link line and confirmation as *Get access*. Every other window says why it cannot. The MCP tool is one, `peguwire_link`, with `stop` for unlink. | Agent session (link verbs), 2026-12-22 | open |

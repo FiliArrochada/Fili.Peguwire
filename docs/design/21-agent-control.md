@@ -17,6 +17,13 @@
 > sections). Differs from §10: one text for every agent (`--as` checks the agent and prints the same
 > file); the skill names the program by where *Teach* copies it, not by PATH; the request a terminal
 > leaves instead of linking waits for `peguwire link` (§9.1), so the skill says only to ask the person.
+>
+> **Since 2026-12-22:** `peguwire link`/`unlink` built (built.md *Agents arrange the layout*): from a
+> terminal, the request in `peguwire.asks` with *Review* in the window (*Review*, not *Link*: it opens
+> the same option and confirmation as *Get access*). Differs from §9.1: outside a terminal it links
+> nothing either, and says to link in Peguwire, as the bridge carries only a link the person confirmed
+> in the app (decisions.md C1–C3). The skill now says to ask with `peguwire link`.
+>
 > Skill folders found in each agent's docs: Codex `CODEX_HOME/skills`, Copilot CLI `~/.copilot/skills`,
 > OpenCode `~/.config/opencode/skills`, Gemini CLI `~/.gemini/skills`, Antigravity
 > `~/.gemini/config/skills`.
