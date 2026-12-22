@@ -18,15 +18,6 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 
 ## Planned work
 
-### Release and packaging
-- **Windows code signing**: sign the installer, executables and update packages (`build/pack.cs`,
-  `release.yml`, vpk's signing options; the certificate from repository secrets). Source: retired
-  roadmap M6. State: planned. Needs: a certificate. Done when `Get-AuthenticodeSignature` on a
-  release's `Peguwire-win-Setup.exe` and `Fili.Peguwire.Desktop.exe` says Valid.
-- **Release notes on a phone and a page, seen live**: built 2026-12-14 (Android from the GitHub release
-  page, the page from `peguwire-notes.md` beside it); neither seen with a real update yet, which needs
-  a release after them. Done when *What's new* shows on each for a real update.
-
 ### Platforms
 - **macOS desktop**: run, pack (`.icns`), sign and notarise; title bar, notifications, joining
   (Keychain), the motion setting, a reporter build. Source: design 15, ADR-0014. State: planned.
@@ -177,8 +168,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
 - **A lead agent that coordinates other agents** (D82–D87): an ordinary agent leads, the companion
   only counts and points. In order, riskiest first ([design 35](design/35-lead-agent.md) §4):
-  1. Spike, per agent, live on a scratch core: does a turn-end hook hand a waiting message over, and does
-     the agent treat it as data (D83). Running an agent spends the owner's account: ask first.
+  1. ~~Spike, per agent: does a turn-end hook hand a waiting message over, and does the agent treat it
+     as data (D83)~~. Done 2026-12-22 for Claude Code and Copilot (D94; design 35 §4 item 1): delivered,
+     and the planted instruction not followed. Only at a turn end: an idle agent gets it on its next
+     turn. Left: an interactive session with the person typing; the other agents, each before it gets delivery.
   2. ~~Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).~~
      Built 2026-12-22 (built.md *Agents arrange the layout*); the *Role…* menu not yet seen in a running window.
   3. Core document `peguwire.mail` with `peguwire send` / `inbox` and MCP tools, on this core and linked
@@ -243,6 +236,18 @@ Pasture continues from it. Open:
 - **`FlockDocument`'s editing could go** (D79): `WithName` to `WithBreed`, between the markers in
   `Pasture/FlockDocument.cs`, which no part of the app calls. Kept for now; delete it, with its tests in
   `FlockTests`, on the owner's word. The fields stay frozen in `peguwire.flock` either way.
+
+### Release and packaging
+Publishing comes last (C4): signing and anything else that publishes waits until the app is ready to
+deploy; the releases already out stay as they are.
+
+- **Windows code signing**: sign the installer, executables and update packages (`build/pack.cs`,
+  `release.yml`, vpk's signing options; the certificate from repository secrets). Source: retired
+  roadmap M6. State: planned. Needs: a certificate. Done when `Get-AuthenticodeSignature` on a
+  release's `Peguwire-win-Setup.exe` and `Fili.Peguwire.Desktop.exe` says Valid.
+- **Release notes on a phone and a page, seen live**: built 2026-12-14 (Android from the GitHub release
+  page, the page from `peguwire-notes.md` beside it); neither seen with a real update yet, which needs
+  a release after them. Done when *What's new* shows on each for a real update.
 
 ## Open bugs and leftovers
 
