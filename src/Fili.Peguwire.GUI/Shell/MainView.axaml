@@ -902,8 +902,13 @@
           <TextBlock Classes="body2" TextAlignment="Center" TextWrapping="Wrap"
                      Text="{loc:Localize Main_NoTerminalNote}"
                      Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-          <Button Classes="filled primary" Content="{loc:Localize Main_NewTerminal}" Command="{Binding NewTerminalCommand}"
-                  HorizontalAlignment="Center" Margin="0,8,0,0" />
+          <Button Classes="filled primary" Command="{Binding NewTerminalCommand}"
+                  HorizontalAlignment="Center" Margin="0,8,0,0" AutomationProperties.Name="{loc:Localize Main_NewTerminal}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon Plus}" />
+              <TextBlock Text="{loc:Localize Main_NewTerminal}" />
+            </StackPanel>
+          </Button>
           <TextBlock Classes="caption" Text="{Binding PaletteHint}" HorizontalAlignment="Center"
                      Foreground="{DynamicResource FiliTextSecondaryBrush}" />
           <!-- Get started (design 19 §4 A): until every step is done or put away; the palette brings it back. -->
@@ -1084,12 +1089,17 @@
                       </Border.IsVisible>
                       <!-- An ended terminal's note offers to start it again in its place (a reboot ends them all). -->
                       <DockPanel>
-                        <Button DockPanel.Dock="Right" Classes="text small" Content="{loc:Localize Menu_StartAgain}" VerticalAlignment="Center" Margin="12,0,0,0"
+                        <Button DockPanel.Dock="Right" Classes="text small" VerticalAlignment="Center" Margin="12,0,0,0"
                                 DataContext="{Binding #PaneCard.((shell:PaneSlotViewModel)DataContext).Item, FallbackValue={x:Null}}"
                                 x:DataType="terminals:TerminalItemViewModel"
                                 IsVisible="{Binding IsEnded, FallbackValue=False}"
                                 Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).StartAgainCommand, FallbackValue={x:Null}}"
-                                CommandParameter="{Binding}" />
+                                CommandParameter="{Binding}" AutomationProperties.Name="{loc:Localize Menu_StartAgain}">
+                          <StackPanel Orientation="Horizontal">
+                            <PathIcon Classes="start-icon" Data="{icons:PeguIcon Restart}" />
+                            <TextBlock Text="{loc:Localize Menu_StartAgain}" />
+                          </StackPanel>
+                        </Button>
                         <TextBlock Classes="body2" Text="{Binding Overlay, FallbackValue={x:Null}}" TextWrapping="Wrap" VerticalAlignment="Center" />
                       </DockPanel>
                     </Border>
@@ -1225,9 +1235,21 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="12,0,-8,0" VerticalAlignment="Center">
                       <!-- A link request (peguwire link), where this window can link that computer: the option and
                            its confirmation, as in Get access. -->
-                      <Button Classes="text" Content="{loc:Localize Ask_Review}" Command="{Binding Review}" IsVisible="{Binding CanReview}" />
-                      <Button Classes="text" Content="{loc:Localize Ask_Show}" Command="{Binding Show}" />
-                      <Button Classes="text" Content="{loc:Localize Ask_Dismiss}" Command="{Binding Dismiss}" />
+                      <Button Classes="text" Command="{Binding Review}" IsVisible="{Binding CanReview}" AutomationProperties.Name="{loc:Localize Ask_Review}">
+                        <StackPanel Orientation="Horizontal">
+                          <PathIcon Classes="start-icon" Data="{icons:PeguIcon ClipboardCheckOutline}" />
+                          <TextBlock Text="{loc:Localize Ask_Review}" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="text" Command="{Binding Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
+                        <StackPanel Orientation="Horizontal">
+                          <PathIcon Classes="start-icon" Data="{icons:PeguIcon Eye}" />
+                          <TextBlock Text="{loc:Localize Ask_Show}" />
+                        </StackPanel>
+                      </Button>
+                      <Button Classes="icon" Command="{Binding Dismiss}" AutomationProperties.Name="{loc:Localize Ask_Dismiss}" ToolTip.Tip="{loc:Localize Ask_Dismiss}">
+                        <PathIcon Data="{icons:PeguIcon Close}" />
+                      </Button>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Classes="body2" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -1245,8 +1267,15 @@
                   IsVisible="{Binding Rebooted.IsOpen}" AutomationProperties.Name="{Binding Rebooted.Text}">
             <DockPanel>
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="12,0,-8,0" VerticalAlignment="Center">
-                <Button Classes="text" Content="{loc:Localize Rebooted_Review}" Command="{Binding Rebooted.ReviewCommand}" />
-                <Button Classes="text" Content="{loc:Localize Ask_Dismiss}" Command="{Binding Rebooted.DismissCommand}" />
+                <Button Classes="text" Command="{Binding Rebooted.ReviewCommand}" AutomationProperties.Name="{loc:Localize Rebooted_Review}">
+                  <StackPanel Orientation="Horizontal">
+                    <PathIcon Classes="start-icon" Data="{icons:PeguIcon ClipboardCheckOutline}" />
+                    <TextBlock Text="{loc:Localize Rebooted_Review}" />
+                  </StackPanel>
+                </Button>
+                <Button Classes="icon" Command="{Binding Rebooted.DismissCommand}" AutomationProperties.Name="{loc:Localize Ask_Dismiss}" ToolTip.Tip="{loc:Localize Ask_Dismiss}">
+                  <PathIcon Data="{icons:PeguIcon Close}" />
+                </Button>
               </StackPanel>
               <TextBlock Classes="body2" Text="{Binding Rebooted.Text}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" />
@@ -1265,10 +1294,20 @@
                    (MainView.PlaceBannerActions), so the words never shrink to a sliver. -->
               <StackPanel x:Name="BannerActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- No hc: where to get it, or where it is. Peguwire never installs it (ADR-0003). -->
-                <Button x:Name="InstallHc" Classes="text" Content="{loc:Localize Main_InstallInstructions}" Margin="0,0,8,0"
-                        IsVisible="{Binding Connection.IsNotInstalled}" />
-                <Button x:Name="ChooseHc" Classes="text" Content="{loc:Localize Main_ChooseHc}" Margin="0,0,8,0"
-                        IsVisible="{Binding Connection.IsNotInstalled}" />
+                <Button x:Name="InstallHc" Classes="text" Margin="0,0,8,0"
+                        IsVisible="{Binding Connection.IsNotInstalled}" AutomationProperties.Name="{loc:Localize Main_InstallInstructions}">
+                  <StackPanel Orientation="Horizontal">
+                    <PathIcon Classes="start-icon" Data="{icons:PeguIcon BookOpenVariant}" />
+                    <TextBlock Text="{loc:Localize Main_InstallInstructions}" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="ChooseHc" Classes="text" Margin="0,0,8,0"
+                        IsVisible="{Binding Connection.IsNotInstalled}" AutomationProperties.Name="{loc:Localize Main_ChooseHc}">
+                  <StackPanel Orientation="Horizontal">
+                    <PathIcon Classes="start-icon" Data="{icons:PeguIcon FileFind}" />
+                    <TextBlock Text="{loc:Localize Main_ChooseHc}" />
+                  </StackPanel>
+                </Button>
                 <!-- The one thing to do, in words beside its glyph (docs/design/18, UX-001): a play icon does not say
                      "Start Herdr Core" on its own, and a phone has no tooltip. -->
                 <Button x:Name="BannerAction" Classes="text" VerticalAlignment="Center" Command="{Binding Connection.RetryCommand}"

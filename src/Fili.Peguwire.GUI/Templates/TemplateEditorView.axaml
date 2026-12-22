@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:t="using:Fili.Peguwire.Templates"
              xmlns:nt="using:Fili.Peguwire.NewTerminal"
@@ -60,9 +61,24 @@
 				   IsVisible="{Binding Error.Length}" />
 
 		<DockPanel Margin="0,8,0,0" LastChildFill="False">
-			<Button DockPanel.Dock="Left" Classes="text" Content="{loc:Localize Template_Delete}" Command="{Binding DeleteCommand}" IsVisible="{Binding !IsNew}" />
-			<Button DockPanel.Dock="Right" Classes="filled primary" Margin="8,0,0,0" Content="{loc:Localize Common_Save}" Command="{Binding SaveCommand}" />
-			<Button DockPanel.Dock="Right" Classes="text" Content="{loc:Localize Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+			<Button DockPanel.Dock="Left" Classes="text" Command="{Binding DeleteCommand}" IsVisible="{Binding !IsNew}" AutomationProperties.Name="{loc:Localize Template_Delete}">
+     <StackPanel Orientation="Horizontal">
+       <PathIcon Classes="start-icon" Data="{icons:PeguIcon Delete}" />
+       <TextBlock Text="{loc:Localize Template_Delete}" />
+     </StackPanel>
+   </Button>
+			<Button DockPanel.Dock="Right" Classes="filled primary" Margin="8,0,0,0" Command="{Binding SaveCommand}" AutomationProperties.Name="{loc:Localize Common_Save}">
+     <StackPanel Orientation="Horizontal">
+       <PathIcon Classes="start-icon" Data="{icons:PeguIcon ContentSave}" />
+       <TextBlock Text="{loc:Localize Common_Save}" />
+     </StackPanel>
+   </Button>
+			<Button DockPanel.Dock="Right" Classes="text" Command="{Binding CancelCommand}" IsCancel="True" AutomationProperties.Name="{loc:Localize Common_Cancel}">
+     <StackPanel Orientation="Horizontal">
+       <PathIcon Classes="start-icon" Data="{icons:PeguIcon Close}" />
+       <TextBlock Text="{loc:Localize Common_Cancel}" />
+     </StackPanel>
+   </Button>
 		</DockPanel>
 	</StackPanel>
 

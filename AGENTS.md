@@ -228,7 +228,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   time (`MainViewModel.OnePane`, which never edits the layout document); `touch` is target sizes, the
   key row and always-shown row menus. A touch press never starts a drag.
 - **Icons are `PathIcon`s with `Data="{icons:PeguIcon Kind}"`** (`PeguIcons.Get` in code). **An
-  icon-only button always has `ToolTip.Tip` and `AutomationProperties.Name`** (`IconTests`). **Pixel
+  icon-only button always has `ToolTip.Tip` and `AutomationProperties.Name`** (`IconTests`). **A button with words leads with an icon** (D96): a common action is an icon button, any
+  other an icon beside its label (`start-icon`; `DialogParts.WithIcon` in code, which names it too); words
+  alone only for the touch key row's caps and a button that is the item itself (`IconTests.No_button_is_words_alone`). **Pixel
   art is for states, the Pasture and the companion's shepherd only** (owner; ADR-0021,
   `Companion/ShepherdPicture`); a count shown as a picture keeps its words as tooltip and name.
 - **The Pasture or the panes, never both** (owner; design 20): `MainView` swaps them while

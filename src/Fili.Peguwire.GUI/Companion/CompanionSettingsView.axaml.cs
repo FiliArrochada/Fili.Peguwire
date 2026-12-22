@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Fili.Peguwire.Shell;
 using static Fili.Peguwire.Localization.Texts;
 
 namespace Fili.Peguwire.Companion;
@@ -65,7 +66,7 @@ public partial class CompanionSettingsView : UserControl
     Flyout DeleteFlyout()
     {
         var flyout = new Flyout { Placement = PlacementMode.Top };
-        var confirm = new Button { Classes = { "outlined" }, Content = Tr.Companion_DeleteAll, HorizontalAlignment = HorizontalAlignment.Right };
+        var confirm = new Button { Classes = { "outlined" }, HorizontalAlignment = HorizontalAlignment.Right }.WithIcon(Material.Icons.MaterialIconKind.DeleteSweep, Tr.Companion_DeleteAll);
         confirm.Click += (_, _) =>
         {
             flyout.Hide();

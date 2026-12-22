@@ -39,7 +39,7 @@ internal sealed class ShellDialogs(Control owner, Func<IDialogHost> dialogs)
         Button go;
         if (hostKey)
         {
-            go = new Button { Content = Tr.Ssh_Trust, Classes = { "filled", "primary" } };
+            go = new Button { Classes = { "filled", "primary" } }.WithIcon(Material.Icons.MaterialIconKind.ShieldCheck, Tr.Ssh_Trust);
             go.Click += (_, _) => close(SshQuestion.Yes);
             FocusWhenShown(cancel);
         }
@@ -48,7 +48,7 @@ internal sealed class ShellDialogs(Control owner, Func<IDialogHost> dialogs)
             var box = new TextBox { PasswordChar = '•', MinWidth = 300 };
             AutomationProperties.SetName(box, Tr.Ssh_Answer);
             body.Children.Add(box);
-            go = new Button { Content = Tr.Ssh_Connect, IsDefault = true, Classes = { "filled", "primary" } };
+            go = new Button { IsDefault = true, Classes = { "filled", "primary" } }.WithIcon(Material.Icons.MaterialIconKind.LanConnect, Tr.Ssh_Connect);
             go.Click += (_, _) => close(box.Text ?? "");
             FocusWhenShown(box);
         }
@@ -63,12 +63,13 @@ internal sealed class ShellDialogs(Control owner, Func<IDialogHost> dialogs)
     /// there; an overlay, whose card shows the title as its heading, always gets the question.
     /// </summary>
     internal async Task<bool> Confirm(string title, string message, string action, bool destructive = true, string? windowTitle = null,
-        IReadOnlyList<(string Caption, string Text)>? literals = null, Action<Action>? closer = null)
+        IReadOnlyList<(string Caption, string Text)>? literals = null, Action<Action>? closer = null,
+        Material.Icons.MaterialIconKind icon = Material.Icons.MaterialIconKind.Check)
     {
         var answer = await Dialogs.ShowAsync(Dialogs.ShowsTitle ? title : windowTitle ?? title, close =>
         {
             var cancel = Cancel(() => close(false));
-            var go = new Button { Content = action, Classes = { "filled", destructive ? "error" : "primary" } };
+            var go = new Button { Classes = { "filled", destructive ? "error" : "primary" } }.WithIcon(icon, action);
             go.Click += (_, _) => close(true);
             closer?.Invoke(() => close(false));
             FocusWhenShown(cancel);
@@ -169,7 +170,7 @@ internal sealed class ShellDialogs(Control owner, Func<IDialogHost> dialogs)
             foreach (var note in preview.Notes)
                 body.Children.Add(new TextBlock { Text = note, Classes = { "caption" }, TextWrapping = TextWrapping.Wrap, Foreground = quiet });
             var cancel = Cancel(() => close(false));
-            var go = new Button { Content = preview.Action ?? Tr.Setup_Action, Classes = { "filled", "primary" } };
+            var go = new Button { Classes = { "filled", "primary" } }.WithIcon(Material.Icons.MaterialIconKind.Wrench, preview.Action ?? Tr.Setup_Action);
             go.Click += (_, _) => close(true);
             FocusWhenShown(cancel);
             body.Children.Add(Buttons(cancel, go));
@@ -264,7 +265,7 @@ internal sealed class ShellDialogs(Control owner, Func<IDialogHost> dialogs)
         {
             var box = new TextBox { Text = text, MinWidth = 280 };
             var hintText = new TextBlock { Text = hint ?? "", Classes = { "caption" }, IsVisible = hint is not null, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 };
-            var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, Classes = { "filled", "primary" } };
+            var ok = new Button { IsDefault = true, Classes = { "filled", "primary" } }.WithIcon(Material.Icons.MaterialIconKind.Check, Tr.Common_Ok);
             // OK is not Cancel here: Escape must not take what was typed.
             var cancel = Cancel(() => close(null), isDefault: false);
             ok.Click += (_, _) => close(box.Text);

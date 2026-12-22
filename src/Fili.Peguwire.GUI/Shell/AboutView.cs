@@ -15,7 +15,7 @@ public sealed class AboutView : UserControl
     /// <summary>Shown through a dialog host (DialogSize.Large); <paramref name="close"/> closes it.</summary>
     public AboutView(string version, Action close)
     {
-        var closeButton = new Button { Content = Tr.Common_Close, IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right };
+        var closeButton = new Button { IsDefault = true, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right }.WithIcon(Material.Icons.MaterialIconKind.Close, Tr.Common_Close);
         closeButton.Click += (_, _) => close();
         var text = $"{Read(LicenceFile)}\n\n{Read(NoticesFile)}";
         var page = new DockPanel

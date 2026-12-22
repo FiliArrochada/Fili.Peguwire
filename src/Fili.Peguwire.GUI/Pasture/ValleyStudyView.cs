@@ -63,7 +63,7 @@ internal sealed class ValleyStudyView : UserControl
         _cutaway.OpenTerminal += Open;
         _cutaway.Read += key => Inspect(key, full: true);
         _filter = Picker(Tr.Pasture_StudyAttention, [Tr.Pasture_StudyOverview, Tr.Pasture_StudyQuestion, Tr.Pasture_StudyPermission]);
-        _back = Action(Tr.Common_Back, () =>
+        _back = Action(Tr.Common_Back, Material.Icons.MaterialIconKind.ArrowLeft, () =>
         {
             var wasReader = _page == Page.Reader;
             _page = wasReader ? _returnPage : Page.Map;
@@ -79,15 +79,15 @@ internal sealed class ValleyStudyView : UserControl
                 Dispatcher.UIThread.Post(() => _cutaway.ShowPreview(anchor), DispatcherPriority.Loaded);
         });
         _inbox.Click += (_, _) => Navigate(Page.Queue);
-        var find = Action(Tr.Pasture_StudyFind, Find);
-        _expand = Action(Tr.Pasture_StudyRead, () =>
+        var find = Action(Tr.Pasture_StudyFind, Material.Icons.MaterialIconKind.Magnify, Find);
+        _expand = Action(Tr.Pasture_StudyRead, Material.Icons.MaterialIconKind.BookOpenVariant, () =>
         {
             _fullReader = true;
             Refresh();
         });
-        _open = new() { Content = Tr.Pasture_OpenTerminal };
+        _open = new Button().WithIcon(Material.Icons.MaterialIconKind.Console, Tr.Pasture_OpenTerminal);
         _open.Click += async (_, _) => { if (_selected is { } key) await Open(key); };
-        _locate = Action(Tr.Pasture_StudyLocate, () => { if (_selected is { } key) Locate(key); });
+        _locate = Action(Tr.Pasture_StudyLocate, Material.Icons.MaterialIconKind.MapMarker, () => { if (_selected is { } key) Locate(key); });
         _query.TextChanged += (_, _) => RefreshRows();
         AutomationProperties.SetName(_query, Tr.Pasture_StudyFind);
         _filter.SelectionChanged += (_, _) => RefreshRows();
@@ -267,7 +267,7 @@ internal sealed class ValleyStudyView : UserControl
         _stale = false;
         Redraws++;
         var count = Data.Sessions.Count(s => s.NeedsAttention);
-        _inbox.Content = Fmt(Tr.Pasture_StudyInbox, count);
+        _inbox.WithIcon(Material.Icons.MaterialIconKind.Inbox, Fmt(Tr.Pasture_StudyInbox, count));
         _notice.IsVisible = _notice.Text?.Length > 0;
         RefreshRows();
         RenderReader(_selected is { } key ? Data.Find(key) : null);
@@ -366,13 +366,13 @@ internal sealed class ValleyStudyView : UserControl
 
     Control BuildRow(ValleySession s)
     {
-        var inspect = Action(Tr.Pasture_StudyInspect, () => Inspect(s.Key, full: true));
-        var locate = Action(Tr.Pasture_StudyLocate, () => Locate(s.Key));
+        var inspect = Action(Tr.Pasture_StudyInspect, Material.Icons.MaterialIconKind.Magnify, () => Inspect(s.Key, full: true));
+        var locate = Action(Tr.Pasture_StudyLocate, Material.Icons.MaterialIconKind.MapMarker, () => Locate(s.Key));
         locate.IsVisible = s.OnMap;
-        var open = new Button { Content = Tr.Pasture_OpenTerminal, IsEnabled = s.Target is not null };
+        var open = new Button { IsEnabled = s.Target is not null }.WithIcon(Material.Icons.MaterialIconKind.Console, Tr.Pasture_OpenTerminal);
         open.Click += async (_, _) => await Open(s.Key);
-        foreach (var button in new[] { inspect, locate, open })
-            AutomationProperties.SetName(button, $"{button.Content}: {s.Caption}");
+        foreach (var (button, label) in new[] { (inspect, Tr.Pasture_StudyInspect), (locate, Tr.Pasture_StudyLocate), (open, Tr.Pasture_OpenTerminal) })
+            AutomationProperties.SetName(button, $"{label}: {s.Caption}");
         return new StackPanel
         {
             Spacing = 3,
@@ -464,9 +464,9 @@ internal sealed class ValleyStudyView : UserControl
         return bar;
     }
 
-    static Button Action(string label, Action action)
+    static Button Action(string label, Material.Icons.MaterialIconKind icon, Action action)
     {
-        var button = new Button { Content = label };
+        var button = new Button().WithIcon(icon, label);
         button.Click += (_, _) => action();
         return button;
     }

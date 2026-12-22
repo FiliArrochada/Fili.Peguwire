@@ -619,10 +619,9 @@ public partial class MainView : UserControl
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 0, 8),
             Command = companion.StopCommand,
-            Content = Tr.Companion_Stop,
             [!IsVisibleProperty] = new Avalonia.Data.Binding(nameof(Companion.CompanionViewModel.Busy)) { Source = companion },
         };
-        AutomationProperties.SetName(stop, Tr.Companion_Stop);
+        stop.WithIcon(MaterialIconKind.Stop, Tr.Companion_Stop);
         return stop;
     }
 
@@ -834,7 +833,7 @@ public partial class MainView : UserControl
     Task<bool> ConfirmPasteAsync(string address, int lines, int characters)
     {
         var question = Questions.Paste(address, lines, characters);
-        return _ask.Confirm(question.Title, question.Body, Tr.Palette_Paste, destructive: false);
+        return _ask.Confirm(question.Title, question.Body, Tr.Palette_Paste, destructive: false, icon: MaterialIconKind.ContentPaste);
     }
 
     /// <summary>The recent notices, newest first: the time, then the words (errors in the error colour).</summary>
@@ -852,7 +851,7 @@ public partial class MainView : UserControl
                 Children = { new TextBlock { Text = notice.Time, Classes = { "caption" } }, text },
             });
         }
-        var ok = new Button { Content = Tr.Common_Close, Classes = { "filled", "primary" }, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true };
+        var ok = new Button { Classes = { "filled", "primary" }, HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true }.WithIcon(MaterialIconKind.Close, Tr.Common_Close);
         ok.Click += (_, _) => close(null);
         var body = new DockPanel { Margin = new Thickness(24, 8, 24, 16), MinWidth = 320, MaxWidth = 560 };
         DockPanel.SetDock(ok, Dock.Bottom);
@@ -1066,8 +1065,8 @@ public partial class MainView : UserControl
         var answer = await Dialogs.ShowAsync(title, close =>
         {
             var cancel = DialogParts.Cancel(() => close(null));
-            var andRemove = new Button { Content = Tr.End_ActionAndRemove, Classes = { "outlined", "error" } };
-            var end = new Button { Content = Tr.End_Action, Classes = { "filled", "error" } };
+            var andRemove = new Button { Classes = { "outlined", "error" } }.WithIcon(MaterialIconKind.Delete, Tr.End_ActionAndRemove);
+            var end = new Button { Classes = { "filled", "error" } }.WithIcon(MaterialIconKind.Stop, Tr.End_Action);
             andRemove.Click += (_, _) => close(true);
             end.Click += (_, _) => close(false);
             DialogParts.FocusWhenShown(cancel);
@@ -1083,7 +1082,7 @@ public partial class MainView : UserControl
     /// </summary>
     async Task ConfirmRestartHereAsync(Connection.ConnectionViewModel connection)
     {
-        if (!await _ask.Confirm(Tr.Restart_Title, Tr.Restart_Body, Tr.Restart_Action))
+        if (!await _ask.Confirm(Tr.Restart_Title, Tr.Restart_Body, Tr.Restart_Action, icon: MaterialIconKind.Restart))
             return;
         if (await connection.RestartHereAsync() is { } failed)
             await _ask.Inform(Tr.Restart_Title, failed);
@@ -1102,7 +1101,7 @@ public partial class MainView : UserControl
         {
             // Withdrawn while shown (the stop, its time out): the dialog closes as Cancel would.
             confirmed = await _ask.Confirm(answer.Title, answer.Message, Tr.Companion_AnswerGo, destructive: false,
-                literals: [(answer.Lead, answer.Text)], closer: cancel => listening = answer.WhenWithdrawn?.Invoke(cancel));
+                literals: [(answer.Lead, answer.Text)], closer: cancel => listening = answer.WhenWithdrawn?.Invoke(cancel), icon: MaterialIconKind.Reply);
         }
         finally
         {
@@ -1120,7 +1119,7 @@ public partial class MainView : UserControl
     async Task ConfirmRemoveAsync(MainViewModel vm, TerminalItemViewModel terminal)
     {
         var question = Questions.Remove(terminal);
-        if (await _ask.Confirm(question.Title, question.Body, Tr.Common_Remove))
+        if (await _ask.Confirm(question.Title, question.Body, Tr.Common_Remove, icon: MaterialIconKind.Delete))
             await vm.RemoveConfirmedAsync(terminal);
     }
 
@@ -1144,7 +1143,7 @@ public partial class MainView : UserControl
         var question = Questions.Handoff(terminal, plan);
         // Destructive: once the fresh agent is up, the old one is ended (the body says so).
         if (await _ask.Confirm(question.Title, question.Body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
-                literals: StartFresh.Shown(plan, terminal.Title)))
+                literals: StartFresh.Shown(plan, terminal.Title), icon: MaterialIconKind.Autorenew))
             await vm.StartFreshConfirmedAsync(terminal, plan);
     }
 
@@ -1208,7 +1207,7 @@ public partial class MainView : UserControl
         };
         if (anchor is not { IsEffectivelyVisible: true } || anchor.Bounds.Width <= 0)
             return false;
-        var gotIt = new Button { Content = Tr.Tip_GotIt, HorizontalAlignment = HorizontalAlignment.Right, Classes = { "text", "small" } };
+        var gotIt = new Button { HorizontalAlignment = HorizontalAlignment.Right, Classes = { "text", "small" } }.WithIcon(MaterialIconKind.Check, Tr.Tip_GotIt);
         var flyout = new Flyout
         {
             Placement = place,

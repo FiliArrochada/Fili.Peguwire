@@ -36,6 +36,27 @@ public class IconTests
     }
 
     [Fact]
+    public void No_button_is_words_alone()
+    {
+        // Icons first (workspace rule, 2026-12-22): a button with translated words leads with an icon, as an icon
+        // button or an icon beside its label (DialogParts.WithIcon in code). The touch key row's caps are the
+        // exception: a key's name is what it says.
+        var src = Path.Combine(RepoRoot(), "src");
+        bool Built(string f) => f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}");
+        var inViews = Directory.GetFiles(src, "*.axaml", SearchOption.AllDirectories).Where(f => !Built(f))
+            .SelectMany(f => XDocument.Load(f).Descendants(Avalonia + "Button").Select(b => (File: Path.GetFileName(f), Button: b)))
+            .Where(x => x.Button.Attribute("Content")?.Value is { } c && c.StartsWith("{loc:Localize ", StringComparison.Ordinal)
+                        && !c.StartsWith("{loc:Localize Keys_", StringComparison.Ordinal))
+            .Select(x => $"{x.File}: {x.Button.Attribute("Content")!.Value}");
+        var wordsInCode = new System.Text.RegularExpressions.Regex(@"new Button\s*\{[^}]*\bContent = (Tr\.|Fmt\()|\b\w+\.Content = (Tr\.|Fmt\()");
+        var inCode = Directory.GetFiles(Path.Combine(src, "Fili.Peguwire.GUI"), "*.cs", SearchOption.AllDirectories).Where(f => !Built(f))
+            .SelectMany(f => wordsInCode.Matches(File.ReadAllText(f)).Select(m => $"{Path.GetFileName(f)}: {m.Value}"))
+            .Where(s => !s.Contains("RadioButton", StringComparison.Ordinal));
+
+        Assert.Empty(inViews.Concat(inCode));
+    }
+
+    [Fact]
     public void Every_icon_only_button_has_a_tooltip_and_an_accessible_name()
     {
         var views = Directory.GetFiles(Path.Combine(RepoRoot(), "src"), "*.axaml", SearchOption.AllDirectories)

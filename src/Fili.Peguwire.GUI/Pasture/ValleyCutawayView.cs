@@ -89,8 +89,8 @@ internal sealed class ValleyCutawayView : UserControl
         var caption = new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var preview = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxLines = 4, TextTrimming = TextTrimming.CharacterEllipsis };
-        var open = new Button { Content = Tr.Pasture_OpenTerminal };
-        var read = new Button { Content = Tr.Pasture_StudyRead };
+        var open = new Button().WithIcon(Material.Icons.MaterialIconKind.Console, Tr.Pasture_OpenTerminal);
+        var read = new Button().WithIcon(Material.Icons.MaterialIconKind.BookOpenVariant, Tr.Pasture_StudyRead);
         var actions = new WrapPanel { ItemSpacing = 6, LineSpacing = 4, Children = { open, read } };
         var panel = new Border
         {
@@ -292,7 +292,7 @@ internal sealed class ValleyCutawayView : UserControl
             };
             Crossing = new Grid { ZIndex = 1, Children = { _bridge, deck } };
             _title = new TextBlock { Text = farm.Machine.Name, Classes = { "h6" }, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
-            _retry = new Button { Content = Tr.Main_Reconnect, Command = farm.Machine.Connection.RetryCommand, IsVisible = false };
+            _retry = new Button { Command = farm.Machine.Connection.RetryCommand, IsVisible = false }.WithIcon(Material.Icons.MaterialIconKind.Refresh, Tr.Main_Reconnect);
             var line = new Grid { ColumnDefinitions = new("*,Auto"), MinHeight = 40, ColumnSpacing = 8, Children = { _title, _retry } };
             Grid.SetColumn(_retry, 1);
             _sign = new Border { Padding = new Thickness(8, 4), Height = SignHeight, HorizontalAlignment = HorizontalAlignment.Left,

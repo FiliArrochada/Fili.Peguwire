@@ -37,10 +37,22 @@ internal static class DialogParts
         return row;
     }
 
+    /// <summary>
+    /// <paramref name="label"/> led by <paramref name="icon"/> (the theme's <c>start-icon</c>), as every button with words
+    /// is; the words are also its accessible name. Returns <paramref name="button"/>.
+    /// </summary>
+    public static Button WithIcon(this Button button, Material.Icons.MaterialIconKind icon, string label)
+    {
+        var glyph = new PathIcon { Data = Icons.PeguIcons.Get(icon), Classes = { "start-icon" } };
+        button.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { glyph, new TextBlock { Text = label } } };
+        Avalonia.Automation.AutomationProperties.SetName(button, label);
+        return button;
+    }
+
     /// <summary>*OK*, which closes the dialog (Enter and Escape too), focused once shown.</summary>
     public static Button Ok(Action<object?> close)
     {
-        var ok = new Button { Content = Tr.Common_Ok, IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } };
+        var ok = new Button { IsDefault = true, IsCancel = true, Classes = { "filled", "primary" } }.WithIcon(Material.Icons.MaterialIconKind.Check, Tr.Common_Ok);
         ok.Click += (_, _) => close(null);
         FocusWhenShown(ok);
         return ok;
@@ -49,7 +61,7 @@ internal static class DialogParts
     /// <summary>*Cancel* (Escape); the default too, so Enter cancels, unless <paramref name="isDefault"/> is false.</summary>
     public static Button Cancel(Action onClick, bool isDefault = true)
     {
-        var cancel = new Button { Content = Tr.Common_Cancel, IsCancel = true, IsDefault = isDefault, Classes = { "text" } };
+        var cancel = new Button { IsCancel = true, IsDefault = isDefault, Classes = { "text" } }.WithIcon(Material.Icons.MaterialIconKind.Close, Tr.Common_Cancel);
         cancel.Click += (_, _) => onClick();
         return cancel;
     }

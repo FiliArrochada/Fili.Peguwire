@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:c="using:Fili.Peguwire.Companion"
              x:Class="Fili.Peguwire.Companion.CompanionSettingsView"
@@ -29,7 +30,12 @@
           <TextBox x:Name="ServerModelBox" Text="{Binding ServerModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
                    AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
           <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseServerCommand}" HorizontalAlignment="Left"
-                  Content="{loc:Localize Companion_UseServer}" AutomationProperties.Name="{loc:Localize Companion_UseServer}" />
+                  AutomationProperties.Name="{loc:Localize Companion_UseServer}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon Server}" />
+              <TextBlock Text="{loc:Localize Companion_UseServer}" />
+            </StackPanel>
+          </Button>
         </StackPanel>
         <!-- BR2: a provider reached with the person's own key; the key is hidden as typed, kept only in the secret store,
              never shown again; a blank address removes the provider and its key. -->
@@ -42,7 +48,12 @@
                    AutomationProperties.Name="{loc:Localize Companion_KeyedKey}" />
           <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding KeySaved}" Text="{loc:Localize Companion_KeySaved}" />
           <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseKeyedCommand}" HorizontalAlignment="Left"
-                  Content="{loc:Localize Companion_UseKeyed}" AutomationProperties.Name="{loc:Localize Companion_UseKeyed}" />
+                  AutomationProperties.Name="{loc:Localize Companion_UseKeyed}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon Key}" />
+              <TextBlock Text="{loc:Localize Companion_UseKeyed}" />
+            </StackPanel>
+          </Button>
         </StackPanel>
         <!-- BR6 (ADR-0032): a model on this device. Its name, size, licence and source before anything is downloaded
              (D53, D61–D63); the download only on the button; removal deletes it. -->
@@ -59,13 +70,22 @@
                          AutomationProperties.Name="{Binding LocalProgressText}" />
             <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding LocalProgressText}" />
             <Button x:Name="CancelLocalButton" Classes="outlined" Command="{Binding CancelLocalCommand}"
-                    Content="{loc:Localize Companion_LocalCancel}" AutomationProperties.Name="{loc:Localize Companion_LocalCancel}" />
+                    AutomationProperties.Name="{loc:Localize Companion_LocalCancel}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Classes="start-icon" Data="{icons:PeguIcon Close}" />
+                <TextBlock Text="{loc:Localize Companion_LocalCancel}" />
+              </StackPanel>
+            </Button>
           </StackPanel>
-          <Button x:Name="RemoveLocalButton" Classes="outlined" Command="{Binding RemoveLocalCommand}" IsVisible="{Binding LocalDownloaded}"
-                  HorizontalAlignment="Left" Content="{loc:Localize Companion_LocalRemove}" AutomationProperties.Name="{loc:Localize Companion_LocalRemove}" />
+          <Button x:Name="RemoveLocalButton" Classes="icon" Command="{Binding RemoveLocalCommand}" IsVisible="{Binding LocalDownloaded}"
+                  HorizontalAlignment="Left" AutomationProperties.Name="{loc:Localize Companion_LocalRemove}" ToolTip.Tip="{loc:Localize Companion_LocalRemove}">
+            <PathIcon Data="{icons:PeguIcon Delete}" />
+          </Button>
         </StackPanel>
-        <Button x:Name="RemoveVoiceModelButton" Classes="outlined" Command="{Binding RemoveVoiceModelCommand}" IsVisible="{Binding VoiceModelDownloaded}"
-                HorizontalAlignment="Left" Content="{loc:Localize Voice_ModelRemove}" AutomationProperties.Name="{loc:Localize Voice_ModelRemove}" />
+        <Button x:Name="RemoveVoiceModelButton" Classes="icon" Command="{Binding RemoveVoiceModelCommand}" IsVisible="{Binding VoiceModelDownloaded}"
+                HorizontalAlignment="Left" AutomationProperties.Name="{loc:Localize Voice_ModelRemove}" ToolTip.Tip="{loc:Localize Voice_ModelRemove}">
+          <PathIcon Data="{icons:PeguIcon Delete}" />
+        </Button>
         <ItemsControl x:Name="DeclarationList" AutomationProperties.Name="{loc:Localize Companion_Declaration}" ItemsSource="{Binding Declaration}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="x:String">
@@ -94,8 +114,18 @@
         <TextBlock Classes="caption" Text="{loc:Localize Companion_ElsewhereKept}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                    IsVisible="{Binding OffersOthers}" />
         <WrapPanel ItemSpacing="8" LineSpacing="8">
-          <Button x:Name="ExportButton" Classes="outlined" Content="{loc:Localize Companion_Export}" />
-          <Button x:Name="DeleteAllButton" Classes="text" Content="{loc:Localize Companion_DeleteAll}" />
+          <Button x:Name="ExportButton" Classes="outlined" AutomationProperties.Name="{loc:Localize Companion_Export}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon Export}" />
+              <TextBlock Text="{loc:Localize Companion_Export}" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="DeleteAllButton" Classes="text" AutomationProperties.Name="{loc:Localize Companion_DeleteAll}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon DeleteSweep}" />
+              <TextBlock Text="{loc:Localize Companion_DeleteAll}" />
+            </StackPanel>
+          </Button>
         </WrapPanel>
       </StackPanel>
     </ScrollViewer>

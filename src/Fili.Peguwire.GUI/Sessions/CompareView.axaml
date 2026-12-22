@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
              xmlns:loc="using:Fili.Peguwire.Localization"
              xmlns:sessions="using:Fili.Peguwire.Sessions"
              x:Class="Fili.Peguwire.Sessions.CompareView"
@@ -23,7 +24,12 @@
   <DockPanel Margin="{DynamicResource PeguDialogPadding}">
 
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button x:Name="CloseButton" Classes="filled primary" Content="{loc:Localize Common_Ok}" IsDefault="True" IsCancel="True" />
+      <Button x:Name="CloseButton" Classes="filled primary" IsDefault="True" IsCancel="True" AutomationProperties.Name="{loc:Localize Common_Ok}">
+        <StackPanel Orientation="Horizontal">
+          <PathIcon Classes="start-icon" Data="{icons:PeguIcon Check}" />
+          <TextBlock Text="{loc:Localize Common_Ok}" />
+        </StackPanel>
+      </Button>
     </StackPanel>
 
     <StackPanel DockPanel.Dock="Top" Spacing="12">

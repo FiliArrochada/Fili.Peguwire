@@ -133,6 +133,9 @@ public sealed class ViewTests : IAsyncDisposable
         return window;
     }
 
+    /// <summary>A button's words: its text, or, where an icon leads it, the name that says them.</summary>
+    static string? Words(Button b) => b.Content as string ?? AutomationProperties.GetName(b);
+
     static void Settle()
     {
         Dispatcher.UIThread.RunJobs();
@@ -647,7 +650,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             var buttons = layer.GetVisualDescendants().OfType<Button>().ToList();
             var cancel = Assert.Single(buttons, b => b.IsCancel);
-            var end = Assert.Single(buttons, b => b.Content as string == "End");
+            var end = Assert.Single(buttons, b => Words(b) == "End");
             Assert.True(cancel.IsDefault);
             Assert.False(end.IsDefault || end.IsCancel);
             // The overlay's card heads it; the body does not say it again.
@@ -2052,7 +2055,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(Tr.GetStarted_Terminal, ControlAutomationPeer.CreatePeerForElement(steps[0]).GetName());
             Capture(window, "get-started-dark");
 
-            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == Tr.GetStarted_ShowMe).Command!.Execute(null);
+            layer.GetVisualDescendants().OfType<Button>().Single(b => Words(b) == Tr.GetStarted_ShowMe).Command!.Execute(null);
             Settle();
             var states = Assert.Single(layer.GetVisualDescendants().OfType<Shell.AgentStatesView>());
             Assert.Equal(4, states.GetVisualDescendants().OfType<Icons.PixelIcon>().Count(i => i.Art is not null));
@@ -2090,11 +2093,11 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, "ask-dark");
 
             var buttons = list.GetVisualDescendants().OfType<Button>().ToList();
-            buttons.Single(b => b.Content as string == Tr.Ask_Show).Command!.Execute(null);
-            buttons.Single(b => b.Content as string == Tr.Ask_Dismiss).Command!.Execute(null);
+            buttons.Single(b => Words(b) == Tr.Ask_Show).Command!.Execute(null);
+            buttons.Single(b => Words(b) == Tr.Ask_Dismiss).Command!.Execute(null);
             Settle();
             Assert.Equal((1, 1), (shown, dismissed));
-            Assert.DoesNotContain(buttons, b => b.IsVisible && b.Content as string == Tr.Ask_Review);
+            Assert.DoesNotContain(buttons, b => b.IsVisible && Words(b) == Tr.Ask_Review);
 
             // A link request this window can act on: Review, beside Show and Dismiss.
             var reviewed = 0;
@@ -2104,7 +2107,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.Contains(Fmt(Tr.Ask_LinkTitle, "helper", "desk"), list.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
             Capture(window, "ask-link-dark");
-            list.GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && b.Content as string == Tr.Ask_Review).Command!.Execute(null);
+            list.GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && Words(b) == Tr.Ask_Review).Command!.Execute(null);
             Settle();
             Assert.Equal(1, reviewed);
             AssertNoProblems();
@@ -2140,8 +2143,8 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, "rebooted-dark");
 
             var buttons = notice.GetVisualDescendants().OfType<Button>().ToList();
-            Assert.Contains(buttons, b => b.Content as string == Tr.Rebooted_Review);
-            buttons.Single(b => b.Content as string == Tr.Ask_Dismiss).Command!.Execute(null);
+            Assert.Contains(buttons, b => Words(b) == Tr.Rebooted_Review);
+            buttons.Single(b => Words(b) == Tr.Ask_Dismiss).Command!.Execute(null);
             Settle();
             Assert.False(notice.IsVisible);
             AssertNoProblems();
@@ -2681,7 +2684,7 @@ public sealed class ViewTests : IAsyncDisposable
 
             // Started fresh, its handoff written: the cue's entry in the advice log was acted on (design 28).
             (_actions.TurnEnds, _actions.FileThere, _actions.Starts) = ((true, null), true, "t9");
-            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Start fresh").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            layer.GetVisualDescendants().OfType<Button>().Single(b => Words(b) == "Start fresh").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             for (var i = 0; i < 100 && (await AdviceLoggedAsync()).FirstOrDefault().Entry?.Acted is null; i++)
                 await Task.Delay(20);
@@ -2797,6 +2800,7 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task An_agent_whose_same_call_keeps_failing_is_marked_quietly_and_said_once(string theme)
@@ -2903,7 +2907,7 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(settingsWindow, "settings-agents-dark");
 
             // A row per agent; only Claude, whose folder is there, offers Set up.
-            var setUp = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Content as string == "Set up…").ToList();
+            var setUp = view.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && Words(b) == "Set up…").ToList();
             Assert.Equal("Claude Code", ((Fili.Peguwire.AgentSetup.AgentSetupRowViewModel)Assert.Single(setUp).DataContext!).Title);
             // Each row's first line (the second is its skill's, for an agent that reads skills).
             var rows = view.GetVisualDescendants().OfType<Grid>().Where(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel s && s.Children[0] == g).ToList();
@@ -2922,26 +2926,26 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains("  {", lines);
             Assert.Equal("{\n  \"model\": \"opus\"\n}\n", pc.Text("/home/dev/.claude/settings.json"));
 
-            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Set up").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            layer.GetVisualDescendants().OfType<Button>().Single(b => Words(b) == "Set up").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             Assert.Contains("report claude Stop", pc.Text("/home/dev/.claude/settings.json"));
             Assert.Equal("Claude Code, reporting", ControlAutomationPeer.CreatePeerForElement(rows[0]).GetName());
-            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Remove").IsEnabled);
+            Assert.True(view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Words(b) == "Remove").IsEnabled);
 
             // Teach agents Peguwire (design 21 §10): Claude's skill line, apart from reporting; Teach all above.
             var skillLine = view.GetVisualDescendants().OfType<Grid>().Single(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel { Agent: Fili.Peguwire.AgentSetup.SetupAgent.Claude } && g.Parent is StackPanel s && s.Children[1] == g);
             Assert.Equal("Claude Code, Peguwire skill, not taught", ControlAutomationPeer.CreatePeerForElement(skillLine).GetName());
-            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Teach all…");
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Words(b) == "Teach all…");
             // Only where the agent is: Codex's row says it is not found, and has no skill line.
             Assert.Single(view.GetVisualDescendants().OfType<Grid>(), g => g.IsEffectivelyVisible && g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel && g.Parent is StackPanel s && s.Children[1] == g);
             Capture(settingsWindow, "settings-agents-teach-dark");
-            skillLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Teach…").Command!.Execute(null);
+            skillLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Words(b) == "Teach…").Command!.Execute(null);
             Settle();
             Assert.True(layer.IsVisible);
             Capture(window, "teach-confirm-dark");
             const string skill = "/home/dev/.claude/skills/peguwire/SKILL.md";
             Assert.Null(pc.Text(skill));
-            layer.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Teach").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            layer.GetVisualDescendants().OfType<Button>().Single(b => Words(b) == "Teach").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             Assert.StartsWith("---\nname: peguwire\n", pc.Text(skill));
             Assert.Equal("Claude Code, Peguwire skill, taught (0.0.0)", ControlAutomationPeer.CreatePeerForElement(skillLine).GetName());
@@ -3000,7 +3004,7 @@ public sealed class ViewTests : IAsyncDisposable
             view.FindControl<TabControl>("Pages")!.SelectedItem = view.FindControl<TabItem>("AgentsPage");
             Settle();
             // The agents page drawn: its Set up button for the computer's one agent folder.
-            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == Tr.Setup_SetUpAction);
+            Assert.Contains(view.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Words(b) == Tr.Setup_SetUpAction);
             CaptureForGuide(settingsWindow, "settings-agents");
 
             // Agent comparisons on its Agents tab, from the same sessions the comparisons test reads.
@@ -3194,12 +3198,12 @@ public sealed class ViewTests : IAsyncDisposable
         {
             var choice = window.GetVisualDescendants().OfType<ComboBox>().Single();
             Assert.Equal(1, choice.SelectedIndex);   // the unavailable one is listed, not opened on
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey));
 
             choice.SelectedIndex = 0;
             Settle();
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "No relay is set.");
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey));
             AssertNoProblems();
         }
         finally
@@ -3220,7 +3224,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(Shown(NetworkLetIn.PrivateNote).IsEffectivelyVisible);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == NetworkLetIn.PublicNote);
 
-            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "198.51.100.7 (ZeroTier One)"))
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), "198.51.100.7 (ZeroTier One)"))
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             Capture(window, "pair-give-public-network");
@@ -3291,7 +3295,7 @@ public sealed class ViewTests : IAsyncDisposable
             IEnumerable<string> Texts() => window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? "");
             void Click(string text)
             {
-                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text) && b.IsEffectivelyVisible)
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), text) && b.IsEffectivelyVisible)
                     .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle();
             }
@@ -3321,8 +3325,8 @@ public sealed class ViewTests : IAsyncDisposable
             core.Offline = true;
             Click(tr.Pair_Unlink);
             Assert.Contains(Localization.Texts.Fmt(tr.Pair_LinkFailed, "Not connected."), Texts());
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, tr.Pair_Unlink));
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, tr.Pair_Link));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), tr.Pair_Unlink));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), tr.Pair_Link));
             AssertNoProblems();
         }
         finally
@@ -3340,7 +3344,7 @@ public sealed class ViewTests : IAsyncDisposable
         var window = Show(Pairing.PairingDialogs.PairDevice([letIn], null, () => closed = true), 560, 760);
         try
         {
-            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
+            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), text));
             Control? Focused() => window.FocusManager?.GetFocusedElement() as Control;
             void Click(string text)
             {
@@ -3390,7 +3394,7 @@ public sealed class ViewTests : IAsyncDisposable
         var window = Show(Pairing.PairingDialogs.PairDevice([new OfferingLetIn()], null, () => { }, arrivals: arrivals), 560, 760);
         try
         {
-            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text));
+            Button Labelled(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), text));
             bool Says(string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text);
 
             window.GetVisualDescendants().OfType<TextBox>().First().Text = "Tablet";
@@ -3412,7 +3416,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.Null(FindIn<Pairing.QrView>(window));
             Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
-            Assert.Empty(window.GetVisualDescendants().OfType<Button>().Where(b => Equals(b.Content, Localization.Texts.Tr.Common_Cancel)));
+            Assert.Empty(window.GetVisualDescendants().OfType<Button>().Where(b => Equals(Words(b), Localization.Texts.Tr.Common_Cancel)));
             Assert.NotNull(Labelled(Localization.Texts.Tr.Common_Done));
             CaptureForGuide(window, "pair-arrived");
             AssertNoProblems();
@@ -3481,7 +3485,7 @@ public sealed class ViewTests : IAsyncDisposable
         var closed = false;
         try
         {
-            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey))
+            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey))
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             TextBlock? Said() => window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Text == letIn.Seen!.Text && t.IsVisible);
@@ -3527,7 +3531,7 @@ public sealed class ViewTests : IAsyncDisposable
         {
             void Click(string text)
             {
-                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text))
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), text))
                     .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle();
             }
@@ -3544,7 +3548,7 @@ public sealed class ViewTests : IAsyncDisposable
             Click(Localization.Texts.Tr.Pair_Unpair);
             Assert.Equal(["k1"], letIn.Unpaired);
             Assert.False(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey));
             AssertNoProblems();
         }
         finally
@@ -3576,14 +3580,14 @@ public sealed class ViewTests : IAsyncDisposable
         {
             void Click(string text)
             {
-                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, text))
+                window.GetVisualDescendants().OfType<Button>().Single(b => Equals(Words(b), text))
                     .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Settle();
             }
 
             // Not set up: its address and key, not this computer's address and port.
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == relay.SetupExplain);
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey));
             var boxes = window.GetVisualDescendants().OfType<TextBox>().ToList();
             Assert.Equal('•', boxes[1].PasswordChar);
             (boxes[0].Text, boxes[1].Text) = ("bad", "");
@@ -3601,7 +3605,7 @@ public sealed class ViewTests : IAsyncDisposable
             Click(Localization.Texts.Tr.Pair_SetupChange);
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Localization.Texts.Tr.Pair_SetupKeepKey);
             Click(Localization.Texts.Tr.Common_Back);
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, Localization.Texts.Tr.Pair_AddKey));
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Pair_AddKey));
             AssertNoProblems();
         }
         finally
@@ -3907,7 +3911,7 @@ public sealed class ViewTests : IAsyncDisposable
             Button AgentAt(string name, string room) => cutaway.GetVisualDescendants().OfType<Button>().Single(b =>
                 (AutomationProperties.GetName(b) ?? "").StartsWith(name, StringComparison.Ordinal) &&
                 (AutomationProperties.GetName(b) ?? "").Contains(room, StringComparison.Ordinal));
-            Button CardAction(string label) => cutaway.PreviewContent!.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, label));
+            Button CardAction(string label) => cutaway.PreviewContent!.GetLogicalDescendants().OfType<Button>().Single(b => Equals(Words(b), label));
             void Click(Button button)
             {
                 button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -4021,7 +4025,7 @@ public sealed class ViewTests : IAsyncDisposable
             Click(CardAction(Tr.Pasture_StudyRead));
             Assert.False(cutaway.IsEffectivelyVisible);
             Assert.Contains(window.GetVisualDescendants().OfType<SelectableTextBlock>(), t => t.IsEffectivelyVisible && t.Text == Pasture.ValleyStudySample.Request);
-            var back = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, Tr.Common_Back));
+            var back = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(Words(b), Tr.Common_Back));
             Click(back);
             Assert.True(cutaway.IsEffectivelyVisible);
             var lateOpen = CardAction(Tr.Pasture_OpenTerminal);
@@ -4035,7 +4039,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Same(permission, AgentAt("Ash", "East Farm / Workshop"));
             Assert.Equal(liveRoomPosition, permission.TranslatePoint(default, land));
             Assert.Contains(cutaway.GetVisualDescendants().OfType<Button>(),
-                b => b.IsEffectivelyVisible && Equals(b.Content, Tr.Main_Reconnect));
+                b => b.IsEffectivelyVisible && Equals(Words(b), Tr.Main_Reconnect));
             Assert.Contains(Tr.Pasture_StudyPermission, AutomationProperties.GetItemStatus(permission));
             Click(permission);
             Assert.False(CardAction(Tr.Pasture_OpenTerminal).IsVisible);
@@ -4160,7 +4164,7 @@ public sealed class ViewTests : IAsyncDisposable
             agent.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
             Assert.True(_vm.ShowsPasture); // the card, not the terminal yet
-            cutaway.PreviewContent!.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, Tr.Pasture_OpenTerminal))
+            cutaway.PreviewContent!.GetLogicalDescendants().OfType<Button>().Single(b => Equals(Words(b), Tr.Pasture_OpenTerminal))
                 .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Settle();
 

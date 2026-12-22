@@ -54,7 +54,12 @@
             <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding VoiceModelProgressText}" />
           </StackPanel>
           <Button x:Name="CancelVoiceModelButton" Classes="outlined" Command="{Binding CancelVoiceModelCommand}" HorizontalAlignment="Left"
-                  Content="{loc:Localize Companion_LocalCancel}" AutomationProperties.Name="{loc:Localize Companion_LocalCancel}" />
+                  AutomationProperties.Name="{loc:Localize Companion_LocalCancel}">
+            <StackPanel Orientation="Horizontal">
+              <PathIcon Classes="start-icon" Data="{icons:PeguIcon Close}" />
+              <TextBlock Text="{loc:Localize Companion_LocalCancel}" />
+            </StackPanel>
+          </Button>
         </StackPanel>
         <Button x:Name="DownloadVoiceButton" DockPanel.Dock="Bottom" Classes="outlined" Margin="0,6,0,0" HorizontalAlignment="Left"
                 IsVisible="{Binding VoiceDownloadOffered}" Command="{Binding DownloadVoiceCommand}" Content="{Binding VoiceDownloadText}"
@@ -106,8 +111,18 @@
                        IsVisible="{Binding FreshAfter, FallbackValue=False}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-              <Button Classes="text" Content="{loc:Localize Companion_CardRefuse}" Command="{Binding RefuseCardCommand}" IsDefault="True" />
-              <Button Classes="outlined" Content="{loc:Localize Companion_CardShare}" Command="{Binding ShareCardCommand}" />
+              <Button Classes="text" Command="{Binding RefuseCardCommand}" IsDefault="True" AutomationProperties.Name="{loc:Localize Companion_CardRefuse}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Classes="start-icon" Data="{icons:PeguIcon Cancel}" />
+                  <TextBlock Text="{loc:Localize Companion_CardRefuse}" />
+                </StackPanel>
+              </Button>
+              <Button Classes="outlined" Command="{Binding ShareCardCommand}" AutomationProperties.Name="{loc:Localize Companion_CardShare}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Classes="start-icon" Data="{icons:PeguIcon ShareVariant}" />
+                  <TextBlock Text="{loc:Localize Companion_CardShare}" />
+                </StackPanel>
+              </Button>
             </StackPanel>
           </StackPanel>
         </Border>
@@ -151,7 +166,12 @@
             <TextBox x:Name="NoteBox" Text="{Binding NoteDraft}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="200"
                      AutomationProperties.Name="{loc:Localize Companion_NoteText}" />
             <Button Classes="outlined" HorizontalAlignment="Right" Command="{Binding SaveNoteCommand}"
-                    Content="{loc:Localize Companion_NoteSave}" AutomationProperties.Name="{loc:Localize Companion_NoteSave}" />
+                    AutomationProperties.Name="{loc:Localize Companion_NoteSave}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Classes="start-icon" Data="{icons:PeguIcon ContentSave}" />
+                <TextBlock Text="{loc:Localize Companion_NoteSave}" />
+              </StackPanel>
+            </Button>
             <ItemsControl x:Name="NoteList" AutomationProperties.Name="{loc:Localize Companion_Notes}" ItemsSource="{Binding Notes}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="c:NoteRow">
@@ -177,8 +197,10 @@
         </Expander>
 
         <!-- The companion's settings are a page of the Settings window; this opens it there. -->
-        <Button x:Name="OpenSettingsButton" Classes="outlined" HorizontalAlignment="Left" Command="{Binding OpenSettingsCommand}"
-                Content="{loc:Localize Companion_Settings}" AutomationProperties.Name="{loc:Localize Companion_Settings}" />
+        <Button x:Name="OpenSettingsButton" Classes="icon" HorizontalAlignment="Left" Command="{Binding OpenSettingsCommand}"
+                AutomationProperties.Name="{loc:Localize Companion_Settings}" ToolTip.Tip="{loc:Localize Companion_Settings}">
+          <PathIcon Data="{icons:PeguIcon Cog}" />
+        </Button>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

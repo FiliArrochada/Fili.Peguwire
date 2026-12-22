@@ -26,6 +26,8 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Buttons lead with an icon.** Everyday actions such as *Browse*, *Remove* and *Dismiss* are now icons, named
+  in their tooltip; every other button shows an icon beside its words, in every window and dialog.
 - **A shorter tooltip on an agent's row.** Who shares the agent's working tree now shows only when you
   hover the folder mark, not in the row's tooltip.
 - **The theme and language menus mark your choice the usual way.** Each row now ends in a round

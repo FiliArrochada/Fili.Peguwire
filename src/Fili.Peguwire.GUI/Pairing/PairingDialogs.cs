@@ -6,6 +6,8 @@ using Avalonia.Media;
 using static Fili.Peguwire.Localization.Texts;
 using Fili.Peguwire.Transport;
 
+using Fili.Peguwire.Shell;
+
 namespace Fili.Peguwire.Pairing;
 
 /// <summary>
@@ -48,7 +50,7 @@ public static class PairingDialogs
             return content;
         // A computer reached another way (a jump host, WSL, a script) is a typed connection in Settings.
         // Text above its button, as a dialog sized to its content measures a row before its text wraps.
-        var open = Button(Tr.Pair_AddConnection, addConnection);
+        var open = Button(Tr.Pair_AddConnection, Material.Icons.MaterialIconKind.Plus, addConnection);
         open.HorizontalAlignment = HorizontalAlignment.Right;
         var other = new StackPanel { Margin = new Thickness(24, 0, 24, 16), MaxWidth = 480, Spacing = 4, Children = { Caption(Tr.Pair_OtherWay), open } };
         var divider = new Border { Height = 1, Margin = new Thickness(24, 0, 24, 12) };
@@ -156,7 +158,7 @@ public static class PairingDialogs
             body.Children.Clear();
             body.Children.Add(Text(why));
             AddDevices(() => ShowUnavailable(why));
-            var ok = Button(Tr.Common_Ok, close, primary: true);
+            var ok = Button(Tr.Common_Ok, Material.Icons.MaterialIconKind.Check, close, primary: true);
             body.Children.Add(Buttons(ok));
             FocusSoon(ok);
         }
@@ -186,8 +188,8 @@ public static class PairingDialogs
             setupError.Bind(TextBlock.ForegroundProperty, setupError.GetResourceObservable("FiliErrorTextBrush"));
             setupError.IsVisible = false;
             body.Children.Add(setupError);
-            var leave = setup.IsSetUp ? Button(Tr.Common_Back, () => ShowStart()) : Button(Tr.Common_Cancel, close);
-            body.Children.Add(Buttons(leave, Button(Tr.Common_Save, () =>
+            var leave = setup.IsSetUp ? Button(Tr.Common_Back, Material.Icons.MaterialIconKind.ArrowLeft, () => ShowStart()) : Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, close);
+            body.Children.Add(Buttons(leave, Button(Tr.Common_Save, Material.Icons.MaterialIconKind.ContentSave, () =>
             {
                 if (setup.SetUp(address.Text ?? "", key.Text ?? "") is { } wrong)
                 {
@@ -226,7 +228,7 @@ public static class PairingDialogs
             {
                 // Reached through what was set up, not at an address of this machine's.
                 var through = new DockPanel();
-                var change = Button(Tr.Pair_SetupChange, () => ShowSetup(setup));
+                var change = Button(Tr.Pair_SetupChange, Material.Icons.MaterialIconKind.Pencil, () => ShowSetup(setup));
                 DockPanel.SetDock(change, Dock.Right);
                 through.Children.Add(change);
                 through.Children.Add(Text(Fmt(Tr.Pair_Through, setup.Through)));
@@ -244,8 +246,8 @@ public static class PairingDialogs
                 // No address of this machine's to ask for: the code says how the device finds it.
                 body.Children.Add(More([pairing.Explain, .. pairing.Notes]));
                 AddDevices(() => ShowStart());
-                body.Children.Add(Buttons(Button(Tr.Common_Cancel, close),
-                    Button(Tr.Pair_AddKey, () => ShowCode(name.Text ?? Tr.Pair_DefaultDeviceName, pairing.DefaultHost, pairing.DefaultPort), primary: true)));
+                body.Children.Add(Buttons(Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, close),
+                    Button(Tr.Pair_AddKey, Material.Icons.MaterialIconKind.KeyPlus, () => ShowCode(name.Text ?? Tr.Pair_DefaultDeviceName, pairing.DefaultHost, pairing.DefaultPort), primary: true)));
                 return;
             }
 
@@ -300,7 +302,7 @@ public static class PairingDialogs
                 var picks = new WrapPanel();
                 foreach (var a in addresses)
                 {
-                    var pick = Button(Fmt(Tr.Pair_AddressPick, a.Address, Transport.SafeText.OneLine(a.Adapter, 60)), () => host.Text = a.Address);
+                    var pick = Button(Fmt(Tr.Pair_AddressPick, a.Address, Transport.SafeText.OneLine(a.Adapter, 60)), Material.Icons.MaterialIconKind.IpNetwork, () => host.Text = a.Address);
                     pick.Margin = new Thickness(0, 0, 8, 4);
                     picks.Children.Add(pick);
                 }
@@ -312,7 +314,7 @@ public static class PairingDialogs
             body.Children.Add(whereError);
             body.Children.Add(More([pairing.Explain, Tr.Pair_AddressNote, .. pairing.Notes]));
             AddDevices(() => ShowStart());
-            body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), Button(Tr.Pair_AddKey, () =>
+            body.Children.Add(Buttons(Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, close), Button(Tr.Pair_AddKey, Material.Icons.MaterialIconKind.KeyPlus, () =>
             {
                 var address = (host.Text ?? "").Trim();
                 if (Uri.CheckHostName(address) == UriHostNameType.Unknown || !int.TryParse(port.Text, out var number) || number is < 1 or > 65535)
@@ -369,7 +371,7 @@ public static class PairingDialogs
                 else
                     ShowStart();
             });
-            var done = Button(Tr.Common_Done, close, primary: true);
+            var done = Button(Tr.Common_Done, Material.Icons.MaterialIconKind.Check, close, primary: true);
             body.Children.Add(Buttons(done));
             Avalonia.Threading.Dispatcher.UIThread.Post(() => done.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
         }
@@ -385,8 +387,8 @@ public static class PairingDialogs
             {
                 body.Children.Clear();
                 body.Children.Add(Text(Fmt(Tr.Pair_CouldNot, e.Message)));
-                var shut = Button(Tr.Common_Close, close, primary: true);
-                body.Children.Add(Buttons(Button(Tr.Common_Back, () => ShowStart(deviceName, address, portNumber)), shut));
+                var shut = Button(Tr.Common_Close, Material.Icons.MaterialIconKind.Close, close, primary: true);
+                body.Children.Add(Buttons(Button(Tr.Common_Back, Material.Icons.MaterialIconKind.ArrowLeft, () => ShowStart(deviceName, address, portNumber)), shut));
                 FocusSoon(shut);
                 return;
             }
@@ -486,8 +488,8 @@ public static class PairingDialogs
             // Cancel (owner: named so, and it goes back) takes the key just added out again (no device has
             // it yet, or the one that scanned it can no longer connect) and returns to the form as typed,
             // saying why when the key could not be taken out. Done keeps it, listed with Unpair.
-            var done = Button(Tr.Common_Done, close, primary: true);
-            body.Children.Add(Buttons(Button(Tr.Common_Cancel, () =>
+            var done = Button(Tr.Common_Done, Material.Icons.MaterialIconKind.Check, close, primary: true);
+            body.Children.Add(Buttons(Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, () =>
             {
                 try
                 {
@@ -529,8 +531,8 @@ public static class PairingDialogs
             said.IsVisible = said.Text.Length > 0;
             buttons.Children.Clear();
             buttons.Children.Add(linked
-                ? Button(Tr.Pair_Unlink, () => _ = ChangeAsync(() => links.UnlinkAsync(computer), false))
-                : Button(Tr.Pair_Link, Ask));
+                ? Button(Tr.Pair_Unlink, Material.Icons.MaterialIconKind.LinkOff, () => _ = ChangeAsync(() => links.UnlinkAsync(computer), false))
+                : Button(Tr.Pair_Link, Material.Icons.MaterialIconKind.Link, Ask));
         }
 
         // What a link allows, said before it is made; Cancel leaves everything as it was.
@@ -539,8 +541,8 @@ public static class PairingDialogs
             said.Text = Fmt(Tr.Pair_LinkConfirm, computer);
             said.IsVisible = true;
             buttons.Children.Clear();
-            buttons.Children.Add(Button(Tr.Pair_LinkYes, () => _ = ChangeAsync(() => links.LinkAsync(computer), true), primary: true));
-            buttons.Children.Add(Button(Tr.Common_Cancel, () => Show(false)));
+            buttons.Children.Add(Button(Tr.Pair_LinkYes, Material.Icons.MaterialIconKind.Link, () => _ = ChangeAsync(() => links.LinkAsync(computer), true), primary: true));
+            buttons.Children.Add(Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, () => Show(false)));
         }
 
         async Task ChangeAsync(Func<Task> change, bool linkedAfter)
@@ -595,7 +597,7 @@ public static class PairingDialogs
         var body = Body(480);
         body.Children.Add(Text(Fmt(Tr.Ask_LinkReview, computer)));
         body.Children.Add(LinkLine(links, computer));
-        body.Children.Add(Buttons(Button(Tr.Common_Done, close, primary: true)));
+        body.Children.Add(Buttons(Button(Tr.Common_Done, Material.Icons.MaterialIconKind.Check, close, primary: true)));
         return body;
     }
 
@@ -620,7 +622,7 @@ public static class PairingDialogs
                 foreach (var machine in pairing.Machines)
                 {
                     var row = new DockPanel();
-                    var forget = Button(Tr.Pair_Forget, () =>
+                    var forget = Button(Tr.Pair_Forget, Material.Icons.MaterialIconKind.Delete, () =>
                     {
                         pairing.Forget(machine.Id);
                         Fill();
@@ -670,14 +672,14 @@ public static class PairingDialogs
         body.Children.Add(saveNote);
 
         var details = "";
-        var copy = Button(Tr.Pair_CopyDetails, () => { });
+        var copy = Button(Tr.Pair_CopyDetails, Material.Icons.MaterialIconKind.ContentCopy, () => { });
         copy.Click += async (_, _) =>
         {
             if (!await CopyTextAsync(copy, details))
                 (status.Text, status.IsVisible) = (Tr.Pair_CopyFailed, true);
         };
-        var saveAnyway = Button(Tr.Pair_SaveAnyway, () => { });
-        var pair = Button(Tr.Pair_Pair, () => { }, primary: true);
+        var saveAnyway = Button(Tr.Pair_SaveAnyway, Material.Icons.MaterialIconKind.ContentSave, () => { });
+        var pair = Button(Tr.Pair_Pair, Material.Icons.MaterialIconKind.LinkVariant, () => { }, primary: true);
         copy.IsVisible = saveAnyway.IsVisible = false;
 
         void Keep(string text)
@@ -696,7 +698,7 @@ public static class PairingDialogs
             {
                 saveAsked = true;
                 saveNote.IsVisible = true;
-                saveAnyway.Content = Tr.Pair_SaveAnywayYes;
+                saveAnyway.WithIcon(Material.Icons.MaterialIconKind.ContentSave, Tr.Pair_SaveAnywayYes);
                 return;
             }
 
@@ -735,11 +737,11 @@ public static class PairingDialogs
             saveNote.Text = Fmt(Tr.Pair_SaveAnywayNote, result.Name);
             details = result.Details;
             copy.IsVisible = saveAnyway.IsVisible = true;
-            pair.Content = Tr.Pair_TryAgain;
+            pair.WithIcon(Material.Icons.MaterialIconKind.Refresh, Tr.Pair_TryAgain);
             // It was disabled while checking, which took focus away: back on Try again for a keyboard and a screen reader.
             Avalonia.Threading.Dispatcher.UIThread.Post(() => pair.Focus(NavigationMethod.Tab), Avalonia.Threading.DispatcherPriority.Loaded);
         };
-        body.Children.Add(Buttons(Button(Tr.Common_Cancel, close), copy, saveAnyway, pair));
+        body.Children.Add(Buttons(Button(Tr.Common_Cancel, Material.Icons.MaterialIconKind.Close, close), copy, saveAnyway, pair));
         return body;
     }
 
@@ -778,9 +780,11 @@ public static class PairingDialogs
         if (copied)
         {
             var before = button.Content;
-            button.Content = Tr.Pair_Copied;
+            var name = Avalonia.Automation.AutomationProperties.GetName(button);
+            button.WithIcon(Material.Icons.MaterialIconKind.Check, Tr.Pair_Copied);
             await Task.Delay(TimeSpan.FromSeconds(2));
             button.Content = before;
+            Avalonia.Automation.AutomationProperties.SetName(button, name);
         }
 
         return copied;
@@ -862,16 +866,16 @@ public static class PairingDialogs
     static Control DeviceRow(PairedDevice device, Action unpair)
     {
         var row = new DockPanel();
-        var button = Button(Tr.Pair_Unpair, unpair);
+        var button = Button(Tr.Pair_Unpair, Material.Icons.MaterialIconKind.LinkOff, unpair);
         DockPanel.SetDock(button, Dock.Right);
         row.Children.Add(button);
         row.Children.Add(new TextBlock { Text = Fmt(Tr.Pair_Paired, device.Name), Classes = { "body2" }, VerticalAlignment = VerticalAlignment.Center });
         return row;
     }
 
-    static Button Button(string text, Action action, bool primary = false)
+    static Button Button(string text, Material.Icons.MaterialIconKind icon, Action action, bool primary = false)
     {
-        var button = new Button { Content = text, Classes = { primary ? "filled" : "text" } };
+        var button = new Button { Classes = { primary ? "filled" : "text" } }.WithIcon(icon, text);
         if (primary)
             button.Classes.Add("primary");
         button.Click += (_, _) => action();

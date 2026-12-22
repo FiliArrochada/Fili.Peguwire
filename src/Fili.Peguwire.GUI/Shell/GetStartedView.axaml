@@ -25,7 +25,12 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <Button Classes="text small" HorizontalAlignment="Right" Content="{loc:Localize GetStarted_Hide}"
-            Command="{Binding HideCommand}" IsVisible="{Binding Shows}" />
+    <Button Classes="text small" HorizontalAlignment="Right"
+            Command="{Binding HideCommand}" IsVisible="{Binding Shows}" AutomationProperties.Name="{loc:Localize GetStarted_Hide}">
+      <StackPanel Orientation="Horizontal">
+        <PathIcon Classes="start-icon" Data="{icons:PeguIcon EyeOff}" />
+        <TextBlock Text="{loc:Localize GetStarted_Hide}" />
+      </StackPanel>
+    </Button>
   </StackPanel>
 </UserControl>
