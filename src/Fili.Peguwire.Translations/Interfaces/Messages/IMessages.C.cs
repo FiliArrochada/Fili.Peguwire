@@ -178,6 +178,7 @@ public partial interface IMessages
     /// <summary>Where the text box would be while BR5 is the brain: it takes no typed words, only its buttons.</summary>
     string Companion_ButtonsOnly { get; }
     string Companion_NobodyWaits { get; }
+    string Companion_AsksLink { get; }
     /// <summary>{0} the terminal's name, {1} whole minutes waiting.</summary>
     string Companion_Waits { get; }
     string Companion_NothingFinished { get; }

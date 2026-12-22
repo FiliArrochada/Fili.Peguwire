@@ -16,8 +16,9 @@ namespace Fili.Peguwire.Shell;
 /// <param name="showError">Says that an ask could not be cleared.</param>
 /// <param name="reach">Whether this window can link a computer for an ask on that computer's core; none: it never can.</param>
 /// <param name="review">Opens the link option for a computer, behind its confirmation; done once closed.</param>
+/// <param name="copy">Puts a handed command on the clipboard; none: no copy button.</param>
 public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Action<string> showError,
-    Func<Machine, string, LinkReach>? reach = null, Func<string, Task>? review = null) : ObservableObject
+    Func<Machine, string, LinkReach>? reach = null, Func<string, Task>? review = null, Func<string, Task>? copy = null) : ObservableObject
 {
     readonly Dictionary<Machine, AsksStore> _stores = [];
 
@@ -74,7 +75,8 @@ public sealed partial class AskList(Func<TerminalItemViewModel, Task> open, Acti
                         await review(computer);
                         await ClearAsync(machine, address, at);
                     }
-                    : null));
+                    : null,
+                copy));
         }
         HasAsks = Items.Count > 0;
     }

@@ -16,8 +16,8 @@ public static class TerminalRoles
 
     /// <summary>
     /// <paramref name="text"/> as a role: trimmed and lowercased, a letter then letters, digits and hyphens,
-    /// at most <see cref="MaxLength"/>. Empty is "no role" (<c>""</c>, which removes the label); anything
-    /// else is null, refused.
+    /// at most <see cref="MaxLength"/>, and not shaped like an address (<c>t7</c>). Empty is "no role" (<c>""</c>,
+    /// which removes the label); anything else is null, refused.
     /// </summary>
     public static string? Normalize(string? text)
     {
@@ -29,6 +29,9 @@ public static class TerminalRoles
         foreach (var c in role)
             if (c is not ((>= 'a' and <= 'z') or (>= '0' and <= '9') or '-'))
                 return null;
+        // Shaped like an address (t7): a missing terminal would be taken for a role waiting for its holder.
+        if (role.Length > 1 && role[0] == 't' && role.Skip(1).All(char.IsAsciiDigit))
+            return null;
         return role;
     }
 

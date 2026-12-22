@@ -17,6 +17,9 @@ public partial class English
     public string Ask_LinkReview => "An agent asked about {0}. Nothing changes until you choose below.";
     public string Ask_LinkNotJoined => "This computer has not joined a computer called {0}.";
     public string Ask_LinkElsewhere => "Only Peguwire on that terminal's computer can do this, under {0}.";
+    public string Ask_CommandTitle => "{0} hands you a command to run";
+    public string Ask_CommandNever => "Peguwire never runs it: copy it and run it where you choose.";
+    public string Ask_Copy => "Copy command";
     public string Agent_Context => "context {0:0}%";
     public string Agent_CompactedOnce => "compacted once";
     public string Agent_CompactedMany => "compacted {0} times";

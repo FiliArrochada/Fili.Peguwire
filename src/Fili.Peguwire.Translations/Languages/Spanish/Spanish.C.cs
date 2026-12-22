@@ -171,6 +171,7 @@ public partial class Spanish
     public string Companion_Br5Intro => "Sin modelo, respondo solo con los datos del propio Peguwire, mediante estos botones:";
     public string Companion_ButtonsOnly => "Sin modelo, pregunte con los botones de arriba. Para escribir preguntas, elija un cerebro en los ajustes del compañero.";
     public string Companion_NobodyWaits => "Ningún terminal le necesita.";
+    public string Companion_AsksLink => "{0} pide que los terminales de este ordenador alcancen otro ordenador";
     public string Companion_Waits => "{0} le necesita ({1} min).";
     public string Companion_NothingFinished => "Nada terminó desde la última vez que miró.";
     public string Companion_Finished => "{0} terminó un turno a las {1}.";

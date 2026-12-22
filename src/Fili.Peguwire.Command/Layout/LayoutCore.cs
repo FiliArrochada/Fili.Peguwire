@@ -19,6 +19,15 @@ internal interface ILayoutCore
     /// <summary>Writes if <paramref name="version"/> is still current; false on a conflict.</summary>
     Task<bool> TrySetAsync(string name, JsonElement value, ulong version, CancellationToken cancel);
 
+    /// <summary>
+    /// A document on a machine linked to this core (<paramref name="machine"/>, as <c>hc machine ls</c> names it),
+    /// through this core (D95). Only <c>mail</c> calls it, to leave a message where its terminal reads it.
+    /// </summary>
+    Task<(JsonElement Value, ulong Version)> GetOnAsync(string name, string machine, CancellationToken cancel);
+
+    /// <summary>Writes a linked machine's document if <paramref name="version"/> is still current there; false on a conflict.</summary>
+    Task<bool> TrySetOnAsync(string name, JsonElement value, ulong version, string machine, CancellationToken cancel);
+
     /// <summary>Starts a terminal; its address, or the core's reason it did not start. Only <c>again</c> calls it.</summary>
     Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options, CancellationToken cancel);
 
@@ -49,6 +58,25 @@ internal sealed class HerdrLayoutCore(HerdrConnection core) : ILayoutCore
         try
         {
             await core.Documents.SetAsync(name, value, version, cancel).ConfigureAwait(false);
+            return true;
+        }
+        catch (HerdrRpcException e) when (e.Kind == HerdrErrorKinds.Conflict)
+        {
+            return false;
+        }
+    }
+
+    public async Task<(JsonElement Value, ulong Version)> GetOnAsync(string name, string machine, CancellationToken cancel)
+    {
+        var got = await core.Documents.GetAsync(name, machine, cancel).ConfigureAwait(false);
+        return (got.Value, got.Version);
+    }
+
+    public async Task<bool> TrySetOnAsync(string name, JsonElement value, ulong version, string machine, CancellationToken cancel)
+    {
+        try
+        {
+            await core.Documents.SetAsync(name, value, version, machine, cancel).ConfigureAwait(false);
             return true;
         }
         catch (HerdrRpcException e) when (e.Kind == HerdrErrorKinds.Conflict)

@@ -50,6 +50,24 @@ public sealed class LayoutVerbsTests
             return Task.FromResult(true);
         }
 
+        /// <summary>Linked machines' documents, by machine then name; a machine in <see cref="Unreachable"/> refuses.</summary>
+        public Dictionary<(string Machine, string Name), (JsonElement Value, ulong Version)> On { get; } = [];
+        public HashSet<string> Unreachable { get; } = [];
+
+        public Task<(JsonElement Value, ulong Version)> GetOnAsync(string name, string machine, CancellationToken cancel) =>
+            Unreachable.Contains(machine)
+                ? throw new HerdrNet.HerdrRpcException("doc.get", -32000, "the machine is not connected", "unavailable", null)
+                : Task.FromResult(On.TryGetValue((machine, name), out var d) ? d : (JsonDocument.Parse("null").RootElement, 0UL));
+
+        public Task<bool> TrySetOnAsync(string name, JsonElement value, ulong version, string machine, CancellationToken cancel)
+        {
+            var current = On.TryGetValue((machine, name), out var d) ? d.Version : 0;
+            if (version != current)
+                return Task.FromResult(false);
+            On[(machine, name)] = (value, current + 1);
+            return Task.FromResult(true);
+        }
+
         /// <summary>What each start was given, in order; a start is refused while <see cref="RunRefusal"/> is set.</summary>
         public List<TerminalRunOptions> Started { get; } = [];
         public string? RunRefusal { get; set; }
@@ -231,6 +249,45 @@ public sealed class LayoutVerbsTests
     {
         Assert.Equal(code, await Run(caller, args));
         Assert.Empty(_core.Asks.Asks);
+    }
+
+    [Fact]
+    public async Task Hand_only_leaves_the_person_the_command_word_for_word_from_the_asking_terminal()
+    {
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "hand", "--note", "the release", "--", "  git push --tags origin main "));
+        var ask = _core.Asks.Asks["t1"];
+        Assert.Equal("git push --tags origin main", ask.Command);
+        Assert.Equal(("t1", "the release"), (ask.By, ask.Note));
+        Assert.Null(ask.Computer);
+        Assert.Contains("Peguwire never runs it", _out.ToString());
+        // Nothing runs, nothing is made unread or started.
+        Assert.Empty(_core.Labelled);
+        Assert.Empty(_core.Started);
+
+        // The asking terminal's newest ask replaces its last, whichever kind.
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "link", "desk"));
+        Assert.Null(_core.Asks.Asks["t1"].Command);
+    }
+
+    [Theory]
+    [InlineData(null, LayoutVerbs.NotDone, "hand", "git push")]             // outside a terminal: no one is handing it
+    [InlineData("t1", LayoutVerbs.Usage, "hand")]                          // no command
+    [InlineData("t1", LayoutVerbs.Usage, "hand", "git", "push")]           // two arguments: quote it as one
+    [InlineData("t1", LayoutVerbs.Usage, "hand", "git add .\ngit commit")]  // two lines would run as two
+    [InlineData("t1", LayoutVerbs.Usage, "hand", "  ")]
+    [InlineData("t1", LayoutVerbs.Usage, "hand", "--run", "git push")]
+    public async Task A_handed_command_with_no_asker_or_not_one_line_is_refused(string? caller, int code, params string[] args)
+    {
+        Assert.Equal(code, await Run(caller, args));
+        Assert.Empty(_core.Asks.Asks);
+    }
+
+    [Fact]
+    public async Task A_command_too_long_is_refused_never_cut()
+    {
+        Assert.Equal(LayoutVerbs.Usage, await Run("t1", "hand", new string('x', AsksDocument.MaxCommand + 1)));
+        Assert.Empty(_core.Asks.Asks);
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "hand", new string('x', AsksDocument.MaxCommand)));
     }
 
     [Fact]

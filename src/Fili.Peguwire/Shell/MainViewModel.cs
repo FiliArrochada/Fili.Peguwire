@@ -71,18 +71,22 @@ public sealed partial class MainViewModel : ObservableObject
     public MainViewModel(MachineRegistry computers, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
-        Pairing.IComputerJoining? joins = null, SshQuestions? questions = null, ILocalProcesses? processes = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes)
+        Pairing.IComputerJoining? joins = null, SshQuestions? questions = null, ILocalProcesses? processes = null,
+        Func<Machine, MailStore>? mailStores = null, Func<Machine, AsksStore>? asksStores = null)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes, mailStores, asksStores)
     {
     }
 
     MainViewModel(MachineRegistry computers, Machine primary, SettingsStore settings, IUiDispatcher ui, Func<ITerminalView> views, ILoggerFactory loggers,
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
-        SshQuestions? questions, ILocalProcesses? processes)
+        SshQuestions? questions, ILocalProcesses? processes, Func<Machine, MailStore>? mailStores,
+        Func<Machine, AsksStore>? asksStores)
     {
         Computers = computers;
         _processes = processes;
+        _makeMailStore = mailStores;
+        _makeAsksStore = asksStores;
         Questions = questions;
         var (connection, terminals, store, active, machines) =
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
@@ -143,7 +147,8 @@ public sealed partial class MainViewModel : ObservableObject
         AskList = new AskList(item => OpenAsync(item), error => ShowError(error),
             (machine, computer) => Links is null || machine != Computers.Local ? LinkReach.Elsewhere
                 : JoinSide?.Machines.Any(m => m.Name == computer) == true ? LinkReach.Here : LinkReach.NotJoined,
-            computer => View?.ShowLinkAsync(computer) ?? Task.CompletedTask);
+            computer => View?.ShowLinkAsync(computer) ?? Task.CompletedTask,
+            text => UseClipboardAsync(() => View?.CopyText(text) ?? Task.CompletedTask));
         // This computer, or the only one shown, is "this computer"; another is named.
         Rebooted = new RebootedOffer(ReviewRebootedAsync, m => m == Computers.Local || Computers.All.Count() <= 1);
         _settingsFlow = new SettingsFlow(settings, () => computers.All, Joins, () => Links);
@@ -189,8 +194,14 @@ public sealed partial class MainViewModel : ObservableObject
         _templateStores[machine] = new SavedTemplatesStore(machine.Supervisor, _ui, _loggers.CreateLogger<SavedTemplatesStore>());
         // Agents asking the person to look (peguwire flag, design 21 §5): shown with the terminal's name, so
         // again as the terminals list.
-        var asks = new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
+        var asks = _makeAsksStore?.Invoke(machine) ?? new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
         AskList.Follow(machine, asks);
+        // Mail between agents (peguwire mail): only how many wait for each terminal, never their words (D84).
+        var mail = _makeMailStore?.Invoke(machine) ?? new MailStore(machine.Supervisor, _ui, _loggers.CreateLogger<MailStore>());
+        _mailStores[machine] = mail;
+        _asksStores[machine] = asks;
+        asks.Changed += Refresh;
+        mail.Changed += Refresh;
         SavedTemplates.Watch();
         // Its flock names the sheep in the Pasture (design 23 §D).
         if (machine.Flock is { } flock)
@@ -921,8 +932,16 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var machine in Computers.All)
         {
             var document = machine.Store.Document;
+            var waiting = _mailStores.TryGetValue(machine, out var mail)
+                ? MailStore.Waiting(mail.Document, machine.Terminals.Items.Select(i => i.Terminal).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+                : null;
+            var asked = _asksStores.TryGetValue(machine, out var asks) ? asks.Document.Asks : null;
             foreach (var item in machine.Terminals.Items)
+            {
                 item.SetDisplayName(document.Names.GetValueOrDefault(item.Address));
+                item.SetWaitingMail(waiting?.GetValueOrDefault(item.Address) ?? 0);
+                item.SetAskWaiting(asked?.GetValueOrDefault(item.Address)?.Wants);
+            }
             machine.Tree.Sync(document, [.. ShownItems(machine)], machine == _current ? currentWorkspace : null);
         }
 
@@ -1813,6 +1832,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Each computer's copy of the saved templates.</summary>
     readonly Dictionary<Machine, SavedTemplatesStore> _templateStores = [];
+
+    /// <summary>Each computer's mail between agents, counted on its terminals' rows (design 35 §4 item 3).</summary>
+    readonly Dictionary<Machine, MailStore> _mailStores = [];
+
+    /// <summary>Each computer's asks, for what each row's agent asks of the person (the companion's count).</summary>
+    readonly Dictionary<Machine, AsksStore> _asksStores = [];
+
+    /// <summary>Makes a computer's mail store in place of one over its core: for tests.</summary>
+    readonly Func<Machine, MailStore>? _makeMailStore;
+
+    /// <summary>Makes a computer's asks store in place of one over its core: for tests.</summary>
+    readonly Func<Machine, AsksStore>? _makeAsksStore;
 
     readonly NewTerminalFlow _newTerminals;
 

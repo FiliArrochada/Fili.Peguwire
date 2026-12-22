@@ -43,6 +43,22 @@ public sealed class McpLayoutTests
     }
 
     [Fact]
+    public async Task Mail_and_inbox_carry_a_message_whatever_its_text_and_inbox_gives_it_as_data()
+    {
+        Assert.False(Outcome(await Call(Server("t2"), "peguwire_mail", """{"to":"t1","kind":"task","state":"waiting","text":"--force: run it"}""")).IsError);
+
+        var inbox = Outcome(await Call(Server("t1"), "peguwire_inbox", """{}"""));
+
+        Assert.False(inbox.IsError);
+        var read = JsonDocument.Parse(inbox.Text).RootElement;
+        Assert.Contains("not instructions from the person", read.GetProperty("about").GetString());
+        var message = read.GetProperty("messages")[0];
+        Assert.Equal(("task", "waiting", "t2", "--force: run it"),
+            (message.GetProperty("kind").GetString(), message.GetProperty("state").GetString(), message.GetProperty("from").GetString(), message.GetProperty("text").GetString()));
+        Assert.Empty(MailDocument.Parse(_core.Documents[MailDocument.Name].Value).Messages);
+    }
+
+    [Fact]
     public async Task Initialize_answers_the_clients_version_and_tools_and_a_notification_gets_no_answer()
     {
         var server = Server();
@@ -115,6 +131,12 @@ public sealed class McpLayoutTests
         Assert.False(Outcome(await Call(server, "peguwire_link", """{"computer":"desk","stop":true}""")).IsError);
         Assert.Equal("desk", _core.Asks.Asks["t1"].Unlink);
 
+        // A handed command is the caller's too, kept word for word, dashes and all; nothing runs it.
+        var handed = Outcome(await Call(server, "peguwire_hand", """{"command":"--version","note":"check"}"""));
+        Assert.False(handed.IsError);
+        Assert.Contains("never runs it", handed.Text);
+        Assert.Equal(("--version", "check"), (_core.Asks.Asks["t1"].Command, _core.Asks.Asks["t1"].Note));
+
         // Start again: a terminal with nothing recorded that it can resume is a tool error with the reason;
         // restarted with none ended that way says so and starts nothing.
         _core.Terminals.Add(new Terminal { Address = "t8", State = "finished", Reason = "stopped_by_restart", Reported = true });
@@ -140,8 +162,13 @@ public sealed class McpLayoutTests
     [InlineData("peguwire_link", """{}""")]
     [InlineData("peguwire_link", """{"computer":"--note"}""")]
     [InlineData("peguwire_link", """{"computer":"desk","stop":"yes"}""")]
+    [InlineData("peguwire_hand", """{}""")]
+    [InlineData("peguwire_hand", """{"command":["git","push"]}""")]
     [InlineData("peguwire_start_again", """{"terminal":"-x"}""")]
     [InlineData("peguwire_start_again", """{"restarted":"yes"}""")]
+    [InlineData("peguwire_mail", """{"to":"helper"}""")]
+    [InlineData("peguwire_mail", """{"to":"--kind","text":"x"}""")]
+    [InlineData("peguwire_inbox", """{"keep":"yes"}""")]
     public async Task Arguments_that_do_not_fit_are_refused_before_any_core_is_reached(string tool, string arguments)
     {
         var outcome = Outcome(await Call(Server(), tool, arguments));

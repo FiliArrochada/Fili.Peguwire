@@ -17,6 +17,9 @@ public partial interface IMessages
     string Ask_LinkReview { get; }
     string Ask_LinkNotJoined { get; }
     string Ask_LinkElsewhere { get; }
+    string Ask_CommandTitle { get; }
+    string Ask_CommandNever { get; }
+    string Ask_Copy { get; }
     string Agent_Context { get; }
     string Agent_CompactedOnce { get; }
     string Agent_CompactedMany { get; }

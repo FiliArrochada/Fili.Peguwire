@@ -2110,6 +2110,20 @@ public sealed class ViewTests : IAsyncDisposable
             list.GetVisualDescendants().OfType<Button>().Single(b => b.IsVisible && Words(b) == Tr.Ask_Review).Command!.Execute(null);
             Settle();
             Assert.Equal(1, reviewed);
+
+            // A handed command (D85): word for word, with a copy button and nothing that runs it.
+            var copied = new List<string>();
+            const string command = "dotnet run \"H:/scratch/commit.cs\" -- --dry-run";
+            _vm.Asks.Clear();
+            _vm.Asks.Add(new Shell.AskNotice("pc|t2|7", "helper", new Workspaces.Ask { At = 7, Command = command },
+                () => Task.CompletedTask, () => Task.CompletedTask, copy: text => { copied.Add(text); return Task.CompletedTask; }));
+            Settle();
+            Assert.Equal(command, list.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.Name == "AskCommand").Text);
+            Assert.Contains(Tr.Ask_CommandNever, list.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
+            Capture(window, "ask-command-dark");
+            list.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Words(b) == Tr.Ask_Copy).Command!.Execute(null);
+            Settle();
+            Assert.Equal([command], copied);
             AssertNoProblems();
         }
         finally
@@ -2800,6 +2814,37 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Waiting_mail_is_a_count_on_the_row_with_its_words_in_the_tooltip_and_name()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            Settle();
+            var row = _terminals.Find("t1")!;
+            row.SetWaitingMail(2);
+            Settle();
+
+            var marks = view.GetVisualDescendants().OfType<StackPanel>().Where(p => p.Name == "WaitingMailMark" && p.IsEffectivelyVisible).ToList();
+            var mark = Assert.Single(marks);
+            Assert.Equal(Count(2, Tr.Mail_WaitingOne, Tr.Mail_WaitingMany), ToolTip.GetTip(mark));
+            Assert.Contains("2", mark.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.Contains(row.WaitingMailText, row.AccessibleName);
+            Capture(window, "waiting-mail-dark");
+
+            row.SetWaitingMail(0);
+            Settle();
+            Assert.DoesNotContain(view.GetVisualDescendants().OfType<StackPanel>(), p => p.Name == "WaitingMailMark" && p.IsEffectivelyVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
 
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]

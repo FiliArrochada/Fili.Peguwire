@@ -9,11 +9,13 @@ namespace Fili.Peguwire.Shell;
 /// reach a computer it joined (<c>peguwire link</c>/<c>unlink</c>, §10.3): which terminal, and the agent's note
 /// shown as written. <see cref="Show"/> opens it by the usual rules; <see cref="Review"/>, where this window
 /// can link that computer, opens the same option and confirmation as *Get access*. Either clears the ask for
-/// every viewer, as does <see cref="Dismiss"/>. Never moves focus, switches anything or links by itself.
+/// every viewer, as does <see cref="Dismiss"/>. A handed command (<c>peguwire hand</c>, design 35 §4 item 4, D85) is shown
+/// word for word with <see cref="Copy"/>, which keeps the notice. Never moves focus, switches anything, links or runs by itself.
 /// </summary>
 public sealed class AskNotice
 {
-    internal AskNotice(string key, string terminal, Ask ask, Func<Task> show, Func<Task> dismiss, LinkReach reach = LinkReach.Elsewhere, Func<Task>? review = null)
+    internal AskNotice(string key, string terminal, Ask ask, Func<Task> show, Func<Task> dismiss, LinkReach reach = LinkReach.Elsewhere, Func<Task>? review = null,
+        Func<string, Task>? copy = null)
     {
         Key = key;
         Terminal = terminal;
@@ -21,6 +23,8 @@ public sealed class AskNotice
         Note = ask.Note;
         Computer = ask.Computer;
         Stop = ask.Link is null && ask.Unlink is not null;
+        Command = Computer is null && AsksDocument.IsCommand(ask.Command) ? ask.Command!.Trim() : null;
+        Copy = new AsyncRelayCommand(() => Command is { } c && copy is not null ? copy(c) : Task.CompletedTask, () => Command is not null && copy is not null);
         Show = new AsyncRelayCommand(show);
         Dismiss = new AsyncRelayCommand(dismiss);
         CanReview = Computer is not null && reach == LinkReach.Here && review is not null;
@@ -46,6 +50,11 @@ public sealed class AskNotice
     /// <summary>The joined computer a link request names, as the agent gave it; null for an ask to look.</summary>
     public string? Computer { get; }
 
+    /// <summary>The command an agent handed the person, word for word; null when it handed none (or one that is not one line).</summary>
+    public string? Command { get; }
+
+    public bool HasCommand => Command is not null;
+
     /// <summary>The request is to stop reaching <see cref="Computer"/>.</summary>
     public bool Stop { get; }
 
@@ -57,18 +66,21 @@ public sealed class AskNotice
 
     public bool HasWhere => Where is not null;
 
-    /// <summary>"lead asks you to look", "lead asks to reach desk".</summary>
-    public string Title => Computer is null ? Fmt(Tr.Ask_Title, Terminal)
-        : Fmt(Stop ? Tr.Ask_UnlinkTitle : Tr.Ask_LinkTitle, Terminal, Computer);
+    /// <summary>"lead asks you to look", "lead asks to reach desk", "lead hands you a command to run".</summary>
+    public string Title => Computer is not null ? Fmt(Stop ? Tr.Ask_UnlinkTitle : Tr.Ask_LinkTitle, Terminal, Computer)
+        : Command is not null ? Fmt(Tr.Ask_CommandTitle, Terminal) : Fmt(Tr.Ask_Title, Terminal);
 
-    /// <summary>What a screen reader says of it: the title, the note, then where to do it.</summary>
-    public string Spoken => string.Join(": ", new[] { Title, Note, Where }.OfType<string>());
+    /// <summary>What a screen reader says of it: the title, the command, the note, then where to do it or that Peguwire never runs it.</summary>
+    public string Spoken => string.Join(": ", new[] { Title, Command, Note, Where, Command is null ? null : Tr.Ask_CommandNever }.OfType<string>());
 
     public IAsyncRelayCommand Show { get; }
 
     public IAsyncRelayCommand Dismiss { get; }
 
     public IAsyncRelayCommand Review { get; }
+
+    /// <summary>Puts <see cref="Command"/> on the clipboard as it is; the notice stays until shown or dismissed.</summary>
+    public IAsyncRelayCommand Copy { get; }
 }
 
 /// <summary>Whether a window can act on a link request.</summary>

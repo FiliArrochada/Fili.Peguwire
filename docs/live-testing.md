@@ -44,6 +44,16 @@ closes the window normally.
   Select work without the foreground. *Invoke* on the companion panel's asynchronous commands
   returns only after automation's 2 s timeout, so time such a step with a posted click.
 - The title bar's hit test can be checked with `WM_NCHITTEST` (2 caption, 1 client), with no mouse.
+- **Rebuild the desktop head before a live run** (`dotnet build src/Fili.Peguwire.Desktop`): test runs build
+  their own projects, and the head's `bin` can hold a copy older than what the tests passed on.
+- **The companion with Claude Code, from scratch:** a scratch `--settings` file (its store goes beside it),
+  then by UI Automation only: the panel (`CompanionButton`), its settings (`OpenSettingsButton`),
+  `TestClaudeButton` (one real turn of fixed words), `BrainBox` › *Claude Code*, the path's check box,
+  then `InputBox` and `AskButton`. The app log says each tool call's outcome and item count.
+- **`hc run -- cmd.exe /d /c <script>` from Git Bash:** set `MSYS_NO_PATHCONV=1`, or `/d` and `/c` arrive as
+  paths and the terminal opens a plain shell. A real agent in a scratch terminal runs from a folder outside
+  the workspace, so the workspace's hooks stay out; Claude Code on Windows needs `PowerShell(peguwire *)`
+  allowed as well as `Bash(peguwire *)`.
 
 ## Linux, SSH and the VMs
 

@@ -23,6 +23,16 @@ do first. The rules are in README.md. -->
 - **Give a terminal a role.** *Role…* in a terminal's menu names it for agents, such as `lead`: they
   reach it by that role whatever its address, and *Start again* keeps it. A role belongs to one live
   terminal per computer.
+- **Agents can leave each other messages.** `peguwire mail` (and the MCP tool `peguwire_mail`) leaves a
+  report or a task for another terminal, on this computer or a linked one, by role or by name; `peguwire inbox` gives an
+  agent what others left it, marked as another agent's words; Claude Code and Copilot get them when
+  their turn ends, and a terminal's row shows how many wait for it. *Teach agents Peguwire* says when to use them.
+- **Commands an agent hands you, ready to copy.** When an agent needs you to run something yourself, such as a
+  commit script, `peguwire hand` (or the MCP tool `peguwire_hand`) shows it in a notice word for word, with a
+  copy button. Peguwire never runs it.
+- **The companion knows what is waiting on you.** It can say how many messages wait for each terminal and
+  which agents ask you to look, to link a computer or to run a command, without reading their words; *Who
+  needs me?* says it too, with no model.
 
 ### Improved
 

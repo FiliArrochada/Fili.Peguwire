@@ -15,7 +15,9 @@ namespace Fili.Peguwire.Command;
 /// peguwire report claude --statusline-tee | { &lt;the person's status line command&gt;; }
 /// </code>
 /// A hook's call never fails the agent and prints nothing (several agents read a hook's output as
-/// instructions): whatever happens, it exits 0, within <see cref="HookDeadline"/>. The status line form
+/// instructions): whatever happens, it exits 0, within <see cref="HookDeadline"/>. The one exception is
+/// Claude Code's and Copilot's turn end with mail waiting, which prints the messages as a block answer
+/// (<see cref="Reporting.TurnEndMail"/>, D83). The status line form
 /// prints the wrapped command's output byte for byte and exits with its code.
 /// </summary>
 internal static class Program
@@ -35,7 +37,7 @@ internal static class Program
         The companion's tool bridge, and how its agent is started so that it ends with Peguwire:
         both started by Peguwire for its companion, never by hand.
 
-        peguwire [--session <s>] [--json] ls | workspace new | workspace remove | move | place | name | flag | link | unlink | again ...
+        peguwire [--session <s>] [--json] ls | workspace new | workspace remove | move | place | name | flag | link | unlink | again | mail | inbox ...
         peguwire --skill [--as <agent>]
         peguwire mcp [--session <s>]
 
@@ -104,11 +106,19 @@ internal static class Program
         if (args.Length > 2 && args[2] == "--statusline")
             return dash > 0 && dash < args.Length - 1 ? StatusLine(adapter, args[(dash + 1)..]) : 0;
 
+        // Mail is handed over first (taken out of the mail as its last step), the report after; the answer is printed
+        // here, once the call has finished or run out of time, so nothing is half written to the agent.
+        string? answer = null;
+        using var deadline = new CancellationTokenSource(HookDeadline);
         Within(HookDeadline, () =>
         {
-            if (ReadCall(args[2..]) is { } input)
-                Reporter().Report(adapter, input);
+            if (ReadCall(args[2..]) is not { } input)
+                return;
+            answer = Reporting.TurnEndMail.Answer(args[1], input, () => Reporting.TurnEndMail.Take(deadline.Token));
+            Reporter().Report(adapter, input);
         });
+        if (answer is not null)
+            Console.Out.Write(answer);
         return 0;
     }
 

@@ -50,7 +50,7 @@ public static class ToolCatalog
     public static readonly ImmutableArray<ToolSpec> All =
     [
         new(ToolId.Agents, Names[0],
-            "Read the terminals that run a coding agent: name, agent, reported state, progress, waiting time, usage windows and repeated failed calls. Read only.",
+            "Read the terminals that run a coding agent, and any other that waits on the person: name, agent, reported state, progress, waiting time, usage windows, repeated failed calls, how many messages other agents left it (mailWaiting), and what its agent asks of the person (asksPerson: look, link a computer, or a command for the person to run). Counts and kinds only, never anyone's words. Read only.",
             NoArgs),
         new(ToolId.History, Names[1],
             "Read past agent sessions: agent, session id, project id, when each began and finished, and its turns. Read only; the person may decline to share it.",

@@ -456,6 +456,12 @@
                               ToolTip.Tip="{Binding SharedTreeText}" />
                     <!-- Its agent may be stuck (design 27); the row's name says it in words. -->
                     <PathIcon Classes="mayBeStuck" IsVisible="{Binding MayBeStuck}" ToolTip.Tip="{Binding StuckText}" />
+                    <!-- Messages other agents left it (peguwire mail, design 35): a count, never their words (D84); the row's name says it. -->
+                    <StackPanel x:Name="WaitingMailMark" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding HasWaitingMail}"
+                                ToolTip.Tip="{Binding WaitingMailText}">
+                      <PathIcon Width="12" Height="12" Data="{icons:PeguIcon EmailOutline}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                      <TextBlock Classes="caption" Text="{Binding WaitingMail}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                    </StackPanel>
                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StateTag}" VerticalAlignment="Center" />
                     <!-- Unread: a turn ended after the last one a person looked at. Not colour alone: the row's name says it. -->
                     <Ellipse Width="8" Height="8" Fill="{DynamicResource FiliPrimaryBrush}" IsVisible="{Binding IsUnread}"
@@ -554,6 +560,14 @@
                                     <!-- May be stuck (design 27); the button's name says it. -->
                                     <PathIcon Classes="mayBeStuck" IsVisible="{Binding MayBeStuck}"
                                               ToolTip.Tip="{Binding StuckText}" AutomationProperties.AccessibilityView="Raw" />
+                                    <!-- Messages waiting for it (design 35): a count only; the button's name says it. -->
+                                    <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding HasWaitingMail}"
+                                                ToolTip.Tip="{Binding WaitingMailText}">
+                                      <PathIcon Width="12" Height="12" Data="{icons:PeguIcon EmailOutline}" Foreground="{DynamicResource FiliTextSecondaryBrush}"
+                                                AutomationProperties.AccessibilityView="Raw" />
+                                      <TextBlock Classes="caption" Text="{Binding WaitingMail}" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"
+                                                 Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                                    </StackPanel>
                                     <TextBlock Classes="caption" Text="{Binding Age}" AutomationProperties.AccessibilityView="Raw" VerticalAlignment="Center"
                                                Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                                   </StackPanel>
@@ -1225,7 +1239,8 @@
             </DockPanel>
           </Border>
           <!-- Agents asking the person to look (peguwire flag, design 21 §5): until shown or dismissed, here or
-               on any other viewer. The note is the agent's own words, shown as written. Nothing moves focus. -->
+               on any other viewer. The note is the agent's own words, shown as written. Nothing moves focus.
+               A handed command (peguwire hand, D85) is shown word for word with a copy button; nothing runs it. -->
           <ItemsControl x:Name="AskList" ItemsSource="{Binding Asks}" IsVisible="{Binding AskList.HasAsks}" HorizontalAlignment="Center">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="shell:AskNotice">
@@ -1241,6 +1256,9 @@
                           <TextBlock Text="{loc:Localize Ask_Review}" />
                         </StackPanel>
                       </Button>
+                      <Button Classes="icon" Command="{Binding Copy}" IsVisible="{Binding HasCommand}" AutomationProperties.Name="{loc:Localize Ask_Copy}" ToolTip.Tip="{loc:Localize Ask_Copy}">
+                        <PathIcon Data="{icons:PeguIcon ContentCopy}" />
+                      </Button>
                       <Button Classes="text" Command="{Binding Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
                         <StackPanel Orientation="Horizontal">
                           <PathIcon Classes="start-icon" Data="{icons:PeguIcon Eye}" />
@@ -1253,6 +1271,9 @@
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock Classes="body2" Text="{Binding Title}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                      <SelectableTextBlock x:Name="AskCommand" Classes="body2" Text="{Binding Command}" TextWrapping="Wrap" IsVisible="{Binding HasCommand}"
+                                           FontFamily="{DynamicResource PeguMonoFontFamily}" Margin="0,4" />
+                      <TextBlock Classes="caption" Text="{loc:Localize Ask_CommandNever}" TextWrapping="Wrap" IsVisible="{Binding HasCommand}" />
                       <TextBlock Classes="caption" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
                       <TextBlock Classes="caption" Text="{Binding Where}" TextWrapping="Wrap" IsVisible="{Binding HasWhere}" />
                     </StackPanel>

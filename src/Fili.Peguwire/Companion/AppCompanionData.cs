@@ -88,6 +88,8 @@ public sealed class AppCompanionData(MachineRegistry computers, IUiDispatcher ui
             Ended = item.IsEnded,
             EndReason = item.IsEnded ? t.Reason : null,
             ExitCode = item.IsEnded ? t.ExitCode : null,
+            MailWaiting = item.WaitingMail,
+            Asking = item.AskWaiting,
         };
     }
 

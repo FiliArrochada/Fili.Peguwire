@@ -89,4 +89,6 @@ public partial class Spanish
     public string Main_NextPane => "Panel siguiente";
     public string Main_PaneOf => "{0} de {1}";
     public string Main_MoreActions => "Más acciones";
+    public string Mail_WaitingOne => "1 mensaje en espera";
+    public string Mail_WaitingMany => "{0} mensajes en espera";
 }

@@ -177,7 +177,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   **Numbers and ids only**: never a prompt, message, title or path; a non-id session or model is
   dropped (`Reporter.Id`), and `project`/`tree` are HMAC ids (`ProjectId`). **A hook call always
   exits 0, prints nothing and ends within `Program.HookDeadline`**: agents read hook output as
-  instructions. Frozen once published: `peguwire.agent`, `PEGUWIRE_FROM`, `peguwire.sha256`. It is
+  instructions. The one exception (D83, C9): Claude Code's `Stop` and Copilot's `agentStop` with mail
+  waiting print it as a `block` answer (`Reporting/TurnEndMail`), taken out of the mail before printing,
+  so it is handed over once; another agent gets delivery only after a spike proves it takes it as data. Frozen once published: `peguwire.agent`, `PEGUWIRE_FROM`, `peguwire.sha256`. It is
   **NativeAOT** (no reflection; `PublishTrimmed` on in its own project). Records live in `RecordStore`,
   never the shared `/tmp`. `FailedCall` counts only a failure the payload states. Never count
   Gemini's `PreCompress` (it fires every turn).
@@ -264,14 +266,19 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   terminal out of panes takes it out of stacks (`Without`).
 - **Agents arrange the layout through `peguwire`** (`Fili.Peguwire.Command/Layout/`, design 21): the same
   pure edits as the app, from `src/Fili.Peguwire.Layout`, which stays Avalonia-free, translation-free and
-  AOT-safe (the command is NativeAOT). The verbs never end, type into or focus a terminal; `workspace remove` takes only an empty workspace out of the layout, and `link`/`unlink` only leave the
-  person a request (an ask's `link`/`unlink` field): never `machine.add`/`machine.rm`, since only the app's
+  AOT-safe (the command is NativeAOT). The verbs never end, type into or focus a terminal; `workspace remove` takes only an empty workspace out of the layout, and `link`/`unlink`/`hand` only leave the
+  person a request (an ask's `link`, `unlink` or `command` field): never `machine.add`/`machine.rm`, since only the app's
   confirmation marks a link the bridge will carry. `again` (D88–D93) starts only what Peguwire recorded,
   never a caller's command, as the new terminal's own program (its path found by `ProgramPath`), and
   removes only the ended record its new terminal replaced, once that runs (ADR-0009's second amendment);
   the resume table it shares with the app is `Fili.Peguwire.Agents/AgentSessions`. A role (label
   `peguwire.role`, `TerminalRoles`, frozen once published; D86) is given only by the person, unique
-  among a core's live terminals, and resolved when used, never stored as an address. Core
+  among a core's live terminals, and resolved when used, never stored as an address. Core document
+  `peguwire.mail` (`MailDocument`; `mail`/`inbox`, C5–C8) is frozen once published; a message is an
+  agent's words, framed as such when read, never logged, and never the person's approval. The app only counts the
+  mail (`MailStore`), never writes or shows it, and the companion gets only the counts and the kind of ask
+  (`peguwire_agents`' `mailWaiting`, `asksPerson`; D84), never adding a tool. A handed command (`hand`, D85) is
+  shown word for word and copied, never run or typed anywhere. Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
   the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
   verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents

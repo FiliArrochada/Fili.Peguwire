@@ -93,4 +93,6 @@ public partial interface IMessages
     string Main_NextPane { get; }
     string Main_PaneOf { get; }
     string Main_MoreActions { get; }
+    string Mail_WaitingOne { get; }
+    string Mail_WaitingMany { get; }
 }

@@ -207,7 +207,9 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
             {
                 var now = data.Now;
                 return [.. (await data.TerminalsAsync(cancel).ConfigureAwait(false))
-                    .Where(t => t.Agent is not null)
+                    // An agent's terminal, and any other that something waits on the person for (D84): a command handed
+                    // from an agent that does not report is still the person's to run.
+                    .Where(t => t.Agent is not null || t.MailWaiting > 0 || Asks.Contains(t.Asking))
                     .Select(t => Item(w => AgentItem(w, t, now)))];
             }
             case ToolId.History:
@@ -294,26 +296,31 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
             w.WriteString(field, value);
     }
 
+    /// <summary>What a terminal's agent may ask of the person, as <c>Ask.Wants</c> says it; anything else is left out.</summary>
+    static readonly string[] Asks = ["look", "link", "command"];
+
     static void AgentItem(Utf8JsonWriter w, TerminalSnapshot t, long now)
     {
-        var r = t.Agent!;
+        var r = t.Agent;
         Id(w, "terminal", t.Address);
         Id(w, "computer", t.Computer);
         w.WriteString("name", SafeText.NameOf(t));
-        Id(w, "agent", r.Agent);
+        Id(w, "agent", r?.Agent);
         if (t.State is { } state && States.Contains(state)) w.WriteString("state", state);
         else w.WriteNull("state");
         if (t.Kind is { } kind && Kinds.Contains(kind)) w.WriteString("kind", kind);
         if (t.Progress is { } progress) w.WriteNumber("progress", progress);
         if (t.WaitingSince is { } since) w.WriteNumber("waitingSeconds", Math.Max(0, (now - since) / 1000));
-        if (r.SameFails is { } fails) w.WriteNumber("sameFails", fails);
+        if (r?.SameFails is { } fails) w.WriteNumber("sameFails", fails);
+        if (t.MailWaiting > 0) w.WriteNumber("mailWaiting", t.MailWaiting);
+        if (t.Asking is { } asking && Asks.Contains(asking)) w.WriteString("asksPerson", asking);
         Windows(w, r);
     }
 
-    static void Windows(Utf8JsonWriter w, AgentRecord r)
+    static void Windows(Utf8JsonWriter w, AgentRecord? r)
     {
         w.WriteStartArray("windows");
-        foreach (var l in r.Limits ?? [])
+        foreach (var l in r?.Limits ?? [])
         {
             w.WriteStartObject();
             w.WriteString("name", SafeText.Passes(l.Name) ? SafeText.Cap(l.Name, SafeText.NameCap) : "window");

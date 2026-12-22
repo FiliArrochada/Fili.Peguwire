@@ -21,7 +21,7 @@ and refused a result whose structured content was an array ([01](01-brain-feasib
 
 | Tool | Kind | Returns | Data class |
 |---|---|---|---|
-| `peguwire_agents` | read | each terminal with an agent: id, name under FR-30, agent, reported state and kind, progress, waiting time, usage window and reset, `sameFails` | C2 |
+| `peguwire_agents` | read | each terminal with an agent: id, name under FR-30, agent, reported state and kind, progress, waiting time, usage window and reset, `sameFails`; and since 2026-12-22 (design 35, D84) `mailWaiting` and `asksPerson`, with a terminal without an agent listed when something waits on the person | C2 |
 | `peguwire_history` | read | session entries from `HistoryArchive`: agent, session id, project id, start, end, turns (an entry records no outcome, so none is returned) | C4 (asks each time, D28) |
 | `peguwire_advice` | read | open advice from `AdviceLog`: kind, terminal id, since | C2 |
 | `peguwire_usage_limits` | read | per agent: windows, fullness, reset times | C2 |

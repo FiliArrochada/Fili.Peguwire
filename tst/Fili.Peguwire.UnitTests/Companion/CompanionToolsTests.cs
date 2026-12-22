@@ -217,6 +217,33 @@ public class CompanionToolsTests
         Assert.Equal(42.5, only.GetProperty("windows")[0].GetProperty("percentUsed").GetDouble());
     }
 
+    /// <summary>
+    /// "What is waiting on me?" (design 35 §4 item 5, D84): counts and kinds on each terminal, never a message's, a note's
+    /// or a command's words; a terminal with no reporting agent is listed only when something waits on the person.
+    /// </summary>
+    [Fact]
+    public async Task AgentsSayWhatWaitsOnThePersonByCountAndKindOnly()
+    {
+        var data = new FakeData();
+        data.Terminals.Add(FakeData.Agent(1) with { MailWaiting = 3, Asking = "command" });
+        data.Terminals.Add(FakeData.Agent(2) with { Asking = "HOSTILE" });  // an agent, asking nothing known
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-a", Address = "t8", Number = 8, Asking = "look" });   // no agent reports here
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-a", Address = "t9", Number = 9 });                     // a shell, nothing waiting
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-a", Address = "t7", Number = 7, Asking = "HOSTILE" });  // not a known kind
+        var tools = new CompanionTools(data, new CapturingLogger());
+        var (agents, _) = await Call(tools, ToolId.Agents);
+        var items = agents.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(["t1", "t2", "t8"], items.Select(i => i.GetProperty("terminal").GetString()));
+        Assert.Equal(3, items[0].GetProperty("mailWaiting").GetInt32());
+        Assert.Equal("command", items[0].GetProperty("asksPerson").GetString());
+        Assert.False(items[1].TryGetProperty("mailWaiting", out _));
+        Assert.False(items[1].TryGetProperty("asksPerson", out _));
+        Assert.Equal("look", items[2].GetProperty("asksPerson").GetString());
+        Assert.False(items[2].TryGetProperty("agent", out _));
+        Assert.Equal(0, items[2].GetProperty("windows").GetArrayLength());
+        Assert.DoesNotContain("HOSTILE", agents.GetRawText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AProgramsOrAgentsOwnWordsReachNoResult()
     {

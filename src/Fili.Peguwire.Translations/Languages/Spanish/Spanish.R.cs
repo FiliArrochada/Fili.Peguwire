@@ -18,7 +18,7 @@ public partial class Spanish
     public string Role_Menu => "Función…";
     public string Role_Title => "Dar una función a este terminal";
     public string Role_Hint => "Una función identifica este terminal en los mensajes, como lead, y se conserva al iniciarlo de nuevo. Déjalo vacío para ninguna.";
-    public string Role_Invalid => "«{0}» no es una función: una letra, luego letras, dígitos o guiones, como máximo {1}.";
+    public string Role_Invalid => "«{0}» no es una función: una letra, luego letras, dígitos o guiones, como máximo {1}, y no una dirección como t7.";
     public string Role_Taken => "{0} ya tiene la función {1}. Quítasela primero a ese terminal.";
     public string Role_Row => "función {0}";
 }

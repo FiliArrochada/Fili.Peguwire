@@ -89,4 +89,6 @@ public partial class French
     public string Main_NextPane => "Volet suivant";
     public string Main_PaneOf => "{0} sur {1}";
     public string Main_MoreActions => "Plus d’actions";
+    public string Mail_WaitingOne => "1 message en attente";
+    public string Mail_WaitingMany => "{0} messages en attente";
 }

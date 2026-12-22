@@ -72,7 +72,7 @@ public sealed class Br5Brain(ICompanionData data, Func<long> lastInFront) : IBra
         var briefing = await BriefingBuilder.BuildAsync(data, lastInFront(), cancel).ConfigureAwait(false);
         var lines = question switch
         {
-            Br5Question.NeedsMe => Or(Waiting(briefing), Tr.Companion_NobodyWaits),
+            Br5Question.NeedsMe => Or([.. Waiting(briefing), .. Asking(await data.TerminalsAsync(cancel).ConfigureAwait(false))], Tr.Companion_NobodyWaits),
             Br5Question.Finished => Or([.. Ended(briefing), .. Finished(briefing)], Tr.Companion_NothingFinished),
             Br5Question.Advice => Or(Advice(briefing, await data.TerminalsAsync(cancel).ConfigureAwait(false)), Tr.Companion_NoAdvice),
             Br5Question.Usage => Or(Resets(briefing), Tr.Companion_NoUsage),
@@ -92,6 +92,25 @@ public sealed class Br5Brain(ICompanionData data, Func<long> lastInFront) : IBra
 
     List<string> Waiting(Briefing b) =>
         [.. b.Waiting.Select(t => Fmt(Tr.Companion_Waits, NameOf(t), Math.Max(0, (data.Now - (t.WaitingSince ?? data.Now)) / 60_000)))];
+
+    /// <summary>
+    /// What each terminal's agent asks of the person (look, a command to run, a link), then the mail other agents left
+    /// it, by terminal (design 35 §4 item 5, D84): the kind and the count, never a note's, a command's or a message's words.
+    /// </summary>
+    static List<string> Asking(IReadOnlyList<TerminalSnapshot> terminals)
+    {
+        var live = terminals.Where(t => !t.Ended).OrderBy(t => t.Number).ToList();
+        var asks = live.Select(t => t.Asking switch
+        {
+            "look" => Fmt(Tr.Ask_Title, NameOf(t)),
+            "command" => Fmt(Tr.Ask_CommandTitle, NameOf(t)),
+            "link" => Fmt(Tr.Companion_AsksLink, NameOf(t)),
+            _ => null,
+        }).OfType<string>();
+        var mail = live.Where(t => t.MailWaiting > 0)
+            .Select(t => Fmt(Tr.Agent_AlertLine, NameOf(t), Count(t.MailWaiting, Tr.Mail_WaitingOne, Tr.Mail_WaitingMany)));
+        return asks.Concat(mail).ToList();
+    }
 
     static List<string> Ended(Briefing b) => [.. b.Ended.Select(t => Fmt(Tr.Companion_Ended, NameOf(t), TerminalDisplayRules.EndedText(t.EndReason, t.ExitCode)))];
 

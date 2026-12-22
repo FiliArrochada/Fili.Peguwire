@@ -749,6 +749,23 @@ second one running beside it. Crush
   *Review*: the joined computer's own link line (`PairingDialogs.LinkAsked` around `LinkLine`), the
   same option and confirmation as in *Get access*, and the ask is cleared once it closes. Any other
   window says why it cannot (not joined here, or only Peguwire on that computer can). C1–C3.
+- **Hand** (design 35 §4 item 4, D85, C10; built 2026-12-22): `peguwire hand [--note <text>] [--] <command>`
+  (MCP `peguwire_hand`) leaves the person a command only they should run, such as a commit script or a
+  push, in `peguwire.asks` as the added field `command`, keyed by the asking terminal and replacing its
+  last ask. Kept only whole: one line, at most 1,000 characters once trimmed, no control character
+  (`AsksDocument.IsCommand`); anything else is refused, never cut or joined, and a command something
+  else wrote that fails the rule shows as a plain ask. The notice reads "*lead* hands you a command to run",
+  then the command word for word in the monospace font (selectable), "Peguwire never runs it: copy it and
+  run it where you choose.", and a copy icon button (*Copy command*) that puts it on the clipboard as it
+  is and keeps the notice; *Show* and *Dismiss* clear it as for any ask. Nothing in Peguwire runs it.
+  Outside a terminal it is refused. Every viewer's asks list is the person's list of commands, across
+  terminals and computers. Seen live (2026-12-22, scratch core): handed from t1 with a `--` inside, shown
+  word for word in Portuguese with its note; the copy button was not pressed there (the clipboard is the
+  person's), its path is tested from the core document to the clipboard. Used by a real agent (2026-12-22,
+  scratch core): Claude Code (`-p`, only `peguwire` allowed) told the person must push, ran `peguwire --skill`,
+  then handed `git -C "H:/scratch/repo" push origin main` with its own note, and the app showed it. On Windows
+  Claude Code ran `peguwire` through its PowerShell tool: an allow rule for Bash alone left it waiting for
+  permission, and it fell back to saying the command in its answer.
 - **Again** (design 36, D88–D93; built 2026-12-22): `peguwire again <t>... | --workspace <w> |
   --restarted` starts ended terminals again in their own place, as *Start again*: only what Peguwire
   recorded (the layout's `Programs`, else the terminal's own command), never anything the caller gives;
@@ -772,17 +789,56 @@ second one running beside it. Crush
   the row's details say it. *Start again*, in the app and in `again`, carries it unless a live
   terminal took it meanwhile. Seen live (2026-12-22, scratch core): `name lead …` reached the terminal
   labelled `lead`, and `ls` listed its role; the menu not yet in a running window.
+- **Mail** (design 35 §4 item 3; built 2026-12-22): `peguwire mail <to> [--kind
+  report|task] [--state done|blocked|waiting|script] [--] <text>` leaves a message in core document
+  `peguwire.mail` (`MailDocument`, frozen once published): by role, kept as the role, so whoever holds
+  it when the mail is read gets it (one nobody holds yet waits); by address or name, kept as the address.
+  2,000 characters, 7 days unread, 200 per core, oldest dropped first (C5–C7). `peguwire inbox [--keep]`
+  gives the caller its own (its address, or the role it holds now), oldest first, framed as other
+  agents' words, never the person's, and takes them out unless `--keep`. MCP tools `peguwire_mail` and
+  `peguwire_inbox`; the taught skill says when to use them. A message is an agent's words: never
+  logged. On a linked computer (D87, C8), `desk/lead` or `desk/t3` is resolved among that computer's
+  terminals as this core lists them and kept in that computer's own `peguwire.mail`, through this core
+  (HerdrNet's documents with `on`, D95), under its address there (`t3`) and with `from_computer`; a
+  computer this core lists no terminal on, or one that does not answer, gets nothing and is said. A role
+  is resolved only on the computer named: here, never a linked one's holder. Seen live (2026-12-22, scratch core): t2's report to `lead`
+  reached t1 (the holder), not t2's own inbox, and was gone once t1 read it.
+  **Handed over at a turn end** (D83, D94, C9): Claude Code's `Stop` and Copilot's `agentStop` hooks,
+  which setup already writes, answer `{"decision": "block", "reason": …}` with the terminal's messages
+  (`TurnEndMail`), framed as `inbox` frames them under a line saying they were handed over; they are
+  taken out of the mail first, so the second turn end (`stop_hook_active`) finds none and the agent is
+  never held twice. No setup change: both agents already read the hook's output. Any other agent, event
+  or a failure prints nothing, as before. Seen live (2026-12-22, scratch core, the hook called as Claude
+  Code calls it): t2's report reached t1's turn end once; the second call printed nothing; `inbox` was empty.
+  **Counted on the row** (D84): the app reads each computer's `peguwire.mail` (`MailStore`, never written)
+  and shows on a live terminal's row, in the sidebar and among the agents, an envelope with how many wait
+  for it, by its address or the role it holds (`MailStore.Waiting`, as `inbox` resolves it); the words
+  "2 messages waiting" are the mark's tooltip and part of the row's name. Never a message's words. A role
+  nobody holds counts on no row. View test and capture `waiting-mail-dark`; seen in a running window
+  (2026-12-22, scratch core): ✉1 on *lead*'s row, ✉2 seconds after a second message, its spoken name
+  "lead, 2 mensagens à espera, t1, cmd". The companion reads the same counts (below).
+  **The companion's count** (design 35 §4 item 5, D84, C11): `peguwire_agents` gives each terminal
+  `mailWaiting` (how many messages wait for it) and `asksPerson` (`look`, `link` or `command`: what its
+  agent asks of the person), from the rows (`TerminalItemViewModel.WaitingMail`, `AskWaiting`), and lists
+  a terminal with no reporting agent when something on it waits on the person. Counts and kinds only:
+  never a message, note or command. Still seven tools. Seen live (2026-12-22, scratch core, Claude Code
+  self-tested and chosen in a scratch settings file): asked "What is waiting on me?", it named helper (a
+  command to run), worker (to look) and lead (2 messages), and said it could see only the kind of each request.
+  The companion's buttons-only brain answers *Who needs me?* the same way: each terminal's ask, by the notice's
+  words, then its waiting mail (`Br5Brain.Asking`).
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
   in the app), AOT-safe, so the NativeAOT command and the app edit the document with the same pure
   edits. The command re-reads and re-applies an edit on a version clash (4 retries) and never writes a
   layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
-- **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutVerbs.Again`, `ProgramPath`, `LayoutRun`, `LayoutCore`, `Skill`),
-  `Fili.Peguwire.Layout/AsksDocument.cs`, `Fili.Peguwire.Layout/TerminalRoles.cs`, `Workspaces/AsksStore.cs`,
+- **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutVerbs.Again`, `LayoutVerbs.Mail`, `ProgramPath`, `LayoutRun`, `LayoutCore`, `Skill`),
+  `Fili.Peguwire.Command/Reporting/TurnEndMail.cs`, `Fili.Peguwire.Companion/Tools/CompanionTools.cs` (`AgentItem`), `Fili.Peguwire.Layout/AsksDocument.cs`, `Fili.Peguwire.Layout/MailDocument.cs`, `Fili.Peguwire.Layout/TerminalRoles.cs`, `Workspaces/AsksStore.cs`, `Workspaces/MailStore.cs`,
   `Shell/AskNotice.cs`, `MainViewModel.Asks`, `MainViewModel.SetRoleAsync`. Tests: `LayoutVerbsTests`,
-  `AgainVerbTests`, `RoleTests`, `SeveralComputersTests` (roles), `AsksStoreTests`, `LinkRequestTests`, view test
-  `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
+  `AgainVerbTests`, `RoleTests`, `MailTests`, `MailStoreTests`, `SeveralComputersTests` (roles), `AsksStoreTests`, `LinkRequestTests`, `HandedCommandTests`, `McpLayoutTests`,
+  `CompanionToolsTests.AgentsSayWhatWaitsOnThePersonByCountAndKindOnly`, `MainViewModelTests` (the count and a
+  handed command from the core document to the row, the clipboard and the companion), view test
+  `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it` (captures `ask-command-dark`).
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
   warning), and a flag reaching a running window as its notice. `workspace remove` and its MCP tool
   on 2026-12-18, the same way: refused while a terminal belonged to it, removed once empty. `link` on

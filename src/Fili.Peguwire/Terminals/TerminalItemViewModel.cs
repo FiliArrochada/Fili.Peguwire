@@ -213,6 +213,38 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>"May be stuck: the same call failed 4 times this turn."; empty when not.</summary>
     [ObservableProperty] private string _stuckText = "";
 
+    /// <summary>
+    /// How many messages other agents left this terminal that it has not read (core document <c>peguwire.mail</c>,
+    /// by its address or the role it holds; design 35 §4 item 3). A count only: the words stay out of the app (D84).
+    /// </summary>
+    [ObservableProperty] private int _waitingMail;
+
+    /// <summary>"2 messages waiting"; empty when none.</summary>
+    [ObservableProperty] private string _waitingMailText = "";
+
+    /// <summary>Whether the row shows its mail mark.</summary>
+    [ObservableProperty] private bool _hasWaitingMail;
+
+    /// <summary>Sets <see cref="WaitingMail"/> from the computer's mail.</summary>
+    public void SetWaitingMail(int count)
+    {
+        if (count == WaitingMail)
+            return;
+        WaitingMail = count;
+        HasWaitingMail = count > 0;
+        WaitingMailText = count > 0 ? Count(count, Tr.Mail_WaitingOne, Tr.Mail_WaitingMany) : "";
+        Compose();
+    }
+
+    /// <summary>
+    /// What this terminal's agent asks of the person (core document <c>peguwire.asks</c>; <see cref="Workspaces.Ask.Wants"/>):
+    /// look, link or command; null when nothing. The notice shows it; this is for the companion's count (D84).
+    /// </summary>
+    public string? AskWaiting { get; private set; }
+
+    /// <summary>Sets <see cref="AskWaiting"/> from the computer's asks.</summary>
+    public void SetAskWaiting(string? wants) => AskWaiting = wants;
+
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
 
@@ -296,14 +328,14 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// </summary>
     void Compose()
     {
-        var tip = string.Join("\n", new[] { StuckText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
+        var tip = string.Join("\n", new[] { StuckText, WaitingMailText, LineageText, RateLimitedText, Agent is { } r ? AgentTexts.Tip(r) : "" }.Where(s => s.Length > 0));
         RowTip = tip.Length > 0 ? $"{Detail}\n{tip}" : Detail;
         // The state right after the name: it is what the row is for, and after the address and the
         // program's message a screen reader's listener had often moved on. The context bar is said in
         // words after it, as the row shows it.
         AccessibleName = string.Join(", ", new[]
         {
-            Title, StateText, StuckText, SharedTreeText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
+            Title, StateText, StuckText, WaitingMailText, SharedTreeText, RateLimitedText, Agent is { } spoken ? AgentTexts.Context(spoken) : "", Agent is { } c ? AgentTexts.Compactions(c) : "",
             Detail.Replace(" · ", ", "), LineageText.Replace(" · ", ", "), IsUnread ? Tr.Terminal_Unread : "", IsPinned ? Tr.Main_Pinned : "",
         }.Where(s => s.Length > 0));
     }

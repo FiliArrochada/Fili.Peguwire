@@ -7,10 +7,11 @@ namespace Fili.Peguwire.Command.Layout;
 
 /// <summary>
 /// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>workspace remove</c>,
-/// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, the requests <c>link</c> and <c>unlink</c>, and <c>again</c>
-/// (LayoutVerbs.Again.cs). Each edits only what is Peguwire's: core document
-/// <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label <c>peguwire.workspace</c>,
-/// label <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, types into or focuses a
+/// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, the requests <c>link</c> and <c>unlink</c>, <c>again</c>
+/// (LayoutVerbs.Again.cs), and the messages <c>mail</c> and <c>inbox</c> (LayoutVerbs.Mail.cs). Each edits only what
+/// is Peguwire's: core document <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label
+/// <c>peguwire.workspace</c>, label <c>herdr.seen</c> dropped, and core documents <c>peguwire.asks</c> and
+/// <c>peguwire.mail</c>. Never ends, types into or focuses a
 /// terminal (ADR-0009, §6). What it removes: an empty workspace from the layout, and, for <c>again</c> only, the
 /// ended record a terminal it started replaced (D88).
 /// Exit codes: 0 done, 1 not done (said why on stderr), 2 usage.
@@ -27,7 +28,7 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
     internal const string SeenLabel = "herdr.seen";
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "again"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -51,6 +52,13 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
                 return await AgainAsync(o.Positional, o.Values.GetValueOrDefault("--workspace"), o.Flags.Contains("--restarted"), cancel).ConfigureAwait(false);
             case [var verb and ("link" or "unlink"), .. var rest] when Options(rest, ["--note"], []) is { Positional.Count: 1 } o:
                 return await AskLinkAsync(o.Positional[0], verb == "link", o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
+            case ["hand", .. var rest] when Options(rest, ["--note"], []) is { Positional.Count: 1 } o:
+                return await HandAsync(o.Positional[0], o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
+            case ["mail", .. var rest] when Options(rest, ["--kind", "--state"], []) is { Positional.Count: 2 } o:
+                return await MailAsync(o.Positional[0], o.Positional[1], o.Values.GetValueOrDefault("--kind") ?? "report",
+                    o.Values.GetValueOrDefault("--state"), cancel).ConfigureAwait(false);
+            case ["inbox", .. var rest] when Options(rest, [], ["--keep"]) is { Positional.Count: 0 } o:
+                return await InboxAsync(o.Flags.Contains("--keep"), cancel).ConfigureAwait(false);
             default:
                 error.WriteLine("peguwire: unknown or incomplete command; see peguwire --skill.");
                 return Usage;
@@ -66,6 +74,12 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
         for (var i = 0; i < args.Length; i++)
         {
             var a = args[i];
+            // Everything after a bare "--" is positional: a message may start with dashes.
+            if (a == "--")
+            {
+                parsed.Positional.AddRange(args.Skip(i + 1));
+                break;
+            }
             if (valued.Contains(a))
             {
                 if (++i >= args.Length) return null;
@@ -328,6 +342,31 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
         output.WriteLine(link
             ? $"Asked the person to let this computer's terminals reach {computer}. Nothing is linked until they confirm in Peguwire; then it is in hc machine ls. Wait; do not retry."
             : $"Asked the person to stop this computer's terminals reaching {computer}. It stays linked until they confirm in Peguwire.");
+        return Done;
+    }
+
+    // ── hand ────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Hands the person a command to run themselves (design 35 §4 item 4, D85): a commit script, a push. Runs nothing:
+    /// it leaves the command in <c>peguwire.asks</c>, keyed by the asking terminal and replacing its last ask, and every
+    /// viewer shows it word for word with a copy button. A command that is not one line is refused, never cut or joined.
+    /// </summary>
+    async Task<int> HandAsync(string command, string? note, CancellationToken cancel)
+    {
+        if (caller is null)
+        {
+            error.WriteLine("peguwire: hand a command from a Herdr Core terminal; outside one there is no one handing it.");
+            return NotDone;
+        }
+        if (!AsksDocument.IsCommand(command))
+        {
+            error.WriteLine($"peguwire: give the command as one line, 1 to {AsksDocument.MaxCommand} characters, exactly as the person should run it.");
+            return Usage;
+        }
+        if (!await PutAskAsync(caller, new Ask { At = now(), By = caller, Note = note, Command = command }, cancel).ConfigureAwait(false))
+            return NotDone;
+        output.WriteLine("Left the command in Peguwire for the person to copy and run; Peguwire never runs it. Tell them what it does, then wait; do not hand it again.");
         return Done;
     }
 

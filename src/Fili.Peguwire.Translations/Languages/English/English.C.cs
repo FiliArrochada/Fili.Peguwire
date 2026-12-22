@@ -171,6 +171,7 @@ public partial class English
     public string Companion_Br5Intro => "With no model, I answer only from Peguwire’s own data, through these buttons:";
     public string Companion_ButtonsOnly => "With no model, ask with the buttons above. To type questions, choose a brain in the companion settings.";
     public string Companion_NobodyWaits => "No terminal needs you.";
+    public string Companion_AsksLink => "{0} asks for this computer's terminals to reach another computer";
     public string Companion_Waits => "{0} needs you ({1} min).";
     public string Companion_NothingFinished => "Nothing finished since you last looked.";
     public string Companion_Finished => "{0} finished a turn at {1}.";

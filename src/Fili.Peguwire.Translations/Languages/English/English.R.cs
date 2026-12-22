@@ -18,7 +18,7 @@ public partial class English
     public string Role_Menu => "Role…";
     public string Role_Title => "Give this terminal a role";
     public string Role_Hint => "A role names this terminal in messages, such as lead, and stays when it starts again. Leave it empty for none.";
-    public string Role_Invalid => "“{0}” is not a role: a letter, then letters, digits or hyphens, at most {1}.";
+    public string Role_Invalid => "“{0}” is not a role: a letter, then letters, digits or hyphens, at most {1}, and not an address such as t7.";
     public string Role_Taken => "{0} already has the role {1}. Take it from that terminal first.";
     public string Role_Row => "role {0}";
 }

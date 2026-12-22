@@ -45,6 +45,12 @@ public sealed record TerminalSnapshot
     public string? EndReason { get; init; }
 
     public int? ExitCode { get; init; }
+
+    /// <summary>How many messages other agents left it, unread (design 35 §4 item 5, D84): a count, never their words.</summary>
+    public int MailWaiting { get; init; }
+
+    /// <summary>What its agent asks of the person: <c>look</c>, <c>link</c> or <c>command</c>; null when nothing. Never the note or the command.</summary>
+    public string? Asking { get; init; }
 }
 
 /// <summary>An open piece of Peguwire's advice (design 28): its kind, the terminal, since when (Unix ms).</summary>

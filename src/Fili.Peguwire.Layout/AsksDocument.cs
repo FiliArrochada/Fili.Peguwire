@@ -46,12 +46,26 @@ public sealed record AsksDocument
         if (ask is null)
             asks.Remove(address);
         else
-            asks[address] = ask with { Note = Trimmed(ask.Note, MaxNote), Link = Trimmed(ask.Link, MaxComputer), Unlink = Trimmed(ask.Unlink, MaxComputer) };
+            asks[address] = ask with
+            {
+                Note = Trimmed(ask.Note, MaxNote), Link = Trimmed(ask.Link, MaxComputer), Unlink = Trimmed(ask.Unlink, MaxComputer),
+                Command = ask.Command is { } command && IsCommand(command) ? command.Trim() : null,
+            };
         return this with { Asks = asks };
     }
 
     /// <summary>The longest computer name a link request keeps: a computer's name, never a message.</summary>
     public const int MaxComputer = 64;
+
+    /// <summary>The longest command <c>peguwire hand</c> keeps. Never cut: a longer one is refused, as a cut command is another command.</summary>
+    public const int MaxCommand = 1000;
+
+    /// <summary>
+    /// A command the person can copy as it is: one line, 1 to <see cref="MaxCommand"/> characters once trimmed, no control
+    /// character (a line break would run as two commands when pasted). Anything else is never kept or shown as one.
+    /// </summary>
+    public static bool IsCommand(string? command) =>
+        !string.IsNullOrWhiteSpace(command) && command.Trim().Length <= MaxCommand && !command.Any(char.IsControl);
 
     static string? Trimmed(string? text, int max) =>
         string.IsNullOrWhiteSpace(text) ? null : text.Trim() is var t && t.Length > max ? t[..max] : text.Trim();
@@ -107,6 +121,19 @@ public sealed record Ask
     [JsonPropertyName("unlink")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Unlink { get; init; }
+
+    /// <summary>
+    /// <c>peguwire hand</c> (design 35 §4 item 4, D85): a command the asking agent hands the person to run themselves,
+    /// word for word. Peguwire never runs it: the notice shows it with a copy button. Agent-given text: shown as written,
+    /// never logged, and only while <see cref="AsksDocument.IsCommand"/>.
+    /// </summary>
+    [JsonPropertyName("command")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Command { get; init; }
+
+    /// <summary>What it asks of the person, as a fixed word: <c>link</c> (link or unlink), <c>command</c> (a handed command kept whole) or <c>look</c>.</summary>
+    [JsonIgnore]
+    public string Wants => Computer is not null ? "link" : AsksDocument.IsCommand(Command) ? "command" : "look";
 
     /// <summary>The computer a link or unlink request names; null for an ask to look.</summary>
     [JsonIgnore]

@@ -88,6 +88,32 @@ public sealed class BriefingTests
         Assert.Equal(Tr.Companion_BriefingEmpty, await quiet.AnswerAsync(Br5Question.Briefing, default));
     }
 
+    /// <summary>
+    /// "Who needs me?" also names what agents ask of the person and how much mail waits for a terminal (design 35,
+    /// D84): by terminal and kind, never the words.
+    /// </summary>
+    [Fact]
+    public async Task BR5_says_who_asks_for_the_person_and_where_mail_waits_never_the_words()
+    {
+        var data = new FakeData { Now = Now };
+        data.Terminals.Add(T(3, name: "helper") with { Asking = "command" });
+        data.Terminals.Add(T(1, name: "lead") with { MailWaiting = 2 });
+        data.Terminals.Add(T(2, name: "worker") with { Asking = "look", MailWaiting = 1 });
+        data.Terminals.Add(T(5, name: "desk") with { Asking = "link" });
+        data.Terminals.Add(T(6, name: "gone", ended: true) with { Asking = "look", MailWaiting = 4 });  // ended: nothing waits there
+        data.Terminals.Add(T(7, name: "odd") with { Asking = "something else" });
+        var answer = await new Br5Brain(data, () => Since).AnswerAsync(Br5Question.NeedsMe, default);
+        Assert.Equal(
+            [
+                Fmt(Tr.Ask_Title, "worker"),
+                Fmt(Tr.Ask_CommandTitle, "helper"),
+                Fmt(Tr.Companion_AsksLink, "desk"),
+                Fmt(Tr.Agent_AlertLine, "lead", Fmt(Tr.Mail_WaitingMany, 2)),
+                Fmt(Tr.Agent_AlertLine, "worker", Tr.Mail_WaitingOne),
+            ],
+            answer.Split('\n'));
+    }
+
     [Theory]
     [InlineData("who needs me right now?")]
     [InlineData("anything WAITING")]

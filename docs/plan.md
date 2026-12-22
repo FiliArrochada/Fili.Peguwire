@@ -174,11 +174,24 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      turn. Left: an interactive session with the person typing; the other agents, each before it gets delivery.
   2. ~~Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).~~
      Built 2026-12-22 (built.md *Agents arrange the layout*); the *Role…* menu not yet seen in a running window.
-  3. Core document `peguwire.mail` with `peguwire send` / `inbox` and MCP tools, on this core and linked
-     computers at once (D87); delivery into a running agent only for agents the spike proved.
-  4. The person's commands: a list across terminals, each word for word with a copy button, never run (D85).
-  5. The companion's read tool: counts and terminals only, never the words (D84).
-  State: decided 2026-12-22; step 2 built, the rest not started.
+  3. Core document `peguwire.mail` with `peguwire mail` / `inbox` and MCP tools (C5–C8): **built
+     2026-12-22** (built.md *Agents arrange the layout*, *Mail*), seen live on a scratch core.
+     Left, in order:
+     - ~~Linked computers (D87)~~: built 2026-12-22 on HerdrNet 0.1.22.3 (C8); not yet seen live
+       across two computers.
+     - ~~Delivery at a turn end (D83, D94), Claude Code and Copilot only~~: built 2026-12-22 (C9;
+       built.md *Mail*), seen live by calling the hook on a scratch core. No setup re-plan was needed:
+       both agents already read the hook's output. Left: seen in a real session, and each other agent
+       after its own spike.
+     - ~~A count of waiting mail on a terminal's row in the app; the words stay out (D84)~~: built
+       2026-12-22 (built.md *Mail*); seen in a running window the same day.
+  4. ~~The person's commands: a list across terminals, each word for word with a copy button, never run
+     (D85)~~: built 2026-12-22 as `peguwire hand` (built.md *Hand*, C10).
+  5. ~~The companion's read tool: counts and terminals only, never the words (D84)~~: built 2026-12-22 as
+     two fields of `peguwire_agents` (built.md *Mail*, C11).
+  State: decided 2026-12-22; all five steps built, and both seen with real agents on a scratch core the
+  same day (Claude Code handing a command; Claude Code as the companion naming what waits). Left: Copilot
+  handing a command.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs
@@ -189,6 +202,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   restart offer in a running window after a real restart. A task riding along stays later (D92).
 
 ### The companion (design 29)
+- **A brain's Markdown shows as written** (seen 2026-12-22): Claude Code answered with `**bold**` and `- `
+  lists, and the panel shows the marks. Either the panel renders a small Markdown subset or every brain is
+  told to answer in plain text (which changes what each brain is started with). State: the owner's choice.
 Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and
 the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-phase5.md),
 [19](design/29-companion/19-phase6.md)).

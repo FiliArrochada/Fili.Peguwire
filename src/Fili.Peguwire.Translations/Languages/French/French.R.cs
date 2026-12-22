@@ -18,7 +18,7 @@ public partial class French
     public string Role_Menu => "Rôle…";
     public string Role_Title => "Donner un rôle à ce terminal";
     public string Role_Hint => "Un rôle désigne ce terminal dans les messages, comme lead, et le suit quand il est relancé. Laissez vide pour aucun.";
-    public string Role_Invalid => "«\u00A0{0}\u00A0» n’est pas un rôle\u00A0: une lettre, puis des lettres, chiffres ou tirets, {1} au plus.";
+    public string Role_Invalid => "«\u00A0{0}\u00A0» n’est pas un rôle\u00A0: une lettre, puis des lettres, chiffres ou tirets, {1} au plus, et pas une adresse comme t7.";
     public string Role_Taken => "{0} a déjà le rôle {1}. Retirez-le d’abord à ce terminal.";
     public string Role_Row => "rôle {0}";
 }

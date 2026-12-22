@@ -17,6 +17,9 @@ public partial class Spanish
     public string Ask_LinkReview => "Un agente preguntó por {0}. Nada cambia hasta que elija abajo.";
     public string Ask_LinkNotJoined => "Este ordenador no se ha unido a ningún ordenador llamado {0}.";
     public string Ask_LinkElsewhere => "Solo Peguwire en el ordenador de ese terminal puede hacerlo, en {0}.";
+    public string Ask_CommandTitle => "{0} le pasa un comando para ejecutar";
+    public string Ask_CommandNever => "Peguwire nunca lo ejecuta: cópielo y ejecútelo donde quiera.";
+    public string Ask_Copy => "Copiar comando";
     public string Agent_Context => "contexto {0:0}\u00A0%";
     public string Agent_CompactedOnce => "compactado una vez";
     public string Agent_CompactedMany => "compactado {0} veces";
