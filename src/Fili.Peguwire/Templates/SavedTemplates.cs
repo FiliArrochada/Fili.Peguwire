@@ -165,7 +165,7 @@ public sealed record SavedTemplatesDocument
 }
 
 /// <summary>
-/// One saved template: a name, a description, the agent (its reporting name, <see cref="Common.AgentSessions"/>), options
+/// One saved template: a name, a description, the agent (its reporting name, <see cref="Agents.AgentSessions"/>), options
 /// and standing instructions. No folder and no computer: it is reused anywhere, as a built-in one is.
 /// </summary>
 public sealed record SavedTemplate

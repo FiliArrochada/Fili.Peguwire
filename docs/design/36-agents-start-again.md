@@ -1,7 +1,12 @@
 # 36. *Start again* for agents, and after a restart
 
-**Status:** proposal (2026-12-21). Plan only, nothing built; the owner's choices are
-[Q7–Q12](../decisions.md#open-questions).
+**Status:** decided (2026-12-22): the owner answered Q7–Q12 as D88–D93 ([decisions.md](../decisions.md)):
+the call removes the ended record (not the recommendation; ADR-0009's second amendment), names, a
+workspace or `--restarted`, the verb and the app's offer, the restart notice, no task riding along,
+and the agent as the terminal's own program. Built 2026-12-22 (built.md *Again*, *After a restart*).
+The §7.1 spike found a Windows core cannot start a bare `claude` or `copilot` (it takes them for
+scripts and fails on `sh`) but starts a full path, `node <script>` or a `.cmd` by path: `again` finds
+the program's path itself (`ProgramPath`).
 
 The owner asked "can we make it available?": *Start again* (built.md *End, remove, Start again*) as a
 `peguwire` verb and a matching MCP tool, so an agent can bring back ended agent terminals.
@@ -67,7 +72,8 @@ an agent bringing back one terminal it needs mid-task.
    way `RunsItself` already does, so nothing is ever typed. The cost: quitting the agent ends the
    terminal instead of leaving a shell.
 5. **Same folder, name, labels, workspace and pane** (`AgainOptions`, `Replacing`): the app's own edits.
-6. **The ended record** (Q7): left in place and marked as replaced, never removed by the verb.
+6. **The ended record** (D88): removed by the call once the new terminal runs, as the app does (rm only;
+   a failed start leaves it; told to `RemovalWatch` first). ADR-0009's second amendment.
 7. **Says what it did** per terminal: started as `t12`, or refused and why. Exit 0 when all started,
    1 when any was refused, as the other verbs do.
 
@@ -99,14 +105,15 @@ step; prove it per agent later, as design 33 §8.1 did for starting tasks.
    already are.
 3. **The verb and the MCP tool**, under the same rules as the layout verbs (argument checks, `-`
    refused, own connection, retries on a version clash).
-4. **Replaced records** (Q7): a label on the ended record (say `peguwire.replaced=<address>`,
-   frozen once published) and, in the app, one confirmation that removes every replaced record.
+4. **The ended record removed by the call** (D88): `RemoveOnAsync` after the new one runs, as
+   `StartAgainCoreAsync` does; no replaced mark and no app confirmation.
 5. **The app's restart offer** (Q10).
 6. **The skill text, `--skill`, docs and the release note.**
 
 ## 8. Rules that hold whatever is chosen
 
 - Never a command the caller supplies: only what `Programs` and the agent's own report recorded.
-- Never ends anything, never types, never focuses; the verb never removes a record.
+- Never ends anything, never types, never focuses; the only record the verb removes is the ended one
+  it replaced, once its replacement runs (D88).
 - A start that fails leaves the ended terminal as it was.
 - No terminal bytes, arguments or session ids in logs.

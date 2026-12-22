@@ -181,7 +181,7 @@ public sealed class TerminalLifecycle(MachineRegistry computers, ILogger logger,
     /// folder (owner, 2026-12-11). A program no agent reported in starts again as it was.
     /// </summary>
     public static bool ResumesNothing(Terminal terminal, TerminalProgram? program) =>
-        program is { Argv.Count: > 0 } ? AgentSessions.ResumedIn(program.Argv) is null : terminal.Reported;
+        AgentSessions.ResumesNothing(program?.Argv, terminal.Reported);
 
     /// <summary>
     /// What *Start fresh* would type and run for <paramref name="item"/> (<see cref="StartFresh.PlanFor"/>),
@@ -239,7 +239,7 @@ public sealed class TerminalLifecycle(MachineRegistry computers, ILogger logger,
         if (program?.Cwd is { } where)
             options = options with { Cwd = where };
         // The agent was the terminal's own program: run it as recorded (a Claude's --resume kept), type nothing.
-        var itself = AgentSessions.RunsItself(item.Terminal, program);
+        var itself = AgentSessions.RunsItself(item.Terminal.Argv, program?.Argv);
         if (itself)
             options = options with { Argv = program!.Argv };
         // What will be typed is known before anything starts: a line that cannot be typed safely starts nothing.

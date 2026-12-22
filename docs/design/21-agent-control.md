@@ -111,6 +111,10 @@ it. `flag` does two things a person can ignore:
 - **No end, no remove, no kill:** it has no such command, and its code never calls
   `ITerminalActions` beyond labels (ADR-0009). The one thing it removes is an empty workspace from
   the layout (`workspace remove`, added 2026-12-18): its terminals are moved out first, by the agent.
+  Since 2026-12-22 (D88, ADR-0009's second amendment) `again` also removes the **ended** record a
+  terminal it started replaced, once the new one runs, as *Start again* does: rm only, never kill,
+  never a running terminal. The risk it adds: an agent can make an ended terminal's record go without
+  the person seeing it, so `again` says each replacement in its output and `RemovalWatch` hears it first.
 - **Only the person's attention, never their keyboard:** no focus change, no window raised, no
   workspace switched.
 - **Its own core only.** `peguwire` edits the layout of the core it talks to; another computer's

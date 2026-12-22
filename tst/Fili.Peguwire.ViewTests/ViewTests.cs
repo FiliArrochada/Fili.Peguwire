@@ -2115,6 +2115,43 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>After a restart (design 36 §5): one notice, its words read, its two buttons answering it.</summary>
+    [AvaloniaFact]
+    public async Task After_a_restart_the_window_offers_once_to_start_its_terminals_again()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            var notice = view.FindControl<Border>("RebootedNotice")!;
+            Assert.False(notice.IsVisible);
+            _terminals.Sync(new Dictionary<string, Terminal>
+            {
+                ["t1"] = T("t1", state: TerminalStates.Finished) with { Reason = "stopped_by_restart" },
+                ["t2"] = T("t2", state: TerminalStates.Finished) with { Reason = "host_shutdown" },
+            });
+            Settle();
+
+            Assert.True(notice.IsVisible);
+            var words = Fmt(Tr.Rebooted_Notice, 2);
+            Assert.Contains(words, notice.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+            Assert.Equal(words, ControlAutomationPeer.CreatePeerForElement(notice).GetName());
+            Capture(window, "rebooted-dark");
+
+            var buttons = notice.GetVisualDescendants().OfType<Button>().ToList();
+            Assert.Contains(buttons, b => b.Content as string == Tr.Rebooted_Review);
+            buttons.Single(b => b.Content as string == Tr.Ask_Dismiss).Command!.Execute(null);
+            Settle();
+            Assert.False(notice.IsVisible);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_first_state_in_the_sidebar_brings_its_one_time_tip_beside_the_row()
     {

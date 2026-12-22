@@ -28,6 +28,7 @@ internal sealed class RecordingShellView : IShellView
     public Action<AppSettings>? SettingsApplied { get; set; }
     public Func<SetupPreview, Task<bool>>? ConfirmSetup { get; set; }
     public Func<string, int, int, Task<bool>>? ConfirmPaste { get; set; }
+    public Func<Question, Task<bool>>? Confirm { get; set; }
     public Func<string, bool>? ShowTip { get; set; }
 
     /// <summary>What a row's menu or a chord asked: "palette", "prompt", "end:t1", "copy:text", …</summary>
@@ -54,6 +55,7 @@ internal sealed class RecordingShellView : IShellView
     Task IShellView.ShowLinkAsync(string computer) => Done($"link:{computer}");
     void IShellView.ConfirmAnswer(AnswerConfirmation answer) => AnswerRequested?.Invoke(answer);
     Task<bool> IShellView.ConfirmSetupAsync(SetupPreview preview) => ConfirmSetup?.Invoke(preview) ?? Task.FromResult(false);
+    Task<bool> IShellView.ConfirmAsync(Question question, string action) => Confirm?.Invoke(question) ?? Task.FromResult(false);
     Task<bool> IShellView.ConfirmPasteAsync(string address, int lines, int characters) =>
         ConfirmPaste?.Invoke(address, lines, characters) ?? Task.FromResult(false);
     bool IShellView.ShowTip(string tip) => ShowTip?.Invoke(tip) ?? false;

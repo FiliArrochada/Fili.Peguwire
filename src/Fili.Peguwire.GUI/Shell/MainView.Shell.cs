@@ -80,6 +80,8 @@ public partial class MainView : IShellView
 
     Task<bool> IShellView.ConfirmSetupAsync(AgentSetup.SetupPreview preview) => _ask.ConfirmSetupAsync(preview);
 
+    Task<bool> IShellView.ConfirmAsync(Question question, string action) => _ask.Confirm(question.Title, question.Body, action, destructive: false);
+
     Task<bool> IShellView.ConfirmPasteAsync(string address, int lines, int characters) => ConfirmPasteAsync(address, lines, characters);
 
     bool IShellView.ShowTip(string tip) => ShowTip(tip);

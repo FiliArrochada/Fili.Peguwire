@@ -9,4 +9,10 @@ public partial class French
     public string Restart_Action => "Redémarrer";
     public string Restart_Declined => "L’autorisation de Windows a été refusée\u00A0: Herdr Core reste en administrateur.";
     public string Restart_Failed => "Herdr Core n’a pas pu être redémarré ici. Arrêtez-le avec hc server stop dans un terminal élevé, puis lancez hc server start dans un terminal normal.";
+    public string Rebooted_Notice => "{0} terminaux se sont terminés au redémarrage de cet ordinateur.";
+    public string Rebooted_NoticeOn => "{0} terminaux sur {1} se sont terminés à son redémarrage.";
+    public string Rebooted_Review => "Les relancer…";
+    public string Rebooted_Title => "Relancer {0} terminaux\u00A0?";
+    public string Rebooted_Body => "Chacun repart à sa place, son agent dans la session qui s’est terminée, et son enregistrement terminé est retiré dès que le nouveau tourne.";
+    public string Rebooted_Confirm => "Relancer";
 }

@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Text.Json;
 using Avalonia.Controls;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Connection;
 using Fili.Peguwire.Settings;
@@ -614,6 +615,69 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), });
         await _vm.StartAgainAsync(Row("t1"));
         Assert.Empty(_actions.Runs);
+    }
+
+    Dictionary<string, Terminal> Rebooted() => new()
+    {
+        ["t1"] = T("t1", state: TerminalStates.Finished) with { Name = "api", Argv = ["pwsh"], Reason = "stopped_by_restart" },
+        ["t2"] = T("t2", state: TerminalStates.Finished) with { Name = "web", Argv = ["pwsh"], Reason = "host_shutdown" },
+        // Its agent reported, but no session was recorded: it cannot resume.
+        ["t3"] = T("t3", state: TerminalStates.Finished) with { Name = "docs", Reason = "stopped_by_restart", Reported = true },
+        ["t4"] = T("t4", state: TerminalStates.Finished) with { Name = "quit", Argv = ["pwsh"], Reason = "exited" },
+    };
+
+    [Fact]
+    public async Task After_a_restart_one_offer_starts_again_each_terminal_it_ended_that_can_resume()
+    {
+        _terminals.Sync(Rebooted());
+        Assert.True(_vm.Rebooted.IsOpen);
+        Assert.Equal(Fmt(Tr.Rebooted_Notice, 3), _vm.Rebooted.Text);
+
+        Question? asked = null;
+        _view.Confirm = q => { asked = q; return Task.FromResult(true); };
+        _actions.Starts = "t9";
+        await _vm.Rebooted.ReviewCommand.ExecuteAsync(null);
+
+        // The confirmation names each, and says why one cannot resume; only the two that can start, each
+        // ended record going once its new one runs; the one a program quit is not among them.
+        Assert.Equal(Fmt(Tr.Rebooted_Title, 2), asked!.Title);
+        Assert.Contains(Fmt(Tr.Notice_NotResumable, Row("t3").Title), asked.Body);
+        Assert.Contains("• " + Row("t1").Title, asked.Body);
+        Assert.DoesNotContain(Row("t4").Title, asked.Body);
+        Assert.Equal(["t1", "t2"], _actions.Removed);
+        Assert.False(_vm.HasNotice && _vm.NoticeIsError); // the one that cannot resume was already said, not an error now
+        Assert.False(_vm.Rebooted.IsOpen);
+
+        // Offered once: listed again, it is not offered again.
+        _terminals.Sync(Rebooted());
+        Assert.False(_vm.Rebooted.IsOpen);
+    }
+
+    [Fact]
+    public void Another_computers_restart_is_said_with_its_name()
+    {
+        _terminals.Sync(Rebooted());
+        var machine = _vm.Computers.Primary;
+        var elsewhere = new RebootedOffer(_ => Task.CompletedTask, _ => false);
+        elsewhere.Seen(machine);
+        Assert.Equal(Fmt(Tr.Rebooted_NoticeOn, 3, machine.Name), elsewhere.Text);
+    }
+
+    [Fact]
+    public async Task One_terminal_ended_by_a_restart_or_a_no_starts_nothing()
+    {
+        var one = Rebooted();
+        one.Remove("t2");
+        one.Remove("t3");
+        _terminals.Sync(one);
+        Assert.False(_vm.Rebooted.IsOpen); // its own row's Start again is enough
+
+        _terminals.Sync(Rebooted());
+        Assert.True(_vm.Rebooted.IsOpen);
+        _view.Confirm = _ => Task.FromResult(false);
+        await _vm.Rebooted.ReviewCommand.ExecuteAsync(null);
+        Assert.Empty(_actions.Runs);
+        Assert.Empty(_actions.Removed);
     }
 
     [Fact]

@@ -9,4 +9,10 @@ public partial class English
     public string Restart_Action => "Restart";
     public string Restart_Declined => "Windows’ permission was refused: Herdr Core keeps running as administrator.";
     public string Restart_Failed => "Herdr Core could not be restarted here. Stop it with hc server stop in an elevated terminal, then run hc server start in a normal one.";
+    public string Rebooted_Notice => "{0} terminals ended when this computer restarted.";
+    public string Rebooted_NoticeOn => "{0} terminals on {1} ended when it restarted.";
+    public string Rebooted_Review => "Start them again…";
+    public string Rebooted_Title => "Start {0} terminals again?";
+    public string Rebooted_Body => "Each starts again in its own place, its agent back in the session that ended, and its ended record is removed once the new one runs.";
+    public string Rebooted_Confirm => "Start again";
 }

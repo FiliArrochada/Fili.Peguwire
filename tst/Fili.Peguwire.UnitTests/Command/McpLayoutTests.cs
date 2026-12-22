@@ -114,6 +114,18 @@ public sealed class McpLayoutTests
         Assert.Equal("desk", _core.Asks.Asks["t1"].Link);
         Assert.False(Outcome(await Call(server, "peguwire_link", """{"computer":"desk","stop":true}""")).IsError);
         Assert.Equal("desk", _core.Asks.Asks["t1"].Unlink);
+
+        // Start again: a terminal with nothing recorded that it can resume is a tool error with the reason;
+        // restarted with none ended that way says so and starts nothing.
+        _core.Terminals.Add(new Terminal { Address = "t8", State = "finished", Reason = "stopped_by_restart", Reported = true });
+        var unresumable = Outcome(await Call(server, "peguwire_start_again", """{"terminal":"t8"}"""));
+        Assert.True(unresumable.IsError);
+        Assert.Contains("resume", unresumable.Text);
+        _core.Terminals.RemoveAt(_core.Terminals.Count - 1);
+        var none = Outcome(await Call(server, "peguwire_start_again", """{"restarted":true}"""));
+        Assert.False(none.IsError);
+        Assert.Contains("No terminal here ended in a restart", none.Text);
+        Assert.Empty(_core.Started);
     }
 
     [Theory]
@@ -128,6 +140,8 @@ public sealed class McpLayoutTests
     [InlineData("peguwire_link", """{}""")]
     [InlineData("peguwire_link", """{"computer":"--note"}""")]
     [InlineData("peguwire_link", """{"computer":"desk","stop":"yes"}""")]
+    [InlineData("peguwire_start_again", """{"terminal":"-x"}""")]
+    [InlineData("peguwire_start_again", """{"restarted":"yes"}""")]
     public async Task Arguments_that_do_not_fit_are_refused_before_any_core_is_reached(string tool, string arguments)
     {
         var outcome = Outcome(await Call(Server(), tool, arguments));

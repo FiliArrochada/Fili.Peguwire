@@ -8,11 +8,7 @@ public static class ShellCommand
     /// either (<c>C:\x\pwsh.exe</c> and <c>/usr/bin/bash</c> give <c>pwsh</c> and <c>bash</c>; a name that
     /// is only an extension, <c>.bashrc</c>, stays as it is).
     /// </summary>
-    public static string ProgramName(string path)
-    {
-        var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
-        return name.LastIndexOf('.') is > 0 and var dot ? name[..dot] : name;
-    }
+    public static string ProgramName(string path) => Agents.AgentSessions.ProgramName(path);
 
     /// <summary>
     /// <paramref name="value"/> as a PowerShell single-quoted literal: only a single quote is special,

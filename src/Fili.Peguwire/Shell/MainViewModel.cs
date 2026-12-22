@@ -144,6 +144,8 @@ public sealed partial class MainViewModel : ObservableObject
             (machine, computer) => Links is null || machine != Computers.Local ? LinkReach.Elsewhere
                 : JoinSide?.Machines.Any(m => m.Name == computer) == true ? LinkReach.Here : LinkReach.NotJoined,
             computer => View?.ShowLinkAsync(computer) ?? Task.CompletedTask);
+        // This computer, or the only one shown, is "this computer"; another is named.
+        Rebooted = new RebootedOffer(ReviewRebootedAsync, m => m == Computers.Local || Computers.All.Count() <= 1);
         _settingsFlow = new SettingsFlow(settings, () => computers.All, Joins, () => Links);
         foreach (var m in computers.All)
             Follow(m);
@@ -180,6 +182,8 @@ public sealed partial class MainViewModel : ObservableObject
         machine.Terminals.Synced += Refresh;
         machine.Terminals.Synced += _seen.TerminalsChanged;
         machine.Terminals.Synced += () => _programs.Remember(machine);
+        // After a restart, one offer to start again what it ended (design 36 §5, D91).
+        machine.Terminals.Synced += () => Rebooted.Seen(machine);
         machine.Terminals.Gone += gone => SayGone(machine, gone, DateTimeOffset.UtcNow);
         machine.Store.Changed += Refresh;
         _templateStores[machine] = new SavedTemplatesStore(machine.Supervisor, _ui, _loggers.CreateLogger<SavedTemplatesStore>());
@@ -1358,6 +1362,29 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <inheritdoc cref="TerminalLifecycle.StartAgainAsync"/>
     public Task StartAgainAsync(TerminalItemViewModel item) => _lifecycle.StartAgainAsync(item);
+
+    /// <summary>The offer to start again what a computer's restart ended (design 36 §5).</summary>
+    public RebootedOffer Rebooted { get; }
+
+    /// <summary>
+    /// The offer's confirmation: each terminal a restart ended, and why any cannot resume; on a yes, *Start again*
+    /// for each that can, as from its own menu (the person's press, so each ended record goes once its new one
+    /// runs, ADR-0009). The first failure is shown.
+    /// </summary>
+    async Task ReviewRebootedAsync(Machine machine)
+    {
+        var ended = RebootedOffer.Ended(machine);
+        if (ended.Count == 0 || View is not { } view)
+            return;
+        var question = Shell.Questions.Rebooted(ended, _lifecycle.NotResumable);
+        if (!await view.ConfirmAsync(question, Tr.Rebooted_Confirm))
+            return;
+        string? first = null;
+        foreach (var item in ended.Where(t => _lifecycle.NotResumable(t) is null))
+            first ??= await _lifecycle.StartAgainCoreAsync(item);
+        if (first is not null)
+            ShowError(first);
+    }
 
     /// <inheritdoc cref="TerminalLifecycle.StartAllAgainAsync"/>
     public Task StartAllAgainAsync(WorkspaceGroupViewModel group) => _lifecycle.StartAllAgainAsync(group);

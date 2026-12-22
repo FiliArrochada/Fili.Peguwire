@@ -20,7 +20,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
     /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
-    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link"];
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link", "peguwire_start_again"];
 
     /// <summary>How long one tool call may take, connecting included.</summary>
     static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
@@ -154,6 +154,8 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             [("terminal", TerminalWords + " Left out: the caller.", false, false), ("note", "One plain line, 200 characters at most, shown as written.", false, false)]),
         new("peguwire_link", "Asks the person to let this computer's terminals reach a computer they joined in Peguwire, or to stop (stop: true). Links nothing itself: a notice asks the person, who confirms in Peguwire; until then the computer is not in hc machine ls. Wait, do not retry. Replaces the caller's last flag or link request.",
             [("computer", "The computer as Peguwire names it.", true, false), ("stop", "Ask to stop reaching it instead.", false, true), ("note", "One plain line, 200 characters at most, shown as written.", false, false)]),
+        new("peguwire_start_again", "Starts ended terminals again in their own place, as Peguwire's Start again does: an agent resumes the session that ended, run as the terminal's own program; nothing you give is run. Give exactly one of terminal, workspace (its ended terminals) or restarted (every terminal a restart ended). A terminal whose session cannot be resumed, or another computer's, is refused with the reason. Once a new terminal runs, the ended record it replaced is removed. Says each new address.",
+            [("terminal", TerminalWords + " Only an ended one.", false, false), ("workspace", "A workspace, by id or name: its ended terminals.", false, false), ("restarted", "Every terminal here a restart of the computer ended.", false, true)]),
     ];
 
     static void WriteTools(Utf8JsonWriter w)
@@ -282,6 +284,12 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             case "peguwire_link":
                 verb.AddRange([flags.Contains("stop") ? "unlink" : "link", given["computer"]]);
                 if (given.TryGetValue("note", out var why)) verb.AddRange(["--note", why]);
+                break;
+            case "peguwire_start_again":
+                verb.Add("again");
+                if (given.TryGetValue("terminal", out var again)) verb.Add(again);
+                if (given.TryGetValue("workspace", out var ws)) verb.AddRange(["--workspace", ws]);
+                if (flags.Contains("restarted")) verb.Add("--restarted");
                 break;
             default:
                 return null;

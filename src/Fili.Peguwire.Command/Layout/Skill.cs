@@ -41,9 +41,16 @@ internal static class Skill
             (as Peguwire names it), or to stop. Links nothing itself: a notice asks the person, who
             confirms in Peguwire. Until then the computer is not in hc machine ls; wait, do not retry.
             Replaces your last flag or link request. Only from a Herdr Core terminal.
+        peguwire again <t>... | --workspace <w> | --restarted
+            Starts ended terminals again in their own place, as Peguwire's Start again: an agent
+            resumes the session that ended, as the terminal's own program; nothing you give is run.
+            --restarted: every terminal here a restart of the computer ended. A terminal whose
+            session cannot be resumed, or another computer's, is refused with the reason. Once the
+            new terminal runs, the ended record it replaced is removed. Prints each new address.
 
-        Rules: nothing here ends, removes or types into a terminal, links a computer, or takes the
-        person's focus or switches what a window shows. Only flag, link and unlink ask for attention;
+        Rules: nothing here ends or types into a terminal, links a computer, or takes the person's
+        focus or switches what a window shows; the only record removed is an ended one that again
+        replaced. Only flag, link and unlink ask for attention;
         use them when you need the person, not to report progress.
 
         """;

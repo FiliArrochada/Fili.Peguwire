@@ -46,6 +46,9 @@ public interface IShellView
     /// <summary>Shows an agent-setup change word for word; true to make it.</summary>
     Task<bool> ConfirmSetupAsync(AgentSetup.SetupPreview preview);
 
+    /// <summary>Asks <paramref name="question"/>, with <paramref name="action"/> on the button that says yes; true on a yes.</summary>
+    Task<bool> ConfirmAsync(Question question, string action);
+
     /// <summary>Asks before a paste the program could run line by line, or a large one; true to paste.</summary>
     Task<bool> ConfirmPasteAsync(string address, int lines, int characters);
 

@@ -140,7 +140,7 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - ***Start again* resumes every agent that reports a session**: one table of resume syntax per agent
   (`AgentSessions`), Gemini, Codex and OpenCode first, then Hermes and Reasonix with their adapters,
   then the rest; with no resumable id the button is disabled and says why, never `--continue`.
-  Source: design 32 §3, §5, decisions §6. State: the table is built (`Common/AgentSessions.cs`, strict
+  Source: design 32 §3, §5, decisions §6. State: the table is built (`Fili.Peguwire.Agents/AgentSessions.cs`, strict
   ids in `SessionIds`) with Claude, Copilot, Gemini, Codex, OpenCode, Kilo, Qwen, Droid, Grok, Kimi,
   Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes, Cline, Reasonix and Antigravity (unreleased, reporting set up for each), and checked live through *Start again* for
   all but Claude and Copilot (2026-12-12), and with no resumable id the button is disabled with its
@@ -175,17 +175,24 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
-- **A lead agent that coordinates other agents**: messages between agents handed over at a turn end,
-  never typed into a prompt; a role address that survives a restart; a fixed report and task shape in
-  a core document; the person's queue of commands to run; the companion counting what waits. The
-  companion does not take the role itself (it reads and proposes only, 29-D7, 29-D14). Source:
-  [design 35](design/35-lead-agent.md) §4, riskiest first (the hook delivery spike). State: proposal;
-  waits on the owner's Q1–Q6 ([decisions.md](decisions.md#open-questions)).
-- ***Start again* for agents and after a restart**: a `peguwire again` verb and MCP tool that start
-  only what Peguwire recorded as resumable, in an ended terminal's place, never typing and never
-  removing; and an app offer to start everything a restart ended again in one confirmation. Source:
-  [design 36](design/36-agents-start-again.md) §7, riskiest first (running each agent's resume line as
-  the terminal's own program). State: proposal; waits on the owner's Q7–Q12.
+- **A lead agent that coordinates other agents** (D82–D87): an ordinary agent leads, the companion
+  only counts and points. In order, riskiest first ([design 35](design/35-lead-agent.md) §4):
+  1. Spike, per agent, live on a scratch core: does a turn-end hook hand a waiting message over, and does
+     the agent treat it as data (D83). Running an agent spends the owner's account: ask first.
+  2. Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).
+  3. Core document `peguwire.mail` with `peguwire send` / `inbox` and MCP tools, on this core and linked
+     computers at once (D87); delivery into a running agent only for agents the spike proved.
+  4. The person's commands: a list across terminals, each word for word with a copy button, never run (D85).
+  5. The companion's read tool: counts and terminals only, never the words (D84).
+  State: decided 2026-12-22; not started.
+- ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
+  --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
+  as the terminal's own program (never typed), removing the ended record once the new one runs
+  (D88, ADR-0009's second amendment); and the app's restart notice with one confirmation (D91). No
+  task rides along (D92). State: built 2026-12-22 (built.md *Agents arrange the layout* › *Again*,
+  *End, remove, Start again* › *After a restart*). Left: on the Linux test machine, an agent resumed by
+  `again` whose core lacks the shell's PATH (reasoned, not seen); an agent resumed this way live; the
+  restart offer in a running window after a real restart. A task riding along stays later (D92).
 
 ### The companion (design 29)
 Phases 1 to 6 are built: on in every desktop build, behind `-p:PeguwireCompanion=true` on the phone and

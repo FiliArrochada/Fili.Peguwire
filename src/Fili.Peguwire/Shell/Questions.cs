@@ -20,6 +20,14 @@ public static class Questions
         return new Question(Fmt(Tr.End_Title, terminal.Address, terminal.Title), Fmt(Tr.End_Body, program, where));
     }
 
+    /// <summary>
+    /// After a restart (design 36 §5): every terminal it ended, one line each, the reason in place of the name
+    /// for one that cannot resume (<paramref name="why"/>, <see cref="TerminalLifecycle.NotResumable"/>).
+    /// </summary>
+    public static Question Rebooted(IReadOnlyList<TerminalItemViewModel> ended, Func<TerminalItemViewModel, string?> why) =>
+        new(Fmt(Tr.Rebooted_Title, ended.Count(t => why(t) is null)),
+            Tr.Rebooted_Body + "\n\n" + string.Join("\n", ended.Select(t => "• " + (why(t) ?? t.Title))));
+
     /// <summary>*Remove from list*: the record of an ended terminal goes.</summary>
     public static Question Remove(TerminalItemViewModel terminal) =>
         new(Fmt(Tr.Remove_Title, terminal.Address, terminal.Title), Tr.Remove_Body);

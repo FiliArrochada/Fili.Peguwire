@@ -1,3 +1,4 @@
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Common;
 using Fili.Peguwire.Shell;
 using HerdrNet;
@@ -35,7 +36,7 @@ public sealed class AgentProgramTests
         Assert.Equal(["claude", "--settings", "h.json", "say ready"], program.Argv);
         Assert.Equal(@"D:\work", program.Cwd);
         // So Start again runs it directly and types nothing into it.
-        Assert.True(Fili.Peguwire.Common.AgentSessions.RunsItself(ClaudeItself(), program));
+        Assert.True(Fili.Peguwire.Agents.AgentSessions.RunsItself(ClaudeItself().Argv, program.Argv));
     }
 
     // As Herdr Core 0.1.21 on Linux reported `hc run -- codex -c x=y` (seen live, 2026-12-12): npm's codex

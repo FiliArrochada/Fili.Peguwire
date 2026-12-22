@@ -14,6 +14,13 @@ do first. The rules are in README.md. -->
   stop. Nothing is linked by the agent: a notice asks you, and *Review* opens the same option and
   confirmation as *Get access*.
 
+- **Agents can bring ended terminals back.** `peguwire again` (and the MCP tool `peguwire_start_again`)
+  starts ended terminals again in their own place, as *Start again* does: named ones, a workspace's, or
+  every one a restart ended. An agent resumes the session that ended; nothing the asking agent gives is
+  run, and one that cannot resume is refused with the reason.
+- **After a restart, one offer to start everything again.** When two or more terminals ended because
+  the computer restarted, Peguwire says so once and lists them; one confirmation starts each again.
+
 ### Improved
 
 - **A shorter tooltip on an agent's row.** Who shares the agent's working tree now shows only when you

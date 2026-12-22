@@ -1,8 +1,4 @@
-using Fili.Peguwire.Agents;
-using Fili.Peguwire.Workspaces;
-using HerdrNet.Model;
-
-namespace Fili.Peguwire.Common;
+namespace Fili.Peguwire.Agents;
 
 /// <summary>Where an agent's command line takes the session to resume.</summary>
 public enum ResumeAt
@@ -125,23 +121,45 @@ public static class AgentSessions
     {
         if (argv.Count == 0)
             return null;
-        var name = ShellCommand.ProgramName(argv[0]).ToLowerInvariant();
+        var name = ProgramName(argv[0]).ToLowerInvariant();
         return Rows.FirstOrDefault(r => r.Programs.Contains(name))
             ?? Rows.FirstOrDefault(r => r.Scripts.Count > 0 && argv.Skip(1)
                 .Any(a => a.Split('/', '\\').Any(part => r.Scripts.Contains(part.ToLowerInvariant()))));
     }
 
     /// <summary>
-    /// True when the agent recorded for <paramref name="terminal"/> is that terminal's own program (<c>hc run
-    /// codex</c>; a Linux core names the agent itself) rather than a command typed into its shell. Starting
-    /// it again then runs it directly and types nothing: typed, the agent would get its own name as a message.
-    /// The same agent counts too (<see cref="Of"/>): the core names <c>gemini</c>, its process is
-    /// <c>node …/bin/gemini</c>.
+    /// True when the agent recorded (<paramref name="recorded"/>) is the terminal's own program
+    /// (<paramref name="terminal"/>, what the core started: <c>hc run codex</c>; a Linux core names the agent
+    /// itself) rather than a command typed into its shell. Starting it again then runs it directly and types
+    /// nothing: typed, the agent would get its own name as a message. The same agent counts too
+    /// (<see cref="Of"/>): the core names <c>gemini</c>, its process is <c>node …/bin/gemini</c>.
     /// </summary>
-    internal static bool RunsItself(Terminal terminal, TerminalProgram? program) =>
-        program is { Argv.Count: > 0 } && terminal.Argv.Count > 0
-        && (string.Equals(ShellCommand.ProgramName(terminal.Argv[0]), ShellCommand.ProgramName(program.Argv[0]), StringComparison.OrdinalIgnoreCase)
-            || Of(terminal.Argv) is { } agent && agent == Of(program.Argv));
+    public static bool RunsItself(IReadOnlyList<string> terminal, IReadOnlyList<string>? recorded) =>
+        recorded is { Count: > 0 } && terminal.Count > 0
+        && (string.Equals(ProgramName(terminal[0]), ProgramName(recorded[0]), StringComparison.OrdinalIgnoreCase)
+            || Of(terminal) is { } agent && agent == Of(recorded));
+
+    /// <summary>
+    /// True when an agent ran but no session it can resume was recorded: it reported
+    /// (<paramref name="reported"/>, OSC 7501) with nothing recorded, or what was recorded
+    /// (<paramref name="recorded"/>) names no session (<see cref="ResumedIn"/>; an agent with no resume of its
+    /// own names none). Started again it would begin a new session, never the one that ended; and
+    /// <c>--continue</c> opens the wrong one when two share a folder (owner, 2026-12-11). A program no agent
+    /// reported in starts again as it was. The app's <i>Start again</i> and <c>peguwire again</c> both refuse by it.
+    /// </summary>
+    public static bool ResumesNothing(IReadOnlyList<string>? recorded, bool reported) =>
+        recorded is { Count: > 0 } ? ResumedIn(recorded) is null : reported;
+
+    /// <summary>
+    /// The program's name without folder or extension, from a path of either kind of computer, read on
+    /// either (<c>C:\x\pwsh.exe</c> and <c>/usr/bin/bash</c> give <c>pwsh</c> and <c>bash</c>; a name that
+    /// is only an extension, <c>.bashrc</c>, stays as it is).
+    /// </summary>
+    public static string ProgramName(string path)
+    {
+        var name = path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
+        return name.LastIndexOf('.') is > 0 and var dot ? name[..dot] : name;
+    }
 
     /// <summary>
     /// How many words of <paramref name="argv"/> run the agent: its program (1), or an interpreter up to
@@ -149,7 +167,7 @@ public static class AgentSessions
     /// </summary>
     static int Head(AgentRow row, IReadOnlyList<string> argv)
     {
-        if (row.Programs.Contains(ShellCommand.ProgramName(argv[0]).ToLowerInvariant()))
+        if (row.Programs.Contains(ProgramName(argv[0]).ToLowerInvariant()))
             return 1;
         for (var i = 1; i < argv.Count; i++)
             if (argv[i].Split('/', '\\').Any(part => row.Scripts.Contains(part.ToLowerInvariant())))

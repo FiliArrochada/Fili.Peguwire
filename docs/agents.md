@@ -84,7 +84,7 @@ which come next.
 
 Several features need to know an agent's command line: *Start again* (how to resume, what to drop),
 *Start fresh* (what to drop, how to give the first prompt), agent templates (how to give the task) and
-the companion's proposals. One table, `Common/AgentSessions.cs` (design 32 §3, built), has a row per agent:
+the companion's proposals. One table, `Fili.Peguwire.Agents/AgentSessions.cs` (design 32 §3, built), has a row per agent:
 names it runs under, its session id's exact shape, where the resume goes, the arguments that choose a
 session and the starting-prompt argument. Each feature reads that row instead of its own copy, so
 adding an agent is one row and its tests, beside the reporter adapter it needs anyway.

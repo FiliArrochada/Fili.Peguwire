@@ -7,14 +7,17 @@ namespace Fili.Peguwire.Command.Layout;
 
 /// <summary>
 /// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>workspace remove</c>,
-/// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, and the requests <c>link</c> and <c>unlink</c>. Each edits only what is Peguwire's: core document
+/// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, the requests <c>link</c> and <c>unlink</c>, and <c>again</c>
+/// (LayoutVerbs.Again.cs). Each edits only what is Peguwire's: core document
 /// <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label <c>peguwire.workspace</c>,
-/// label <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, removes, types into or
-/// focuses a terminal (ADR-0009, §6); the one thing it removes is an empty workspace from the layout.
+/// label <c>herdr.seen</c> dropped, and core document <c>peguwire.asks</c>. Never ends, types into or focuses a
+/// terminal (ADR-0009, §6). What it removes: an empty workspace from the layout, and, for <c>again</c> only, the
+/// ended record a terminal it started replaced (D88).
 /// Exit codes: 0 done, 1 not done (said why on stderr), 2 usage.
 /// Never logs or echoes a note.
 /// </summary>
-internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now)
+internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now,
+    Func<string, string?>? findProgram = null)
 {
     internal const int Done = 0, NotDone = 1, Usage = 2;
 
@@ -24,7 +27,7 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
     internal const string SeenLabel = "herdr.seen";
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "again"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -44,6 +47,8 @@ internal sealed class LayoutVerbs(ILayoutCore core, TextWriter output, TextWrite
                 return await PlaceAsync(o.Positional.FirstOrDefault(), o.Values.GetValueOrDefault("--beside"), o.Flags.Contains("--tab"), cancel).ConfigureAwait(false);
             case ["flag", .. var rest] when Options(rest, ["--note"], []) is { } o && o.Positional.Count <= 1:
                 return await FlagAsync(o.Positional.FirstOrDefault(), o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
+            case ["again", .. var rest] when Options(rest, ["--workspace"], ["--restarted"]) is { } o && Choice(o) == 1:
+                return await AgainAsync(o.Positional, o.Values.GetValueOrDefault("--workspace"), o.Flags.Contains("--restarted"), cancel).ConfigureAwait(false);
             case [var verb and ("link" or "unlink"), .. var rest] when Options(rest, ["--note"], []) is { Positional.Count: 1 } o:
                 return await AskLinkAsync(o.Positional[0], verb == "link", o.Values.GetValueOrDefault("--note"), cancel).ConfigureAwait(false);
             default:

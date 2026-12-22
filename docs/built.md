@@ -142,6 +142,13 @@ platform). *Seen live* records where a person or a live run saw it work.
   (`ResumesNothing`), has *Start again* greyed out in its menu with the reason as its tooltip, and a
   press anywhere else (the pane's note, the Pasture, a workspace's *Start all again*) starts nothing
   and says why (`NotResumable`). A program no agent reported in starts again as it was.
+- **After a restart** (design 36 §5, D91; built 2026-12-22): when two or more of a computer's
+  terminals ended in a restart (`reason` `stopped_by_restart` or `host_shutdown`), the window says so
+  once, under the notice ("3 terminals ended when this computer restarted", another computer by its
+  name), with *Start them again…* and *Dismiss*. The confirmation lists each, the reason in place of
+  the name for one that cannot resume; on a yes, *Start again* runs for each that can, as from its own
+  menu (`RebootedOffer`, `MainViewModel.ReviewRebootedAsync`). Offered once per computer while the
+  window runs; each row's own *Start again* stays.
 - **Removal watch:** every removal Peguwire sends is told to that computer's `RemovalWatch` first
   (`TerminalLifecycle.RemoveOnAsync`), and kill and rm are logged at warning level
   (`CoreTerminalActions.Destructive`), so the default log always has them. A row that leaves the list
@@ -158,18 +165,19 @@ platform). *Seen live* records where a person or a live run saw it work.
   again every 30 s at a sync (`RecheckEvery`). A plain `claude` keeps a recorded id only while it is
   the same process. Those two variables are the only ones the reader keeps.
 - **Code:** `Terminals/TerminalActions.cs`, `Terminals/RemovalWatch.cs`, `Shell/TerminalLifecycle.cs` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
-  `StartAgainCoreAsync`), `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
-  `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`.
+  `StartAgainCoreAsync`), `Shell/RebootedOffer.cs`, `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
+  `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`; view test
+  `After_a_restart_the_window_offers_once_to_start_its_terminals_again`.
 - **Docs:** ADR-0009; design 22 §A, D22.
 - **Shipped:** end/remove 0.1.0; *End and remove* and Start again 0.1.2; the right Claude conversation
   and tidy-up 0.3.0; unsafe command lines refused 0.4.0.
-- **Resume:** one row per agent in `Common/AgentSessions.cs` (Claude, Copilot, Gemini, Codex, OpenCode,
+- **Resume:** one row per agent in `Fili.Peguwire.Agents/AgentSessions.cs` (moved from the app on 2026-12-22, so `peguwire again` shares it; Claude, Copilot, Gemini, Codex, OpenCode,
   Kilo, Qwen, Droid, Grok, Kimi, Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes, Cline, Reasonix, Antigravity) says how its command line resumes, what *Start fresh*
   drops and how it takes a first prompt; `Fili.Peguwire.Agents/SessionIds` takes only each agent's
   exact id shape. An agent run under an interpreter is known by its package folder or npm's bin link
   (`node …/bin/gemini`). A terminal whose own program is the agent is recorded by the command it was
   started with (not the process under it, its renamed title or a missing foreground) and started
-  again directly, never typed into (`RunsItself`). A session the agent reported since replaces the
+  again directly, never typed into (`RunsItself`, `ResumesNothing`, both on argv alone). A session the agent reported since replaces the
   one its command line named; a Gemini session counts only once a model answered in it. Tests:
   `AgentSessionsTests`, `StartFreshTests`, `AgentProgramTests`.
 - **Limits:** only those fourteen agents resume; design 32 covers the rest. All but Claude and Copilot
@@ -741,15 +749,28 @@ second one running beside it. Crush
   *Review*: the joined computer's own link line (`PairingDialogs.LinkAsked` around `LinkLine`), the
   same option and confirmation as in *Get access*, and the ask is cleared once it closes. Any other
   window says why it cannot (not joined here, or only Peguwire on that computer can). C1–C3.
+- **Again** (design 36, D88–D93; built 2026-12-22): `peguwire again <t>... | --workspace <w> |
+  --restarted` starts ended terminals again in their own place, as *Start again*: only what Peguwire
+  recorded (the layout's `Programs`, else the terminal's own command), never anything the caller gives;
+  refused, each with its reason, for a live terminal, another computer's (`machine/t7`), an agent whose
+  session cannot be resumed (`AgentSessions.ResumesNothing`), or a program not found from the asking
+  terminal. The agent runs as the new terminal's own program, never typed (D93): quitting it ends the
+  terminal. Its program is given to the core as a full path, found through PATH (and PATHEXT on
+  Windows) where the command runs (`ProgramPath`): a Windows core takes a bare `claude` or `copilot`
+  for a script and fails on `sh` (spike, 2026-12-22). Same folder, name (unless a live terminal took
+  it), labels but the read mark and the last report, keep, and no parent; it takes the ended one's
+  place in the layout (`Replacing`), then the ended record is removed (D88, ADR-0009's second
+  amendment: rm only, a failed start leaves it) and its notes forgotten. Prints each new address;
+  exit 1 when any was refused. `--restarted` takes `stopped_by_restart` and `host_shutdown`.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
   in the app), AOT-safe, so the NativeAOT command and the app edit the document with the same pure
   edits. The command re-reads and re-applies an edit on a version clash (4 retries) and never writes a
   layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
-- **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutRun`, `LayoutCore`, `Skill`),
+- **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutVerbs.Again`, `ProgramPath`, `LayoutRun`, `LayoutCore`, `Skill`),
   `Fili.Peguwire.Layout/AsksDocument.cs`, `Workspaces/AsksStore.cs`, `Shell/AskNotice.cs`,
-  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AsksStoreTests`, `LinkRequestTests`, view test
+  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AgainVerbTests`, `AsksStoreTests`, `LinkRequestTests`, view test
   `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
   warning), and a flag reaching a running window as its notice. `workspace remove` and its MCP tool
@@ -757,6 +778,10 @@ second one running beside it. Crush
   2026-12-22 (a development build, a scratch core): as terminal t1 it left the request and said nothing
   is linked until the person confirms; with no terminal it was refused (exit 1). The notice with
   *Review* in a running window, and a link made from it, are not seen live yet (view test only).
+  `again` on 2026-12-22 (a development build, a scratch core): an ended terminal started again as the
+  next address with its name, folder and the program by full path, and its ended record removed;
+  `--restarted` with none ended that way said so; an unknown name exited 1. Not yet seen live: an
+  agent resumed this way, and the restart offer in a running window after a real restart.
 - **Limits:** an agent finds `peguwire` only where *Set up reporting* or *Teach* copied it (below).
   `place` cannot tell the window's shape, so it always splits to the right. An ask on a
   terminal no viewer lists any more (removed) is not shown and stays in `peguwire.asks` until that
@@ -794,14 +819,16 @@ second one running beside it. Crush
   from its path. The first text showed only `place t7`: the agent moved *helper* and never itself, so
   nothing was beside it. The skill now shows the whole way (a new workspace, yourself moved and placed
   first, then the other); run again, the agent did exactly that and the two shared the screen.
-- **Limits:** the skill says to ask with `peguwire link` and wait; an agent never links a computer.
+- **Limits:** the skill says to ask with `peguwire link` and wait; an agent never links a computer. It
+  says to bring ended terminals back with `peguwire again`, never `hc run` with a copied command.
 
 ### `peguwire mcp` (the layout verbs as MCP tools)
 
 - **Does:** design 21 §7. `peguwire mcp [--session <s>]` is a stdio MCP server (JSON-RPC 2.0, a
   message a line; protocol 2025-06-18, 2025-03-26 or 2024-11-05, the client's when it is one of
-  them) with eight tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_workspace_remove`, `peguwire_move`, `peguwire_place`,
-  `peguwire_name`, `peguwire_flag`, `peguwire_link` (`link`, or `unlink` with `stop`). Each runs the verb itself (`LayoutVerbs`, JSON) on its own
+  them) with nine tools: `peguwire_ls`, `peguwire_workspace_new`, `peguwire_workspace_remove`, `peguwire_move`, `peguwire_place`,
+  `peguwire_name`, `peguwire_flag`, `peguwire_link` (`link`, or `unlink` with `stop`), `peguwire_start_again`
+  (one of `terminal`, `workspace` or `restarted`). Each runs the verb itself (`LayoutVerbs`, JSON) on its own
   connection, so every rule of the command holds; a verb not done is a tool error with its reason, no
   core is one too, and the server keeps serving. The caller is `HC_TERMINAL_ID` as for the command.
 - **Arguments** are checked before any core is reached: an unknown one, a wrong type, or a terminal

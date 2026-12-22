@@ -50,6 +50,32 @@ public sealed class LayoutVerbsTests
             return Task.FromResult(true);
         }
 
+        /// <summary>What each start was given, in order; a start is refused while <see cref="RunRefusal"/> is set.</summary>
+        public List<TerminalRunOptions> Started { get; } = [];
+        public string? RunRefusal { get; set; }
+        public List<string> Removed { get; } = [];
+
+        public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options, CancellationToken cancel)
+        {
+            if (RunRefusal is { } why)
+                return Task.FromResult<(string?, string?)>((null, why));
+            Started.Add(options);
+            var address = $"t{Terminals.Count + Removed.Count + 1}";
+            Terminals.Add(new Terminal
+            {
+                Address = address, Name = options.Name, State = "live", Argv = options.Argv ?? [], Cwd = options.Cwd ?? "",
+                Labels = options.Labels ?? new Dictionary<string, string>(),
+            });
+            return Task.FromResult<(string?, string?)>((address, null));
+        }
+
+        public Task<string?> RemoveAsync(string address, CancellationToken cancel)
+        {
+            Removed.Add(address);
+            Terminals.RemoveAll(t => t.Address == address);
+            return Task.FromResult<string?>(null);
+        }
+
         public WorkspaceDocument Layout => WorkspaceDocument.Parse(GetAsync(WorkspaceDocument.Name, default).Result.Value);
         public AsksDocument Asks => AsksDocument.Parse(GetAsync(AsksDocument.Name, default).Result.Value);
     }

@@ -9,4 +9,10 @@ public partial class Spanish
     public string Restart_Action => "Reiniciar";
     public string Restart_Declined => "Se rechazó el permiso de Windows: Herdr Core sigue como administrador.";
     public string Restart_Failed => "No se pudo reiniciar Herdr Core aquí. Deténgalo con hc server stop en un terminal elevado y luego ejecute hc server start en uno normal.";
+    public string Rebooted_Notice => "{0} terminales terminaron al reiniciarse este equipo.";
+    public string Rebooted_NoticeOn => "{0} terminales en {1} terminaron al reiniciarse.";
+    public string Rebooted_Review => "Iniciarlos de nuevo…";
+    public string Rebooted_Title => "¿Iniciar {0} terminales de nuevo?";
+    public string Rebooted_Body => "Cada uno vuelve a su sitio, con su agente de nuevo en la sesión que terminó, y su registro terminado se quita en cuanto el nuevo está en marcha.";
+    public string Rebooted_Confirm => "Iniciar de nuevo";
 }

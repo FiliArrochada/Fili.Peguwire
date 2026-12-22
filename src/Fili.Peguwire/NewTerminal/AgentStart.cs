@@ -1,5 +1,6 @@
 using System.Globalization;
 using Fili.Peguwire.AgentSetup;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Common;
 using static Fili.Peguwire.Localization.Texts;
 

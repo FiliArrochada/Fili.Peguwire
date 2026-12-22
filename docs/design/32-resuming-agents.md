@@ -123,7 +123,7 @@ needs anyway.
 
 ## 4. Bugs found on the way
 
-**Fixed on 2026-12-12** by the table (`Common/AgentSessions.cs`, `Fili.Peguwire.Agents/SessionIds.cs`,
+**Fixed on 2026-12-12** by the table (`Fili.Peguwire.Agents/AgentSessions.cs`, `Fili.Peguwire.Agents/SessionIds.cs`,
 unreleased): Codex's `-c`, OpenCode's `-s`, Claude's `--session-id`, the doubled starting prompt, the
 loose GUID, the leading `-`, `--resume=<id>` and Copilot behind a wrapper. Still open: `pi` and `oz` too
 short for `AgentProgram`, and the copied `peguwire.agent` label.

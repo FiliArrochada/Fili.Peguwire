@@ -9,4 +9,10 @@ public partial interface IMessages
     string Restart_Action { get; }
     string Restart_Declined { get; }
     string Restart_Failed { get; }
+    string Rebooted_Notice { get; }
+    string Rebooted_NoticeOn { get; }
+    string Rebooted_Review { get; }
+    string Rebooted_Title { get; }
+    string Rebooted_Body { get; }
+    string Rebooted_Confirm { get; }
 }
