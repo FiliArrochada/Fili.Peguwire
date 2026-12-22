@@ -179,12 +179,13 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   only counts and points. In order, riskiest first ([design 35](design/35-lead-agent.md) §4):
   1. Spike, per agent, live on a scratch core: does a turn-end hook hand a waiting message over, and does
      the agent treat it as data (D83). Running an agent spends the owner's account: ask first.
-  2. Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).
+  2. ~~Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).~~
+     Built 2026-12-22 (built.md *Agents arrange the layout*); the *Role…* menu not yet seen in a running window.
   3. Core document `peguwire.mail` with `peguwire send` / `inbox` and MCP tools, on this core and linked
      computers at once (D87); delivery into a running agent only for agents the spike proved.
   4. The person's commands: a list across terminals, each word for word with a copy button, never run (D85).
   5. The companion's read tool: counts and terminals only, never the words (D84).
-  State: decided 2026-12-22; not started.
+  State: decided 2026-12-22; step 2 built, the rest not started.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs

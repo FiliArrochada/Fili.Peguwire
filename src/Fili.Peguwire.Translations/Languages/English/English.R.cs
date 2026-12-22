@@ -15,4 +15,10 @@ public partial class English
     public string Rebooted_Title => "Start {0} terminals again?";
     public string Rebooted_Body => "Each starts again in its own place, its agent back in the session that ended, and its ended record is removed once the new one runs.";
     public string Rebooted_Confirm => "Start again";
+    public string Role_Menu => "Role…";
+    public string Role_Title => "Give this terminal a role";
+    public string Role_Hint => "A role names this terminal in messages, such as lead, and stays when it starts again. Leave it empty for none.";
+    public string Role_Invalid => "“{0}” is not a role: a letter, then letters, digits or hyphens, at most {1}.";
+    public string Role_Taken => "{0} already has the role {1}. Take it from that terminal first.";
+    public string Role_Row => "role {0}";
 }

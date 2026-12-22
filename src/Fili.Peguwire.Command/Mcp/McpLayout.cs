@@ -136,7 +136,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     /// <summary>A tool: its name, what it does, and its arguments (name, description, required; strings unless boolean).</summary>
     sealed record Tool(string Name, string Description, (string Name, string Description, bool Required, bool Boolean)[] Arguments);
 
-    const string TerminalWords = "A terminal: its address (t7, desk/t3) or its name.";
+    const string TerminalWords = "A terminal: its address (t7, desk/t3), the role the person gave it (lead), or its name.";
 
     static readonly Tool[] Tools =
     [

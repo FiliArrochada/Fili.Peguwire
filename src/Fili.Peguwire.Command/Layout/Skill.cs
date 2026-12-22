@@ -11,7 +11,8 @@ internal static class Skill
         into, reading and waiting for terminals stay hc's (hc --skill). Every change shows in every
         Peguwire viewing this core, the phone too, and is kept when Peguwire is closed.
 
-        <t> is a terminal: its address (t7) or its name. Left out where shown optional, it is you.
+        <t> is a terminal: its address (t7), the role the person gave it (lead), or its name. Left out
+        where shown optional, it is you.
         Output is JSON when piped or with --json. Exit 0 done, 1 not done (why on stderr), 2 usage,
         3 no core.
 

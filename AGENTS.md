@@ -267,7 +267,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   confirmation marks a link the bridge will carry. `again` (D88–D93) starts only what Peguwire recorded,
   never a caller's command, as the new terminal's own program (its path found by `ProgramPath`), and
   removes only the ended record its new terminal replaced, once that runs (ADR-0009's second amendment);
-  the resume table it shares with the app is `Fili.Peguwire.Agents/AgentSessions`. Core
+  the resume table it shares with the app is `Fili.Peguwire.Agents/AgentSessions`. A role (label
+  `peguwire.role`, `TerminalRoles`, frozen once published; D86) is given only by the person, unique
+  among a core's live terminals, and resolved when used, never stored as an address. Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
   the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
   verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents

@@ -235,7 +235,10 @@ public sealed class TerminalLifecycle(MachineRegistry computers, ILogger logger,
             && owner.Terminals.Items.Any(t => t.Terminal.IsLive && t.Terminal.Name == name);
         // What its agent ran, if one reported (the core knows only the shell it was typed into).
         var program = owner.Store.Document.Programs?.GetValueOrDefault(item.Address);
-        var options = AgainOptions(item.Terminal, nameTaken);
+        // So is a role (D86): one given to another terminal meanwhile stays there.
+        var roleTaken = TerminalRoles.Of(item.Terminal.Labels) is { } role
+            && owner.Terminals.Items.Any(t => t.Terminal.IsLive && TerminalRoles.Of(t.Terminal.Labels) == role);
+        var options = AgainOptions(item.Terminal, nameTaken, roleTaken);
         if (program?.Cwd is { } where)
             options = options with { Cwd = where };
         // The agent was the terminal's own program: run it as recorded (a Claude's --resume kept), type nothing.
@@ -282,11 +285,12 @@ public sealed class TerminalLifecycle(MachineRegistry computers, ILogger logger,
     /// What starts <paramref name="ended"/> again: its command (none: the machine's shell), folder, name,
     /// labels but the read mark, keep, and machine (<c>machine/t7</c> ran on <c>machine</c>).
     /// </summary>
-    public static TerminalRunOptions AgainOptions(Terminal ended, bool nameTaken = false)
+    public static TerminalRunOptions AgainOptions(Terminal ended, bool nameTaken = false, bool roleTaken = false)
     {
         // Not the last report either: the new terminal's agent reports its own, and until it does the old one
         // would show a session (and a state) that may not have come back (design 32 §4).
-        var labels = ended.Labels.Where(l => l.Key != TerminalDisplayRules.SeenLabel && l.Key != AgentReport.Label).ToDictionary();
+        var labels = ended.Labels.Where(l => l.Key != TerminalDisplayRules.SeenLabel && l.Key != AgentReport.Label
+            && !(roleTaken && l.Key == TerminalRoles.Label)).ToDictionary();
         var slash = ended.Address.IndexOf('/');
         return new TerminalRunOptions
         {

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Fili.Peguwire.Workspaces;
 using HerdrNet;
 using HerdrNet.Model;
 using Microsoft.Extensions.Logging;
@@ -82,6 +83,10 @@ public static class TerminalLabels
     /// <summary>Pins or unpins (an empty value removes the label).</summary>
     public static IReadOnlyDictionary<string, string> Pinned(bool pinned) =>
         new Dictionary<string, string> { [TerminalDisplayRules.PinnedLabel] = pinned ? "1" : "" };
+
+    /// <summary>Gives a role (design 35, D86); an empty one removes the label.</summary>
+    public static IReadOnlyDictionary<string, string> Role(string role) =>
+        new Dictionary<string, string> { [TerminalRoles.Label] = role };
 }
 
 /// <summary><see cref="ITerminalActions"/> on the supervisor's current connection.</summary>

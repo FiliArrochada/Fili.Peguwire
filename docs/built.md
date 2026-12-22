@@ -762,6 +762,16 @@ second one running beside it. Crush
   place in the layout (`Replacing`), then the ended record is removed (D88, ADR-0009's second
   amendment: rm only, a failed start leaves it) and its notes forgotten. Prints each new address;
   exit 1 when any was refused. `--restarted` takes `stopped_by_restart` and `host_shutdown`.
+- **Roles** (design 35 §4.2, D86; built 2026-12-22): *Role…* in a terminal's row menu gives it a role
+  (`lead`), label `peguwire.role` (`TerminalRoles`, frozen once published): a letter, then letters,
+  digits and hyphens, at most 32, lowercased; empty takes it away. Only the person gives one; a role
+  another live terminal on the same computer holds is refused with that terminal's name, so nothing is
+  redirected without their word (another computer's may hold the same). Every verb's `<t>` takes a role
+  after an address and before a name, resolved when the verb runs to the live terminal holding it (two
+  holders, set at once by two viewers: the lowest address, the same for everyone). `ls` shows it, and
+  the row's details say it. *Start again*, in the app and in `again`, carries it unless a live
+  terminal took it meanwhile. Seen live (2026-12-22, scratch core): `name lead …` reached the terminal
+  labelled `lead`, and `ls` listed its role; the menu not yet in a running window.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
@@ -769,8 +779,9 @@ second one running beside it. Crush
   edits. The command re-reads and re-applies an edit on a version clash (4 retries) and never writes a
   layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
 - **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutVerbs.Again`, `ProgramPath`, `LayoutRun`, `LayoutCore`, `Skill`),
-  `Fili.Peguwire.Layout/AsksDocument.cs`, `Workspaces/AsksStore.cs`, `Shell/AskNotice.cs`,
-  `MainViewModel.Asks`. Tests: `LayoutVerbsTests`, `AgainVerbTests`, `AsksStoreTests`, `LinkRequestTests`, view test
+  `Fili.Peguwire.Layout/AsksDocument.cs`, `Fili.Peguwire.Layout/TerminalRoles.cs`, `Workspaces/AsksStore.cs`,
+  `Shell/AskNotice.cs`, `MainViewModel.Asks`, `MainViewModel.SetRoleAsync`. Tests: `LayoutVerbsTests`,
+  `AgainVerbTests`, `RoleTests`, `SeveralComputersTests` (roles), `AsksStoreTests`, `LinkRequestTests`, view test
   `An_agents_ask_shows_its_terminal_and_note_and_its_buttons_answer_it`.
 - **Seen live** (2026-12-14, scratch cores): every verb on a published NativeAOT build (no trim or AOT
   warning), and a flag reaching a running window as its notice. `workspace remove` and its MCP tool

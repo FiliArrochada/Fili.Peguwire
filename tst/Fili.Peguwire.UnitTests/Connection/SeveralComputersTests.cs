@@ -162,6 +162,46 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_role_is_unique_on_its_own_computer_only_and_is_refused_unless_it_is_one()
+    {
+        _box.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1") with { Labels = new Dictionary<string, string> { [TerminalRoles.Label] = "lead" } },
+            ["t2"] = T("t2"),
+        });
+
+        var taken = await _vm.SetRoleCoreAsync(_box.Terminals.Find("t2")!, "Lead");
+        var elsewhere = await _vm.SetRoleCoreAsync(_here.Terminals.Find("t1")!, " Lead ");
+        var invalid = await _vm.SetRoleCoreAsync(_box.Terminals.Find("t2")!, "the lead");
+        var again = await _vm.SetRoleCoreAsync(_box.Terminals.Find("t1")!, "lead");
+
+        Assert.Contains("lead", taken, StringComparison.Ordinal);
+        Assert.NotNull(invalid);
+        Assert.Null(elsewhere);
+        Assert.Null(again);
+        Assert.Equal([("t1", "lead")], _hereActions.Labelled.Select(l => (l.Address, l.Labels[TerminalRoles.Label])));
+        Assert.Equal([("t1", "lead")], _boxActions.Labelled.Select(l => (l.Address, l.Labels[TerminalRoles.Label])));
+        Assert.Contains("role lead", _box.Terminals.Find("t1")!.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_empty_role_takes_it_away()
+    {
+        Assert.Null(await _vm.SetRoleCoreAsync(_box.Terminals.Find("t2")!, ""));
+
+        Assert.Equal("", Assert.Single(_boxActions.Labelled).Labels[TerminalRoles.Label]);
+    }
+
+    [Fact]
+    public void Start_again_leaves_a_role_another_live_terminal_took_meanwhile()
+    {
+        var ended = T("t1", state: "finished") with { Labels = new Dictionary<string, string> { [TerminalRoles.Label] = "lead" } };
+
+        Assert.Equal("lead", TerminalLifecycle.AgainOptions(ended).Labels![TerminalRoles.Label]);
+        Assert.Null(TerminalLifecycle.AgainOptions(ended, roleTaken: true).Labels);
+    }
+
+    [Fact]
     public void Switching_computers_detaches_the_panes_of_the_one_left()
     {
         _vm.SelectedNode = _here.Terminals.Find("t1");

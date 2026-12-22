@@ -1348,6 +1348,23 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Pins or unpins (<c>herdr.pinned</c>, shared with other Herdr clients).</summary>
     public Task TogglePinAsync(TerminalItemViewModel item) => Report(ActionsOf(item).LabelAsync(item.Address, TerminalLabels.Pinned(!item.IsPinned)));
 
+    /// <summary>
+    /// Gives <paramref name="item"/> the role <paramref name="text"/> (design 35, D86), or takes its role away
+    /// when empty. Refused when it is not a role, or when another live terminal on the same computer holds
+    /// it: the person takes it from that one first, so no message is ever redirected without their word.
+    /// </summary>
+    public Task SetRoleAsync(TerminalItemViewModel item, string text) => Report(SetRoleCoreAsync(item, text));
+
+    internal Task<string?> SetRoleCoreAsync(TerminalItemViewModel item, string text)
+    {
+        if (TerminalRoles.Normalize(text) is not { } role)
+            return Task.FromResult<string?>(Fmt(Tr.Role_Invalid, text.Trim(), TerminalRoles.MaxLength));
+        if (role.Length > 0 && TerminalRoles.Holder(OwnerOf(item).Terminals.Items.Where(t => t != item), role,
+                t => t.Terminal.Labels, t => t.Terminal.IsLive, t => t.Address) is { } holder)
+            return Task.FromResult<string?>(Fmt(Tr.Role_Taken, holder.Title, role));
+        return ActionsOf(item).LabelAsync(item.Address, TerminalLabels.Role(role));
+    }
+
     /// <inheritdoc cref="TerminalLifecycle.EndConfirmedAsync"/>
     public Task EndConfirmedAsync(TerminalItemViewModel item, bool remove = false) => _lifecycle.EndConfirmedAsync(item, remove);
 

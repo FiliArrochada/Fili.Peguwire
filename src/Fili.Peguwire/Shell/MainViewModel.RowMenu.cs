@@ -37,6 +37,12 @@ public partial class MainViewModel
                 if (await view.Prompt(Tr.Menu_RenameTerminal, terminal.Title, Tr.Menu_RenameTerminalHint) is { } name)
                     await RenameTerminalAsync(terminal, name);
             }, !IsLayoutReadOnly, MenuGlyph.PencilOutline),
+            // A name for messages, which outlives its address (design 35, D86). A label, so not the layout's.
+            new(Tr.Role_Menu, async () =>
+            {
+                if (await view.Prompt(Tr.Role_Title, terminal.Role ?? "", Tr.Role_Hint) is { } role)
+                    await SetRoleAsync(terminal, role);
+            }, !terminal.IsEnded, MenuGlyph.TagOutline),
         };
         // Its own colours and font size, over its workspace's and Settings'; the one in use is checked.
         var look = LookOf(terminal);

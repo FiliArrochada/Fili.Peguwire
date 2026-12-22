@@ -157,13 +157,14 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
         document.Names.GetValueOrDefault(t.Address) ?? t.Name;
 
     string Line(Terminal t, WorkspaceDocument document) =>
-        $"{t.Address}{(DisplayName(t, document) is { } n ? $"  {n}" : "")}  {t.State}{(t.Address == caller ? "  (you)" : "")}";
+        $"{t.Address}{(DisplayName(t, document) is { } n ? $"  {n}" : "")}{(TerminalRoles.Of(t.Labels) is { } r ? $"  role {r}" : "")}  {t.State}{(t.Address == caller ? "  (you)" : "")}";
 
     static void WriteTerminal(Utf8JsonWriter w, Terminal t, WorkspaceDocument document)
     {
         w.WriteStartObject();
         w.WriteString("address", t.Address);
         if (DisplayName(t, document) is { } name) w.WriteString("name", name);
+        if (TerminalRoles.Of(t.Labels) is { } role) w.WriteString("role", role);
         w.WriteString("state", t.State);
         w.WriteEndObject();
     }
@@ -371,6 +372,10 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
         }
         if (terminals.FirstOrDefault(t => t.Address == spec) is { } exact)
             return exact;
+        // A role the person gave (design 35, D86) names the live terminal holding it, ahead of names.
+        if (TerminalRoles.Normalize(spec) is { Length: > 0 } role
+            && TerminalRoles.Holder(terminals, role, t => t.Labels, t => t.IsLive, t => t.Address) is { } holder)
+            return holder;
         var named = terminals.Where(t => DisplayName(t, document) == spec || t.Name == spec).ToList();
         if (named.Count == 1)
             return named[0];

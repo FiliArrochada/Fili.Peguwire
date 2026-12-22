@@ -79,6 +79,9 @@ internal sealed partial class LayoutVerbs
         // As the app's AgainOptions: labels but the read mark and the last report; a name a live terminal took is left off.
         var labels = ended.Labels.Where(l => l.Key != SeenLabel && l.Key != AgentRecord.Label).ToDictionary();
         var nameTaken = ended.Name is { Length: > 0 } own && terminals.Any(t => t.IsLive && t.Name == own);
+        // A role is unique among live terminals (D86): one given to another terminal meanwhile stays there.
+        if (TerminalRoles.Of(ended.Labels) is { } role && terminals.Any(t => t.IsLive && TerminalRoles.Of(t.Labels) == role))
+            labels.Remove(TerminalRoles.Label);
         var options = new TerminalRunOptions
         {
             Argv = argv.Count > 0 ? argv : null,

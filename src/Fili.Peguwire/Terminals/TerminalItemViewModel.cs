@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -85,6 +86,9 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     [ObservableProperty] private bool _isPinned;
     [ObservableProperty] private bool _isEnded;
     [ObservableProperty] private bool _isKept;
+
+    /// <summary>The role the person gave it (label <c>peguwire.role</c>, design 35), or null.</summary>
+    [ObservableProperty] private string? _role;
 
     /// <summary>
     /// What a screen reader says for the row: everything the row shows in colour or position too
@@ -237,11 +241,12 @@ public sealed partial class TerminalItemViewModel : ObservableObject
             : terminal.Title is { Length: > 0 } title ? title
             : program);
         IsKept = terminal.Keep;
+        Role = TerminalRoles.Of(terminal.Labels);
         // What the program said about itself (OSC 7501) names it better than the process does:
         // "claude · rate limit" over "pwsh.exe". Only reported words, never screen text (ADR-0007).
         var app = terminal.Status?.App is { Length: > 0 } reportedApp ? reportedApp : program;
         var message = terminal.Status?.Message is { Length: > 0 } msg ? $" · {msg}" : "";
-        Detail = $"{terminal.Address} · {app}{message}{(IsKept ? $" · {Tr.Terminal_Kept}" : "")}";
+        Detail = $"{terminal.Address} · {app}{message}{(Role is { } role ? $" · {Fmt(Tr.Role_Row, role)}" : "")}{(IsKept ? $" · {Tr.Terminal_Kept}" : "")}";
         State = TerminalDisplayRules.State(terminal);
         StateText = State switch
         {

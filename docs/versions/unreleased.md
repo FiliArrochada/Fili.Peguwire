@@ -20,6 +20,9 @@ do first. The rules are in README.md. -->
   run, and one that cannot resume is refused with the reason.
 - **After a restart, one offer to start everything again.** When two or more terminals ended because
   the computer restarted, Peguwire says so once and lists them; one confirmation starts each again.
+- **Give a terminal a role.** *Role…* in a terminal's menu names it for agents, such as `lead`: they
+  reach it by that role whatever its address, and *Start again* keeps it. A role belongs to one live
+  terminal per computer.
 
 ### Improved
 

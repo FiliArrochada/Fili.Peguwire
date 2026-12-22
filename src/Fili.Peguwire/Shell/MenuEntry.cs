@@ -5,7 +5,7 @@ public enum MenuGlyph
 {
     None, Check, TabPlus, CheckAll, PinOutline, PinOffOutline, PencilOutline, PaletteOutline, FormatSize, ShieldOutline,
     ShieldOffOutline, FolderMoveOutline, FolderRemoveOutline, ChartBoxOutline, ContentCopy, Restart, Autorenew,
-    StopCircleOutline, DeleteOutline,
+    StopCircleOutline, DeleteOutline, TagOutline,
 }
 
 /// <summary>

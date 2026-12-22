@@ -2,8 +2,8 @@
 
 **Status:** decided (2026-12-22): the owner answered Q1–Q6 as D82–D87 ([decisions.md](../decisions.md)): an
 ordinary agent leads, the hook after a spike, the companion counts and points, a copy button only (not a
-run), a role label, and this computer and linked ones at once. Nothing built yet; the work is in
-[plan.md](../plan.md).
+run), a role label, and this computer and linked ones at once. The role label (§4 item 2) was built
+2026-12-22 ([built.md](../built.md) *Agents arrange the layout*); the rest is in [plan.md](../plan.md).
 
 The owner asked whether Peguwire's companion (design 29) should take over a role they have been
 running by hand: a **lead agent** that coordinates coding agents working in several repositories at

@@ -15,4 +15,10 @@ public partial interface IMessages
     string Rebooted_Title { get; }
     string Rebooted_Body { get; }
     string Rebooted_Confirm { get; }
+    string Role_Menu { get; }
+    string Role_Title { get; }
+    string Role_Hint { get; }
+    string Role_Invalid { get; }
+    string Role_Taken { get; }
+    string Role_Row { get; }
 }

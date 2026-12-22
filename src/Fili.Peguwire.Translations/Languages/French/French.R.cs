@@ -15,4 +15,10 @@ public partial class French
     public string Rebooted_Title => "Relancer {0} terminaux\u00A0?";
     public string Rebooted_Body => "Chacun repart à sa place, son agent dans la session qui s’est terminée, et son enregistrement terminé est retiré dès que le nouveau tourne.";
     public string Rebooted_Confirm => "Relancer";
+    public string Role_Menu => "Rôle…";
+    public string Role_Title => "Donner un rôle à ce terminal";
+    public string Role_Hint => "Un rôle désigne ce terminal dans les messages, comme lead, et le suit quand il est relancé. Laissez vide pour aucun.";
+    public string Role_Invalid => "«\u00A0{0}\u00A0» n’est pas un rôle\u00A0: une lettre, puis des lettres, chiffres ou tirets, {1} au plus.";
+    public string Role_Taken => "{0} a déjà le rôle {1}. Retirez-le d’abord à ce terminal.";
+    public string Role_Row => "rôle {0}";
 }

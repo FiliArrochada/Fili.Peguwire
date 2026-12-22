@@ -15,4 +15,10 @@ public partial class Spanish
     public string Rebooted_Title => "¿Iniciar {0} terminales de nuevo?";
     public string Rebooted_Body => "Cada uno vuelve a su sitio, con su agente de nuevo en la sesión que terminó, y su registro terminado se quita en cuanto el nuevo está en marcha.";
     public string Rebooted_Confirm => "Iniciar de nuevo";
+    public string Role_Menu => "Función…";
+    public string Role_Title => "Dar una función a este terminal";
+    public string Role_Hint => "Una función identifica este terminal en los mensajes, como lead, y se conserva al iniciarlo de nuevo. Déjalo vacío para ninguna.";
+    public string Role_Invalid => "«{0}» no es una función: una letra, luego letras, dígitos o guiones, como máximo {1}.";
+    public string Role_Taken => "{0} ya tiene la función {1}. Quítasela primero a ese terminal.";
+    public string Role_Row => "función {0}";
 }
