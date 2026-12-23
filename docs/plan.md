@@ -177,8 +177,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   3. Core document `peguwire.mail` with `peguwire mail` / `inbox` and MCP tools (C5–C8): **built
      2026-12-22** (built.md *Agents arrange the layout*, *Mail*), seen live on a scratch core.
      Left, in order:
-     - ~~Linked computers (D87)~~: built 2026-12-22 on HerdrNet 0.1.22.3 (C8); not yet seen live
-       across two computers.
+     - ~~Linked computers (D87)~~: built 2026-12-22 on HerdrNet 0.1.22.3 (C8); seen live
+       2026-12-23 across two scratch cores linked by `hc machine add --via` (built.md *Mail*); not yet
+       across two real computers.
      - ~~Delivery at a turn end (D83, D94), Claude Code and Copilot only~~: built 2026-12-22 (C9;
        built.md *Mail*), seen live by calling the hook on a scratch core. No setup re-plan was needed:
        both agents already read the hook's output. Left: seen in a real session, and each other agent

@@ -808,7 +808,11 @@ second one running beside it. Crush
   (HerdrNet's documents with `on`, D95), under its address there (`t3`) and with `from_computer`; a
   computer this core lists no terminal on, or one that does not answer, gets nothing and is said. A role
   is resolved only on the computer named: here, never a linked one's holder. Seen live (2026-12-22, scratch core): t2's report to `lead`
-  reached t1 (the holder), not t2's own inbox, and was gone once t1 read it.
+  reached t1 (the holder), not t2's own inbox, and was gone once t1 read it. Across a link (2026-12-23,
+  two scratch cores, the second added to the first as `desk` with `hc machine add --via`): from a shell
+  terminal on the first, `mail desk/lead` reached the lead's holder on `desk` and `mail desk/t1` the same
+  terminal by address; `inbox` there gave both, each from its sender on its computer, and none the
+  second time.
   **Handed over at a turn end** (D83, D94, C9): Claude Code's `Stop` and Copilot's `agentStop` hooks,
   which setup already writes, answer `{"decision": "block", "reason": …}` with the terminal's messages
   (`TurnEndMail`), framed as `inbox` frames them under a line saying they were handed over; they are
