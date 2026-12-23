@@ -346,6 +346,19 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
   Android APK (0.3.1).
 
+### Design patterns (D100)
+The map is [design/patterns.md](design/patterns.md). These rows wait for the owner to pick; each is
+a change of its own, with behaviour unchanged and the tests green before and after.
+- **P1 (to fix): `MainViewModel` is a god class.** Take one feature out at a time into a view model
+  it composes; first the sidebar's computers and Machines pane (`SyncTree`, `PaneMachines`,
+  `AwayComputers`).
+- **P2 (to fix): agents are known by name in about 20 files.** One `AgentKind` descriptor per agent
+  in `Fili.Peguwire.Agents`, and a Registry the switches read (`SetupPlans`, `AgentSessions`,
+  `SessionIds`, `AgentPrograms`, `AgentStats`, `CompareViewModel`, `StartFresh`).
+- **P3 (to fix): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
+  attached behaviour.
+- **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.
+
 ## Waiting on the owner or hardware
 
 Each line points at items above or names what only the owner can do.

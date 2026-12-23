@@ -48,6 +48,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [34](design/34-usage-pace.md) | The usage forecast from recent use: options and a recommendation | proposal |
 | [35](design/35-lead-agent.md) | A lead agent that coordinates other agents: the companion mapped against the role, what is missing, Q1–Q6 | proposal |
 | [36](design/36-agents-start-again.md) | *Start again* for agents (a verb and an MCP tool) and after a restart, Q7–Q12 | proposal |
+| [patterns](design/patterns.md) | The design-pattern map: every feature, its force, its pattern, P1–P4 to fix | review pass 2026-12-23 |
 
 Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
 terminal bake-off, SDK API, wireframes, MVP scope, roadmap, blueprint, scorecard) were retired on
