@@ -2492,6 +2492,7 @@ public sealed class ViewTests : IAsyncDisposable
             // Paired, box is also a machine of this core (box-m, the same core id), which drops with it:
             // listed once, as the computer.
             box.KnownCoreId = "core-b";
+            box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, null, 1, null));
             box.Connection.IsConnected = false;
             here.Joined.Apply([new MachineView { Name = "box-m", Target = "bridge", Id = "core-b", Host = "box", Version = "0.1.22", State = MachineStates.Unreachable }]);
             Settle();
