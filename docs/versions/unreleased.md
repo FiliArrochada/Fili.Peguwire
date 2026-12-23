@@ -13,4 +13,6 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Spanish speaks to you as *usted* in the role dialog too.** Two of its lines said *tú*.
+
 ## Before you update

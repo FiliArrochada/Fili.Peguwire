@@ -33,7 +33,7 @@ public partial class LocalizationTests
         var used = views.SelectMany(f => LocalizeKey().Matches(File.ReadAllText(f)).Select(m => (File: Path.GetFileName(f), Key: m.Groups[1].Value))).ToList();
 
         Assert.NotEmpty(used);
-        Assert.Empty(used.Where(u => !known.Contains(u.Key)));
+        Assert.DoesNotContain(used, u => !known.Contains(u.Key));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public partial class LocalizationTests
     {
         var spanish = LanguageCache.Find("spa")!;
         var tu = new System.Text.RegularExpressions.Regex(
-            @"\b(tú|tus?|te|ti|contigo|tuya|tuyo|puedes|quieres|tienes|debes|necesitas|elígelo|termínalo|actívalo|ábrelo|preguntarte|miraste|elegiste|detuviste)\b",
+            @"\b(tú|tus?|te|ti|contigo|tuya|tuyo|puedes|quieres|tienes|debes|necesitas|elígelo|termínalo|actívalo|ábrelo|preguntarte|miraste|elegiste|detuviste|déjalo|quítasela)\b",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         // What Peguwire types into an agent speaks to the agent, not the person.
         string[] toAgents = ["NewTerminal_ReadTask", "Handoff_Request", "Handoff_Read"];
