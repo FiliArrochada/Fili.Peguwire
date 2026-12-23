@@ -170,11 +170,11 @@ public sealed class MachineRegistryTests : IDisposable
         Assert.True(vm.IsOneList);
         Assert.False(vm.ShowsComputerNodes);                     // the header says Workspaces again
         Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());   // neither is connected: no computer row in the list
-        Assert.Equal([Machine.LocalKey, "profile:box"], vm.AwayComputers.Select(r => r.Machine.Key));
-        Assert.True(vm.HasAwayComputers);
+        Assert.Equal([Machine.LocalKey, "profile:box"], vm.MachinesPane.AwayComputers.Select(r => r.Machine.Key));
+        Assert.True(vm.MachinesPane.HasAwayComputers);
         // Its line (D81) reconnects as its connection's banner does: the same command, words and icon.
-        IComputerLine box = vm.AwayComputers[1];
-        var connection = vm.AwayComputers[1].Machine.Connection;
+        IComputerLine box = vm.MachinesPane.AwayComputers[1];
+        var connection = vm.MachinesPane.AwayComputers[1].Machine.Connection;
         Assert.Same(connection.RetryCommand, box.Reconnect);
         Assert.Equal((connection.ActionText, connection.ActionIcon, false), (box.ReconnectText, box.ReconnectIcon, box.NoteWarns));
         await vm.CloseAsync();
@@ -193,26 +193,26 @@ public sealed class MachineRegistryTests : IDisposable
         var vm = Window(registry);
         var box = registry.All.Single(m => m.Key == "profile:box");
         string[] Nodes() => vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine.Key).ToArray();
-        string[] Away() => vm.AwayComputers.Select(r => r.Machine.Key).ToArray();
+        string[] Away() => vm.MachinesPane.AwayComputers.Select(r => r.Machine.Key).ToArray();
 
         Assert.True(vm.ShowsComputerNodes);
         Assert.Empty(Nodes());                                      // neither is connected yet
         Assert.Equal([Machine.LocalKey, "profile:box"], Away());
-        Assert.True(vm.HasAwayComputers);
-        Assert.True(vm.ShowsMachinesPane);                         // they wait in the Machines pane, counted in its heading
-        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 2), vm.MachinesPaneHeader);
+        Assert.True(vm.MachinesPane.HasAwayComputers);
+        Assert.True(vm.MachinesPane.ShowsMachinesPane);                         // they wait in the Machines pane, counted in its heading
+        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 2), vm.MachinesPane.MachinesPaneHeader);
 
         registry.Primary.Connection.IsConnected = true;
         Assert.Equal([Machine.LocalKey], Nodes());
         Assert.Equal(["profile:box"], Away());
-        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 1), vm.MachinesPaneHeader);
+        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 1), vm.MachinesPane.MachinesPaneHeader);
 
         box.Connection.IsConnected = true;
         Assert.Equal([Machine.LocalKey, "profile:box"], Nodes());
         Assert.Empty(Away());
-        Assert.False(vm.HasAwayComputers);
-        Assert.False(vm.ShowsMachinesPane);                        // no machine of the core's either
-        Assert.Equal(Tr.Machines_Header, vm.MachinesPaneHeader);
+        Assert.False(vm.MachinesPane.HasAwayComputers);
+        Assert.False(vm.MachinesPane.ShowsMachinesPane);                        // no machine of the core's either
+        Assert.Equal(Tr.Machines_Header, vm.MachinesPane.MachinesPaneHeader);
 
         box.Connection.IsConnected = false;                         // drops: below the tree again
         Assert.Equal([Machine.LocalKey], Nodes());

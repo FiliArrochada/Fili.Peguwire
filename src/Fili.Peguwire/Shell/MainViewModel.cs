@@ -103,12 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
         _windows = windows;
         Updates = updates;
         Machines = machines;
-        // The Machines pane also lists the computers that are not connected (D99): its header counts both.
-        machines.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(MachinesViewModel.HasMachines) or nameof(MachinesViewModel.Header))
-                OnMachinesPaneChanged();
-        };
+        MachinesPane = new MachinesPaneViewModel(machines);
         _baseTitle = active.Profile is { } p ? $"Peguwire · {p.Name}" : "Peguwire";
         _windowTitle = _baseTitle;
         _settings = settings;
@@ -957,8 +952,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Computers.ShowsComputers && Computers.All.Count == 1)
         {
             TreeRoots.SyncTo([.. Computers.Primary.Tree.Nodes]);
-            _awayCores = new(StringComparer.Ordinal);
-            SyncPaneMachines(); // one computer: every machine its core added
+            MachinesPane.SyncAway([], []); // one computer: every machine its core added
             return;
         }
 
@@ -996,51 +990,11 @@ public sealed partial class MainViewModel : ObservableObject
             WorkspaceTreeViewModel.MarkLoose(loose, loose, afterGroups: roots.Count > 0);
         MarkComputerLines(roots.OfType<ComputerNodeViewModel>().ToList());
         TreeRoots.SyncTo([.. roots, .. loose]);
-        AwayComputers.SyncTo(away);
-        HasAwayComputers = away.Count > 0;
-        _awayCores = awayCores;
-        SyncPaneMachines(); // its heading counts them, whether or not one came or went
+        MachinesPane.SyncAway(away, awayCores); // its heading counts them, whether or not one came or went
     }
 
-    HashSet<string> _awayCores = new(StringComparer.Ordinal);
-
-    /// <summary>
-    /// The core's machines the Machines pane lists: all but one that is also a computer of this window waiting
-    /// below them (the same core id), which is listed once, as that computer, with its own Reconnect.
-    /// </summary>
-    public ObservableCollection<MachineItemViewModel> PaneMachines { get; } = [];
-
-    void SyncPaneMachines()
-    {
-        PaneMachines.SyncTo(Machines.Items.Where(m => m.CoreId is not { Length: > 0 } core || !_awayCores.Contains(core)).ToList());
-        OnMachinesPaneChanged();
-    }
-
-    /// <summary>
-    /// The computers that are not connected (<see cref="SyncTree"/>, D99): listed below the tree with their
-    /// state, why, and Reconnect, never in the tree, whichever look the sidebar has.
-    /// </summary>
-    public ObservableCollection<ComputerRowViewModel> AwayComputers { get; } = [];
-
-    [ObservableProperty] private bool _hasAwayComputers;
-
-    partial void OnHasAwayComputersChanged(bool value) => OnMachinesPaneChanged();
-
-    /// <summary>
-    /// The sidebar's one Machines pane (owner, D99): the machines the core added, then the computers that are not
-    /// connected, each with its reconnect. Shown when either has one.
-    /// </summary>
-    public bool ShowsMachinesPane => PaneMachines.Count > 0 || HasAwayComputers;
-
-    /// <summary>The Machines pane's heading: how many of its lines are not connected, the core's machines and the computers together.</summary>
-    public string MachinesPaneHeader =>
-        PaneMachines.Count(m => !m.IsConnected) + AwayComputers.Count is var down and > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
-
-    void OnMachinesPaneChanged()
-    {
-        OnPropertyChanged(nameof(ShowsMachinesPane));
-        OnPropertyChanged(nameof(MachinesPaneHeader));
-    }
+    /// <summary>The sidebar's Machines pane (D99): the core's machines and this window's computers that are not connected.</summary>
+    public MachinesPaneViewModel MachinesPane { get; }
 
     /// <summary>The person chose one list of workspaces over a node per computer (Settings, docs/design/16).</summary>
     public bool IsOneList => Computers.ShowsComputers && _settings.Current.Sidebar == SidebarLooks.OneList;

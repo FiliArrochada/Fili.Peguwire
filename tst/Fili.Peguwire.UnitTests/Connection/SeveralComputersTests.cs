@@ -65,7 +65,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public void A_computer_not_reached_says_why_under_its_name_and_to_a_screen_reader_not_only_in_a_tooltip()
     {
         // Not connected, it is a line below the tree (D99): its note says why, as words on screen.
-        IComputerLine line = _vm.AwayComputers.Single(r => r.Machine == _box);
+        IComputerLine line = _vm.MachinesPane.AwayComputers.Single(r => r.Machine == _box);
         var silent = Transport.Unreachable.ExplainAny(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
             "scratch-b", "192.0.2.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
 
@@ -147,14 +147,14 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         ]);
 
         // box is unavailable: one line for it (the computer, with its own Reconnect), and the core's other machine.
-        Assert.Equal([_box], _vm.AwayComputers.Select(r => r.Machine));
-        Assert.Equal(["other"], _vm.PaneMachines.Select(m => m.Name));
-        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Machines_HeaderDown, 2), _vm.MachinesPaneHeader);
+        Assert.Equal([_box], _vm.MachinesPane.AwayComputers.Select(r => r.Machine));
+        Assert.Equal(["other"], _vm.MachinesPane.PaneMachines.Select(m => m.Name));
+        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Machines_HeaderDown, 2), _vm.MachinesPane.MachinesPaneHeader);
 
         // box is back: it leaves the pane for the tree, and the core's machine for it is listed again.
         _box.Connection.IsConnected = true;
-        Assert.Empty(_vm.AwayComputers);
-        Assert.Equal(["box-m", "other"], _vm.PaneMachines.Select(m => m.Name));
+        Assert.Empty(_vm.MachinesPane.AwayComputers);
+        Assert.Equal(["box-m", "other"], _vm.MachinesPane.PaneMachines.Select(m => m.Name));
     }
 
     [Fact]
@@ -423,16 +423,16 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         Assert.True(vm.IsOneList);
         Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
-        Assert.Empty(vm.AwayComputers);
+        Assert.Empty(vm.MachinesPane.AwayComputers);
 
         _box.Connection.IsConnected = false;
 
         Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());         // never a computer's row among the workspaces
         Assert.Equal(["w-a"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
-        Assert.Same(_box, Assert.Single(vm.AwayComputers).Machine);
+        Assert.Same(_box, Assert.Single(vm.MachinesPane.AwayComputers).Machine);
 
         _box.Connection.IsConnected = true;                                 // back: its workspaces return
-        Assert.Empty(vm.AwayComputers);
+        Assert.Empty(vm.MachinesPane.AwayComputers);
         Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
         await vm.CloseAsync();
     }

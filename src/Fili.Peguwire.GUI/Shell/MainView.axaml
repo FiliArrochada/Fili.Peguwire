@@ -226,11 +226,11 @@
           </StackPanel>
           <!-- The Machines pane (D99): the core's other machines (hc machine add; their terminals are the machine/tN
                rows above), then each computer here that is not connected, out of the tree, with why and its reconnect. -->
-          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding ShowsMachinesPane}"
+          <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding MachinesPane.ShowsMachinesPane}"
                       x:Name="MachinesPanel">
-            <TextBlock Classes="section" Text="{Binding MachinesPaneHeader}" />
-            <ItemsControl ItemsSource="{Binding PaneMachines}" ItemTemplate="{StaticResource ComputerLine}" />
-            <ItemsControl x:Name="AwayComputersList" ItemsSource="{Binding AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
+            <TextBlock Classes="section" Text="{Binding MachinesPane.MachinesPaneHeader}" />
+            <ItemsControl ItemsSource="{Binding MachinesPane.PaneMachines}" ItemTemplate="{StaticResource ComputerLine}" />
+            <ItemsControl x:Name="AwayComputersList" ItemsSource="{Binding MachinesPane.AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>

@@ -389,8 +389,10 @@ platform). *Seen live* records where a person or a live run saw it work.
   `ComputerLine` template as a computer not connected (D99), and its reconnect is the `ReconnectButton`
   every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81). A machine that is also
   a computer here not connected (the same core id, as after pairing) is listed once, as that computer
-  (`MainViewModel.PaneMachines`).
-- **Code:** `Connection/MachinesViewModel.cs` (read every 10 s while connected), `LogoutNotes.cs`. Tests:
+  (`MachinesPaneViewModel.PaneMachines`).
+- **Code:** `Connection/MachinesViewModel.cs` (read every 10 s while connected), `LogoutNotes.cs`; the pane,
+  with the computers not connected and its heading, is `Connection/MachinesPaneViewModel.cs`, which
+  `MainViewModel.MachinesPane` composes and tells which computers are away (`SyncAway`). Tests:
   `MachinesViewModelTests`.
 - **Docs:** ADR-0011.
 - **Shipped:** 0.1.0 (the logout note needs hc 0.1.21+).
