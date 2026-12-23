@@ -6,7 +6,8 @@ What changed in each release of Peguwire, newest first. Every release, with its 
 | Version | Before you update |
 |---|---|
 | *[Unreleased](unreleased.md)* | On its page |
-| **[0.10.7](0.10.7.md)** | Nothing to do |
+| **[0.10.8](0.10.8.md)** | Nothing to do |
+| [0.10.7](0.10.7.md) | Nothing to do |
 | [0.10.6](0.10.6.md) | Nothing to do |
 | [0.10.5](0.10.5.md) | Nothing to do |
 | [0.10.4](0.10.4.md) | Nothing to do |
