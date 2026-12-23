@@ -13,4 +13,7 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **A paired computer that is not connected is listed once in the Machines pane.** It showed twice: as the
+  computer and as the machine its core added for it.
+
 ## Before you update

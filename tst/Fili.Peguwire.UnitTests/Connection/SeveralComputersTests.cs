@@ -135,6 +135,29 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_computer_that_is_also_a_core_machine_waits_in_the_Machines_pane_once()
+    {
+        // Paired, box is a computer here and a machine of this core (hc machine add, through the bridge).
+        _box.KnownCoreId = "core-b";
+        _here.Connection.IsConnected = true;
+        _here.Joined.Apply(
+        [
+            new MachineView { Name = "box-m", Target = "bridge", Id = "core-b", Host = "box", Version = "0.1.22", State = MachineStates.Unreachable },
+            new MachineView { Name = "other", Target = "me@other", Id = "core-o", Host = "other", Version = "0.1.22", State = MachineStates.Unreachable },
+        ]);
+
+        // box is unavailable: one line for it (the computer, with its own Reconnect), and the core's other machine.
+        Assert.Equal([_box], _vm.AwayComputers.Select(r => r.Machine));
+        Assert.Equal(["other"], _vm.PaneMachines.Select(m => m.Name));
+        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Machines_HeaderDown, 2), _vm.MachinesPaneHeader);
+
+        // box is back: it leaves the pane for the tree, and the core's machine for it is listed again.
+        _box.Connection.IsConnected = true;
+        Assert.Empty(_vm.AwayComputers);
+        Assert.Equal(["box-m", "other"], _vm.PaneMachines.Select(m => m.Name));
+    }
+
+    [Fact]
     public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
     {
         _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();

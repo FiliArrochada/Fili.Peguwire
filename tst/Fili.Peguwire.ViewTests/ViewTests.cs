@@ -2489,13 +2489,18 @@ public sealed class ViewTests : IAsyncDisposable
             // box drops: its row leaves the tree for the Machines pane, with its Reconnect (D99): that pane, no other.
             var machines = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MachinesPanel");
             Assert.False(machines.IsEffectivelyVisible);                     // nothing in it yet
+            // Paired, box is also a machine of this core (box-m, the same core id), which drops with it:
+            // listed once, as the computer.
+            box.KnownCoreId = "core-b";
             box.Connection.IsConnected = false;
+            here.Joined.Apply([new MachineView { Name = "box-m", Target = "bridge", Id = "core-b", Host = "box", Version = "0.1.22", State = MachineStates.Unreachable }]);
             Settle();
+            Capture(window, "computers-away-dark");
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<TreeViewItem>(), i => i.DataContext is ComputerNodeViewModel n && n.Machine == box);
             Assert.True(machines.IsEffectivelyVisible);
-            Assert.Contains(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "scratch-b");
+            Assert.Single(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "scratch-b");
+            Assert.DoesNotContain(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "box-m");
             Assert.Contains(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Fmt(Tr.Machines_HeaderDown, 1));
-            Capture(window, "computers-away-dark");
             AssertNoProblems();
         }
         finally

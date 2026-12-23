@@ -957,12 +957,15 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Computers.ShowsComputers && Computers.All.Count == 1)
         {
             TreeRoots.SyncTo([.. Computers.Primary.Tree.Nodes]);
+            _awayCores = new(StringComparer.Ordinal);
+            SyncPaneMachines(); // one computer: every machine its core added
             return;
         }
 
         var roots = new List<object>();
         var loose = new List<TerminalItemViewModel>();
         var away = new List<ComputerRowViewModel>();
+        var awayCores = new HashSet<string>(StringComparer.Ordinal);
         foreach (var machine in Computers.All)
         {
             if (!_nodes.TryGetValue(machine, out var node))
@@ -971,7 +974,11 @@ public sealed partial class MainViewModel : ObservableObject
             // A computer that is not connected leaves the tree, in either look, for the computers below it,
             // where its Reconnect is (owner, D99): never a row among the connected ones.
             if (!machine.Connection.IsConnected)
+            {
                 away.Add(node.Row);
+                if (machine.KnownCoreId is { Length: > 0 } core)
+                    awayCores.Add(core);
+            }
             // One list: every connected computer's workspaces side by side, each with its badge, then all
             // their loose terminals.
             else if (IsOneList)
@@ -991,7 +998,22 @@ public sealed partial class MainViewModel : ObservableObject
         TreeRoots.SyncTo([.. roots, .. loose]);
         AwayComputers.SyncTo(away);
         HasAwayComputers = away.Count > 0;
-        OnMachinesPaneChanged(); // its heading counts them, whether or not one came or went
+        _awayCores = awayCores;
+        SyncPaneMachines(); // its heading counts them, whether or not one came or went
+    }
+
+    HashSet<string> _awayCores = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The core's machines the Machines pane lists: all but one that is also a computer of this window waiting
+    /// below them (the same core id), which is listed once, as that computer, with its own Reconnect.
+    /// </summary>
+    public ObservableCollection<MachineItemViewModel> PaneMachines { get; } = [];
+
+    void SyncPaneMachines()
+    {
+        PaneMachines.SyncTo(Machines.Items.Where(m => m.CoreId is not { Length: > 0 } core || !_awayCores.Contains(core)).ToList());
+        OnMachinesPaneChanged();
     }
 
     /// <summary>
@@ -1008,11 +1030,11 @@ public sealed partial class MainViewModel : ObservableObject
     /// The sidebar's one Machines pane (owner, D99): the machines the core added, then the computers that are not
     /// connected, each with its reconnect. Shown when either has one.
     /// </summary>
-    public bool ShowsMachinesPane => Machines.HasMachines || HasAwayComputers;
+    public bool ShowsMachinesPane => PaneMachines.Count > 0 || HasAwayComputers;
 
     /// <summary>The Machines pane's heading: how many of its lines are not connected, the core's machines and the computers together.</summary>
     public string MachinesPaneHeader =>
-        Machines.Items.Count(m => !m.IsConnected) + AwayComputers.Count is var down and > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
+        PaneMachines.Count(m => !m.IsConnected) + AwayComputers.Count is var down and > 0 ? Fmt(Tr.Machines_HeaderDown, down) : Tr.Machines_Header;
 
     void OnMachinesPaneChanged()
     {

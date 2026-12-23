@@ -387,7 +387,9 @@ platform). *Seen live* records where a person or a live run saw it work.
   list as `machine/tN`. Its reconnect icon (tooltip *Reconnect*) asks the core to dial one again. A
   machine whose programs stop at logout says so, with the warning sign. It is drawn by the same
   `ComputerLine` template as a computer not connected (D99), and its reconnect is the `ReconnectButton`
-  every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81).
+  every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81). A machine that is also
+  a computer here not connected (the same core id, as after pairing) is listed once, as that computer
+  (`MainViewModel.PaneMachines`).
 - **Code:** `Connection/MachinesViewModel.cs` (read every 10 s while connected), `LogoutNotes.cs`. Tests:
   `MachinesViewModelTests`.
 - **Docs:** ADR-0011.
