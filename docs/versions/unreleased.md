@@ -13,7 +13,4 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
-- **Computers that are not connected wait in the Machines pane.** They no longer get a pane of their own
-  under the agents: they are listed in *Machines* with their reconnect button, and its heading counts them.
-
 ## Before you update
