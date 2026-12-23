@@ -111,11 +111,11 @@ public class StartFreshTests
         StartFresh.RunAsync(core, from, title, program, at, delay: core.Pause);
 
     [Fact]
-    public void A_handoff_is_asked_written_checked_then_the_same_agent_starts_fresh_and_reads_it()
+    public async Task A_handoff_is_asked_written_checked_then_the_same_agent_starts_fresh_and_reads_it()
     {
         var core = new Core();
 
-        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Claude, At);
 
         Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false, Ready: true), outcome);
         Assert.Equal(
@@ -135,13 +135,13 @@ public class StartFreshTests
     [Theory]
     [InlineData(false)] // the read request is the fresh agent's first prompt
     [InlineData(true)]  // an agent that takes none: it is typed once the agent is up
-    public void The_confirmation_shows_word_for_word_everything_that_is_then_typed(bool noFirstPrompt)
+    public async Task The_confirmation_shows_word_for_word_everything_that_is_then_typed(bool noFirstPrompt)
     {
         var core = new Core();
         var plan = StartFresh.PlanFor(Agent(), noFirstPrompt ? Aider : Claude, At)!;
         var shown = StartFresh.Shown(plan, "api");
 
-        StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause).Wait();
+        await StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause);
 
         var typed = core.Calls.Where(c => c.StartsWith("ask ") || c.StartsWith("type ")).Select(c => c[(c.IndexOf(": ", StringComparison.Ordinal) + 2)..]).ToList();
         Assert.Equal(noFirstPrompt ? 3 : 2, typed.Count);
@@ -150,14 +150,14 @@ public class StartFreshTests
     }
 
     [Fact]
-    public void A_plan_whose_command_cannot_be_typed_safely_does_nothing_at_all()
+    public async Task A_plan_whose_command_cannot_be_typed_safely_does_nothing_at_all()
     {
         var core = new Core();
         // An option's value, which a fresh start keeps (a lone word after claude is its old prompt, dropped).
         var forged = new TerminalProgram { Argv = ["claude", "--model", "a\rcalc"], Cwd = "C:/src/app/web" };
         var plan = StartFresh.PlanFor(Agent(), forged, At)!;
 
-        var outcome = StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause).Result;
+        var outcome = await StartFresh.RunAsync(core, Agent(), "api", plan, delay: core.Pause);
 
         Assert.True(plan.Unsafe);
         Assert.True(outcome.Failed);
@@ -167,11 +167,11 @@ public class StartFreshTests
     static readonly TerminalProgram Aider = new() { Argv = ["aider", "--model", "x"], Cwd = "C:/src/app/web" };
 
     [Fact]
-    public void An_agent_that_takes_no_first_prompt_is_asked_to_read_once_it_is_up_and_settled()
+    public async Task An_agent_that_takes_no_first_prompt_is_asked_to_read_once_it_is_up_and_settled()
     {
         var core = new Core();
 
-        var outcome = Fresh(core, Agent(), "api", Aider, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Aider, At);
 
         Assert.Equal(new StartFresh.Outcome("t9", "t9 started fresh with the handoff.", false, Ready: true), outcome);
         Assert.Equal(
@@ -198,11 +198,11 @@ public class StartFreshTests
         Assert.Equal(expected?.Split('|').Select(a => a == "R" ? "read it" : a), StartFresh.WithFirstPrompt(argv.Split(' '), "read it"));
 
     [Fact]
-    public void The_new_terminal_is_the_shell_in_the_agents_folder_and_workspace_and_nothing_else_of_the_old()
+    public async Task The_new_terminal_is_the_shell_in_the_agents_folder_and_workspace_and_nothing_else_of_the_old()
     {
         var core = new Core();
 
-        _ = Fresh(core, Agent(), "api", Claude, At).Result;
+        _ = await Fresh(core, Agent(), "api", Claude, At);
 
         var run = Assert.Single(core.Runs);
         Assert.Equal(["pwsh"], run.Argv);
@@ -211,56 +211,56 @@ public class StartFreshTests
     }
 
     [Fact]
-    public void Another_machines_agent_is_checked_and_started_on_that_machine()
+    public async Task Another_machines_agent_is_checked_and_started_on_that_machine()
     {
         var core = new Core { Starts = "vm/t9" };
 
-        _ = Fresh(core, Agent("vm/t4"), "api", Claude, At).Result;
+        _ = await Fresh(core, Agent("vm/t4"), "api", Claude, At);
 
         Assert.Equal("vm", core.Checked!.Value.On);
         Assert.Equal("vm", Assert.Single(core.Runs).On);
     }
 
     [Fact]
-    public void An_agent_that_declines_starts_nothing()
+    public async Task An_agent_that_declines_starts_nothing()
     {
         // S4: a session with nothing done said so and wrote no file.
         var core = new Core { FileThere = false };
 
-        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Claude, At);
 
         Assert.Equal(new StartFresh.Outcome(null, $"api did not write {File}, so nothing was started. Its answer is in its terminal.", true), outcome);
         Assert.Empty(core.Runs);
     }
 
     [Fact]
-    public void A_file_that_cannot_be_checked_starts_nothing()
+    public async Task A_file_that_cannot_be_checked_starts_nothing()
     {
         var core = new Core { FileThere = null };
 
-        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Claude, At);
 
         Assert.True(outcome.Failed);
         Assert.Empty(core.Runs);
     }
 
     [Fact]
-    public void An_agent_still_writing_when_time_is_up_starts_nothing_and_is_not_checked()
+    public async Task An_agent_still_writing_when_time_is_up_starts_nothing_and_is_not_checked()
     {
         var core = new Core { TurnEnds = (false, null) };
 
-        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Claude, At);
 
         Assert.Equal(new StartFresh.Outcome(null, "api is still working on its handoff, so nothing was started. Try again once it has finished.", true), outcome);
         Assert.Single(core.Calls); // asked, nothing more
     }
 
     [Fact]
-    public void A_request_the_core_refused_is_said_and_starts_nothing()
+    public async Task A_request_the_core_refused_is_said_and_starts_nothing()
     {
         var core = new Core { TurnEnds = (false, "blocked: it is asking something") };
 
-        var outcome = Fresh(core, Agent(), "api", Claude, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Claude, At);
 
         Assert.Equal(new StartFresh.Outcome(null, "blocked: it is asking something", true), outcome);
         Assert.Single(core.Calls);
@@ -269,30 +269,30 @@ public class StartFreshTests
     [Theory]
     [InlineData(null)] // never came up in time
     [InlineData("blocked")] // asking the person something first (a folder's trust)
-    public void A_fresh_agent_not_ready_is_not_typed_into(string? word)
+    public async Task A_fresh_agent_not_ready_is_not_typed_into(string? word)
     {
         var core = new Core { ComesUp = word };
 
-        var outcome = Fresh(core, Agent(), "api", Aider, At).Result;
+        var outcome = await Fresh(core, Agent(), "api", Aider, At);
 
         Assert.Equal(new StartFresh.Outcome("t9", $"t9 started, but its agent did not come up in time: ask it to read {File}.", false), outcome);
         Assert.Equal("wait t9", core.Calls[^1]);
     }
 
     [Fact]
-    public void An_agent_that_is_the_terminals_own_program_starts_as_the_program()
+    public async Task An_agent_that_is_the_terminals_own_program_starts_as_the_program()
     {
         var core = new Core();
         var direct = Agent() with { Argv = ["claude", "-r", "abc-123"] };
 
-        _ = Fresh(core, direct, "api", program: null, At).Result;
+        _ = await Fresh(core, direct, "api", program: null, At);
 
         Assert.Equal(["claude", Read], Assert.Single(core.Runs).Argv);
         Assert.Equal(("C:/src/app", "run"), (core.Checked!.Value.Cwd, core.Calls[^1])); // nothing typed at all
     }
 
     [Fact]
-    public void An_agent_recorded_as_the_terminals_own_program_is_started_as_it_and_never_typed_into_itself()
+    public async Task An_agent_recorded_as_the_terminals_own_program_is_started_as_it_and_never_typed_into_itself()
     {
         // Seen on a Linux core (2026-11-30): `hc run codex` records codex as what ran; typed into the fresh
         // codex, "codex" became its first message.
@@ -300,7 +300,7 @@ public class StartFreshTests
         var direct = Agent() with { Argv = ["/usr/bin/codex", "resume", "--last"] };
         var recorded = new TerminalProgram { Argv = ["codex", "resume", "--last", "-m", "gpt-6"], Cwd = "/home/dev/app" };
 
-        _ = Fresh(core, direct, "api", recorded, At).Result;
+        _ = await Fresh(core, direct, "api", recorded, At);
 
         Assert.Equal(["codex", "-m", "gpt-6", Read], Assert.Single(core.Runs).Argv); // as recorded, fresh, the read its first prompt
         Assert.Equal("/home/dev/app", core.Runs[0].Cwd);
@@ -331,11 +331,11 @@ public class StartFreshTests
         Assert.Equal(over, CoreTerminalActions.TurnOver(ended, status));
 
     [Fact]
-    public void Nothing_known_to_start_says_so_and_asks_nothing()
+    public async Task Nothing_known_to_start_says_so_and_asks_nothing()
     {
         var core = new Core();
 
-        var outcome = Fresh(core, Agent() with { Argv = [] }, "api", program: null, At).Result;
+        var outcome = await Fresh(core, Agent() with { Argv = [] }, "api", program: null, At);
 
         Assert.Equal(new StartFresh.Outcome(null, "Peguwire doesn't know what runs in api, so it can't start it fresh.", true), outcome);
         Assert.Empty(core.Calls);

@@ -143,7 +143,7 @@ public sealed class CompanionStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_held_lock_makes_a_call_wait_then_go_on()
+    public async Task A_held_lock_makes_a_call_wait_then_go_on()
     {
         var store = Store();
         store.AddNote("first");
@@ -152,7 +152,7 @@ public sealed class CompanionStoreTests : IDisposable
         Thread.Sleep(200);
         Assert.False(adding.IsCompleted); // waits for the other holder
         held.Dispose();
-        Assert.True(adding.Wait(TimeSpan.FromSeconds(5)));
+        await adding.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(2, store.Notes().Count);
     }
 

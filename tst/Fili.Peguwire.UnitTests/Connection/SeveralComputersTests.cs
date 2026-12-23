@@ -97,11 +97,11 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
-    public void A_line_parts_the_computers_and_none_parts_a_computers_loose_terminals_from_its_workspaces()
+    public async Task A_line_parts_the_computers_and_none_parts_a_computers_loose_terminals_from_its_workspaces()
     {
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         // box: a workspace with t2, and t1 in none (alone, that would draw a line above t1).
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t2")).Wait();
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t2"));
         _box.Terminals.Sync(new Dictionary<string, Terminal>
         {
             ["t1"] = T("t1", status: "blocked"),
@@ -158,9 +158,9 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
+    public async Task Opening_a_terminal_on_another_computer_shows_that_computers_workspace()
     {
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b"));
         _box.Terminals.Sync(new Dictionary<string, Terminal>
         {
             ["t1"] = T("t1", status: "blocked"),
@@ -326,7 +326,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
         await _vm.DropAsync("@core-b:t1", 0, SplitSide.Right, null);
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b").WithTab("w-b", "t-b", t => t.WithPane(0, "t1"))).Wait();
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b").WithTab("w-b", "t-b", t => t.WithPane(0, "t1")));
 
         await _vm.RemoveConfirmedAsync(_box.Terminals.Find("t1")!);
 
@@ -371,7 +371,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     {
         KnowCores();
         HereInWorkspace();
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b"));
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
         NewTerminal.NewTerminalViewModel? dialog = null;
         var view = new RecordingShellView();
@@ -396,7 +396,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         KnowCores();
         HereInWorkspace();
         _vm.SelectedNode = _here.Terminals.Find("t1");
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b"));
         var options = new TerminalRunOptions { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-b" } };
 
         Assert.Null(await _vm.StartTerminalAsync(new NewTerminal.NewTerminalRequest(options, "w-b", Computer: _box.Key)));
@@ -413,8 +413,8 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         // One list is offered only in a window showing every computer (a registry that follows the connections).
         var profile = _box.Active.Profile!;
         _settings.Update(s => s with { Sidebar = SidebarLooks.OneList, Connections = [profile] });
-        _here.Store.UpdateAsync(d => d.AddWorkspace("w-a", "A", "t-a")).Wait();
-        _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b")).Wait();
+        await _here.Store.UpdateAsync(d => d.AddWorkspace("w-a", "A", "t-a"));
+        await _box.Store.UpdateAsync(d => d.AddWorkspace("w-b", "B", "t-b"));
         var vm = new MainViewModel(new MachineRegistry(_here, () => [profile], _ => _box), _settings, _ui, () => new QuietView(),
             NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
         // The registry started box connecting; stopped before the test sets its state, or a late attempt's

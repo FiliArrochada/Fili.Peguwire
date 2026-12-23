@@ -3522,7 +3522,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Assert.Null(FindIn<Pairing.QrView>(window));
             Assert.True(Says(Localization.Texts.Fmt(Localization.Texts.Tr.Pair_Arrived, "Tablet")));
-            Assert.Empty(window.GetVisualDescendants().OfType<Button>().Where(b => Equals(Words(b), Localization.Texts.Tr.Common_Cancel)));
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => Equals(Words(b), Localization.Texts.Tr.Common_Cancel));
             Assert.NotNull(Labelled(Localization.Texts.Tr.Common_Done));
             CaptureForGuide(window, "pair-arrived");
             AssertNoProblems();

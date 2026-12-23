@@ -297,7 +297,7 @@ public class ContainmentTests
     }
 
     [Fact]
-    public void TheConfigurationCarriesTheKeyOnlyInTheHelpersEnvironment()
+    public async Task TheConfigurationCarriesTheKeyOnlyInTheHelpersEnvironment()
     {
         using var dir = new TempFolder();
         var task = Task.Run(async () =>
@@ -311,7 +311,7 @@ public class ContainmentTests
             if (!OperatingSystem.IsWindows())
                 Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
         }, Cancel);
-        task.GetAwaiter().GetResult();
+        await task;
     }
 
     [Fact]

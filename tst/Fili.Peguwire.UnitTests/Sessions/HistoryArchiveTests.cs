@@ -93,7 +93,7 @@ public sealed class HistoryArchiveTests : IDisposable
     {
         var file = Path.Combine(_dir.Path, "history", "core-1.json");
 
-        Assert.Equal(1, HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"a","end":1}]""")).Count);
+        Assert.Single(HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"a","end":1}]""")));
         Assert.Equal(2, HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"b","end":2}]""")).Count);
         // Two windows at once (one process per core, one settings folder): both sessions land.
         Parallel.For(0, 8, i => HistoryArchive.Save(file, Entries($$"""[{"agent":"claude","session":"p{{i}}","end":{{10 + i}}}]""")));
@@ -110,7 +110,7 @@ public sealed class HistoryArchiveTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "not json");
 
-        Assert.Equal(1, HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"a","end":1}]""")).Count);
+        Assert.Single(HistoryArchive.Save(file, Entries("""[{"agent":"claude","session":"a","end":1}]""")));
 
         var aside = Assert.Single(Directory.GetFiles(Path.GetDirectoryName(file)!, "core-1.json.unreadable-*"));
         Assert.Equal("not json", File.ReadAllText(aside));

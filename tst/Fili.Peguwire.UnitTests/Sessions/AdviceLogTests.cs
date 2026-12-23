@@ -95,7 +95,7 @@ public sealed class AdviceLogTests : IDisposable
     }
 
     [Fact]
-    public void Every_computer_s_log_is_read_with_its_core_id_and_clearing_deletes_them()
+    public async Task Every_computer_s_log_is_read_with_its_core_id_and_clearing_deletes_them()
     {
         var log = new AdviceLog(_dir.Path);
         AdviceLog.Save(File("core_a"), [E(Ago(1))], Now);
@@ -104,7 +104,7 @@ public sealed class AdviceLogTests : IDisposable
         var read = AdviceLog.ReadAll(_dir.Path, ["core:a"]);
 
         Assert.Equal(["core-b/s2", "core:a/s1"], read.Select(r => $"{r.CoreId}/{r.Entry.Session}").Order(StringComparer.Ordinal));
-        log.ClearAsync().GetAwaiter().GetResult();
+        await log.ClearAsync();
         Assert.Empty(AdviceLog.ReadAll(_dir.Path, ["core:a"]));
         Assert.Empty(AdviceLog.ReadAll(null, []));
     }

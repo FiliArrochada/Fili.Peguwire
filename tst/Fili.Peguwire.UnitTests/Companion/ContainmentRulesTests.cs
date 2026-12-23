@@ -31,22 +31,22 @@ public class ContainmentRulesTests
 
     [Theory]
     [MemberData(nameof(Offers))]
-    public void TheCheckPassesExactlyPeguwiresSeven(string what, string?[]? offered, ToolCheck expected)
+    public async Task TheCheckPassesExactlyPeguwiresSeven(string what, string?[]? offered, ToolCheck expected)
     {
         _ = what;
         Assert.Equal(expected, OfferedToolsCheck.Judge(offered));
         var check = new OfferedToolsCheck();
         Assert.False(check.Verdict.IsCompleted);
         Assert.Equal(expected, check.Offered(offered));
-        Assert.Equal(expected, check.Verdict.Result);
+        Assert.Equal(expected, await check.Verdict);
     }
 
     [Fact]
-    public void AMissingListFailsAndTheFirstVerdictStands()
+    public async Task AMissingListFailsAndTheFirstVerdictStands()
     {
         var check = new OfferedToolsCheck();
         check.Missing();
-        Assert.Equal(ToolCheck.Failed, check.Verdict.Result);
+        Assert.Equal(ToolCheck.Failed, await check.Verdict);
         Assert.Equal(ToolCheck.Failed, check.Offered(Seven)); // a list arriving after is too late
     }
 

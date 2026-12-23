@@ -361,12 +361,12 @@ public class AgentAlertTests
         desk.Hidden = false;
 
         desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false); // queued before the window heard
-        Assert.Equal(0, shown.Shown.Count);
+        Assert.Empty(shown.Shown);
 
         // Caught up, then truly behind other windows: notified as before.
         desk.FromWindow([Row(TerminalDisplayState.Working)], inFront: true);
         desk.FromWindow([Row(TerminalDisplayState.NeedsYou)], inFront: false);
-        Assert.Equal(1, shown.Shown.Count);
+        Assert.Single(shown.Shown);
     }
 
     // ---- Settings ----------------------------------------------------------------------------

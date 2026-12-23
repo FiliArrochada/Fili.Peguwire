@@ -47,7 +47,7 @@ public class PastureSpritesTests
         var catalogued = PastureSprites.Files.ToHashSet();
         var onDisk = Directory.EnumerateFiles(Assets, "*", SearchOption.AllDirectories)
             .Select(f => Path.GetRelativePath(Assets, f).Replace('\\', '/'));
-        Assert.Empty(onDisk.Where(f => !catalogued.Contains(f)));
+        Assert.DoesNotContain(onDisk, f => !catalogued.Contains(f));
     }
 
     [Fact]
