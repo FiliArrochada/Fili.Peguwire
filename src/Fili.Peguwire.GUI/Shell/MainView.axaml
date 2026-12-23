@@ -262,29 +262,29 @@
                + opens Pair (docs/design/17); each computer's own + adds a workspace there. One list (Settings): workspaces again, + on the shown computer. -->
           <DockPanel Grid.Row="0" Margin="8,8,8,4">
             <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding NewWorkspaceCommand}" VerticalAlignment="Center"
-                    IsVisible="{Binding !ShowsComputerNodes}"
+                    IsVisible="{Binding !Sidebar.ShowsComputerNodes}"
                     ToolTip.Tip="{loc:Localize Main_NewWorkspace}" AutomationProperties.Name="{loc:Localize Main_NewWorkspace}">
               <PathIcon Data="{icons:PeguIcon FolderPlusOutline}" />
             </Button>
             <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding ComputerRows.AddCommand}" VerticalAlignment="Center"
-                    IsVisible="{Binding ShowsComputerNodes}"
+                    IsVisible="{Binding Sidebar.ShowsComputerNodes}"
                     ToolTip.Tip="{loc:Localize Main_AddComputer}" AutomationProperties.Name="{loc:Localize Main_AddComputer}">
               <PathIcon Data="{icons:PeguIcon LinkPlus}" />
             </Button>
             <!-- Folds the tree, as the agents' heading folds theirs (MainView.ApplyFolds). -->
             <ToggleButton x:Name="TreeFold" Classes="sectionFold" HorizontalAlignment="Left"
-                          AutomationProperties.Name="{Binding ShowsComputerNodes, Converter={x:Static shell:ShellConverters.TreeHeading}}"
+                          AutomationProperties.Name="{Binding Sidebar.ShowsComputerNodes, Converter={x:Static shell:ShellConverters.TreeHeading}}"
                           ToolTip.Tip="{loc:Localize Main_FoldSection}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Panel>
                   <!-- Open, an open folder; folded, a closed one. -->
-                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !ShowsComputerNodes}">
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !Sidebar.ShowsComputerNodes}">
                     <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon FolderOpenOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <PathIcon Classes="folded" Width="14" Height="14" Data="{icons:PeguIcon FolderOutline}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <TextBlock Classes="section" Text="{loc:Localize Main_Workspaces}" VerticalAlignment="Center" />
                   </StackPanel>
                   <!-- Open, several screens (the computers listed); folded, one. -->
-                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowsComputerNodes}">
+                  <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Sidebar.ShowsComputerNodes}">
                     <PathIcon Classes="open" Width="14" Height="14" Data="{icons:PeguIcon MonitorMultiple}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <PathIcon Classes="folded" Width="14" Height="14" Data="{icons:PeguIcon MonitorSmall}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
                     <TextBlock Classes="section" Text="{loc:Localize Main_Computers}" VerticalAlignment="Center" />
@@ -297,7 +297,7 @@
                a workspace with all its terminals, or, out of its workspace, everything below the workspaces down
                to the list's end. A whole place, never a spot in it: the list keeps its own order. -->
           <Panel x:Name="TreeHost" Grid.Row="1">
-          <TreeView x:Name="Tree" ItemsSource="{Binding TreeRoots}" SelectedItem="{Binding SelectedNode}"
+          <TreeView x:Name="Tree" ItemsSource="{Binding Sidebar.TreeRoots}" SelectedItem="{Binding SelectedNode}"
                     Classes.stale="{Binding !TreeConnected}"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     AutomationProperties.Name="{loc:Localize Main_WorkspacesAndTerminals}">
@@ -344,7 +344,7 @@
               <TreeDataTemplate DataType="connection:ComputerNodeViewModel" ItemsSource="{Binding Nodes}">
                 <DockPanel Background="Transparent" ToolTip.Tip="{Binding Row.Why}"
                            Classes.stale="{Binding !Row.IsConnected}">
-                  <!-- Between computers, a line above each but the first (MainViewModel.MarkComputerLines). -->
+                  <!-- Between computers, a line above each but the first (SidebarTreeViewModel.MarkComputerLines). -->
                   <Border DockPanel.Dock="Top" Height="1" Margin="0,2,0,8" Background="{DynamicResource FiliDividerBrush}" IsVisible="{Binding StartsAfterAnother}" />
                   <Button DockPanel.Dock="Right" Classes="icon small" VerticalAlignment="Center" Margin="4,0,0,0"
                           Command="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).NewWorkspaceOnCommand, FallbackValue={x:Null}}"
@@ -423,7 +423,7 @@
                   </Border>
                   <!-- In one list, which computer the workspace is on. -->
                   <ContentControl Content="{Binding Owner.Badge, FallbackValue={x:Null}}" ContentTemplate="{StaticResource BadgeChip}" VerticalAlignment="Center"
-                                  IsVisible="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).IsOneList, FallbackValue=False}" />
+                                  IsVisible="{Binding $parent[shell:MainView].((shell:MainViewModel)DataContext).Sidebar.IsOneList, FallbackValue=False}" />
                 </StackPanel>
                 </DockPanel>
               </TreeDataTemplate>

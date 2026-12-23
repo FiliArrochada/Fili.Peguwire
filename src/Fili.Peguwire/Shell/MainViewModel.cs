@@ -37,7 +37,6 @@ public sealed partial class MainViewModel : ObservableObject
     ITerminalActions _actions => _current.Actions;
     ActiveConnection _active => _current.Active;
     readonly HashSet<Machine> _followed = [];
-    readonly Dictionary<Machine, ComputerNodeViewModel> _nodes = [];
     readonly SettingsStore _settings;
     readonly IUiDispatcher _ui;
     readonly Func<ITerminalView> _views;
@@ -104,6 +103,7 @@ public sealed partial class MainViewModel : ObservableObject
         Updates = updates;
         Machines = machines;
         MachinesPane = new MachinesPaneViewModel(machines);
+        Sidebar = new SidebarTreeViewModel(computers, settings);
         _baseTitle = active.Profile is { } p ? $"Peguwire · {p.Name}" : "Peguwire";
         _windowTitle = _baseTitle;
         _settings = settings;
@@ -233,8 +233,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var m in Computers.All)
             Follow(m);
-        foreach (var gone in _nodes.Keys.Where(m => !Computers.All.Contains(m)).ToList())
-            _nodes.Remove(gone);
+        Sidebar.Keep(Computers.All);
         // A computer that left no longer counts among the saved templates' copies.
         foreach (var gone in _templateStores.Keys.Where(m => !Computers.All.Contains(m)).ToList())
             _templateStores.Remove(gone);
@@ -328,12 +327,6 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The row of the terminal a pane value names, when its computer lists it.</summary>
     internal TerminalItemViewModel? ItemOf(string? pane) =>
         pane is not null && Resolve(pane) is ({ } machine, var address) ? machine.Terminals.Find(address) : null;
-
-    /// <summary>
-    /// The sidebar tree's top level: with one computer, its workspace groups; with several, one node per
-    /// computer, its workspaces under it.
-    /// </summary>
-    public ObservableCollection<object> TreeRoots { get; } = [];
 
     /// <summary>
     /// The tree is greyed while its one computer is away; with every computer each node greys itself, so
@@ -909,24 +902,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Several computers in the tree: a line above each but the first, and none above a computer's loose
-    /// terminals (below them comes the next computer, so that line made them look like its own). One
-    /// computer keeps the line between its workspaces and its loose terminals.
-    /// </summary>
-    internal static void MarkComputerLines(IReadOnlyList<ComputerNodeViewModel> nodes)
-    {
-        var several = nodes.Count > 1;
-        for (var i = 0; i < nodes.Count; i++)
-        {
-            nodes[i].StartsAfterAnother = several && i > 0;
-            if (several)
-                WorkspaceTreeViewModel.MarkLoose(nodes[i].Machine.Tree.Loose, [], afterGroups: false);
-        }
-    }
-
-    /// <summary>
-    /// Each computer's names and groups from its own layout; the top level is its groups (one computer)
-    /// or one node per computer (several).
+    /// Each computer's names, mail and asks on its terminal rows from its own documents; then the tree
+    /// (<see cref="Sidebar"/>), and the computers it left out to the Machines pane.
     /// </summary>
     void SyncTree(string? currentWorkspace)
     {
@@ -943,64 +920,17 @@ public sealed partial class MainViewModel : ObservableObject
                 item.SetWaitingMail(waiting?.GetValueOrDefault(item.Address) ?? 0);
                 item.SetAskWaiting(asked?.GetValueOrDefault(item.Address)?.Wants);
             }
-            machine.Tree.Sync(document, [.. ShownItems(machine)], machine == _current ? currentWorkspace : null);
         }
 
-        // A phone or a one-computer run: no computer level. A window showing every computer always has
-        // it (its + adds a computer, each node's + a workspace there), unless the person chose one list.
-        ShowsComputerNodes = Computers.ShowsComputers && !IsOneList;
-        if (!Computers.ShowsComputers && Computers.All.Count == 1)
-        {
-            TreeRoots.SyncTo([.. Computers.Primary.Tree.Nodes]);
-            MachinesPane.SyncAway([], []); // one computer: every machine its core added
-            return;
-        }
-
-        var roots = new List<object>();
-        var loose = new List<TerminalItemViewModel>();
-        var away = new List<ComputerRowViewModel>();
-        var awayCores = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var machine in Computers.All)
-        {
-            if (!_nodes.TryGetValue(machine, out var node))
-                _nodes[machine] = node = new ComputerNodeViewModel(machine, Computers);
-            node.IsCurrent = machine == _current;
-            // A computer that is not connected leaves the tree, in either look, for the computers below it,
-            // where its Reconnect is (owner, D99): never a row among the connected ones.
-            if (!machine.Connection.IsConnected)
-            {
-                away.Add(node.Row);
-                if (machine.KnownCoreId is { Length: > 0 } core)
-                    awayCores.Add(core);
-            }
-            // One list: every connected computer's workspaces side by side, each with its badge, then all
-            // their loose terminals.
-            else if (IsOneList)
-            {
-                roots.AddRange(machine.Tree.Groups);
-                loose.AddRange(machine.Tree.Loose);
-            }
-            else
-            {
-                roots.Add(node);
-            }
-        }
-
-        if (IsOneList)
-            WorkspaceTreeViewModel.MarkLoose(loose, loose, afterGroups: roots.Count > 0);
-        MarkComputerLines(roots.OfType<ComputerNodeViewModel>().ToList());
-        TreeRoots.SyncTo([.. roots, .. loose]);
+        var (away, awayCores) = Sidebar.Sync(_current, currentWorkspace, m => ShownItems(m).ToList());
         MachinesPane.SyncAway(away, awayCores); // its heading counts them, whether or not one came or went
     }
 
+    /// <summary>The sidebar's tree: workspaces, computer nodes and loose terminals (docs/design/16).</summary>
+    public SidebarTreeViewModel Sidebar { get; }
+
     /// <summary>The sidebar's Machines pane (D99): the core's machines and this window's computers that are not connected.</summary>
     public MachinesPaneViewModel MachinesPane { get; }
-
-    /// <summary>The person chose one list of workspaces over a node per computer (Settings, docs/design/16).</summary>
-    public bool IsOneList => Computers.ShowsComputers && _settings.Current.Sidebar == SidebarLooks.OneList;
-
-    /// <summary>The sidebar's top level is the computers (its header says so, + adds one).</summary>
-    [ObservableProperty] private bool _showsComputerNodes;
 
     /// <summary>
     /// Each computer's badge as the person set it in Settings (this computer's, or its connection's);
@@ -1762,7 +1692,7 @@ public sealed partial class MainViewModel : ObservableObject
         // A connection added, changed or removed in Settings: that computer comes or goes now.
         Computers.Reconcile();
         ApplyBadges();
-        OnPropertyChanged(nameof(IsOneList));
+        Sidebar.SettingsChanged();
         Refresh();
         if (!fontChanged || _closing)
             return;

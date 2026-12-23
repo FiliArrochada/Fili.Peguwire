@@ -52,6 +52,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Feature | Force | Pattern | Where (types) | Status |
 |---|---|---|---|---|
 | Every computer in one window | one `Machine` per saved connection, made the same way | Factory + Registry | `MachineFactory`, `MachineRegistry` | in place |
+| The sidebar's tree | one computer, a node per computer, or one list; computers away leave it | a view model of its own, composed by the window (P1, step 2); Composite for the rows | `SidebarTreeViewModel`, `ComputerNodeViewModel`, `WorkspaceTreeViewModel`, `MainViewModel.Sidebar` | in place |
 | Machines a core added | the primary's list and the away computers shown once | Observer (`CoresChanged`), a filtered projection in a view model of its own, composed by the window (P1, step 1) | `IMachineSource`, `CoreMachineSource`, `MachinesPaneViewModel`, `MainViewModel.MachinesPane` | in place |
 | A line per computer or machine | the sidebar shows two kinds the same way | none: a shared interface | `IComputerLine` (`ComputerRowViewModel`, `MachineItemViewModel`) | n/a |
 | Saved connections, ssh asking through the app | ssh asks; the answer must not be kept | none: an askpass helper process | `SshAskpass`, `SshQuestions` | n/a |
@@ -119,7 +120,9 @@ In order of benefit; each is in plan.md, waiting for the owner.
   is the sidebar's computers and Machines pane (`SyncTree`, `PaneMachines`, `AwayComputers`), the
   part that changed most. No new pattern: plain extraction behind the existing tests.
   Built in steps (D101). Step 1 (2026-12-23): the Machines pane is `MachinesPaneViewModel`
-  (`MachinesPaneTests`). Step 2: the sidebar tree (`SyncTree`, `TreeRoots`, the computer nodes).
+  (`MachinesPaneTests`). Step 2 (2026-12-23): the sidebar tree is `SidebarTreeViewModel` (its nodes,
+  the one-list look, the computers it hands to the Machines pane; tests in `SeveralComputersTests`).
+  `MainViewModel` keeps the rows' names, mail and asks, and what is selected.
 - **P2 Agents known by name in about 20 files (to fix).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan

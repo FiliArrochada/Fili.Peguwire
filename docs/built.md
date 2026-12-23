@@ -365,7 +365,9 @@ platform). *Seen live* records where a person or a live run saw it work.
   computer's terminal; *New terminal* asks which computer. This computer can be given a name in place
   of its hostname, shown in its status line and in the codes it gives.
 - **Code:** `Connection/` (`Machine`, `MachineRegistry`, `MachineFactory`, `ComputersViewModel`,
-  `CarrierWatch`, `ResumeReconnect`), `Workspaces/PaneRef.cs`, `MainViewModel.Resolve`. Tests:
+  `CarrierWatch`, `ResumeReconnect`), `Workspaces/PaneRef.cs`, `MainViewModel.Resolve`; the sidebar's
+  tree (its computer nodes, the one-list look, the computers it leaves to the Machines pane) is
+  `Shell/SidebarTreeViewModel.cs`, which `MainViewModel.Sidebar` composes. Tests:
   `SeveralComputersTests`, `MachineRegistryTests`, `CarrierWatchTests`, `HiddenAlertTests`, `ComputerNameTests`.
 - **Docs:** design 16; ADR-0011, 0015; guide 04.
 - **Shipped:** 0.1.0; this computer's name and the Remote Desktop redial 0.1.2; a phone redialling on

@@ -151,10 +151,10 @@ public sealed class MachineRegistryTests : IDisposable
         foreach (var machine in registry.All)
             machine.Connection.IsConnected = true;   // a computer not connected has no node (D99)
 
-        var nodes = vm.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
+        var nodes = vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
         Assert.Equal([false, true], nodes.Select(n => n.IsCurrent));
         Assert.Equal(("ME", "BX", 2), (registry.Primary.Badge.Text, nodes[1].Machine.Badge.Text, nodes[1].Machine.Badge.Accent));
-        Assert.True(vm.ShowsComputerNodes);
+        Assert.True(vm.Sidebar.ShowsComputerNodes);
         await vm.CloseAsync();
     }
 
@@ -167,9 +167,9 @@ public sealed class MachineRegistryTests : IDisposable
 
         var vm = Window(registry);
 
-        Assert.True(vm.IsOneList);
-        Assert.False(vm.ShowsComputerNodes);                     // the header says Workspaces again
-        Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());   // neither is connected: no computer row in the list
+        Assert.True(vm.Sidebar.IsOneList);
+        Assert.False(vm.Sidebar.ShowsComputerNodes);                     // the header says Workspaces again
+        Assert.Empty(vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>());   // neither is connected: no computer row in the list
         Assert.Equal([Machine.LocalKey, "profile:box"], vm.MachinesPane.AwayComputers.Select(r => r.Machine.Key));
         Assert.True(vm.MachinesPane.HasAwayComputers);
         // Its line (D81) reconnects as its connection's banner does: the same command, words and icon.
@@ -192,10 +192,10 @@ public sealed class MachineRegistryTests : IDisposable
         using var registry = Registry();
         var vm = Window(registry);
         var box = registry.All.Single(m => m.Key == "profile:box");
-        string[] Nodes() => vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine.Key).ToArray();
+        string[] Nodes() => vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine.Key).ToArray();
         string[] Away() => vm.MachinesPane.AwayComputers.Select(r => r.Machine.Key).ToArray();
 
-        Assert.True(vm.ShowsComputerNodes);
+        Assert.True(vm.Sidebar.ShowsComputerNodes);
         Assert.Empty(Nodes());                                      // neither is connected yet
         Assert.Equal([Machine.LocalKey, "profile:box"], Away());
         Assert.True(vm.MachinesPane.HasAwayComputers);

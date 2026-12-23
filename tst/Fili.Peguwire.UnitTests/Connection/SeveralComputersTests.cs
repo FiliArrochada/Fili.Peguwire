@@ -72,7 +72,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, silent, 3, null));
 
         Assert.Contains("did not answer at 192.0.2.23", line.Note, StringComparison.Ordinal);
-        Assert.DoesNotContain(_vm.TreeRoots.OfType<ComputerNodeViewModel>(), n => n.Machine == _box);
+        Assert.DoesNotContain(_vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>(), n => n.Machine == _box);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         _here.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connected, null, 0, null));
         _here.Connection.IsConnected = true;
 
-        var node = _vm.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
+        var node = _vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
         Assert.Null(node.Row.Problem);
     }
 
@@ -89,7 +89,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public void The_tree_has_a_node_per_computer_and_the_agents_mix_them_with_badges()
     {
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
-        Assert.Equal([_here, _box], _vm.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));
+        Assert.Equal([_here, _box], _vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));
         var agents = _vm.Agents.Groups.SelectMany(g => g.Items).ToList();
         Assert.Equal(2, agents.Count(a => a.Address == "t1"));         // the same address on each computer
         Assert.All(agents, a => Assert.True(a.Owner!.Badge.IsVisible));
@@ -108,7 +108,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
             ["t2"] = T("t2") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-b" } },
         });
 
-        var nodes = _vm.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
+        var nodes = _vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
         Assert.Equal([false, true], nodes.Select(n => n.StartsAfterAnother));
         Assert.NotEmpty(_box.Tree.Loose);
         Assert.All(_box.Tree.Loose.Concat(_here.Tree.Loose), t => Assert.False(t.StartsLoose));
@@ -421,20 +421,63 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         // state change refreshes the window on the supervisor's thread mid-test.
         await _box.Supervisor.DisposeAsync();
         (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
-        Assert.True(vm.IsOneList);
-        Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        Assert.True(vm.Sidebar.IsOneList);
+        Assert.Equal(["w-a", "w-b"], vm.Sidebar.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
         Assert.Empty(vm.MachinesPane.AwayComputers);
 
         _box.Connection.IsConnected = false;
 
-        Assert.Empty(vm.TreeRoots.OfType<ComputerNodeViewModel>());         // never a computer's row among the workspaces
-        Assert.Equal(["w-a"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        Assert.Empty(vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>());         // never a computer's row among the workspaces
+        Assert.Equal(["w-a"], vm.Sidebar.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
         Assert.Same(_box, Assert.Single(vm.MachinesPane.AwayComputers).Machine);
 
         _box.Connection.IsConnected = true;                                 // back: its workspaces return
         Assert.Empty(vm.MachinesPane.AwayComputers);
-        Assert.Equal(["w-a", "w-b"], vm.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
+        Assert.Equal(["w-a", "w-b"], vm.Sidebar.TreeRoots.OfType<WorkspaceGroupViewModel>().Select(g => g.WorkspaceId));
         await vm.CloseAsync();
+    }
+
+    [Fact]
+    public void The_sidebar_tree_hands_the_computers_it_left_out_to_the_Machines_pane_with_their_core_ids()
+    {
+        var sidebar = new SidebarTreeViewModel(new MachineRegistry(_here, _box), _settings);
+        _box.KnownCoreId = "core-b";
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, false);
+
+        var (away, awayCores) = sidebar.Sync(_here, null, m => m.Terminals.Items.ToList());
+
+        Assert.Equal([_here], sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine));
+        Assert.Same(_box, Assert.Single(away).Machine);
+        Assert.Equal(["core-b"], awayCores);
+    }
+
+    [Fact]
+    public void The_sidebar_tree_forgets_the_node_of_a_computer_that_left_the_window()
+    {
+        var sidebar = new SidebarTreeViewModel(new MachineRegistry(_here, _box), _settings);
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
+        IReadOnlyList<TerminalItemViewModel> Shown(Machine m) => m.Terminals.Items.ToList();
+        ComputerNodeViewModel BoxNode() => sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _box);
+
+        sidebar.Sync(_here, null, Shown);
+        var first = BoxNode();
+        sidebar.Sync(_here, null, Shown);
+        Assert.Same(first, BoxNode());                                      // kept while the computer stays
+
+        sidebar.Keep([_here]);                                              // it left (and came back)
+        sidebar.Sync(_here, null, Shown);
+        Assert.NotSame(first, BoxNode());
+    }
+
+    [Fact]
+    public void Saved_settings_tell_the_sidebar_its_look_may_have_changed()
+    {
+        var told = new List<string?>();
+        _vm.Sidebar.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        _vm.ApplySettings(fontChanged: false);
+
+        Assert.Contains(nameof(SidebarTreeViewModel.IsOneList), told);
     }
 
     [Theory]
