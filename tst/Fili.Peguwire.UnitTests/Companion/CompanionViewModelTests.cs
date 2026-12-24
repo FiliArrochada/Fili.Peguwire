@@ -627,25 +627,25 @@ public sealed class CompanionViewModelTests : IDisposable
         panel.Listener = new Listener(() => ear, new Speaker(() => null));
 
         await panel.TalkAsync();
-        Assert.True(panel.VoiceDownloadOffered);
+        Assert.True(panel.VoiceDownload.Offered);
         Assert.Equal(Tr.Voice_CanDownload, panel.Lines[^1].Text);
         Assert.Empty(ear.Asked); // offered, never done unasked
 
-        await panel.DownloadVoiceAsync();
-        Assert.False(panel.VoiceDownloadOffered);
-        Assert.False(panel.VoiceDownloading);
+        await panel.VoiceDownload.DownloadAsync();
+        Assert.False(panel.VoiceDownload.Offered);
+        Assert.False(panel.VoiceDownload.Downloading);
         Assert.Equal([Tr.Voice_Downloading, Tr.Voice_DownloadScheduled], panel.Lines.TakeLast(2).Select(l => l.Text));
         Assert.Equal([language], ear.Asked);
 
         ear.Download = SpeechDownload.Failed;
         await panel.TalkAsync(); // still missing: offered again
-        Assert.True(panel.VoiceDownloadOffered);
-        await panel.DownloadVoiceAsync();
+        Assert.True(panel.VoiceDownload.Offered);
+        await panel.VoiceDownload.DownloadAsync();
         Assert.Equal(Tr.Voice_DownloadFailed, panel.Lines[^1].Text);
 
         ear.Download = SpeechDownload.Done;
         await panel.TalkAsync();
-        await panel.DownloadVoiceAsync();
+        await panel.VoiceDownload.DownloadAsync();
         Assert.Equal(Tr.Voice_Downloaded, panel.Lines[^1].Text);
         Assert.Null(panel.Listener.Unavailable(language)); // heard now
 
@@ -653,9 +653,9 @@ public sealed class CompanionViewModelTests : IDisposable
         var other = Panel();
         other.Listener = new Listener(() => deaf, new Speaker(() => null));
         await other.TalkAsync();
-        Assert.False(other.VoiceDownloadOffered);
+        Assert.False(other.VoiceDownload.Offered);
         Assert.Equal(Tr.Voice_Unavailable, other.Lines[^1].Text);
-        await other.DownloadVoiceAsync(); // nothing offered: nothing asked
+        await other.VoiceDownload.DownloadAsync(); // nothing offered: nothing asked
         Assert.Empty(deaf.Asked);
     }
 
@@ -697,42 +697,42 @@ public sealed class CompanionViewModelTests : IDisposable
         panel.Listener = new Listener(() => ear, new Speaker(() => null));
 
         await panel.TalkAsync();
-        Assert.True(panel.VoiceDownloadOffered);
+        Assert.True(panel.VoiceDownload.Offered);
         Assert.Equal(0, model.Downloads); // offered, never done unasked
         foreach (var part in new[] { "Tiny ear", "190", "MIT", "its maker" })
             Assert.Contains(part, panel.Lines[^1].Text, StringComparison.Ordinal);
-        Assert.Contains("190", panel.VoiceDownloadText, StringComparison.Ordinal);
+        Assert.Contains("190", panel.VoiceDownload.DownloadText, StringComparison.Ordinal);
 
-        var downloading = panel.DownloadVoiceAsync();
-        Assert.True(panel.VoiceModelDownloading);
+        var downloading = panel.VoiceDownload.DownloadAsync();
+        Assert.True(panel.VoiceDownload.ModelDownloading);
         await panel.TalkAsync();
         Assert.Equal(Tr.Voice_ModelDownloading, panel.Lines[^1].Text); // still coming, not offered twice
-        Assert.False(panel.VoiceDownloadOffered);
-        panel.CancelVoiceModel();
+        Assert.False(panel.VoiceDownload.Offered);
+        panel.VoiceDownload.CancelModel();
         await downloading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(Tr.Companion_LocalCancelled, panel.Lines[^1].Text);
-        Assert.False(panel.VoiceModelDownloading);
+        Assert.False(panel.VoiceDownload.ModelDownloading);
 
         model.Outcomes.Enqueue(LocalDownload.HashMismatch);
         await panel.TalkAsync();
-        await panel.DownloadVoiceAsync();
+        await panel.VoiceDownload.DownloadAsync();
         Assert.Equal(Tr.Companion_LocalHashMismatch, panel.Lines[^1].Text);
-        Assert.False(panel.VoiceModelDownloaded);
+        Assert.False(panel.VoiceDownload.ModelDownloaded);
 
         model.Outcomes.Enqueue(LocalDownload.Done);
         await panel.TalkAsync();
-        await panel.DownloadVoiceAsync();
+        await panel.VoiceDownload.DownloadAsync();
         Assert.Equal(Tr.Voice_Downloaded, panel.Lines[^1].Text);
-        Assert.True(panel.VoiceModelDownloaded);
+        Assert.True(panel.VoiceDownload.ModelDownloaded);
         Assert.Empty(ear.Asked); // the system was asked for nothing
 
         model.Held = true;
-        panel.RemoveVoiceModel();
+        panel.VoiceDownload.RemoveModel();
         Assert.Equal(Tr.Voice_ModelNotRemoved, panel.Message);
         model.Held = false;
-        panel.RemoveVoiceModel();
+        panel.VoiceDownload.RemoveModel();
         Assert.Equal(Tr.Voice_ModelRemoved, panel.Message);
-        Assert.False(panel.VoiceModelDownloaded);
+        Assert.False(panel.VoiceDownload.ModelDownloaded);
     }
 
     [Fact]
@@ -742,14 +742,14 @@ public sealed class CompanionViewModelTests : IDisposable
         var panel = Panel();
         panel.Listener = new Listener(() => ear, new Speaker(() => null));
         await panel.TalkAsync();
-        var downloading = panel.DownloadVoiceAsync();
-        Assert.True(panel.VoiceDownloading);
+        var downloading = panel.VoiceDownload.DownloadAsync();
+        Assert.True(panel.VoiceDownload.Downloading);
 
         var lines = panel.Lines.Count;
         await panel.TalkAsync();
         Assert.Equal(lines + 1, panel.Lines.Count); // said again, at this press
         Assert.Equal(Tr.Voice_Downloading, panel.Lines[^1].Text);
-        Assert.False(panel.VoiceDownloadOffered); // not offered twice
+        Assert.False(panel.VoiceDownload.Offered); // not offered twice
         Assert.Single(ear.Asked);
 
         ear.Downloading.SetResult();

@@ -360,8 +360,8 @@ tests green before and after.
 - **P3 (done, 2026-12-24): `MainView.axaml.cs` held drag, chords and tree handling.** The sidebar's
   edge, the dividers, the tree's rows and its folds are behaviours of their own; the chord handler stays,
   with the reason in patterns.md.
-- **P4 (in progress): `CompanionViewModel` is 1,185 lines.** The same remedy as P1. Steps 1 and 2 are done
-  (the notes, BR6's model); left: the voice downloads, the server and own-key setups.
+- **P4 (in progress): `CompanionViewModel` is 1,185 lines.** The same remedy as P1. Steps 1 to 3 are done
+  (the notes, BR6's model, the voice downloads); left: the server and own-key setups.
 
 ## Waiting on the owner or hardware
 

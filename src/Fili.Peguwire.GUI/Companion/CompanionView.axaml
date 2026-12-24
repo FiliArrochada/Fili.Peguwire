@@ -47,13 +47,13 @@
                    Text="{loc:Localize Voice_Listening}" AutomationProperties.LiveSetting="Assertive" />
         <!-- A language can be downloaded for voice input (by Android for its own recogniser, or by Peguwire on Windows):
              offered after a press found it missing. Peguwire's own download shows how far it is and can be cancelled. -->
-        <StackPanel x:Name="VoiceModelRow" DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding VoiceModelDownloading}">
+        <StackPanel x:Name="VoiceModelRow" DockPanel.Dock="Bottom" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding VoiceDownload.ModelDownloading}">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceModelProgress}" MinWidth="120" VerticalAlignment="Center"
-                         AutomationProperties.Name="{Binding VoiceModelProgressText}" />
-            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding VoiceModelProgressText}" />
+            <ProgressBar Minimum="0" Maximum="1" Value="{Binding VoiceDownload.ModelProgress}" MinWidth="120" VerticalAlignment="Center"
+                         AutomationProperties.Name="{Binding VoiceDownload.ModelProgressText}" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding VoiceDownload.ModelProgressText}" />
           </StackPanel>
-          <Button x:Name="CancelVoiceModelButton" Classes="outlined" Command="{Binding CancelVoiceModelCommand}" HorizontalAlignment="Left"
+          <Button x:Name="CancelVoiceModelButton" Classes="outlined" Command="{Binding VoiceDownload.CancelModelCommand}" HorizontalAlignment="Left"
                   AutomationProperties.Name="{loc:Localize Companion_LocalCancel}">
             <StackPanel Orientation="Horizontal">
               <PathIcon Classes="start-icon" Data="{icons:PeguIcon Close}" />
@@ -62,8 +62,8 @@
           </Button>
         </StackPanel>
         <Button x:Name="DownloadVoiceButton" DockPanel.Dock="Bottom" Classes="outlined" Margin="0,6,0,0" HorizontalAlignment="Left"
-                IsVisible="{Binding VoiceDownloadOffered}" Command="{Binding DownloadVoiceCommand}" Content="{Binding VoiceDownloadText}"
-                AutomationProperties.Name="{Binding VoiceDownloadText}" />
+                IsVisible="{Binding VoiceDownload.Offered}" Command="{Binding VoiceDownload.DownloadCommand}" Content="{Binding VoiceDownload.DownloadText}"
+                AutomationProperties.Name="{Binding VoiceDownload.DownloadText}" />
         <!-- BR5 is buttons only (D67): with no model brain chosen, this line stands where the text box would be. -->
         <TextBlock x:Name="ButtonsOnlyText" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center"
                    IsVisible="{Binding !CanType}" Text="{loc:Localize Companion_ButtonsOnly}" />

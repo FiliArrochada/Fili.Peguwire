@@ -91,7 +91,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Consent and proposals | nothing happens without the person, re-checked live | Proxy / gate | `ConsentGate`, `AnswerCheck`, `PathConsent`, `IReleaseGate` | in place |
 | Proposals in the window's dialogs | a start in New terminal, an answer beside its pane; the window lends opening and focus | a coordinator of its own, composed by the window (P1, step 5) | `ProposalDesk`, `MainViewModel.Proposals` | in place |
 | Turns and memory | one conversation, stored per device | none: a coordinator over the store | `CompanionTurns`, `CompanionStore`, `IStoreMedium` (`FolderMedium`, `KeyValueMedium`: Strategy) | in place |
-| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes (step 1), BR6's model (step 2); the rest still in the panel (1,038 lines) | `CompanionViewModel`, `CompanionNotesViewModel`, `LocalModelViewModel` | in part (P4) |
+| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes (step 1), BR6's model (step 2), the voice downloads (step 3); the rest still in the panel (930 lines) | `CompanionViewModel`, `CompanionNotesViewModel`, `LocalModelViewModel`, `VoiceDownloadViewModel` | in part (P4) |
 | The companion's voice | speech in and out differ per OS | Strategy per platform | `ISpeechIn`, `ISpeechOut`, `ISpeechModel`, `WhisperSpeechIn`, `IMicrophone` | in place |
 
 ## The Pasture
@@ -172,6 +172,8 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   BR6's model is `LocalModelViewModel` (what it is, why a device cannot run it, download, cancel, removal
   refused while a turn runs), made only where the head can run BR6 and the settings block's own data
   context, so a device without it shows no block; it tells the panel when the model arrives or goes, and
-  the panel offers its brains again. Next, each judged on reading it: the voice model and voices (downloads,
-  progress, remove; talking stays, since it runs a turn), then the server and own-key setups (BR3, BR2).
+  the panel offers its brains again. Step 3 (2026-12-24): getting the microphone's voice is
+  `VoiceDownloadViewModel` (the offer, Peguwire's speech model with its progress, cancel and removal, the
+  system's language), keeping the language offered; push to talk stays in the panel, since what it hears
+  runs a turn, and makes the offer through it. Next: the server and own-key setups (BR3, BR2).
   The conversation, the consent card, the briefing and the path's consent are the panel's own.

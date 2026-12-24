@@ -393,8 +393,8 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal(offer.Content, AutomationProperties.GetName(offer));
             Capture(window, "companion-voice-offer");
 
-            var downloading = companion.DownloadVoiceAsync();
-            companion.VoiceModelProgress = 0.4;
+            var downloading = companion.VoiceDownload.DownloadAsync();
+            companion.VoiceDownload.ModelProgress = 0.4;
             Only("VoiceModelRow");
             var cancel = pane.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "CancelVoiceModelButton");
             Assert.InRange(cancel.TranslatePoint(new Point(cancel.Bounds.Width, 0), pane)!.Value.X, 1, pane.Bounds.Width); // not cut off
@@ -402,7 +402,7 @@ public sealed class ViewTests : IAsyncDisposable
             ear.Finish.SetResult();
             await downloading;
             Only("RemoveVoiceModelButton");
-            companion.RemoveVoiceModel();
+            companion.VoiceDownload.RemoveModel();
             Only(null);
             AssertNoProblems();
         }

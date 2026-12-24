@@ -83,7 +83,7 @@
             <PathIcon Data="{icons:PeguIcon Delete}" />
           </Button>
         </StackPanel>
-        <Button x:Name="RemoveVoiceModelButton" Classes="icon" Command="{Binding RemoveVoiceModelCommand}" IsVisible="{Binding VoiceModelDownloaded}"
+        <Button x:Name="RemoveVoiceModelButton" Classes="icon" Command="{Binding VoiceDownload.RemoveModelCommand}" IsVisible="{Binding VoiceDownload.ModelDownloaded}"
                 HorizontalAlignment="Left" AutomationProperties.Name="{loc:Localize Voice_ModelRemove}" ToolTip.Tip="{loc:Localize Voice_ModelRemove}">
           <PathIcon Data="{icons:PeguIcon Delete}" />
         </Button>
