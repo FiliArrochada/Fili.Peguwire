@@ -283,10 +283,7 @@ public partial class MainView : UserControl
             SetCompact(e.NewSize.Width < CompactWidth);
             ApplySidebarWidth();
         };
-        SidebarGrip.PointerPressed += OnSidebarGripPressed;
-        SidebarGrip.PointerMoved += OnSidebarGripMoved;
-        SidebarGrip.PointerReleased += OnSidebarGripReleased;
-        SidebarGrip.PointerCaptureLost += (_, _) => ViewModel?.SaveSidebarWidth(SidebarPane.Width);
+        _ = new SidebarGripDrag(SidebarGrip, SidebarPane, Root, SidebarWidthFor, SidebarWidths.Default, width => ViewModel?.SaveSidebarWidth(width));
         // A narrow view's drawer, or a wide view's sidebar hidden by its own button.
         MenuButton.Click += (_, _) =>
         {
@@ -753,43 +750,6 @@ public partial class MainView : UserControl
             await vm.SetRatioAsync(divider.Divider.Path, ratio);
         else
             vm.CancelRatioPreview();   // nowhere to measure: back where it was
-    }
-
-    // ---- The sidebar's width: its right edge is a grip (wide views only; the drawer keeps its own) ----
-
-    double _gripFrom, _gripWidth;
-
-    void OnSidebarGripPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(SidebarGrip).Properties.IsLeftButtonPressed)
-            return;
-        if (e.ClickCount == 2)
-        {
-            // A double-click puts it back at the default width.
-            SidebarPane.Width = SidebarWidthFor(SidebarWidths.Default);
-            ViewModel?.SaveSidebarWidth(SidebarWidths.Default);
-            e.Handled = true;
-            return;
-        }
-        // Measured against the root, which does not move, so the width never drifts from the pointer.
-        (_gripFrom, _gripWidth) = (e.GetPosition(Root).X, SidebarPane.Bounds.Width);
-        e.Pointer.Capture(SidebarGrip);
-        e.Handled = true;
-    }
-
-    void OnSidebarGripMoved(object? sender, PointerEventArgs e)
-    {
-        if (e.Pointer.Captured != SidebarGrip)
-            return;
-        SidebarPane.Width = SidebarWidthFor(_gripWidth + e.GetPosition(Root).X - _gripFrom);
-    }
-
-    void OnSidebarGripReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.Pointer.Captured != SidebarGrip)
-            return;
-        e.Pointer.Capture(null);
-        ViewModel?.SaveSidebarWidth(SidebarPane.Width);
     }
 
     /// <summary>Within <see cref="SidebarWidths"/> for this view's width (<see cref="SidebarWidths.Clamp"/>).</summary>

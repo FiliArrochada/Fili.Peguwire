@@ -1903,6 +1903,47 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The grip on controls of its own, no main view: moving over it without a press changes nothing, a drag
+    /// widens what it sizes within its bounds and keeps the width once let go, and only then.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_sidebar_grip_resizes_only_while_pressed_and_keeps_the_width_it_was_let_go_at()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var pane = new Border { Width = 200 };
+        var grip = new Border { Width = 6, Background = Avalonia.Media.Brushes.Transparent };
+        var root = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { pane, grip } };
+        var saved = new List<double>();
+        _ = new SidebarGripDrag(grip, pane, root, w => Math.Clamp(w, 150, 400), resetTo: 250, saved.Add);
+        var window = Show(root, 800, 400);
+        try
+        {
+            var at = grip.TranslatePoint(new Point(3, 10), window)!.Value;
+            window.MouseMove(at);
+            window.MouseMove(at + new Vector(80, 0)); // over it and past it, no button held
+            Settle();
+            Assert.Equal(200, pane.Bounds.Width);
+            Assert.Empty(saved);
+
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseMove(at + new Vector(60, 0));
+            Settle();
+            Assert.Equal(260, pane.Bounds.Width);
+            Assert.Empty(saved); // nothing kept while it is still held
+            window.MouseMove(at + new Vector(500, 0));
+            window.MouseUp(at + new Vector(500, 0), MouseButton.Left);
+            Settle();
+            Assert.Equal(400, pane.Bounds.Width);
+            Assert.Equal(400, saved.Last());
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     /// <summary>Runs the UI thread (timers included) until <paramref name="done"/>, for at most <paramref name="ms"/>.</summary>
     static bool PumpUntil(Func<bool> done, int ms = 3000)
     {

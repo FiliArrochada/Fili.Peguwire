@@ -357,8 +357,8 @@ tests green before and after.
   `Fili.Peguwire.Agents` and one `SetupKind` per agent in the app, read in place of the switches; the
   reporter's adapters and the skill's readers held to them by tests; the local brain's names stay, with
   the reason in patterns.md.
-- **P3 (to fix): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
-  attached behaviour.
+- **P3 (in progress): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
+  attached behaviour. Step 1 is done (the sidebar's edge); left: the pane dividers, the tree's handling.
 - **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.
 
 ## Waiting on the owner or hardware

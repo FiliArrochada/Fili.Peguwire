@@ -589,7 +589,7 @@
           </Border>
           </Grid>
         </DockPanel>
-        <!-- Its right edge: drag to make the sidebar wider or narrower (MainView.OnSidebarGripPressed;
+        <!-- Its right edge: drag to make the sidebar wider or narrower (SidebarGripDrag;
              kept per device). Not on a narrow view, where the sidebar is a drawer. -->
         <Border x:Name="SidebarGrip" HorizontalAlignment="Right" Width="6" Background="Transparent" Cursor="SizeWestEast" />
         </Panel>
