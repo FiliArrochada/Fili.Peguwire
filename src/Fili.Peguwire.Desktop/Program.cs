@@ -222,7 +222,12 @@ internal static class Program
                 : throw new PlatformNotSupportedException());
         }
         else if (OperatingSystem.IsLinux())
+        {
             builder.Services.AddSingleton<ISpeechOut, LinuxSpeechOut>();
+            // No recogniser comes with Linux: Whisper on this computer, once the person downloads its model (D3, D75).
+            builder.Services.AddSingleton<ISpeechIn>(p => new WhisperSpeechIn(null, DesktopCompanion.Microphone(builder.Configuration["companion-microphone"]),
+                new WhisperEngine(), Path.Combine(companionRoot, "voice"), WhisperEngine.Supported, p.GetRequiredService<ILogger<WhisperSpeechIn>>()));
+        }
         // The Pasture's opt-in bleat (design 20 section 3), where the desktop can play a sound.
         if (OperatingSystem.IsWindows())
             builder.Services.AddSingleton<Pasture.IPastureSound, WindowsPastureSound>();

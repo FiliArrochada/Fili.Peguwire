@@ -9,6 +9,10 @@ do first. The rules are in README.md. -->
 
 ### Added
 
+- **Talk to the companion on Linux.** Press the microphone and say one of its questions, *yes*, *no* or
+  *stop*, as on Windows. Linux has no speech recogniser of its own, so the first press offers to download
+  one that runs on your computer (190 MB); what you say stays there and is never saved.
+
 ### Improved
 
 ### Fixed

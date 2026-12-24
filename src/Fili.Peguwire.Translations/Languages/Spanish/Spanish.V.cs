@@ -6,7 +6,7 @@ public partial class Spanish
     public string Voice_CanDownload => "La entrada por voz en este idioma aún no está en este dispositivo, pero Android puede descargarla para su propio reconocedor: elija Descargar la entrada por voz. Hasta entonces, escriba o use los botones.";
     public string Voice_Download => "Descargar la entrada por voz";
     public string Voice_Downloading => "Android está descargando la entrada por voz en este idioma…";
-    public string Voice_ModelOffer => "Windows no tiene reconocimiento de voz para este idioma. Peguwire puede descargar uno que funciona en este ordenador: {0}, {1} MB, licencia {2}, de {3}. Lo que diga se queda en este ordenador y nunca se guarda. Hasta entonces, escriba o use los botones.";
+    public string Voice_ModelOffer => "Este ordenador no tiene reconocimiento de voz para este idioma. Peguwire puede descargar uno que funciona en este ordenador: {0}, {1} MB, licencia {2}, de {3}. Lo que diga se queda en este ordenador y nunca se guarda. Hasta entonces, escriba o use los botones.";
     public string Voice_ModelDownload => "Descargar la entrada por voz ({0} MB)";
     public string Voice_ModelDownloading => "Peguwire todavía está descargando la entrada por voz.";
     public string Voice_ModelRemove => "Quitar la entrada por voz descargada";

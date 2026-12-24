@@ -67,14 +67,15 @@ seus terminais não são tocados.
 
 ## Falar com ele
 
-No Windows, prima o botão do microfone ou `Ctrl+Shift+M` e diga uma das perguntas dos botões, *sim*,
+No Windows e no Linux, prima o botão do microfone ou `Ctrl+Shift+M` e diga uma das perguntas dos botões, *sim*,
 *não* ou *parar*. Com um toque no botão, ouve até acabar de falar; ou mantenha-o premido enquanto fala.
 Só entende essas frases. Para tudo o resto, escreva.
 
 Um *não* dito em voz alta recusa o cartão que está no ecrã. Um *sim* não aprova nada: prima o botão do
 cartão.
 
-Se o Windows não reconhecer o seu idioma, como acontece com o português europeu, o painel propõe
+Se o Windows não reconhecer o seu idioma, como acontece com o português europeu, ou no Linux, que não
+tem reconhecimento de voz próprio, o painel propõe
 transferir a entrada por voz (190 MB). Funciona no seu computador, e o que disser nunca é guardado nem
 enviado. Uma frase que não entenda não faz nada: repita-a ou use os botões.
 

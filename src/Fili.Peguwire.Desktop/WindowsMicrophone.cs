@@ -12,7 +12,7 @@ sealed class WindowsMicrophone : IMicrophone
         if (WaveIn.DeviceCount == 0)
             throw new InvalidOperationException("no microphone");
         var wave = new WaveIn { WaveFormat = new WaveFormat(PhraseCapture.Rate, 16, 1), BufferMilliseconds = 50 };
-        wave.DataAvailable += (_, e) => heard(Samples(e.Buffer.AsSpan(0, e.BytesRecorded)));
+        wave.DataAvailable += (_, e) => heard(Pcm16.Samples(e.Buffer.AsSpan(0, e.BytesRecorded)));
         try
         {
             wave.StartRecording();
@@ -24,18 +24,12 @@ sealed class WindowsMicrophone : IMicrophone
         }
         return wave;
     }
-
-    internal static float[] Samples(ReadOnlySpan<byte> pcm)
-    {
-        var samples = new float[pcm.Length / 2];
-        for (var i = 0; i < samples.Length; i++)
-            samples[i] = BitConverter.ToInt16(pcm[(i * 2)..]) / 32768f;
-        return samples;
-    }
 }
 
-/// <summary>Plays a folder's recordings in name order, one each time it is opened, at the speed they were said, then quiet.</summary>
-[System.Runtime.Versioning.SupportedOSPlatform("windows")]
+/// <summary>
+/// Plays a folder's recordings in name order, one each time it is opened, at the speed they were said, then quiet.
+/// On every desktop: reading a WAV file needs nothing of Windows.
+/// </summary>
 sealed class RecordedMicrophone(string folder) : IMicrophone
 {
     int _next;
@@ -54,7 +48,7 @@ sealed class RecordedMicrophone(string folder) : IMicrophone
             while (!stop.IsCancellationRequested)
             {
                 var read = reader.Read(buffer, 0, buffer.Length);
-                heard(WindowsMicrophone.Samples(read > 0 ? buffer.AsSpan(0, read) : new byte[buffer.Length]));
+                heard(Pcm16.Samples(read > 0 ? buffer.AsSpan(0, read) : new byte[buffer.Length]));
                 await Task.Delay(50);
             }
         });

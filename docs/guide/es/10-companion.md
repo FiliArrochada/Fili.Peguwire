@@ -67,14 +67,15 @@ sugerencias. Sus terminales no se tocan.
 
 ## Hablarle
 
-En Windows, pulse el botón del micrófono o `Ctrl+Shift+M` y diga una de las preguntas de los botones,
+En Windows y Linux, pulse el botón del micrófono o `Ctrl+Shift+M` y diga una de las preguntas de los botones,
 *sí*, *no* o *parar*. Con un toque en el botón, escucha hasta que termine de hablar; o manténgalo
 pulsado mientras habla. Solo entiende esas frases. Para todo lo demás, escriba.
 
 Un *no* dicho en voz alta rechaza la tarjeta que está en pantalla. Un *sí* no aprueba nada: pulse el
 botón de la tarjeta.
 
-Si Windows no reconoce su idioma, como ocurre con el portugués europeo, el panel ofrece descargar la
+Si Windows no reconoce su idioma, como ocurre con el portugués europeo, o en Linux, que no tiene
+reconocedor propio, el panel ofrece descargar la
 entrada por voz (190 MB). Funciona en su ordenador, y lo que diga nunca se guarda ni se envía. Una
 frase que no entienda no hace nada: repítala o use los botones.
 

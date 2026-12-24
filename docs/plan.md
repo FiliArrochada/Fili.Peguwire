@@ -108,7 +108,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   option with its confirmation under each joined computer in *Get access*. `peguwire link`/`unlink`
   and the request a terminal leaves instead (design 21 §10.3), with *Review* in the window: **built
   2026-12-22** (built.md *Agents arrange the layout*; C1–C3), the command seen live on a scratch core.
-  Left: the notice and a link made from *Review*, seen in a running window. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
+  The notice and *Review* seen in a running window 2026-12-24 (one computer, so hc refused the link
+  over the same name, and the dialog said so). Left: a link made from *Review* between two computers. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
   shared network, current build): link confirmed, `connected`, the far terminal in the sidebar as
   `peguwire-win/t1`, the row then *can reach it*, and *Stop letting them* left no machine. On Linux hc
   keeps the via line's quotes, on Windows it drops them; both are recognised. Earlier on one Windows computer: two
@@ -173,7 +174,7 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      and the planted instruction not followed. Only at a turn end: an idle agent gets it on its next
      turn. Left: an interactive session with the person typing; the other agents, each before it gets delivery.
   2. ~~Role label `peguwire.role`, unique per core, set by the person, carried by *Start again* (D86).~~
-     Built 2026-12-22 (built.md *Agents arrange the layout*); the *Role…* menu not yet seen in a running window.
+     Built 2026-12-22 (built.md *Agents arrange the layout*); the *Role…* menu seen in a running window 2026-12-24 (set, listed, a second holder refused).
   3. Core document `peguwire.mail` with `peguwire mail` / `inbox` and MCP tools (C5–C8): **built
      2026-12-22** (built.md *Agents arrange the layout*, *Mail*), seen live on a scratch core.
      Left, in order:
@@ -223,7 +224,9 @@ the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-ph
   missed the budget, 2026-12-08). Source: [19](design/29-companion/19-phase6.md) § Copilot CLI measured,
   [17](design/29-companion/17-phase4.md) § Record. Needs: the owner (requests, a key).
 - **Leftovers from phase 5:** cloud dictation (left unbuilt by the owner's choice); voice input on
-  Linux and macOS; a test with a real microphone in a room. Source:
+  macOS (needs a Mac); a test with a real microphone in a room, on Linux too. Voice input on Linux is
+  built (2026-12-24, built.md *The companion's voice*), seen on the Linux test machine through an ALSA
+  loopback. Source:
   [18](design/29-companion/18-phase5.md) § Record.
 - **BR6, a model on the device:** on hold (D70): no model within 2.5 GB passed S1. Reopening it needs a model
   that does, or the owner changing D58–D60. Source: [20](design/29-companion/20-on-device-brain.md).

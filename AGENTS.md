@@ -217,7 +217,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   `CompanionSetup.DesktopRoot`, user-only, never roaming; if that fails, there is no companion. Only
   the person writes notes; a conversation never keeps a tool's arguments or results. Every real Claude
   turn is counted. `--companion-script <file>` adds a scripted brain for acceptance runs;
-  `--companion-microphone <folder>` hears recorded phrases (D75: Whisper where Windows lacks the language). BR6 (ADR-0032,
+  `--companion-microphone <folder>` hears recorded phrases (D75: Whisper where Windows lacks the language, and on Linux, whose microphone is `AlsaMicrophone`). BR6 (ADR-0032,
   on hold, offered to no one) runs llama.cpp's `llama-server` only on a socket in that folder
   (`--companion-engine <folder>`), and shows no answer `FactCheck` cannot trace.
 - **A terminal's state looks the same everywhere**: `Icons/StateArt` in a `PixelIcon`

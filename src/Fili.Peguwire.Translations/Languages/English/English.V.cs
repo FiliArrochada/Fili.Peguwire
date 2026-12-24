@@ -6,7 +6,7 @@ public partial class English
     public string Voice_CanDownload => "Voice input in this language isn't on this device yet, but Android can download it for its own recogniser: choose Download voice input. Until then, type or use the buttons.";
     public string Voice_Download => "Download voice input";
     public string Voice_Downloading => "Android is downloading voice input in this language…";
-    public string Voice_ModelOffer => "Windows has no speech recogniser for this language. Peguwire can download one that runs on this computer: {0}, {1} MB, licence {2}, from {3}. What you say stays on this computer and is never saved. Until then, type or use the buttons.";
+    public string Voice_ModelOffer => "This computer has no speech recogniser for this language. Peguwire can download one that runs on this computer: {0}, {1} MB, licence {2}, from {3}. What you say stays on this computer and is never saved. Until then, type or use the buttons.";
     public string Voice_ModelDownload => "Download voice input ({0} MB)";
     public string Voice_ModelDownloading => "Peguwire is still downloading voice input.";
     public string Voice_ModelRemove => "Remove the downloaded voice input";

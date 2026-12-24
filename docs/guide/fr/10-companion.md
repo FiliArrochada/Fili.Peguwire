@@ -71,7 +71,7 @@ suggestions. Vos terminaux ne sont pas touchés.
 
 ## Lui parler
 
-Sous Windows, appuyez sur le bouton du microphone ou sur `Ctrl+Shift+M` et dites l’une des questions
+Sous Windows et Linux, appuyez sur le bouton du microphone ou sur `Ctrl+Shift+M` et dites l’une des questions
 des boutons, *oui*, *non* ou *arrête*. D’un appui bref sur le bouton, il écoute jusqu’à ce que vous
 ayez parlé ; ou maintenez-le pendant que vous parlez. Il ne comprend que ces phrases. Pour le reste,
 tapez.
@@ -79,7 +79,8 @@ tapez.
 Un *non* dit à voix haute refuse la carte affichée. Un *oui* n’approuve rien : appuyez sur le bouton de
 la carte.
 
-Si Windows ne reconnaît pas votre langue, comme le portugais européen, le panneau propose de
+Si Windows ne reconnaît pas votre langue, comme le portugais européen, ou sous Linux, qui n’a pas de
+reconnaissance vocale propre, le panneau propose de
 télécharger la saisie vocale (190 Mo). Elle fonctionne sur votre ordinateur, et ce que vous dites n’est
 jamais enregistré ni envoyé. Une phrase qu’elle ne saisit pas ne fait rien : répétez-la ou utilisez les
 boutons.

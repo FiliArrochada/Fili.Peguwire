@@ -69,9 +69,12 @@ static class DesktopCompanion
     /// <c>--companion-microphone &lt;folder&gt;</c>: recorded phrases (.wav) to hear instead, one a press, for acceptance on a
     /// machine without a microphone; debug builds only.
     /// </param>
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    /// <returns>The system's default microphone: Windows' own, or ALSA's default device on Linux.</returns>
     public static IMicrophone Microphone(string? recordings) =>
-        IsDebug && recordings is { Length: > 0 } ? new RecordedMicrophone(recordings) : new WindowsMicrophone();
+        IsDebug && recordings is { Length: > 0 } ? new RecordedMicrophone(recordings)
+        : OperatingSystem.IsWindows() ? new WindowsMicrophone()
+        : OperatingSystem.IsLinux() ? new AlsaMicrophone()
+        : throw new PlatformNotSupportedException();
 
     static LocalBrainSetup? Local(string folder, string engineFolder, ICompanionData data)
     {

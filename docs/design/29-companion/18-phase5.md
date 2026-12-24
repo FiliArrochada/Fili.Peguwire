@@ -210,6 +210,33 @@ A fresh reviewer read the voice code with no view of mine. Fixed:
 Left: an alert spoken while the app is hidden is not also shown (`AlertDesk.FromHidden` drops the
 notice); no head speaks while hidden today, so it is phase 6's, with the phone.
 
+### Voice input on Linux (2026-12-24)
+
+Linux's cells for F6 read "no recogniser" above. Since D75, Windows without a language downloads Whisper on
+the person's request; Linux now takes the same path for every language (D3: an opt-in, never the default).
+The microphone is `AlsaMicrophone`: ALSA's `default` capture device through `libasound.so.2`, by P/Invoke,
+16 kHz mono in 50 ms pieces on its own thread. No package was added and no process is started.
+
+- **Spike first** (the risk was the native library and the capture): Whisper.net's linux-x64 build heard
+  two SAPI-made phrases right on the Linux VM, and capture from `default` with the phrase played into
+  `snd-aloop` was heard right too.
+- **In the app** (Debug linux-x64 build, a scratch core, the phrase played into the loopback): the press
+  offered the download, *Download voice input* fetched and checked the model (22 s), and "Who needs me?"
+  was heard and answered on every press left to finish: seven took 3.2 to 4.4 s of recognition on two
+  cores, one of them with the page cache emptied first. One, the first after the model file was copied
+  in by hand, took 115 s, and the app's UI timer and the core's heartbeat both went quiet for the same
+  110 s. **Not reproduced, cause unknown.** It was not the microphone: the 115 s is timed from after the
+  recording ended, inside Whisper's recognition. Four tries to make it again, each in a new process,
+  each sampling every thread's state and the disk's pending writes once a second, all finished in 2.9 to
+  3.7 s: the model copied in by hand just before the press (186 MB still unwritten, no thread waiting on
+  the disk), the model copied during the press (it is not used until whole: the press offers the
+  download again), the page cache emptied first, and the first press of a fresh process. A pause of the
+  whole process or of the VM would explain both quiet timers; nothing recorded tells which.
+  With no sound device the panel said the microphone could not be used.
+- **Found on the way:** the offer began "Windows has no speech recogniser"; it now says "This computer"
+  in all four languages.
+- Left: a real microphone in a room, on Linux as on Windows.
+
 ## Not in this phase
 
 Cloud dictation (see decision 1); the phone and the page (phase 6); macOS and iOS; a shipped local

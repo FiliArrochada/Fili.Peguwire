@@ -42,10 +42,15 @@
           Link="reporters\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- whisper.cpp for voice input (D75), where Whisper.net looks for it. It needs Microsoft's C++ runtime,
-       which build/pack.cs puts beside it: a computer without Visual Studio may not have it. -->
+  <!-- whisper.cpp for voice input (D75), where Whisper.net looks for it. On Windows it needs Microsoft's C++ runtime,
+       which build/pack.cs puts beside it: a computer without Visual Studio may not have it. Linux gets x64 only, as
+       WhisperEngine.Supported says; its libraries need only the C and C++ runtimes every desktop has. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
     <None Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" Link="runtimes\win-x64\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Linux')))">
+    <None Include="$(PkgWhisper_net_Runtime)\build\linux-x64\*.so" Link="runtimes\linux-x64\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 

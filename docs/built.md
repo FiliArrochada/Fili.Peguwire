@@ -808,7 +808,9 @@ second one running beside it. Crush
   holders, set at once by two viewers: the lowest address, the same for everyone). `ls` shows it, and
   the row's details say it. *Start again*, in the app and in `again`, carries it unless a live
   terminal took it meanwhile. Seen live (2026-12-22, scratch core): `name lead …` reached the terminal
-  labelled `lead`, and `ls` listed its role; the menu not yet in a running window.
+  labelled `lead`, and `ls` listed its role. The menu in a running window on 2026-12-24 (Linux test
+  machine, scratch core): *Role…* with "Lead" stored `lead`, `ls` listed it, and giving a second
+  terminal `lead` was refused with the first terminal named.
 - **Mail** (design 35 §4 item 3; built 2026-12-22): `peguwire mail <to> [--kind
   report|task] [--state done|blocked|waiting|script] [--] <text>` leaves a message in core document
   `peguwire.mail` (`MailDocument`, frozen once published): by role, kept as the role, so whoever holds
@@ -868,7 +870,12 @@ second one running beside it. Crush
   on 2026-12-18, the same way: refused while a terminal belonged to it, removed once empty. `link` on
   2026-12-22 (a development build, a scratch core): as terminal t1 it left the request and said nothing
   is linked until the person confirms; with no terminal it was refused (exit 1). The notice with
-  *Review* in a running window, and a link made from it, are not seen live yet (view test only).
+  *Review* in a running window on 2026-12-24 (Linux test machine, two scratch cores, one joined to
+  the other over SSH): the notice showed the note, *Review* opened the joined computer's link line,
+  and *Let them* asked again with the warning. The link itself was refused by hc ("already a machine
+  here"), since both cores ran on one computer under one name; the dialog said so and nothing changed.
+  A link made from *Review* between two computers is not seen yet; one made from *Get access* was
+  (2026-12-14).
   `again` on 2026-12-22 (a development build, a scratch core): an ended terminal started again as the
   next address with its name, folder and the program by full path, and its ended record removed;
   `--restarted` with none ended that way said so; an unknown name exited 1. Not yet seen live: an
@@ -1047,12 +1054,20 @@ second one running beside it. Crush
   (Whisper small, 190 MB, MIT), with progress and cancel, and its settings remove it. It runs on the computer, loaded
   for each press and freed after. A phrase of three words or more may be one letter off (`ChoiceMatch.PickNear`).
   The stop word is not listened for while it is used: the button, the chord, or "stop" after a press.
+- **Linux** (2026-12-24): no recogniser comes with it, so every language takes the same offer and the same
+  Whisper (D3: opt-in, never the default). The microphone is ALSA's `default` device through `libasound.so.2`
+  (PipeWire and PulseAudio answer behind it), read in 50 ms pieces on a thread of its own; no child process.
+  x64 only, as on Windows (`WhisperEngine.Supported`). Seen on the Linux test machine: the offer, the
+  download through the app, then "Who needs me?" played into an ALSA loopback heard and answered, 3.2 to
+  4.4 s a phrase on two cores; with no sound device, the panel says the microphone could not be used.
 - **Code:** `src/Fili.Peguwire/Voice/` (`Speaker`, `Listener`, `SpokenWords`, `VoiceMatch`, `SsipSession`),
   `Common/ISpeechOut.cs`, `Desktop/DesktopSpeech.cs` (SAPI on Windows, speech-dispatcher over SSIP on
-  Linux), `src/Fili.Peguwire.Voice.Whisper` (`WhisperSpeechIn` picks Windows' recogniser or Whisper) and
-  `Desktop/WindowsMicrophone.cs`. `pack.cs` ships Microsoft's C++ runtime beside whisper.cpp.
+  Linux), `src/Fili.Peguwire.Voice.Whisper` (`WhisperSpeechIn` picks Windows' recogniser or Whisper;
+  `AlsaMicrophone` and its read loop `Pcm16.Pump`) and `Desktop/WindowsMicrophone.cs`. `pack.cs` ships
+  Microsoft's C++ runtime beside whisper.cpp on Windows.
   `--companion-microphone <folder>` (debug) hears 16 kHz recordings, one a press. Tests:
-  `Companion/WhisperSpeechInTests`, `Companion/VoiceTests`, the spoken-answer test in `CompanionViewModelTests`.
+  `Companion/WhisperSpeechInTests`, `Companion/VoiceTests`, `Companion/MicrophoneTests`, the spoken-answer
+  test in `CompanionViewModelTests`.
 - **Docs:** design 29 (phase 5 in 18).
 - **Shipped:** the desktop, next version.
 - **Android:** `AndroidSpeech.cs` in its head: local text-to-speech, and the on-device recogniser (Android 12+)

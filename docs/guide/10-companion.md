@@ -67,13 +67,14 @@ terminals are not touched.
 
 ## Talk to it
 
-On Windows, press the microphone button or `Ctrl+Shift+M` and say one of the button questions, *yes*,
+On Windows and Linux, press the microphone button or `Ctrl+Shift+M` and say one of the button questions, *yes*,
 *no* or *stop*. Tap the button and it listens until you have spoken, or hold it while you speak. It
 understands those phrases only. For anything else, type.
 
 A spoken *no* refuses the card on screen. A spoken *yes* approves nothing: press the card's button.
 
-If Windows cannot recognise your language, as with European Portuguese, the panel offers to download
+If Windows cannot recognise your language, as with European Portuguese, or on Linux, which has no
+recogniser of its own, the panel offers to download
 voice input (190 MB). It runs on your computer, and what you say is never saved or sent. A phrase it
 does not catch does nothing, so say it again or use the buttons.
 
