@@ -453,10 +453,7 @@ public partial class MainView : UserControl
         // Leaving one row for the next raises a leave too: the next move starts the scrolling again.
         Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { ClearSidebarDrop(); StopDragScroll(); });
         Tree.AddHandler(DragDrop.DropEvent, OnSidebarDrop);
-        // A double-click puts a divider back in the middle; taken before the thumb sees the press, so it starts no drag.
-        DividerLayer.AddHandler(PointerPressedEvent, OnDividerDoublePressed, RoutingStrategies.Tunnel);
-        DividerLayer.AddHandler(Thumb.DragDeltaEvent, OnDividerDragDelta);
-        DividerLayer.AddHandler(Thumb.DragCompletedEvent, OnDividerDragCompleted);
+        _ = new DividerDrag(DividerLayer, () => ViewModel is { } layout ? new Dividers(layout) : null, Fire);
         // Computers and workspaces open by default and remember it, and their icons read it from the view model.
         Tree.ContainerPrepared += BindExpanded;
         PaletteBox.KeyDown += OnPaletteKey;
@@ -708,48 +705,12 @@ public partial class MainView : UserControl
             work.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
     }
 
-    /// <summary>Where a divider dragged by <paramref name="by"/> pixels would sit, in its split's terms.</summary>
-    double? DividerRatio(DividerViewModel divider, Vector by)
+    /// <summary>The window's layout, as the dividers move it.</summary>
+    sealed class Dividers(MainViewModel vm) : IDividerTarget
     {
-        if (DividerLayer.ItemsPanelRoot is not { } panel || panel.Bounds.Width <= 0 || panel.Bounds.Height <= 0)
-            return null;
-        var d = divider.Divider;
-        var position = divider.IsVertical ? d.Position + by.X / panel.Bounds.Width : d.Position + by.Y / panel.Bounds.Height;
-        return d.RatioAt(position);
-    }
-
-    // The panes follow the divider while it is dragged (MainViewModel.PreviewRatio); the place is stored
-    // once, when it is let go.
-    void OnDividerDragDelta(object? sender, VectorEventArgs e)
-    {
-        if ((e.Source as Control)?.DataContext is DividerViewModel divider && ViewModel is { } vm && DividerRatio(divider, e.Vector) is { } ratio)
-            vm.PreviewRatio(divider.Divider.Path, ratio);
-    }
-
-    void OnDividerDoublePressed(object? sender, PointerPressedEventArgs e) => Fire(OnDividerDoublePressedAsync(sender, e), nameof(OnDividerDoublePressed));
-
-    async Task OnDividerDoublePressedAsync(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.ClickCount != 2 || !e.GetCurrentPoint(DividerLayer).Properties.IsLeftButtonPressed
-            || (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Thumb>().FirstOrDefault()?.DataContext is not DividerViewModel divider
-            || ViewModel is not { } vm)
-            return;
-        e.Handled = true;
-        await vm.SetRatioAsync(divider.Divider.Path, SplitNode.DefaultRatio);
-    }
-
-    void OnDividerDragCompleted(object? sender, VectorEventArgs e) => Fire(OnDividerDragCompletedAsync(sender, e), nameof(OnDividerDragCompleted));
-
-    async Task OnDividerDragCompletedAsync(object? sender, VectorEventArgs e)
-    {
-        if ((e.Source as Control)?.DataContext is not DividerViewModel divider || ViewModel is not { } vm)
-            return;
-        if (Math.Abs(e.Vector.X) < 1 && Math.Abs(e.Vector.Y) < 1)
-            vm.CancelRatioPreview();   // a click, not a drag: nothing moved, nothing to store
-        else if (DividerRatio(divider, e.Vector) is { } ratio)
-            await vm.SetRatioAsync(divider.Divider.Path, ratio);
-        else
-            vm.CancelRatioPreview();   // nowhere to measure: back where it was
+        public void PreviewRatio(string path, double ratio) => vm.PreviewRatio(path, ratio);
+        public void CancelRatioPreview() => vm.CancelRatioPreview();
+        public Task SetRatioAsync(string path, double ratio) => vm.SetRatioAsync(path, ratio);
     }
 
     /// <summary>Within <see cref="SidebarWidths"/> for this view's width (<see cref="SidebarWidths.Clamp"/>).</summary>

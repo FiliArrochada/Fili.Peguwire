@@ -1944,6 +1944,67 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    sealed class RecordingDividers : IDividerTarget
+    {
+        public List<string> Calls { get; } = new();
+        public void PreviewRatio(string path, double ratio) => Calls.Add(FormattableString.Invariant($"preview {path} {ratio:0.00}"));
+        public void CancelRatioPreview() => Calls.Add("cancel");
+        public Task SetRatioAsync(string path, double ratio)
+        {
+            Calls.Add(FormattableString.Invariant($"set {path} {ratio:0.00}"));
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// The dividers on a layer of their own, no main view: a drag previews and letting go stores, a click that
+    /// moved nothing only puts the panes back, and a double-click stores the middle.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_divider_previews_while_dragged_stores_when_let_go_and_a_click_stores_nothing()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var divider = new DividerViewModel(new SplitDivider("", SplitDirections.Row, new UnitRect(0, 0, 1, 1), 0.5));
+        var layer = new ItemsControl
+        {
+            ItemsSource = new[] { divider },
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<DividerViewModel>((_, _) => new Avalonia.Controls.Primitives.Thumb
+            {
+                Width = 8, Height = 400, Background = Avalonia.Media.Brushes.Transparent,
+                Template = new Avalonia.Controls.Templates.FuncControlTemplate((_, _) => new Border { Background = Avalonia.Media.Brushes.Transparent }),
+            }),
+        };
+        var target = new RecordingDividers();
+        _ = new DividerDrag(layer, () => target, (work, _) => work.GetAwaiter().GetResult());
+        var window = Show(layer, 800, 400);
+        try
+        {
+            var thumb = layer.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().Single();
+            void Raise(Avalonia.Interactivity.RoutedEvent e, double dx) =>
+                thumb.RaiseEvent(new VectorEventArgs { RoutedEvent = e, Vector = new Vector(dx, 0) });
+
+            Raise(Avalonia.Controls.Primitives.Thumb.DragDeltaEvent, -200);              // a quarter of 800 px
+            Raise(Avalonia.Controls.Primitives.Thumb.DragCompletedEvent, -200);
+            Raise(Avalonia.Controls.Primitives.Thumb.DragCompletedEvent, 0.4);           // a click: moved nothing
+            Assert.Equal(new[] { "preview  0.25", "set  0.25", "cancel" }, target.Calls);
+
+            target.Calls.Clear();
+            var at = thumb.TranslatePoint(new Point(4, 200), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Settle();
+            Assert.Contains(FormattableString.Invariant($"set  {SplitNode.DefaultRatio:0.00}"), target.Calls);
+            Assert.DoesNotContain(target.Calls, c => c.StartsWith("preview", StringComparison.Ordinal));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     /// <summary>Runs the UI thread (timers included) until <paramref name="done"/>, for at most <paramref name="ms"/>.</summary>
     static bool PumpUntil(Func<bool> done, int ms = 3000)
     {

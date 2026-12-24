@@ -358,7 +358,7 @@ tests green before and after.
   reporter's adapters and the skill's readers held to them by tests; the local brain's names stay, with
   the reason in patterns.md.
 - **P3 (in progress): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
-  attached behaviour. Step 1 is done (the sidebar's edge); left: the pane dividers, the tree's handling.
+  attached behaviour. Steps 1 and 2 are done (the sidebar's edge, the dividers); left: the tree's handling.
 - **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.
 
 ## Waiting on the owner or hardware
