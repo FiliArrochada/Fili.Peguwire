@@ -784,7 +784,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <!-- The notices that went, to read again (UX-008); a text button keeps the bar's height on touch. -->
-          <Button DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowRecentNoticesCommand}" IsVisible="{Binding HasRecentNotices}"
+          <Button DockPanel.Dock="Right" Classes="text small" Command="{Binding ShowRecentNoticesCommand}" IsVisible="{Binding Notices.HasRecentNotices}"
                   Padding="6,0" Height="24" MinWidth="0" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}"
                   ToolTip.Tip="{loc:Localize Notice_Recent}" AutomationProperties.Name="{loc:Localize Notice_Recent}">
             <PathIcon Width="14" Height="14" Data="{icons:PeguIcon History}" VerticalAlignment="Center" />
@@ -1223,14 +1223,14 @@
           <!-- What the last action said (UX-008): an error stays until dismissed, anything else clears itself;
                both are kept under Recent messages. -->
           <Border Classes="paper elevation4" Padding="16,8" HorizontalAlignment="Center"
-                  MaxWidth="640" IsVisible="{Binding HasNotice}">
+                  MaxWidth="640" IsVisible="{Binding Notices.HasNotice}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" Margin="8,0,-8,0" VerticalAlignment="Center"
-                      IsVisible="{Binding NoticeIsError}" Command="{Binding DismissNoticeCommand}"
+                      IsVisible="{Binding Notices.NoticeIsError}" Command="{Binding Notices.DismissNoticeCommand}"
                       ToolTip.Tip="{loc:Localize Notice_Dismiss}" AutomationProperties.Name="{loc:Localize Notice_Dismiss}">
                 <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
               </Button>
-              <TextBlock Classes="body2" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
+              <TextBlock Classes="body2" Text="{Binding Notices.Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" />
             </DockPanel>
           </Border>

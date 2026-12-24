@@ -263,9 +263,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _vm.Fire(Task.FromException(new IOException("disk gone")), "test work");
 
-        Assert.True(_vm.HasNotice);
-        Assert.True(_vm.NoticeIsError);
-        Assert.Contains("disk gone", _vm.Notice);
+        Assert.True(_vm.Notices.HasNotice);
+        Assert.True(_vm.Notices.NoticeIsError);
+        Assert.Contains("disk gone", _vm.Notices.Notice);
     }
 
     [Fact]
@@ -273,15 +273,15 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         _vm.ReportDialogFailure(new InvalidOperationException("boom"));
 
-        Assert.True(_vm.HasNotice);
-        Assert.True(_vm.NoticeIsError);
+        Assert.True(_vm.Notices.HasNotice);
+        Assert.True(_vm.Notices.NoticeIsError);
         Assert.Equal(0, _ui.FireDue()); // no timer: it waits for the person
-        Assert.True(_vm.HasNotice);
+        Assert.True(_vm.Notices.HasNotice);
 
-        _vm.DismissNoticeCommand.Execute(null);
-        Assert.False(_vm.HasNotice);
-        Assert.True(Assert.Single(_vm.RecentNotices).IsError);
-        Assert.True(_vm.HasRecentNotices);
+        _vm.Notices.DismissNoticeCommand.Execute(null);
+        Assert.False(_vm.Notices.HasNotice);
+        Assert.True(Assert.Single(_vm.Notices.RecentNotices).IsError);
+        Assert.True(_vm.Notices.HasRecentNotices);
     }
 
     [Fact]
@@ -309,11 +309,11 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     {
         await _vm.JumpToNextNeedsYouAsync(); // nothing needs you: a notice, not an error
 
-        Assert.True(_vm.HasNotice);
-        Assert.False(_vm.NoticeIsError);
+        Assert.True(_vm.Notices.HasNotice);
+        Assert.False(_vm.Notices.NoticeIsError);
         _ui.FireDue();
-        Assert.False(_vm.HasNotice);
-        Assert.False(Assert.Single(_vm.RecentNotices).IsError);
+        Assert.False(_vm.Notices.HasNotice);
+        Assert.False(Assert.Single(_vm.Notices.RecentNotices).IsError);
 
         var asked = false;
         _view.RecentNoticesRequested += () => asked = true;
@@ -328,9 +328,9 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         for (var i = 0; i < 12; i++)
             _vm.ReportDialogFailure(new InvalidOperationException($"n{i}"));
 
-        Assert.Equal(MainViewModel.RecentNoticeCount, _vm.RecentNotices.Count);
-        Assert.Contains("n11", _vm.RecentNotices[0].Text);
-        Assert.Contains("n2", _vm.RecentNotices[^1].Text);
+        Assert.Equal(NoticesViewModel.RecentNoticeCount, _vm.Notices.RecentNotices.Count);
+        Assert.Contains("n11", _vm.Notices.RecentNotices[0].Text);
+        Assert.Contains("n2", _vm.Notices.RecentNotices[^1].Text);
     }
 
     [Fact]
@@ -645,7 +645,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Contains("• " + Row("t1").Title, asked.Body);
         Assert.DoesNotContain(Row("t4").Title, asked.Body);
         Assert.Equal(["t1", "t2"], _actions.Removed);
-        Assert.False(_vm.HasNotice && _vm.NoticeIsError); // the one that cannot resume was already said, not an error now
+        Assert.False(_vm.Notices.HasNotice && _vm.Notices.NoticeIsError); // the one that cannot resume was already said, not an error now
         Assert.False(_vm.Rebooted.IsOpen);
 
         // Offered once: listed again, it is not offered again.
@@ -1071,7 +1071,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
 
         Assert.Empty(_actions.Runs);
         Assert.Empty(_actions.Sent);
-        Assert.True(_vm.HasNotice);
+        Assert.True(_vm.Notices.HasNotice);
         Assert.NotNull(Row("t1")); // the ended one stays
     }
 
@@ -1134,7 +1134,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal(@"D:\work", run.Cwd);
         Assert.Equal([("t9", @"C:\Users\me\.local\bin\claude.exe --resume 0f8e5a8c-3b1d-4c55-9f0e-2a6d7c1b9e44")], _actions.Sent);
         Assert.Equal(claude.Argv, _store.Document.Programs!["t9"].Argv); // known to the new one, for next time
-        Assert.False(_vm.HasNotice);
+        Assert.False(_vm.Notices.HasNotice);
         Assert.Equal(["t1"], _actions.Removed); // what it ran is known: the ended one goes
     }
 
@@ -1169,7 +1169,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
 
         Assert.Empty(_actions.Runs);
         Assert.Empty(_actions.Sent);
-        Assert.True(_vm.HasNotice);
+        Assert.True(_vm.Notices.HasNotice);
         Assert.Empty(_actions.Removed);
         Assert.NotNull(Row("t1"));
     }
@@ -1214,7 +1214,7 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         _vm.EndWait = TimeSpan.FromMilliseconds(50);
         await _vm.EndConfirmedAsync(Row("t2"), remove: true);
         Assert.Equal(["t1", "t1", "t2"], _actions.Ended);
-        Assert.True(_vm.NoticeIsError);
+        Assert.True(_vm.Notices.NoticeIsError);
     }
 
     [Fact]

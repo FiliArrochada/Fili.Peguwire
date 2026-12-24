@@ -840,7 +840,7 @@ public partial class MainView : UserControl
     static Control RecentNotices(MainViewModel vm, Action<object?> close)
     {
         var list = new StackPanel { Spacing = 12 };
-        foreach (var notice in vm.RecentNotices)
+        foreach (var notice in vm.Notices.RecentNotices)
         {
             var text = new SelectableTextBlock { Text = notice.Text, Classes = { "body2" }, TextWrapping = TextWrapping.Wrap };
             if (notice.IsError)

@@ -44,7 +44,6 @@ public sealed partial class MainViewModel : ObservableObject
     readonly ILogger _logger;
     readonly SeenTracker _seen;
     readonly List<Task> _detaching = [];
-    IDisposable? _noticeTimer;
     string? _workspaceId;
     string? _tabId;
     string? _slotsTabId;
@@ -110,6 +109,7 @@ public sealed partial class MainViewModel : ObservableObject
         Agents.Pace = new UsagePace(settings); // a long window's forecast from the last day's use (design 34)
         _showsPasture = settings.Current.PastureAtStart == true; // Settings: open on the Pasture
         _ui = ui;
+        Notices = new NoticesViewModel(ui);
         _views = views;
         _loggers = loggers;
         _logger = loggers.CreateLogger<MainViewModel>();
@@ -348,33 +348,8 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The command palette.</summary>
     public CommandPaletteViewModel Palette { get; } = new();
 
-    /// <summary>
-    /// A short message about the last action (UX-008): an error (from the core, mostly) stays until
-    /// dismissed; anything else clears itself. Each is kept in <see cref="RecentNotices"/>.
-    /// </summary>
-    [ObservableProperty] private string _notice = "";
-    [ObservableProperty] private bool _hasNotice;
-
-    /// <summary>The notice shown is an error: it waits for <see cref="DismissNoticeCommand"/>.</summary>
-    [ObservableProperty] private bool _noticeIsError;
-
-    /// <summary>How many notices <see cref="RecentNotices"/> keeps.</summary>
-    public const int RecentNoticeCount = 10;
-
-    /// <summary>The last notices, newest first, to read again after they went (palette, status bar).</summary>
-    public ObservableCollection<NoticeEntry> RecentNotices { get; } = [];
-
-    /// <summary>There is something to read again: the status bar offers it.</summary>
-    [ObservableProperty] private bool _hasRecentNotices;
-
-
-    [RelayCommand]
-    private void DismissNotice()
-    {
-        _noticeTimer?.Dispose();
-        _noticeTimer = null;
-        HasNotice = false;
-    }
+    /// <summary>The short message about the last action, and the ones before it (<see cref="NoticesViewModel"/>).</summary>
+    public NoticesViewModel Notices { get; }
 
     [RelayCommand]
     private void ShowRecentNotices() => View?.ShowRecentNotices();
@@ -413,18 +388,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Something did not work: shown until dismissed, and kept.</summary>
     internal void ShowError(string text) => ShowNotice(text, error: true);
 
-    void ShowNotice(string text, TimeSpan? showFor = null, bool error = false)
-    {
-        _noticeTimer?.Dispose();
-        _noticeTimer = null;
-        (Notice, NoticeIsError, HasNotice) = (text, error, true);
-        RecentNotices.Insert(0, new NoticeEntry(text, DateTimeOffset.Now, error));
-        while (RecentNotices.Count > RecentNoticeCount)
-            RecentNotices.RemoveAt(RecentNotices.Count - 1);
-        HasRecentNotices = true;
-        if (!error)
-            _noticeTimer = _ui.PostAfter(showFor ?? TimeSpan.FromSeconds(6), () => HasNotice = false);
-    }
+    void ShowNotice(string text, TimeSpan? showFor = null, bool error = false) => Notices.Show(text, showFor, error);
 
     /// <summary>
     /// Once the window is up (the UI thread is running): what went wrong before it, such as a settings
@@ -1945,7 +1909,7 @@ public sealed partial class MainViewModel : ObservableObject
                 commands.Add(new(Fmt(Tr.Palette_Colours, scheme), null, () => SetSchemeAsync(wid, scheme)));
         if (CanPair)
             commands.Add(new(Tr.Palette_PairDevice, null, () => { RequestPair(); return Task.CompletedTask; }));
-        if (HasRecentNotices)
+        if (Notices.HasRecentNotices)
             commands.Add(new(Tr.Palette_RecentNotices, null, () => { ShowRecentNotices(); return Task.CompletedTask; }));
         // The other paired computers: switch from the palette too.
         if (Computer is not null)

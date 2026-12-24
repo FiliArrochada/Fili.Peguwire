@@ -304,8 +304,9 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Does:** dialogs are windows on the desktop (never larger than the screen, not minimisable) and
   overlay cards on phones and pages (full screen under 600 px); Android Back closes the topmost one.
   Errors stay until dismissed, other notices clear; the last ten are under *Recent messages*.
-- **Code:** `Shell/DialogHost.cs` (`WindowDialogHost`, `OverlayDialogHost`). Tests: `MainViewModelTests`
-  (errors stay, last ten kept); view tests (every dialog in three themes).
+- **Code:** `Shell/DialogHost.cs` (`WindowDialogHost`, `OverlayDialogHost`); notices
+  `Shell/NoticesViewModel.cs` (`MainViewModel.Notices`). Tests: `MainViewModelTests` (errors stay, last
+  ten kept), `NoticesViewModelTests`; view tests (every dialog in three themes).
 - **Docs:** design 14, 15 phase 2, 18 UX-008.
 - **Shipped:** 0.1.0; dialogs not minimisable 0.3.0.
 

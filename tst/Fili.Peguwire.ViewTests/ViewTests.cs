@@ -217,7 +217,7 @@ public sealed class ViewTests : IAsyncDisposable
     void AssertNoProblems()
     {
         Assert.True(_problems.Seen.Count == 0, string.Join(Environment.NewLine, _problems.Seen.Distinct()));
-        Assert.False(_vm.NoticeIsError, _vm.RecentNotices.FirstOrDefault()?.Text); // a dialog that failed to open says so here
+        Assert.False(_vm.Notices.NoticeIsError, _vm.Notices.RecentNotices.FirstOrDefault()?.Text); // a dialog that failed to open says so here
     }
 
     /// <summary>The app icon's badge draws at the screen's scaling in every theme; saved as app-badge-* when capturing.</summary>
@@ -2866,7 +2866,7 @@ public sealed class ViewTests : IAsyncDisposable
             Settle();
             Capture(window, $"shared-tree-working-{theme}");
             Assert.All(Marks(), p => Assert.Same(window.FindResource("FiliWarningTextBrush"), p.Foreground));
-            Assert.Equal("Working at once in the same working tree: api, api review. Their edits can overwrite each other.", _vm.Notice);
+            Assert.Equal("Working at once in the same working tree: api, api review. Their edits can overwrite each other.", _vm.Notices.Notice);
             AssertNoProblems();
         }
         finally
@@ -2950,7 +2950,7 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Contains(marks, p => p.FindAncestorOfType<TreeView>()?.Name == "Tree"); // the tree's row itself
             Assert.All(marks, p => Assert.Same(window.FindResource("FiliTextSecondaryBrush"), p.Foreground));
             Assert.All(marks, p => Assert.Equal("May be stuck: the same tool call failed 3 times this turn.", ToolTip.GetTip(p) as string));
-            Assert.Equal("api may be stuck: the same tool call keeps failing.", _vm.Notice);
+            Assert.Equal("api may be stuck: the same tool call keeps failing.", _vm.Notices.Notice);
             // Logged on this device as shown (design 28): what it fired on, never the terminal's name.
             var logged = await AdviceLoggedAsync();
             var entry = Assert.Single(logged).Entry;
@@ -4247,7 +4247,7 @@ public sealed class ViewTests : IAsyncDisposable
             _vm.CheckAlerts();
             Settle();
             var needing = _terminals.Find("t3")!;
-            Assert.Equal(AgentAlertWatch.Line(new AgentAlert(AgentAlertKind.NeedsYou, "", needing.Title, needing.StateText)), _vm.Notice);
+            Assert.Equal(AgentAlertWatch.Line(new AgentAlert(AgentAlertKind.NeedsYou, "", needing.Title, needing.StateText)), _vm.Notices.Notice);
 
             // The same button goes back; Escape does too, and the palette names the switch both ways.
             ((Button)Named("PanesSwitch")).Command!.Execute(null);

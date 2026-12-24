@@ -17,11 +17,11 @@ public sealed partial class MainViewModelTests
         await _vm.RemoveConfirmedAsync(Row("t8"));
         await _vm.RemoveConfirmedAsync(Row("t9"));
         _terminals.Sync(EndedOnes("t1", "t2", "t3"));
-        Assert.False(_vm.HasNotice);
+        Assert.False(_vm.Notices.HasNotice);
 
         // The core then drops two other ended ones on its own: said, with their addresses and no others.
         _terminals.Sync(EndedOnes("t3"));
-        Assert.True(_vm.HasNotice);
-        Assert.StartsWith("2 terminals on This computer were removed, and not by Peguwire: t1, t2.", _vm.Notice);
+        Assert.True(_vm.Notices.HasNotice);
+        Assert.StartsWith("2 terminals on This computer were removed, and not by Peguwire: t1, t2.", _vm.Notices.Notice);
     }
 }

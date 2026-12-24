@@ -44,6 +44,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Screen readers, keyboard and focus | every icon button named | none: a rule and a test (`IconTests`) | `AutomationProperties.Name` | n/a |
 | Narrow screens and touch | two layouts from one view model | none: classes on the view (`compact`, `touch`) | `MainView`, `MainViewModel.OnePane` | n/a |
 | Dialogs and notices | a window on the desktop, an overlay on a phone; chords and failures around each | Strategy (`WindowDialogHost`, `OverlayDialogHost`) + Decorator (`ChordDialogHost`, `ReportingDialogHost`) | `IDialogHost` and its four classes | in place |
+| The notice and recent messages | one message at a time, an error kept until dismissed, the last ten kept | a view model of its own, composed by the window (P1, step 3) | `NoticesViewModel`, `MainViewModel.Notices` | in place |
 | One-time tips, Get started | shown once, remembered in settings | none | `Tips`, `GetStarted` | n/a |
 | Four languages | one contract, four classes, switchable live | Strategy per language + Observer for the live switch | `IMessages`, `ITranslations`, `Localizer` (`INotifyPropertyChanged`) | in place |
 
@@ -122,7 +123,9 @@ In order of benefit; each is in plan.md, waiting for the owner.
   Built in steps (D101). Step 1 (2026-12-23): the Machines pane is `MachinesPaneViewModel`
   (`MachinesPaneTests`). Step 2 (2026-12-23): the sidebar tree is `SidebarTreeViewModel` (its nodes,
   the one-list look, the computers it hands to the Machines pane; tests in `SeveralComputersTests`).
-  `MainViewModel` keeps the rows' names, mail and asks, and what is selected.
+  `MainViewModel` keeps the rows' names, mail and asks, and what is selected. Step 3 (2026-12-23):
+  the notice and recent messages are `NoticesViewModel` (`NoticesViewModelTests`); `MainViewModel`
+  keeps `ShowNotice`/`ShowError`, which hand on to it, and opening *Recent messages*, which needs the view.
 - **P2 Agents known by name in about 20 files (to fix).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan
