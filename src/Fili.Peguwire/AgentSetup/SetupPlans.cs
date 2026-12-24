@@ -148,43 +148,7 @@ public static partial class SetupPlans
     public static string Program(string reporter) => $"\"{reporter.Replace('\\', '/')}\"";
 
     /// <summary>The plan for <paramref name="agent"/>'s settings file, read as <paramref name="text"/> (null: missing).</summary>
-    public static SetupPlan Plan(SetupAgent agent, string? text, string reporter) => agent switch
-    {
-        SetupAgent.Claude => JsonHooks(text, reporter, "claude", ClaudeEvents, statusLine: true),
-        SetupAgent.Gemini => JsonHooks(text, reporter, "gemini", GeminiEvents, statusLine: false),
-        SetupAgent.Codex => CodexToml(text, reporter),
-        SetupAgent.OpenCode => OwnFile(text, OpenCodePlugin(reporter)),
-        SetupAgent.Kilo => OwnFile(text, OpenCodePlugin(reporter, "kilo")),
-        SetupAgent.Qwen => JsonHooks(text, reporter, "qwen", HookAgentEvents, statusLine: false),
-        SetupAgent.Droid => JsonHooks(text, reporter, "droid", HookAgentEvents, statusLine: false),
-        SetupAgent.Grok => OwnFile(text, ClaudeShapedHooksFile(reporter, "grok")),
-        SetupAgent.Kimi => TomlHookTables(text, reporter, "kimi", HookAgentEvents,
-            (ev, command) => ["event = " + TomlString(ev), "command = " + TomlString(command)]),
-        SetupAgent.Vibe => TomlHookTables(text, reporter, "vibe", VibeEvents,
-            (ev, command) => ev == "post_agent"
-                // The main agent's turns only: it also fires after every subagent's.
-                ? ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "match = \"main\"", "command = " + TomlString(command)]
-                : ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "command = " + TomlString(command)]),
-        SetupAgent.Cursor => OwnFile(text, CursorHooks(reporter)),
-        SetupAgent.Kiro => OwnFile(text, KiroHooks(reporter)),
-        SetupAgent.Pi => OwnFile(text, PiExtension(reporter)),
-        // Claude's shape in Junie's own config.json, shared with its other settings.
-        SetupAgent.Junie => JsonHooks(text, reporter, "junie", JunieEvents, statusLine: false),
-        // A plugin of Peguwire's own: this hooks file, and the manifest beside it (Companion).
-        // Claude's shape in ~/.openhands/hooks.json; an entry with no matcher matches every tool.
-        SetupAgent.OpenHands => JsonHooks(text, reporter, "openhands", OpenHandsEvents, statusLine: false),
-        SetupAgent.Hermes => YamlHooks(text, reporter, "hermes", HermesEvents),
-        // Its settings.json: each event a list of {command, timeout}.
-        // A named hook of Peguwire's own in ~/.gemini/config/hooks.json, beside the person's.
-        SetupAgent.Antigravity => AntigravityHooks(text, reporter),
-        SetupAgent.Reasonix => JsonHooks(text, reporter, "reasonix", ReasonixEvents, statusLine: false,
-            entry: command => $"{{\"command\": {Json(command)}, \"timeout\": {ReasonixTimeoutMs}}}"),
-        SetupAgent.Goose => OwnFile(text, ClaudeShapedHooksFile(reporter, "goose", GooseEvents)),
-        // A program per event in ~/.cline/hooks: this one ends a turn; its start is the companion.
-        SetupAgent.Cline => OwnFile(text, ClineHook(reporter, "TaskComplete")),
-        SetupAgent.Copilot => OwnFile(text, CopilotHooks(reporter)),
-        _ => throw new ArgumentOutOfRangeException(nameof(agent)),
-    };
+    public static SetupPlan Plan(SetupAgent agent, string? text, string reporter) => Kind(agent).Plan(text, reporter);
 
     /// <summary>
     /// <paramref name="text"/> with every undo made; null when one is not there exactly once, which
@@ -682,22 +646,10 @@ public static partial class SetupPlans
     /// the reporter. Cline runs a program per event: its turn's start. Set up writes it when it is missing or
     /// Peguwire's own and refuses otherwise; Remove deletes it when it is Peguwire's own.
     /// </summary>
-    public static string? Companion(SetupAgent agent, string reporter) => agent switch
-    {
-        SetupAgent.Cline => ClineHook(reporter, "TaskStart"),
-        SetupAgent.Goose => $$"""
-            {
-              "name": "peguwire",
-              "version": "1.0.0",
-              "description": "{{OwnMark}} (Settings > Agents) and deletes it on Remove: it reports this agent's state to Peguwire."
-            }
-
-            """.Replace("\r\n", "\n"),
-        _ => null,
-    };
+    public static string? Companion(SetupAgent agent, string reporter) => Kind(agent).Companion?.Invoke(reporter);
 
     /// <summary>True when the agent's files are programs it runs (Cline's): made executable, on Unix only.</summary>
-    public static bool Executable(SetupAgent agent) => agent == SetupAgent.Cline;
+    public static bool Executable(SetupAgent agent) => Kind(agent).Executable;
 
     /// <summary>
     /// One of Cline's hook programs: a shell script that hands its standard input to the reporter, which prints

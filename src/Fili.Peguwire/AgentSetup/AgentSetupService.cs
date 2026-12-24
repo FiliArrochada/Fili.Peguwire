@@ -83,80 +83,20 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
     public string ReporterVersion => Join(Peguwire, "bin", "peguwire.version");
 
     /// <summary>The agent's own folder; it is installed (has run) when that exists.</summary>
-    public string AgentDir(SetupAgent agent) => agent switch
-    {
-        SetupAgent.Claude => ClaudeDir ?? Join(Home, ".claude"),
-        SetupAgent.Codex => CodexDir ?? Join(Home, ".codex"),
-        SetupAgent.Gemini => Join(Home, ".gemini"),
-        SetupAgent.OpenCode => Join(Config, "opencode"),
-        SetupAgent.Kilo => Join(Config, "kilo"),
-        SetupAgent.Qwen => Join(Home, ".qwen"),
-        SetupAgent.Droid => Join(Home, ".factory"),
-        SetupAgent.Grok => Join(Home, ".grok"),
-        SetupAgent.Kimi => Join(Home, ".kimi-code"),
-        SetupAgent.Vibe => Join(Home, ".vibe"),
-        SetupAgent.Cursor => Join(Home, ".cursor"),
-        SetupAgent.Kiro => Join(Home, ".kiro"),
-        SetupAgent.Pi => Join(Home, ".pi", "agent"),
-        SetupAgent.Junie => Join(Home, ".junie"),
-        // Goose's own settings (installed when there); its hooks go in a plugin under ~/.agents.
-        SetupAgent.Goose => Join(Config, "goose"),
-        SetupAgent.OpenHands => Join(Home, ".openhands"),
-        SetupAgent.Cline => Join(Home, ".cline"),
-        SetupAgent.Hermes => Join(Home, ".hermes"),
-        // Its home: %APPDATA%\reasonix on Windows (its CONFIG_PATHS), ~/.reasonix elsewhere.
-        // Its own folder (installed when there); its hooks are in ~/.gemini/config, which it shares.
-        SetupAgent.Antigravity => Join(Home, ".gemini", "antigravity-cli"),
-        SetupAgent.Reasonix => Windows ? Join(Home, "AppData", "Roaming", "reasonix") : Join(Home, ".reasonix"),
-        SetupAgent.Copilot => CopilotDir ?? Join(Home, ".copilot"),
-        _ => throw new ArgumentOutOfRangeException(nameof(agent)),
-    };
+    public string AgentDir(SetupAgent agent) => SetupPlans.Kind(agent).Dir(this);
 
     /// <summary>The file setup changes (user-wide: every project of the person's).</summary>
-    public string SettingsFile(SetupAgent agent) => agent switch
-    {
-        SetupAgent.Claude => Join(AgentDir(agent), "settings.json"),
-        SetupAgent.Codex => Join(AgentDir(agent), "config.toml"),
-        SetupAgent.Gemini or SetupAgent.Qwen or SetupAgent.Droid => Join(AgentDir(agent), "settings.json"),
-        SetupAgent.Grok => Join(AgentDir(agent), "hooks", "peguwire.json"),
-        SetupAgent.Kimi => Join(AgentDir(agent), "config.toml"),
-        SetupAgent.Vibe => Join(AgentDir(agent), "hooks.toml"),
-        SetupAgent.Cursor => Join(AgentDir(agent), "hooks.json"),
-        SetupAgent.Kiro => Join(AgentDir(agent), "hooks", "peguwire.json"),
-        SetupAgent.Pi => Join(AgentDir(agent), "extensions", "peguwire.js"),
-        SetupAgent.Junie => Join(AgentDir(agent), "config.json"),
-        SetupAgent.Goose => Join(Home, ".agents", "plugins", "peguwire", "hooks", "hooks.json"),
-        SetupAgent.OpenHands => Join(AgentDir(agent), "hooks.json"),
-        SetupAgent.Cline => Join(AgentDir(agent), "hooks", "TaskComplete"),
-        SetupAgent.Hermes => Join(AgentDir(agent), "config.yaml"),
-        SetupAgent.Reasonix => Join(AgentDir(agent), "settings.json"),
-        SetupAgent.Antigravity => Join(Home, ".gemini", "config", "hooks.json"),
-        SetupAgent.OpenCode or SetupAgent.Kilo => Join(AgentDir(agent), "plugin", "peguwire.js"),
-        SetupAgent.Copilot => Join(AgentDir(agent), "hooks", "peguwire.json"),
-        _ => throw new ArgumentOutOfRangeException(nameof(agent)),
-    };
+    public string SettingsFile(SetupAgent agent) => SetupPlans.Kind(agent).Settings(this, AgentDir(agent));
 
     /// <summary>Where <see cref="SetupPlans.Companion"/>'s file goes: beside the settings file, in the same plugin.</summary>
-    public string? CompanionFile(SetupAgent agent) => agent switch
-    {
-        SetupAgent.Goose => Join(Home, ".agents", "plugins", "peguwire", ".goose-plugin", "plugin.json"),
-        SetupAgent.Cline => Join(AgentDir(agent), "hooks", "TaskStart"),
-        _ => null,
-    };
+    public string? CompanionFile(SetupAgent agent) => SetupPlans.Kind(agent).CompanionFile?.Invoke(this, AgentDir(agent));
 
     /// <summary>
     /// Where *Teach agents Peguwire* writes the agent's skill (design 21 §10.2): <c>peguwire/SKILL.md</c> in its
     /// own user-wide skills folder; null for an agent with no skills of its own (not offered). Antigravity's is
     /// under <c>~/.gemini/config</c>, apart from Gemini CLI's.
     /// </summary>
-    public string? SkillFile(SetupAgent agent) => agent switch
-    {
-        SetupAgent.Claude or SetupAgent.Codex or SetupAgent.Copilot => Join(AgentDir(agent), "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
-        SetupAgent.OpenCode => Join(AgentDir(agent), "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
-        SetupAgent.Gemini => Join(Home, ".gemini", "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
-        SetupAgent.Antigravity => Join(Home, ".gemini", "config", "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
-        _ => null,
-    };
+    public string? SkillFile(SetupAgent agent) => SetupPlans.Kind(agent).Skill?.Invoke(this, AgentDir(agent));
 
     /// <summary>
     /// Beside the setup records: the SHA-256 of the skill Peguwire wrote for the agent, so a skill changed

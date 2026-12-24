@@ -171,31 +171,7 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
     public string Title => TitleOf(Agent);
 
     /// <summary><paramref name="agent"/>'s own name, as Settings › Agents and New terminal › Agent show it.</summary>
-    public static string TitleOf(SetupAgent agent) => agent switch
-    {
-        SetupAgent.Claude => "Claude Code",
-        SetupAgent.Codex => "Codex",
-        SetupAgent.Gemini => "Gemini CLI",
-        SetupAgent.OpenCode => "OpenCode",
-        SetupAgent.Copilot => "Copilot CLI",
-        SetupAgent.Kilo => "Kilo CLI",
-        SetupAgent.Qwen => "Qwen Code",
-        SetupAgent.Droid => "Droid",
-        SetupAgent.Grok => "Grok Build",
-        SetupAgent.Kimi => "Kimi Code",
-        SetupAgent.Vibe => "Mistral Vibe",
-        SetupAgent.Cursor => "Cursor CLI",
-        SetupAgent.Kiro => "Kiro CLI",
-        SetupAgent.Pi => "Pi",
-        SetupAgent.Junie => "Junie",
-        SetupAgent.Goose => "Goose",
-        SetupAgent.OpenHands => "OpenHands CLI",
-        SetupAgent.Cline => "Cline",
-        SetupAgent.Reasonix => "Reasonix",
-        SetupAgent.Antigravity => "Antigravity CLI",
-        SetupAgent.Hermes => "Hermes Agent",
-        _ => agent.ToString(),
-    };
+    public static string TitleOf(SetupAgent agent) => SetupPlans.Kind(agent).Title;
 
     /// <summary>The file setup changes, on that computer.</summary>
     public string Path { get; }

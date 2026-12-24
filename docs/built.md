@@ -634,9 +634,10 @@ second one running beside it. Crush
   copy's stamp (`1.2.0 <sha256>`; owner, 2026-12-14; name and format frozen once published), so two
   versions, or two builds of one, never undo each other, and a file left behind by a copy an app from
   before it wrote says nothing (its stamp no longer matches).
-- **Code:** `AgentSetup/` (`SetupPlans`, `AgentSetupService`, `ReporterRefresh`, `AgentSetupViewModel`).
-  Tests: `SetupPlansTests`, `AgentSetupServiceTests` (with the refresh's stamp), `AgentSetupViewModelTests`,
-  a view test.
+- **Code:** `AgentSetup/` (`SetupKinds`: one `SetupKind` per agent with its title, folders, files and plan;
+  `SetupPlans`, `AgentSetupService`, `ReporterRefresh`, `AgentSetupViewModel`).
+  Tests: `SetupPlansTests`, `SetupKindsTests` (every agent's folders, files and title, Windows and Linux),
+  `AgentSetupServiceTests` (with the refresh's stamp), `AgentSetupViewModelTests`, a view test.
 - **Docs:** design 22 §L step 3, D9, D18, D23; design 27 §8; guide 03.
 - **Shipped:** 0.3.0; private backups and reporter refresh 0.4.0; *Update…* 0.5.0.
 - **Limits:** a file needing a rewrite is refused (set it up by hand). Codex asks the person to trust the

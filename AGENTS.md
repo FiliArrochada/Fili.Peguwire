@@ -72,10 +72,11 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   each view as a PNG and `spoken-main.txt`, the automation tree a screen reader reads.
 - **Add an agent adapter:** `src/Fili.Peguwire.Command/Reporting/<Agent>Adapter.cs` (`IAgentAdapter`:
   numbers and ids only; `FailedCall` only from a stated failure), listed in `Reporter.Adapters`; its
-  insert-only plan in `AgentSetup/SetupPlans.cs` (it must deliver `TurnEnds`); its `AgentKind` in
+  `SetupAgent` value and its `SetupKind` row in `AgentSetup/SetupKinds.cs` (title, folder, settings file,
+  its insert-only plan from `SetupPlans`' helpers, which must deliver `TurnEnds`); its `AgentKind` in
   `Fili.Peguwire.Agents/AgentKinds.cs` (command line, session id shape, what its reporter counts); then
   its name wherever the app still lists agents by hand (find an existing one, e.g. `OpenCode`). Tests beside `ClaudeAdapterTests` and
-  in `SetupPlansTests`; update `docs/built.md`'s *What each agent reports*.
+  in `SetupPlansTests`, and its lines in `SetupKindsTests`; update `docs/built.md`'s *What each agent reports*.
 - **Add a pairing way in:** project `Fili.Peguwire.Transport.<Type>` (referencing only
   `Fili.Peguwire.Transport`: its code kind, carrier, `IPairingTransport`), the giving side in
   `.<Type>.Host` (`IPairingMethod`); register the method in the desktop's `Program.cs` and the

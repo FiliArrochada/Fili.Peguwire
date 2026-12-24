@@ -354,9 +354,9 @@ tests green before and after.
   composes (Machines pane, sidebar tree, notices, status bar, proposals); the panes and slots stay, with
   the reason in patterns.md.
 - **P2 (in progress): agents are known by name in about 20 files.** One `AgentKind` descriptor per agent
-  in `Fili.Peguwire.Agents`, and a Registry the switches read. Step 1 is done (resume table, id shapes,
-  counts, colours); left: setup (`SetupAgent`, `SetupPlans`), the reporter's adapters, the skill's
-  readers and the local brain's names.
+  in `Fili.Peguwire.Agents`, and a Registry the switches read. Steps 1 and 2 are done (resume table, id
+  shapes, counts, colours; setup's `SetupKind` rows); left: the reporter's adapters, the skill's readers
+  and the local brain's names.
 - **P3 (to fix): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
   attached behaviour.
 - **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.
