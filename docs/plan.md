@@ -244,9 +244,13 @@ the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-ph
 ### The Pasture
 The cutaway (design 31) is the Pasture since 2026-12-12 (owner): every other layout was removed, and the
 Pasture continues from it. Open:
-- **Pasture settings on a phone or a page**: Settings hides the section there, and the house that held
-  them went with the old Pasture. Source: the cutaway switch, 2026-12-12.
-- **The cutaway on a phone and a page**: never seen live. Source: built.md *The Pasture view*.
+- ~~**Pasture settings on a phone or a page**~~: built 2026-12-24 (built.md *The Pasture*): Settings
+  shows the section there, without the bleat, which has no sound on those heads; seen on a page.
+  Left: seen on a phone (needs a person's tap on WSA-Next or a real phone). Source: the cutaway switch, 2026-12-12.
+- **The cutaway on a phone and a page**: seen on a page 2026-12-24 (published Browser head, not paired):
+  it draws, with one house, "This computer · Offline" and *Reconnect*, though a page has no core of its
+  own (`CoreAccess.OnComputer` false): that house and its *Reconnect* should likely not be there. Not
+  seen paired, nor on a phone. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).
@@ -320,6 +324,8 @@ deploy; the releases already out stay as they are.
   its scrollback on a resize, so it and the core disagree until the next full redraw. The control's
   to change (upstream package).
 - Emoji width can drift (grapheme clustering).
+- In Settings scrolled at 400 px (a page, 2026-12-24), the language field's focus ring draws over the
+  dialog's title, outside the scrolled area: the ring is not clipped by the scroll viewer.
 - An input method's candidate window opens at the screen's top-left corner, not beside the cursor
   (2026-12-14, ibus Pinyin on X11, test VM): composing shows inline and committing types 你好, but the
   terminal control reports no cursor rectangle to the IME. The control's to fix (upstream package).

@@ -1580,6 +1580,7 @@ public sealed partial class MainViewModel : ObservableObject
             onComputer: _access.OnComputer, notifier: Notifications, companion: Companion is not null)
             {
                 AgentSetup = AgentSetupForSettings(), Companion = Companion, AtCompanion = atCompanion, Log = Log, Diagnostics = DiagnosticsText,
+                HasSound = Pasture.Sound is not null,
             });
     }
 

@@ -15,6 +15,10 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **The Pasture's settings on a phone and in the browser.** Settings now shows them there too: opening on
+  the Pasture, seasons, quiet sheep and the shepherd's shirt. The bleat stays a computer's, as a phone or
+  a page has no sound for it.
+
 ### Fixed
 
 ## Before you update

@@ -1141,7 +1141,13 @@ second one running beside it. Crush
 - **Docs:** design 23 §Q.
 - **Shipped:** seasons 0.2.0; the rest 0.3.0.
 - **Limits:** the bleat has never been heard by a person; no phone or browser sound. On a phone or a
-  page the Pasture has no settings, as Settings hides its section there.
+  page Settings shows the Pasture's section without the bleat's box (`SettingsViewModel.HasSound`, false
+  where no `IPastureSound` is registered; the stored choice is kept), since 2026-12-24; view test
+  `A_phones_settings_offer_the_pasture_without_its_bleat`, which also holds its labels to wrapping. Seen
+  on a page the same day (published Browser head, headless Chrome at 400 px): the section without the
+  bleat, *Quiet* ticked and saved, then ticked again on reopening; a label cut off at the edge was found
+  there and fixed. Not yet seen on a phone: on WSA-Next a virtual pad focuses nothing in Peguwire (no
+  D-pad navigation) and adb taps do not reach an app, so opening Settings needs a person.
 
 ### Art
 - **Does:** CC0 sheets (Mini World, Kenney, monogram) plus art drawn for Peguwire, catalogued and
@@ -1175,7 +1181,7 @@ shows them.
 ### Settings
 - **Does:** *General*: theme, language, motion, terminal font and size, the sidebar's look (a node per
   computer or one list), the Pasture (open at start, seasons, bleat, quiet,
-  shirt), notifications and *Keep running in the background*, update check, rendering
+  shirt; on every head, the bleat only where the head can play it), notifications and *Keep running in the background*, update check, rendering
   (Automatic/GPU/processor), the log. *Connections*: `hc` path, saved connections, this computer's name
   and badges. *Agents*: set up reporting, clear the advice log. *Shortcuts*, where a keyboard is the usual way in
   (not on a phone). Desktop-only sections are hidden on phones and pages. The sidebar's width, whether it is hidden and which parts are folded are

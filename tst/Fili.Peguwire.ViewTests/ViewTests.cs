@@ -2601,6 +2601,34 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task A_phones_settings_offer_the_pasture_without_its_bleat()
+    {
+        App.ApplyTheme(Themes.Dark);
+        // The Pasture is on every head, so are its settings; only the bleat needs a sound the phone and page lack.
+        var phone = new SettingsViewModel(new AppSettings { PastureBleat = true }, _ => { }, mac: false, onComputer: false, keyboard: false) { HasSound = false };
+        var computer = new SettingsViewModel(new AppSettings(), _ => { }, mac: false, keyboard: true);
+        var windows = new List<Window> { Show(new SettingsView { DataContext = phone }, 400, 800), Show(new SettingsView { DataContext = computer }, 720, 640) };
+        try
+        {
+            bool Shows(Window w, string words) => w.GetVisualDescendants().OfType<Control>()
+                .Any(c => c.IsEffectivelyVisible && c is CheckBox { Content: string s } && s == words || c is TextBlock { Text: var t } && t == words && c.IsEffectivelyVisible);
+            Assert.True(Shows(windows[0], Tr.Pasture_Title));
+            Assert.True(Shows(windows[0], Tr.Settings_PastureAtStart));
+            Assert.False(Shows(windows[0], Tr.Settings_PastureBleat));
+            Assert.True(Shows(windows[1], Tr.Settings_PastureBleat));
+            Assert.True(phone.PastureBleat); // hidden, not dropped: a save keeps it
+            // Seen in a 400 px page (2026-12-24): a label that does not wrap is cut off at the edge.
+            var quiet = windows[0].GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Tr.Settings_PastureQuiet);
+            Assert.True(quiet.TextLayout.TextLines.Count > 1);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(windows.ToArray());
+        }
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
     public async Task The_pairing_dialog_builds_both_sides_in_every_theme(string theme)

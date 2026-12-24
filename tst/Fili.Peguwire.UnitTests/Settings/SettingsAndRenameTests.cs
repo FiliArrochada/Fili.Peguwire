@@ -225,6 +225,31 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public async Task The_bleat_is_offered_only_where_the_head_can_play_it_and_kept_where_not()
+    {
+        await using var main = new MainViewModelTests();
+        SettingsViewModel? dialog = null;
+        main.View.SettingsRequested += d => dialog = d;
+
+        main.Vm.OpenSettingsCommand.Execute(null); // a phone or a page: no sound registered
+        Assert.False(dialog!.HasSound);
+
+        main.Vm.Pasture.Sound = new SilentSound();
+        main.Vm.OpenSettingsCommand.Execute(null);
+        Assert.True(dialog!.HasSound);
+
+        var saved = new List<AppSettings>();
+        var phone = new SettingsViewModel(new AppSettings { PastureBleat = true }, saved.Add, mac: false, onComputer: false) { HasSound = false };
+        phone.SaveCommand.Execute(null);
+        Assert.True(Assert.Single(saved).PastureBleat);
+    }
+
+    sealed class SilentSound : Pasture.IPastureSound
+    {
+        public void Play(byte[] wav) { }
+    }
+
+    [Fact]
     public void Rendering_is_automatic_by_default_and_each_choice_is_saved()
     {
         var saved = new List<AppSettings>();

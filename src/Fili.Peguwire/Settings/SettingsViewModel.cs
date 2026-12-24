@@ -209,6 +209,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Whether this runs on a computer, which has a local hc, connection commands and self-update.</summary>
     public bool OnComputer { get; }
 
+    /// <summary>
+    /// Whether this head can play the Pasture's bleat (the desktop's); where it cannot (a phone, a page) the bleat's
+    /// box is not shown and the stored choice is kept.
+    /// </summary>
+    public bool HasSound { get; init; } = true;
+
     /// <summary>Whether a keyboard is the usual way in, so the shortcuts page shows (its values are kept either way).</summary>
     public bool HasKeyboard { get; }
 

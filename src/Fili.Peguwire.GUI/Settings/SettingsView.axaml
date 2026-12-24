@@ -125,11 +125,13 @@
                          Text="{loc:Localize Settings_SidebarNote}" />
             </StackPanel>
 
-            <!-- The Pasture shows in the window in place of the panes (docs/design/20). On a phone or a page its
-                 settings are in its own house, as the bleat has no sound there. -->
-            <StackPanel Classes="section" IsVisible="{Binding OnComputer}">
+            <!-- The Pasture shows in the window in place of the panes (docs/design/20), on every head. The bleat
+                 only where the head can play it: a phone or a page has no sound for it. -->
+            <StackPanel Classes="section">
               <TextBlock Classes="section" Text="{loc:Localize Pasture_Title}" />
-              <CheckBox Content="{loc:Localize Settings_PastureAtStart}" IsChecked="{Binding PastureAtStart}" />
+              <CheckBox IsChecked="{Binding PastureAtStart}" AutomationProperties.Name="{loc:Localize Settings_PastureAtStart}">
+                <TextBlock Text="{loc:Localize Settings_PastureAtStart}" TextWrapping="Wrap" />
+              </CheckBox>
               <ComboBox PlaceholderText="{loc:Localize Settings_PastureSeasons}" ItemsSource="{Binding SeasonChoices}" SelectedItem="{Binding PastureSeasons, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_PastureSeasons}">
                 <ComboBox.ItemTemplate>
@@ -138,8 +140,12 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <CheckBox Content="{loc:Localize Settings_PastureBleat}" IsChecked="{Binding PastureBleat}" />
-              <CheckBox Content="{loc:Localize Settings_PastureQuiet}" IsChecked="{Binding PastureQuiet}" />
+              <CheckBox IsChecked="{Binding PastureBleat}" IsVisible="{Binding HasSound}" AutomationProperties.Name="{loc:Localize Settings_PastureBleat}">
+                <TextBlock Text="{loc:Localize Settings_PastureBleat}" TextWrapping="Wrap" />
+              </CheckBox>
+              <CheckBox IsChecked="{Binding PastureQuiet}" AutomationProperties.Name="{loc:Localize Settings_PastureQuiet}">
+                <TextBlock Text="{loc:Localize Settings_PastureQuiet}" TextWrapping="Wrap" />
+              </CheckBox>
               <ComboBox PlaceholderText="{loc:Localize Settings_PastureShirt}" ItemsSource="{Binding ShirtChoices}" SelectedItem="{Binding PastureShirt, Converter={x:Static shell:ShellConverters.KeepChoice}}" MinWidth="200"
                         AutomationProperties.Name="{loc:Localize Settings_PastureShirt}">
                 <ComboBox.ItemTemplate>
