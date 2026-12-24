@@ -91,7 +91,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Consent and proposals | nothing happens without the person, re-checked live | Proxy / gate | `ConsentGate`, `AnswerCheck`, `PathConsent`, `IReleaseGate` | in place |
 | Proposals in the window's dialogs | a start in New terminal, an answer beside its pane; the window lends opening and focus | a coordinator of its own, composed by the window (P1, step 5) | `ProposalDesk`, `MainViewModel.Proposals` | in place |
 | Turns and memory | one conversation, stored per device | none: a coordinator over the store | `CompanionTurns`, `CompanionStore`, `IStoreMedium` (`FolderMedium`, `KeyValueMedium`: Strategy) | in place |
-| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes (step 1); the rest still in the panel (1,120 lines) | `CompanionViewModel`, `CompanionNotesViewModel` | in part (P4) |
+| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes (step 1), BR6's model (step 2); the rest still in the panel (1,038 lines) | `CompanionViewModel`, `CompanionNotesViewModel`, `LocalModelViewModel` | in part (P4) |
 | The companion's voice | speech in and out differ per OS | Strategy per platform | `ISpeechIn`, `ISpeechOut`, `ISpeechModel`, `WhisperSpeechIn`, `IMicrophone` | in place |
 
 ## The Pasture
@@ -168,7 +168,10 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
 - **P4 `CompanionViewModel` (in progress).** 1,185 lines. Same remedy as P1, once P1 has shown the shape.
   Step 1 (2026-12-24): the notes are `CompanionNotesViewModel` (draft, search, edit, delete, a copied
   line's mark), telling a store failure through the panel's one message line; the view binds
-  `Notes.*`, and a view test clicks the rows' buttons, whose bindings are by name. Next, each judged on
-  reading it: the local model (BR6: download, cancel, remove), the voice model and voices (downloads,
+  `Notes.*`, and a view test clicks the rows' buttons, whose bindings are by name. Step 2 (2026-12-24):
+  BR6's model is `LocalModelViewModel` (what it is, why a device cannot run it, download, cancel, removal
+  refused while a turn runs), made only where the head can run BR6 and the settings block's own data
+  context, so a device without it shows no block; it tells the panel when the model arrives or goes, and
+  the panel offers its brains again. Next, each judged on reading it: the voice model and voices (downloads,
   progress, remove; talking stays, since it runs a turn), then the server and own-key setups (BR3, BR2).
   The conversation, the consent card, the briefing and the path's consent are the panel's own.

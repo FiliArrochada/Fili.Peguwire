@@ -265,37 +265,37 @@ public sealed class CompanionViewModelTests : IDisposable
         var local = new FakeLocal();
         var panel = Panel(local: local);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind)); // nothing downloaded: not offered
-        Assert.True(panel.LocalCanDownload);
-        Assert.Contains("Tiny 1B", panel.LocalAbout, StringComparison.Ordinal);
-        Assert.Contains("Apache-2.0", panel.LocalAbout, StringComparison.Ordinal);
+        Assert.True(panel.LocalModel!.CanDownload);
+        Assert.Contains("Tiny 1B", panel.LocalModel!.About, StringComparison.Ordinal);
+        Assert.Contains("Apache-2.0", panel.LocalModel!.About, StringComparison.Ordinal);
 
         local.Outcomes.Enqueue(LocalDownload.HashMismatch);
-        await panel.DownloadLocalAsync();
+        await panel.LocalModel!.DownloadAsync();
         Assert.Equal(Tr.Companion_LocalHashMismatch, panel.Message);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
 
         local.Outcomes.Enqueue(LocalDownload.Done);
-        await panel.DownloadLocalAsync();
+        await panel.LocalModel!.DownloadAsync();
         Assert.Equal(Tr.Companion_LocalReady, panel.Message);
-        Assert.False(panel.LocalCanDownload);
-        Assert.True(panel.LocalDownloaded);
+        Assert.False(panel.LocalModel!.CanDownload);
+        Assert.True(panel.LocalModel!.Downloaded);
         // D70: no model within 2.5 GB passed S1, so BR6 is not offered even with its model downloaded.
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
 
-        panel.RemoveLocal();
+        panel.LocalModel!.Remove();
         Assert.Equal(Tr.Companion_LocalRemoved, panel.Message);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
         Assert.Equal(Br5Brain.Kind, panel.SelectedBrain!.Kind);
-        Assert.True(panel.LocalCanDownload);
+        Assert.True(panel.LocalModel!.CanDownload);
     }
 
     [Fact]
     public void BR6_on_a_device_below_the_floor_says_why_and_offers_no_download()
     {
         var panel = Panel(local: new FakeLocal(LocalUnavailable.TooLittleMemory));
-        Assert.False(panel.LocalCanDownload);
-        Assert.Equal(Tr.Companion_LocalNoMemory, panel.LocalUnavailableText);
-        Assert.False(Panel().CanSetLocal);
+        Assert.False(panel.LocalModel!.CanDownload);
+        Assert.Equal(Tr.Companion_LocalNoMemory, panel.LocalModel!.UnavailableText);
+        Assert.Null(Panel().LocalModel);
     }
 
     [Fact]

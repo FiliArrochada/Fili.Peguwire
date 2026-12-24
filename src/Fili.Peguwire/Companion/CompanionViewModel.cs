@@ -423,101 +423,19 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         init
         {
             _local = value;
+            LocalModel = value is null ? null : new LocalModelViewModel(value, () => Busy, message => Message = message, () =>
+            {
+                RefreshBrains();
+                NotifyDeclaration();
+            });
             RefreshBrains();
         }
     }
 
-    public bool CanSetLocal => _local is not null;
+    /// <summary>BR6's model: what it is, its download and removal; null where the head cannot run BR6.</summary>
+    public LocalModelViewModel? LocalModel { get; private init; }
 
     static string Gb(long bytes) => (bytes / 1e9).ToString("0.0", CultureInfo.CurrentCulture);
-
-    /// <summary>The model, its size, licence and source (D61–D63), shown before anything is downloaded.</summary>
-    public string LocalAbout => _local is { Model: var m } ? Fmt(Tr.Companion_LocalAbout, m.Name, Gb(m.Bytes), m.Licence, m.Publisher) : "";
-
-    public string LocalDownloadText => _local is { Model: var m } ? Fmt(Tr.Companion_LocalDownload, Gb(m.Bytes)) : "";
-
-    /// <summary>Why this device cannot run BR6, or null when it can.</summary>
-    public string? LocalUnavailableText => _local?.Why switch
-    {
-        LocalUnavailable.TooLittleMemory => Tr.Companion_LocalNoMemory,
-        LocalUnavailable.NoEngine => Tr.Companion_LocalNoEngine,
-        _ => null,
-    };
-
-    public bool LocalUnavailableShown => LocalUnavailableText is not null;
-
-    public bool LocalCanDownload => _local is { Why: LocalUnavailable.None, Downloaded: false } && !LocalDownloading;
-
-    public bool LocalDownloaded => _local is { Downloaded: true };
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LocalCanDownload), nameof(LocalProgressText))]
-    private bool _localDownloading;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LocalProgressText))]
-    private double _localProgress;
-
-    public string LocalProgressText => Fmt(Tr.Companion_LocalDownloading, (int)(LocalProgress * 100));
-
-    CancellationTokenSource? _localCancel;
-
-    /// <summary>The person downloads the model (D53: only on their button). Kept only if its SHA-256 matches (D61).</summary>
-    [RelayCommand]
-    public async Task DownloadLocalAsync()
-    {
-        if (_local is not { Why: LocalUnavailable.None } local || LocalDownloading)
-            return;
-        using var cancel = new CancellationTokenSource();
-        _localCancel = cancel;
-        LocalProgress = 0;
-        LocalDownloading = true;
-        try
-        {
-            var outcome = await local.DownloadAsync(new Progress<double>(p => LocalProgress = p), cancel.Token).ConfigureAwait(true);
-            Message = outcome switch
-            {
-                LocalDownload.Done => Tr.Companion_LocalReady,
-                LocalDownload.HashMismatch => Tr.Companion_LocalHashMismatch,
-                LocalDownload.Cancelled => Tr.Companion_LocalCancelled,
-                LocalDownload.NoRoom => Fmt(Tr.Companion_LocalNoRoom, Gb(local.Model.Bytes)),
-                _ => Tr.Companion_LocalFailed,
-            };
-        }
-        finally
-        {
-            _localCancel = null;
-            LocalDownloading = false;
-            NotifyLocal();
-        }
-    }
-
-    [RelayCommand]
-    public void CancelLocal() => _localCancel?.Cancel();
-
-    /// <summary>The person removes the model (D53): the file is deleted and the engine ended. Refused while a turn runs.</summary>
-    [RelayCommand]
-    public void RemoveLocal()
-    {
-        if (_local is not { } local)
-            return;
-        if (Busy)
-        {
-            Message = Tr.Companion_Busy;
-            return;
-        }
-        local.Remove();
-        NotifyLocal();
-        Message = Tr.Companion_LocalRemoved;
-    }
-
-    void NotifyLocal()
-    {
-        RefreshBrains();
-        NotifyDeclaration();
-        OnPropertyChanged(nameof(LocalCanDownload));
-        OnPropertyChanged(nameof(LocalDownloaded));
-    }
 
     /// <summary>A destination as the person reads it: a server on this computer may still forward the words elsewhere.</summary>
     static string Shown(BrainPath path) => path.Brain switch

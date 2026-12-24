@@ -487,6 +487,64 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>A BR6 setup whose model is downloaded at once.</summary>
+    sealed class InstantLocal : Companion.Brains.ILocalBrainSetup
+    {
+        public Companion.Brains.LocalModelInfo Model { get; } = new("Tiny 1B", 1_234_000_000, "Apache-2.0", "its publisher");
+        public Companion.Brains.LocalUnavailable Why => Companion.Brains.LocalUnavailable.None;
+        public bool Downloaded { get; private set; }
+        public Companion.Brains.IBrain? Brain => null;
+        public Task<Companion.Brains.LocalDownload> DownloadAsync(IProgress<double> progress, CancellationToken cancel)
+        {
+            Downloaded = true;
+            return Task.FromResult(Companion.Brains.LocalDownload.Done);
+        }
+        public void Remove() => Downloaded = false;
+    }
+
+    /// <summary>
+    /// BR6's block in the companion's settings, bound to its own view model: what the model is, the download
+    /// button until it is here, then the remove button; a device that cannot run BR6 shows no block.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_local_models_block_shows_what_it_is_and_its_download_then_its_removal()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var companion = Companion.CompanionSetup.Create(new Companion.CompanionOptions
+            {
+                StoreFolder = Path.Combine(_dir.Path, "companion"),
+                MakeLocal = (_, _) => new InstantLocal(),
+            },
+            _computers, new InlineDispatcher(), _settings, new Companion.Proposals.ProposalBook(), NullLogger.Instance);
+        var settings = Show(new Companion.CompanionSettingsView { DataContext = companion }, 600, 900);
+        try
+        {
+            Control Named(string name) => settings.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name);
+            Assert.True(Named("LocalAboutText").IsEffectivelyVisible);
+            Assert.Contains("Tiny 1B", ((TextBlock)Named("LocalAboutText")).Text, StringComparison.Ordinal);
+            Assert.True(Named("DownloadLocalButton").IsEffectivelyVisible);
+            Assert.False(Named("RemoveLocalButton").IsEffectivelyVisible);
+
+            var download = (Button)Named("DownloadLocalButton");
+            download.Command!.Execute(download.CommandParameter);
+            Settle();
+            Assert.False(Named("DownloadLocalButton").IsEffectivelyVisible);
+            Assert.True(Named("RemoveLocalButton").IsEffectivelyVisible);
+            Assert.Equal(Tr.Companion_LocalReady, companion.Message);
+
+            var remove = (Button)Named("RemoveLocalButton");
+            remove.Command!.Execute(remove.CommandParameter);
+            Settle();
+            Assert.True(Named("DownloadLocalButton").IsEffectivelyVisible);
+            Assert.Equal(Tr.Companion_LocalRemoved, companion.Message);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(settings);
+        }
+    }
+
     /// <summary>A recogniser whose model can be downloaded, and is once told to finish.</summary>
     sealed class DownloadableEar : Common.ISpeechIn, Common.ISpeechModel
     {
