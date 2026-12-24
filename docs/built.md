@@ -1007,8 +1007,8 @@ second one running beside it. Crush
   name shown for it (one terminal only; two with that name are refused).
 - **Code:** `Fili.Peguwire.Companion` (store, turns, consent, proposals, tools, briefing),
   `.Companion.Brain.Agent` (Claude Code and Copilot CLI, contained), `.Companion.Brain.OpenAi` (a model
-  server or keyed provider over the OpenAI-compatible API), `src/Fili.Peguwire/Companion/` (panel, BR5, the app's
-  data, the scripted brain), the proposals in the window's dialogs `Shell/ProposalDesk.cs`
+  server or keyed provider over the OpenAI-compatible API), `src/Fili.Peguwire/Companion/` (panel, its notes
+  `CompanionNotesViewModel`, BR5, the app's data, the scripted brain), the proposals in the window's dialogs `Shell/ProposalDesk.cs`
   (`MainViewModel.Proposals`), `Desktop/DesktopCompanion.cs`. Tests: `Companion/*Tests`,
   `MainViewModelProposalTests`, the companion view tests.
 - **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.

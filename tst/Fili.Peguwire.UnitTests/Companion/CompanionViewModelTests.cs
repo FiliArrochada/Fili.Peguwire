@@ -350,7 +350,7 @@ public sealed class CompanionViewModelTests : IDisposable
 
         var panel = Panel(); // made at app start: it must not throw
         Assert.Equal(Tr.Companion_StoreUnreadable, panel.Message);
-        Assert.Empty(panel.Notes);
+        Assert.Empty(panel.Notes.Rows);
 
         var testing = new CompanionViewModel(new CompanionTurns(_store, new CompanionTools(_data, new CapturingLogger(), _book), _paths, new FakeCard(), _book,
             new Br5Brain(_data, () => 0)), new Br5Brain(_data, () => 0), () => _claude, _store, _paths, _settings, new InlineDispatcher(), _data, _time)
@@ -429,25 +429,25 @@ public sealed class CompanionViewModelTests : IDisposable
     public void A_line_copied_to_a_note_is_shown_to_edit_first_and_keeps_its_mark()
     {
         var panel = Panel();
-        panel.CopyToNote(new CompanionLine("x", "use port 8080", false, false, null));
-        Assert.Equal("use port 8080", panel.NoteDraft); // nothing saved yet
-        Assert.Empty(panel.Notes);
+        panel.Notes.CopyFrom(new CompanionLine("x", "use port 8080", false, false, null));
+        Assert.Equal("use port 8080", panel.Notes.Draft); // nothing saved yet
+        Assert.Empty(panel.Notes.Rows);
 
-        panel.NoteDraft = "use port 8081";
-        panel.SaveNote();
-        var row = Assert.Single(panel.Notes);
+        panel.Notes.Draft = "use port 8081";
+        panel.Notes.Save();
+        var row = Assert.Single(panel.Notes.Rows);
         Assert.True(row.FromConversation);
 
-        panel.EditNote(row);
-        panel.NoteDraft = "use port 9090";
-        panel.SaveNote();
-        Assert.True(Assert.Single(panel.Notes).FromConversation);
+        panel.Notes.Edit(row);
+        panel.Notes.Draft = "use port 9090";
+        panel.Notes.Save();
+        Assert.True(Assert.Single(panel.Notes.Rows).FromConversation);
         Assert.Equal("use port 9090", _store.Notes().Single().Text);
 
-        panel.NoteSearch = "9090";
-        Assert.Single(panel.Notes);
-        panel.NoteSearch = "nothing";
-        Assert.Empty(panel.Notes);
+        panel.Notes.Search = "9090";
+        Assert.Single(panel.Notes.Rows);
+        panel.Notes.Search = "nothing";
+        Assert.Empty(panel.Notes.Rows);
     }
 
     [Fact]
@@ -477,8 +477,8 @@ public sealed class CompanionViewModelTests : IDisposable
     public async Task Export_is_one_readable_text_and_delete_all_empties_the_store()
     {
         var panel = Panel();
-        panel.NoteDraft = "the relay key rotates on Fridays";
-        panel.SaveNote();
+        panel.Notes.Draft = "the relay key rotates on Fridays";
+        panel.Notes.Save();
         await panel.AskQuestionAsync(Br5Question.Usage);
 
         var text = panel.ExportText();
@@ -490,7 +490,7 @@ public sealed class CompanionViewModelTests : IDisposable
         Assert.Empty(_store.Notes());
         Assert.Empty(_store.Conversations());
         Assert.Empty(panel.Lines);
-        Assert.Empty(panel.Notes);
+        Assert.Empty(panel.Notes.Rows);
     }
 
     [Fact]

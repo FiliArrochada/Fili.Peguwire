@@ -94,7 +94,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             _paths.TurnOn(new BrainPath(kind, given.Destination, true), (DataClasses)given.Classes);
         _localOnly = _paths.LocalOnly;
         RefreshBrains();
-        LoadNotes();
+        Notes = new CompanionNotesViewModel(store, message => Message = message);
     }
 
     long Now => _time.GetUtcNow().ToUnixTimeMilliseconds();
@@ -108,7 +108,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     public ObservableCollection<BrainChoice> Brains { get; } = [];
 
-    public ObservableCollection<NoteRow> Notes { get; } = [];
+    /// <summary>The person's notes (FR-21): their draft, search, edits and deletions.</summary>
+    public CompanionNotesViewModel Notes { get; }
 
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private string _input = "";
@@ -116,10 +117,6 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     [ObservableProperty] private bool _hasNews;
     [ObservableProperty] private ConsentCardViewModel? _card;
     [ObservableProperty] private BrainChoice? _selectedBrain;
-    [ObservableProperty] private string _noteDraft = "";
-    [ObservableProperty] private bool _draftFromConversation;
-    [ObservableProperty] private NoteRow? _editing;
-    [ObservableProperty] private string _noteSearch = "";
     [ObservableProperty] private bool _localOnly;
     [ObservableProperty] private string _message = "";
 
@@ -1070,23 +1067,6 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             HasNews = true;
     }
 
-    // ---- notes (FR-21, FR-31) ----
-
-    void LoadNotes()
-    {
-        Notes.Clear();
-        try
-        {
-            var notes = NoteSearch.Trim().Length > 0 ? _store.FindNotes(NoteSearch) : _store.Notes().OrderByDescending(n => n.Made).ToList();
-            foreach (var note in notes)
-                Notes.Add(new NoteRow(note));
-        }
-        catch (IOException e)
-        {
-            Message = StoreMessage(e);
-        }
-    }
-
     /// <summary>A store that could not be used, in words: busy (another process holds it), or a file that cannot be read.</summary>
     public static string StoreMessage(IOException e) => e switch
     {
@@ -1095,52 +1075,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         _ => Tr.Companion_StoreBusy,
     };
 
-    partial void OnNoteSearchChanged(string value) => LoadNotes();
-
-    /// <summary>Adds the draft, or saves the note being edited; the person's own words only.</summary>
-    [RelayCommand]
-    public void SaveNote()
-    {
-        try
-        {
-            if (Editing is { } editing)
-                _store.EditNote(editing.Note.Id, NoteDraft);
-            else
-                _store.AddNote(NoteDraft, DraftFromConversation ? NoteSource.Conversation : NoteSource.Person);
-        }
-        catch (IOException e)
-        {
-            Message = StoreMessage(e);
-            return;
-        }
-        (NoteDraft, DraftFromConversation, Editing) = ("", false, null);
-        LoadNotes();
-    }
-
-    [RelayCommand]
-    public void EditNote(NoteRow row) => (Editing, NoteDraft, DraftFromConversation) = (row, row.Text, row.FromConversation);
-
-    [RelayCommand]
-    public void DeleteNote(NoteRow row)
-    {
-        try
-        {
-            _store.DeleteNote(row.Note.Id);
-        }
-        catch (IOException e)
-        {
-            Message = StoreMessage(e);
-        }
-        if (Editing == row)
-            (Editing, NoteDraft) = (null, "");
-        LoadNotes();
-    }
-
-    /// <summary>A line copied to a note: shown in the draft to edit first, and kept marked as from a conversation (FR-31).</summary>
-    [RelayCommand]
-    public void CopyToNote(CompanionLine line) => (Editing, NoteDraft, DraftFromConversation) = (null, line.Text, true);
-
-    // ---- export and delete (F8) ----
+    // ---- the store: its message, export and delete (F8) ----
 
     /// <summary>One readable file: the notes, then every conversation as the person saw it. Said to be a readable copy.</summary>
     public string ExportText()
@@ -1179,7 +1114,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         }
         Lines.Clear();
         _conversations.Clear();
-        LoadNotes();
+        Notes.Load();
         Message = Tr.Companion_Deleted;
     }
 }

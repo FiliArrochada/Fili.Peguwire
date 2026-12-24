@@ -140,7 +140,7 @@
                 <StackPanel Grid.Column="1" Spacing="2">
                   <DockPanel>
                     <Button DockPanel.Dock="Right" Classes="icon small" IsVisible="{Binding !IsPerson}"
-                            Command="{ReflectionBinding $parent[UserControl].DataContext.CopyToNoteCommand}" CommandParameter="{Binding}"
+                            Command="{ReflectionBinding $parent[UserControl].DataContext.Notes.CopyFromCommand}" CommandParameter="{Binding}"
                             ToolTip.Tip="{loc:Localize Companion_CopyToNote}" AutomationProperties.Name="{loc:Localize Companion_CopyToNote}">
                       <PathIcon Data="{icons:PeguIcon NotePlusOutline}" />
                     </Button>
@@ -163,27 +163,27 @@
         <!-- Notes (FR-21): written only by the person; one copied from a conversation keeps its mark. -->
         <Expander Header="{loc:Localize Companion_Notes}" HorizontalAlignment="Stretch">
           <StackPanel Spacing="8">
-            <TextBox Text="{Binding NoteSearch}" AutomationProperties.Name="{loc:Localize Companion_NoteSearch}" PlaceholderText="{loc:Localize Companion_NoteSearch}" />
-            <TextBlock Classes="caption" Text="{loc:Localize Companion_NoteFromConversation}" IsVisible="{Binding DraftFromConversation}"
+            <TextBox Text="{Binding Notes.Search}" AutomationProperties.Name="{loc:Localize Companion_NoteSearch}" PlaceholderText="{loc:Localize Companion_NoteSearch}" />
+            <TextBlock Classes="caption" Text="{loc:Localize Companion_NoteFromConversation}" IsVisible="{Binding Notes.DraftFromConversation}"
                        Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-            <TextBox x:Name="NoteBox" Text="{Binding NoteDraft}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="200"
+            <TextBox x:Name="NoteBox" Text="{Binding Notes.Draft}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxHeight="200"
                      AutomationProperties.Name="{loc:Localize Companion_NoteText}" />
-            <Button Classes="outlined" HorizontalAlignment="Right" Command="{Binding SaveNoteCommand}"
+            <Button Classes="outlined" HorizontalAlignment="Right" Command="{Binding Notes.SaveCommand}"
                     AutomationProperties.Name="{loc:Localize Companion_NoteSave}">
               <StackPanel Orientation="Horizontal">
                 <PathIcon Classes="start-icon" Data="{icons:PeguIcon ContentSave}" />
                 <TextBlock Text="{loc:Localize Companion_NoteSave}" />
               </StackPanel>
             </Button>
-            <ItemsControl x:Name="NoteList" AutomationProperties.Name="{loc:Localize Companion_Notes}" ItemsSource="{Binding Notes}">
+            <ItemsControl x:Name="NoteList" AutomationProperties.Name="{loc:Localize Companion_Notes}" ItemsSource="{Binding Notes.Rows}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="c:NoteRow">
                   <DockPanel Margin="0,0,0,6">
-                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.DeleteNoteCommand}" CommandParameter="{Binding}"
+                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.Notes.DeleteCommand}" CommandParameter="{Binding}"
                             ToolTip.Tip="{loc:Localize Companion_NoteDelete}" AutomationProperties.Name="{loc:Localize Companion_NoteDelete}">
                       <PathIcon Data="{icons:PeguIcon DeleteOutline}" />
                     </Button>
-                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.EditNoteCommand}" CommandParameter="{Binding}"
+                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{ReflectionBinding $parent[UserControl].DataContext.Notes.EditCommand}" CommandParameter="{Binding}"
                             ToolTip.Tip="{loc:Localize Companion_NoteEdit}" AutomationProperties.Name="{loc:Localize Companion_NoteEdit}">
                       <PathIcon Data="{icons:PeguIcon PencilOutline}" />
                     </Button>

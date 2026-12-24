@@ -304,8 +304,8 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.True(pane.IsVisible);
             var view = pane.GetVisualDescendants().OfType<Companion.CompanionView>().Single();
             await companion.AskQuestionAsync(Companion.Br5Question.NeedsMe);
-            companion.NoteDraft = "the relay key rotates on Fridays";
-            companion.SaveNote();
+            companion.Notes.Draft = "the relay key rotates on Fridays";
+            companion.Notes.Save();
             foreach (var expander in view.GetVisualDescendants().OfType<Expander>())
                 expander.IsExpanded = true;
             Settle();
@@ -318,6 +318,22 @@ public sealed class ViewTests : IAsyncDisposable
                 .Select(s => s.Line.Trim()).ToList();
             Assert.True(nameless.Count == 0, string.Join(Environment.NewLine, nameless));
             Assert.Contains(Spoken(view), s => s.Line.Contains(Tr.Companion_NobodyWaits, StringComparison.Ordinal));
+
+            // The notes' buttons reach the notes (their bindings are by name, which only a click proves): an
+            // answer copied to the draft, the note taken to edit, then deleted.
+            Button Named(string name) => view.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == name);
+            void Click(Button b) => b.Command!.Execute(b.CommandParameter);
+            Click(view.GetVisualDescendants().OfType<Button>().Last(b => AutomationProperties.GetName(b) == Tr.Companion_CopyToNote)); // the answer
+            Assert.True(companion.Notes.DraftFromConversation);
+            Assert.Contains(Tr.Companion_NobodyWaits, companion.Notes.Draft, StringComparison.Ordinal);
+            Click(Named(Tr.Companion_NoteEdit));
+            Assert.Equal("the relay key rotates on Fridays", companion.Notes.Draft);
+            Click(Named(Tr.Companion_NoteDelete));
+            Settle();
+            Assert.Empty(companion.Notes.Rows);
+            companion.Notes.Draft = "the relay key rotates on Fridays";
+            companion.Notes.Save();
+            Settle();
 
             // Narrow: the same panel as a drawer over a scrim, the docked one hidden.
             window.Width = 700;
