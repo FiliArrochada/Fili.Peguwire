@@ -89,6 +89,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Brains | several engines (Claude Code, Copilot, a model endpoint, local, scripted, BR5) behind one turn | Strategy, with Adapters around the agent brains | `IBrain`, `ClaudeCodeBrainAdapter`, `CopilotBrainAdapter`, `ModelBrain`, `LocalBrain`, `ScriptedBrain`, `Br5Brain` | in place |
 | The companion's tools | a fixed allow-list every brain is checked against (D14) | Registry (a closed catalogue) + Proxy (checks between brain and tools) | `ToolCatalog`, `ICompanionTools`, `IToolCheckGate`, `OfferedToolsCheck` | in place |
 | Consent and proposals | nothing happens without the person, re-checked live | Proxy / gate | `ConsentGate`, `AnswerCheck`, `PathConsent`, `IReleaseGate` | in place |
+| Proposals in the window's dialogs | a start in New terminal, an answer beside its pane; the window lends opening and focus | a coordinator of its own, composed by the window (P1, step 5) | `ProposalDesk`, `MainViewModel.Proposals` | in place |
 | Turns and memory | one conversation, stored per device | none: a coordinator over the store | `CompanionTurns`, `CompanionStore`, `IStoreMedium` (`FolderMedium`, `KeyValueMedium`: Strategy) | in place |
 | The companion panel | one view model over all of it | none today: 1,185 lines in one view model | `CompanionViewModel` | to fix (P4) |
 | The companion's voice | speech in and out differ per OS | Strategy per platform | `ISpeechIn`, `ISpeechOut`, `ISpeechModel`, `WhisperSpeechIn`, `IMicrophone` | in place |
@@ -130,7 +131,9 @@ In order of benefit; each is in plan.md, waiting for the owner.
   Step 4 (2026-12-24): the status bar's counts are `StatusBarViewModel` (`StatusBarViewModelTests`, and a
   view test that the badge follows them); the palette's hint and the window title stay, set by the chords
   and the title. The row menu stays a partial file: it calls some twenty of the window's own actions and
-  holds no state, so taking it out would only add an interface.
+  holds no state, so taking it out would only add an interface. Step 5 (2026-12-24): the companion's
+  proposals are `ProposalDesk` (tests in `MainViewModelProposalTests`); `MainViewModel` keeps the
+  `Companion` panel, `UseProposals`, which hands on to it, and focusing the pane that shows a terminal.
 - **P2 Agents known by name in about 20 files (to fix).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan

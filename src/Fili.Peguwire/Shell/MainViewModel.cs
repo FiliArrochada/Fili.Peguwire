@@ -143,6 +143,8 @@ public sealed partial class MainViewModel : ObservableObject
         SavedTemplates = new SavedTemplatesSync(() => _templateStores.Values.ToList());
         _newTerminals = new NewTerminalFlow(computers, settings, ui, SavedTemplates, (request, on) => StartTerminalAsync(request, on),
             dialog => View?.ShowNewTerminal(dialog), editor => View?.ShowTemplateEditor(editor), notice => ShowNotice(notice));
+        Proposals = new ProposalDesk(ui, computers, settings, _newTerminals, _access, processes, () => Companion is not null, () => Speaker,
+            item => OpenAsync(item), () => View, FocusShown);
         // A link request (peguwire link) is this window's to act on only where its links reach that core: this
         // computer's own, the core the bridge and the joined computers' keys belong to (design 21 §9.1).
         AskList = new AskList(item => OpenAsync(item), error => ShowError(error),

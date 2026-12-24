@@ -137,7 +137,7 @@ public sealed partial class MainViewModelTests
         var (_, proposal) = Proposed(book); // opened once, as added
         book.WithdrawAll(); // the stop, before a second delivery of the post
 
-        await _vm.ShowProposalAsync(proposal);
+        await _vm.Proposals.ShowAsync(proposal);
 
         Assert.Equal(1, opened);
     }
@@ -264,5 +264,35 @@ public sealed partial class MainViewModelTests
         Assert.True(slot.IsFocused); // the person answers it there, with the keyboard
         Assert.Empty(_actions.Sent); // nothing typed, no key pressed
         Assert.Equal(Tr.Companion_AnswerExpired, await asked.GoAsync()); // the plan was used
+    }
+
+    [Fact]
+    public async Task An_answer_whose_terminal_left_the_screen_meanwhile_focuses_nothing_and_says_so()
+    {
+        var (book, _) = Proposing();
+        _running.Now = [ClaudeUnderShell];
+        var (asked, _) = AnswerProposed(book);
+        _actions.Live["t1"] = Waiting();
+        Assert.Single(_vm.Slots, s => s.Item?.Address == "t1");
+        await _vm.CloseFocusedPaneAsync(); // the person closed its pane meanwhile
+        Assert.DoesNotContain(_vm.Slots, s => s.Item?.Address == "t1");
+
+        Assert.Equal(Tr.Companion_AnswerNotShown, await asked.GoAsync());
+        Assert.Empty(_actions.Sent);
+    }
+
+    [Fact]
+    public void A_second_proposal_book_is_ignored_the_window_keeps_the_first()
+    {
+        var (first, _) = Proposing();
+        var second = new ProposalBook(_clock);
+        _vm.UseProposals(second, new ConsentGate(second));
+        var opened = 0;
+        _view.NewTerminalRequested += _ => opened++;
+
+        second.Add(Start());
+        Assert.Equal(0, opened);
+        first.Add(Start());
+        Assert.Equal(1, opened);
     }
 }
