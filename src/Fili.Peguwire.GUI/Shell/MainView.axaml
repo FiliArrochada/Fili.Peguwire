@@ -796,19 +796,19 @@
                              Data="{Binding Connection.IsConnected, Converter={x:Static shell:ShellConverters.ConnectionIcon}}" />
             <!-- The counts as pictures and numbers; the same in words is each group's tooltip and name. -->
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center"
-                        IsVisible="{Binding HasNeedsYou}" Background="Transparent"
-                        ToolTip.Tip="{Binding NeedsYouText}" AutomationProperties.Name="{Binding NeedsYouText}">
+                        IsVisible="{Binding StatusBar.HasNeedsYou}" Background="Transparent"
+                        ToolTip.Tip="{Binding StatusBar.NeedsYouText}" AutomationProperties.Name="{Binding StatusBar.NeedsYouText}">
               <icons:PixelIcon Art="{x:Static icons:StateArt.NeedsYou}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
-              <TextBlock Classes="caption mono" Text="{Binding NeedsYouCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
+              <TextBlock Classes="caption mono" Text="{Binding StatusBar.NeedsYouCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliErrorTextBrush}" />
             </StackPanel>
             <StackPanel x:Name="SummaryText" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="16,0,0,0" VerticalAlignment="Center"
-                        Background="Transparent" ToolTip.Tip="{Binding Summary}" AutomationProperties.Name="{Binding Summary}">
+                        Background="Transparent" ToolTip.Tip="{Binding StatusBar.Summary}" AutomationProperties.Name="{Binding StatusBar.Summary}">
               <PathIcon Width="14" Height="14" Data="{icons:PeguIcon ConsoleLine}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
-              <TextBlock Classes="caption mono" Text="{Binding LiveCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              <TextBlock Classes="caption mono" Text="{Binding StatusBar.LiveCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
               <icons:PixelIcon Art="{x:Static icons:StateArt.Working}" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource FiliInfoTextBrush}"
-                               IsVisible="{Binding WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
-              <TextBlock Classes="caption mono" Text="{Binding WorkingCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliInfoTextBrush}"
-                         IsVisible="{Binding WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
+                               IsVisible="{Binding StatusBar.WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
+              <TextBlock Classes="caption mono" Text="{Binding StatusBar.WorkingCount}" VerticalAlignment="Center" Foreground="{DynamicResource FiliInfoTextBrush}"
+                         IsVisible="{Binding StatusBar.WorkingCount, Converter={x:Static shell:ShellConverters.Positive}}" />
             </StackPanel>
             <TextBlock DockPanel.Dock="Left" Classes="caption mono" Text="{Binding Connection.Footer}" TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource FiliTextSecondaryBrush}" VerticalAlignment="Center" />

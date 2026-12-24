@@ -677,9 +677,12 @@ second one running beside it. Crush
   `RetryGate.Wait`. Windows calls WinRT as COM (app id `FiliArrochada.Peguwire`, registered under HKCU at
   the first notification); Linux uses `org.freedesktop.Notifications` over D-Bus.
 - **Code:** `Terminals/AgentAlerts.cs` (`AgentAlertWatch`), `AlertDesk.cs`, `Common/NotificationLink.cs`,
-  `RetryGate.cs`; Desktop `WindowsNotifications`, `LinuxNotifications`, `WindowsTaskbarBadge`; Android
-  `AndroidNotifications`, `KeepRunningService`. Tests: `AgentAlertTests`, `HiddenAlertTests`,
-  `NotificationLinkTests`, `KeepRunningNoticeTests`. The heads' notification code has no unit tests.
+  `RetryGate.cs`; the status bar's counts and the badge's `Shell/StatusBarViewModel.cs`
+  (`MainViewModel.StatusBar`), drawn by `MainWindow.ShowBadge`; Desktop `WindowsNotifications`,
+  `LinuxNotifications`, `WindowsTaskbarBadge`; Android `AndroidNotifications`, `KeepRunningService`. Tests:
+  `AgentAlertTests`, `HiddenAlertTests`, `NotificationLinkTests`, `KeepRunningNoticeTests`,
+  `StatusBarViewModelTests`; view test *the app badge follows the status bar's counts*. The heads'
+  notification code has no unit tests.
 - **Docs:** design 22 §L step 4, D15; guide 03.
 - **Shipped:** badge 0.2.0; notifications 0.3.0 (on Android from the first APK, 0.3.1); one per agent,
   withdrawn when answered, retried after a refusal 0.4.0.

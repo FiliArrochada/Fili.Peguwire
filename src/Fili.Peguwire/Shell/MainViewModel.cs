@@ -595,43 +595,14 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _hasTab;
     [ObservableProperty] private string _windowTitle = "Peguwire";
 
-    /// <summary>The status bar's counts: "4 terminals · 1 working" (live terminals only).</summary>
-    [ObservableProperty] private string _summary = "";
-
-    /// <summary>"1 needs you" when any terminal does; empty otherwise.</summary>
-    [ObservableProperty] private string _needsYouText = "";
-    [ObservableProperty] private bool _hasNeedsYou;
+    /// <summary>The status bar's counts of every terminal shown, and the app icon's badge (<see cref="StatusBarViewModel"/>).</summary>
+    public StatusBarViewModel StatusBar { get; } = new();
 
     /// <summary>The status bar's reminder of the palette chord: "Ctrl+Shift+P  commands".</summary>
     [ObservableProperty] private string _paletteHint = "";
 
-    /// <summary>The status bar's numbers beside its pictures: live terminals, working ones, ones that need you.
-    /// <see cref="Summary"/> and <see cref="NeedsYouText"/> say the same in words (tooltips, accessible names).</summary>
-    [ObservableProperty] private int _liveCount;
-    [ObservableProperty] private int _workingCount;
-    [ObservableProperty] private int _needsYouCount;
-
-    /// <summary>Live terminals whose turn ended unseen: with <see cref="NeedsYouCount"/>, the app icon's badge.</summary>
-    [ObservableProperty] private int _doneCount;
-
     /// <summary>The palette's chord alone ("Ctrl+Shift+P"), shown beside a keyboard; empty when none is bound.</summary>
     [ObservableProperty] private string _paletteGesture = "";
-
-    internal static (int Live, int Working, int NeedsYou) StatusCounts(IEnumerable<TerminalItemViewModel> items)
-    {
-        var live = items.Where(i => !i.IsEnded).ToList();
-        return (live.Count, live.Count(i => i.State == TerminalDisplayState.Working), live.Count(i => i.State == TerminalDisplayState.NeedsYou));
-    }
-
-    /// <summary>The status bar's counts for <paramref name="items"/>: live terminals and working ones, then who needs you.</summary>
-    internal static (string Summary, string NeedsYou) StatusSummary(IEnumerable<TerminalItemViewModel> items)
-    {
-        var live = items.Where(i => !i.IsEnded).ToList();
-        var working = live.Count(i => i.State == TerminalDisplayState.Working);
-        var needYou = live.Count(i => i.State == TerminalDisplayState.NeedsYou);
-        var summary = Count(live.Count, Tr.Summary_TerminalsOne, Tr.Summary_TerminalsMany) + (working > 0 ? " · " + Fmt(Tr.Summary_Working, working) : "");
-        return (summary, needYou > 0 ? Count(needYou, Tr.Summary_NeedYouOne, Tr.Summary_NeedYouMany) : "");
-    }
 
     partial void OnSelectedNodeChanged(object? value)
     {
@@ -852,10 +823,7 @@ public sealed partial class MainViewModel : ObservableObject
             Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
             Valley.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
-            (Summary, NeedsYouText) = StatusSummary(all);
-            (LiveCount, WorkingCount, NeedsYouCount) = StatusCounts(all);
-            DoneCount = all.Count(i => !i.IsEnded && i.State == TerminalDisplayState.Done);
-            HasNeedsYou = NeedsYouText.Length > 0;
+            StatusBar.Sync(all);
             _alerts.Check(all, ShowsPasture);
             SaveView();
         }

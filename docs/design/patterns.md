@@ -44,6 +44,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Screen readers, keyboard and focus | every icon button named | none: a rule and a test (`IconTests`) | `AutomationProperties.Name` | n/a |
 | Narrow screens and touch | two layouts from one view model | none: classes on the view (`compact`, `touch`) | `MainView`, `MainViewModel.OnePane` | n/a |
 | Dialogs and notices | a window on the desktop, an overlay on a phone; chords and failures around each | Strategy (`WindowDialogHost`, `OverlayDialogHost`) + Decorator (`ChordDialogHost`, `ReportingDialogHost`) | `IDialogHost` and its four classes | in place |
+| The status bar's counts and the app icon's badge | numbers and words of every terminal shown, the badge redrawn as they change | a view model of its own, composed by the window (P1, step 4); Observer for the badge | `StatusBarViewModel`, `MainViewModel.StatusBar`, `MainWindow.ShowBadge` | in place |
 | The notice and recent messages | one message at a time, an error kept until dismissed, the last ten kept | a view model of its own, composed by the window (P1, step 3) | `NoticesViewModel`, `MainViewModel.Notices` | in place |
 | One-time tips, Get started | shown once, remembered in settings | none | `Tips`, `GetStarted` | n/a |
 | Four languages | one contract, four classes, switchable live | Strategy per language + Observer for the live switch | `IMessages`, `ITranslations`, `Localizer` (`INotifyPropertyChanged`) | in place |
@@ -126,6 +127,10 @@ In order of benefit; each is in plan.md, waiting for the owner.
   `MainViewModel` keeps the rows' names, mail and asks, and what is selected. Step 3 (2026-12-23):
   the notice and recent messages are `NoticesViewModel` (`NoticesViewModelTests`); `MainViewModel`
   keeps `ShowNotice`/`ShowError`, which hand on to it, and opening *Recent messages*, which needs the view.
+  Step 4 (2026-12-24): the status bar's counts are `StatusBarViewModel` (`StatusBarViewModelTests`, and a
+  view test that the badge follows them); the palette's hint and the window title stay, set by the chords
+  and the title. The row menu stays a partial file: it calls some twenty of the window's own actions and
+  holds no state, so taking it out would only add an interface.
 - **P2 Agents known by name in about 20 files (to fix).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan

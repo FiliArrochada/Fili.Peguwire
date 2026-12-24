@@ -231,7 +231,7 @@ public sealed class ViewTests : IAsyncDisposable
         // t2 is blocked and t3's turn ended unseen: the badge counts one of each.
         FillAsync().GetAwaiter().GetResult();
         Settle();
-        Assert.Equal((1, 1), (_vm.NeedsYouCount, _vm.DoneCount));
+        Assert.Equal((1, 1), (_vm.StatusBar.NeedsYouCount, _vm.StatusBar.DoneCount));
         foreach (var (needsYou, done, scaling) in new[] { (2, 3, 1.0), (1, 0, 1.25), (0, 12, 1.5), (14, 7, 2.0) })
         {
             var png = AppBadgeArt.Png(needsYou, done, scaling);
@@ -1535,6 +1535,40 @@ public sealed class ViewTests : IAsyncDisposable
         {
             await DoneAsync(window);
         }
+    }
+
+    /// <summary>The app icon's badge follows the status bar's counts as they change, not only when the window opens.</summary>
+    [AvaloniaFact]
+    public async Task The_app_badge_follows_the_status_bars_counts()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var badge = new RecordingBadge();
+        var window = new MainWindow { DataContext = _vm, Width = 1280, Height = 800, Badge = badge };
+        try
+        {
+            window.Show();
+            Settle();
+            Assert.Null(badge.Shown.LastOrDefault().Picture); // nothing waits yet: no badge
+
+            // t2 is blocked and t3's turn ended unseen.
+            await FillAsync();
+            Settle();
+
+            Assert.Equal((1, 1), (_vm.StatusBar.NeedsYouCount, _vm.StatusBar.DoneCount));
+            Assert.NotNull(badge.Shown.Last().Picture);
+            Assert.Equal(AppBadgeArt.Description(1, 1), badge.Shown.Last().Description);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    sealed class RecordingBadge : IAppBadge
+    {
+        public List<(byte[]? Picture, string Description)> Shown { get; } = [];
+        public void Show(Window window, byte[]? picture, string description) => Shown.Add((picture, description));
     }
 
     /// <summary>

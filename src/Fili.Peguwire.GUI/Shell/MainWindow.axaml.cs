@@ -33,9 +33,9 @@ public partial class MainWindow : Window
             if (ViewModel is { } vm)
             {
                 vm.Updates.RestartRequested += Close;
-                vm.PropertyChanged += (_, e) =>
+                vm.StatusBar.PropertyChanged += (_, e) =>
                 {
-                    if (e.PropertyName is nameof(MainViewModel.NeedsYouCount) or nameof(MainViewModel.DoneCount))
+                    if (e.PropertyName is nameof(StatusBarViewModel.NeedsYouCount) or nameof(StatusBarViewModel.DoneCount))
                         ShowBadge();
                 };
             }
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
     {
         if (Badge is null || ViewModel is not { } vm || !IsVisible)
             return;
-        var counts = (vm.NeedsYouCount, vm.DoneCount);
+        var counts = (vm.StatusBar.NeedsYouCount, vm.StatusBar.DoneCount);
         if (!force && counts == _badgeShown)
             return;
         _badgeShown = counts;

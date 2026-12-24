@@ -76,10 +76,10 @@ public class TerminalListViewModelTests
             T("t5", state: TerminalStates.Finished),
         }.Select(t => new TerminalItemViewModel(t));
 
-        Assert.Equal(("4 terminals · 2 working", "1 needs action"), Fili.Peguwire.Shell.MainViewModel.StatusSummary(rows));
-        Assert.Equal(("1 terminal", ""), Fili.Peguwire.Shell.MainViewModel.StatusSummary([new TerminalItemViewModel(T())]));
+        Assert.Equal(("4 terminals · 2 working", "1 needs action"), Fili.Peguwire.Shell.StatusBarViewModel.StatusSummary(rows));
+        Assert.Equal(("1 terminal", ""), Fili.Peguwire.Shell.StatusBarViewModel.StatusSummary([new TerminalItemViewModel(T())]));
         // The numbers the bar shows beside its pictures say the same as the words.
-        Assert.Equal((4, 2, 1), Fili.Peguwire.Shell.MainViewModel.StatusCounts(rows));
+        Assert.Equal((4, 2, 1), Fili.Peguwire.Shell.StatusBarViewModel.StatusCounts(rows));
     }
 
     [Fact]

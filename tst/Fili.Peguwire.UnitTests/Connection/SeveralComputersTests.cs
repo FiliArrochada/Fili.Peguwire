@@ -126,12 +126,12 @@ public sealed class SeveralComputersTests : IAsyncDisposable
 
         Assert.DoesNotContain(_here.Tree.Loose, t => t.Address == "box-m/t2");
         Assert.Contains(_box.Tree.Loose, t => t.Address == "t2");
-        Assert.Equal(3, _vm.LiveCount);   // here t1, box t1 and t2: box's t2 counted once
+        Assert.Equal(3, _vm.StatusBar.LiveCount);   // here t1, box t1 and t2: box's t2 counted once
 
         // box drops: its terminals are still reachable through this core's machine, so they show here again.
         _box.Connection.IsConnected = false;
         Assert.Contains(_here.Tree.Loose, t => t.Address == "box-m/t2");
-        Assert.Equal(4, _vm.LiveCount);
+        Assert.Equal(4, _vm.StatusBar.LiveCount);
     }
 
     [Fact]
