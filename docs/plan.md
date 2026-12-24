@@ -353,10 +353,10 @@ tests green before and after.
 - **P1 (done, 2026-12-24): `MainViewModel` is a god class.** Five features taken out into what it
   composes (Machines pane, sidebar tree, notices, status bar, proposals); the panes and slots stay, with
   the reason in patterns.md.
-- **P2 (in progress): agents are known by name in about 20 files.** One `AgentKind` descriptor per agent
-  in `Fili.Peguwire.Agents`, and a Registry the switches read. Steps 1 and 2 are done (resume table, id
-  shapes, counts, colours; setup's `SetupKind` rows); left: the reporter's adapters, the skill's readers
-  and the local brain's names.
+- **P2 (done, 2026-12-24): agents are known by name in about 20 files.** One `AgentKind` per agent in
+  `Fili.Peguwire.Agents` and one `SetupKind` per agent in the app, read in place of the switches; the
+  reporter's adapters and the skill's readers held to them by tests; the local brain's names stay, with
+  the reason in patterns.md.
 - **P3 (to fix): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
   attached behaviour.
 - **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.

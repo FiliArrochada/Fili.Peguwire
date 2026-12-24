@@ -74,8 +74,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   numbers and ids only; `FailedCall` only from a stated failure), listed in `Reporter.Adapters`; its
   `SetupAgent` value and its `SetupKind` row in `AgentSetup/SetupKinds.cs` (title, folder, settings file,
   its insert-only plan from `SetupPlans`' helpers, which must deliver `TurnEnds`); its `AgentKind` in
-  `Fili.Peguwire.Agents/AgentKinds.cs` (command line, session id shape, what its reporter counts); then
-  its name wherever the app still lists agents by hand (find an existing one, e.g. `OpenCode`). Tests beside `ClaudeAdapterTests` and
+  `Fili.Peguwire.Agents/AgentKinds.cs` (command line, session id shape, what its reporter counts); and,
+  if it reads skills, its name in `AgentSkill.Agents`. `AgentKindsTests` and `SetupKindsTests` fail until
+  the adapters, the setup rows and the kinds name the same agents. Tests beside `ClaudeAdapterTests` and
   in `SetupPlansTests`, and its lines in `SetupKindsTests`; update `docs/built.md`'s *What each agent reports*.
 - **Add a pairing way in:** project `Fili.Peguwire.Transport.<Type>` (referencing only
   `Fili.Peguwire.Transport`: its code kind, carrier, `IPairingTransport`), the giving side in

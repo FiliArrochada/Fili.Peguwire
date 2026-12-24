@@ -69,7 +69,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 |---|---|---|---|---|
 | The `peguwire report` reporter | one record from many agents' different hooks | Adapter per agent, chosen from a list (Strategy + Registry) | `IAgentAdapter` (`ClaudeAdapter`, `CopilotAdapter`, `CodexAdapter`, `GeminiAdapter`, `OpenCodeAdapter`, `HookAgentAdapter`), `Reporter.Adapters` | in place |
 | Where the reporter writes | the core, a file, a test | Strategy (sinks) | `IRecordStore`, `ILabelSink`, `IStatusOut`, `IHistorySink` | in place |
-| Knowing an agent across the app | each new agent is spelt by name in about 20 files: setup plans, resume table, session ids, stats, compare, programs, Start fresh | Registry of descriptors (`AgentKind`, P2): the resume table, id shapes, counts and colours read it (step 1); setup has one `SetupKind` per agent by the same name (step 2); the reporter's adapters still switch on the name | `AgentKinds`, `AgentSessions`, `SessionIds`, `AgentStats`, `CompareViewModel`, `SetupKinds`; still by name: `Reporter.Adapters`, `AgentSkill.Agents`, `LocalBrain` | in part (P2) |
+| Knowing an agent across the app | each new agent is spelt by name in about 20 files: setup plans, resume table, session ids, stats, compare, programs, Start fresh | Registry of descriptors (`AgentKind`, P2): the resume table, id shapes, counts and colours read it (step 1); setup has one `SetupKind` per agent by the same name (step 2); the reporter's adapters, a list the agents library cannot reach, are held to the same names by a test (step 3) | `AgentKinds`, `AgentSessions`, `SessionIds`, `AgentStats`, `CompareViewModel`, `SetupKinds`, `Reporter.Adapters` (`AgentKindsTests`), `AgentSkill.Agents` (`AgentTeachingTests`) | in place |
 | Set up reporting | insert-only edits, shown and confirmed first | Command (a plan applied and removed byte for byte) | `SetupPlan`, `AgentSetupService`, `TextDiff` | in place |
 | Context, tokens, cost and usage limits | numbers read from one record | none: a view model over the record | `AgentReport`, `UsagePace` | n/a |
 | Alerts and system notifications | a change seen in one place, told in the window or by the system | Observer + Strategy for the system's notifier | `AgentAlertWatch`, `AlertDesk`, `ISystemNotifications` (Windows, Linux, Android) | in place |
@@ -138,7 +138,7 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   focused pane, workspace and tab, the layout store, attaching and one-pane mode, and `Slots` is read in
   about twenty places, so taking them out would move the window's own state behind a wide interface. The
   divider held while dragged is some thirty lines, tested where it is.
-- **P2 Agents known by name in about 20 files (in progress).** Adding an agent means finding every
+- **P2 Agents known by name in about 20 files (done, 2026-12-24).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan
   factory), and a Registry the switches read. The force is real: 21 agents resume today (design 32), and six more wait in it.
@@ -148,9 +148,12 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   setup's seven switches on `SetupAgent` (folder, settings file, second file and its text, skill file,
   title, plan, programs) are one `SetupKind` row per agent in `AgentSetup/SetupKinds.cs`, in the app
   because a plan is the app's; a test holds its names to the `AgentKind`s', and `SetupKindsTests` pins
-  every agent's folders, files and title as they were before the move. Next: the reporter's adapters,
-  then the skill's readers and the local brain's names, which need a reference to `Fili.Peguwire.Agents`
-  or stay with a reason.
+  every agent's folders, files and title as they were before the move. Step 3 (2026-12-24): the reporter's
+  adapters stay a list in the command (an adapter is the command's code, which the agents library cannot
+  reach), held to the kinds' names by `AgentKindsTests`; the skill's readers (`AgentSkill.Agents`, in the
+  layout library, which stays reference-free) were already held to the setup rows with a skill file by
+  `AgentTeachingTests`. The local brain's names stay as written: they are the words its fact check
+  accepts beside what the terminals report, and taking every agent would loosen the check. P2 ends there.
 - **P3 `MainView.axaml.cs` code-behind (to fix).** Drag-and-drop, chords and tree handling. Proposal:
   move each into an attached behaviour (`TerminalDrag` already is one in part). Lower risk, lower
   gain.
