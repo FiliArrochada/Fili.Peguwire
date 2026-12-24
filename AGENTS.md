@@ -364,7 +364,7 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   from the new list. Every ComboBox's `SelectedItem` binding takes `ShellConverters.KeepChoice`, which
   keeps that null out (`ComboBoxTests` checks every view); never guard each view model by hand.
 - **A right press selects a `TreeView`/`ListBox` item**, and selecting a row opens it: the tree
-  swallows right presses in a tunnel handler.
+  swallows right presses in a tunnel handler (`SidebarTreeRows`, made before the drag's).
 - **Velopack restarts without the command line** unless `WaitExitThenApplyUpdates` gets it back
   (`VelopackUpdateClient` passes it), or an updated `--session` run comes back on the default core.
 - **`vpk pack` refuses a version `artifacts/releases` already holds**: raise `<Version>` or delete it.

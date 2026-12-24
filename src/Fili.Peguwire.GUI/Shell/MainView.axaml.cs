@@ -272,9 +272,6 @@ public partial class MainView : UserControl
         KeyRowKeys.AddHandler(Button.ClickEvent, OnKeyRowClick);
         // A letter typed on the touch keyboard while Ctrl or Alt is held there is that chord (Ctrl+C).
         AddHandler(TextInputEvent, OnHeldText, RoutingStrategies.Tunnel);
-        // A row's ⋮ opens the menu a right click would.
-        Tree.AddHandler(Button.ClickEvent, OnRowMenuClick);
-        Tree.AddHandler(Button.ClickEvent, OnRowToggleClick);
         PaletteHintButton.Click += (_, _) => OpenPalette();
         PaletteSearchButton.Click += (_, _) => OpenPalette();
         // A narrow view (a phone) has no room for the sidebar beside the panes: it becomes a drawer.
@@ -379,10 +376,9 @@ public partial class MainView : UserControl
         };
         DetachedFromVisualTree += (_, _) => ages.Stop();
         // The agents list may take up to half the sidebar (less its header), never pushing the tree out;
-        // either can be folded by its heading, and the one left open takes the room (ApplyFolds).
-        Sidebar.SizeChanged += (_, _) => ApplyFolds();
-        TreeFold.IsCheckedChanged += (_, _) => FoldChanged();
-        AgentsFold.IsCheckedChanged += (_, _) => FoldChanged();
+        // either can be folded by its heading, and the one left open takes the room.
+        _folds = new SidebarFolds(TreeFold, AgentsFold, TreeHost, AgentsScroll, SidebarSections, Sidebar,
+            (tree, agents) => ViewModel?.SaveSidebarFolds(tree, agents));
         // App chords are taken on the way down, before the terminal control sees the key. On the
         // window, not this view: with focus nowhere (a screen reader moved it off, or the control that
         // had it went away) keys go to the window alone, and Ctrl+Shift+P did nothing.
@@ -397,12 +393,17 @@ public partial class MainView : UserControl
         AddHandler(GotFocusEvent, (_, e) => ViewModel?.KeyboardFocusIn(SlotOf(e.Source)), RoutingStrategies.Bubble, handledEventsToo: true);
         // Tunnel: the terminal control handles its own pointer events.
         PaneGrid.AddHandler(PointerPressedEvent, OnPanePointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
-        Tree.ContextRequested += OnTreeContextRequested;
-        // A right press would select the row, and selecting opens it: the menu alone must not move panes.
-        Tree.AddHandler(PointerPressedEvent, IgnoreRightPress, RoutingStrategies.Tunnel);
+        // Esc, right presses, row menus, row icons and open state; before the drag's press handler, so a right
+        // press is handled first. A long press that became a menu is not a tap: the row must not open on lift.
+        _ = new SidebarTreeRows(Tree, NodeMenu, OpenMenu, _drag.MenuOpened, () =>
+        {
+            if (ViewModel is not { } vm)
+                return false;
+            vm.RefocusPane();
+            return true;
+        });
         // Terminals are dragged from the sidebar or a pane's title bar onto a pane (M9).
         Tree.AddHandler(PointerPressedEvent, OnTreePointerPressed, RoutingStrategies.Tunnel);
-        Tree.KeyDown += OnTreeKeyDown;
         PaneGrid.AddHandler(PointerPressedEvent, OnPaneTitlePressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         // The pane header's agent summary opens every fact the agent's hooks reported; its cue to start
         // fresh opens the same confirmation as the row menu's Start fresh with handoff (design 22 D21).
@@ -454,8 +455,6 @@ public partial class MainView : UserControl
         Tree.AddHandler(DragDrop.DragLeaveEvent, (_, _) => { ClearSidebarDrop(); StopDragScroll(); });
         Tree.AddHandler(DragDrop.DropEvent, OnSidebarDrop);
         _ = new DividerDrag(DividerLayer, () => ViewModel is { } layout ? new Dividers(layout) : null, Fire);
-        // Computers and workspaces open by default and remember it, and their icons read it from the view model.
-        Tree.ContainerPrepared += BindExpanded;
         PaletteBox.KeyDown += OnPaletteKey;
         // One click or tap on an entry runs it, as Enter does (the press has already selected it); a tap
         // on the list's scroll bar or padding does nothing.
@@ -472,7 +471,7 @@ public partial class MainView : UserControl
             _sidebarHidden = vm.SidebarHidden;
             ApplySidebarShown();
             ApplySidebarWidth();
-            RestoreFolds(vm);
+            _folds.Restore(vm.SidebarTreeFolded, vm.SidebarAgentsFolded);
             // The language menu has its items before it is ever opened (an empty MenuFlyout does not open, so filling
             // it only as it opens left the button doing nothing), and again whenever the language changes.
             FillLanguageMenu();
@@ -672,6 +671,7 @@ public partial class MainView : UserControl
 
     /// <summary>Dragging a terminal onto a pane or the sidebar.</summary>
     readonly TerminalDrag _drag;
+    readonly SidebarFolds _folds;
 
     void OnTreePointerPressed(object? sender, PointerPressedEventArgs e) => _drag.OnTreePointerPressed(sender, e);
 
@@ -725,21 +725,6 @@ public partial class MainView : UserControl
         var how = _touch ? NavigationMethod.Unspecified : NavigationMethod.Tab;
         if (row is null || !row.Focus(how))
             Tree.Focus(how);
-    }
-
-    void OnTreeKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && ViewModel is { } vm)
-        {
-            vm.RefocusPane();
-            e.Handled = true;
-        }
-    }
-
-    static void IgnoreRightPress(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is Visual v && e.GetCurrentPoint(v).Properties.IsRightButtonPressed)
-            e.Handled = true;
     }
 
     void OnChord(object? sender, KeyEventArgs e)
@@ -859,62 +844,6 @@ public partial class MainView : UserControl
         await vm.Palette.RunSelectedAsync();
         if (!vm.Palette.IsOpen)
             vm.FocusPane(FocusedIndex(vm));
-    }
-
-    /// <summary>A right click, a long press or the menu key on a row: its menu.</summary>
-    void OnTreeContextRequested(object? sender, ContextRequestedEventArgs e)
-    {
-        // A long press that became a menu is not a tap: the row must not open as well when the finger lifts.
-        _drag.MenuOpened();
-        if ((e.Source as Control)?.DataContext is not { } node || NodeMenu(node) is not { } menu)
-            return;
-        OpenMenu(menu, e.Source as Control);
-        e.Handled = true;
-    }
-
-    /// <summary>
-    /// Ties a computer's or a workspace's row open state to its view model, two ways, at every level: with
-    /// several computers a workspace is a computer's child, prepared by that row and not by the tree, so a
-    /// handler on the tree alone left it unbound (its icon never showed it closed, nor was that kept).
-    /// </summary>
-    void BindExpanded(object? sender, ContainerPreparedEventArgs e)
-    {
-        if (e.Container is not TreeViewItem item)
-            return;
-        if (item.DataContext is WorkspaceGroupViewModel or Connection.ComputerNodeViewModel)
-            item.Bind(TreeViewItem.IsExpandedProperty, new Binding(nameof(WorkspaceGroupViewModel.IsExpanded)) { Mode = BindingMode.TwoWay });
-        else
-            item.ClearValue(TreeViewItem.IsExpandedProperty); // a container reused for a terminal row keeps no binding to a property it lacks
-        // Its own children (a computer's workspaces): once per container, however often it is prepared.
-        item.ContainerPrepared -= BindExpanded;
-        item.ContainerPrepared += BindExpanded;
-    }
-
-    /// <summary>
-    /// A computer's or a workspace's icon: opens or closes its own row (the tree shows no expand arrow). The row's
-    /// IsExpanded is bound to its view model's, so the choice is kept as the arrow's was.
-    /// </summary>
-    void OnRowToggleClick(object? sender, RoutedEventArgs e)
-    {
-        if (e.Source is not Button { Classes: var c } button || !c.Contains("rowToggle")
-            || button.FindAncestorOfType<TreeViewItem>() is not { } row)
-            return;
-        e.Handled = true;
-        row.IsExpanded = !row.IsExpanded;
-    }
-
-    /// <summary>A row's ⋮: the same menu as a right click, under the button.</summary>
-    void OnRowMenuClick(object? sender, RoutedEventArgs e)
-    {
-        if (e.Source is not Button { Classes: var c } button || !c.Contains("rowMenu") || button.DataContext is not { } node)
-            return;
-        e.Handled = true;
-        if (NodeMenu(node) is { } menu)
-        {
-            menu.PlacementTarget = button;
-            menu.Placement = PlacementMode.BottomEdgeAlignedRight;
-            OpenMenu(menu, button);
-        }
     }
 
     /// <summary>A key of the touch key row, to the focused terminal; Ctrl and Alt there are toggles.</summary>
@@ -1066,49 +995,6 @@ public partial class MainView : UserControl
         if (await _ask.Confirm(question.Title, question.Body, Tr.Handoff_Confirm, destructive: true, windowTitle: Tr.Handoff_Confirm,
                 literals: StartFresh.Shown(plan, terminal.Title), icon: MaterialIconKind.Autorenew))
             await vm.StartFreshConfirmedAsync(terminal, plan);
-    }
-
-    /// <summary>
-    /// The sidebar's folds (its tree's and its agents' headings): a folded section keeps its heading only.
-    /// While both are open the tree fills and the agents take up to half the sidebar; with the tree folded
-    /// the agents take all the room it gave up, so on a short screen either can have it.
-    /// </summary>
-    void FoldChanged()
-    {
-        ApplyFolds();
-        if (!_restoringFolds)
-            ViewModel?.SaveSidebarFolds(TreeFold.IsChecked == true, AgentsFold.IsChecked == true);
-    }
-
-    /// <summary>Set while the folds are put back as this device kept them, so the first one set saves nothing over the second.</summary>
-    bool _restoringFolds;
-
-    /// <summary>The folds as this device kept them (settings, per device).</summary>
-    void RestoreFolds(MainViewModel vm)
-    {
-        _restoringFolds = true;
-        try
-        {
-            TreeFold.IsChecked = vm.SidebarTreeFolded;
-            AgentsFold.IsChecked = vm.SidebarAgentsFolded;
-        }
-        finally
-        {
-            _restoringFolds = false;
-        }
-        ApplyFolds();
-    }
-
-    void ApplyFolds()
-    {
-        var treeOpen = TreeFold.IsChecked != true;
-        var agentsOpen = AgentsFold.IsChecked != true;
-        TreeHost.IsVisible = treeOpen;
-        AgentsScroll.IsVisible = agentsOpen;
-        var rows = SidebarSections.RowDefinitions;
-        rows[1].Height = treeOpen ? GridLength.Star : GridLength.Auto;
-        rows[2].Height = treeOpen || !agentsOpen ? GridLength.Auto : GridLength.Star;
-        AgentsScroll.MaxHeight = treeOpen ? Math.Max(120, Sidebar.Bounds.Height / 2 - 40) : double.PositiveInfinity;
     }
 
     /// <summary>

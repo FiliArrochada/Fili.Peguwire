@@ -98,10 +98,11 @@ platform). *Seen live* records where a person or a live run saw it work.
   its default width; the sidebar's width is `settings.json` `SidebarWidth`, within `SidebarWidths`.
 - **Code:** `Workspaces/` (`WorkspaceDocument`, `WorkspaceStore`, `LayoutPlanner`, `SplitLayout`,
   `WorkspaceTreeViewModel`, `PaneRef`), `Shell/UnitPanel.cs`, `PaneSlotViewModel.cs`, `MainViewModel`;
-  the sidebar's edge `Shell/SidebarGripDrag.cs`, the dividers `Shell/DividerDrag.cs`.
+  the sidebar's edge `Shell/SidebarGripDrag.cs`, the dividers `Shell/DividerDrag.cs`, the tree's keys,
+  presses, menus and open rows `Shell/SidebarTreeRows.cs`, its folds `Shell/SidebarFolds.cs`.
   Tests: `WorkspaceDocumentTests`, `WorkspaceStoreTests`, `LayoutPlannerTests`, `SplitLayoutTests`,
   `WorkspaceTreeViewModelTests`, `MainViewModelTests`; view tests (sidebar drag, edge scroll, divider drag,
-  the sidebar's edge and the dividers, each in the main view and on its own).
+  the sidebar's edge, the dividers, the tree's rows and the folds, each in the main view and on its own).
 - **Docs:** ADR-0006, 0012, 0018; guide 04.
 - **Shipped:** 0.1.0; live divider drag and split-instead-of-replace 0.1.1; a terminal in no workspace
   on its own 0.1.2.

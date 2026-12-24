@@ -1944,6 +1944,95 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// The folds on controls of their own, no main view: putting them back as kept saves nothing, a fold the
+    /// person changes is saved, and a folded tree gives the agents its room.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Sidebar_folds_put_back_save_nothing_and_a_folded_tree_gives_the_agents_its_room()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var treeFold = new Avalonia.Controls.Primitives.ToggleButton();
+        var agentsFold = new Avalonia.Controls.Primitives.ToggleButton();
+        var treeHost = new Border();
+        var agents = new Border();
+        var sections = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        sections.Children.Add(treeHost);
+        sections.Children.Add(agents);
+        Grid.SetRow(treeHost, 1);
+        Grid.SetRow(agents, 2);
+        var saved = new List<(bool Tree, bool Agents)>();
+        var folds = new SidebarFolds(treeFold, agentsFold, treeHost, agents, sections, sections, (t, a) => saved.Add((t, a)));
+        var window = Show(new StackPanel { Children = { treeFold, agentsFold, sections } }, 400, 600);
+        try
+        {
+            folds.Restore(treeFolded: true, agentsFolded: false);
+            Assert.Empty(saved);
+            Assert.False(treeHost.IsVisible);
+            Assert.True(agents.IsVisible);
+            Assert.Equal(GridLength.Star, sections.RowDefinitions[2].Height);    // the agents take the tree's room
+            Assert.True(double.IsPositiveInfinity(agents.MaxHeight));
+
+            treeFold.IsChecked = false;
+            Assert.Equal(new[] { (false, false) }, saved);
+            Assert.True(treeHost.IsVisible);
+            Assert.Equal(GridLength.Auto, sections.RowDefinitions[2].Height);
+            Assert.False(double.IsPositiveInfinity(agents.MaxHeight));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// The tree's handling on a tree of its own, no main view: a right press selects nothing, the menu key's
+    /// request opens the row's menu (and says so first), a row's ⋮ opens it under the button, and Esc goes back.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Sidebar_tree_rows_ignore_a_right_press_open_their_menus_and_go_back_on_escape()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var tree = new TreeView
+        {
+            ItemsSource = new[] { "one", "two" },
+            ItemTemplate = new Avalonia.Controls.Templates.FuncTreeDataTemplate<string>((name, _) => new DockPanel
+            {
+                Children = { new Button { Classes = { "rowMenu" }, Content = "m", [DockPanel.DockProperty] = Dock.Right }, new TextBlock { Text = name } },
+            }, _ => Array.Empty<string>()),
+        };
+        var calls = new List<string>();
+        _ = new SidebarTreeRows(tree, node => new ContextMenu { Tag = node }, (menu, at) => calls.Add($"open {menu.Tag} {at?.GetType().Name}"),
+            () => calls.Add("opened"), () => { calls.Add("escape"); return true; });
+        var window = Show(tree, 400, 300);
+        try
+        {
+            var row = tree.GetVisualDescendants().OfType<TreeViewItem>().First(i => i.DataContext is "two");
+            var at = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Settle();
+            Assert.Null(tree.SelectedItem);                                     // the right press selected (opened) nothing
+            Assert.Equal(2, calls.Count);                                       // the right click asked for the menu
+            Assert.Equal("opened", calls[0]);                                   // told before the menu opens
+            Assert.StartsWith("open two ", calls[1], StringComparison.Ordinal);  // the row clicked, wherever in it
+
+            calls.Clear();
+            row.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("rowMenu")).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(new[] { "open two Button" }, calls);                    // the ⋮: under the button
+
+            row.Focus();
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Contains("escape", calls);
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
     sealed class RecordingDividers : IDividerTarget
     {
         public List<string> Calls { get; } = new();

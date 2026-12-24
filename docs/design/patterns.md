@@ -32,7 +32,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | New terminal and templates | a line shown before it runs; templates merged across computers | none for the dialog (a view model); the merge is a convergent merge per id (CRDT-like) | `NewTerminalViewModel`, `AgentStart.Plan`, `SavedTemplatesDocument.Merge` | in place |
 | Palette, shortcuts, copy and paste | the same action reached from a chord, a palette entry and a menu | Command (a named action table, rebindable) | `ChordMap`, `MainViewModel.ChordAction`, `CommandPaletteViewModel`, `MenuEntry` | in place |
 | The main window's state | every feature above ended up in one type | a Facade composing view models of its own (P1): Machines pane, sidebar tree, notices, status bar, proposals; the panes and slots stay (2,249 lines, plus four partial files, on 2026-12-24) | `MainViewModel` (+ `.Chords`, `.Notified`, `.Proposals`, `.RowMenu`), `MachinesPaneViewModel`, `SidebarTreeViewModel`, `NoticesViewModel`, `StatusBarViewModel`, `ProposalDesk` | in place |
-| The main view's code-behind | drag, chords, dialogs and tree handling in one file | behaviours that listen to their own controls, made once by the view (P3): the sidebar's edge (step 1), the dividers (step 2); the tree's handling still in the view | `MainView.axaml.cs`, `TerminalDrag`, `SidebarGripDrag`, `DividerDrag` | in part (P3) |
+| The main view's code-behind | drag, chords, dialogs and tree handling in one file | behaviours that listen to their own controls, made once by the view (P3): the sidebar's edge, the dividers, the tree's rows, the folds; dialogs, the palette and chords stay in the view | `MainView.axaml.cs`, `TerminalDrag`, `SidebarGripDrag`, `DividerDrag`, `SidebarTreeRows`, `SidebarFolds` | in place |
 
 ## Look, accessibility and input
 
@@ -154,11 +154,15 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   layout library, which stays reference-free) were already held to the setup rows with a skill file by
   `AgentTeachingTests`. The local brain's names stay as written: they are the words its fact check
   accepts beside what the terminals report, and taking every agent would loosen the check. P2 ends there.
-- **P3 `MainView.axaml.cs` code-behind (in progress).** Drag-and-drop, chords and tree handling. Proposal:
+- **P3 `MainView.axaml.cs` code-behind (done, 2026-12-24).** Drag-and-drop, chords and tree handling. Proposal:
   move each into an attached behaviour (`TerminalDrag` already is one in part). Lower risk, lower
   gain. Step 1 (2026-12-24): the sidebar's edge is `SidebarGripDrag`, which listens to its grip itself
   and is made once by the view; a view test drives it on controls of its own (no main view), beside the
   main view's. Step 2 (2026-12-24): the dividers are `DividerDrag`, over the layer of thumbs, reaching
   the layout through `IDividerTarget` (preview, cancel, store), so its view test records the calls on a
-  bare layer. Next: the tree's handling (Esc, right presses, menus, row buttons, folds). The chord handler stays: six lines that hand the key to `MainViewModel.ChordAction`.
+  bare layer. Step 3 (2026-12-24): the tree's handling is `SidebarTreeRows` (Esc, right presses, the
+  menus a right click and the ⋮ open, row icons, open state) and `SidebarFolds` (the two headings' folds,
+  saved only when the person changes one), each with a view test on bare controls. The code-behind went
+  from 1,251 lines to 1,058. What stays is the view's own: dialogs and confirmations, the palette, the
+  drawer and insets, and drawing a row's menu from `MainViewModel.RowMenu`. The chord handler stays: six lines that hand the key to `MainViewModel.ChordAction`.
 - **P4 `CompanionViewModel` (to fix).** 1,185 lines. Same remedy as P1, once P1 has shown the shape.

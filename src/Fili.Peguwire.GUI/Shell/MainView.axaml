@@ -256,7 +256,7 @@
               </Button>
             </StackPanel>
           </StackPanel>
-          <!-- The tree's heading, the tree, the agents: one grid, so whichever is open takes the room the other gives up when folded (MainView.ApplyFolds). -->
+          <!-- The tree's heading, the tree, the agents: one grid, so whichever is open takes the room the other gives up when folded (SidebarFolds). -->
           <Grid x:Name="SidebarSections" RowDefinitions="Auto,*,Auto">
           <!-- One computer: its workspaces, + a new one. Every computer (docs/design/16): the computers,
                + opens Pair (docs/design/17); each computer's own + adds a workspace there. One list (Settings): workspaces again, + on the shown computer. -->
@@ -271,7 +271,7 @@
                     ToolTip.Tip="{loc:Localize Main_AddComputer}" AutomationProperties.Name="{loc:Localize Main_AddComputer}">
               <PathIcon Data="{icons:PeguIcon LinkPlus}" />
             </Button>
-            <!-- Folds the tree, as the agents' heading folds theirs (MainView.ApplyFolds). -->
+            <!-- Folds the tree, as the agents' heading folds theirs (SidebarFolds). -->
             <ToggleButton x:Name="TreeFold" Classes="sectionFold" HorizontalAlignment="Left"
                           AutomationProperties.Name="{Binding Sidebar.ShowsComputerNodes, Converter={x:Static shell:ShellConverters.TreeHeading}}"
                           ToolTip.Tip="{loc:Localize Main_FoldSection}">
@@ -320,7 +320,7 @@
                 <Setter Property="MinHeight" Value="{DynamicResource PeguTouchRow}" />
               </Style>
               <!-- No expand arrow: a computer's or a workspace's own icon opens and closes it (rowToggle below,
-                   MainView.OnRowToggleClick), so the rows start at the sidebar's edge. The keys still do it too. -->
+                   SidebarTreeRows), so the rows start at the sidebar's edge. The keys still do it too. -->
               <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
                 <Setter Property="IsVisible" Value="False" />
               </Style>
@@ -483,7 +483,7 @@
                   Padding="0,8,0,4" IsVisible="{Binding Agents.HasAny}"
                   Classes.stale="{Binding !TreeConnected}">
             <DockPanel>
-              <!-- The heading folds the list (MainView.ApplyFolds): on a short screen the tree and the agents
+              <!-- The heading folds the list (SidebarFolds): on a short screen the tree and the agents
                    take each other's room, so either can be put away. Its icon (filled open, outlined folded) and the toggle's state say it. -->
               <!-- Beside the heading: the Agents window, the archived sessions compared (design 25). -->
               <DockPanel DockPanel.Dock="Top" Margin="8,0,8,4">
