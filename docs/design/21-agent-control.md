@@ -235,13 +235,46 @@ The text comes from the binary too: `peguwire --skill --as <agent>` prints that 
 the app writes what the reporter on that computer would print, and a test checks each adapter's
 output.
 
+Built (`SetupKinds`, the `Skill:` of each row; `AgentSkill.Agents`):
+
 | Agent | Skill location | Notes |
 |---|---|---|
 | Claude Code | `<CLAUDE_CONFIG_DIR or ~/.claude>/skills/peguwire/SKILL.md` | front matter `name`, `description` |
-| Antigravity (`agy`) | its skills folder [?] | 22a: keeps skills; location to verify |
-| Codex | its skills folder [?] | to verify |
-| Copilot CLI | its skills folder [?] | to verify |
-| OpenCode | its skills folder [?] | to verify |
+| Codex | `<CODEX_HOME or ~/.codex>/skills/peguwire/SKILL.md` | |
+| Copilot CLI | `<COPILOT_HOME or ~/.copilot>/skills/peguwire/SKILL.md` | |
+| OpenCode | `<config>/opencode/skills/peguwire/SKILL.md` | |
+| Gemini CLI | `~/.gemini/skills/peguwire/SKILL.md` | |
+| Antigravity (`agy`) | `~/.gemini/config/skills/peguwire/SKILL.md` | apart from Gemini CLI's |
+
+**Researched 2026-12-24, not built** (each agent's own documentation, read through a web search; a
+folder per skill holding `SKILL.md`, `name` matching the folder, unless noted). Every agent Peguwire
+sets up reporting for documents a user-wide skills folder except Grok Build:
+
+| Agent | User-wide skills folder | Source and notes |
+|---|---|---|
+| Kilo CLI | `~/.kilo/skills/` | kilo.ai docs; also reads `~/.agents/skills/`. Some third-party tables say `~/.kilocode/skills/` (older) |
+| Qwen Code | `~/.qwen/skills/` | qwenlm.github.io docs; read at start, so a running session needs a restart |
+| Droid | `~/.factory/skills/` | docs.factory.ai; also a compatibility scope `.agents/skills/` |
+| Kimi Code | `$KIMI_CODE_HOME/skills/` (default `~/.kimi-code/skills/`) | kimi.com docs; also `~/.agents/skills/`. The older Kimi CLI used `~/.kimi/skills` |
+| Mistral Vibe | `~/.vibe/skills/` | docs.mistral.ai; more folders through `skill_paths` in `config.toml` |
+| Cursor CLI | `~/.cursor/skills/` | cursor.com docs; Cursor's forum reports that the CLI finds fewer skills than the editor, and none from `~/.agents/skills/` (a known bug, no date for a fix) |
+| Kiro CLI | `~/.kiro/skills/` | kiro.dev docs; also `~/.agents/skills/` from 3.7.1. A third-party guide says an agent's JSON must list `skill://~/.kiro/skills/*/SKILL.md`; the docs do not say it is required. To check live |
+| Pi | `~/.pi/agent/skills/` | Pi's own `docs/skills.md`; also `~/.agents/skills/`; a name need not match its folder |
+| Junie | `~/.junie/skills/` (`%USERPROFILE%\.junie\skills\` on Windows) | junie.jetbrains.com docs |
+| Goose | `~/.agents/skills/` | goose-docs.ai calls it the recommended place; also `~/.claude/skills/` and its own config folder. Community guides say `~/.config/goose/skills/` |
+| OpenHands CLI | `~/.openhands/skills/` | docs.openhands.dev |
+| Hermes Agent | `~/.hermes/skills/` | Hermes docs; skills may sit one level down in a category folder; the agent may change or delete any skill there, ours included |
+| Cline | `~/.cline/skills/` | docs.cline.bot; a global skill wins over a project's of the same name; shared by the editor, the CLI and the SDK |
+| Reasonix | `~/.reasonix/skills/<name>.md` (one file, its own format), and it reads `~/.claude/skills/<name>/SKILL.md` | Reasonix's package listing. Taught through Claude Code's folder it would get Claude's text |
+| Grok Build | not documented by xAI | community guides say `.grok/skills/` in a project; it reads `.claude/` too. Left out until xAI documents one |
+
+Two things follow for building it. **Each agent's own folder, never `~/.agents/skills/`**: that folder
+is shared (Kilo, Goose, Kiro, Pi and Kimi read it), and the text is per agent (`--skill --as <agent>`),
+so one file there would teach several agents another's commands. **Agents that also read
+`~/.claude/skills/`** (Cursor, Goose, Reasonix, Grok) would see Claude Code's skill as well as their own
+once both are taught: the same name twice, which each agent settles its own way (the first found, or
+by precedence). Hermes may rewrite a skill in its folder, which *Teach*'s hash check already treats
+as no longer Peguwire's (left alone).
 
 An agent with no skills of its own is not offered the option. Writing into an instructions file
 (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) is left out: those are the person's, often in a repository,

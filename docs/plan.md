@@ -92,7 +92,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   (built.md *Teach agents Peguwire*), for Claude Code, Codex, Copilot CLI, OpenCode, Gemini CLI and
   Antigravity; the skill names the program by where *Teach* copies it. Seen in a real Claude Code
   session (built.md), which led to the skill showing how to put yourself on a workspace before placing
-  beside you. Left: a skill for agents whose skills folder is not documented yet.
+  beside you. Left: a skill for the other agents Peguwire sets up. Where each keeps its skills was
+  researched 2026-12-24 ([design 21](design/21-agent-control.md) §10.2): all but Grok Build document a
+  user-wide folder; Kiro's may need listing in an agent's settings (to check live) and Reasonix's own
+  format is one file. Each in its own folder, never the shared `~/.agents/skills/`.
 - **Link a joined computer** (*Let this computer's terminals reach it*, `peguwire link`/`unlink`).
   Source: design 21 §9.1. State: decided, unblocked. hc 0.1.21's redial, seen 2026-12-14 with the
   Windows test VM as the far end: a dropped `--via` link reads `connecting`, then `unreachable`
