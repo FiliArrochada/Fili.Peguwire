@@ -69,7 +69,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 |---|---|---|---|---|
 | The `peguwire report` reporter | one record from many agents' different hooks | Adapter per agent, chosen from a list (Strategy + Registry) | `IAgentAdapter` (`ClaudeAdapter`, `CopilotAdapter`, `CodexAdapter`, `GeminiAdapter`, `OpenCodeAdapter`, `HookAgentAdapter`), `Reporter.Adapters` | in place |
 | Where the reporter writes | the core, a file, a test | Strategy (sinks) | `IRecordStore`, `ILabelSink`, `IStatusOut`, `IHistorySink` | in place |
-| Knowing an agent across the app | each new agent is spelt by name in about 20 files: setup plans, resume table, session ids, stats, compare, programs, Start fresh | none today: switches on the agent's name that grow with every agent | `SetupPlans.Plan` (`agent switch`), `AgentSessions`, `SessionIds`, `AgentPrograms`, `AgentStats`, `CompareViewModel`, `StartFresh` | to fix (P2) |
+| Knowing an agent across the app | each new agent is spelt by name in about 20 files: setup plans, resume table, session ids, stats, compare, programs, Start fresh | Registry of descriptors (`AgentKind`, P2): the resume table, id shapes, counts and colours read it (step 1); setup and the reporter's adapters still switch on the name | `AgentKinds`, `AgentSessions`, `SessionIds`, `AgentStats`, `CompareViewModel`; still by name: `SetupPlans.Plan` (`agent switch`), `SetupAgent`, `Reporter.Adapters`, `AgentSkill.Agents`, `LocalBrain` | in part (P2) |
 | Set up reporting | insert-only edits, shown and confirmed first | Command (a plan applied and removed byte for byte) | `SetupPlan`, `AgentSetupService`, `TextDiff` | in place |
 | Context, tokens, cost and usage limits | numbers read from one record | none: a view model over the record | `AgentReport`, `UsagePace` | n/a |
 | Alerts and system notifications | a change seen in one place, told in the window or by the system | Observer + Strategy for the system's notifier | `AgentAlertWatch`, `AlertDesk`, `ISystemNotifications` (Windows, Linux, Android) | in place |
@@ -114,9 +114,9 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 
 ## Rows to build or fix
 
-In order of benefit; each is in plan.md, waiting for the owner.
+In order of benefit; each is in plan.md. The owner chose to build each (D101).
 
-- **P1 `MainViewModel` is a god class (to fix).** About 2,400 lines plus four partial files hold the
+- **P1 `MainViewModel` is a god class (done, 2026-12-24).** About 2,400 lines plus four partial files hold the
   sidebar tree, the Machines pane, panes and slots, chords, notices, proposals and the row menu.
   Most bugs this month landed here (D99 and the pane shown twice). Proposal: take out one feature at
   a time into its own view model, which `MainViewModel` composes (a Facade over children). The first
@@ -134,10 +134,19 @@ In order of benefit; each is in plan.md, waiting for the owner.
   holds no state, so taking it out would only add an interface. Step 5 (2026-12-24): the companion's
   proposals are `ProposalDesk` (tests in `MainViewModelProposalTests`); `MainViewModel` keeps the
   `Companion` panel, `UseProposals`, which hands on to it, and focusing the pane that shows a terminal.
-- **P2 Agents known by name in about 20 files (to fix).** Adding an agent means finding every
+  P1 ends there (2026-12-24). The panes and slots stay: `SyncSlots` reads and writes the window's
+  focused pane, workspace and tab, the layout store, attaching and one-pane mode, and `Slots` is read in
+  about twenty places, so taking them out would move the window's own state behind a wide interface. The
+  divider held while dragged is some thirty lines, tested where it is.
+- **P2 Agents known by name in about 20 files (in progress).** Adding an agent means finding every
   switch (AGENTS.md: "find an existing one, e.g. `OpenCode`"). Proposal: one `AgentKind` descriptor
   per agent in `Fili.Peguwire.Agents` (name, resume form, session id rule, programs, setup plan
   factory), and a Registry the switches read. The force is real: 21 agents resume today (design 32), and six more wait in it.
+  Step 1 (2026-12-24): `AgentKind` and `AgentKinds.All` in `Fili.Peguwire.Agents`, one per agent with its
+  command line, id shape, what its reporter counts and its comparison colour; `AgentSessions`,
+  `SessionIds`, `AgentStats` and `CompareViewModel` read it (`AgentKindsTests`). Next: the setup side
+  (`SetupAgent`: display name, settings folder, plan), then the reporter's adapters, the skill's readers and
+  the local brain's names, which need a reference to `Fili.Peguwire.Agents` or stay with a reason.
 - **P3 `MainView.axaml.cs` code-behind (to fix).** Drag-and-drop, chords and tree handling. Proposal:
   move each into an attached behaviour (`TerminalDrag` already is one in part). Lower risk, lower
   gain.

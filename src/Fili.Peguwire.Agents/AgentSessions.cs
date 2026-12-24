@@ -50,71 +50,8 @@ public sealed record AgentRow(
 /// </summary>
 public static class AgentSessions
 {
-    /// <summary>The rows, each seen in the agent's own <c>--help</c> and, for the resume, live (design 32 §5).</summary>
-    public static readonly IReadOnlyList<AgentRow> Rows =
-    [
-        new("claude", ["claude"], ["claude-code", "claude"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: ["--session-id"], Bare: ["--continue", "-c"], PromptFlags: [], PromptChecked: true),
-        new("copilot", ["copilot"], ["copilot"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: [], Bare: ["--continue"], PromptFlags: ["-i", "--interactive"], PromptChecked: true),
-        new("gemini", ["gemini"], ["gemini-cli", "gemini"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: [], Bare: [], PromptFlags: ["-i", "--prompt-interactive"], PromptChecked: true),
-        new("codex", ["codex"], ["codex"], ResumeAt.AfterProgram, "resume",
-            MaybeValue: [], WithValue: [], Bare: [], PromptFlags: [], PromptChecked: true),
-        new("opencode", ["opencode"], ["opencode", "opencode-ai"], ResumeAt.End, "--session",
-            MaybeValue: [], WithValue: ["--session", "-s"], Bare: ["--continue", "-c"], PromptFlags: ["--prompt"], PromptChecked: true),
-        // Made from OpenCode: the same flags (kilo --help, 7.8.40) and -s resumed live (2026-12-12).
-        new("kilo", ["kilo"], ["kilo", "@kilocode"], ResumeAt.End, "--session",
-            MaybeValue: [], WithValue: ["--session", "-s"], Bare: ["--continue", "-c"], PromptFlags: ["--prompt"], PromptChecked: true),
-        // Each resumed live by id on 2026-12-12 (design 32 §5); their --help for the rest.
-        new("droid", ["droid"], ["droid"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: ["--fork"], Bare: ["--last"], PromptFlags: [], PromptChecked: true),
-        // --fork-session makes a resume a new session: dropped, so it resumes the one it names.
-        new("grok", ["grok"], ["grok"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume"], WithValue: [], Bare: ["--continue", "-c", "--fork-session"], PromptFlags: [], PromptChecked: true),
-        new("kimi", ["kimi"], ["kimi", "kimi-code"], ResumeAt.End, "--session",
-            MaybeValue: ["--session", "-S", "--resume", "-r"], WithValue: [], Bare: ["--continue", "-c"], PromptFlags: []),
-        new("vibe", ["vibe"], ["vibe", "mistral-vibe"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume"], WithValue: [], Bare: ["--continue", "-c"], PromptFlags: [], PromptChecked: true),
-        new("cursor", ["cursor-agent"], ["cursor-agent"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume"], WithValue: [], Bare: ["--continue"], PromptFlags: [], PromptChecked: true),
-        // kiro-cli chat --resume-id <id>; -r takes no id (the folder's latest).
-        new("kiro", ["kiro-cli"], ["kiro-cli"], ResumeAt.End, "--resume-id",
-            MaybeValue: [], WithValue: ["--resume-id"], Bare: ["--resume", "-r", "--resume-picker"], PromptFlags: [], Subcommand: "chat", PromptChecked: true),
-        // pi --session <id> resumed live (1.9.1, 2026-12-12); -r opens a picker.
-        new("pi", ["pi"], ["pi-coding-agent", "pi"], ResumeAt.End, "--session",
-            MaybeValue: [], WithValue: ["--session", "--session-id", "--fork"], Bare: ["--continue", "-c", "--resume", "-r"], PromptFlags: [], PromptChecked: true),
-        // junie --session-id <id> resumed live (26.12.1, 2026-12-12); --resume alone takes the latest and
-        // --fork-session copies the session into a new one, so both go.
-        new("junie", ["junie"], ["junie"], ResumeAt.End, "--session-id",
-            MaybeValue: [], WithValue: ["--session-id"], Bare: ["--resume", "--fork-session"], PromptFlags: []),
-        // hermes --resume <id> resumed live (1.0.2, 2026-12-12), as it says at exit; its process is a python -c
-        // launcher, so it is recorded by the terminal's own command.
-        new("hermes", ["hermes"], [], ResumeAt.End, "--resume",
-            MaybeValue: ["--continue", "-c"], WithValue: ["--resume", "-r"], Bare: [], PromptFlags: []),
-        // cline --id <rootSessionId> resumed live (3.0.76, 2026-12-12); it runs as node …/bin/cline. Its -c is
-        // --cwd, not a session. A first prompt is positional, as far as its --help says (not run).
-        new("cline", ["cline"], ["cline"], ResumeAt.End, "--id",
-            MaybeValue: [], WithValue: ["--id"], Bare: [], PromptFlags: []),
-        // reasonix --resume <id> resumed live (2.61.0, 2026-12-12); it runs as node …/bin/reasonix. A bare -r
-        // opens a picker.
-        new("reasonix", ["reasonix"], ["reasonix"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: [], Bare: ["--continue", "-c"], PromptFlags: []),
-        // agy --conversation <id> resumed live (1.5.29, 2026-12-12), and agy prints it at exit; --resume and
-        // -r are its aliases. It reports as antigravity.
-        new("antigravity", ["agy"], [], ResumeAt.End, "--conversation",
-            MaybeValue: [], WithValue: ["--conversation", "--resume", "-r"], Bare: ["--continue", "-c"], PromptFlags: ["-i", "--prompt-interactive"], PromptChecked: true),
-        // openhands --resume <id> resumed live (1.16.0, 2026-12-12); it runs as python …/bin/openhands, a script.
-        new("openhands", ["openhands"], ["openhands"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume"], WithValue: [], Bare: ["--last"], PromptFlags: ["-t", "--task"], PromptChecked: true),
-        // goose session --resume --session-id <id> resumed live (1.63.0, 2026-12-12); --session-id alone is refused.
-        new("goose", ["goose"], [], ResumeAt.End, "--session-id",
-            MaybeValue: [], WithValue: ["--session-id", "--name", "-n", "--path"], Bare: ["--resume", "-r", "--fork"], PromptFlags: [],
-            Subcommand: "session", ResumeFlag: "--resume"),
-        // --resume <id> resumed live (0.29, 2026-12-12); -p is one-shot, so only -i starts a session with a prompt.
-        new("qwen", ["qwen"], ["qwen", "qwen-code"], ResumeAt.End, "--resume",
-            MaybeValue: ["--resume", "-r"], WithValue: [], Bare: ["--continue", "-c"], PromptFlags: ["-i", "--prompt-interactive"], PromptChecked: true),
-    ];
+    /// <summary>The rows, one per agent Peguwire knows (<see cref="AgentKinds"/>, where each is added).</summary>
+    public static readonly IReadOnlyList<AgentRow> Rows = AgentKinds.All.Select(k => k.Session).ToList();
 
     /// <summary>The row of the agent <paramref name="argv"/> runs, by its program's name or its script's folder.</summary>
     public static AgentRow? Of(IReadOnlyList<string> argv)

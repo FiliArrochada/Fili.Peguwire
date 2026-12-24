@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Fili.Peguwire.Agents;
 using Fili.Peguwire.Terminals;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -233,15 +234,8 @@ public sealed partial class CompareViewModel : ObservableObject
     /// apart in both themes (mauve, teal, olive); the palette's brown and blue grey, near each other on
     /// the dark theme, go to the two seen least.
     /// </summary>
-    public static int AgentAccent(string agent) => agent switch
-    {
-        "claude" => 5,
-        "codex" => 0,
-        "gemini" => 4,
-        "copilot" => 1,
-        "opencode" => 3,
-        _ => agent.Aggregate(5, (sum, c) => (sum * 31 + c) % 6),
-    };
+    public static int AgentAccent(string agent) =>
+        AgentKinds.Find(agent)?.Accent ?? agent.Aggregate(5, (sum, c) => (sum * 31 + c) % 6);
 
     static CompareCell Count(int n)
     {

@@ -347,14 +347,16 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   Android APK (0.3.1).
 
 ### Design patterns (D100)
-The map is [design/patterns.md](design/patterns.md). These rows wait for the owner to pick; each is
-a change of its own, with behaviour unchanged and the tests green before and after.
-- **P1 (to fix): `MainViewModel` is a god class.** Take one feature out at a time into a view model
-  it composes; first the sidebar's computers and Machines pane (`SyncTree`, `PaneMachines`,
-  `AwayComputers`).
-- **P2 (to fix): agents are known by name in about 20 files.** One `AgentKind` descriptor per agent
-  in `Fili.Peguwire.Agents`, and a Registry the switches read (`SetupPlans`, `AgentSessions`,
-  `SessionIds`, `AgentPrograms`, `AgentStats`, `CompareViewModel`, `StartFresh`).
+The map is [design/patterns.md](design/patterns.md). The owner chose to build each recommendation, P1
+first, then P2, then P3 and P4 (D101); each is a change of its own, with behaviour unchanged and the
+tests green before and after.
+- **P1 (done, 2026-12-24): `MainViewModel` is a god class.** Five features taken out into what it
+  composes (Machines pane, sidebar tree, notices, status bar, proposals); the panes and slots stay, with
+  the reason in patterns.md.
+- **P2 (in progress): agents are known by name in about 20 files.** One `AgentKind` descriptor per agent
+  in `Fili.Peguwire.Agents`, and a Registry the switches read. Step 1 is done (resume table, id shapes,
+  counts, colours); left: setup (`SetupAgent`, `SetupPlans`), the reporter's adapters, the skill's
+  readers and the local brain's names.
 - **P3 (to fix): `MainView.axaml.cs` holds drag, chords and tree handling.** Move each into an
   attached behaviour.
 - **P4 (to fix): `CompanionViewModel` is 1,185 lines.** The same remedy as P1, after it.

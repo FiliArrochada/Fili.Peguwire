@@ -171,7 +171,9 @@ platform). *Seen live* records where a person or a live run saw it work.
 - **Docs:** ADR-0009; design 22 §A, D22.
 - **Shipped:** end/remove 0.1.0; *End and remove* and Start again 0.1.2; the right Claude conversation
   and tidy-up 0.3.0; unsafe command lines refused 0.4.0.
-- **Resume:** one row per agent in `Fili.Peguwire.Agents/AgentSessions.cs` (moved from the app on 2026-12-22, so `peguwire again` shares it; Claude, Copilot, Gemini, Codex, OpenCode,
+- **Resume:** one row per agent, each in its `AgentKind` in `Fili.Peguwire.Agents/AgentKinds.cs` with its
+  id shape, what its reporter counts and its comparison colour (2026-12-24, design patterns P2), and read
+  through `AgentSessions.cs` (moved from the app on 2026-12-22, so `peguwire again` shares it; Claude, Copilot, Gemini, Codex, OpenCode,
   Kilo, Qwen, Droid, Grok, Kimi, Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes, Cline, Reasonix, Antigravity) says how its command line resumes, what *Start fresh*
   drops and how it takes a first prompt; `Fili.Peguwire.Agents/SessionIds` takes only each agent's
   exact id shape. An agent run under an interpreter is known by its package folder or npm's bin link
@@ -179,7 +181,7 @@ platform). *Seen live* records where a person or a live run saw it work.
   started with (not the process under it, its renamed title or a missing foreground) and started
   again directly, never typed into (`RunsItself`, `ResumesNothing`, both on argv alone). A session the agent reported since replaces the
   one its command line named; a Gemini session counts only once a model answered in it. Tests:
-  `AgentSessionsTests`, `StartFreshTests`, `AgentProgramTests`.
+  `AgentSessionsTests`, `AgentKindsTests`, `StartFreshTests`, `AgentProgramTests`.
 - **Limits:** only those fourteen agents resume; design 32 covers the rest. All but Claude and Copilot
   were resumed live through *Start again* on Linux (design 32 §5, 2026-12-12). On another computer
   the command falls back to the reporting agent's name in the shell's folder.

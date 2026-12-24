@@ -101,11 +101,11 @@ public static class AgentStats
     public static readonly IReadOnlyList<Measure> FreshMeasures = [Measure.Before, Measure.After, Measure.FreshTurns, Measure.FirstRequest];
 
     /// <summary>
-    /// The agents whose reporter counts compactions, and stops on a usage limit: elsewhere the history's 0
-    /// means "not counted", never "none" (Gemini has no compaction hook; only Claude and Codex say a limit stop).
+    /// The agents whose reporter counts compactions, and stops on a usage limit (<see cref="AgentKind"/>):
+    /// elsewhere the history's 0 means "not counted", never "none".
     /// </summary>
-    internal static readonly HashSet<string> CountsCompactions = ["claude", "codex", "copilot", "opencode", "kilo"];
-    static readonly HashSet<string> CountsLimits = ["claude", "codex"];
+    internal static readonly HashSet<string> CountsCompactions = AgentKinds.All.Where(k => k.CountsCompactions).Select(k => k.Name).ToHashSet();
+    static readonly HashSet<string> CountsLimits = AgentKinds.All.Where(k => k.CountsLimits).Select(k => k.Name).ToHashSet();
 
     /// <summary>One agent session, its archived entries added up (a session begun again after rotation has two).</summary>
     internal sealed record Session(string CoreId, string Agent, string Id)
