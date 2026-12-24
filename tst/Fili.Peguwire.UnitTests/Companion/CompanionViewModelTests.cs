@@ -75,18 +75,18 @@ public sealed class CompanionViewModelTests : IDisposable
     {
         var secrets = new MemorySecrets();
         var panel = Panel(keyed: RealKeyed(), secrets: secrets);
-        Assert.True(panel.CanSetKeyed);
-        panel.KeyedAddress = " https://models.example/v1beta/openai ";
-        panel.KeyedModel = "small";
-        panel.KeyedKey = Canary;
-        panel.UseKeyed();
+        Assert.NotNull(panel.Keyed);
+        panel.Keyed!.Address = " https://models.example/v1beta/openai ";
+        panel.Keyed!.Model = "small";
+        panel.Keyed!.Key = Canary;
+        panel.Keyed!.Use();
 
         Assert.Equal(Tr.Companion_KeyedSet, panel.Message);
         Assert.Equal(BrainKinds.Keyed, panel.SelectedBrain!.Kind);
         Assert.Equal(Tr.Companion_KeyedName, panel.SelectedBrain.Name);
-        Assert.Equal(Canary, secrets.Kept[CompanionViewModel.KeyId]);
-        Assert.Equal("", panel.KeyedKey); // the field is emptied, never filled again
-        Assert.True(panel.KeySaved);
+        Assert.Equal(Canary, secrets.Kept[KeyedProviderViewModel.KeyId]);
+        Assert.Equal("", panel.Keyed!.Key); // the field is emptied, never filled again
+        Assert.True(panel.Keyed!.KeySaved);
         Assert.Equal(new CompanionServer("https://models.example/v1beta/openai", "small"), _settings.Current.CompanionKeyed);
         Assert.DoesNotContain(Canary, File.ReadAllText(Path.Combine(_dir.Path, "settings.json")), StringComparison.Ordinal);
         Assert.Equal(Fmt(Tr.Companion_SendsTo, "https://models.example"), panel.Declaration[0]);
@@ -101,25 +101,25 @@ public sealed class CompanionViewModelTests : IDisposable
     {
         var secrets = new MemorySecrets();
         var first = Panel(keyed: RealKeyed(), secrets: secrets);
-        (first.KeyedAddress, first.KeyedModel, first.KeyedKey) = ("https://models.example/v1", "small", Canary);
-        first.UseKeyed();
+        (first.Keyed!.Address, first.Keyed!.Model, first.Keyed!.Key) = ("https://models.example/v1", "small", Canary);
+        first.Keyed!.Use();
 
         var keys = new List<string>();
         var again = Panel(keyed: RealKeyed(keys), secrets: secrets);
         Assert.Equal([Canary], keys); // read back from the store, not from settings
         Assert.Equal(BrainKinds.Keyed, again.SelectedBrain!.Kind);
-        Assert.Equal(("https://models.example/v1", "small", ""), (again.KeyedAddress, again.KeyedModel, again.KeyedKey));
-        Assert.True(again.KeySaved);
+        Assert.Equal(("https://models.example/v1", "small", ""), (again.Keyed!.Address, again.Keyed!.Model, again.Keyed!.Key));
+        Assert.True(again.Keyed!.KeySaved);
 
-        again.KeyedModel = "bigger"; // the key field left blank: the saved key is used
-        again.UseKeyed();
+        again.Keyed!.Model = "bigger"; // the key field left blank: the saved key is used
+        again.Keyed!.Use();
         Assert.Equal([Canary, Canary], keys);
         Assert.Equal(Tr.Companion_KeyedSet, again.Message);
 
         secrets.Kept.Clear(); // the store lost it (a restore onto another phone): nothing is made, BR5 stays
         var lost = Panel(keyed: RealKeyed(), secrets: secrets);
         Assert.Equal([Br5Brain.Kind], lost.Brains.Select(b => b.Kind));
-        Assert.False(lost.KeySaved);
+        Assert.False(lost.Keyed!.KeySaved);
     }
 
     [Fact]
@@ -127,23 +127,23 @@ public sealed class CompanionViewModelTests : IDisposable
     {
         var secrets = new MemorySecrets();
         var panel = Panel(keyed: RealKeyed(), secrets: secrets);
-        (panel.KeyedAddress, panel.KeyedModel, panel.KeyedKey) = ("http://models.example/v1", "small", Canary);
-        panel.UseKeyed();
+        (panel.Keyed!.Address, panel.Keyed!.Model, panel.Keyed!.Key) = ("http://models.example/v1", "small", Canary);
+        panel.Keyed!.Use();
         Assert.Equal(Tr.Companion_KeyedRefused, panel.Message); // a key only over HTTPS (FR-29)
 
-        (panel.KeyedAddress, panel.KeyedKey) = ("https://models.example/v1", "");
-        panel.UseKeyed();
+        (panel.Keyed!.Address, panel.Keyed!.Key) = ("https://models.example/v1", "");
+        panel.Keyed!.Use();
         Assert.Equal(Tr.Companion_KeyedIncomplete, panel.Message); // no key typed and none saved
 
         secrets.Refuses = true;
-        panel.KeyedKey = Canary;
-        panel.UseKeyed();
+        panel.Keyed!.Key = Canary;
+        panel.Keyed!.Use();
         Assert.Equal(Tr.Companion_KeyNotKept, panel.Message); // a store that refuses: no brain on a key not kept
 
         Assert.Empty(secrets.Kept);
         Assert.Null(_settings.Current.CompanionKeyed);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
-        Assert.False(Panel(keyed: RealKeyed()).CanSetKeyed); // no store on this device: BR2 is not offered
+        Assert.Null(Panel(keyed: RealKeyed()).Keyed); // no store on this device: BR2 is not offered
     }
 
     [Fact]
@@ -151,17 +151,17 @@ public sealed class CompanionViewModelTests : IDisposable
     {
         var secrets = new MemorySecrets();
         var panel = Panel(keyed: RealKeyed(), secrets: secrets);
-        (panel.KeyedAddress, panel.KeyedModel, panel.KeyedKey) = ("https://models.example/v1", "small", Canary);
-        panel.UseKeyed();
+        (panel.Keyed!.Address, panel.Keyed!.Model, panel.Keyed!.Key) = ("https://models.example/v1", "small", Canary);
+        panel.Keyed!.Use();
 
-        panel.KeyedAddress = "";
-        panel.UseKeyed();
+        panel.Keyed!.Address = "";
+        panel.Keyed!.Use();
 
         Assert.Equal(Tr.Companion_KeyedRemoved, panel.Message);
         Assert.Empty(secrets.Kept);
         Assert.Null(_settings.Current.CompanionKeyed);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
-        Assert.False(panel.KeySaved);
+        Assert.False(panel.Keyed!.KeySaved);
     }
 
     /// <summary>The desktop head's factory: a real model brain, refused as it refuses (FR-29).</summary>
@@ -189,9 +189,9 @@ public sealed class CompanionViewModelTests : IDisposable
 
         _claude = Idle(BrainKinds.Copilot); // an agent brain the head offers, of a kind never measured
         var panel = Panel(server: (_, _) => Idle(BrainKinds.Copilot));
-        panel.ServerAddress = "https://example.invalid/v1";
-        panel.ServerModel = "m";
-        panel.UseServer();
+        panel.Server!.Address = "https://example.invalid/v1";
+        panel.Server!.Model = "m";
+        panel.Server!.Use();
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
 
         _settings.Update(s => s with { CompanionBrain = BrainKinds.Copilot }); // a kind chosen in a settings file is not offered either
@@ -199,9 +199,9 @@ public sealed class CompanionViewModelTests : IDisposable
 
         _claude = Idle(BrainKinds.Claude);
         var measured = Panel(server: (_, _) => Idle(BrainKinds.Server));
-        measured.ServerAddress = "https://example.invalid/v1";
-        measured.ServerModel = "m";
-        measured.UseServer();
+        measured.Server!.Address = "https://example.invalid/v1";
+        measured.Server!.Model = "m";
+        measured.Server!.Use();
         Assert.Equal([Br5Brain.Kind, BrainKinds.Claude, BrainKinds.Server], measured.Brains.Select(b => b.Kind));
     }
 
@@ -221,7 +221,7 @@ public sealed class CompanionViewModelTests : IDisposable
         };
         Assert.Equal(0, made);
         Assert.Equal([Br5Brain.Kind], panel.Brains.Select(b => b.Kind));
-        panel.UseServer(); // the fields are empty: removing nothing does not throw
+        panel.Server!.Use(); // the fields are empty: removing nothing does not throw
         Assert.Equal(Tr.Companion_ServerRemoved, panel.Message);
     }
 
@@ -302,10 +302,10 @@ public sealed class CompanionViewModelTests : IDisposable
     public void A_model_server_is_set_declared_kept_refused_and_removed()
     {
         var panel = Panel(server: RealServer);
-        Assert.True(panel.CanSetServer);
-        panel.ServerAddress = " http://127.0.0.1:9/v1 ";
-        panel.ServerModel = "small";
-        panel.UseServer();
+        Assert.NotNull(panel.Server);
+        panel.Server!.Address = " http://127.0.0.1:9/v1 ";
+        panel.Server!.Model = "small";
+        panel.Server!.Use();
         Assert.Equal(Tr.Companion_ServerSet, panel.Message);
         Assert.Equal(BrainKinds.Server, panel.SelectedBrain!.Kind);
         Assert.Equal(Tr.Companion_ServerName, panel.SelectedBrain.Name);
@@ -319,21 +319,21 @@ public sealed class CompanionViewModelTests : IDisposable
 
         var again = Panel(server: RealServer); // made again at start from settings
         Assert.Equal(BrainKinds.Server, again.SelectedBrain!.Kind);
-        Assert.Equal("http://127.0.0.1:9/v1", again.ServerAddress);
+        Assert.Equal("http://127.0.0.1:9/v1", again.Server!.Address);
 
-        again.ServerAddress = "ftp://example.invalid/v1";
-        again.UseServer();
+        again.Server!.Address = "ftp://example.invalid/v1";
+        again.Server!.Use();
         Assert.Equal(Tr.Companion_ServerRefused, again.Message);
         Assert.Equal(new CompanionServer("http://127.0.0.1:9/v1", "small"), _settings.Current.CompanionServer); // nothing changed
         Assert.Equal(BrainKinds.Server, again.SelectedBrain!.Kind);
 
-        again.ServerAddress = "https://models.example.invalid/v1";
-        again.UseServer();
+        again.Server!.Address = "https://models.example.invalid/v1";
+        again.Server!.Use();
         Assert.Equal(Fmt(Tr.Companion_SendsTo, "https://models.example.invalid"), again.Declaration[0]);
         Assert.DoesNotContain(Tr.Companion_PlainHttp, again.Declaration);
 
-        again.ServerAddress = "";
-        again.UseServer();
+        again.Server!.Address = "";
+        again.Server!.Use();
         Assert.Equal(Tr.Companion_ServerRemoved, again.Message);
         Assert.Null(_settings.Current.CompanionServer);
         Assert.Equal([Br5Brain.Kind], again.Brains.Select(b => b.Kind));

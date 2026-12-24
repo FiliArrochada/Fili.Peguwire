@@ -1009,7 +1009,8 @@ second one running beside it. Crush
   `.Companion.Brain.Agent` (Claude Code and Copilot CLI, contained), `.Companion.Brain.OpenAi` (a model
   server or keyed provider over the OpenAI-compatible API), `src/Fili.Peguwire/Companion/` (panel, its notes
   `CompanionNotesViewModel`, BR6's model `LocalModelViewModel`, the voice downloads
-  `VoiceDownloadViewModel`, BR5, the app's data, the scripted brain), the proposals in the window's dialogs `Shell/ProposalDesk.cs`
+  `VoiceDownloadViewModel`, the model server `ModelServerViewModel`, the keyed provider
+  `KeyedProviderViewModel`, BR5, the app's data, the scripted brain), the proposals in the window's dialogs `Shell/ProposalDesk.cs`
   (`MainViewModel.Proposals`), `Desktop/DesktopCompanion.cs`. Tests: `Companion/*Tests`,
   `MainViewModelProposalTests`, the companion view tests.
 - **Docs:** design 29 (phases in 14, 15, 16, 17), ADR-0025 to ADR-0028.

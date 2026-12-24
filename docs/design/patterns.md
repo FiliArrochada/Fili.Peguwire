@@ -91,7 +91,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Consent and proposals | nothing happens without the person, re-checked live | Proxy / gate | `ConsentGate`, `AnswerCheck`, `PathConsent`, `IReleaseGate` | in place |
 | Proposals in the window's dialogs | a start in New terminal, an answer beside its pane; the window lends opening and focus | a coordinator of its own, composed by the window (P1, step 5) | `ProposalDesk`, `MainViewModel.Proposals` | in place |
 | Turns and memory | one conversation, stored per device | none: a coordinator over the store | `CompanionTurns`, `CompanionStore`, `IStoreMedium` (`FolderMedium`, `KeyValueMedium`: Strategy) | in place |
-| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes (step 1), BR6's model (step 2), the voice downloads (step 3); the rest still in the panel (930 lines) | `CompanionViewModel`, `CompanionNotesViewModel`, `LocalModelViewModel`, `VoiceDownloadViewModel` | in part (P4) |
+| The companion panel | one view model over all of it | a Facade composing view models of its own (P4): notes, BR6's model, the voice downloads, the model server, the keyed provider; the conversation, consent and briefing stay (802 lines, on 2026-12-24) | `CompanionViewModel`, `CompanionNotesViewModel`, `LocalModelViewModel`, `VoiceDownloadViewModel`, `ModelServerViewModel`, `KeyedProviderViewModel` | in place |
 | The companion's voice | speech in and out differ per OS | Strategy per platform | `ISpeechIn`, `ISpeechOut`, `ISpeechModel`, `WhisperSpeechIn`, `IMicrophone` | in place |
 
 ## The Pasture
@@ -165,7 +165,7 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   saved only when the person changes one), each with a view test on bare controls. The code-behind went
   from 1,251 lines to 1,058. What stays is the view's own: dialogs and confirmations, the palette, the
   drawer and insets, and drawing a row's menu from `MainViewModel.RowMenu`. The chord handler stays: six lines that hand the key to `MainViewModel.ChordAction`.
-- **P4 `CompanionViewModel` (in progress).** 1,185 lines. Same remedy as P1, once P1 has shown the shape.
+- **P4 `CompanionViewModel` (done, 2026-12-24).** 1,185 lines. Same remedy as P1, once P1 has shown the shape.
   Step 1 (2026-12-24): the notes are `CompanionNotesViewModel` (draft, search, edit, delete, a copied
   line's mark), telling a store failure through the panel's one message line; the view binds
   `Notes.*`, and a view test clicks the rows' buttons, whose bindings are by name. Step 2 (2026-12-24):
@@ -175,5 +175,9 @@ In order of benefit; each is in plan.md. The owner chose to build each (D101).
   the panel offers its brains again. Step 3 (2026-12-24): getting the microphone's voice is
   `VoiceDownloadViewModel` (the offer, Peguwire's speech model with its progress, cancel and removal, the
   system's language), keeping the language offered; push to talk stays in the panel, since what it hears
-  runs a turn, and makes the offer through it. Next: the server and own-key setups (BR3, BR2).
-  The conversation, the consent card, the briefing and the path's consent are the panel's own.
+  runs a turn, and makes the offer through it. Step 4 (2026-12-24): BR3's server is `ModelServerViewModel`
+  and BR2's provider `KeyedProviderViewModel` (its key only in the secret store), each made only where
+  the head offers it and its settings block's own data context; each holds its brain and tells the panel
+  the brain made or removed, and the panel lists, chooses and declares it. The panel went from 1,185
+  lines to 802. The conversation, the consent card, the briefing and the path's consent are the panel's
+  own: they are what a turn reads and answers, so taking them out would only pass the turn back. P4 ends there.

@@ -136,9 +136,9 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
             offered.Add(new BrainChoice(scripted.Capabilities.Kind, Tr.Companion_ScriptedName));
         if (_claude() is { } claude && BrainOffer.Offered(claude.Capabilities.Kind))
             offered.Add(new BrainChoice(claude.Capabilities.Kind, Tr.Companion_ClaudeName));
-        if (_server is { } server && BrainOffer.Offered(server.Capabilities.Kind))
+        if (Server?.Brain is { } server && BrainOffer.Offered(server.Capabilities.Kind))
             offered.Add(new BrainChoice(server.Capabilities.Kind, NameOf(server)));
-        if (_keyed is { } keyed && BrainOffer.Offered(keyed.Capabilities.Kind))
+        if (Keyed?.Brain is { } keyed && BrainOffer.Offered(keyed.Capabilities.Kind))
             offered.Add(new BrainChoice(keyed.Capabilities.Kind, NameOf(keyed)));
         if (_local?.Brain is { } local && BrainOffer.Offered(local.Capabilities.Kind))
             offered.Add(new BrainChoice(local.Capabilities.Kind, Tr.Companion_LocalName));
@@ -174,7 +174,7 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     /// An agent or a provider can be a brain on this device: the line about what they keep elsewhere is true here.
     /// Where neither can (design 29's 19, 6d), it would name things the panel never offers.
     /// </summary>
-    public bool OffersOthers => ClaudeSelfTest is not null || CanSetServer || CanSetKeyed;
+    public bool OffersOthers => ClaudeSelfTest is not null || Server is not null || Keyed is not null;
 
     /// <summary>Claude Code is here but not offered yet: its self-test can be run.</summary>
     public bool CanTestClaude => ClaudeSelfTest is not null && ClaudeFound() && _claude() is null;
@@ -210,8 +210,8 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
     IBrain Chosen => SelectedBrain?.Kind switch
     {
         ScriptedBrain.Kind when Scripted is { } scripted => scripted,
-        { } kind when _server is { } server && server.Capabilities.Kind == kind && BrainOffer.Offered(kind) => server,
-        { } kind when _keyed is { } keyed && keyed.Capabilities.Kind == kind && BrainOffer.Offered(kind) => keyed,
+        { } kind when Server?.Brain is { } server && server.Capabilities.Kind == kind && BrainOffer.Offered(kind) => server,
+        { } kind when Keyed?.Brain is { } keyed && keyed.Capabilities.Kind == kind && BrainOffer.Offered(kind) => keyed,
         { } kind when _local?.Brain is { } local && local.Capabilities.Kind == kind && BrainOffer.Offered(kind) => local,
         { } kind when kind != Br5Brain.Kind && _claude() is { } other && other.Capabilities.Kind == kind && BrainOffer.Offered(kind) => other,
         _ => _br5,
@@ -230,15 +230,14 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
 
     readonly IBrain? _scripted;
 
-    // ---- BR3: a model server the person runs ----
+    // ---- BR3: a model server the person runs; BR2: a provider reached with the person's own key ----
 
-    IBrain? _server;
     readonly Func<string, string, IBrain?>? _makeServer;
+    readonly Func<string, string, string, IBrain?>? _makeKeyed;
 
     /// <summary>
     /// Makes a model-server brain from an address and a model (the desktop head's, which references the model-brain
-    /// project); null when the address is refused (FR-29). Null where the head offers none. The server kept in
-    /// settings is made again at once.
+    /// project); null when the address is refused (FR-29). Null where the head offers none.
     /// </summary>
     public Func<string, string, IBrain?>? MakeServer
     {
@@ -246,171 +245,44 @@ public sealed partial class CompanionViewModel : ObservableObject, IConsentCard
         init
         {
             _makeServer = value;
-            // A file edited by hand may leave a field out (the reader then gives null): such a server is not made.
-            if (value is not null && _settings.Current.CompanionServer is { Address: { } address, Model: { } model })
-            {
-                (ServerAddress, ServerModel) = (address, model);
-                _server = value(address, model);
-            }
+            Server = value is null ? null : new ModelServerViewModel(value, _settings, () => Busy, message => Message = message, BrainSet);
             RefreshBrains();
         }
     }
 
-    public bool CanSetServer => _makeServer is not null;
-
-    [ObservableProperty] private string _serverAddress = "";
-    [ObservableProperty] private string _serverModel = "";
-
-    /// <summary>
-    /// The person sets (or, with a blank address, removes) the model server. A new address is a new destination:
-    /// its path's consent is asked again (D28). Refused while a turn runs, which still holds the old server.
-    /// </summary>
-    [RelayCommand]
-    public void UseServer()
-    {
-        if (_makeServer is not { } make)
-            return;
-        if (Busy)
-        {
-            Message = Tr.Companion_Busy;
-            return;
-        }
-        var (address, model) = ((ServerAddress ?? "").Trim(), (ServerModel ?? "").Trim());
-        IBrain? made = null;
-        if (address.Length > 0 && (made = make(address, model)) is null)
-        {
-            Message = Tr.Companion_ServerRefused;
-            return;
-        }
-        (_server as IDisposable)?.Dispose();
-        _server = made;
-        _settings.Update(s => s with { CompanionServer = made is null ? null : new CompanionServer(address, model) });
-        RefreshBrains();
-        if (made is not null && Brains.FirstOrDefault(b => b.Kind == made.Capabilities.Kind) is { } choice)
-            SelectedBrain = choice;
-        NotifyDeclaration();
-        Message = made is null ? Tr.Companion_ServerRemoved : Tr.Companion_ServerSet;
-    }
-
-    // ---- BR2: a provider reached with the person's own key ----
-
-    /// <summary>The secret store's id for BR2's key (frozen once published: a key saved under it is read back by it).</summary>
-    public const string KeyId = "companion-br2";
-
-    IBrain? _keyed;
-    readonly Func<string, string, string, IBrain?>? _makeKeyed;
+    /// <summary>BR3's address and model, set or removed; null where the head offers no model server.</summary>
+    public ModelServerViewModel? Server { get; private init; }
 
     /// <summary>Where the key is kept (NFR-7); without one, BR2 is not offered.</summary>
     public ISecretStore? Secrets { get; init; }
 
     /// <summary>
     /// Makes a keyed brain from an address, a model and the key (the head's, which references the model-brain
-    /// project); null when refused. Null where the head offers none. Set after <see cref="Secrets"/>: the provider
-    /// kept in settings is made again at once with the key read back from the store.
+    /// project); null when refused. Null where the head offers none. Set after <see cref="Secrets"/>.
     /// </summary>
     public Func<string, string, string, IBrain?>? MakeKeyed
     {
         get => _makeKeyed;
         init
         {
-            _makeKeyed = Secrets is null ? null : value;
-            if (_makeKeyed is { } make && _settings.Current.CompanionKeyed is { Address: { } address, Model: { } model })
-            {
-                (KeyedAddress, KeyedModel) = (address, model);
-                if (ReadKey() is { } key)
-                    _keyed = make(address, model, key);
-                KeySaved = _keyed is not null;
-            }
+            _makeKeyed = value;
+            Keyed = value is null || Secrets is not { } secrets
+                ? null
+                : new KeyedProviderViewModel(value, secrets, _settings, () => Busy, message => Message = message, BrainSet);
             RefreshBrains();
         }
     }
 
-    public bool CanSetKeyed => _makeKeyed is not null;
+    /// <summary>BR2's provider and key, set or removed; null where the head offers none or has no secret store.</summary>
+    public KeyedProviderViewModel? Keyed { get; private init; }
 
-    [ObservableProperty] private string _keyedAddress = "";
-    [ObservableProperty] private string _keyedModel = "";
-
-    /// <summary>The key as typed; emptied once used, and never filled from the store.</summary>
-    [ObservableProperty] private string _keyedKey = "";
-
-    /// <summary>A key is kept for the provider: a blank key field keeps it.</summary>
-    [ObservableProperty] private bool _keySaved;
-
-    string? ReadKey()
+    /// <summary>A server or a provider was set (the brain made) or removed (null): listed, chosen and declared.</summary>
+    void BrainSet(IBrain? made)
     {
-        try
-        {
-            return Secrets?.Load(KeyId) is { Length: > 0 } key ? key : null;
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            return null; // a store that cannot be read gave no key: the person enters it again
-        }
-    }
-
-    /// <summary>
-    /// The person sets (or, with a blank address, removes) their provider. The key goes only to the secret store,
-    /// written once the brain was made (a refused address keeps nothing); a blank key keeps the one saved. Removing
-    /// deletes the key. A new address is a new destination: its consent is asked again (D28).
-    /// </summary>
-    [RelayCommand]
-    public void UseKeyed()
-    {
-        if (_makeKeyed is not { } make || Secrets is not { } secrets)
-            return;
-        if (Busy)
-        {
-            Message = Tr.Companion_Busy;
-            return;
-        }
-        var (address, model, typed) = ((KeyedAddress ?? "").Trim(), (KeyedModel ?? "").Trim(), (KeyedKey ?? "").Trim());
-        IBrain? made = null;
-        if (address.Length > 0)
-        {
-            var key = typed.Length > 0 ? typed : ReadKey();
-            if (key is null || model.Length == 0)
-            {
-                Message = Tr.Companion_KeyedIncomplete;
-                return;
-            }
-            if ((made = make(address, model, key)) is null)
-            {
-                Message = Tr.Companion_KeyedRefused;
-                return;
-            }
-            try
-            {
-                if (typed.Length > 0)
-                    secrets.Save(KeyId, typed);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                (made as IDisposable)?.Dispose();
-                Message = Tr.Companion_KeyNotKept;
-                return;
-            }
-        }
-        else
-        {
-            try
-            {
-                secrets.Delete(KeyId);
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                // nothing kept to delete, or a store that refuses: the settings below still forget the provider
-            }
-        }
-        KeyedKey = "";
-        (_keyed as IDisposable)?.Dispose();
-        _keyed = made;
-        KeySaved = made is not null;
-        _settings.Update(s => s with { CompanionKeyed = made is null ? null : new CompanionServer(address, model) });
         RefreshBrains();
         if (made is not null && Brains.FirstOrDefault(b => b.Kind == made.Capabilities.Kind) is { } choice)
             SelectedBrain = choice;
         NotifyDeclaration();
-        Message = made is null ? Tr.Companion_KeyedRemoved : Tr.Companion_KeyedSet;
     }
 
     // ---- BR6: a model on this device (ADR-0032) ----

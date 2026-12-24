@@ -24,12 +24,13 @@
           <TextBlock Text="{loc:Localize Companion_TestClaude}" TextWrapping="Wrap" />
         </Button>
         <!-- BR3: a model server the person runs (an OpenAI-compatible address and its model); blank address removes it. -->
-        <StackPanel Spacing="4" IsVisible="{Binding CanSetServer}">
-          <TextBox x:Name="ServerAddressBox" Text="{Binding ServerAddress}" PlaceholderText="{loc:Localize Companion_ServerAddress}"
+        <StackPanel Spacing="4" DataContext="{Binding Server}" x:DataType="c:ModelServerViewModel"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBox x:Name="ServerAddressBox" Text="{Binding Address}" PlaceholderText="{loc:Localize Companion_ServerAddress}"
                    AutomationProperties.Name="{loc:Localize Companion_ServerAddress}" />
-          <TextBox x:Name="ServerModelBox" Text="{Binding ServerModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
+          <TextBox x:Name="ServerModelBox" Text="{Binding Model}" PlaceholderText="{loc:Localize Companion_ServerModel}"
                    AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
-          <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseServerCommand}" HorizontalAlignment="Left"
+          <Button x:Name="UseServerButton" Classes="outlined" Command="{Binding UseCommand}" HorizontalAlignment="Left"
                   AutomationProperties.Name="{loc:Localize Companion_UseServer}">
             <StackPanel Orientation="Horizontal">
               <PathIcon Classes="start-icon" Data="{icons:PeguIcon Server}" />
@@ -39,15 +40,16 @@
         </StackPanel>
         <!-- BR2: a provider reached with the person's own key; the key is hidden as typed, kept only in the secret store,
              never shown again; a blank address removes the provider and its key. -->
-        <StackPanel Spacing="4" IsVisible="{Binding CanSetKeyed}">
-          <TextBox x:Name="KeyedAddressBox" Text="{Binding KeyedAddress}" PlaceholderText="{loc:Localize Companion_KeyedAddress}"
+        <StackPanel Spacing="4" DataContext="{Binding Keyed}" x:DataType="c:KeyedProviderViewModel"
+                    IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBox x:Name="KeyedAddressBox" Text="{Binding Address}" PlaceholderText="{loc:Localize Companion_KeyedAddress}"
                    AutomationProperties.Name="{loc:Localize Companion_KeyedAddress}" />
-          <TextBox x:Name="KeyedModelBox" Text="{Binding KeyedModel}" PlaceholderText="{loc:Localize Companion_ServerModel}"
+          <TextBox x:Name="KeyedModelBox" Text="{Binding Model}" PlaceholderText="{loc:Localize Companion_ServerModel}"
                    AutomationProperties.Name="{loc:Localize Companion_ServerModel}" />
-          <TextBox x:Name="KeyedKeyBox" Text="{Binding KeyedKey}" PasswordChar="•" PlaceholderText="{loc:Localize Companion_KeyedKey}"
+          <TextBox x:Name="KeyedKeyBox" Text="{Binding Key}" PasswordChar="•" PlaceholderText="{loc:Localize Companion_KeyedKey}"
                    AutomationProperties.Name="{loc:Localize Companion_KeyedKey}" />
           <TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding KeySaved}" Text="{loc:Localize Companion_KeySaved}" />
-          <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseKeyedCommand}" HorizontalAlignment="Left"
+          <Button x:Name="UseKeyedButton" Classes="outlined" Command="{Binding UseCommand}" HorizontalAlignment="Left"
                   AutomationProperties.Name="{loc:Localize Companion_UseKeyed}">
             <StackPanel Orientation="Horizontal">
               <PathIcon Classes="start-icon" Data="{icons:PeguIcon Key}" />

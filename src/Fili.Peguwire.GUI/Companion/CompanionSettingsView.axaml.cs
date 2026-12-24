@@ -21,11 +21,11 @@ public partial class CompanionSettingsView : UserControl
         DeleteAllButton.Flyout = DeleteFlyout();
         // Enter in an address, model or key box uses it. Left alone, it would press the window's Save, which closes
         // it and drops what was typed.
-        OnEnter(vm => vm.UseServerCommand, ServerAddressBox, ServerModelBox);
-        OnEnter(vm => vm.UseKeyedCommand, KeyedAddressBox, KeyedModelBox, KeyedKeyBox);
+        OnEnter(vm => vm.Server?.UseCommand, ServerAddressBox, ServerModelBox);
+        OnEnter(vm => vm.Keyed?.UseCommand, KeyedAddressBox, KeyedModelBox, KeyedKeyBox);
     }
 
-    void OnEnter(Func<CompanionViewModel, ICommand> command, params TextBox[] boxes)
+    void OnEnter(Func<CompanionViewModel, ICommand?> command, params TextBox[] boxes)
     {
         foreach (var box in boxes)
             box.AddHandler(KeyDownEvent, (_, e) =>
@@ -33,7 +33,7 @@ public partial class CompanionSettingsView : UserControl
                 if (e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.None || DataContext is not CompanionViewModel vm)
                     return;
                 e.Handled = true;
-                command(vm).Execute(null);
+                command(vm)?.Execute(null);
             }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
