@@ -82,14 +82,25 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
         if (ViaFor(bridge, computer, settings) is not { } via || MachineNameFor(computer) is not { } name)
             throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be named in a command line.");
         var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? [];
+        // Confirmed before the add: hc dials through the bridge while adding, and the bridge carries only a
+        // confirmed link (seen live between two computers, 2026-12-25: marked after, every link was refused).
+        var before = marks?.Current.Connections.FirstOrDefault(c => c.Paired is not null && c.Name == computer)?.Linked;
+        Mark(computer, true);
         // Already on the core (left by a computer of this name forgotten meanwhile, say): kept, now confirmed.
         if (!machines.Any(m => IsLinkOf(m, computer)))
         {
             var free = new[] { name }.Concat(Enumerable.Range(2, 8).Select(n => Numbered(name, n)))
                 .FirstOrDefault(candidate => machines.All(m => m.Name != candidate));
-            await linker.AddAsync(free ?? name, via, cancellationToken).ConfigureAwait(false); // none free: hc says why
+            try
+            {
+                await linker.AddAsync(free ?? name, via, cancellationToken).ConfigureAwait(false); // none free: hc says why
+            }
+            catch
+            {
+                Mark(computer, before); // not linked: the confirmation goes back to what it was
+                throw;
+            }
         }
-        Mark(computer, true);
     }
 
     /// <summary>Keeps (or clears) the person's confirmation on the joined computer called <paramref name="computer"/>.</summary>

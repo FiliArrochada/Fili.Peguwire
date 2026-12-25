@@ -212,6 +212,49 @@ public sealed class ComputerLinksTests
         Assert.Null(Mark());
     }
 
+    /// <summary>hc dialing through the bridge while it adds, as hc machine add does: the bridge reads the confirmation then.</summary>
+    sealed class DialingLinker(Func<bool> bridgeLetsIn) : IMachineLinker
+    {
+        public List<MachineView> Machines { get; } = [];
+
+        public Task AddAsync(string name, string via, CancellationToken cancellationToken = default)
+        {
+            if (!bridgeLetsIn())
+                throw new LinkRefusedException("unreachable", "cannot reach: This computer's terminals may not reach desk");
+            Machines.Add(new MachineView { Name = name, Via = true, Target = via.Replace("\"", "", StringComparison.Ordinal) });
+            return Task.CompletedTask;
+        }
+
+        public Task RemoveAsync(string name, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<MachineView>?> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MachineView>?>(Machines);
+    }
+
+    [Fact]
+    public async Task The_confirmation_is_kept_before_hc_dials_through_the_bridge_and_taken_back_if_hc_refuses()
+    {
+        using var temp = new TempFolder("peguwire-links-");
+        var settings = new SettingsStore(Path.Combine(temp.Path, "settings.json"));
+        var desk = new ConnectionProfile("desk", "") { Paired = new PairedMachine("desk", "host", 0, "me", "fingerprint", "d1", "test") };
+        settings.Update(s => s with { Connections = [desk] });
+        bool? Mark() => settings.Current.Connections.Single(c => c.Name == "desk").Linked;
+        var reachable = true;
+        // What the bridge checks (ComputerBridge): the computer reachable, and the link confirmed.
+        var linker = new DialingLinker(() => reachable && Mark() == true);
+        var links = new ComputerLinks(linker, WindowsBridge, marks: settings);
+
+        // hc refuses (the computer out of reach): nothing linked, and no confirmation left behind.
+        reachable = false;
+        await Assert.ThrowsAsync<LinkRefusedException>(() => links.LinkAsync("desk"));
+        Assert.Null(Mark());
+
+        reachable = true;
+        await links.LinkAsync("desk"); // seen live: marked only after the add, the bridge refused every link
+        Assert.True(Mark());
+        Assert.Equal(["desk"], (await links.LinkedAsync(["desk"]))!.ToArray());
+    }
+
     [Fact]
     public async Task A_run_from_another_settings_file_links_through_that_file()
     {

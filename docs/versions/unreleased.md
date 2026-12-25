@@ -21,4 +21,8 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- ***Let them* links another computer again.** Letting this computer's terminals reach a joined computer
+  always failed with "This computer's terminals may not reach it", because Peguwire noted your consent
+  only after asking Herdr Core to link. It now notes it first, and takes it back if the link fails.
+
 ## Before you update
