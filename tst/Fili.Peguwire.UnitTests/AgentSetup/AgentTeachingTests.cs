@@ -95,7 +95,11 @@ public sealed class AgentTeachingTests
         Assert.Equal(paths.Count, paths.Distinct().Count());
         Assert.All(paths, p => Assert.EndsWith("/peguwire/SKILL.md", p));
         Assert.All(AgentSkill.Agents, a => Assert.NotNull(places.SkillFile(Enum.Parse<SetupAgent>(a, ignoreCase: true))));
-        Assert.Null(places.SkillFile(SetupAgent.Goose));
+        // Reasonix keeps a skill as one file of its own format; Grok Build documents no folder.
+        Assert.Null(places.SkillFile(SetupAgent.Reasonix));
+        Assert.Null(places.SkillFile(SetupAgent.Grok));
+        // Never the folder several agents share.
+        Assert.DoesNotContain(paths, p => p!.Contains("/.agents/", StringComparison.Ordinal));
     }
 
     [Fact]

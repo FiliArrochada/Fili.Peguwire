@@ -21,6 +21,9 @@ do first. The rules are in README.md. -->
 - ***Show both* on the shared working tree notice.** When two agents start working at once in the same
   folder, the notice now offers *Show both*: the two side by side, wherever they are, without changing
   any workspace. Close a pane or open a workspace to go back. The *may be stuck* notice offers *Show*.
+- **Teach more agents Peguwire.** Settings › Agents now teaches the Peguwire skill to Kilo, Qwen Code,
+  Droid, Kimi Code, Mistral Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes and Cline too, each in
+  its own skills folder, shown first and removed again as before.
 
 ### Fixed
 

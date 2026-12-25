@@ -21,7 +21,11 @@ public static class AgentSkill
     const string VersionWords = "Version ";
 
     /// <summary>The agents that read skills, as <c>--as</c> takes them (the app's <c>SetupAgent</c> names, lower case).</summary>
-    public static readonly string[] Agents = ["claude", "codex", "copilot", "opencode", "gemini", "antigravity"];
+    public static readonly string[] Agents =
+    [
+        "claude", "codex", "copilot", "opencode", "gemini", "antigravity",
+        "kilo", "qwen", "droid", "kimi", "vibe", "cursor", "kiro", "pi", "junie", "goose", "openhands", "hermes", "cline",
+    ];
 
     public static bool Supports(string agent) => Agents.Contains(agent);
 
