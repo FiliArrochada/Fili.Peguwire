@@ -33,5 +33,9 @@ do first. The rules are in README.md. -->
 - ***Let them* links another computer again.** Letting this computer's terminals reach a joined computer
   always failed with "This computer's terminals may not reach it", because Peguwire noted your consent
   only after asking Herdr Core to link. It now notes it first, and takes it back if the link fails.
+- **Joining a computer no longer breaks a Linux keyring kept without a password.** Peguwire kept a joined
+  computer's key on several lines, which GNOME Keyring cannot read back from a keyring stored
+  unencrypted, so every password in it was lost at its next start. Keys are now kept on one line, and
+  one kept before is rewritten the first time Peguwire reads it.
 
 ## Before you update

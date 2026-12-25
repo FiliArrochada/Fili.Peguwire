@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
+using Fili.Peguwire.Pairing;
 using Fili.Peguwire.Transport;
 
 namespace Fili.Peguwire.Desktop;
@@ -19,7 +20,7 @@ public static class DesktopSecretStores
         if (OperatingSystem.IsWindows())
             return new DpapiSecretStore(folder);
         if (OperatingSystem.IsLinux() && SecretToolStore.IsAvailable())
-            return new SecretToolStore();
+            return new OneLineSecretStore(new SecretToolStore());
         return null;
     }
 
@@ -76,7 +77,8 @@ public sealed class DpapiSecretStore(string folder) : ISecretStore
 
 /// <summary>
 /// Linux: the desktop keyring (GNOME Keyring, KWallet's Secret Service…) through <c>secret-tool</c>
-/// (libsecret). The key goes in on standard input, never on a command line.
+/// (libsecret). The key goes in on standard input, never on a command line, and always through
+/// <see cref="OneLineSecretStore"/>: an unencrypted GNOME keyring loses itself to a secret on several lines.
 /// </summary>
 public sealed class SecretToolStore : ISecretStore
 {

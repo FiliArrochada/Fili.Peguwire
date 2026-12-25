@@ -485,6 +485,15 @@ platform). *Seen live* records where a person or a live run saw it work.
   its first `OpenAsync`; the unpair signal is heard from that one (`DeferredCarrier.Made`). A dial
   that finds no key (a locked keyring's prompt unanswered) fails and keeps nothing, so the next
   dial, *Reconnect* once unlocked, reads it again.
+  On Linux every key goes into the keyring on one line (D105, `OneLineSecretStore` around
+  `SecretToolStore`: `peguwire-b64:` and the key's UTF-8 in base64, the mark frozen): GNOME Keyring
+  writes a secret raw into a keyring kept without a password and cannot read that file back when the
+  secret spans lines, which lost every secret in it (found 2026-12-25). A key kept before, on several
+  lines, is read as it is and rewritten on one line; a failed rewrite still gives the key and the next
+  read tries again. **Seen live** (2026-12-25) on the Linux test machine's unencrypted keyring, through
+  these two classes as built (a harness, not a join): a new key and an old multi-line one, rewritten on
+  its first read, both stood in the keyring file as one `peguwire-b64:` line and both read back after
+  the keyring daemon restarted, the keyring loading cleanly; cleared afterwards.
   *Give access* polls this computer's core for the device's arrival (`CoreDeviceArrivals`), which the
   device writes from its own connection once its key is kept (`DeviceArrival.Announce`), never from the
   check before (`PairingCheck`): keeping can still fail, which says why and, on a phone or a page as

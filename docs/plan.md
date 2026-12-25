@@ -277,12 +277,6 @@ deploy; the releases already out stay as they are.
 ## Open bugs and leftovers
 
 ### Connection and pairing
-- **A joined computer's key breaks an unencrypted GNOME keyring** (found 2026-12-25 on the Linux test
-  machine). `SecretToolStore` stores the SSH private key as it is, several lines; GNOME Keyring writes it
-  raw into a keyring kept without a password ("store passwords unencrypted") and cannot read that file
-  back after its next start, so every key in it is gone and every store asks for a new keyring. An
-  encrypted keyring is not affected. A fix would store the key on one line (base64, say) and read both
-  forms; not decided.
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
   keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
   a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer

@@ -75,7 +75,8 @@ instead of a command), reached at start like them, and waits for *Reconnect* aft
 ## Decided (owner, 2026-11-10)
 
 - **A desktop keeps a joined computer's key in the OS store, Windows first**: Windows DPAPI (current
-  user); Linux the desktop keyring through `secret-tool` (libsecret), and where there is none, joining
-  says so and is not offered; macOS the Keychain, built when a Mac is at hand. Never a plain file.
+  user); Linux the desktop keyring through `secret-tool` (libsecret), the key on one line (D105,
+  `OneLineSecretStore`: an unencrypted GNOME keyring cannot read back a secret on several lines), and
+  where there is none, joining says so and is not offered; macOS the Keychain, built when a Mac is at hand. Never a plain file.
 - **Typed connections stay** beside paired computers: pairing is the easy way, a command stays for
   hosts reached another way (a jump host, WSL, a script). Both are listed together.
