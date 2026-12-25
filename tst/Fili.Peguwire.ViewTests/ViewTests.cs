@@ -3331,6 +3331,7 @@ public sealed class ViewTests : IAsyncDisposable
         var pc = new FakeComputer();
         pc.Dirs.Add("/home/dev/.claude");
         pc.Files["/home/dev/.claude/settings.json"] = "{\n  \"model\": \"opus\"\n}\n"u8.ToArray();
+        pc.Files["/home/dev/.claude.json"] = "{\n  \"numStartups\": 1\n}"u8.ToArray(); // Claude Code's own, as it writes it
         var main = new MainView { DataContext = _vm };
         var window = Show(main);
         // The main view's own confirmation, as Settings › Agents uses it.
@@ -3396,6 +3397,27 @@ public sealed class ViewTests : IAsyncDisposable
             Assert.Equal("Claude Code, Peguwire skill, taught (0.0.0)", ControlAutomationPeer.CreatePeerForElement(skillLine).GetName());
             var removeSkill = skillLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible);
             Assert.Equal("Remove the Peguwire skill", ControlAutomationPeer.CreatePeerForElement(removeSkill).GetName());
+
+            // Peguwire's tools (D104): Claude's MCP line; the server shown first, then added to its own settings.
+            var mcpLine = view.GetVisualDescendants().OfType<Grid>().Single(g => g.DataContext is Fili.Peguwire.AgentSetup.AgentSetupRowViewModel { Agent: Fili.Peguwire.AgentSetup.SetupAgent.Claude } && g.Parent is StackPanel s && s.Children[2] == g);
+            Assert.True(mcpLine.IsEffectivelyVisible);
+            Assert.Equal("Claude Code, Peguwire's tools (MCP), not added", ControlAutomationPeer.CreatePeerForElement(mcpLine).GetName());
+            var claudeJson = pc.Text("/home/dev/.claude.json");
+            mcpLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Words(b) == "Add…").Command!.Execute(null);
+            Settle();
+            Assert.True(layer.IsVisible);
+            Capture(window, "mcp-confirm-dark");
+            var mcpDiff = layer.GetVisualDescendants().OfType<SelectableTextBlock>().Single(t => t.Inlines?.Count > 0);
+            Assert.Contains(string.Concat(mcpDiff.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text)).Split('\n'),
+                l => l.StartsWith("+ ", StringComparison.Ordinal) && l.Contains("\"mcpServers\"", StringComparison.Ordinal));
+            Assert.Equal(claudeJson, pc.Text("/home/dev/.claude.json")); // nothing until Add
+            layer.GetVisualDescendants().OfType<Button>().Single(b => Words(b) == "Add").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Settle();
+            Assert.StartsWith("{\n  \"mcpServers\": {\n    \"peguwire\": {", pc.Text("/home/dev/.claude.json"));
+            Assert.Equal("Claude Code, Peguwire's tools (MCP), added", ControlAutomationPeer.CreatePeerForElement(mcpLine).GetName());
+            var removeMcp = mcpLine.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible);
+            Assert.Equal("Remove Peguwire's tools", ControlAutomationPeer.CreatePeerForElement(removeMcp).GetName());
+            Capture(settingsWindow, "settings-agents-mcp-dark");
 
             // The advice log is said to exist, and Clear deletes it.
             Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text?.StartsWith("Peguwire keeps a log of the advice it shows") == true);

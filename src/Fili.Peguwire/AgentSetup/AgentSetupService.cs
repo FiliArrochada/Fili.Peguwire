@@ -106,6 +106,12 @@ public sealed record ComputerPlaces(bool Windows, string Rid, string Home, strin
 
     public string Record(SetupAgent agent) => Join(Peguwire, "setup", Name(agent) + ".json");
 
+    /// <summary>The file holding the agent's user-wide MCP servers, where Peguwire's is added (D104); null where that is not offered.</summary>
+    public string? McpFile(SetupAgent agent) => SetupPlans.Kind(agent).Mcp?.File(this, AgentDir(agent));
+
+    /// <summary>Beside the setup records: what adding Peguwire's MCP server inserted, so Remove takes out just that. Name frozen once published.</summary>
+    public string McpRecord(SetupAgent agent) => Join(Peguwire, "setup", Name(agent) + ".mcp.json");
+
     public static string Name(SetupAgent agent) => agent.ToString().ToLowerInvariant();
 
     /// <summary>Run by <c>%COMSPEC% /d /s /c</c>: home, local app data, processor, and the agents' own overrides.</summary>
@@ -423,11 +429,12 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
     {
         if (await PlacesAsync().ConfigureAwait(false) is not { } places || binaries.For(places.Rid) is not { } bytes)
             return false;
-        // Set up to report, or taught (the skill names this copy).
+        // Set up to report, taught (the skill names this copy), or given the MCP server (which runs it).
         var setUp = false;
         foreach (var agent in Enum.GetValues<SetupAgent>())
             setUp |= await ReadRecordAsync(places, agent).ConfigureAwait(false) is not null
-                     || (places.SkillFile(agent) is not null && await files.ReadAsync(places.SkillRecord(agent)).ConfigureAwait(false) is not null);
+                     || (places.SkillFile(agent) is not null && await files.ReadAsync(places.SkillRecord(agent)).ConfigureAwait(false) is not null)
+                     || (places.McpFile(agent) is not null && await files.ReadAsync(places.McpRecord(agent)).ConfigureAwait(false) is not null);
         var stamp = (await files.ReadAsync(places.ReporterStamp).ConfigureAwait(false))?.Trim();
         if (!setUp || stamp == Stamp(bytes))
             return false;

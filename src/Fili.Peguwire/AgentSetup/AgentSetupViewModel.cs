@@ -208,6 +208,8 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
         CanRemove = State is SetupState.SetUp or SetupState.Changed or SetupState.Outdated && !IsBusy;
         AccessibleName = $"{Title}, {StateText}";
 
+        if (HasMcp)
+            await RefreshMcpAsync(places);
         if (!HasSkill)
             return;
         Teach = await _computer.Service.TeachStateAsync(places, Agent);
@@ -300,6 +302,102 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
             IsBusy = false;
             await RefreshAsync();
             _computer.UpdateCanTeachAll();
+        }
+    }
+
+    // ---- Peguwire's tools: its MCP server in the agent's settings (D104) ---------------------------
+
+    /// <summary>Settings â€º Agents offers the server for this agent: the row has a tools line.</summary>
+    public bool HasMcp => McpPath.Length > 0;
+
+    /// <summary>The file the server is added to, on that computer; empty where it is not offered.</summary>
+    public string McpPath => _computer.Places?.McpFile(Agent) ?? "";
+
+    /// <summary>The tools line shows: offered, and the agent's settings file is there.</summary>
+    [ObservableProperty] private bool _showsMcp;
+
+    [ObservableProperty] private McpState _mcp = McpState.NotFound;
+    [ObservableProperty] private string _mcpText = "";
+    [ObservableProperty] private bool _canAddMcp;
+    [ObservableProperty] private bool _canRemoveMcp;
+    [ObservableProperty] private string _mcpAccessibleName = "";
+
+    async Task RefreshMcpAsync(ComputerPlaces places)
+    {
+        Mcp = await _computer.Service.McpStateAsync(places, Agent);
+        McpText = Mcp switch
+        {
+            McpState.NotAdded => Tr.Mcp_NotAdded,
+            McpState.Added => Tr.Mcp_Added,
+            McpState.Changed => Tr.Mcp_Changed,
+            McpState.Theirs => Tr.Mcp_Theirs,
+            _ => Tr.Setup_NotFound,
+        };
+        ShowsMcp = Mcp != McpState.NotFound;
+        CanAddMcp = Mcp == McpState.NotAdded && !IsBusy;
+        CanRemoveMcp = Mcp is McpState.Added or McpState.Changed && !IsBusy;
+        McpAccessibleName = $"{Title}, {Tr.Mcp_Line}, {McpText}";
+    }
+
+    /// <summary>Adds Peguwire's MCP server: the change shown first, then made on yes.</summary>
+    [RelayCommand]
+    async Task AddMcpAsync()
+    {
+        if (_computer.Places is not { } places || IsBusy)
+            return;
+        IsBusy = true;
+        Say("");
+        try
+        {
+            var (change, problem) = await _computer.Service.PlanMcpAsync(places, Agent);
+            if (change is null)
+            {
+                Say(problem switch
+                {
+                    SetupProblem.NotOurs or SetupProblem.AlreadySetUp => Tr.Mcp_NotOurs,
+                    SetupProblem.Unreadable when await _computer.Service.McpStateAsync(places, Agent) == McpState.NotFound => Fmt(Tr.Mcp_NoFile, Title),
+                    _ => Problem(problem, null),
+                });
+                return;
+            }
+            var preview = new SetupPreview(Fmt(Tr.Mcp_Title, Title), Fmt(Tr.Mcp_Body, Title, places.Reporter, McpPath),
+                TextDiff.Lines(change.Change.Before, change.Change.After), []) { Action = Tr.Mcp_Go };
+            if (!await _computer.Confirm(preview))
+                return;
+            await _computer.Service.AddMcpAsync(places, change);
+            Say(Fmt(Tr.Mcp_Done, Title));
+        }
+        catch (Exception e) when (e is HerdrException or InvalidOperationException)
+        {
+            Say(Fmt(Tr.Setup_Failed, e.Message));
+        }
+        finally
+        {
+            IsBusy = false;
+            await RefreshAsync();
+        }
+    }
+
+    [RelayCommand]
+    async Task RemoveMcpAsync()
+    {
+        if (_computer.Places is not { } places || IsBusy)
+            return;
+        IsBusy = true;
+        Say("");
+        try
+        {
+            if (await _computer.Service.RemoveMcpAsync(places, Agent) == SetupProblem.Changed)
+                Say(Fmt(Tr.Mcp_ChangedSince, McpPath));
+        }
+        catch (HerdrException e)
+        {
+            Say(Fmt(Tr.Setup_Failed, e.Message));
+        }
+        finally
+        {
+            IsBusy = false;
+            await RefreshAsync();
         }
     }
 

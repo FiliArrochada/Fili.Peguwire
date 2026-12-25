@@ -37,6 +37,20 @@ public partial interface IMessages
     string Main_AddComputer { get; }
     string Main_Layout { get; }
     string Main_SideBySide { get; }
+    string Mcp_Line { get; }
+    string Mcp_NotAdded { get; }
+    string Mcp_Added { get; }
+    string Mcp_Changed { get; }
+    string Mcp_Theirs { get; }
+    string Mcp_Action { get; }
+    string Mcp_RemoveName { get; }
+    string Mcp_Title { get; }
+    string Mcp_Body { get; }
+    string Mcp_Go { get; }
+    string Mcp_Done { get; }
+    string Mcp_ChangedSince { get; }
+    string Mcp_NotOurs { get; }
+    string Mcp_NoFile { get; }
     string Main_LayoutTip { get; }
     string Main_SplitRight { get; }
     string Main_SplitDown { get; }

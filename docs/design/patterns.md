@@ -45,7 +45,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Narrow screens and touch | two layouts from one view model | none: classes on the view (`compact`, `touch`) | `MainView`, `MainViewModel.OnePane` | n/a |
 | Dialogs and notices | a window on the desktop, an overlay on a phone; chords and failures around each | Strategy (`WindowDialogHost`, `OverlayDialogHost`) + Decorator (`ChordDialogHost`, `ReportingDialogHost`) | `IDialogHost` and its four classes | in place |
 | The status bar's counts and the app icon's badge | numbers and words of every terminal shown, the badge redrawn as they change | a view model of its own, composed by the window (P1, step 4); Observer for the badge | `StatusBarViewModel`, `MainViewModel.StatusBar`, `MainWindow.ShowBadge` | in place |
-| The notice and recent messages | one message at a time, an error kept until dismissed, the last ten kept | a view model of its own, composed by the window (P1, step 3) | `NoticesViewModel`, `MainViewModel.Notices` | in place |
+| The notice and recent messages | one message at a time, an error kept until dismissed, the last ten kept, at most one action (*Show both*, *Show*) | a view model of its own, composed by the window (P1, step 3); the action a Command object (`NoticeAction`: its words and a delegate), as the notice cannot know what showing means | `NoticesViewModel`, `MainViewModel.Notices` | in place |
 | One-time tips, Get started | shown once, remembered in settings | none | `Tips`, `GetStarted` | n/a |
 | Four languages | one contract, four classes, switchable live | Strategy per language + Observer for the live switch | `IMessages`, `ITranslations`, `Localizer` (`INotifyPropertyChanged`) | in place |
 
@@ -80,6 +80,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | `peguwire mcp` | the same verbs as MCP tools | Adapter (MCP over the verbs) | `McpLayout` | in place |
 | Mail and asks between agents | messages kept in a core, read once | Repository over a core document | `MailDocument`, `MailStore`, `AsksDocument`, `AsksStore` | in place |
 | Teach agents Peguwire | one file written whole, removed only while unchanged | none: a hash check | `AgentTeaching`, `AgentSkill` | n/a |
+| Peguwire's tools in an agent's MCP settings (D104) | an insertion into a file the agent rewrites whole, removed byte for byte | Command, as *Set up reporting* (the same plan, undo and record), its text in the agent's own format | `AgentMcp`, `SetupPlans.Mcp`, `SetupKind.Mcp` | in place |
 | Agent comparisons | a table of numbers | none: a view model | `CompareViewModel` | n/a |
 
 ## The companion

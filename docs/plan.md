@@ -92,10 +92,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   (built.md *Teach agents Peguwire*), for Claude Code, Codex, Copilot CLI, OpenCode, Gemini CLI and
   Antigravity; the skill names the program by where *Teach* copies it. Seen in a real Claude Code
   session (built.md), which led to the skill showing how to put yourself on a workspace before placing
-  beside you. Left: a skill for the other agents Peguwire sets up. Where each keeps its skills was
-  researched 2026-12-24 ([design 21](design/21-agent-control.md) §10.2): all but Grok Build document a
-  user-wide folder; Kiro's may need listing in an agent's settings (to check live) and Reasonix's own
-  format is one file. Each in its own folder, never the shared `~/.agents/skills/`.
+  beside you. Since 2026-12-24 also for 13 more of the agents Peguwire sets up, each in its own
+  folder ([design 21](design/21-agent-control.md) §10.2); 8 seen reading it live on the Linux test
+  machine. Left: seeing Qwen, Droid, Vibe, Cursor and Cline read it, once their sign-ins or free
+  models work there again; Reasonix and Grok Build stay untaught (a format of its own; no documented folder).
 - **Link a joined computer** (*Let this computer's terminals reach it*, `peguwire link`/`unlink`).
   Source: design 21 §9.1. State: decided, unblocked. hc 0.1.21's redial, seen 2026-12-14 with the
   Windows test VM as the far end: a dropped `--via` link reads `connecting`, then `unreachable`
@@ -112,7 +112,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   and the request a terminal leaves instead (design 21 §10.3), with *Review* in the window: **built
   2026-12-22** (built.md *Agents arrange the layout*; C1–C3), the command seen live on a scratch core.
   The notice and *Review* seen in a running window 2026-12-24 (one computer, so hc refused the link
-  over the same name, and the dialog said so). Left: a link made from *Review* between two computers. Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
+  over the same name, and the dialog said so). A link made from *Review* between two computers seen
+  2026-12-25, after fixing the order that refused every link (built.md). Run live between two computers, 2026-12-14 (Linux VM joined the Windows VM over SSH on a
   shared network, current build): link confirmed, `connected`, the far terminal in the sidebar as
   `peguwire-win/t1`, the row then *can reach it*, and *Stop letting them* left no machine. On Linux hc
   keeps the via line's quotes, on Windows it drops them; both are recognised. Earlier on one Windows computer: two
@@ -126,8 +127,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   line; a PowerShell login breaks it), and a Windows far end reached by elevated SSH needs its core
   already running in the desktop session.
 - **`peguwire mcp`**, an MCP wrapper over the same verbs: **built 2026-12-14** (built.md *`peguwire
-  mcp`*), seen with Claude Code as the client. Left, if wanted: Settings › Agents writing the server into
-  an agent's MCP settings (today the person adds it, `claude mcp add`).
+  mcp`*), seen with Claude Code as the client. Settings › Agents adds it to Claude Code's own MCP
+  settings since 2026-12-24 (D104, design 21 §11), insert-only, shown and confirmed first. Seen live
+  against a real Claude Code on 2026-12-25 (built.md). Left: other agents' MCP settings.
 - **Outcomes in *Agent comparisons*** (tests passed, commits). Source: design 25 Q3, D12. State: later.
   Needs: a way to count commits and a common test signal.
 - **More adapters**: Qwen Code, Antigravity (`agy`), Cursor. Source: design 22 §L, D16, 22a. State: Qwen
@@ -157,16 +159,15 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   adapter.
 - **Same-call failures for Codex, Copilot, OpenCode**, only if their payload states a failure; Gemini's
   failing shell commands are not counted either. Source: design 27 §2, §8. State: parked.
-- ***Show both*** on the shared-tree and *may be stuck* notices (open both terminals side by side). Source:
-  design 26 §3.3 (accepted), 27 §8. State: decided, not built: the window's notices carry no buttons.
-  Needs the owner's word on "side by side" when the two are in different workspaces or one in none
-  (open the first's workspace and split it, or show both loose), as either writes the layout.
+- ~~***Show both*** on the shared-tree and *may be stuck* notices~~: **built 2026-12-24** (built.md
+  *Shared working tree*, *May be stuck*). A notice may carry one action: *Show both* puts two agents
+  side by side, loose, writing no layout (D103); *Show* opens a stuck agent. Source: design 26 §3.3,
+  27 §8. Left: seeing it with real agents.
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
   (`AgentTexts.FullAt`). Source: 22d #6. State: [design 34](design/34-usage-pace.md)'s recommended
-  option C is built (2026-12-14, `UsagePace`, tested), in its own commit; the owner confirms it or
-  picks another (§5), which drops that commit.
+  option C is built (2026-12-14, `UsagePace`, tested); the owner confirmed it on 2026-12-24 (D102).
 - ***Agent comparisons* updating while open** (today it shows the archive as it was when opened).
   Source: design 25 §6. State: not planned.
 - **Cross-agent handoff** (a fresh start in another agent). Source: design 22 §H ("later"). State: later.
@@ -276,6 +277,12 @@ deploy; the releases already out stay as they are.
 ## Open bugs and leftovers
 
 ### Connection and pairing
+- **A joined computer's key breaks an unencrypted GNOME keyring** (found 2026-12-25 on the Linux test
+  machine). `SecretToolStore` stores the SSH private key as it is, several lines; GNOME Keyring writes it
+  raw into a keyring kept without a password ("store passwords unencrypted") and cannot read that file
+  back after its next start, so every key in it is gone and every store asks for a new keyring. An
+  encrypted keyring is not affected. A fix would store the key on one line (base64, say) and read both
+  forms; not decided.
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
   keeps the computer until its next dial is refused. Only the web gateway closes with 4001; a phone,
   a page and, since 2026-12-14, a desktop joined over the web (`JoinedComputers`) forget the computer

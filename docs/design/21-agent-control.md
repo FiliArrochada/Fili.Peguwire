@@ -7,6 +7,8 @@
 > there, not onto the PATH as §3 assumes), and the desktop's `bridge` (§9, 0.2.2). The open
 > questions (§8 Q2–Q4) and the work are in [plan.md](../plan.md#agents).
 >
+> **Since 2026-12-24:** §11, Settings › Agents adds `peguwire mcp` to Claude Code's own MCP settings (D104).
+>
 > **Since 2026-12-14:** §3–§6 built (built.md *Agents arrange the layout*): the verbs, `--skill`, core
 > document `peguwire.asks` and its notice. Differs from §3: `WorkspaceStore` stays in the app (it
 > posts to the UI thread), and the layout library has no translations (a default workspace name is
@@ -235,7 +237,9 @@ The text comes from the binary too: `peguwire --skill --as <agent>` prints that 
 the app writes what the reporter on that computer would print, and a test checks each adapter's
 output.
 
-Built (`SetupKinds`, the `Skill:` of each row; `AgentSkill.Agents`):
+Built (`SetupKinds`, the `Skill:` of each row; `AgentSkill.Agents`). The first six since 2026-11-30;
+the rest added 2026-12-24 from each agent's own documentation, read through a web search, and on the
+Linux test machine: a skill with a secret of its own put in each folder, and the agent asked for it.
 
 | Agent | Skill location | Notes |
 |---|---|---|
@@ -245,36 +249,30 @@ Built (`SetupKinds`, the `Skill:` of each row; `AgentSkill.Agents`):
 | OpenCode | `<config>/opencode/skills/peguwire/SKILL.md` | |
 | Gemini CLI | `~/.gemini/skills/peguwire/SKILL.md` | |
 | Antigravity (`agy`) | `~/.gemini/config/skills/peguwire/SKILL.md` | apart from Gemini CLI's |
+| Kilo CLI | `~/.kilo/skills/peguwire/SKILL.md` | not its settings folder (`<config>/kilo`); seen read live. Some third-party tables say `~/.kilocode/skills/` (older) |
+| Qwen Code | `~/.qwen/skills/peguwire/SKILL.md` | read at start, so a running session needs a restart. Not seen live: its free OpenRouter models answered 404 |
+| Droid | `~/.factory/skills/peguwire/SKILL.md` | not seen live: its sign-in on the test machine had expired |
+| Kimi Code | `~/.kimi-code/skills/peguwire/SKILL.md` | its folder as setup knows it (`$KIMI_CODE_HOME` is not read); seen read live |
+| Mistral Vibe | `~/.vibe/skills/peguwire/SKILL.md` | not seen live: sign-in expired |
+| Cursor CLI | `~/.cursor/skills/peguwire/SKILL.md` | not seen live: sign-in expired. Its forum reports the CLI finds fewer skills than the editor |
+| Kiro CLI | `~/.kiro/skills/peguwire/SKILL.md` | seen read live, with no listing in an agent's JSON |
+| Pi | `~/.pi/agent/skills/peguwire/SKILL.md` | seen read live |
+| Junie | `~/.junie/skills/peguwire/SKILL.md` | seen read live |
+| Goose | `<config>/goose/skills/peguwire/SKILL.md` | its docs recommend the shared `~/.agents/skills/`; its own folder is seen read live |
+| OpenHands CLI | `~/.openhands/skills/peguwire/SKILL.md` | seen live in its system prompt's skill list (its model gave no answer) |
+| Hermes Agent | `~/.hermes/skills/peguwire/SKILL.md` | seen live in `hermes skills list`. The agent may change or delete any skill there, ours included: a changed one is no longer Peguwire's (left alone) |
+| Cline | `~/.cline/skills/peguwire/SKILL.md` | not seen live: no credit on its free account. Shared by the editor, the CLI and the SDK |
 
-**Researched 2026-12-24, not built** (each agent's own documentation, read through a web search; a
-folder per skill holding `SKILL.md`, `name` matching the folder, unless noted). Every agent Peguwire
-sets up reporting for documents a user-wide skills folder except Grok Build:
+Not taught: **Reasonix** keeps a skill as one file of its own format (`~/.reasonix/skills/<name>.md`)
+and also reads `~/.claude/skills/`, so it learns from Claude Code's skill once that is taught;
+**Grok Build**, whose maker documents no skills folder (community guides say `.grok/skills/` in a
+project, and it reads `.claude/` too).
 
-| Agent | User-wide skills folder | Source and notes |
-|---|---|---|
-| Kilo CLI | `~/.kilo/skills/` | kilo.ai docs; also reads `~/.agents/skills/`. Some third-party tables say `~/.kilocode/skills/` (older) |
-| Qwen Code | `~/.qwen/skills/` | qwenlm.github.io docs; read at start, so a running session needs a restart |
-| Droid | `~/.factory/skills/` | docs.factory.ai; also a compatibility scope `.agents/skills/` |
-| Kimi Code | `$KIMI_CODE_HOME/skills/` (default `~/.kimi-code/skills/`) | kimi.com docs; also `~/.agents/skills/`. The older Kimi CLI used `~/.kimi/skills` |
-| Mistral Vibe | `~/.vibe/skills/` | docs.mistral.ai; more folders through `skill_paths` in `config.toml` |
-| Cursor CLI | `~/.cursor/skills/` | cursor.com docs; Cursor's forum reports that the CLI finds fewer skills than the editor, and none from `~/.agents/skills/` (a known bug, no date for a fix) |
-| Kiro CLI | `~/.kiro/skills/` | kiro.dev docs; also `~/.agents/skills/` from 3.7.1. A third-party guide says an agent's JSON must list `skill://~/.kiro/skills/*/SKILL.md`; the docs do not say it is required. To check live |
-| Pi | `~/.pi/agent/skills/` | Pi's own `docs/skills.md`; also `~/.agents/skills/`; a name need not match its folder |
-| Junie | `~/.junie/skills/` (`%USERPROFILE%\.junie\skills\` on Windows) | junie.jetbrains.com docs |
-| Goose | `~/.agents/skills/` | goose-docs.ai calls it the recommended place; also `~/.claude/skills/` and its own config folder. Community guides say `~/.config/goose/skills/` |
-| OpenHands CLI | `~/.openhands/skills/` | docs.openhands.dev |
-| Hermes Agent | `~/.hermes/skills/` | Hermes docs; skills may sit one level down in a category folder; the agent may change or delete any skill there, ours included |
-| Cline | `~/.cline/skills/` | docs.cline.bot; a global skill wins over a project's of the same name; shared by the editor, the CLI and the SDK |
-| Reasonix | `~/.reasonix/skills/<name>.md` (one file, its own format), and it reads `~/.claude/skills/<name>/SKILL.md` | Reasonix's package listing. Taught through Claude Code's folder it would get Claude's text |
-| Grok Build | not documented by xAI | community guides say `.grok/skills/` in a project; it reads `.claude/` too. Left out until xAI documents one |
-
-Two things follow for building it. **Each agent's own folder, never `~/.agents/skills/`**: that folder
-is shared (Kilo, Goose, Kiro, Pi and Kimi read it), and the text is per agent (`--skill --as <agent>`),
-so one file there would teach several agents another's commands. **Agents that also read
-`~/.claude/skills/`** (Cursor, Goose, Reasonix, Grok) would see Claude Code's skill as well as their own
-once both are taught: the same name twice, which each agent settles its own way (the first found, or
-by precedence). Hermes may rewrite a skill in its folder, which *Teach*'s hash check already treats
-as no longer Peguwire's (left alone).
+**Each agent's own folder, never `~/.agents/skills/`**: that folder is shared (Kilo, Goose, Kiro, Pi
+and Kimi read it), so one file there would teach several agents at once and be removed from under
+the others. **Agents that also read `~/.claude/skills/`** (Cursor, Goose, Reasonix, Grok) see Claude
+Code's skill as well as their own once both are taught: the same name and the same text, which each
+agent settles its own way.
 
 An agent with no skills of its own is not offered the option. Writing into an instructions file
 (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`) is left out: those are the person's, often in a repository,
@@ -338,3 +336,36 @@ the same on every computer, and an agent finds the real names with `hc machine l
    *changed by you*) and its own *Teach*, *Update* or *Remove*; above them, *Teach all*, which teaches
    every agent not yet taught under one confirmation listing every file it will write. A row changed
    by the person is left out of *Teach all*.
+
+## 11. Peguwire's tools in an agent's MCP settings
+
+Added 2026-12-24 (D104; owner: "Yes, shown and confirmed first"). `peguwire mcp` (Â§7, built 2026-12-14)
+served the verbs as MCP tools, but the person had to add it to each agent by hand (`claude mcp add`).
+Settings â€º Agents now adds it, as *Set up reporting* changes an agent's settings: shown and confirmed
+first, inserted only, and taken out byte for byte by *Remove*. **Claude Code first**: its row has a
+third line, *Peguwire's tools (MCP)*, with *Addâ€¦* or *Remove*. Other agents later, each with its own
+file and shape (`SetupKind.Mcp`).
+
+- **Where:** Claude Code's user-wide servers are `mcpServers` in `~/.claude.json`
+  (`$CLAUDE_CONFIG_DIR/.claude.json` when set), the file `claude mcp add --scope user` writes. Not its
+  `settings.json`, which holds no servers, nor a project's `.mcp.json`, which is the project's.
+- **What:** one server, `peguwire` (name frozen once published): `"type": "stdio"`, the `peguwire`
+  program copied into Peguwire's folder on that computer, `"args": ["mcp"]`, `"env": {}`, the shape
+  `claude mcp add` gives. It goes first in `mcpServers`, or a `mcpServers` holding only it goes first
+  in the file.
+- **Why it survives:** Claude Code rewrites `~/.claude.json` whole, at every start, as
+  `JSON.stringify(â€¦, null, 2)`. The server is written exactly as that would write it, so a rewrite keeps
+  it byte for byte and keeps key order, and *Remove* still finds it. Seen on the Linux test machine
+  (2026-12-24): the block, inserted by a script, was read by `claude mcp get` and stayed as written
+  through `claude mcp add`/`remove` of another server and a start that added keys after it. Tested
+  against a rewrite in the same format (`AgentMcpTests`).
+- **Claude writing while the change is shown:** the edit is anchored on the text around the
+  insertion, not the whole file, so a start of Claude Code meanwhile is kept. If that start made a
+  server list of its own, adding would leave two: the insertion is taken out again and the person is
+  told the file changed.
+- **Refused:** no `~/.claude.json` yet (Claude Code makes it on its first start, and would rewrite one
+  Peguwire made); a `peguwire` server Peguwire did not add (*added by you*, left alone); a
+  `mcpServers` that is not an object. A server changed since it was added (*changed by you*) is not
+  removed.
+- **Record:** `setup/<agent>.mcp.json` in Peguwire's folder on that computer (name frozen), as
+  reporting's record; the program is copied, and refreshed, as for reporting.

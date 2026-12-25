@@ -13,6 +13,7 @@ namespace Fili.Peguwire.AgentSetup;
 /// <param name="Companion">The text of that second file, Peguwire's own, for the reporter's path.</param>
 /// <param name="Skill">Where *Teach agents Peguwire* writes its skill; null for an agent with no skills of its own (not offered).</param>
 /// <param name="Executable">Its files are programs it runs: made executable, on Unix only.</param>
+/// <param name="Mcp">Where Settings â€º Agents adds Peguwire's MCP server (D104); null where it is not offered.</param>
 public sealed record SetupKind(
     SetupAgent Agent,
     string Title,
@@ -22,7 +23,8 @@ public sealed record SetupKind(
     Func<ComputerPlaces, string, string>? CompanionFile = null,
     Func<string, string>? Companion = null,
     Func<ComputerPlaces, string, string>? Skill = null,
-    bool Executable = false)
+    bool Executable = false,
+    McpSettings? Mcp = null)
 {
     /// <summary>Its name in records and on the command line (<c>setup/&lt;name&gt;.json</c>), the agent's reporting name: frozen.</summary>
     public string Name => Agent.ToString().ToLowerInvariant();
@@ -40,7 +42,7 @@ public static partial class SetupPlans
     static IReadOnlyList<SetupKind> MakeKinds() =>
     [
         new(SetupAgent.Claude, "Claude Code", p => p.ClaudeDir ?? p.Join(p.Home, ".claude"), (p, d) => p.Join(d, "settings.json"),
-            (text, reporter) => JsonHooks(text, reporter, "claude", ClaudeEvents, statusLine: true), Skill: OwnSkills),
+            (text, reporter) => JsonHooks(text, reporter, "claude", ClaudeEvents, statusLine: true), Skill: OwnSkills, Mcp: ClaudeMcp),
         new(SetupAgent.Codex, "Codex", p => p.CodexDir ?? p.Join(p.Home, ".codex"), (p, d) => p.Join(d, "config.toml"),
             CodexToml, Skill: OwnSkills),
         new(SetupAgent.Gemini, "Gemini CLI", p => p.Join(p.Home, ".gemini"), (p, d) => p.Join(d, "settings.json"),

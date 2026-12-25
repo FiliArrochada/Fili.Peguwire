@@ -191,7 +191,10 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   An outdated setup is re-planned (`AgentSetupService.UpdateOf`), never inserted into. The change is
   shown and confirmed first, and a file changed since it was read is not overwritten. Everything
   goes through that computer's core (`file.*`, `machine.exec`); Peguwire refreshes only its own
-  reporter copy (`ReporterRefresh`), never an agent's settings.
+  reporter copy (`ReporterRefresh`), never an agent's settings. Peguwire's MCP server (`AgentMcp`, D104)
+  goes in the same way: one server, `peguwire`, first in Claude Code's `mcpServers` in `~/.claude.json`,
+  written exactly as Claude Code's `JSON.stringify(…, null, 2)` would, or its rewrite at every start
+  changes it and Remove can no longer find it; the edit is anchored on the text around the insertion.
 - **Alerts speak in the window first; the system only while it is out of sight** (built.md *Alerts*).
   `AgentAlertWatch` announces only changes seen happening, never state found at start. System
   notifications are off by default on a computer, on on a phone (`ISystemNotifications.OnByDefault`),

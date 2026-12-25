@@ -874,8 +874,13 @@ second one running beside it. Crush
   the other over SSH): the notice showed the note, *Review* opened the joined computer's link line,
   and *Let them* asked again with the warning. The link itself was refused by hc ("already a machine
   here"), since both cores ran on one computer under one name; the dialog said so and nothing changed.
-  A link made from *Review* between two computers is not seen yet; one made from *Get access* was
-  (2026-12-14).
+  Between two computers on 2026-12-25 (the Linux test machine's window joined to a scratch core on the
+  Windows one): `peguwire link` from a terminal, the notice, *Review*, *Let them*; the core then listed
+  `peguwire-win` connected and its terminal as `peguwire-win/t1`, a terminal here read it, and *Stop
+  letting them* left no machine. The first try found a bug, fixed since: the confirmation was kept only
+  after `machine.add`, but hc dials through the bridge while adding, and the bridge carries only a
+  confirmed link, so every link was refused (`ComputerLinks.LinkAsync` now keeps it first and takes it
+  back if hc refuses; `ComputerLinksTests`).
   `again` on 2026-12-22 (a development build, a scratch core): an ended terminal started again as the
   next address with its name, folder and the program by full path, and its ended record removed;
   `--restarted` with none ended that way said so; an unknown name exited 1. Not yet seen live: an
@@ -897,7 +902,10 @@ second one running beside it. Crush
 - **Where:** `peguwire/SKILL.md` in Claude Code's, Codex's and Copilot CLI's own folders
   (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` respected), `~/.config/opencode/skills`,
   `~/.gemini/skills` (Gemini CLI) and `~/.gemini/config/skills` (Antigravity), as each one's docs
-  give them (2026-12-14). Other agents read no skills and get no line.
+  give them (2026-12-14); since 2026-12-24 also in the own folders of Kilo (`~/.kilo/skills`), Qwen,
+  Droid, Kimi, Vibe, Cursor, Kiro, Pi, Junie, Goose (`<config>/goose/skills`), OpenHands, Hermes and
+  Cline, never the shared `~/.agents/skills` (design 21 §10.2, each with what was seen live). Reasonix
+  (one file of its own format; it reads Claude Code's) and Grok Build (no documented folder) get no line.
 - **The file** (`AgentSkill`, in the layout library): front matter `name: peguwire` and a
   `description`, then a YAML comment saying Peguwire wrote it and the version that did. It teaches
   where the program is (by environment variable, nothing of the person's), the commands an agent needs
@@ -932,8 +940,19 @@ second one running beside it. Crush
 - **Arguments** are checked before any core is reached: an unknown one, a wrong type, or a terminal
   or workspace starting with `-` (which the verb would read as an option) is refused.
 - **Separate from** `peguwire mcp --pipe`, the companion's bridge (ADR-0029), which stays as it was.
-- **To use it:** `claude mcp add peguwire -- "<Peguwire's folder>/bin/peguwire.exe" mcp`, or the same
-  command in another agent's MCP settings. Peguwire does not write MCP settings into any agent.
+- **To use it:** for Claude Code, Settings › Agents › *Peguwire's tools (MCP)* › *Add…* (since
+  2026-12-24, D104, design 21 §11): the server inserted first in `mcpServers` of `~/.claude.json`
+  (`$CLAUDE_CONFIG_DIR/.claude.json`), exactly as Claude Code writes that file, so its rewrites keep it;
+  shown and confirmed first, *Remove* takes out just that (record `setup/claude.mcp.json`). States: *not
+  added*, *added*, *changed by you*, *added by you* (a `peguwire` server it did not add, left alone). No
+  `~/.claude.json` yet: refused until Claude Code has started once. Code: `AgentSetup/AgentMcp.cs`,
+  `SetupPlans.Mcp.cs`; tests `AgentMcpTests`, the Agents tab's view test. The format seen surviving
+  Claude Code's rewrites on the Linux test machine (2026-12-24). **Seen live** (2026-12-25, the Linux
+  test machine, Claude Code 2.1.332, a scratch core): *Add…* showed the diff and wrote nothing until
+  *Add*; the file then differed from before only by the inserted block; `claude mcp list` connected to
+  the server ("✔ Connected", user scope); a start of Claude Code rewrote the file around it and left
+  the block as written; *Remove* then took out just the block, leaving Claude Code's rewrite, and
+  `claude mcp list` found no server. Other agents: by hand, the same command in their MCP settings.
 - **Code:** `Fili.Peguwire.Command/Mcp/McpLayout.cs`. Tests: `McpLayoutTests`.
 - **Seen live** (2026-12-14): the NativeAOT build (no trim or AOT warning) over stdio on a scratch core
   (initialize, tools/list, a workspace made, a terminal moved, a flag, a `--tab` terminal refused), and
@@ -956,19 +975,25 @@ second one running beside it. Crush
 - **Does:** two live agents on one computer in the same working tree get a folder mark on their rows and
   pane headers, in the warning colour while both work, and one notice when that starts. Hovering the mark
   says whom it shares with ("shares its working tree with …"); the row's own tooltip leaves it out, a
-  screen reader still hears it in the row's name.
-- **Code:** `Terminals/SharedTrees.cs`; reporter `WorkingTree`. Tests: `SharedTreesTests`, a view test.
+  screen reader still hears it in the row's name. For two agents the notice offers *Show both* (D103,
+  since 2026-12-24): the two side by side, loose, wherever they are, writing no workspace's layout
+  (*Side by side* in the bar; closing a pane, one of them ending or opening a workspace brings back the
+  workspace from before). Three or more have no one pair, so no button.
+- **Code:** `Terminals/SharedTrees.cs`; reporter `WorkingTree`; `MainViewModel.ShowBoth`, `WindowAlerts`,
+  `NoticeAction`. Tests: `SharedTreesTests`, `WindowAlertsTests`, `NoticesViewModelTests`,
+  `MainViewModelTests.Show_both_…`, a view test (presses *Show both*).
 - **Docs:** design 26, D27; guide 03.
 - **Shipped:** 0.5.0.
 - **Limits:** only agents with reporting set up. A home folder that is a repo makes everything one tree.
-  No *Show both* on the notice. Seen live only with scripted hook calls (Linux, 2026-12-14), not a
-  real agent.
+  Seen live only with scripted hook calls (Linux, 2026-12-14), not a real agent; *Show both* only in
+  tests and the view test's captures.
 
 ### May be stuck
 - **Does:** while an agent works, the same tool call failing 3+ times in one turn shows a quiet mark ("may
-  be stuck: the same call failed 4 times") and one notice.
-- **Code:** reporter `IAgentAdapter.FailedCall`; `Terminals/StuckWatch.cs`. Tests: `SameFailsTests`,
-  `MayBeStuckTests`, a view test.
+  be stuck: the same call failed 4 times") and one notice, whose *Show* opens that terminal as the
+  sidebar does (since 2026-12-24).
+- **Code:** reporter `IAgentAdapter.FailedCall`; `Terminals/StuckWatch.cs`, `WindowAlerts`. Tests: `SameFailsTests`,
+  `MayBeStuckTests`, `WindowAlertsTests`, a view test.
 - **Docs:** design 27, D28; guide 03.
 - **Shipped:** 0.5.0 (Claude and Gemini set-ups need *Update…*).
 - **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. Seen live only with
