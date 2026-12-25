@@ -426,6 +426,54 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Show_both_puts_two_terminals_of_different_workspaces_side_by_side_and_writes_no_layout()
+    {
+        // D103: t1 in workspace a, t2 in workspace b, both shown loose, side by side.
+        var a = await InWorkspace("t1");
+        await _vm.NewWorkspaceCommand.ExecuteAsync(null);
+        var b = _store.Document.Workspaces[^1].Id;
+        Terminal In(string address, string workspace) =>
+            T(address) with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = workspace } };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = In("t1", a), ["t2"] = In("t2", b) });
+        _vm.SelectedNode = Row("t1");
+        var document = _store.Document;
+
+        _vm.ShowBoth(Row("t1"), Row("t2"));
+
+        Assert.True(_vm.IsLoose);
+        Assert.Equal(["t1", "t2"], _vm.Slots.Select(s => s.Address));
+        Assert.Equal(Fili.Peguwire.Localization.Texts.Tr.Main_SideBySide, _vm.WorkspaceName);
+        Assert.Same(document, _store.Document); // no workspace's layout written
+        Assert.Empty(_actions.Labelled);         // and nobody moved
+        _vm.OpenPalette();
+        Assert.DoesNotContain(_vm.Palette.Items, i => i.Title == Fili.Peguwire.Localization.Texts.Tr.Main_SplitRight);
+        _vm.Palette.Close();
+        await _vm.SetPresetCommand.ExecuteAsync("rows"); // a layout edit by chord or menu reaches no workspace
+        Assert.Same(document, _store.Document);
+
+        // Closing a pane goes back to the workspace from before; both run on.
+        await _vm.CloseFocusedPaneAsync();
+        Assert.False(_vm.IsLoose);
+        Assert.Equal("t1", Assert.Single(_vm.Slots).Address);
+        Assert.Same(document, _store.Document);
+        Assert.Empty(_actions.Ended);
+
+        // One of them gone: the workspace from before comes back.
+        _vm.ShowBoth(Row("t1"), Row("t2"));
+        Assert.Equal(2, _vm.Slots.Count);
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = In("t1", a) });
+        Assert.False(_vm.IsLoose);
+        Assert.Equal("t1", Assert.Single(_vm.Slots).Address);
+
+        // Opening a workspace ends it.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = In("t1", a), ["t2"] = In("t2", b) });
+        _vm.ShowBoth(Row("t1"), Row("t2"));
+        _vm.SelectedNode = _vm.Tree.Groups.Single(g => g.WorkspaceId == b);
+        Assert.False(_vm.IsLoose);
+        Assert.Same(document, _store.Document);
+    }
+
+    [Fact]
     public async Task A_split_adds_a_pane_and_closing_one_never_ends_its_program()
     {
         await InWorkspace("t1", "t2");

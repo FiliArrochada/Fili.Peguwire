@@ -36,6 +36,7 @@ public partial interface IMessages
     string Main_SameCoreAs { get; }
     string Main_AddComputer { get; }
     string Main_Layout { get; }
+    string Main_SideBySide { get; }
     string Main_LayoutTip { get; }
     string Main_SplitRight { get; }
     string Main_SplitDown { get; }

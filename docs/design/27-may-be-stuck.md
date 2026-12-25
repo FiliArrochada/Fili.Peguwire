@@ -2,10 +2,10 @@
 
 > **Status:** built (2026-12-03, design 22 D28; shipped in 0.5.0). §8 is the record of
 > what was built; the owner's answers are in §6. Built differently from §2–§3: Claude and Gemini
-> count (Gemini only a tool's own errors, not a failing shell command), Codex counts nothing, and the
-> notice has no *Show* button. Existing Claude and Gemini set-ups need *Update…*. No live end-to-end
-> run is recorded. Open: a *Show* button on the notice, and Codex, Copilot and OpenCode only if
-> their payload states a failure, in [plan.md](../plan.md#agents).
+> count (Gemini only a tool's own errors, not a failing shell command) and Codex counts nothing. The
+> notice's *Show* button came later (2026-12-24, unreleased), once a notice could carry an action.
+> Existing Claude and Gemini set-ups need *Update…*. No live end-to-end run is recorded. Open: Codex,
+> Copilot and OpenCode only if their payload states a failure, in [plan.md](../plan.md#agents).
 
 Written 2026-12-03, from design 22 §H's
 *Later* row "May be stuck from repeated identical failing tool calls" (loops waste tokens; the

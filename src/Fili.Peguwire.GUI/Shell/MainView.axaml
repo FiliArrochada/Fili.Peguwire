@@ -1221,14 +1221,22 @@
             </DockPanel>
           </Border>
           <!-- What the last action said (UX-008): an error stays until dismissed, anything else clears itself;
-               both are kept under Recent messages. -->
+               both are kept under Recent messages. One may offer an action (Show both, Show), which only shows. -->
           <Border Classes="paper elevation4" Padding="16,8" HorizontalAlignment="Center"
                   MaxWidth="640" IsVisible="{Binding Notices.HasNotice}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Classes="icon small" Padding="5" Margin="8,0,-8,0" VerticalAlignment="Center"
-                      IsVisible="{Binding Notices.NoticeIsError}" Command="{Binding Notices.DismissNoticeCommand}"
+                      IsVisible="{Binding Notices.CanDismissNotice}" Command="{Binding Notices.DismissNoticeCommand}"
                       ToolTip.Tip="{loc:Localize Notice_Dismiss}" AutomationProperties.Name="{loc:Localize Notice_Dismiss}">
                 <PathIcon Width="14" Height="14" Data="{icons:PeguIcon Close}" />
+              </Button>
+              <Button x:Name="NoticeAction" DockPanel.Dock="Right" Classes="text" Margin="12,0,0,0" VerticalAlignment="Center"
+                      IsVisible="{Binding Notices.HasNoticeAction}" Command="{Binding Notices.RunNoticeActionCommand}"
+                      AutomationProperties.Name="{Binding Notices.NoticeActionLabel}">
+                <StackPanel Orientation="Horizontal">
+                  <PathIcon Classes="start-icon" Data="{icons:PeguIcon Eye}" />
+                  <TextBlock Text="{Binding Notices.NoticeActionLabel}" />
+                </StackPanel>
               </Button>
               <TextBlock Classes="body2" Text="{Binding Notices.Notice}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" />

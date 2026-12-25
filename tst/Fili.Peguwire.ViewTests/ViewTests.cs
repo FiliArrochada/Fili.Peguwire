@@ -3194,6 +3194,18 @@ public sealed class ViewTests : IAsyncDisposable
             Capture(window, $"shared-tree-working-{theme}");
             Assert.All(Marks(), p => Assert.Same(window.FindResource("FiliWarningTextBrush"), p.Foreground));
             Assert.Equal("Working at once in the same working tree: api, api review. Their edits can overwrite each other.", _vm.Notices.Notice);
+
+            // Show both (D103): the notice's one button, named, puts them side by side, loose.
+            var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "NoticeAction");
+            Assert.True(button.IsEffectivelyVisible);
+            Assert.Equal(Tr.Notice_ShowBoth, AutomationProperties.GetName(button));
+            Assert.Contains(button.GetVisualDescendants().OfType<PathIcon>(), p => p.Classes.Contains("start-icon")); // an icon leads
+            button.Command!.Execute(null);
+            Settle();
+            Capture(window, $"shared-tree-show-both-{theme}");
+            Assert.Equal(["t1", "t3"], _vm.Slots.Select(s => s.Address).Order());
+            Assert.Equal(Tr.Main_SideBySide, _vm.WorkspaceName);
+            Assert.False(button.IsEffectivelyVisible);
             AssertNoProblems();
         }
         finally

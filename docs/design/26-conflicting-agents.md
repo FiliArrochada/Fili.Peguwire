@@ -1,8 +1,9 @@
 # 26 — Two agents in one working tree
 
 > **Status:** built (2026-12-03, design 22 D27; shipped in 0.5.0). §7 is the record of
-> what was built; the owner's answers are in §5. Built differently from §3.3: the notice has no *Show
-> both* button. No live run is recorded. Open: *Show both*, and a fix offered (§5 Q5, not now), in
+> what was built; the owner's answers are in §5. *Show both* (§3.3) came later (2026-12-24,
+> unreleased): for two agents, both shown loose, side by side, writing no layout (D103); three or more
+> get no button. No live run is recorded. Open: a fix offered (§5 Q5, not now), in
 > [plan.md](../plan.md#agents).
 
 Written 2026-12-03, from design 22 §L's *Later* row

@@ -32,6 +32,7 @@ public partial class French
     public string Main_DialogFailed => "Impossible d’ouvrir : {0}";
     public string Main_ActionFailed => "Cela n’a pas fonctionné : {0}";
     public string Main_Layout => "Disposition";
+    public string Main_SideBySide => "Côte à côte";
     public string Main_LayoutTip => "Diviser le volet actif ou choisir une disposition";
     public string Main_SplitRight => "Diviser le volet à droite";
     public string Main_SplitDown => "Diviser le volet vers le bas";

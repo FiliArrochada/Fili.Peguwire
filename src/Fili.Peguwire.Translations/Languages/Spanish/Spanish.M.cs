@@ -32,6 +32,7 @@ public partial class Spanish
     public string Main_SameCoreAs => "El mismo core que {0}";
     public string Main_AddComputer => "Vincular";
     public string Main_Layout => "Diseño";
+    public string Main_SideBySide => "Lado a lado";
     public string Main_LayoutTip => "Dividir el panel activo o elegir un diseño";
     public string Main_SplitRight => "Dividir el panel a la derecha";
     public string Main_SplitDown => "Dividir el panel hacia abajo";

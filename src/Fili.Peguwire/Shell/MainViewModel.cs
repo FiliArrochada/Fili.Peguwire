@@ -113,8 +113,8 @@ public sealed partial class MainViewModel : ObservableObject
         _views = views;
         _loggers = loggers;
         _logger = loggers.CreateLogger<MainViewModel>();
-        _alerts = new WindowAlerts(settings, _logger, ui, notice => ShowNotice(notice), () => Companion is not null,
-            () => FocusedTerminal, item => OwnerOf(item).KnownCoreId);
+        _alerts = new WindowAlerts(settings, _logger, ui, (notice, action) => Notices.Show(notice, action: action), () => Companion is not null,
+            () => FocusedTerminal, item => OwnerOf(item).KnownCoreId, ShowBoth, item => OpenAsync(item));
         _lifecycle = new TerminalLifecycle(computers, _logger, OwnerOf, ActionsOf, ShowError, (text, showFor) => ShowNotice(text, showFor),
             item => _alerts.Acted(item, Sessions.AdviceEvents.StartedFresh), ReplaceLoose);
         Connection = connection;
@@ -259,7 +259,7 @@ public sealed partial class MainViewModel : ObservableObject
         Slots.Clear();
         Dividers.Clear();
         (_slotsTabId, _slotsScheme, _workspaceId, _tabId, _focusedPane, _restoredCore) = (null, null, null, null, 0, null);
-        (_loose, _beforeLoose) = (null, null);
+        (_loose, _beforeLoose, _both) = (null, null, null);
         _seen.Focused(null);
         _current = machine;
         NewTerminalCommand.NotifyCanExecuteChanged();
@@ -631,7 +631,7 @@ public sealed partial class MainViewModel : ObservableObject
     void Show(string? workspace, string? tab, int pane)
     {
         ShowsPasture = false; // a workspace or terminal opened: the panes, in place of the Pasture
-        (_loose, _beforeLoose) = (null, null);
+        (_loose, _beforeLoose, _both) = (null, null, null);
         (_workspaceId, _tabId, _focusedPane) = (workspace, tab, pane);
         Refresh();
         FocusPane(pane);
@@ -671,9 +671,9 @@ public sealed partial class MainViewModel : ObservableObject
             pane = address;
         }
 
-        if (_loose is null)
+        if (_loose is null && _both is null)
             _beforeLoose = _workspaceId;
-        _loose = pane;
+        (_loose, _both) = (pane, null);
         _loosePending = started ? pane : null;
         (_workspaceId, _tabId, _focusedPane) = (null, null, 0);
         Refresh();
@@ -712,6 +712,60 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>A lone terminal's replacement, started again and not yet in the list.</summary>
     string? _loosePending;
+
+    // ---- Two terminals side by side, outside every layout (D103) ------------------------------
+
+    /// <summary>The two terminals *Show both* put side by side (pane values of the shown computer), or null.</summary>
+    (string First, string Second)? _both;
+
+    /// <summary>The id of the two-pane layout *Show both* makes: never stored, never a workspace's.</summary>
+    const string BothTabId = "peguwire-both";
+
+    /// <summary>
+    /// *Show both* (a shared-tree notice, design 26 §3.3): the two terminals side by side, loose, wherever they
+    /// are (owner, 2026-12-24, D103): no workspace's layout is written, as for a lone terminal; opening a
+    /// workspace or closing a pane ends it, and the workspace from before comes back. A terminal another
+    /// computer's core never reached cannot be shown here: then the first is opened as usual.
+    /// </summary>
+    internal void ShowBoth(TerminalItemViewModel first, TerminalItemViewModel second)
+    {
+        var owner = OwnerOf(first);
+        if (OwnerOf(second) != owner && LoosePane(OwnerOf(second), second.Address) is null)
+        {
+            Fire(OpenAsync(first), "OpenAsync");
+            return;
+        }
+        if (owner != _current && LoosePane(owner, first.Address) is null)
+            SetCurrent(owner);
+        if (LoosePane(owner, first.Address) is not { } a || LoosePane(OwnerOf(second), second.Address) is not { } b || a == b)
+        {
+            Fire(OpenAsync(first), "OpenAsync");
+            return;
+        }
+
+        ShowsPasture = false;
+        if (_loose is null && _both is null)
+            _beforeLoose = _workspaceId;
+        (_loose, _loosePending) = (null, null);
+        _both = (a, b);
+        (_workspaceId, _tabId, _focusedPane) = (null, null, 0);
+        Refresh();
+        FocusPane(0);
+    }
+
+    /// <summary>The two-pane layout *Show both* made, while both terminals are still there; else null, and the workspace from before comes back.</summary>
+    WorkspaceTab? BothShown()
+    {
+        if (_both is not ({ } a, { } b))
+            return null;
+        if (Resolve(a) is ({ } m1, var x1) && m1.Terminals.Find(x1) is { IsEnded: false }
+            && Resolve(b) is ({ } m2, var x2) && m2.Terminals.Find(x2) is { IsEnded: false }
+            && WorkspaceTab.Create(BothTabId).WithPane(0, a).SplitPane(0, SplitSide.Right, b) is { Tab: var tab })
+            return tab;
+        (_both, _workspaceId) = (null, _workspaceId ?? _beforeLoose);
+        _beforeLoose = null;
+        return null;
+    }
 
     /// <summary>Opens a terminal from the sidebar (<see cref="LayoutPlanner.Place"/>), storing the layout change first.</summary>
     async Task OpenAsync(TerminalItemViewModel item, Func<bool>? stillCurrent = null)
@@ -797,18 +851,19 @@ public sealed partial class MainViewModel : ObservableObject
             var document = _store.Document;
             RestoreOnce();
             var loose = LooseShown();
-            IsLoose = loose is not null;
-            var workspace = loose is not null ? null : document.Find(_workspaceId) ?? document.Workspaces.FirstOrDefault();
+            var both = loose is null ? BothShown() : null;
+            IsLoose = loose is not null || both is not null;
+            var workspace = IsLoose ? null : document.Find(_workspaceId) ?? document.Workspaces.FirstOrDefault();
             // A workspace is one layout: its first stored tab (extra ones from older builds are ignored).
-            // A lone terminal has a one-pane layout of its own, made here and never stored.
-            var tab = loose is not null ? WorkspaceTab.Create(LooseTabId).WithPane(0, loose) : workspace?.Tabs.FirstOrDefault();
-            if (_store.IsLoaded && loose is null)
+            // A lone terminal has a one-pane layout of its own, and *Show both* a two-pane one, made here and never stored.
+            var tab = loose is not null ? WorkspaceTab.Create(LooseTabId).WithPane(0, loose) : both ?? workspace?.Tabs.FirstOrDefault();
+            if (_store.IsLoaded && !IsLoose)
                 (_workspaceId, _tabId) = (workspace?.Id, tab?.Id);
 
             SyncTree(workspace?.Id);
             HasWorkspace = workspace is not null;
             HasTab = tab is not null;
-            WorkspaceName = loose is not null ? Tr.Workspaces_None : workspace?.Name ?? "";
+            WorkspaceName = loose is not null ? Tr.Workspaces_None : both is not null ? Tr.Main_SideBySide : workspace?.Name ?? "";
             SyncSlots(tab);
 
             var all = AllItems.ToList();
@@ -901,7 +956,7 @@ public sealed partial class MainViewModel : ObservableObject
     void SaveView()
     {
         // A lone terminal is a glance, not a place: the next start shows the workspace from before.
-        if (_supervisor.Current?.Hello.Core.Id is not { Length: > 0 } core || _restoredCore != core || _loose is not null)
+        if (_supervisor.Current?.Hello.Core.Id is not { Length: > 0 } core || _restoredCore != core || _loose is not null || _both is not null)
             return;
         var view = new LastView(_workspaceId, _tabId);
         if (_settings.Current.LastViewByCore.GetValueOrDefault(core) != view)
@@ -1975,8 +2030,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     async Task RemovePaneCoreAsync(int index)
     {
-        // Closing a lone terminal's pane goes back to the workspace from before (it keeps running).
-        if (_loose is not null)
+        // Closing a lone terminal's pane, or one of *Show both*'s, goes back to the workspace from before (they keep running).
+        if (_loose is not null || _both is not null)
         {
             var before = _beforeLoose;
             Show(before, null, 0);

@@ -10,10 +10,12 @@ namespace Fili.Peguwire.Shell;
 /// What the window says about the agents (docs/design/22 step 4): the alert desk, the head's voices and
 /// notifications, agents in one working tree that began at once (design 26), agents that came to look stuck
 /// (design 27), and the advice log (design 28), which only records. <see cref="MainViewModel"/> holds one and
-/// tells it what it cannot see: whether the window is in front and what is focused. UI thread.
+/// tells it what it cannot see: whether the window is in front and what is focused, and how to show terminals:
+/// <paramref name="showBoth"/> two side by side (D103), <paramref name="open"/> one as the sidebar opens it. UI thread.
 /// </summary>
-public sealed class WindowAlerts(SettingsStore settings, ILogger logger, IUiDispatcher ui, Action<string> showNotice,
-    Func<bool> hasCompanion, Func<TerminalItemViewModel?> focused, Func<TerminalItemViewModel, string?> coreIdOf)
+public sealed class WindowAlerts(SettingsStore settings, ILogger logger, IUiDispatcher ui, Action<string, NoticeAction?> showNotice,
+    Func<bool> hasCompanion, Func<TerminalItemViewModel?> focused, Func<TerminalItemViewModel, string?> coreIdOf,
+    Action<TerminalItemViewModel, TerminalItemViewModel> showBoth, Func<TerminalItemViewModel, Task> open)
 {
     AlertDesk? _desk;
     Voice.Speaker? _speaker;
@@ -45,7 +47,7 @@ public sealed class WindowAlerts(SettingsStore settings, ILogger logger, IUiDisp
             if (_speaker is null)
             {
                 _speaker = new Voice.Speaker(() => Speech, logger);
-                _speaker.NoVoice += notice => ui.Post(() => showNotice(notice));
+                _speaker.NoVoice += notice => ui.Post(() => showNotice(notice, null));
             }
             return _speaker;
         }
@@ -64,13 +66,20 @@ public sealed class WindowAlerts(SettingsStore settings, ILogger logger, IUiDisp
     {
         var live = items.Where(i => !i.IsEnded).ToList();
         if (Desk.FromWindow(live.Select(AlertDesk.Of), InFront, showsPasture) is { } notice)
-            showNotice(notice);
+            showNotice(notice, null);
+        var byKey = live.GroupBy(AdviceKey).ToDictionary(g => g.Key, g => g.First());
         // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
+        // Two of them: *Show both* puts them side by side (Â§3.3, D103); more have no one pair to show.
         foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
-            showNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))));
-        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3).
-        foreach (var (_, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => ($"{i.Owner?.Key}/{i.Address}", i.Title))))
-            showNotice(Fmt(Tr.Notice_MayBeStuck, title));
+        {
+            var pair = group.Select(m => byKey.GetValueOrDefault(m.Key)).OfType<TerminalItemViewModel>().ToList();
+            showNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))),
+                pair.Count == 2 && group.Count == 2 ? new NoticeAction(Tr.Notice_ShowBoth, () => { showBoth(pair[0], pair[1]); return Task.CompletedTask; }) : null);
+        }
+        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3); *Show* opens it (Â§3).
+        foreach (var (key, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => (AdviceKey(i), i.Title))))
+            showNotice(Fmt(Tr.Notice_MayBeStuck, title),
+                byKey.GetValueOrDefault(key) is { } stuck ? new NoticeAction(Tr.Ask_Show, () => open(stuck)) : null);
         // The advice log (design 28): what was shown and what followed, on this device only; it changes nothing shown.
         NoteOpened();
         var shares = SharedTrees.Of(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>());

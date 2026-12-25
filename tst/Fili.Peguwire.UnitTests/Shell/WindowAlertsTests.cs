@@ -15,6 +15,8 @@ public sealed class WindowAlertsTests : IDisposable
     readonly TempFolder _dir = new("peguwire-alerts-");
     readonly SettingsStore _settings;
     readonly List<string> _notices = [];
+    readonly List<NoticeAction?> _offered = [];
+    readonly List<string> _shown = [];
     readonly RecordingNotifications _phone = new(canKeepRunning: false);
     TerminalItemViewModel? _focused;
     string? _coreId; // none: nothing is logged (only a terminal on a known core is)
@@ -26,14 +28,56 @@ public sealed class WindowAlertsTests : IDisposable
 
     public void Dispose() => _dir.Dispose();
 
-    WindowAlerts Alerts() => new(_settings, NullLogger.Instance, new InlineDispatcher(), _notices.Add, () => false,
-        () => _focused, _ => _coreId) { Notifications = _phone };
+    WindowAlerts Alerts() => new(_settings, NullLogger.Instance, new InlineDispatcher(), (notice, action) => { _notices.Add(notice); _offered.Add(action); },
+        () => false, () => _focused, _ => _coreId,
+        (first, second) => _shown.Add($"both {first.Address} {second.Address}"),
+        item => { _shown.Add($"open {item.Address}"); return Task.CompletedTask; }) { Notifications = _phone };
 
-    static TerminalItemViewModel Row(string status, int? sameFails = null)
+    static TerminalItemViewModel Row(string status, int? sameFails = null, string address = "t1", string name = "api", string? tree = null)
     {
-        var row = new TerminalItemViewModel(T("t1", status: status) with { Name = "api" });
-        row.Update(WithReport(row.Terminal, $$"""{"v":1,"agent":"claude"{{(sameFails is { } n ? $",\"sameFails\":{n}" : "")}}}"""));
+        var row = new TerminalItemViewModel(T(address, status: status) with { Name = name });
+        row.Update(WithReport(row.Terminal, $$"""{"v":1,"agent":"claude"{{(sameFails is { } n ? $",\"sameFails\":{n}" : "")}}{{(tree is null ? "" : $",\"tree\":\"{tree}\"")}}}"""));
         return row;
+    }
+
+    [Fact]
+    public async Task A_stuck_notice_offers_show_which_opens_that_terminal()
+    {
+        var alerts = Alerts();
+        alerts.Check([Row("working")], showsPasture: false);
+
+        alerts.Check([Row("working", sameFails: 4)], showsPasture: false);
+
+        var action = Assert.Single(_offered.OfType<NoticeAction>());
+        Assert.Equal(Fili.Peguwire.Localization.Texts.Tr.Ask_Show, action.Label);
+        Assert.Empty(_shown); // offered, not done
+        await action.Run();
+        Assert.Equal(["open t1"], _shown);
+    }
+
+    [Fact]
+    public async Task Two_agents_in_one_tree_offer_show_both_and_three_offer_nothing_to_pick()
+    {
+        const string Tree = "aaaa000011112222";
+        var alerts = Alerts();
+        TerminalItemViewModel[] Rows(string status, int count) =>
+            new[] { ("t1", "api"), ("t2", "api 2"), ("t3", "api 3") }.Take(count).Select(r => Row(status, address: r.Item1, name: r.Item2, tree: Tree)).ToArray();
+        alerts.Check(Rows("idle", 2), showsPasture: false);
+
+        alerts.Check(Rows("working", 2), showsPasture: false);
+
+        var action = Assert.Single(_offered.OfType<NoticeAction>());
+        Assert.Equal(Fili.Peguwire.Localization.Texts.Tr.Notice_ShowBoth, action.Label);
+        await action.Run();
+        Assert.Equal(["both t1 t2"], _shown);
+
+        // Three at once: said, with no pair to show.
+        _offered.Clear();
+        var three = Alerts();
+        three.Check(Rows("idle", 3), showsPasture: false);
+        three.Check(Rows("working", 3), showsPasture: false);
+        Assert.Contains(_notices, n => n.Contains("api 3", StringComparison.Ordinal));
+        Assert.Empty(_offered.OfType<NoticeAction>());
     }
 
     [Fact]

@@ -18,6 +18,9 @@ do first. The rules are in README.md. -->
 - **The Pasture's settings on a phone and in the browser.** Settings now shows them there too: opening on
   the Pasture, seasons, quiet sheep and the shepherd's shirt. The bleat stays a computer's, as a phone or
   a page has no sound for it.
+- ***Show both* on the shared working tree notice.** When two agents start working at once in the same
+  folder, the notice now offers *Show both*: the two side by side, wherever they are, without changing
+  any workspace. Close a pane or open a workspace to go back. The *may be stuck* notice offers *Show*.
 
 ### Fixed
 

@@ -32,6 +32,7 @@ public partial class English
     public string Main_SameCoreAs => "Same core as {0}";
     public string Main_AddComputer => "Pair";
     public string Main_Layout => "Layout";
+    public string Main_SideBySide => "Side by side";
     public string Main_LayoutTip => "Split the focused pane, or pick a layout";
     public string Main_SplitRight => "Split pane right";
     public string Main_SplitDown => "Split pane down";

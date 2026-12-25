@@ -32,4 +32,26 @@ public sealed class NoticesViewModelTests
         Assert.Equal([TimeSpan.FromSeconds(20), NoticesViewModel.ShownFor], _ui.Due.Select(d => d.Delay));
         Assert.Equal(TimeSpan.FromSeconds(6), NoticesViewModel.ShownFor);
     }
+
+    [Fact]
+    public async Task A_notice_with_an_action_stays_longer_can_be_dismissed_and_runs_it_once_then_goes()
+    {
+        var notices = new NoticesViewModel(_ui);
+        var runs = 0;
+
+        notices.Show("api and api 2 share a tree", action: new NoticeAction("Show both", () => { runs++; return Task.CompletedTask; }));
+
+        Assert.Equal((true, "Show both", true), (notices.HasNoticeAction, notices.NoticeActionLabel, notices.CanDismissNotice));
+        Assert.Equal(NoticesViewModel.ActionShownFor, Assert.Single(_ui.Due).Delay);
+        Assert.True(NoticesViewModel.ActionShownFor > NoticesViewModel.ShownFor);
+        await notices.RunNoticeActionCommand.ExecuteAsync(null);
+        Assert.Equal(1, runs);
+        Assert.False(notices.HasNotice);
+
+        // The next plain notice has none.
+        notices.Show("copied");
+        Assert.Equal((false, false), (notices.HasNoticeAction, notices.CanDismissNotice));
+        await notices.RunNoticeActionCommand.ExecuteAsync(null);
+        Assert.Equal(1, runs);
+    }
 }

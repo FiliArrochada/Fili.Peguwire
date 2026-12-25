@@ -54,6 +54,7 @@ public partial interface IMessages
     string Notice_NothingNeedsYou { get; }
     string Notice_SharedTree { get; }
     string Notice_MayBeStuck { get; }
+    string Notice_ShowBoth { get; }
     string Notice_NoNewWindow { get; }
     string Notice_MaxPanes { get; }
     string NewTerminal_NameError { get; }

@@ -32,6 +32,7 @@ public partial class Portuguese
     public string Main_SameCoreAs => "O mesmo core que {0}";
     public string Main_AddComputer => "Emparelhar";
     public string Main_Layout => "Disposição";
+    public string Main_SideBySide => "Lado a lado";
     public string Main_LayoutTip => "Dividir o painel em foco, ou escolher uma disposição";
     public string Main_SplitRight => "Dividir o painel para a direita";
     public string Main_SplitDown => "Dividir o painel para baixo";
