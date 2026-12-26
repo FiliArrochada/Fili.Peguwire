@@ -262,7 +262,10 @@ Pasture continues from it. Open:
   and no *Reconnect*, only the not-paired banner, over an empty dark area with no meadow. The owner
   chose an empty meadow with a hint and the pair button there (D107), built the same day and seen on
   both: the meadow, the line and *Pair…* on a card; on the page its button opened the Pair dialog (on
-  WSA-Next a tap needs a person). Left: seen paired, on both. Source: built.md *The Pasture view*.
+  WSA-Next a tap needs a person). Seen paired on a page the same day: the Linux test machine's web
+  gateway reached through a VirtualBox forward on this PC's loopback, the code given for `127.0.0.1`;
+  the page's Pasture showed one house, "peguwire-linux · Live", and no hint. Left: seen paired on
+  Android (WSA-Next would not start its Android VM that run). Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).
