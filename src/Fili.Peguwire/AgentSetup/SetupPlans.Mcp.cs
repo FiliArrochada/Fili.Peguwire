@@ -320,7 +320,33 @@ public static partial class SetupPlans
     /// each named by its <c>name</c>, as <c>vibe mcp add --transport stdio</c> appends one; it edits the file in place,
     /// and a start leaves it alone (seen on the Linux test machine, 2026-12-26).
     /// </summary>
-    internal static McpSettings VibeMcp => new((p, dir) => p.Join(dir, "config.toml"), VibeMcpServers, text => VibeEntries(text) is { Named: 1, OtherShape: false });
+    internal static McpSettings VibeMcp => new((p, dir) => p.Join(dir, "config.toml"), VibeMcpServers,
+        text => TomlArrayEntries(text, "mcp_servers") is { Named: 1, OtherShape: false });
+
+    /// <summary>
+    /// Reasonix's user-wide MCP servers: <c>[[plugins]]</c> entries in <c>config.toml</c> in its folder, each a name,
+    /// command and args, as <c>reasonix mcp add</c> appends one (a blank line first, the keys' <c>=</c> aligned). It
+    /// edits the file in place, and a start leaves it alone (seen on the Linux test machine, 2026-12-26). Reasonix
+    /// writes its whole commented template when it makes the file, so a missing file is refused: <c>reasonix setup</c>
+    /// makes it.
+    /// </summary>
+    internal static McpSettings ReasonixMcp => new((p, dir) => p.Join(dir, "config.toml"),
+        (text, program) => TomlArrayEntry(text, "plugins", eol =>
+            $"[[plugins]]{eol}name    = {TomlString(McpServerName)}{eol}command = {TomlString(program)}{eol}args    = [\"mcp\"]{eol}"),
+        text => TomlArrayEntries(text, "plugins") is { Named: 1, OtherShape: false });
+
+    /// <summary>
+    /// Antigravity CLI's MCP servers: <c>mcpServers</c> in <c>~/.gemini/config/mcp_config.json</c>, beside its folder,
+    /// as <c>agy mcp add</c> writes a stdio one (args, command, <c>disabled: false</c>: keys in name order). It rewrites
+    /// the file whole when it adds or removes one, servers in name order, 2-space, a last line end; a start leaves it
+    /// alone; an install leaves the file there and empty (seen on the Linux test machine, 2026-12-26). Peguwire
+    /// writes an empty or missing file whole, as <c>agy</c> would, and gives it back empty, or deletes it, on Remove.
+    /// </summary>
+    internal static McpSettings AntigravityMcp => new(
+        (p, _) => p.Join(p.Home, ".gemini", "config", "mcp_config.json"),
+        (text, program) => JsonMcpServers(text, program, AntigravityServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
 
     /// <summary>
     /// Peguwire's server, <c>peguwire mcp</c> (design 21 §11), inserted into a JSON file's <c>mcpServers</c>, first.
@@ -335,11 +361,12 @@ public static partial class SetupPlans
         string list = "mcpServers", Func<string, JNode, string, bool>? ours = null, string? newFileEnd = null)
     {
         ours ??= IsOurServer;
-        if (text is null && newFileEnd is not null)
+        if (text is null or "" && newFileEnd is not null)
         {
-            // The whole file, as the agent writes it with one server (ending as it ends it): deleted again by Remove.
+            // The whole file, as the agent writes it with one server (ending as it ends it): deleted again by Remove,
+            // or emptied again where it was there and empty.
             var file = $"{{\n  {Json(list)}: {{\n    {server(program, "    ", "  ", "\n")}\n  }}\n}}{newFileEnd}";
-            return new SetupPlan(new SettingsChange(null, file, [new Undo(file, "")], OwnFile: false));
+            return new SetupPlan(new SettingsChange(text, file, [new Undo(file, "")], OwnFile: false));
         }
         if (string.IsNullOrWhiteSpace(text))
             return SetupPlan.Refuse(SetupProblem.Unreadable);
@@ -449,6 +476,17 @@ public static partial class SetupPlans
             + Null("type") + Null("cwd") + Null("timeout") + Null("keep_alive") + Null("description") + Null("icon")
             + Null("authentication")
             + $"{inner}\"enabled\": true{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as <c>agy mcp add</c> writes a stdio one: Go's map order, so args, command, disabled.</summary>
+    static string AntigravityServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}],{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"disabled\": false{eol}"
             + $"{indent}}}";
     }
 
@@ -593,16 +631,23 @@ public static partial class SetupPlans
     /// <c>peguwire</c> already there is refused, ours or not; so is <c>mcp_servers</c> written any other way (a table,
     /// a key), beside which an entry would make the file invalid. A missing file is refused.
     /// </summary>
-    static SetupPlan VibeMcpServers(string? text, string program)
+    static SetupPlan VibeMcpServers(string? text, string program) => TomlArrayEntry(text, "mcp_servers", eol =>
+        $"[[mcp_servers]]{eol}name = {TomlString(McpServerName)}{eol}transport = \"stdio\"{eol}"
+        + $"command = {TomlString(program)}{eol}args = [{eol}    \"mcp\",{eol}]{eol}");
+
+    /// <summary>
+    /// An entry of the array of tables <paramref name="array"/> appended after a blank line, in the line ends the file
+    /// uses: refused where one named <c>peguwire</c> is there already, or the array is written another way.
+    /// </summary>
+    static SetupPlan TomlArrayEntry(string? text, string array, Func<string, string> entryOf)
     {
         if (text is null)
             return SetupPlan.Refuse(SetupProblem.Unreadable);
-        var entries = VibeEntries(text);
+        var entries = TomlArrayEntries(text, array);
         if (entries.OtherShape)
             return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
         var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var entry = $"[[mcp_servers]]{eol}name = {TomlString(McpServerName)}{eol}transport = \"stdio\"{eol}"
-            + $"command = {TomlString(program)}{eol}args = [{eol}    \"mcp\",{eol}]{eol}";
+        var entry = entryOf(eol);
         if (entries.Named > 0)
             return SetupPlan.Refuse(entries.Named == 1 && text.Contains(entry, StringComparison.Ordinal) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
 
@@ -610,8 +655,8 @@ public static partial class SetupPlans
         return new SetupPlan(new SettingsChange(text, text + block, [new Undo(block, "")], OwnFile: false));
     }
 
-    /// <summary>How many <c>[[mcp_servers]]</c> entries are named <c>peguwire</c>, and whether <c>mcp_servers</c> is written another way.</summary>
-    static (int Named, bool OtherShape) VibeEntries(string text)
+    /// <summary>How many <c>[[array]]</c> entries are named <c>peguwire</c>, and whether <paramref name="array"/> is written another way.</summary>
+    static (int Named, bool OtherShape) TomlArrayEntries(string text, string array)
     {
         var (named, other, inEntry, top) = (0, false, false, true);
         foreach (var raw in text.Split('\n'))
@@ -623,8 +668,8 @@ public static partial class SetupPlans
             {
                 var close = line.IndexOf("]]", StringComparison.Ordinal);
                 var path = string.Join('.', TomlPath(line[2..(close > 0 ? close : line.Length)]));
-                inEntry = path == "mcp_servers";
-                other |= path.StartsWith("mcp_servers.", StringComparison.Ordinal);
+                inEntry = path == array;
+                other |= path.StartsWith(array + ".", StringComparison.Ordinal);
                 top = false;
                 continue;
             }
@@ -632,7 +677,7 @@ public static partial class SetupPlans
             {
                 var close = line.LastIndexOf(']');
                 var path = string.Join('.', TomlPath(line[1..(close > 0 ? close : line.Length)]));
-                other |= path == "mcp_servers" || path.StartsWith("mcp_servers.", StringComparison.Ordinal);
+                other |= path == array || path.StartsWith(array + ".", StringComparison.Ordinal);
                 inEntry = top = false;
                 continue;
             }
@@ -640,7 +685,7 @@ public static partial class SetupPlans
             if (equals <= 0)
                 continue;
             var key = string.Join('.', TomlPath(line[..equals]));
-            if (top && (key == "mcp_servers" || key.StartsWith("mcp_servers.", StringComparison.Ordinal)))
+            if (top && (key == array || key.StartsWith(array + ".", StringComparison.Ordinal)))
                 other = true;
             else if (inEntry && key == "name" && line[(equals + 1)..].Trim() == TomlString(McpServerName))
                 named++;

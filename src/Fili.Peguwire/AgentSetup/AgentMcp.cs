@@ -81,10 +81,10 @@ public sealed partial class AgentSetupService
         await InstallReporterAsync(places).ConfigureAwait(false);
         var created = change.Change.Before is null;
         string? madeFolder = null;
-        if (created)
+        if (change.Change.Before is null or "")
         {
-            // A file Peguwire makes: only while it is still not there (the agent may have made it meanwhile).
-            if (await files.ReadAsync(change.Path).ConfigureAwait(false) is not null)
+            // A file Peguwire writes whole (made, or there and empty): only while it is still as it was read.
+            if (await files.ReadAsync(change.Path).ConfigureAwait(false) != change.Change.Before)
                 throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
             // The highest folder writing it makes (Junie's mcp/), taken out again by Remove when empty. It stops at
             // the agent's own folder at the latest: a file is made only where that one exists (MayCreateAsync).

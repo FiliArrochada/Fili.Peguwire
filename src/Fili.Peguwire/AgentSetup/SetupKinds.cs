@@ -103,13 +103,14 @@ public static partial class SetupPlans
         new(SetupAgent.Reasonix, "Reasonix", p => p.Windows ? p.Join(p.Home, "AppData", "Roaming", "reasonix") : p.Join(p.Home, ".reasonix"),
             (p, d) => p.Join(d, "settings.json"),
             (text, reporter) => JsonHooks(text, reporter, "reasonix", ReasonixEvents, statusLine: false,
-                entry: command => $"{{\"command\": {Json(command)}, \"timeout\": {ReasonixTimeoutMs}}}")),
+                entry: command => $"{{\"command\": {Json(command)}, \"timeout\": {ReasonixTimeoutMs}}}"), Mcp: ReasonixMcp),
         // Its own folder (installed when there); its hooks are a named hook of Peguwire's own in
         // ~/.gemini/config/hooks.json, which it shares, beside the person's; its skills apart from Gemini CLI's.
         new(SetupAgent.Antigravity, "Antigravity CLI", p => p.Join(p.Home, ".gemini", "antigravity-cli"),
             (p, _) => p.Join(p.Home, ".gemini", "config", "hooks.json"),
             AntigravityHooks,
-            Skill: (p, _) => p.Join(p.Home, ".gemini", "config", "skills", Workspaces.AgentSkill.Name, "SKILL.md")),
+            Skill: (p, _) => p.Join(p.Home, ".gemini", "config", "skills", Workspaces.AgentSkill.Name, "SKILL.md"),
+            Mcp: AntigravityMcp),
     ];
 
     /// <summary>The setup of <paramref name="agent"/>.</summary>

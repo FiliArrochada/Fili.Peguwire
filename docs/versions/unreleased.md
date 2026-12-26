@@ -25,7 +25,7 @@ do first. The rules are in README.md. -->
   adds Peguwire's MCP server to Claude Code's own settings, so you no longer run `claude mcp add` yourself.
   The change is shown first, and *Remove* takes out just that server. Codex, Gemini CLI, OpenCode, Copilot
   CLI, Kilo CLI, Qwen Code, Droid, Cline, Kiro CLI, Cursor CLI, Pi, OpenHands CLI, Grok Build, Mistral
-  Vibe, Junie, Kimi Code, Hermes Agent and Goose get it the same way, in their own settings. A server you add with the agent's own `mcp add` after Peguwire's stays when
+  Vibe, Junie, Kimi Code, Hermes Agent, Goose, Reasonix and Antigravity CLI get it the same way, in their own settings. A server you add with the agent's own `mcp add` after Peguwire's stays when
   you remove Peguwire's.
 - **Teach more agents Peguwire.** Settings › Agents now teaches the Peguwire skill to Kilo, Qwen Code,
   Droid, Kimi Code, Mistral Vibe, Cursor, Kiro, Pi, Junie, Goose, OpenHands, Hermes and Cline too, each in

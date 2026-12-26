@@ -1047,6 +1047,17 @@ second one running beside it. Crush
   the file whole), and a server added by hand for Junie and Kimi, *Remove* took out just ours; *Add* then
   *Remove* gave Hermes's commented file and Goose's back byte for byte, and left no file (and for Junie
   no folder) where there was none.
+  Reasonix (a `[[plugins]]` entry appended to `config.toml` in its folder, as `reasonix mcp add` appends
+  one: a blank line first, the keys' `=` aligned; a missing file is refused, as Reasonix writes its whole
+  commented template when it makes one) and Antigravity CLI (`mcpServers` in
+  `~/.gemini/config/mcp_config.json`, as `agy mcp add` writes it: keys and servers in name order, as Go
+  writes a map; the file, which an install leaves empty, filled whole and emptied again on Remove, or made
+  and deleted where missing). **Seen live** (2026-12-26, the Linux test machine, a scratch core): *Add…*
+  showed the change and wrote nothing until *Add*; `reasonix mcp list` and `agy mcp list` listed the
+  server, and `reasonix mcp add` started the same program and found its 12 tools (no turn ran: Reasonix
+  has no provider key there and Antigravity asks to verify in a browser); after each agent's own add
+  (Antigravity rewriting the file whole, its server sorted before ours) *Remove* took out just ours; *Add*
+  then *Remove* gave Reasonix's file back byte for byte and Antigravity's back empty.
 - **Code:** `Fili.Peguwire.Command/Mcp/McpLayout.cs`. Tests: `McpLayoutTests`.
 - **Seen live** (2026-12-14): the NativeAOT build (no trim or AOT warning) over stdio on a scratch core
   (initialize, tools/list, a workspace made, a terminal moved, a flag, a `--tab` terminal refused), and

@@ -129,7 +129,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - **`peguwire mcp`**, an MCP wrapper over the same verbs: **built 2026-12-14** (built.md *`peguwire
   mcp`*), seen with Claude Code as the client. Settings › Agents adds it to Claude Code's own MCP
   settings since 2026-12-24 (D104, design 21 §11), insert-only, shown and confirmed first. Seen live
-  against a real Claude Code on 2026-12-25 (built.md). Left: other agents' MCP settings.
+  against a real Claude Code on 2026-12-25 (built.md). Every other agent Peguwire sets up since
+  2026-12-26 (D106), each seen live on the Linux test machine (built.md). Left: a turn through the server
+  for the agents not signed in there (Qwen, Droid, Cline, Cursor, Pi, Vibe, Copilot, Hermes, Junie, Kimi,
+  Reasonix, Antigravity).
 - **Outcomes in *Agent comparisons*** (tests passed, commits). Source: design 25 Q3, D12. State: later.
   Needs: a way to count commits and a common test signal.
 - **More adapters**: Qwen Code, Antigravity (`agy`), Cursor. Source: design 22 §L, D16, 22a. State: Qwen

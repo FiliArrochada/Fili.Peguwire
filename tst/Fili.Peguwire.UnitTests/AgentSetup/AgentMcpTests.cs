@@ -182,7 +182,122 @@ public sealed class AgentMcpTests
 
         Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Claude));
         Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Claude)).Problem);
-        Assert.Null(places.McpFile(SetupAgent.Reasonix)); // one agent at a time (D106), each seen live first
+    }
+
+    const string ReasonixFile = "/home/dev/.reasonix/config.toml";
+
+    /// <summary>What <c>reasonix mcp add</c> appends for a server: a blank line, then the entry, its keys aligned.</summary>
+    static string ReasonixEntry(string name, string command) =>
+        $"\n[[plugins]]\nname    = \"{name}\"\ncommand = \"{command}\"\nargs    = [\"mcp\"]\n";
+
+    [Fact]
+    public async Task Reasonix_gets_a_plugins_entry_as_reasonix_mcp_add_appends_one_and_its_own_after_it_stay()
+    {
+        var places = await Places();
+        var service = Service();
+        Assert.Equal(ReasonixFile, places.McpFile(SetupAgent.Reasonix));
+        // No file: Reasonix writes its whole commented template when it makes one, so Peguwire leaves that to it.
+        _computer.Dirs.Add("/home/dev/.reasonix");
+        Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Reasonix));
+        Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Reasonix)).Problem);
+
+        // The template ends with a blank line; reasonix mcp add still puts one more before its entry.
+        const string own = "# Reasonix configuration.\nconfig_version = 12\n\n[ui]\ntheme = \"auto\"\n\n# External MCP servers.\n\n";
+        _computer.Files[ReasonixFile] = Encoding.UTF8.GetBytes(own);
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Reasonix);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(own + ReasonixEntry("peguwire", places.Reporter), _computer.Text(ReasonixFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Reasonix));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Reasonix)).Problem);
+
+        // reasonix mcp add appends its own after ours: Remove takes out just ours.
+        _computer.Files[ReasonixFile] = Encoding.UTF8.GetBytes(_computer.Text(ReasonixFile) + ReasonixEntry("zeta", "/bin/true"));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Reasonix));
+        Assert.Equal(own + ReasonixEntry("zeta", "/bin/true"), _computer.Text(ReasonixFile));
+
+        // A peguwire entry of its own added while ours was shown: ours is taken out again, theirs kept.
+        _computer.Files[ReasonixFile] = Encoding.UTF8.GetBytes(own);
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Reasonix);
+        var meanwhile = "[[plugins]]\nname    = \"peguwire\"\ncommand = \"/opt/x\"\nargs    = []\n" + own;
+        _computer.Files[ReasonixFile] = Encoding.UTF8.GetBytes(meanwhile); // the insertion's anchor is still there
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddMcpAsync(places, change!));
+        Assert.Equal(meanwhile, _computer.Text(ReasonixFile));
+
+        foreach (var (text, problem) in new[]
+        {
+            (own + ReasonixEntry("peguwire", "/opt/other/peguwire"), SetupProblem.NotOurs),
+            (own + "[plugins.peguwire]\ncommand = \"x\"\n", SetupProblem.HooksInAnotherShape),
+            ("plugins = []\n", SetupProblem.HooksInAnotherShape),
+        })
+        {
+            _computer.Files[ReasonixFile] = Encoding.UTF8.GetBytes(text);
+            Assert.Equal(problem, (await service.PlanMcpAsync(places, SetupAgent.Reasonix)).Problem);
+        }
+    }
+
+    const string AntigravityFile = "/home/dev/.gemini/config/mcp_config.json";
+
+    /// <summary>A server as <c>agy mcp add</c> writes it: Go's map order.</summary>
+    static JsonObject AntigravityServer(string command, string arg = "mcp") =>
+        new() { ["args"] = new JsonArray(arg), ["command"] = command, ["disabled"] = false };
+
+    [Fact]
+    public async Task Antigravity_fills_its_empty_file_as_agy_writes_it_and_empties_it_again()
+    {
+        var places = await Places();
+        var service = Service();
+        Assert.Equal(AntigravityFile, places.McpFile(SetupAgent.Antigravity));
+        _computer.Dirs.Add("/home/dev/.gemini/antigravity-cli");
+        _computer.Dirs.Add("/home/dev/.gemini/config");
+        _computer.Files[AntigravityFile] = []; // as an install leaves it
+        var ours = Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = AntigravityServer(places.Reporter) } }) + "\n";
+
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Antigravity));
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Antigravity);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(ours, _computer.Text(AntigravityFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Antigravity));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Antigravity));
+        Assert.Equal("", _computer.Text(AntigravityFile)); // there and empty, as it was
+
+        // agy mcp add rewrites the file whole, servers in name order: Remove takes out just ours.
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Antigravity);
+        await service.AddMcpAsync(places, change!);
+        var theirs = new JsonObject { ["aaa"] = AntigravityServer("/bin/true", "x") };
+        _computer.Files[AntigravityFile] = Encoding.UTF8.GetBytes(Stringify(new JsonObject { ["mcpServers"] = new JsonObject
+            { ["aaa"] = AntigravityServer("/bin/true", "x"), ["peguwire"] = AntigravityServer(places.Reporter) } }) + "\n");
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Antigravity));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Antigravity));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = theirs }) + "\n", _computer.Text(AntigravityFile));
+    }
+
+    [Fact]
+    public async Task Antigravity_gets_its_server_into_the_list_agy_left_and_its_file_made_where_missing()
+    {
+        var places = await Places();
+        var service = Service();
+        _computer.Dirs.Add("/home/dev/.gemini/antigravity-cli");
+        var ours = Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = AntigravityServer(places.Reporter) } }) + "\n";
+
+        // What agy leaves when its last server is removed: ours goes in as agy would write it.
+        const string left = "{\n  \"mcpServers\": {}\n}\n";
+        _computer.Dirs.Add("/home/dev/.gemini/config");
+        _computer.Files[AntigravityFile] = Encoding.UTF8.GetBytes(left);
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Antigravity);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(ours, _computer.Text(AntigravityFile));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Antigravity));
+        Assert.Equal(left, _computer.Text(AntigravityFile));
+
+        // No file and no config folder: both made, both taken out again.
+        _computer.Files.Remove(AntigravityFile);
+        _computer.Dirs.Remove("/home/dev/.gemini/config");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Antigravity);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(ours, _computer.Text(AntigravityFile));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Antigravity));
+        Assert.Null(_computer.Text(AntigravityFile));
+        Assert.Contains("rmdir '/home/dev/.gemini/config' 2>/dev/null; true", _computer.Shell);
     }
 
     [Fact]
