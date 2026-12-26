@@ -38,7 +38,9 @@ internal sealed class ValleyCutawayView : UserControl
     readonly Dictionary<ValleySessionKey, Button> _agents = [];
     readonly List<Control> _rivers = [];
     readonly ValleyPictures.GrassPicture _meadow = new();
-    ValleyFarm[] _layout = [];
+    // Null until the first refresh lays the land out, which an empty valley needs too (its meadow and hint).
+    ValleyFarm[]? _layout;
+    Control? _pairHint;
     Flyout? _card;
     ValleySessionKey? _selection;
 
@@ -144,7 +146,7 @@ internal sealed class ValleyCutawayView : UserControl
         foreach (var removed in _farms.Keys.Except(_state.Farms).ToArray())
             _farms.Remove(removed);
         var locations = _state.Farms.ToArray();
-        if (!_layout.SequenceEqual(locations))
+        if (_layout is null || !_layout.SequenceEqual(locations))
         {
             _layout = locations;
             _land.Children.Clear();
@@ -153,6 +155,8 @@ internal sealed class ValleyCutawayView : UserControl
             Grid.SetColumnSpan(_meadow, 3);
             Grid.SetRowSpan(_meadow, int.MaxValue);
             _land.Children.Add(_meadow);
+            if (locations.Length == 0)
+                _land.Children.Add(_pairHint ??= PairHint());
             foreach (var farm in locations)
                 if (!_farms.ContainsKey(farm))
                     _farms[farm] = new FarmSite(this, farm);
@@ -201,6 +205,41 @@ internal sealed class ValleyCutawayView : UserControl
         _meadow.IsVisible = sprites;
         foreach (var river in _rivers)
             river.IsVisible = sprites;
+        if (_pairHint is not null)
+            _pairHint.IsVisible = locations.Length == 0 && _main.Computers.Primary.Connection.CanPair;
+    }
+
+    /// <summary>
+    /// A phone or a page paired with no computer has no farm (D107): the empty meadow says how to get one,
+    /// with the same pair button as the banner's, its icon the way this device takes a code.
+    /// </summary>
+    Control PairHint()
+    {
+        var connection = _main.Computers.Primary.Connection;
+        var pair = new Button { Command = connection.RetryCommand, Classes = { "filled", "primary" } }
+            .WithIcon(connection.ActionIcon, Tr.Conn_Pair);
+        pair.Name = "PastureEmptyPair";
+        var card = new Border
+        {
+            Classes = { "card" },
+            Padding = new Thickness(16),
+            Margin = new Thickness(16),
+            MaxWidth = 420,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new StackPanel
+            {
+                Spacing = 12,
+                Children =
+                {
+                    new TextBlock { Text = Tr.Pasture_PairHint, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+                    new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { pair } },
+                },
+            },
+        };
+        Grid.SetColumnSpan(card, 3);
+        Grid.SetRowSpan(card, int.MaxValue);
+        return card;
     }
 
     Control River()

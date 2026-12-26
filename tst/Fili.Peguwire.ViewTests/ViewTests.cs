@@ -4531,6 +4531,108 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// D107: a page paired with no computer shows the empty meadow with one line and the pair button
+    /// (the banner's, so it opens the same dialog); once paired, the computer's farm replaces them.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1100, Themes.Dark)]
+    [InlineData(390, Themes.HighContrast)]
+    public async Task An_unpaired_pasture_shows_an_empty_meadow_that_says_how_to_pair(int width, string theme)
+    {
+        App.ApplyTheme(theme);
+        var ui = new InlineDispatcher();
+        await using var supervisor = new ConnectionSupervisor(new HerdrOptions());
+        var pairing = new NoComputerYet();
+        var connection = new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui,
+            access: new CoreAccess(OnComputer: false), pairing: pairing, browser: true);
+        var page = new Machine(Machine.LocalKey, new ActiveConnection(null, Elsewhere: true), supervisor, connection,
+            new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+            new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
+        var vm = new MainViewModel(new MachineRegistry(page), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher(), computer: pairing);
+        var asked = 0;
+        connection.PairRequested += () => asked++;
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, width, 700);
+        try
+        {
+            var cutaway = window.GetVisualDescendants().OfType<Pasture.ValleyCutawayView>().Single();
+            var hint = cutaway.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Tr.Pasture_PairHint);
+            var pair = cutaway.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PastureEmptyPair");
+            Assert.True(hint.IsEffectivelyVisible);
+            Assert.True(pair.IsEffectivelyVisible);
+            Assert.Equal(Tr.Conn_Pair, AutomationProperties.GetName(pair));
+            Assert.DoesNotContain(cutaway.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Equals(Words(b), Tr.Main_Reconnect));
+            // The meadow under it, unless High Contrast shows the words alone.
+            Assert.Equal(theme != Themes.HighContrast,
+                cutaway.GetVisualDescendants().OfType<Pasture.ValleyPictures.GrassPicture>().Single().IsEffectivelyVisible);
+            Capture(window, $"pasture-unpaired-{width}-{theme}");
+
+            pair.Command!.Execute(pair.CommandParameter);
+            Assert.Equal(1, asked);
+
+            pairing.PairWith("desk");
+            page.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+            Settle();
+            Assert.False(hint.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+            await vm.CloseAsync();
+            App.ApplyTheme(Themes.Dark);
+        }
+    }
+
+    /// <summary>A head that cannot reach a core at all has nothing to pair with: an empty meadow, no hint.</summary>
+    [AvaloniaFact]
+    public async Task A_pasture_with_no_way_to_a_core_offers_no_pairing()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var ui = new InlineDispatcher();
+        await using var supervisor = new ConnectionSupervisor(new HerdrOptions());
+        var connection = new ConnectionViewModel(supervisor, Options.Create(new HerdrOptions()), _settings, ui,
+            access: new CoreAccess("This platform cannot reach Herdr Core.", OnComputer: false));
+        var page = new Machine(Machine.LocalKey, new ActiveConnection(null, Elsewhere: true), supervisor, connection,
+            new TerminalListViewModel(ui), new WorkspaceStore(new MemoryDocuments(), ui),
+            new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
+        var vm = new MainViewModel(new MachineRegistry(page), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher());
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, 1100, 700);
+        try
+        {
+            var cutaway = window.GetVisualDescendants().OfType<Pasture.ValleyCutawayView>().Single();
+            Assert.True(cutaway.GetVisualDescendants().OfType<Pasture.ValleyPictures.GrassPicture>().Single().IsEffectivelyVisible);
+            Assert.DoesNotContain(cutaway.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Tr.Pasture_PairHint && t.IsEffectivelyVisible);
+            Assert.DoesNotContain(cutaway.GetVisualDescendants().OfType<Button>(), b => b.Name == "PastureEmptyPair" && b.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+            await vm.CloseAsync();
+        }
+    }
+
+    sealed class NoComputerYet : Pairing.IComputerPairing
+    {
+        public Transport.PairedMachine? Machine { get; private set; }
+        public IReadOnlyList<Transport.PairedMachine> Machines => Machine is { } m ? [m] : [];
+        public string? Pair(string link) => null;
+        public Task<Pairing.PairingCheckResult> CheckAsync(string link, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new Pairing.PairingCheckResult(true, null, null, null, ""));
+        public void Switch(string id) { }
+        public void Forget(string id) { }
+        public event Action? Changed;
+
+        public void PairWith(string name)
+        {
+            Machine = new(name, "127.0.0.1", 22, "me", "ssh-ed25519 AAAA", name, "ssh");
+            Changed?.Invoke();
+        }
+    }
+
     [AvaloniaFact]
     public async Task A_closed_pasture_draws_nothing_until_it_shows_again()
     {

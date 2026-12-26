@@ -42,6 +42,7 @@ do first. The rules are in README.md. -->
   one kept before is rewritten the first time Peguwire reads it.
 - **No "This computer" house in the Pasture on a phone or in the browser.** Before you pair one with a
   computer, the Pasture showed an offline house with *Reconnect*, though there is no computer to reach.
-  It now stays empty until you pair, and the house then carries the computer's own name.
+  It now shows an empty meadow that says to pair a computer, with a button to do it, and once you
+  pair, the house carries the computer's own name.
 
 ## Before you update

@@ -91,6 +91,9 @@ public sealed partial class ConnectionViewModel : ObservableObject
     /// </summary>
     public bool HasCore => _unavailable is null && _pairing is not { Machine: null };
 
+    /// <summary>A phone or a page paired with no computer: <see cref="RetryCommand"/> asks to pair (D107's hint).</summary>
+    public bool CanPair => _pairing is { Machine: null };
+
     /// <summary>The paired computer's name on a phone or a page; null elsewhere, or with none paired.</summary>
     public string? PairedName => _pairing?.Machine?.Name;
 

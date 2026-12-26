@@ -36,6 +36,7 @@ public partial class French
     public string Pasture_StudyStale => "Périmé · dernier état reçu le {0}";
     public string Pasture_StudyLiveStatus => "En direct";
     public string Pasture_StudyUnavailable => "La session demandée n’est plus disponible.";
+    public string Pasture_PairHint => "Associez un ordinateur pour voir ici ses fermes.";
     public string Pasture_StudyNoContent => "L’agent ne fournit ni demandes complètes, ni historique, ni journaux, ni différences. Ouvrez le terminal pour consulter le contexte disponible.";
     public string Pasture_StudySample => "Exemple de développement — demande et données illustratives. Le terminal de démonstration n’exécute pas cette commande.";
     public string Pasture_StudyFiles => "Fichiers modifiés";

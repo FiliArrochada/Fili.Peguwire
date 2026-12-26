@@ -36,6 +36,7 @@ public partial class English
     public string Pasture_StudyStale => "Stale · last live snapshot {0}";
     public string Pasture_StudyLiveStatus => "Live";
     public string Pasture_StudyUnavailable => "The intended session is no longer available.";
+    public string Pasture_PairHint => "Pair a computer to see its farms here.";
     public string Pasture_StudyNoContent => "The agent feed does not provide full requests, conversation history, logs, or diffs. Open the terminal for available context.";
     public string Pasture_StudySample => "Development sample — illustrative request and evidence. The demo terminal does not execute this command.";
     public string Pasture_StudyFiles => "Changed files";

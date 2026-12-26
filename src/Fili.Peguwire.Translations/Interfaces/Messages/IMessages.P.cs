@@ -38,6 +38,7 @@ public partial interface IMessages
     string Pasture_StudyStale { get; }
     string Pasture_StudyLiveStatus { get; }
     string Pasture_StudyUnavailable { get; }
+    string Pasture_PairHint { get; }
     string Pasture_StudyNoContent { get; }
     string Pasture_StudySample { get; }
     string Pasture_StudyFiles { get; }
