@@ -254,7 +254,7 @@ Pasture continues from it. Open:
 - ~~**Pasture settings on a phone or a page**~~: built 2026-12-24 (built.md *The Pasture*): Settings
   shows the section there, without the bleat, which has no sound on those heads; seen on a page.
   Left: seen on a phone (needs a person's tap on WSA-Next or a real phone). Source: the cutaway switch, 2026-12-12.
-- **The cutaway on a phone and a page**: seen on a page 2026-12-24 (published Browser head, not paired):
+- ~~**The cutaway on a phone and a page**~~: done 2026-12-26. Seen on a page 2026-12-24 (published Browser head, not paired):
   it drew one house, "This computer · Offline" with *Reconnect*, though a page has no core of its own.
   Fixed 2026-12-26: a computer with no core to reach (`ConnectionViewModel.HasCore`) gets no house, and a
   paired one goes by the paired computer's name (`Machine.Name`). Seen unpaired the same day, on a page
@@ -264,10 +264,11 @@ Pasture continues from it. Open:
   both: the meadow, the line and *Pair…* on a card; on the page its button opened the Pair dialog (on
   WSA-Next a tap needs a person). Seen paired on a page the same day: the Linux test machine's web
   gateway reached through a VirtualBox forward on this PC's loopback, the code given for `127.0.0.1`;
-  the page's Pasture showed one house, "peguwire-linux · Live", and no hint. Left: seen paired on
-  Android: a second run got as far as the Pair dialog filled from the link, the gateway reachable
-  from Android through a forward on the address WSA-Next gives this PC; its *Pair* needs a person's
-  click in the WSA-Next window, since the virtual pad's keys move no focus in that dialog. Source: built.md *The Pasture view*.
+  the page's Pasture showed one house, "peguwire-linux · Live", and no hint. Seen paired on
+  Android the same day (WSA-Next, Debug APK): the link filled the Pair dialog, the gateway reached
+  through a forward on the address WSA-Next gives this PC, and the owner clicked *Pair* (the virtual
+  pad's keys move no focus in that dialog); the Pasture showed one house, "peguwire-linux · Em
+  direto", and no hint. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).
