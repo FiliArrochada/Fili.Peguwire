@@ -13,7 +13,7 @@ namespace Fili.Peguwire.AgentSetup;
 /// <param name="Companion">The text of that second file, Peguwire's own, for the reporter's path.</param>
 /// <param name="Skill">Where *Teach agents Peguwire* writes its skill; null for an agent with no skills of its own (not offered).</param>
 /// <param name="Executable">Its files are programs it runs: made executable, on Unix only.</param>
-/// <param name="Mcp">Where Settings â€º Agents adds Peguwire's MCP server (D104); null where it is not offered.</param>
+/// <param name="Mcp">Where Settings › Agents adds Peguwire's MCP server (D104); null where it is not offered.</param>
 public sealed record SetupKind(
     SetupAgent Agent,
     string Title,
@@ -47,23 +47,23 @@ public static partial class SetupPlans
             CodexToml, Skill: OwnSkills),
         new(SetupAgent.Gemini, "Gemini CLI", p => p.Join(p.Home, ".gemini"), (p, d) => p.Join(d, "settings.json"),
             (text, reporter) => JsonHooks(text, reporter, "gemini", GeminiEvents, statusLine: false),
-            Skill: (p, _) => p.Join(p.Home, ".gemini", "skills", Workspaces.AgentSkill.Name, "SKILL.md")),
+            Skill: (p, _) => p.Join(p.Home, ".gemini", "skills", Workspaces.AgentSkill.Name, "SKILL.md"), Mcp: GeminiMcp),
         new(SetupAgent.OpenCode, "OpenCode", p => p.Join(p.Config, "opencode"), (p, d) => p.Join(d, "plugin", "peguwire.js"),
-            (text, reporter) => OwnFile(text, OpenCodePlugin(reporter)), Skill: OwnSkills),
+            (text, reporter) => OwnFile(text, OpenCodePlugin(reporter)), Skill: OwnSkills, Mcp: OpenCodeMcp),
         new(SetupAgent.Copilot, "Copilot CLI", p => p.CopilotDir ?? p.Join(p.Home, ".copilot"), (p, d) => p.Join(d, "hooks", "peguwire.json"),
-            (text, reporter) => OwnFile(text, CopilotHooks(reporter)), Skill: OwnSkills),
+            (text, reporter) => OwnFile(text, CopilotHooks(reporter)), Skill: OwnSkills, Mcp: CopilotMcp),
         new(SetupAgent.Kilo, "Kilo CLI", p => p.Join(p.Config, "kilo"), (p, d) => p.Join(d, "plugin", "peguwire.js"),
             (text, reporter) => OwnFile(text, OpenCodePlugin(reporter, "kilo")),
-            Skill: (p, _) => p.Join(p.Home, ".kilo", "skills", Workspaces.AgentSkill.Name, "SKILL.md")),
+            Skill: (p, _) => p.Join(p.Home, ".kilo", "skills", Workspaces.AgentSkill.Name, "SKILL.md"), Mcp: KiloMcp),
         new(SetupAgent.Qwen, "Qwen Code", p => p.Join(p.Home, ".qwen"), (p, d) => p.Join(d, "settings.json"),
-            (text, reporter) => JsonHooks(text, reporter, "qwen", HookAgentEvents, statusLine: false), Skill: OwnSkills),
+            (text, reporter) => JsonHooks(text, reporter, "qwen", HookAgentEvents, statusLine: false), Skill: OwnSkills, Mcp: QwenMcp),
         new(SetupAgent.Droid, "Droid", p => p.Join(p.Home, ".factory"), (p, d) => p.Join(d, "settings.json"),
-            (text, reporter) => JsonHooks(text, reporter, "droid", HookAgentEvents, statusLine: false), Skill: OwnSkills),
+            (text, reporter) => JsonHooks(text, reporter, "droid", HookAgentEvents, statusLine: false), Skill: OwnSkills, Mcp: DroidMcp),
         new(SetupAgent.Grok, "Grok Build", p => p.Join(p.Home, ".grok"), (p, d) => p.Join(d, "hooks", "peguwire.json"),
             (text, reporter) => OwnFile(text, ClaudeShapedHooksFile(reporter, "grok"))),
         new(SetupAgent.Kimi, "Kimi Code", p => p.Join(p.Home, ".kimi-code"), (p, d) => p.Join(d, "config.toml"),
             (text, reporter) => TomlHookTables(text, reporter, "kimi", HookAgentEvents,
-                (ev, command) => ["event = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills),
+                (ev, command) => ["event = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills, Mcp: KimiMcp),
         new(SetupAgent.Vibe, "Mistral Vibe", p => p.Join(p.Home, ".vibe"), (p, d) => p.Join(d, "hooks.toml"),
             (text, reporter) => TomlHookTables(text, reporter, "vibe", VibeEvents,
                 (ev, command) => ev == "post_agent"
@@ -71,14 +71,14 @@ public static partial class SetupPlans
                     ? ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "match = \"main\"", "command = " + TomlString(command)]
                     : ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills),
         new(SetupAgent.Cursor, "Cursor CLI", p => p.Join(p.Home, ".cursor"), (p, d) => p.Join(d, "hooks.json"),
-            (text, reporter) => OwnFile(text, CursorHooks(reporter)), Skill: OwnSkills),
+            (text, reporter) => OwnFile(text, CursorHooks(reporter)), Skill: OwnSkills, Mcp: CursorMcp),
         new(SetupAgent.Kiro, "Kiro CLI", p => p.Join(p.Home, ".kiro"), (p, d) => p.Join(d, "hooks", "peguwire.json"),
-            (text, reporter) => OwnFile(text, KiroHooks(reporter)), Skill: OwnSkills),
+            (text, reporter) => OwnFile(text, KiroHooks(reporter)), Skill: OwnSkills, Mcp: KiroMcp),
         new(SetupAgent.Pi, "Pi", p => p.Join(p.Home, ".pi", "agent"), (p, d) => p.Join(d, "extensions", "peguwire.js"),
-            (text, reporter) => OwnFile(text, PiExtension(reporter)), Skill: OwnSkills),
+            (text, reporter) => OwnFile(text, PiExtension(reporter)), Skill: OwnSkills, Mcp: PiMcp),
         // Claude's shape in Junie's own config.json, shared with its other settings.
         new(SetupAgent.Junie, "Junie", p => p.Join(p.Home, ".junie"), (p, d) => p.Join(d, "config.json"),
-            (text, reporter) => JsonHooks(text, reporter, "junie", JunieEvents, statusLine: false), Skill: OwnSkills),
+            (text, reporter) => JsonHooks(text, reporter, "junie", JunieEvents, statusLine: false), Skill: OwnSkills, Mcp: JunieMcp),
         // Goose's own settings (installed when there); its hooks go in a plugin of Peguwire's own under
         // ~/.agents: this hooks file, and the manifest beside it (the companion file).
         new(SetupAgent.Goose, "Goose", p => p.Join(p.Config, "goose"), (p, _) => p.Join(p.Home, ".agents", "plugins", "peguwire", "hooks", "hooks.json"),
@@ -89,14 +89,14 @@ public static partial class SetupPlans
             Skill: OwnSkills),
         // Claude's shape in ~/.openhands/hooks.json; an entry with no matcher matches every tool.
         new(SetupAgent.OpenHands, "OpenHands CLI", p => p.Join(p.Home, ".openhands"), (p, d) => p.Join(d, "hooks.json"),
-            (text, reporter) => JsonHooks(text, reporter, "openhands", OpenHandsEvents, statusLine: false), Skill: OwnSkills),
+            (text, reporter) => JsonHooks(text, reporter, "openhands", OpenHandsEvents, statusLine: false), Skill: OwnSkills, Mcp: OpenHandsMcp),
         new(SetupAgent.Hermes, "Hermes Agent", p => p.Join(p.Home, ".hermes"), (p, d) => p.Join(d, "config.yaml"),
             (text, reporter) => YamlHooks(text, reporter, "hermes", HermesEvents), Skill: OwnSkills),
         // A program per event in ~/.cline/hooks: this one ends a turn; its start is the companion.
         new(SetupAgent.Cline, "Cline", p => p.Join(p.Home, ".cline"), (p, d) => p.Join(d, "hooks", "TaskComplete"),
             (text, reporter) => OwnFile(text, ClineHook(reporter, "TaskComplete")),
             CompanionFile: (p, d) => p.Join(d, "hooks", "TaskStart"),
-            Companion: reporter => ClineHook(reporter, "TaskStart"),
+            Companion: reporter => ClineHook(reporter, "TaskStart"), Mcp: ClineMcp,
             Skill: OwnSkills, Executable: true),
         // Its home: %APPDATA%\reasonix on Windows (its CONFIG_PATHS), ~/.reasonix elsewhere. Its settings.json:
         // each event a list of {command, timeout}.

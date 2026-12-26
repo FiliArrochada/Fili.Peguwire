@@ -198,6 +198,17 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   goes in the same way: one server, `peguwire`, first in Claude Code's `mcpServers` in `~/.claude.json`,
   written exactly as Claude Code's `JSON.stringify(…, null, 2)` would, or its rewrite at every start
   changes it and Remove can no longer find it; the edit is anchored on the text around the insertion.
+  Further agents follow one at a time (D106), each in the shape its own `mcp add` writes, seen live
+  first (Gemini CLI: first in `mcpServers` of its `settings.json`, as `gemini mcp add` writes it; OpenCode:
+  first in `mcp` of `opencode.jsonc`, else `opencode.json`; Copilot CLI: `mcp-config.json`, which Peguwire
+  makes, as Copilot would, when it is missing, and deletes again on Remove; Kilo as OpenCode, Qwen Code as
+  Gemini CLI, each in its own folder; Droid, Cline, Kiro, Cursor, Pi and OpenHands in their own `mcp.json`,
+  made as the agent makes it when missing; Junie and Kimi as their documentation gives, Junie's `mcp`
+  folder made and recorded (`SetupRecord.MadeFolder`) so Remove takes it away again while empty). An agent
+  that rewrites its file whole (Droid, Cline, Kiro, Pi, OpenHands) keeps ours only if ours is written
+  exactly as its own writer writes one: never reformat a server shape without seeing that agent's rewrite
+  again. `McpSettings.OneServer` checks it, and
+  `McpSettings.Alone` takes out just Peguwire's server from a list the agent has since added to.
 - **Alerts speak in the window first; the system only while it is out of sight** (built.md *Alerts*).
   `AgentAlertWatch` announces only changes seen happening, never state found at start. System
   notifications are off by default on a computer, on on a phone (`ISystemNotifications.OnByDefault`),

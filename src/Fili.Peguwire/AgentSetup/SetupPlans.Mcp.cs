@@ -1,11 +1,23 @@
 namespace Fili.Peguwire.AgentSetup;
 
 /// <summary>
-/// Where an agent keeps its user-wide MCP servers, and how Peguwire's is added there (D104): <see cref="File"/>
+/// Where an agent keeps its user-wide MCP servers, and how Peguwire's is added there (D104, D106): <see cref="File"/>
 /// gives the file from the computer's places and the agent's folder, <see cref="Plan"/> the insertion for the
-/// file's text and the <c>peguwire</c> program's path.
+/// file's text and the <c>peguwire</c> program's path, <see cref="OneServer"/> whether a text holds Peguwire's
+/// server exactly once, in the one list the agent reads (checked after adding, as the agent may write meanwhile).
+/// <see cref="Alone"/>, where the agent may add its own servers into a list Peguwire made, finds Peguwire's server
+/// still as written among them, and how to take out just that, when the recorded undo no longer matches.
+/// <see cref="OtherFile"/> is the file the agent reads instead when <see cref="File"/> is not there.
+/// <see cref="CreatesFile"/>: the agent makes the file only when a first server is added, so Peguwire may make it
+/// (while the agent's folder is there), as the agent would, and Remove deletes it again if nothing else was added.
 /// </summary>
-public sealed record McpSettings(Func<ComputerPlaces, string, string> File, Func<string?, string, SetupPlan> Plan);
+public sealed record McpSettings(
+    Func<ComputerPlaces, string, string> File,
+    Func<string?, string, SetupPlan> Plan,
+    Func<string, bool> OneServer,
+    Func<string, IReadOnlyList<Undo>, Undo?>? Alone = null,
+    Func<ComputerPlaces, string, string>? OtherFile = null,
+    bool CreatesFile = false);
 
 public static partial class SetupPlans
 {
@@ -19,18 +31,177 @@ public static partial class SetupPlans
     /// </summary>
     internal static McpSettings ClaudeMcp => new(
         (p, _) => p.Join(p.ClaudeDir ?? p.Home, ".claude.json"),
-        ClaudeMcpServers);
+        (text, program) => JsonMcpServers(text, program, ClaudeServer), text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo));
 
     /// <summary>
-    /// Peguwire's server, <c>peguwire mcp</c> (design 21 §11), inserted into Claude Code's <c>mcpServers</c>, first.
-    /// Claude Code rewrites that file whole, often (every start), as 2-space JSON: the server is written exactly as
-    /// it would write it, so the rewrite leaves it byte for byte and Remove still finds it (seen on the Linux test
-    /// machine, 2026-12-24, across <c>claude mcp add</c>/<c>remove</c> and a start). A server of that name that is
-    /// not this program is the person's: refused, never replaced. A missing file is refused: Claude Code makes it
-    /// on its first start, and one Peguwire made would be rewritten at once.
+    /// Gemini CLI's user-wide MCP servers: <c>mcpServers</c> in <c>settings.json</c> in its folder, the file
+    /// <c>gemini mcp add -s user</c> writes. Gemini rewrites that file whole only when it changes a setting itself
+    /// (<c>mcp add</c>/<c>remove</c>, its settings screen), keeping comments, as 2-space JSON with no last line end;
+    /// a start leaves it alone (seen with 0.73.0 on the Linux test machine, 2026-12-25).
     /// </summary>
-    static SetupPlan ClaudeMcpServers(string? text, string program)
+    internal static McpSettings GeminiMcp => new(
+        (p, dir) => p.Join(dir, "settings.json"),
+        (text, program) => JsonMcpServers(text, program, GeminiServer), text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo));
+
+    /// <summary>
+    /// Qwen Code's, as Gemini CLI's (it is Gemini CLI's fork): <c>mcpServers</c> in <c>settings.json</c> in its folder,
+    /// as <c>qwen mcp add -s user</c> writes it; a start leaves the file alone (seen with 0.29.10 on the Linux test
+    /// machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings QwenMcp => GeminiMcp;
+
+    /// <summary>
+    /// OpenCode's user-wide MCP servers: <c>mcp</c> in <c>opencode.jsonc</c> in its folder, or <c>opencode.json</c>
+    /// where that is the one there, the file <c>opencode mcp add</c> writes. OpenCode edits that file in place
+    /// (comments and layout kept, a new server appended to <c>mcp</c>) and a start leaves it alone (seen with
+    /// 1.19.6 on the Linux test machine, 2026-12-25).
+    /// </summary>
+    internal static McpSettings OpenCodeMcp => OpenCodeLike("opencode");
+
+    /// <summary>
+    /// Kilo CLI's, as OpenCode's (it is OpenCode's fork): <c>mcp</c> in <c>kilo.jsonc</c> in its folder, or
+    /// <c>kilo.json</c>, edited in place by <c>kilo mcp add</c> and left alone by a start (seen with 7.8.40 on the
+    /// Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings KiloMcp => OpenCodeLike("kilo");
+
+    /// <summary>OpenCode's MCP settings in <c>&lt;stem&gt;.jsonc</c>, else <c>&lt;stem&gt;.json</c>, in the agent's folder.</summary>
+    static McpSettings OpenCodeLike(string stem) => new(
+        (p, dir) => p.Join(dir, stem + ".jsonc"),
+        (text, program) => JsonMcpServers(text, program, OpenCodeServer, OpenCodeList, IsOurOpenCodeServer),
+        text => JsonOneServer(text, OpenCodeList), (text, undo) => JsonServerAlone(text, undo, OpenCodeList),
+        OtherFile: (p, dir) => p.Join(dir, stem + ".json"));
+
+    const string OpenCodeList = "mcp";
+
+    /// <summary>
+    /// Copilot CLI's user-wide MCP servers: <c>mcpServers</c> in <c>mcp-config.json</c> in its folder, the file
+    /// <c>copilot mcp add</c> writes, and makes when it adds a first server. Copilot rewrites the file whole when it
+    /// adds one (2-space JSON with a last line end, comments dropped, each server's keys in its own order); a start
+    /// leaves it alone (seen with 1.0.125 on the Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings CopilotMcp => new(
+        (p, dir) => p.Join(dir, "mcp-config.json"),
+        (text, program) => JsonMcpServers(text, program, CopilotServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Droid's user-wide MCP servers: <c>mcpServers</c> in <c>mcp.json</c> in its folder (<c>~/.factory</c>), which
+    /// <c>droid mcp add</c> makes with a first server. Droid rewrites the file whole when it adds one, keeping only
+    /// <c>mcpServers</c>, as 2-space JSON with no last line end; a start leaves it alone (seen with 1.33.0 on the
+    /// Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings DroidMcp => new(
+        (p, dir) => p.Join(dir, "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, DroidServer, newFileEnd: ""),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Cline's MCP servers: <c>mcpServers</c> in <c>data/settings/cline_mcp_settings.json</c> in its folder
+    /// (<c>~/.cline</c>), each server's fields under <c>transport</c>, as <c>cline mcp add --yes</c> writes them; it
+    /// makes the file with a first server and rewrites it whole when it adds one (2-space JSON, other keys kept, a
+    /// last line end, comments refused); a start leaves it alone (seen with 3.0.77 on the Linux test machine,
+    /// 2026-12-26).
+    /// </summary>
+    internal static McpSettings ClineMcp => new(
+        (p, dir) => p.Join(dir, "data", "settings", "cline_mcp_settings.json"),
+        (text, program) => JsonMcpServers(text, program, ClineServer, ours: IsOurClineServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Kiro CLI's user-wide MCP servers: <c>mcpServers</c> in <c>settings/mcp.json</c> in its folder (<c>~/.kiro</c>),
+    /// which <c>kiro-cli mcp add --scope global</c> makes with a first server. It rewrites the file whole when it adds
+    /// one, as 2-space JSON with no last line end; a start leaves it alone (seen with Kiro CLI on the Linux test
+    /// machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings KiroMcp => new(
+        (p, dir) => p.Join(dir, "settings", "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, KiroServer, newFileEnd: ""),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Cursor CLI's user-wide MCP servers: <c>mcpServers</c> in <c>mcp.json</c> in its folder (<c>~/.cursor</c>), each a
+    /// command and its args, as its documentation gives them: <c>cursor-agent</c> has no <c>mcp add</c>, so Peguwire
+    /// makes the file when it is missing. <c>cursor-agent mcp list</c> reads it, comments too, and a start leaves it
+    /// alone (seen on the Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings CursorMcp => new(
+        (p, dir) => p.Join(dir, "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, GeminiServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Pi's MCP servers: <c>mcpServers</c> in <c>mcp.json</c> in its folder (<c>~/.pi/agent</c>), each a command and its
+    /// args, as <c>pi mcp add</c> writes one. Pi rewrites the file whole when it adds one, in the file's own indent,
+    /// other keys kept, a last line end, comments refused; a start leaves it alone (seen on the Linux test machine,
+    /// 2026-12-26).
+    /// </summary>
+    internal static McpSettings PiMcp => new(
+        (p, dir) => p.Join(dir, "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, GeminiServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// OpenHands CLI's MCP servers: <c>mcpServers</c> in <c>mcp.json</c> in its folder (<c>~/.openhands</c>), which
+    /// <c>openhands mcp add --transport stdio</c> makes with a first server. It rewrites the file whole when it adds
+    /// one, every server dumped with all its fields (nulls too), 2-space, no last line end, comments refused; a start
+    /// leaves it alone (seen with OpenHands SDK 1.21.0 on the Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings OpenHandsMcp => new(
+        (p, dir) => p.Join(dir, "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, OpenHandsServer, newFileEnd: ""),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Junie's user-wide MCP servers: <c>mcpServers</c> in <c>mcp/mcp.json</c> in its folder (<c>~/.junie</c>), each a
+    /// command and its args, as its documentation gives them ("user-scope MCP configs are stored in
+    /// ~/.junie/mcp/mcp.json"); it has no <c>mcp add</c>, a file written by hand is imported and enabled. Peguwire
+    /// makes the file, and its folder, when missing, and takes both out again on Remove.
+    /// </summary>
+    internal static McpSettings JunieMcp => new(
+        (p, dir) => p.Join(dir, "mcp", "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, GeminiServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Kimi Code's user-wide MCP servers: <c>mcpServers</c> in <c>mcp.json</c> in its folder (<c>~/.kimi-code</c>), each a
+    /// command and its args, as its documentation gives them ("Entries with command are stdio servers"); it has no
+    /// <c>mcp add</c>, the file is written by hand or from its own <c>/mcp-config</c> screen. Peguwire makes the file
+    /// when missing.
+    /// </summary>
+    internal static McpSettings KimiMcp => new(
+        (p, dir) => p.Join(dir, "mcp.json"),
+        (text, program) => JsonMcpServers(text, program, GeminiServer, newFileEnd: "\n"),
+        text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
+        CreatesFile: true);
+
+    /// <summary>
+    /// Peguwire's server, <c>peguwire mcp</c> (design 21 §11), inserted into a JSON file's <c>mcpServers</c>, first.
+    /// Claude Code and Gemini CLI rewrite their file whole as 2-space JSON (Claude Code at every start): the server
+    /// is written exactly as the agent would write it (<paramref name="server"/>), so a rewrite leaves it byte for
+    /// byte and Remove still finds it (seen on the Linux test machine, 2026-12-24 and 25, across each agent's
+    /// <c>mcp add</c>/<c>remove</c> and a start). A server of that name that is not this program is the person's:
+    /// refused, never replaced. A missing file is refused: the agent makes it on its first start, and one Peguwire
+    /// made would be rewritten in the agent's own shape.
+    /// </summary>
+    static SetupPlan JsonMcpServers(string? text, string program, Func<string, string, string, string, string> server,
+        string list = "mcpServers", Func<string, JNode, string, bool>? ours = null, string? newFileEnd = null)
     {
+        ours ??= IsOurServer;
+        if (text is null && newFileEnd is not null)
+        {
+            // The whole file, as the agent writes it with one server (ending as it ends it): deleted again by Remove.
+            var file = $"{{\n  {Json(list)}: {{\n    {server(program, "    ", "  ", "\n")}\n  }}\n}}{newFileEnd}";
+            return new SetupPlan(new SettingsChange(null, file, [new Undo(file, "")], OwnFile: false));
+        }
         if (string.IsNullOrWhiteSpace(text))
             return SetupPlan.Refuse(SetupProblem.Unreadable);
         if (JsonTextTree.Parse(text) is not JObject root)
@@ -39,16 +210,16 @@ public static partial class SetupPlans
         var unit = IndentUnit(text, root);
         var rootChild = ChildIndent(text, root, unit);
 
-        switch (root.Find("mcpServers")?.Value)
+        switch (root.Find(list)?.Value)
         {
             case null:
-                var server = McpServer(program, rootChild + unit, unit, eol);
-                return Finish(text, [InsertMembers(text, root, [$"\"mcpServers\": {{{eol}{rootChild}{unit}{server}{eol}{rootChild}}}"], rootChild, eol)]);
+                var first = server(program, rootChild + unit, unit, eol);
+                return Finish(text, [InsertMembers(text, root, [$"{Json(list)}: {{{eol}{rootChild}{unit}{first}{eol}{rootChild}}}"], rootChild, eol)]);
             case JObject servers:
                 if (servers.Find(McpServerName)?.Value is { } there)
-                    return SetupPlan.Refuse(IsOurServer(text, there, program) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
+                    return SetupPlan.Refuse(ours(text, there, program) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
                 var child = ChildIndent(text, servers, unit);
-                return Finish(text, [InsertMembers(text, servers, [McpServer(program, child, unit, eol)], child, eol)]);
+                return Finish(text, [InsertMembers(text, servers, [server(program, child, unit, eol)], child, eol)]);
             default:
                 return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
         }
@@ -58,7 +229,7 @@ public static partial class SetupPlans
     /// The server as <c>JSON.stringify(…, null, 2)</c> writes it, at <paramref name="indent"/>: the shape
     /// <c>claude mcp add</c> gives a stdio server (type, command, args, env).
     /// </summary>
-    static string McpServer(string program, string indent, string unit, string eol)
+    static string ClaudeServer(string program, string indent, string unit, string eol)
     {
         var inner = indent + unit;
         return $"{Json(McpServerName)}: {{{eol}"
@@ -68,6 +239,130 @@ public static partial class SetupPlans
             + $"{inner}\"env\": {{}}{eol}"
             + $"{indent}}}";
     }
+
+    /// <summary>The server as <c>gemini mcp add</c> writes a stdio one: command and args alone.</summary>
+    static string GeminiServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}]{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>
+    /// Peguwire's server among others in the top <c>mcpServers</c>: when Peguwire made that list and the agent later
+    /// added its own servers into it (<c>claude mcp add</c>, <c>gemini mcp add</c>), the recorded undo, the whole
+    /// list, is no longer there, but the server is, byte for byte as inserted. Then only the server and its comma
+    /// are taken out, and the list stays with the agent's servers. Null when the server is not there exactly as
+    /// written, or is the list's only member (then the recorded undo would have matched, had nothing else changed).
+    /// </summary>
+    static Undo? JsonServerAlone(string text, IReadOnlyList<Undo> written, string list = "mcpServers")
+    {
+        if (JsonTextTree.Parse(text) is not JObject root || !JsonOneServer(text, list)
+            || root.Find(list)!.Value is not JObject servers || servers.Properties.Count < 2)
+            return null;
+        var props = servers.Properties;
+        var i = props.ToList().FindIndex(p => p.Name == McpServerName);
+        var ours = text[props[i].NameStart..props[i].Value.End];
+        if (written.Count(u => u.Find.Contains(ours, StringComparison.Ordinal)) != 1)
+            return null;
+        // First or between: up to the next member's name. Last: from the end of the one before.
+        var (start, end) = i + 1 < props.Count
+            ? (props[i].NameStart, props[i + 1].NameStart)
+            : (props[i - 1].Value.End, props[i].Value.End);
+        var piece = text[start..end];
+        return Count(text, piece) == 1 ? new Undo(piece, "") : null;
+    }
+
+    /// <summary>The server as <c>opencode mcp add</c> writes a local one: its type, and the command with its arguments.</summary>
+    static string OpenCodeServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"type\": \"local\",{eol}"
+            + $"{inner}\"command\": [{eol}{inner}{unit}{Json(program)},{eol}{inner}{unit}\"mcp\"{eol}{inner}]{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as <c>copilot mcp add</c> writes a local one: all its tools, its type, command and args.</summary>
+    static string CopilotServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"tools\": [{eol}{inner}{unit}\"*\"{eol}{inner}],{eol}"
+            + $"{inner}\"type\": \"local\",{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}]{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as OpenHands dumps one added with <c>--transport stdio</c>: every field, in its order.</summary>
+    static string OpenHandsServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        string Null(string key) => $"{inner}{Json(key)}: null,{eol}";
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}],{eol}"
+            + $"{inner}\"env\": {{}},{eol}"
+            + $"{inner}\"transport\": \"stdio\",{eol}"
+            + Null("type") + Null("cwd") + Null("timeout") + Null("keep_alive") + Null("description") + Null("icon")
+            + Null("authentication")
+            + $"{inner}\"enabled\": true{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as <c>kiro-cli mcp add</c> writes one: command, args and an empty env.</summary>
+    static string KiroServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}],{eol}"
+            + $"{inner}\"env\": {{}}{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as <c>droid mcp add</c> writes a stdio one: type, command, args, and not disabled.</summary>
+    static string DroidServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"type\": \"stdio\",{eol}"
+            + $"{inner}\"command\": {Json(program)},{eol}"
+            + $"{inner}\"args\": [{eol}{inner}{unit}\"mcp\"{eol}{inner}],{eol}"
+            + $"{inner}\"disabled\": false{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>The server as <c>cline mcp add</c> writes a stdio one: its transport's type, command and args.</summary>
+    static string ClineServer(string program, string indent, string unit, string eol)
+    {
+        var inner = indent + unit;
+        var field = inner + unit;
+        return $"{Json(McpServerName)}: {{{eol}"
+            + $"{inner}\"transport\": {{{eol}"
+            + $"{field}\"type\": \"stdio\",{eol}"
+            + $"{field}\"command\": {Json(program)},{eol}"
+            + $"{field}\"args\": [{eol}{field}{unit}\"mcp\"{eol}{field}]{eol}"
+            + $"{inner}}}{eol}"
+            + $"{indent}}}";
+    }
+
+    /// <summary>A Cline server whose transport runs this program's <c>mcp</c>.</summary>
+    static bool IsOurClineServer(string text, JNode server, string program) =>
+        server is JObject o && o.Find("transport")?.Value is { } transport && IsOurServer(text, transport, program);
+
+    /// <summary>A local OpenCode server that runs this program's <c>mcp</c>.</summary>
+    static bool IsOurOpenCodeServer(string text, JNode server, string program) =>
+        server is JObject o && o.Find("command")?.Value is JArray { Items: [JScalar { Text: { } command }, JScalar { Text: "mcp" }] }
+        && command == program;
+
+    /// <summary>One <paramref name="list"/> at the top, holding one server of Peguwire's name: no list or server twice.</summary>
+    static bool JsonOneServer(string text, string list = "mcpServers") =>
+        JsonTextTree.Parse(text) is JObject root && root.Properties.Count(p => p.Name == list) == 1
+        && root.Find(list)!.Value is JObject servers && servers.Properties.Count(p => p.Name == McpServerName) == 1;
 
     /// <summary>A server of Peguwire's name that runs this program's <c>mcp</c>.</summary>
     static bool IsOurServer(string text, JNode server, string program) =>

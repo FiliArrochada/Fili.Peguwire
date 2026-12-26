@@ -961,7 +961,68 @@ second one running beside it. Crush
   *Add*; the file then differed from before only by the inserted block; `claude mcp list` connected to
   the server ("✔ Connected", user scope); a start of Claude Code rewrote the file around it and left
   the block as written; *Remove* then took out just the block, leaving Claude Code's rewrite, and
-  `claude mcp list` found no server. Other agents: by hand, the same command in their MCP settings.
+  `claude mcp list` found no server.
+  For Gemini CLI (2026-12-25, D106): the server inserted first in `mcpServers` of `settings.json` in its
+  folder, as `gemini mcp add -s user` writes one (`command`, `args`), in the 2-space shape Gemini writes the
+  file in whole when it changes a setting itself (comments kept, no last line end); a start leaves the file
+  alone. Its hooks share the file and are untouched. Where Peguwire made the `mcpServers` list and the agent
+  then added a server of its own into it (`gemini mcp add`, `claude mcp add`), *Remove* takes out only
+  Peguwire's server and its comma, found still as written, and the list stays with the agent's
+  (`McpSettings.Alone`); edited as well, it is *changed by you* and left alone. **Seen live** (2026-12-25,
+  the Linux test machine, Gemini CLI 0.73.0, a scratch core): *Add…* showed the diff and wrote nothing
+  until *Add*; `gemini mcp list` connected to the server; a Gemini turn called `peguwire_ls` through it (the
+  server answered that no core listened, as `peguwire mcp` without `--session` looks for the default one);
+  `gemini mcp add` put a server of its own after ours, leaving ours as written, and *Remove* then took
+  out just ours; *Add* then *Remove* on the file as it was gave it back byte for byte.
+  For OpenCode (2026-12-26, D106): the server inserted first in `mcp` of `opencode.jsonc` in its folder, or
+  of `opencode.json` where that is the file there (`McpSettings.OtherFile`), as `opencode mcp add` writes a
+  local one (`type`, `command` with `mcp` in it). OpenCode edits the file in place, comments and layout
+  kept, appending a new server to `mcp`; a start leaves it alone. **Seen live** (2026-12-26, the Linux
+  test machine, OpenCode 1.19.6, a scratch core): *Add…* showed the diff and wrote nothing until *Add*;
+  `opencode mcp list` connected to the server; an OpenCode turn called `peguwire_ls` through it (answered
+  that no default core listened); `opencode mcp add` appended a server after ours, and *Remove* took out
+  just ours; *Add* then *Remove* on the file as it was gave it back byte for byte.
+  For Copilot CLI (2026-12-26, D106): the server in `mcpServers` of `mcp-config.json` in its folder
+  (`$COPILOT_HOME`, else `~/.copilot`), as `copilot mcp add` writes a local one (`tools`, `type`, `command`,
+  `args`). Copilot makes that file only with a first server and rewrites it whole when it adds one
+  (comments dropped, a last line end); a start leaves it alone. So where the file is missing but Copilot's
+  folder is there, Peguwire makes it, as Copilot would, and *Remove* deletes it again unless something else
+  was added to it (`McpSettings.CreatesFile`, record `created`); a file made meanwhile is left alone.
+  **Seen live** (2026-12-26, the Linux test machine, Copilot CLI 1.0.125, a scratch core): with no file,
+  *Add…* showed the whole new file and wrote nothing until *Add*; `copilot mcp list` and `copilot mcp get
+  peguwire` showed the server (Copilot was not signed in there, so no turn started it); `copilot mcp add`
+  rewrote the file with its own server after ours, ours unchanged, and *Remove* took out just ours; *Add*
+  then *Remove* from no file left no file.
+  For Kilo CLI and Qwen Code (2026-12-26, D106), each as the agent it forks: Kilo as OpenCode, in `mcp` of
+  `kilo.jsonc` (else `kilo.json`) in `~/.config/kilo`; Qwen as Gemini CLI, in `mcpServers` of
+  `~/.qwen/settings.json`, beside its hooks. Each was read from what its own `mcp add` wrote, and a start
+  left its file alone. **Seen live** (2026-12-26, the Linux test machine, Kilo 7.8.40 and Qwen Code
+  0.29.10, a scratch core): for each, *Add…* showed the diff and wrote nothing until *Add*; `kilo mcp
+  list` and `qwen mcp list` connected to the server; a Kilo turn called `peguwire_ls` through it (answered
+  that no default core listened; Qwen's free model returned 404, so no Qwen turn ran); the agent's own
+  `mcp add` put a server after ours, and *Remove* took out just ours; *Add* then *Remove* on the file as
+  it was gave it back byte for byte.
+  For six more (2026-12-26, D106), each in the shape its own `mcp add` writes (Cursor, which has none, as
+  its documentation gives it), read from what that command wrote and checked to survive the agent's own
+  rewrite: Droid (`~/.factory/mcp.json`: type, command, args, `disabled: false`), Cline
+  (`~/.cline/data/settings/cline_mcp_settings.json`, the fields under `transport`), Kiro CLI
+  (`~/.kiro/settings/mcp.json`: command, args, empty env), Cursor CLI (`~/.cursor/mcp.json`), Pi
+  (`~/.pi/agent/mcp.json`) and OpenHands CLI (`~/.openhands/mcp.json`, every field its own dump writes,
+  nulls too), each made by Peguwire when missing as the agent would make it (or deleted again on Remove),
+  the server first in `mcpServers`. **Seen live** (2026-12-26, the Linux test machine, a scratch core):
+  for each, *Add…* showed the change and wrote nothing until *Add*; the agent listed the server (Droid:
+  connected, 12 tools; Cursor: ready; Pi: its 12 tools); a Kiro turn called `peguwire_ls` through it and
+  an OpenHands turn loaded its tools (Droid, Cline, Cursor and Pi could not start a turn: signed out or no
+  credits); the agent's own add, or a server added by hand for Cursor, sat beside ours (Kiro's rewrite put
+  its own first) and *Remove* took out just ours; *Add* then *Remove* gave the file back byte for byte, or
+  no file where there was none.
+  Junie (`~/.junie/mcp/mcp.json`) and Kimi Code (`~/.kimi-code/mcp.json`), which have no `mcp add`, in
+  the shape their documentation gives (command, args, first in `mcpServers`), the file made when missing;
+  a folder Peguwire made for it (Junie's `mcp`) is recorded (`madeFolder`) and taken away again on Remove
+  while empty. **Seen live** (2026-12-26, the Linux test machine, a scratch core): *Add…* showed the
+  change and wrote nothing until *Add* (Junie has no authorization there and Kimi printed only its
+  version, so no turn ran); beside a server added by hand, *Remove* took out just ours; *Add* then
+  *Remove* left no file, and for Junie no folder, where there was none.
 - **Code:** `Fili.Peguwire.Command/Mcp/McpLayout.cs`. Tests: `McpLayoutTests`.
 - **Seen live** (2026-12-14): the NativeAOT build (no trim or AOT warning) over stdio on a scratch core
   (initialize, tools/list, a workspace made, a terminal moved, a flag, a `--tab` terminal refused), and

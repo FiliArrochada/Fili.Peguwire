@@ -31,23 +31,44 @@ public sealed partial class AgentSetupService
     /// <summary>How the server stands for <paramref name="agent"/>.</summary>
     public async Task<McpState> McpStateAsync(ComputerPlaces places, SetupAgent agent)
     {
-        if (places.McpFile(agent) is not { } path || SetupPlans.Kind(agent).Mcp is not { } mcp)
+        if (SetupPlans.Kind(agent).Mcp is not { } mcp || await McpFileAsync(places, agent).ConfigureAwait(false) is not { } file)
             return McpState.NotFound;
-        var text = await files.ReadAsync(path).ConfigureAwait(false);
+        var text = file.Text;
         if (await ReadMcpRecordAsync(places, agent).ConfigureAwait(false) is { } record)
-            return text is not null && SetupPlans.StillThere(text, record.Undo) ? McpState.Added : McpState.Changed;
+            return text is not null && UndoOf(mcp, text, record) is not null ? McpState.Added : McpState.Changed;
         if (text is null)
-            return McpState.NotFound;
+            return await MayCreateAsync(places, agent, mcp).ConfigureAwait(false) ? McpState.NotAdded : McpState.NotFound;
         return mcp.Plan(text, places.Reporter).Problem is SetupProblem.AlreadySetUp or SetupProblem.NotOurs ? McpState.Theirs : McpState.NotAdded;
     }
 
     /// <summary>What adding the server would insert, from the file as it is now; or why there is nothing to.</summary>
     public async Task<(McpChange? Change, SetupProblem Problem)> PlanMcpAsync(ComputerPlaces places, SetupAgent agent)
     {
-        if (places.McpFile(agent) is not { } path || SetupPlans.Kind(agent).Mcp is not { } mcp)
+        if (SetupPlans.Kind(agent).Mcp is not { } mcp || await McpFileAsync(places, agent).ConfigureAwait(false) is not { } file)
             return (null, SetupProblem.NotOnThisSystem);
-        var plan = mcp.Plan(await files.ReadAsync(path).ConfigureAwait(false), places.Reporter);
-        return plan.Change is { } change ? (new McpChange(agent, path, change), SetupProblem.None) : (null, plan.Problem);
+        if (file.Text is null && !await MayCreateAsync(places, agent, mcp).ConfigureAwait(false))
+            return (null, SetupProblem.Unreadable);
+        var plan = mcp.Plan(file.Text, places.Reporter);
+        return plan.Change is { } change ? (new McpChange(agent, file.Path, change), SetupProblem.None) : (null, plan.Problem);
+    }
+
+    /// <summary>The settings file is missing and Peguwire may make it: the agent makes it only with a first server, and its folder is there.</summary>
+    async Task<bool> MayCreateAsync(ComputerPlaces places, SetupAgent agent, McpSettings mcp) =>
+        mcp.CreatesFile && await ExistsAsync(places, places.AgentDir(agent)).ConfigureAwait(false);
+
+    /// <summary>
+    /// The agent's MCP settings file and its text (null text when it is not there): <see cref="ComputerPlaces.McpFile"/>,
+    /// or the agent's other file (<see cref="McpSettings.OtherFile"/>) when only that one is there. Null when not offered.
+    /// </summary>
+    async Task<(string Path, string? Text)?> McpFileAsync(ComputerPlaces places, SetupAgent agent)
+    {
+        if (places.McpFile(agent) is not { } path || SetupPlans.Kind(agent).Mcp is not { } mcp)
+            return null;
+        var text = await files.ReadAsync(path).ConfigureAwait(false);
+        if (text is null && mcp.OtherFile?.Invoke(places, places.AgentDir(agent)) is { } other
+            && await files.ReadAsync(other).ConfigureAwait(false) is { } otherText)
+            return (other, otherText);
+        return (path, text);
     }
 
     /// <summary>
@@ -58,17 +79,32 @@ public sealed partial class AgentSetupService
     public async Task AddMcpAsync(ComputerPlaces places, McpChange change)
     {
         await InstallReporterAsync(places).ConfigureAwait(false);
-        var before = change.Change.Before ?? "";
-        await files.EditAsync(change.Path, [Anchored(before, change.Change.After)]).ConfigureAwait(false);
+        var created = change.Change.Before is null;
+        string? madeFolder = null;
+        if (created)
+        {
+            // A file Peguwire makes: only while it is still not there (the agent may have made it meanwhile).
+            if (await files.ReadAsync(change.Path).ConfigureAwait(false) is not null)
+                throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
+            // The highest folder writing it makes (Junie's mcp/), taken out again by Remove when empty. It stops at
+            // the agent's own folder at the latest: a file is made only where that one exists (MayCreateAsync).
+            for (var folder = Parent(places, change.Path);
+                 folder is not null && !await ExistsAsync(places, folder).ConfigureAwait(false);
+                 folder = Parent(places, folder))
+                madeFolder = folder;
+            await files.WriteAsync(change.Path, System.Text.Encoding.UTF8.GetBytes(change.Change.After)).ConfigureAwait(false);
+        }
+        else
+            await files.EditAsync(change.Path, [Anchored(change.Change.Before!, change.Change.After)]).ConfigureAwait(false);
         // What the agent may have written meanwhile is kept; a second server list it made meanwhile would not be: taken out again.
         var now = await files.ReadAsync(change.Path).ConfigureAwait(false);
-        if (now is null || !SetupPlans.StillThere(now, change.Change.Undo) || !OneServerList(now))
+        if (now is null || !SetupPlans.StillThere(now, change.Change.Undo) || !SetupPlans.Kind(change.Agent).Mcp!.OneServer(now))
         {
             if (now is not null && SetupPlans.StillThere(now, change.Change.Undo))
                 await files.EditAsync(change.Path, change.Change.Undo.Select(u => new FileEdit(u.Find, u.Replace)).ToList()).ConfigureAwait(false);
             throw new InvalidOperationException(Tr.Setup_ChangedWhileShown);
         }
-        var record = new SetupRecord(change.Agent, change.Path, Created: false, OwnFile: false, change.Change.Undo, Backup: null);
+        var record = new SetupRecord(change.Agent, change.Path, created, OwnFile: false, change.Change.Undo, Backup: null, madeFolder);
         await files.WriteAsync(places.McpRecord(change.Agent), Serialize(record)).ConfigureAwait(false);
     }
 
@@ -82,18 +118,32 @@ public sealed partial class AgentSetupService
             return SetupProblem.None;
         if (await files.ReadAsync(record.Path).ConfigureAwait(false) is { } text)
         {
-            if (!SetupPlans.StillThere(text, record.Undo))
+            if (SetupPlans.Kind(agent).Mcp is not { } mcp || UndoOf(mcp, text, record) is not { } undo)
                 return SetupProblem.Changed;
-            await files.EditAsync(record.Path, record.Undo.Select(u => new FileEdit(u.Find, u.Replace)).ToList()).ConfigureAwait(false);
+            // A file Peguwire made, holding nothing else: deleted, as it was not there before.
+            if (record.Created && SetupPlans.Undo(text, undo) is { Length: 0 })
+            {
+                await DeleteAsync(places, record.Path).ConfigureAwait(false);
+                // The folders Add made for it, each only while empty (rmdir takes only an empty one).
+                if (record.MadeFolder is { } made)
+                    for (var folder = Parent(places, record.Path); folder is not null && folder.Length >= made.Length; folder = Parent(places, folder))
+                        await files.ShellAsync(places.Windows ? $"rmdir \"{folder}\" 2>nul" : $"rmdir {Sh(folder)} 2>/dev/null; true").ConfigureAwait(false);
+            }
+            else
+                await files.EditAsync(record.Path, undo.Select(u => new FileEdit(u.Find, u.Replace)).ToList()).ConfigureAwait(false);
         }
         await DeleteAsync(places, places.McpRecord(agent)).ConfigureAwait(false);
         return SetupProblem.None;
     }
 
-    /// <summary>One <c>mcpServers</c> at the top, holding one server of Peguwire's name: no list or server twice.</summary>
-    internal static bool OneServerList(string text) =>
-        JsonTextTree.Parse(text) is JObject root && root.Properties.Count(p => p.Name == "mcpServers") == 1
-        && root.Find("mcpServers")!.Value is JObject servers && servers.Properties.Count(p => p.Name == SetupPlans.McpServerName) == 1;
+    /// <summary>
+    /// How to take the server out of <paramref name="text"/>: the recorded undo while it matches, else the server
+    /// alone where the agent added its own servers beside it (<see cref="McpSettings.Alone"/>); null when changed.
+    /// </summary>
+    static IReadOnlyList<Undo>? UndoOf(McpSettings mcp, string text, SetupRecord record) =>
+        SetupPlans.StillThere(text, record.Undo) ? record.Undo
+        : mcp.Alone?.Invoke(text, record.Undo) is { } alone ? [alone]
+        : null;
 
     async Task<SetupRecord?> ReadMcpRecordAsync(ComputerPlaces places, SetupAgent agent) =>
         await files.ReadAsync(places.McpRecord(agent)).ConfigureAwait(false) is { } text ? Deserialize(text) : null;

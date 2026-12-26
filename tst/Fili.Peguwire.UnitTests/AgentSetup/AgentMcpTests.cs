@@ -6,7 +6,7 @@ using Fili.Peguwire.AgentSetup;
 
 namespace Fili.Peguwire.UnitTests.AgentSetup;
 
-/// <summary>Peguwire's MCP server added to Claude Code's own settings (D104): inserted only, removed byte for byte.</summary>
+/// <summary>Peguwire's MCP server added to an agent's own settings (D104, D106): inserted only, removed byte for byte.</summary>
 public sealed class AgentMcpTests
 {
     sealed class Reporter : IReporterBinaries
@@ -109,6 +109,54 @@ public sealed class AgentMcpTests
     }
 
     [Fact]
+    public async Task Servers_claude_adds_into_the_list_peguwire_made_stay_when_ours_is_removed()
+    {
+        var places = await Places();
+        var service = Service();
+        foreach (var oursLast in new[] { false, true })
+        {
+            Write(Stringify(ClaudeFile()));
+            var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Claude);
+            await service.AddMcpAsync(places, change!);
+
+            // claude mcp add github: into the list Peguwire made, after ours (or, rewritten in another order, before).
+            ClaudeRewrites(o =>
+            {
+                var servers = o["mcpServers"]!.AsObject();
+                var ours = servers["peguwire"]!.DeepClone();
+                if (oursLast)
+                    servers.Remove("peguwire");
+                servers["github"] = new JsonObject { ["type"] = "http", ["url"] = "https://example.invalid/mcp" };
+                if (oursLast)
+                    servers["peguwire"] = ours;
+            });
+            Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Claude));
+
+            Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Claude));
+            // The list keeps its place, first, with Claude's server in it.
+            var expected = new JsonObject { ["mcpServers"] = new JsonObject { ["github"] = new JsonObject { ["type"] = "http", ["url"] = "https://example.invalid/mcp" } } };
+            foreach (var (key, value) in ClaudeFile())
+                expected[key] = value!.DeepClone();
+            Assert.Equal(Stringify(expected), _computer.Text(File));
+            Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Claude));
+        }
+
+        // Ours edited by the person as well as a server added beside it: changed, and left as it is.
+        Write(Stringify(ClaudeFile()));
+        var (again, _) = await service.PlanMcpAsync(places, SetupAgent.Claude);
+        await service.AddMcpAsync(places, again!);
+        ClaudeRewrites(o =>
+        {
+            o["mcpServers"]!["peguwire"]!["env"] = new JsonObject { ["DEBUG"] = "1" };
+            o["mcpServers"]!.AsObject()["github"] = new JsonObject { ["type"] = "http" };
+        });
+        var edited = _computer.Text(File);
+        Assert.Equal(McpState.Changed, await service.McpStateAsync(places, SetupAgent.Claude));
+        Assert.Equal(SetupProblem.Changed, await service.RemoveMcpAsync(places, SetupAgent.Claude));
+        Assert.Equal(edited, _computer.Text(File));
+    }
+
+    [Fact]
     public async Task A_server_of_that_name_the_person_added_is_theirs_and_left_alone()
     {
         var places = await Places();
@@ -134,7 +182,7 @@ public sealed class AgentMcpTests
 
         Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Claude));
         Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Claude)).Problem);
-        Assert.Null(places.McpFile(SetupAgent.Codex)); // Claude Code first (D104)
+        Assert.Null(places.McpFile(SetupAgent.Reasonix)); // one agent at a time (D106), each seen live first
     }
 
     [Fact]
@@ -177,5 +225,519 @@ public sealed class AgentMcpTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddMcpAsync(places, change!));
         Assert.Equal(theirs, _computer.Text(File));
         Assert.Null(_computer.Text(places.McpRecord(SetupAgent.Claude)));
+    }
+
+    // Gemini CLI: mcpServers in ~/.gemini/settings.json, as gemini mcp add writes it (0.73.0, 2026-12-25).
+
+    const string GeminiFile = "/home/dev/.gemini/settings.json";
+
+    /// <summary>Gemini's own file as seen: 2-space JSON, no last line end, and Peguwire's hooks set up beside it.</summary>
+    static JsonObject GeminiOwn() => new()
+    {
+        ["security"] = new JsonObject { ["auth"] = new JsonObject { ["selectedType"] = "gemini-api-key" } },
+        ["hooks"] = new JsonObject { ["AfterAgent"] = new JsonArray(new JsonObject { ["matcher"] = "*" }) },
+    };
+
+    void WriteGemini(string text) => _computer.Files[GeminiFile] = Encoding.UTF8.GetBytes(text);
+
+    /// <summary>Gemini changing a setting: the file read, changed and written whole again (no last line end).</summary>
+    void GeminiRewrites(Action<JsonObject> change)
+    {
+        var o = JsonNode.Parse(_computer.Text(GeminiFile)!, documentOptions: new() { CommentHandling = JsonCommentHandling.Skip })!.AsObject();
+        change(o);
+        WriteGemini(Stringify(o));
+    }
+
+    [Fact]
+    public async Task Gemini_gets_the_server_as_gemini_mcp_add_writes_it_kept_through_its_rewrites_and_removed_byte_for_byte()
+    {
+        var places = await Places();
+        var service = Service();
+        WriteGemini(Stringify(GeminiOwn()));
+        Assert.Equal(GeminiFile, places.McpFile(SetupAgent.Gemini));
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Gemini));
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Gemini);
+        await service.AddMcpAsync(places, change!);
+        var added = _computer.Text(GeminiFile)!;
+        Assert.StartsWith("{\n  \"mcpServers\": {\n    \"peguwire\": {\n      \"command\": \"" + places.Reporter + "\",\n      \"args\": [\n        \"mcp\"\n      ]\n    }\n  },\n  \"security\"", added);
+        Assert.Equal(Stringify(JsonNode.Parse(added)!), added); // as Gemini would write it: its rewrite changes nothing
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Gemini));
+
+        // gemini mcp add puts another server after ours, and a theme is chosen: ours still there as written.
+        GeminiRewrites(o =>
+        {
+            o["mcpServers"]!.AsObject()["probe"] = new JsonObject { ["command"] = "/bin/true", ["args"] = new JsonArray("x") };
+            o["ui"] = new JsonObject { ["theme"] = "Default" };
+        });
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Gemini));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Gemini));
+        // Gemini's own server stays in the list Peguwire made; the list keeps its place, first.
+        var expected = new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = new JsonObject { ["command"] = "/bin/true", ["args"] = new JsonArray("x") } } };
+        foreach (var (key, value) in GeminiOwn())
+            expected[key] = value!.DeepClone();
+        expected["ui"] = new JsonObject { ["theme"] = "Default" };
+        var removed = _computer.Text(GeminiFile)!;
+        Assert.Equal(Stringify(expected), removed);
+        Assert.Contains("\"hooks\"", removed); // the hooks beside it untouched
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Gemini));
+    }
+
+    [Fact]
+    public async Task Qwen_gets_it_as_gemini_does_in_its_own_settings_beside_its_hooks()
+    {
+        var places = await Places();
+        var service = Service();
+        const string qwen = "/home/dev/.qwen/settings.json";
+        Assert.Equal(qwen, places.McpFile(SetupAgent.Qwen));
+        var own = Stringify(GeminiOwn());
+        _computer.Files[qwen] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Qwen);
+        await service.AddMcpAsync(places, change!);
+        var added = _computer.Text(qwen)!;
+        Assert.StartsWith("{\n  \"mcpServers\": {\n    \"peguwire\": {\n      \"command\": \"" + places.Reporter + "\",\n      \"args\": [", added);
+        Assert.Equal(Stringify(JsonNode.Parse(added)!), added);
+        Assert.Null(_computer.Text(GeminiFile)); // never Gemini's file
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Qwen));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Qwen));
+        Assert.Equal(own, _computer.Text(qwen));
+    }
+
+    [Fact]
+    public async Task Gemini_comments_are_kept_and_a_server_of_that_name_is_left_alone()
+    {
+        var places = await Places();
+        var service = Service();
+        var commented = "{\n  // mine\n  \"security\": {\n    \"auth\": {\n      \"selectedType\": \"gemini-api-key\"\n    }\n  }\n}";
+        WriteGemini(commented);
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Gemini);
+        await service.AddMcpAsync(places, change!);
+        Assert.Contains("// mine", _computer.Text(GeminiFile));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Gemini));
+        Assert.Equal(commented, _computer.Text(GeminiFile));
+
+        var other = GeminiOwn();
+        other["mcpServers"] = new JsonObject { ["peguwire"] = new JsonObject { ["command"] = "/opt/other/peguwire", ["args"] = new JsonArray("mcp") } };
+        WriteGemini(Stringify(other));
+        Assert.Equal(McpState.Theirs, await service.McpStateAsync(places, SetupAgent.Gemini));
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Gemini)).Problem);
+
+        _computer.Files.Remove(GeminiFile);
+        Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Gemini));
+        Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Gemini)).Problem);
+    }
+
+    // OpenCode: mcp in ~/.config/opencode/opencode.jsonc (or opencode.json), edited in place by opencode mcp add (1.19.6, 2026-12-25).
+
+    const string OpenCodeFile = "/home/dev/.config/opencode/opencode.jsonc";
+
+    const string OpenCodeOwn = "{\n  // mine\n  \"$schema\": \"https://opencode.ai/config.json\"\n}";
+
+    void WriteOpenCode(string text, string path = OpenCodeFile) => _computer.Files[path] = Encoding.UTF8.GetBytes(text);
+
+    /// <summary>A local server as <c>opencode mcp add</c> writes one, at the list's member indent.</summary>
+    static string OpenCodeServer(string name, string command) =>
+        $"\"{name}\": {{\n      \"type\": \"local\",\n      \"command\": [\n        \"{command}\",\n        \"mcp\"\n      ]\n    }}";
+
+    [Fact]
+    public async Task OpenCode_gets_the_server_as_opencode_mcp_add_writes_it_and_keeps_the_servers_it_adds_beside_it()
+    {
+        var places = await Places();
+        var service = Service();
+        WriteOpenCode(OpenCodeOwn);
+        Assert.Equal(OpenCodeFile, places.McpFile(SetupAgent.OpenCode));
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.OpenCode));
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.OpenCode);
+        await service.AddMcpAsync(places, change!);
+        var ours = "  \"mcp\": {\n    " + OpenCodeServer("peguwire", places.Reporter) + "\n  },";
+        Assert.Equal("{\n" + ours + "\n  // mine\n  \"$schema\": \"https://opencode.ai/config.json\"\n}", _computer.Text(OpenCodeFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.OpenCode));
+
+        // Remove right away: the file as it was, comment and all.
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.OpenCode));
+        Assert.Equal(OpenCodeOwn, _computer.Text(OpenCodeFile));
+
+        // opencode mcp add appends its own server to the list Peguwire made: Remove then takes out just ours.
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.OpenCode);
+        await service.AddMcpAsync(places, change!);
+        var probe = OpenCodeServer("probe", "/bin/true");
+        WriteOpenCode(_computer.Text(OpenCodeFile)!.Replace("\n    }\n  },", "\n    },\n    " + probe + "\n  },"));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.OpenCode));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.OpenCode));
+        Assert.Equal("{\n  \"mcp\": {\n    " + probe + "\n  },\n  // mine\n  \"$schema\": \"https://opencode.ai/config.json\"\n}", _computer.Text(OpenCodeFile));
+    }
+
+    [Fact]
+    public async Task Kilo_gets_it_as_opencode_does_in_its_own_kilo_jsonc_or_kilo_json()
+    {
+        var places = await Places();
+        var service = Service();
+        const string jsonc = "/home/dev/.config/kilo/kilo.jsonc", json = "/home/dev/.config/kilo/kilo.json";
+        const string own = "{\n  \"$schema\": \"https://app.kilo.ai/config.json\"\n}";
+        Assert.Equal(jsonc, places.McpFile(SetupAgent.Kilo));
+
+        foreach (var path in new[] { jsonc, json })
+        {
+            _computer.Files.Remove(jsonc);
+            WriteOpenCode(own, path);
+            var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Kilo);
+            Assert.Equal(path, change!.Path);
+            await service.AddMcpAsync(places, change);
+            Assert.Equal("{\n  \"mcp\": {\n    " + OpenCodeServer("peguwire", places.Reporter) + "\n  },\n  \"$schema\": \"https://app.kilo.ai/config.json\"\n}",
+                _computer.Text(path));
+            Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Kilo));
+            Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Kilo));
+            Assert.Equal(own, _computer.Text(path));
+        }
+        Assert.Null(_computer.Text("/home/dev/.config/opencode/opencode.jsonc")); // never OpenCode's file
+    }
+
+    [Fact]
+    public async Task OpenCode_reads_opencode_json_where_that_is_its_file_and_leaves_a_server_of_that_name_alone()
+    {
+        var places = await Places();
+        var service = Service();
+        const string json = "/home/dev/.config/opencode/opencode.json";
+
+        // Neither file: OpenCode never started.
+        Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.OpenCode));
+        Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.OpenCode)).Problem);
+
+        // Only opencode.json: that is where it goes, and where Remove takes it from.
+        WriteOpenCode("{\n  \"theme\": \"opencode\"\n}\n", json);
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.OpenCode);
+        Assert.Equal(json, change!.Path);
+        await service.AddMcpAsync(places, change);
+        Assert.Contains("\"peguwire\"", _computer.Text(json));
+        Assert.Null(_computer.Text(OpenCodeFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.OpenCode));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.OpenCode));
+        Assert.Equal("{\n  \"theme\": \"opencode\"\n}\n", _computer.Text(json));
+
+        // A peguwire server running something else is theirs; one running this program, added by hand, is too.
+        WriteOpenCode("{\n  \"mcp\": {\n    " + OpenCodeServer("peguwire", "/opt/other/peguwire") + "\n  }\n}");
+        Assert.Equal(McpState.Theirs, await service.McpStateAsync(places, SetupAgent.OpenCode));
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.OpenCode)).Problem);
+        WriteOpenCode("{\n  \"mcp\": {\n    " + OpenCodeServer("peguwire", places.Reporter) + "\n  }\n}");
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.OpenCode)).Problem);
+    }
+
+    // Copilot CLI: mcpServers in ~/.copilot/mcp-config.json, which copilot mcp add makes and rewrites whole (1.0.125, 2026-12-26).
+
+    const string CopilotFile = "/home/dev/.copilot-x/mcp-config.json"; // the fake computer's $COPILOT_HOME
+
+    /// <summary>A local server as <c>copilot mcp add</c> writes one: tools, type, command, args.</summary>
+    static JsonObject CopilotServer(string command) => new()
+    {
+        ["tools"] = new JsonArray("*"), ["type"] = "local", ["command"] = command, ["args"] = new JsonArray("mcp"),
+    };
+
+    /// <summary>Copilot adding a server: the file read and written whole again, with a last line end.</summary>
+    void CopilotRewrites(Action<JsonObject> change)
+    {
+        var o = JsonNode.Parse(_computer.Text(CopilotFile)!)!.AsObject();
+        change(o);
+        _computer.Files[CopilotFile] = Encoding.UTF8.GetBytes(Stringify(o) + "\n");
+    }
+
+    [Fact]
+    public async Task Copilot_has_no_file_until_a_first_server_so_peguwire_makes_it_as_copilot_would_and_deletes_it_again()
+    {
+        var places = await Places();
+        var service = Service();
+        Assert.Equal(CopilotFile, places.McpFile(SetupAgent.Copilot));
+
+        // No Copilot folder: Copilot is not there.
+        Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Copilot));
+        Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Copilot)).Problem);
+
+        _computer.Dirs.Add("/home/dev/.copilot-x"); // Copilot is there: its folder
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Copilot));
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Copilot);
+        Assert.Null(change!.Change.Before);
+        await service.AddMcpAsync(places, change);
+        var made = _computer.Text(CopilotFile)!;
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = CopilotServer(places.Reporter) } }) + "\n", made);
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Copilot));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Copilot));
+        Assert.Null(_computer.Text(CopilotFile)); // not there before, not there after
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Copilot));
+
+        // Copilot adds a server of its own to the file Peguwire made: Remove takes out just ours, and the file stays.
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Copilot);
+        await service.AddMcpAsync(places, change!);
+        CopilotRewrites(o => o["mcpServers"]!.AsObject()["probe"] = CopilotServer("/bin/true"));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Copilot));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Copilot));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = CopilotServer("/bin/true") } }) + "\n", _computer.Text(CopilotFile));
+    }
+
+    [Fact]
+    public async Task Into_copilots_own_file_kept_through_its_rewrites_and_removed_byte_for_byte()
+    {
+        var places = await Places();
+        var service = Service();
+        var theirs = Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = CopilotServer("/bin/true") } }) + "\n";
+        _computer.Files[CopilotFile] = Encoding.UTF8.GetBytes(theirs);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Copilot);
+        await service.AddMcpAsync(places, change!);
+        var added = _computer.Text(CopilotFile)!;
+        Assert.Equal(Stringify(JsonNode.Parse(added)!) + "\n", added); // as Copilot writes it: its rewrite changes nothing
+        CopilotRewrites(o => o["other"] = 1);
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Copilot));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Copilot));
+        var expected = JsonNode.Parse(theirs)!.AsObject();
+        expected["other"] = 1;
+        Assert.Equal(Stringify(expected) + "\n", _computer.Text(CopilotFile));
+
+        // A peguwire server that is not this program: theirs.
+        _computer.Files[CopilotFile] = Encoding.UTF8.GetBytes(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = CopilotServer("/opt/other/peguwire") } }) + "\n");
+        Assert.Equal(McpState.Theirs, await service.McpStateAsync(places, SetupAgent.Copilot));
+    }
+
+    [Fact]
+    public async Task Droid_gets_a_file_made_as_droid_makes_it_kept_through_its_rewrite_and_deleted_again()
+    {
+        var places = await Places();
+        var service = Service();
+        const string droid = "/home/dev/.factory/mcp.json";
+        Assert.Equal(droid, places.McpFile(SetupAgent.Droid));
+        _computer.Dirs.Add("/home/dev/.factory");
+        static JsonObject Server(string command) => new()
+        {
+            ["type"] = "stdio", ["command"] = command, ["args"] = new JsonArray("mcp"), ["disabled"] = false,
+        };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Droid);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }), _computer.Text(droid));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Droid));
+        Assert.Null(_computer.Text(droid));
+
+        // droid mcp add: the file written whole again, its server after ours. Remove takes out just ours.
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Droid);
+        await service.AddMcpAsync(places, change!);
+        var o = JsonNode.Parse(_computer.Text(droid)!)!.AsObject();
+        o["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        _computer.Files[droid] = Encoding.UTF8.GetBytes(Stringify(o));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Droid));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Droid));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = Server("/bin/true") } }), _computer.Text(droid));
+    }
+
+    [Fact]
+    public async Task Cursor_gets_its_documented_file_or_a_server_first_in_the_one_it_has()
+    {
+        var places = await Places();
+        var service = Service();
+        const string cursor = "/home/dev/.cursor/mcp.json";
+        Assert.Equal(cursor, places.McpFile(SetupAgent.Cursor));
+        _computer.Dirs.Add("/home/dev/.cursor");
+        static JsonObject Server(string command) => new() { ["command"] = command, ["args"] = new JsonArray("mcp") };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Cursor);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }) + "\n", _computer.Text(cursor));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Cursor));
+        Assert.Null(_computer.Text(cursor));
+
+        // A file of the person's own, comments and all: ours goes in first and comes out byte for byte.
+        const string own = "{\n    // mine\n    \"mcpServers\": {\"probe\": {\"command\": \"/bin/true\"}}\n}";
+        _computer.Files[cursor] = Encoding.UTF8.GetBytes(own);
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Cursor);
+        await service.AddMcpAsync(places, change!);
+        var added = _computer.Text(cursor)!;
+        Assert.Contains("// mine", added);
+        Assert.True(added.IndexOf("\"peguwire\"", StringComparison.Ordinal) < added.IndexOf("\"probe\"", StringComparison.Ordinal));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Cursor));
+        Assert.Equal(own, _computer.Text(cursor));
+    }
+
+    [Fact]
+    public async Task Pi_gets_its_server_first_written_as_its_own_rewrite_in_the_files_indent_writes_it()
+    {
+        var places = await Places();
+        var service = Service();
+        const string pi = "/home/dev/.pi/agent/mcp.json";
+        Assert.Equal(pi, places.McpFile(SetupAgent.Pi));
+        static JsonObject Server(string command) => new() { ["command"] = command, ["args"] = new JsonArray("mcp") };
+        var four = new JsonSerializerOptions { WriteIndented = true, IndentSize = 4, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        var own = new JsonObject { ["mcpServers"] = new JsonObject { ["radius"] = new JsonObject { ["url"] = "https://example.invalid/mcp" } }, ["other"] = 1 };
+        var ownText = own.ToJsonString(four).Replace("\r\n", "\n") + "\n";
+        _computer.Files[pi] = Encoding.UTF8.GetBytes(ownText);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Pi);
+        await service.AddMcpAsync(places, change!);
+        var added = _computer.Text(pi)!;
+        Assert.Equal(JsonNode.Parse(added)!.ToJsonString(four).Replace("\r\n", "\n") + "\n", added); // as pi's rewrite would write it
+        Assert.True(added.IndexOf("\"peguwire\"", StringComparison.Ordinal) < added.IndexOf("\"radius\"", StringComparison.Ordinal));
+        Assert.True(JsonNode.DeepEquals(Server(places.Reporter), JsonNode.Parse(added)!["mcpServers"]!["peguwire"]));
+
+        // pi mcp add: rewritten in the file's indent with its server last. Remove takes out just ours.
+        var o = JsonNode.Parse(added)!.AsObject();
+        o["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        _computer.Files[pi] = Encoding.UTF8.GetBytes(o.ToJsonString(four).Replace("\r\n", "\n") + "\n");
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Pi));
+        own["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        Assert.Equal(own.ToJsonString(four).Replace("\r\n", "\n") + "\n", _computer.Text(pi));
+    }
+
+    [Fact]
+    public async Task OpenHands_gets_a_file_as_its_own_dump_writes_it_kept_through_its_rewrite()
+    {
+        var places = await Places();
+        var service = Service();
+        const string openHands = "/home/dev/.openhands/mcp.json";
+        Assert.Equal(openHands, places.McpFile(SetupAgent.OpenHands));
+        _computer.Dirs.Add("/home/dev/.openhands");
+        static JsonObject Server(string command) => new()
+        {
+            ["command"] = command, ["args"] = new JsonArray("mcp"), ["env"] = new JsonObject(), ["transport"] = "stdio",
+            ["type"] = null, ["cwd"] = null, ["timeout"] = null, ["keep_alive"] = null, ["description"] = null,
+            ["icon"] = null, ["authentication"] = null, ["enabled"] = true,
+        };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.OpenHands);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }), _computer.Text(openHands));
+
+        var o = JsonNode.Parse(_computer.Text(openHands)!)!.AsObject();
+        o["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        _computer.Files[openHands] = Encoding.UTF8.GetBytes(Stringify(o));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.OpenHands));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.OpenHands));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = Server("/bin/true") } }), _computer.Text(openHands));
+    }
+
+    [Fact]
+    public async Task Junie_gets_its_documented_file_in_a_folder_made_for_it_and_both_taken_out_again()
+    {
+        var places = await Places();
+        var service = Service();
+        const string junie = "/home/dev/.junie/mcp/mcp.json";
+        Assert.Equal(junie, places.McpFile(SetupAgent.Junie));
+        _computer.Dirs.Add("/home/dev/.junie");
+        static JsonObject Server(string command) => new() { ["command"] = command, ["args"] = new JsonArray("mcp") };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Junie);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }) + "\n", _computer.Text(junie));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Junie));
+        Assert.Null(_computer.Text(junie));
+        Assert.Contains("rmdir '/home/dev/.junie/mcp' 2>/dev/null; true", _computer.Shell);
+        Assert.DoesNotContain(_computer.Shell, s => s.Contains("rmdir '/home/dev/.junie'", StringComparison.Ordinal));
+
+        // The folder was there already: Remove deletes the file and leaves the folder.
+        _computer.Shell.Clear();
+        _computer.Dirs.Add("/home/dev/.junie/mcp");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Junie);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Junie));
+        Assert.Null(_computer.Text(junie));
+        Assert.DoesNotContain(_computer.Shell, s => s.StartsWith("rmdir", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Kimi_gets_its_documented_file_or_its_server_first_in_the_one_it_has()
+    {
+        var places = await Places();
+        var service = Service();
+        const string kimi = "/home/dev/.kimi-code/mcp.json";
+        Assert.Equal(kimi, places.McpFile(SetupAgent.Kimi));
+        const string own = "{\n  \"mcpServers\": {\n    \"filesystem\": {\n      \"command\": \"npx\"\n    }\n  }\n}\n";
+        _computer.Files[kimi] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Kimi);
+        await service.AddMcpAsync(places, change!);
+        var added = JsonNode.Parse(_computer.Text(kimi)!)!["mcpServers"]!.AsObject();
+        Assert.Equal(["peguwire", "filesystem"], added.Select(p => p.Key).ToArray());
+        Assert.True(JsonNode.DeepEquals(new JsonObject { ["command"] = places.Reporter, ["args"] = new JsonArray("mcp") }, added["peguwire"]));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Kimi));
+        Assert.Equal(own, _computer.Text(kimi));
+    }
+
+    [Fact]
+    public async Task Kiro_gets_a_file_made_as_kiro_makes_it_and_deleted_again()
+    {
+        var places = await Places();
+        var service = Service();
+        const string kiro = "/home/dev/.kiro/settings/mcp.json";
+        Assert.Equal(kiro, places.McpFile(SetupAgent.Kiro));
+        _computer.Dirs.Add("/home/dev/.kiro");
+        static JsonObject Server(string command) => new()
+        {
+            ["command"] = command, ["args"] = new JsonArray("mcp"), ["env"] = new JsonObject(),
+        };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Kiro);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }), _computer.Text(kiro));
+
+        // kiro-cli mcp add: written whole again, its server after ours. Remove takes out just ours.
+        var o = JsonNode.Parse(_computer.Text(kiro)!)!.AsObject();
+        o["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        _computer.Files[kiro] = Encoding.UTF8.GetBytes(Stringify(o));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Kiro));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Kiro));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = Server("/bin/true") } }), _computer.Text(kiro));
+
+        // Alone again: Remove deletes the file Peguwire made.
+        _computer.Files.Remove(kiro);
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Kiro);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Kiro));
+        Assert.Null(_computer.Text(kiro));
+    }
+
+    [Fact]
+    public async Task Cline_gets_its_server_under_transport_in_a_file_made_as_cline_makes_it()
+    {
+        var places = await Places();
+        var service = Service();
+        const string cline = "/home/dev/.cline/data/settings/cline_mcp_settings.json";
+        Assert.Equal(cline, places.McpFile(SetupAgent.Cline));
+        _computer.Dirs.Add("/home/dev/.cline");
+        static JsonObject Server(string command) => new()
+        {
+            ["transport"] = new JsonObject { ["type"] = "stdio", ["command"] = command, ["args"] = new JsonArray("mcp") },
+        };
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Cline);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server(places.Reporter) } }) + "\n", _computer.Text(cline));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Cline)).Problem); // ours, found under transport
+
+        // cline mcp add: written whole again, its server after ours. Remove takes out just ours.
+        var o = JsonNode.Parse(_computer.Text(cline)!)!.AsObject();
+        o["mcpServers"]!.AsObject()["probe"] = Server("/bin/true");
+        _computer.Files[cline] = Encoding.UTF8.GetBytes(Stringify(o) + "\n");
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Cline));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Cline));
+        Assert.Equal(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = Server("/bin/true") } }) + "\n", _computer.Text(cline));
+
+        // Another program under that name: theirs.
+        _computer.Files[cline] = Encoding.UTF8.GetBytes(Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["peguwire"] = Server("/opt/other/peguwire") } }) + "\n");
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Cline)).Problem);
+    }
+
+    [Fact]
+    public async Task A_copilot_file_made_while_peguwires_was_shown_is_left_as_it_is()
+    {
+        var places = await Places();
+        var service = Service();
+        _computer.Dirs.Add("/home/dev/.copilot-x"); // Copilot is there: its folder
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Copilot);
+
+        var theirs = Stringify(new JsonObject { ["mcpServers"] = new JsonObject { ["probe"] = CopilotServer("/bin/true") } }) + "\n";
+        _computer.Files[CopilotFile] = Encoding.UTF8.GetBytes(theirs);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddMcpAsync(places, change!));
+        Assert.Equal(theirs, _computer.Text(CopilotFile));
+        Assert.Null(_computer.Text(places.McpRecord(SetupAgent.Copilot)));
     }
 }

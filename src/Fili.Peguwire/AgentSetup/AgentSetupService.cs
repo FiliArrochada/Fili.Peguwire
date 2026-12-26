@@ -161,7 +161,8 @@ public enum SetupState
 }
 
 /// <summary>What Peguwire did to one agent's settings: kept on that computer, so Remove works from any viewer.</summary>
-public sealed record SetupRecord(SetupAgent Agent, string Path, bool Created, bool OwnFile, IReadOnlyList<Undo> Undo, string? Backup);
+/// <param name="MadeFolder">The highest folder Peguwire made to hold a file it created, if any: taken out again, when empty, by Remove.</param>
+public sealed record SetupRecord(SetupAgent Agent, string Path, bool Created, bool OwnFile, IReadOnlyList<Undo> Undo, string? Backup, string? MadeFolder = null);
 
 /// <summary>
 /// Sets up reporting on one computer (docs/design/22 §L step 3, D9, D18): the reporter is copied
@@ -451,6 +452,10 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
     async Task<bool> ExistsAsync(ComputerPlaces places, string dir) =>
         (await files.ShellAsync(places.Windows ? $"if exist \"{dir}\\\" (echo 1) else (echo 0)" : $"[ -d {Sh(dir)} ] && echo 1 || echo 0").ConfigureAwait(false))?.Trim() == "1";
 
+    /// <summary>The folder holding <paramref name="path"/>; null at the top.</summary>
+    static string? Parent(ComputerPlaces places, string path) =>
+        path.LastIndexOf(places.Sep) is > 0 and var i ? path[..i] : null;
+
     Task DeleteAsync(ComputerPlaces places, string path) =>
         files.ShellAsync(places.Windows ? $"del /f /q \"{path}\"" : $"rm -f -- {Sh(path)}");
 
@@ -476,6 +481,8 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
             w.WriteBoolean("ownFile", r.OwnFile);
             if (r.Backup is { } backup)
                 w.WriteString("backup", backup);
+            if (r.MadeFolder is { } made)
+                w.WriteString("madeFolder", made);
             w.WriteStartArray("undo");
             foreach (var u in r.Undo)
             {
@@ -502,7 +509,8 @@ public sealed partial class AgentSetupService(IComputerFiles files, IReporterBin
             var undo = r.GetProperty("undo").EnumerateArray()
                 .Select(u => new Undo(u.GetProperty("find").GetString()!, u.GetProperty("replace").GetString()!)).ToList();
             return new SetupRecord(agent, r.GetProperty("path").GetString()!, r.GetProperty("created").GetBoolean(), r.GetProperty("ownFile").GetBoolean(),
-                undo, r.TryGetProperty("backup", out var b) ? b.GetString() : null);
+                undo, r.TryGetProperty("backup", out var b) ? b.GetString() : null,
+                r.TryGetProperty("madeFolder", out var m) ? m.GetString() : null);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
