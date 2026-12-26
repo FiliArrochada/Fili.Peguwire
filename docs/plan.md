@@ -359,11 +359,11 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
 (2026-12-13). Open quests stay unbounded in the type, but nothing adds one any more.
 
 ### Repo hygiene
-- `docs/versions/0.2.3.md` describes a version that was never tagged; its two changes (the window
-  comes forward on a second start, the core starts unelevated over SSH) appear in no published notes.
-  **Owner, 2026-12-14: mentioned in the next notes** (`unreleased.md`, *Fixed*); the page stays.
-  Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the first
-  Android APK (0.3.1).
+- None open. `docs/versions/0.2.3.md` describes a version that was never tagged; its two changes (the
+  window comes forward on a second start, the core starts unelevated over SSH) went out in 0.9.0's
+  notes (*Two fixes from 0.3.0 that its notes left out*), as the owner asked on 2026-12-14; the page
+  stays. Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the
+  first Android APK (0.3.1).
 
 ### Design patterns (D100)
 The map is [design/patterns.md](design/patterns.md). The owner chose to build each recommendation, P1
