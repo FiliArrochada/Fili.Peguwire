@@ -307,7 +307,7 @@ public sealed partial class AgentSetupRowViewModel : ObservableObject
 
     // ---- Peguwire's tools: its MCP server in the agent's settings (D104) ---------------------------
 
-    /// <summary>Settings â€º Agents offers the server for this agent: the row has a tools line.</summary>
+    /// <summary>Settings › Agents offers the server for this agent: the row has a tools line.</summary>
     public bool HasMcp => McpPath.Length > 0;
 
     /// <summary>The file the server is added to, on that computer; empty where it is not offered.</summary>
