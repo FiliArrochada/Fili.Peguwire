@@ -184,6 +184,31 @@ public static partial class SetupPlans
         CreatesFile: true);
 
     /// <summary>
+    /// Codex's user-wide MCP servers: <c>[mcp_servers.&lt;name&gt;]</c> in <c>config.toml</c> in its folder
+    /// (<c>$CODEX_HOME</c>, else <c>~/.codex</c>), the shape <c>codex mcp add</c> writes.
+    /// </summary>
+    internal static McpSettings CodexMcp => new((p, dir) => p.Join(dir, "config.toml"), CodexMcpServers, CodexOneServer);
+
+    /// <summary>
+    /// Grok Build's user-wide MCP servers: <c>[mcp_servers.&lt;name&gt;]</c> in <c>config.toml</c> in its folder
+    /// (<c>~/.grok</c>), as Codex's with <c>enabled = true</c>, as <c>grok mcp add</c> writes one. Grok writes the
+    /// file whole when it adds one (its inline arrays elsewhere become tables), each server a table as Peguwire's is;
+    /// a start leaves it alone (seen on the Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings GrokMcp => new(
+        (p, dir) => p.Join(dir, "config.toml"),
+        (text, program) => TomlTableServers(text, program, GrokExtra), text => CodexOneServer(text));
+
+    static readonly string[] GrokExtra = ["enabled = true"];
+
+    /// <summary>
+    /// Mistral Vibe's MCP servers: <c>[[mcp_servers]]</c> entries in <c>config.toml</c> in its folder (<c>~/.vibe</c>),
+    /// each named by its <c>name</c>, as <c>vibe mcp add --transport stdio</c> appends one; it edits the file in place,
+    /// and a start leaves it alone (seen on the Linux test machine, 2026-12-26).
+    /// </summary>
+    internal static McpSettings VibeMcp => new((p, dir) => p.Join(dir, "config.toml"), VibeMcpServers, text => VibeEntries(text) is { Named: 1, OtherShape: false });
+
+    /// <summary>
     /// Peguwire's server, <c>peguwire mcp</c> (design 21 §11), inserted into a JSON file's <c>mcpServers</c>, first.
     /// Claude Code and Gemini CLI rewrite their file whole as 2-space JSON (Claude Code at every start): the server
     /// is written exactly as the agent would write it (<paramref name="server"/>), so a rewrite leaves it byte for
@@ -363,6 +388,151 @@ public static partial class SetupPlans
     static bool JsonOneServer(string text, string list = "mcpServers") =>
         JsonTextTree.Parse(text) is JObject root && root.Properties.Count(p => p.Name == list) == 1
         && root.Find(list)!.Value is JObject servers && servers.Properties.Count(p => p.Name == McpServerName) == 1;
+
+    /// <summary>
+    /// Peguwire's server appended to Codex's <c>config.toml</c> as <c>codex mcp add</c> writes one (seen with 0.172.0,
+    /// 2026-12-25): a blank line, the table, <c>command</c>, <c>args</c>. Codex edits the file in place (its own
+    /// trust and hook-state tables, <c>codex mcp add</c>/<c>remove</c>) and was seen leaving such a block byte for byte.
+    /// A <c>peguwire</c> server already there is refused, ours or not; so is one defined some other way (a dotted key,
+    /// an inline table) and an inline <c>mcp_servers = { … }</c>, beside which a table would make the file invalid. A
+    /// missing file is refused, as for Claude Code.
+    /// </summary>
+    static SetupPlan CodexMcpServers(string? text, string program) => TomlTableServers(text, program, []);
+
+    /// <summary>Codex's table with these lines after <c>args</c> (Grok's <c>enabled = true</c>).</summary>
+    static SetupPlan TomlTableServers(string? text, string program, string[] extra)
+    {
+        if (text is null)
+            return SetupPlan.Refuse(SetupProblem.Unreadable);
+        var spots = CodexSpots(text);
+        if (spots.InlineList || spots.Elsewhere)
+            return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
+        if (spots.Tables > 0)
+            return SetupPlan.Refuse(spots.Ours(program, extra) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
+
+        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var block = (text.Length == 0 ? "" : text.EndsWith('\n') ? eol : eol + eol)
+            + $"[mcp_servers.{McpServerName}]{eol}command = {TomlString(program)}{eol}args = [\"mcp\"]{eol}"
+            + string.Concat(extra.Select(line => line + eol));
+        return new SetupPlan(new SettingsChange(text, text + block, [new Undo(block, "")], OwnFile: false));
+    }
+
+    static bool CodexOneServer(string text) => CodexSpots(text) is { Tables: 1, Elsewhere: false, InlineList: false };
+
+    /// <summary>Where a TOML text defines <c>mcp_servers.peguwire</c>, and the keys of its table.</summary>
+    sealed record TomlServer(int Tables, bool Elsewhere, bool InlineList, Dictionary<string, string> Keys)
+    {
+        public bool Ours(string program, string[] extra) =>
+            Tables == 1 && Keys.Count == 2 + extra.Length && Keys.GetValueOrDefault("command") == TomlString(program)
+            && Keys.GetValueOrDefault("args")?.Replace(" ", "") == "[\"mcp\"]"
+            && extra.All(line => Keys.GetValueOrDefault(line[..line.IndexOf('=')].Trim()) == line[(line.IndexOf('=') + 1)..].Trim());
+    }
+
+    static TomlServer CodexSpots(string text)
+    {
+        var name = "mcp_servers." + McpServerName;
+        string? table = "";
+        var (tables, elsewhere, inlineList) = (0, false, false);
+        var keys = new Dictionary<string, string>();
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+            if (line.StartsWith("[[", StringComparison.Ordinal))
+            {
+                var close = line.IndexOf("]]", StringComparison.Ordinal);
+                var path = string.Join('.', TomlPath(line[2..(close > 0 ? close : line.Length)]));
+                elsewhere |= path == "mcp_servers" || path == name || path.StartsWith(name + ".", StringComparison.Ordinal);
+                table = null;
+                continue;
+            }
+            if (line[0] == '[')
+            {
+                var close = line.LastIndexOf(']');
+                table = string.Join('.', TomlPath(line[1..(close > 0 ? close : line.Length)]));
+                if (table == name)
+                    tables++;
+                else if (table.StartsWith(name + ".", StringComparison.Ordinal))
+                    keys[table[(name.Length + 1)..]] = "(table)"; // [mcp_servers.peguwire.env]: not as Peguwire writes it
+                continue;
+            }
+            var equals = line.IndexOf('=');
+            if (table is null || equals <= 0)
+                continue;
+            var key = string.Join('.', TomlPath(line[..equals]));
+            var full = table.Length > 0 ? table + "." + key : key;
+            if (full == "mcp_servers")
+                inlineList = true;
+            else if (table == name)
+                keys[key] = line[(equals + 1)..].Trim();
+            else if (!table.StartsWith(name + ".", StringComparison.Ordinal)
+                     && (full == name || full.StartsWith(name + ".", StringComparison.Ordinal)))
+                elsewhere = true;
+        }
+        return new TomlServer(tables, elsewhere, inlineList, keys);
+    }
+
+    /// <summary>
+    /// Peguwire's server appended to Vibe's <c>config.toml</c> as <c>vibe mcp add</c> writes one: a blank line, the
+    /// <c>[[mcp_servers]]</c> entry, its name, transport and command, and args as a list one item a line. An entry named
+    /// <c>peguwire</c> already there is refused, ours or not; so is <c>mcp_servers</c> written any other way (a table,
+    /// a key), beside which an entry would make the file invalid. A missing file is refused.
+    /// </summary>
+    static SetupPlan VibeMcpServers(string? text, string program)
+    {
+        if (text is null)
+            return SetupPlan.Refuse(SetupProblem.Unreadable);
+        var entries = VibeEntries(text);
+        if (entries.OtherShape)
+            return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
+        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var entry = $"[[mcp_servers]]{eol}name = {TomlString(McpServerName)}{eol}transport = \"stdio\"{eol}"
+            + $"command = {TomlString(program)}{eol}args = [{eol}    \"mcp\",{eol}]{eol}";
+        if (entries.Named > 0)
+            return SetupPlan.Refuse(entries.Named == 1 && text.Contains(entry, StringComparison.Ordinal) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
+
+        var block = (text.Length == 0 ? "" : text.EndsWith('\n') ? eol : eol + eol) + entry;
+        return new SetupPlan(new SettingsChange(text, text + block, [new Undo(block, "")], OwnFile: false));
+    }
+
+    /// <summary>How many <c>[[mcp_servers]]</c> entries are named <c>peguwire</c>, and whether <c>mcp_servers</c> is written another way.</summary>
+    static (int Named, bool OtherShape) VibeEntries(string text)
+    {
+        var (named, other, inEntry, top) = (0, false, false, true);
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line[0] == '#')
+                continue;
+            if (line.StartsWith("[[", StringComparison.Ordinal))
+            {
+                var close = line.IndexOf("]]", StringComparison.Ordinal);
+                var path = string.Join('.', TomlPath(line[2..(close > 0 ? close : line.Length)]));
+                inEntry = path == "mcp_servers";
+                other |= path.StartsWith("mcp_servers.", StringComparison.Ordinal);
+                top = false;
+                continue;
+            }
+            if (line[0] == '[')
+            {
+                var close = line.LastIndexOf(']');
+                var path = string.Join('.', TomlPath(line[1..(close > 0 ? close : line.Length)]));
+                other |= path == "mcp_servers" || path.StartsWith("mcp_servers.", StringComparison.Ordinal);
+                inEntry = top = false;
+                continue;
+            }
+            var equals = line.IndexOf('=');
+            if (equals <= 0)
+                continue;
+            var key = string.Join('.', TomlPath(line[..equals]));
+            if (top && (key == "mcp_servers" || key.StartsWith("mcp_servers.", StringComparison.Ordinal)))
+                other = true;
+            else if (inEntry && key == "name" && line[(equals + 1)..].Trim() == TomlString(McpServerName))
+                named++;
+        }
+        return (named, other);
+    }
 
     /// <summary>A server of Peguwire's name that runs this program's <c>mcp</c>.</summary>
     static bool IsOurServer(string text, JNode server, string program) =>

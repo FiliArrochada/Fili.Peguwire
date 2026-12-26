@@ -740,4 +740,160 @@ public sealed class AgentMcpTests
         Assert.Equal(theirs, _computer.Text(CopilotFile));
         Assert.Null(_computer.Text(places.McpRecord(SetupAgent.Copilot)));
     }
+
+    // Codex: [mcp_servers.peguwire] appended to config.toml, as codex mcp add writes it (0.172.0, 2026-12-25).
+
+    const string CodexFile = "/home/dev/.codex/config.toml";
+
+    const string CodexOwn = "[tui]\nscreen_reader_detection_done = true\n\n[projects.\"/home/dev/src\"]\ntrust_level = \"trusted\"\n";
+
+    void WriteCodex(string text) => _computer.Files[CodexFile] = Encoding.UTF8.GetBytes(text);
+
+    /// <summary>What <c>codex mcp add</c> appends for a server.</summary>
+    static string CodexServer(string name, string command, string args) => $"\n[mcp_servers.{name}]\ncommand = \"{command}\"\nargs = [{args}]\n";
+
+    [Fact]
+    public async Task Codex_gets_the_table_codex_mcp_add_would_write_kept_through_its_own_writes_and_removed_byte_for_byte()
+    {
+        var places = await Places();
+        var service = Service();
+        WriteCodex(CodexOwn);
+        Assert.Equal(CodexFile, places.McpFile(SetupAgent.Codex));
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Codex));
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Codex);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(CodexOwn + CodexServer("peguwire", places.Reporter, "\"mcp\""), _computer.Text(CodexFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Codex));
+
+        // Codex adds a server and trusts a folder after ours: still there as written.
+        WriteCodex(_computer.Text(CodexFile) + CodexServer("probe", "/bin/true", "\"x\"") + "\n[projects.\"/tmp/w\"]\ntrust_level = \"trusted\"\n");
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Codex));
+
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Codex));
+        Assert.Equal(CodexOwn + CodexServer("probe", "/bin/true", "\"x\"") + "\n[projects.\"/tmp/w\"]\ntrust_level = \"trusted\"\n", _computer.Text(CodexFile));
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Codex));
+
+        // A file without a last line end, and an empty one.
+        WriteCodex("model = \"o4\"");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Codex);
+        Assert.Equal("model = \"o4\"\n" + CodexServer("peguwire", places.Reporter, "\"mcp\""), change!.Change.After);
+        WriteCodex("");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Codex);
+        Assert.Equal(CodexServer("peguwire", places.Reporter, "\"mcp\"")[1..], change!.Change.After);
+    }
+
+    [Fact]
+    public async Task Grok_gets_codexs_table_enabled_kept_through_its_rewrite_and_removed()
+    {
+        var places = await Places();
+        var service = Service();
+        const string grok = "/home/dev/.grok/config.toml";
+        Assert.Equal(grok, places.McpFile(SetupAgent.Grok));
+        static string Server(string name, string command, string args) => $"\n[mcp_servers.{name}]\ncommand = \"{command}\"\nargs = [{args}]\nenabled = true\n";
+        const string own = "[cli]\nmodel = \"grok-4\"\n";
+        _computer.Files[grok] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Grok);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(own + Server("peguwire", places.Reporter, "\"mcp\""), _computer.Text(grok));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Grok)).Problem);
+
+        // grok mcp add: written whole again, its server after ours. Remove takes out just ours.
+        _computer.Files[grok] = Encoding.UTF8.GetBytes(_computer.Text(grok) + Server("probe", "/bin/true", "\"x\""));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Grok));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Grok));
+        Assert.Equal(own + Server("probe", "/bin/true", "\"x\""), _computer.Text(grok));
+
+        // Ours turned off by hand is not ours any more.
+        _computer.Files[grok] = Encoding.UTF8.GetBytes(own + Server("peguwire", places.Reporter, "\"mcp\"").Replace("true", "false"));
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Grok)).Problem);
+    }
+
+    static string VibeServer(string name, string command, string args) =>
+        $"\n[[mcp_servers]]\nname = \"{name}\"\ntransport = \"stdio\"\ncommand = \"{command}\"\nargs = [\n{args}]\n";
+
+    [Fact]
+    public async Task Vibe_gets_an_entry_as_vibe_mcp_add_appends_one_and_its_own_after_it_stay()
+    {
+        var places = await Places();
+        var service = Service();
+        const string vibe = "/home/dev/.vibe/config.toml";
+        Assert.Equal(vibe, places.McpFile(SetupAgent.Vibe));
+        const string own = "active_model = \"devstral\"\n";
+        _computer.Files[vibe] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Vibe);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(own + VibeServer("peguwire", places.Reporter, "    \"mcp\",\n"), _computer.Text(vibe));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Vibe));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Vibe)).Problem);
+
+        // vibe mcp add appends its own after ours: Remove takes out just ours.
+        _computer.Files[vibe] = Encoding.UTF8.GetBytes(_computer.Text(vibe) + VibeServer("probe", "/bin/true", "    \"x\",\n"));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Vibe));
+        Assert.Equal(own + VibeServer("probe", "/bin/true", "    \"x\",\n"), _computer.Text(vibe));
+        Assert.Equal(McpState.NotAdded, await service.McpStateAsync(places, SetupAgent.Vibe));
+
+        // An entry of that name running something else, and mcp_servers written another way, are left alone.
+        _computer.Files[vibe] = Encoding.UTF8.GetBytes(own + VibeServer("peguwire", "/opt/other/peguwire", "    \"mcp\",\n"));
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Vibe)).Problem);
+        _computer.Files[vibe] = Encoding.UTF8.GetBytes(own + "\n[mcp_servers.probe]\ncommand = \"/bin/true\"\n");
+        Assert.Equal(SetupProblem.HooksInAnotherShape, (await service.PlanMcpAsync(places, SetupAgent.Vibe)).Problem);
+        _computer.Files[vibe] = Encoding.UTF8.GetBytes("mcp_servers = []\n");
+        Assert.Equal(SetupProblem.HooksInAnotherShape, (await service.PlanMcpAsync(places, SetupAgent.Vibe)).Problem);
+    }
+
+    [Fact]
+    public async Task A_codex_server_of_that_name_or_one_written_another_way_is_left_alone()
+    {
+        var places = await Places();
+        var service = Service();
+
+        WriteCodex(CodexOwn + CodexServer("peguwire", "/opt/other/peguwire", "\"mcp\""));
+        Assert.Equal(McpState.Theirs, await service.McpStateAsync(places, SetupAgent.Codex));
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+
+        WriteCodex(CodexOwn + CodexServer("peguwire", places.Reporter, "\"mcp\""));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+
+        // Ours, but with more in it (an env table): not as Peguwire writes it, so not ours.
+        WriteCodex(CodexOwn + CodexServer("peguwire", places.Reporter, "\"mcp\"") + "\n[mcp_servers.peguwire.env]\nDEBUG = \"1\"\n");
+        Assert.Equal(SetupProblem.NotOurs, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+
+        foreach (var other in new[]
+        {
+            "mcp_servers = { github = { command = \"gh\" } }\n",                     // an inline list: a table beside it is invalid
+            "mcp_servers.peguwire.command = \"/opt/x\"\n",                          // the server as dotted keys
+            "[mcp_servers]\npeguwire = { command = \"/opt/x\", args = [\"mcp\"] }\n", // as an inline table
+            "[[mcp_servers]]\nname = \"github\"\n",                                  // an array of tables: a table beside it is invalid
+        })
+        {
+            WriteCodex(other + "\n" + CodexOwn);
+            Assert.Equal(SetupProblem.HooksInAnotherShape, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+        }
+
+        // Another server, and one whose name only starts like ours: fine.
+        WriteCodex(CodexOwn + CodexServer("peguwire2", "/bin/true", "") + CodexServer("github", "gh", "\"mcp\""));
+        Assert.Equal(SetupProblem.None, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+
+        _computer.Files.Remove(CodexFile);
+        Assert.Equal(McpState.NotFound, await service.McpStateAsync(places, SetupAgent.Codex));
+        Assert.Equal(SetupProblem.Unreadable, (await service.PlanMcpAsync(places, SetupAgent.Codex)).Problem);
+    }
+
+    [Fact]
+    public async Task A_peguwire_server_codex_added_while_the_change_was_shown_makes_the_add_fail_and_leaves_the_file_as_it_was()
+    {
+        var places = await Places();
+        var service = Service();
+        WriteCodex(CodexOwn);
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Codex);
+
+        WriteCodex(CodexOwn + CodexServer("peguwire", "/opt/other/peguwire", "\"mcp\""));
+        var theirs = _computer.Text(CodexFile);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AddMcpAsync(places, change!));
+        Assert.Equal(theirs, _computer.Text(CodexFile));
+        Assert.Null(_computer.Text(places.McpRecord(SetupAgent.Codex)));
+    }
 }

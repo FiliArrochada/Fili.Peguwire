@@ -44,7 +44,7 @@ public static partial class SetupPlans
         new(SetupAgent.Claude, "Claude Code", p => p.ClaudeDir ?? p.Join(p.Home, ".claude"), (p, d) => p.Join(d, "settings.json"),
             (text, reporter) => JsonHooks(text, reporter, "claude", ClaudeEvents, statusLine: true), Skill: OwnSkills, Mcp: ClaudeMcp),
         new(SetupAgent.Codex, "Codex", p => p.CodexDir ?? p.Join(p.Home, ".codex"), (p, d) => p.Join(d, "config.toml"),
-            CodexToml, Skill: OwnSkills),
+            CodexToml, Skill: OwnSkills, Mcp: CodexMcp),
         new(SetupAgent.Gemini, "Gemini CLI", p => p.Join(p.Home, ".gemini"), (p, d) => p.Join(d, "settings.json"),
             (text, reporter) => JsonHooks(text, reporter, "gemini", GeminiEvents, statusLine: false),
             Skill: (p, _) => p.Join(p.Home, ".gemini", "skills", Workspaces.AgentSkill.Name, "SKILL.md"), Mcp: GeminiMcp),
@@ -60,7 +60,7 @@ public static partial class SetupPlans
         new(SetupAgent.Droid, "Droid", p => p.Join(p.Home, ".factory"), (p, d) => p.Join(d, "settings.json"),
             (text, reporter) => JsonHooks(text, reporter, "droid", HookAgentEvents, statusLine: false), Skill: OwnSkills, Mcp: DroidMcp),
         new(SetupAgent.Grok, "Grok Build", p => p.Join(p.Home, ".grok"), (p, d) => p.Join(d, "hooks", "peguwire.json"),
-            (text, reporter) => OwnFile(text, ClaudeShapedHooksFile(reporter, "grok"))),
+            (text, reporter) => OwnFile(text, ClaudeShapedHooksFile(reporter, "grok")), Mcp: GrokMcp),
         new(SetupAgent.Kimi, "Kimi Code", p => p.Join(p.Home, ".kimi-code"), (p, d) => p.Join(d, "config.toml"),
             (text, reporter) => TomlHookTables(text, reporter, "kimi", HookAgentEvents,
                 (ev, command) => ["event = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills, Mcp: KimiMcp),
@@ -69,7 +69,7 @@ public static partial class SetupPlans
                 (ev, command) => ev == "post_agent"
                     // The main agent's turns only: it also fires after every subagent's.
                     ? ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "match = \"main\"", "command = " + TomlString(command)]
-                    : ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills),
+                    : ["name = " + TomlString("peguwire-" + ev), "type = " + TomlString(ev), "command = " + TomlString(command)]), Skill: OwnSkills, Mcp: VibeMcp),
         new(SetupAgent.Cursor, "Cursor CLI", p => p.Join(p.Home, ".cursor"), (p, d) => p.Join(d, "hooks.json"),
             (text, reporter) => OwnFile(text, CursorHooks(reporter)), Skill: OwnSkills, Mcp: CursorMcp),
         new(SetupAgent.Kiro, "Kiro CLI", p => p.Join(p.Home, ".kiro"), (p, d) => p.Join(d, "hooks", "peguwire.json"),

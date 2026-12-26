@@ -962,6 +962,18 @@ second one running beside it. Crush
   the server ("✔ Connected", user scope); a start of Claude Code rewrote the file around it and left
   the block as written; *Remove* then took out just the block, leaving Claude Code's rewrite, and
   `claude mcp list` found no server.
+  For Codex (2026-12-25, D106): `[mcp_servers.peguwire]` with `command` and `args = ["mcp"]` appended
+  to `config.toml` in its folder (`$CODEX_HOME`, else `~/.codex`), as `codex mcp add` writes it (seen
+  with Codex 0.172.0 on the Linux test machine, which edits the file in place and left such a block
+  byte for byte). Refused: a `peguwire` server already there (*added by you* unless exactly ours), one
+  written another way (dotted keys, an inline table, `[[mcp_servers]]`) and an inline
+  `mcp_servers = { … }`, beside which a table would make the file invalid. Each agent's check that the
+  file holds the server once is `McpSettings.OneServer`. **Seen live** (2026-12-25, the Linux test
+  machine, Codex 0.172.0, a scratch core): *Add…* showed the diff and wrote nothing until *Add*; the file
+  then differed only by the block; `codex mcp list` and `codex mcp get peguwire` showed the server, and a
+  `codex exec` turn started it and saw its 11 tools (the call itself was held by Codex's own approval
+  policy, as every `exec` tool call is) and left the block as written; *Remove* gave the file back byte
+  for byte and `codex mcp list` found no server.
   For Gemini CLI (2026-12-25, D106): the server inserted first in `mcpServers` of `settings.json` in its
   folder, as `gemini mcp add -s user` writes one (`command`, `args`), in the 2-space shape Gemini writes the
   file in whole when it changes a setting itself (comments kept, no last line end); a start leaves the file
@@ -1002,20 +1014,22 @@ second one running beside it. Crush
   that no default core listened; Qwen's free model returned 404, so no Qwen turn ran); the agent's own
   `mcp add` put a server after ours, and *Remove* took out just ours; *Add* then *Remove* on the file as
   it was gave it back byte for byte.
-  For six more (2026-12-26, D106), each in the shape its own `mcp add` writes (Cursor, which has none, as
+  For eight more (2026-12-26, D106), each in the shape its own `mcp add` writes (Cursor, which has none, as
   its documentation gives it), read from what that command wrote and checked to survive the agent's own
   rewrite: Droid (`~/.factory/mcp.json`: type, command, args, `disabled: false`), Cline
   (`~/.cline/data/settings/cline_mcp_settings.json`, the fields under `transport`), Kiro CLI
   (`~/.kiro/settings/mcp.json`: command, args, empty env), Cursor CLI (`~/.cursor/mcp.json`), Pi
-  (`~/.pi/agent/mcp.json`) and OpenHands CLI (`~/.openhands/mcp.json`, every field its own dump writes,
-  nulls too), each made by Peguwire when missing as the agent would make it (or deleted again on Remove),
-  the server first in `mcpServers`. **Seen live** (2026-12-26, the Linux test machine, a scratch core):
-  for each, *Add…* showed the change and wrote nothing until *Add*; the agent listed the server (Droid:
-  connected, 12 tools; Cursor: ready; Pi: its 12 tools); a Kiro turn called `peguwire_ls` through it and
+  (`~/.pi/agent/mcp.json`), OpenHands CLI (`~/.openhands/mcp.json`, every field its own dump writes, nulls
+  too), each made by Peguwire when missing as the agent would make it (or deleted again on Remove), the
+  server first in `mcpServers`; Grok Build (`[mcp_servers.peguwire]` appended to `~/.grok/config.toml`, as
+  Codex's with `enabled = true`) and Mistral Vibe (a `[[mcp_servers]]` entry appended to
+  `~/.vibe/config.toml`). **Seen live** (2026-12-26, the Linux test machine, a scratch core): for each,
+  *Add…* showed the change and wrote nothing until *Add*; the agent listed the server (Droid: connected,
+  12 tools; Cursor: ready; Pi: its 12 tools); a Kiro and a Grok turn called `peguwire_ls` through it and
   an OpenHands turn loaded its tools (Droid, Cline, Cursor and Pi could not start a turn: signed out or no
-  credits); the agent's own add, or a server added by hand for Cursor, sat beside ours (Kiro's rewrite put
-  its own first) and *Remove* took out just ours; *Add* then *Remove* gave the file back byte for byte, or
-  no file where there was none.
+  credits; Vibe could not read its sign-in over SSH); the agent's own add, or a server added by hand for
+  Cursor, sat beside ours (Kiro's rewrite put its own first) and *Remove* took out just ours; *Add* then
+  *Remove* gave the file back byte for byte, or no file where there was none.
   Junie (`~/.junie/mcp/mcp.json`) and Kimi Code (`~/.kimi-code/mcp.json`), which have no `mcp add`, in
   the shape their documentation gives (command, args, first in `mcpServers`), the file made when missing;
   a folder Peguwire made for it (Junie's `mcp`) is recorded (`madeFolder`) and taken away again on Remove
