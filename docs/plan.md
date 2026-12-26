@@ -257,8 +257,10 @@ Pasture continues from it. Open:
 - **The cutaway on a phone and a page**: seen on a page 2026-12-24 (published Browser head, not paired):
   it drew one house, "This computer · Offline" with *Reconnect*, though a page has no core of its own.
   Fixed 2026-12-26: a computer with no core to reach (`ConnectionViewModel.HasCore`) gets no house, and a
-  paired one goes by the paired computer's name (`Machine.Name`). Left: seen on a page and a phone,
-  unpaired and paired. Source: built.md *The Pasture view*.
+  paired one goes by the paired computer's name (`Machine.Name`). Seen unpaired the same day, on a page
+  (published Browser head, headless Chrome) and on WSA-Next (Debug APK): the Pasture opens with no house
+  and no *Reconnect*, only the not-paired banner, over an empty dark area with no meadow. Left: seen
+  paired, on both. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).
