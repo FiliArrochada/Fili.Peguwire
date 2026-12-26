@@ -67,6 +67,7 @@ public sealed class ViewTests : IAsyncDisposable
 
     public ViewTests()
     {
+        OpenWindows.Track();
         // The guide's pictures in another language (fra, por, spa): every test of a run draws in it. Only for
         // captures: several tests assert English words.
         if (Environment.GetEnvironmentVariable("PEGUWIRE_CAPTURE_LANGUAGE") is { Length: > 0 } language)
@@ -4224,6 +4225,7 @@ public sealed class ViewTests : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await OpenWindows.CloseAllAsync(); // a window left open (a failed test, a dialog the app opened) keeps its surface alive
         await _supervisor.DisposeAsync();
         _dir.Dispose();
     }

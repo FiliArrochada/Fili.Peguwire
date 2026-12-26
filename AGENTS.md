@@ -69,7 +69,10 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   window drops it. A collection needs a fill-in in `SettingsStore` for files that lack it.
 - **Add a view test:** an `[AvaloniaFact]` in `tst/Fili.Peguwire.ViewTests/ViewTests.cs`, a theme
   through `App.ApplyTheme`, the view built as its neighbours do; `PEGUWIRE_CAPTURE=<folder>` saves
-  each view as a PNG and `spoken-main.txt`, the automation tree a screen reader reads.
+  each view as a PNG and `spoken-main.txt`, the automation tree a screen reader reads. Every window
+  left open when a test ends, passed or failed, is closed by `OpenWindows` (`ViewTests.DisposeAsync`): one
+  run shares a process, and open windows keep their drawing surfaces (a failing run peaked at 2.7 GB
+  without it, 0.9 GB with). A new test class that shows windows calls `Track` and `CloseAllAsync` too.
 - **Add an agent adapter:** `src/Fili.Peguwire.Command/Reporting/<Agent>Adapter.cs` (`IAgentAdapter`:
   numbers and ids only; `FailedCall` only from a stated failure), listed in `Reporter.Adapters`; its
   `SetupAgent` value and its `SetupKind` row in `AgentSetup/SetupKinds.cs` (title, folder, settings file,
