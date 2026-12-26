@@ -255,9 +255,10 @@ Pasture continues from it. Open:
   shows the section there, without the bleat, which has no sound on those heads; seen on a page.
   Left: seen on a phone (needs a person's tap on WSA-Next or a real phone). Source: the cutaway switch, 2026-12-12.
 - **The cutaway on a phone and a page**: seen on a page 2026-12-24 (published Browser head, not paired):
-  it draws, with one house, "This computer · Offline" and *Reconnect*, though a page has no core of its
-  own (`CoreAccess.OnComputer` false): that house and its *Reconnect* should likely not be there. Not
-  seen paired, nor on a phone. Source: built.md *The Pasture view*.
+  it drew one house, "This computer · Offline" with *Reconnect*, though a page has no core of its own.
+  Fixed 2026-12-26: a computer with no core to reach (`ConnectionViewModel.HasCore`) gets no house, and a
+  paired one goes by the paired computer's name (`Machine.Name`). Left: seen on a page and a phone,
+  unpaired and paired. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).

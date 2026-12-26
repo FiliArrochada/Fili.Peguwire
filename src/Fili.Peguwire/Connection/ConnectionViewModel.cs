@@ -85,6 +85,15 @@ public sealed partial class ConnectionViewModel : ObservableObject
     /// <summary>The banner's button asks to pair (a phone with no computer yet): the view opens the dialog.</summary>
     public event Action? PairRequested;
 
+    /// <summary>
+    /// Whether there is a core to reach at all: false where this platform cannot reach one, and on a
+    /// phone or a page paired with no computer, which has no core of its own (<see cref="CoreAccess.OnComputer"/>).
+    /// </summary>
+    public bool HasCore => _unavailable is null && _pairing is not { Machine: null };
+
+    /// <summary>The paired computer's name on a phone or a page; null elsewhere, or with none paired.</summary>
+    public string? PairedName => _pairing?.Machine?.Name;
+
     readonly ICoreLockout? _lockout;
 
     /// <summary>

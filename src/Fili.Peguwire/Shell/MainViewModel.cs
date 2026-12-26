@@ -878,7 +878,8 @@ public sealed partial class MainViewModel : ObservableObject
             else if (all.Count > 0)
                 Reached(Tips.Palette);
             Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
-            Valley.Sync(Computers.All.Where(m => Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
+            // A phone or a page paired with nothing has no core to draw: no house, no Reconnect.
+            Valley.Sync(Computers.All.Where(m => m.Connection.HasCore && Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
             StatusBar.Sync(all);
             _alerts.Check(all, ShowsPasture);

@@ -60,8 +60,11 @@ public sealed class Machine
     /// <summary>The key of a saved connection's computer (never <see cref="LocalKey"/>, whatever it is called).</summary>
     public static string ProfileKey(string name) => "profile:" + name;
 
-    /// <summary>What the person calls it: the saved connection's name, or "This computer".</summary>
-    public string Name => Active.Profile?.Name ?? Tr.Main_ThisComputer;
+    /// <summary>
+    /// What the person calls it: the saved connection's name, the paired computer's on a phone or a
+    /// page, or "This computer".
+    /// </summary>
+    public string Name => Active.Profile?.Name ?? Connection.PairedName ?? Tr.Main_ThisComputer;
 
     /// <summary>The core's id once connected (stable across devices, unlike the profile's name); null before.</summary>
     public string? CoreId => Supervisor.Current?.Hello.Core.Id;

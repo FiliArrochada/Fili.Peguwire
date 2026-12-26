@@ -1423,6 +1423,35 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         await phone.CloseAsync();
     }
 
+    /// <summary>
+    /// A page paired with nothing has no core of its own: the cutaway drew a "This computer · Offline"
+    /// house with Reconnect (seen 2026-12-24). Paired, the house is the computer, by its own name.
+    /// </summary>
+    [Fact]
+    public async Task A_device_paired_with_nothing_draws_no_house_and_a_paired_one_goes_by_its_computers_name()
+    {
+        var ui = new InlineDispatcher();
+        var settings = new SettingsStore(Path.Combine(_dir.Path, "unpaired.json"));
+        var pairing = new FakeComputers();
+        pairing.SwitchTo(null);
+        var terminals = new TerminalListViewModel(ui);
+        var machine = new Machine(Machine.LocalKey, new ActiveConnection(null, Elsewhere: true), _supervisor,
+            new ConnectionViewModel(_supervisor, Options.Create(new HerdrOptions()), settings, ui,
+                access: new CoreAccess(OnComputer: false), pairing: pairing),
+            terminals, new WorkspaceStore(new MemoryDocuments(), ui), new MachinesViewModel(new TestMachines(), ui, NullLogger.Instance), _actions);
+        var page = new MainViewModel(new MachineRegistry(machine), settings, ui, () => new SilentView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), settings, ui), new NoWindowLauncher(), computer: pairing);
+
+        terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+        Assert.Empty(page.Valley.Farms);
+        Assert.Equal("This computer", machine.Name);
+
+        pairing.SwitchTo("desk");
+        terminals.Sync(new Dictionary<string, Terminal> { ["t2"] = T("t2") });
+        Assert.Equal("desk", Assert.Single(page.Valley.Farms).Machine.Name);
+        await page.CloseAsync();
+    }
+
     [Fact]
     public async Task The_plus_beside_computers_and_the_palette_open_pair_a_device()
     {

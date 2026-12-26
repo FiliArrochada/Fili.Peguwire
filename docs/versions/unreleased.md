@@ -40,5 +40,8 @@ do first. The rules are in README.md. -->
   computer's key on several lines, which GNOME Keyring cannot read back from a keyring stored
   unencrypted, so every password in it was lost at its next start. Keys are now kept on one line, and
   one kept before is rewritten the first time Peguwire reads it.
+- **No "This computer" house in the Pasture on a phone or in the browser.** Before you pair one with a
+  computer, the Pasture showed an offline house with *Reconnect*, though there is no computer to reach.
+  It now stays empty until you pair, and the house then carries the computer's own name.
 
 ## Before you update

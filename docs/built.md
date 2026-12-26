@@ -1231,7 +1231,9 @@ second one running beside it. Crush
   terminal*, *Read full request*), and *Read full request* opens the reader, from which *Back* returns
   to the same room. *Inbox* lists the sessions waiting on you, *Find sessions* searches every farm. A
   farm whose connection dropped keeps its last-known flock under fog, says so, offers *Reconnect* and no
-  terminal. The companion, when on, is the shepherd by this computer's house. It shows in place of the
+  terminal. A phone or a page paired with no computer has no core to show, so no farm at all
+  (`ConnectionViewModel.HasCore`); paired, its farm goes by that computer's name. The companion, when
+  on, is the shepherd by this computer's house. It shows in place of the
   panes (`PaneArea`/`PastureHost`, `ShowPastureOrPanes`); the app bar's sheep, the palette and
   Ctrl+Shift+H switch (`SwitchPastureCommand`); Back, Escape and opening any terminal go back. The
   same on every head and in release builds (owner, 2026-12-12). Its view is made the first time it
@@ -1240,7 +1242,8 @@ second one running beside it. Crush
 - **Code:** `Pasture/` (`ValleyStudyView`, `ValleyCutawayView`, `ValleyPictures`, `ValleyAlpha`
   (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
   (`ShowPastureOrPanes`), `MainViewModel.Valley`; a yard's sheep are `ValleyCutawayView.PenSheep` on
-  `HutYard.Tile`. Tests: `PastureViewModelTests`, `PenSheepTests`, view tests
+  `HutYard.Tile`. Tests: `PastureViewModelTests`, `PenSheepTests`, `MainViewModelTests`
+  (`A_device_paired_with_nothing_draws_no_house_…`), view tests
   (`Cutaway_anchors_live_agents_to_rooms_…`, `The_app_bars_sheep_switches_…`).
 - **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
 - **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
