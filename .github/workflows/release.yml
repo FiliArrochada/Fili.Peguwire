@@ -93,9 +93,12 @@ jobs:
 
       - name: Build
         run: |
-          for p in tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
+          for p in tst/Fili.Peguwire.CoreTests tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
             dotnet build "$p" --configuration Release
           done
+
+      - name: Test (core)
+        run: dotnet test --project tst/Fili.Peguwire.CoreTests --configuration Release --no-build
 
       - name: Test (unit)
         run: dotnet test --project tst/Fili.Peguwire.UnitTests --configuration Release --no-build

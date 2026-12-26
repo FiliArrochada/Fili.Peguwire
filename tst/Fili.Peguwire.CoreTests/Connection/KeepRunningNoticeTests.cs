@@ -33,11 +33,11 @@ public sealed class KeepRunningNoticeTests : IDisposable
         new KeepRunningNotice(computers, told).Start();
 
         supervisor.Start();
-        await WebGatewayTests.WaitAsync(() => supervisor.State == HerdrConnectionState.Connected);
+        await Eventually.WaitAsync(() => supervisor.State == HerdrConnectionState.Connected);
         Assert.False(told.LastLost); // watching
 
         await core.DisposeAsync(); // the line drops; the next dial finds nothing
-        await WebGatewayTests.WaitAsync(() => told.LastLost == true);
+        await Eventually.WaitAsync(() => told.LastLost == true);
         Assert.True(CarrierWatch.WaitsForPerson(supervisor.StateDetails));
         lock (told.Lost)
             Assert.Equal([false, true], told.Lost); // said once each, never repeated
@@ -64,13 +64,13 @@ public sealed class KeepRunningNoticeTests : IDisposable
         var here = On(core.Transport, Machine.LocalKey, null, settings, ui);
         using var computers = new MachineRegistry(here, () => profiles, p => On(new MachineRegistryTests.Nowhere(), Machine.ProfileKey(p.Name), p, settings, ui));
         here.Supervisor.Start();
-        await WebGatewayTests.WaitAsync(() => here.Supervisor.State == HerdrConnectionState.Connected);
+        await Eventually.WaitAsync(() => here.Supervisor.State == HerdrConnectionState.Connected);
         var told = new RecordingNotifications();
         new KeepRunningNotice(computers, told).Start();
         Assert.False(told.LastLost);
 
         computers.Reconcile(); // box joins; its line never answers
-        await WebGatewayTests.WaitAsync(() => told.LastLost == true);
+        await Eventually.WaitAsync(() => told.LastLost == true);
 
         profiles = [];
         computers.Reconcile(); // box leaves (Settings); this computer is still connected

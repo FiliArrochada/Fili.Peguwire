@@ -43,6 +43,7 @@ Build and test through the workspace's `dt.sh` (`dt.sh build|test Fili.Peguwire.
 Microsoft.Testing.Platform (`global.json`). The repo-specific forms:
 
 ```powershell
+dotnet test --project tst/Fili.Peguwire.CoreTests                            # the UI-free libraries alone (C12): no Avalonia, seconds; mutation testing runs here
 dotnet test --project tst/Fili.Peguwire.UnitTests                            # as CI does: no workloads needed (also tst/Fili.Peguwire.ViewTests)
 dotnet test --project tst/Fili.Peguwire.UnitTests -- --filter-class "*ChordMapTests"   # one class (--filter-method for one test)
 dotnet run --project src/Fili.Peguwire.Desktop -- --session <scratch> --log <file> [--settings <scratch settings.json>] [--hc <path>] [--log-level detailed]

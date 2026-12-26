@@ -44,7 +44,7 @@ public sealed class CarrierWatchTests
         });
         CarrierWatch.For(supervisor, carrier);
         supervisor.Start();
-        await WebGatewayTests.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails) && carrier.Attempts == 1);
+        await Eventually.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails) && carrier.Attempts == 1);
         return supervisor;
     }
 
@@ -57,7 +57,7 @@ public sealed class CarrierWatchTests
         Assert.Equal(1, carrier.Attempts);
 
         carrier.Here = true;
-        await WebGatewayTests.WaitAsync(() => carrier.Attempts == 2);
+        await Eventually.WaitAsync(() => carrier.Attempts == 2);
 
         // Still there and still failing: it waits for the person, it does not loop.
         await Task.Delay(300, Token);
@@ -81,14 +81,14 @@ public sealed class CarrierWatchTests
         var carrier = new AwayCarrier();
         await using var supervisor = await StartAsync(carrier);
         carrier.Here = true;
-        await WebGatewayTests.WaitAsync(() => carrier.Attempts == 2);
-        await WebGatewayTests.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails));
+        await Eventually.WaitAsync(() => carrier.Attempts == 2);
+        await Eventually.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails));
 
         carrier.Here = false;
         await Task.Delay(100, Token);
         carrier.Here = true;
 
-        await WebGatewayTests.WaitAsync(() => carrier.Attempts == 3);
+        await Eventually.WaitAsync(() => carrier.Attempts == 3);
     }
 
     [Fact]
@@ -106,10 +106,10 @@ public sealed class CarrierWatchTests
         await using var _ = supervisor;
         Assert.NotNull(CarrierWatch.For(supervisor, deferred));
         supervisor.Start();
-        await WebGatewayTests.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails) && real.Attempts == 1);
+        await Eventually.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails) && real.Attempts == 1);
 
         real.Here = true;
-        await WebGatewayTests.WaitAsync(() => real.Attempts == 2);
+        await Eventually.WaitAsync(() => real.Attempts == 2);
     }
 
     [Fact]

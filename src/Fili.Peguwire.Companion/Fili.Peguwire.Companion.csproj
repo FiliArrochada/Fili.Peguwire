@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.CoreTests" />
     <InternalsVisibleTo Include="Fili.Peguwire.Companion.Brain.Agent" />
   </ItemGroup>
 

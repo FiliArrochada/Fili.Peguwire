@@ -1,0 +1,10 @@
+{
+  "stryker-config": {
+    "project": "Fili.Peguwire.Layout.csproj",
+    "test-runner": "mtp",
+    "coverage-analysis": "perTest",
+    "concurrency": 2,
+    "reporters": [ "json", "html", "progress" ],
+    "thresholds": { "high": 80, "low": 60, "break": 0 }
+  }
+}

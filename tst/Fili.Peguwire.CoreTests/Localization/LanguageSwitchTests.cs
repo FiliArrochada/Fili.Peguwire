@@ -5,10 +5,6 @@ using static Fili.Peguwire.UnitTests.TerminalDisplayRulesTests;
 
 namespace Fili.Peguwire.UnitTests;
 
-/// <summary>Switches the app-wide language: runs alone, so no other test sees Portuguese.</summary>
-[CollectionDefinition(nameof(LanguageSwitch), DisableParallelization = true)]
-public sealed class LanguageSwitch;
-
 [Collection(nameof(LanguageSwitch))]
 public class LanguageSwitchTests
 {

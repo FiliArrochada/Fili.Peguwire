@@ -86,8 +86,9 @@ dotnet test --solution Fili.Peguwire.sln
 
 The solution builds every head, so it needs the `android`, `ios` and `wasm-tools` workloads
 (`dotnet workload install android ios wasm-tools`). Without them, test as CI does:
+`dotnet test --project tst/Fili.Peguwire.CoreTests` (the UI-free libraries alone),
 `dotnet test --project tst/Fili.Peguwire.UnitTests` and `dotnet test --project tst/Fili.Peguwire.ViewTests`
-(each builds the desktop app and everything it references).
+(these two build the desktop app and everything it references).
 
 The terminal control is the published Devolutions.Terminal.Control package (2026.3.8 or later:
 the first with the control's replies and focus kept apart from typing, ADR-0004). Only to work on
@@ -156,7 +157,8 @@ certificate is set up (`vpk pack --signParams`).
 | `src/Fili.Peguwire.HcConnect` | the console helper an administrator's SSH key runs on Windows (ADR-0022) |
 | `src/Fili.Peguwire.Desktop` | the desktop head (Windows, Linux, macOS): arguments and host, Velopack updates, notifications, `bridge` |
 | `src/Fili.Peguwire.Android`, `.iOS`, `.Browser` | single-view heads: the same app in one view. A phone reaches a computer by joining it (ADR-0014); the browser is served by a computer's web gateway or the person's relay and reaches its core through it (ADR-0019) |
-| `tst/Fili.Peguwire.UnitTests` | everything below the views: view models, documents, transports, the reporter |
+| `tst/Fili.Peguwire.CoreTests` | the UI-free libraries (`Fili.Peguwire`, `.Layout`, `.Agents`) with no Avalonia, no GUI and no transport host: view models, documents, layout, the companion; where mutation testing runs |
+| `tst/Fili.Peguwire.UnitTests` | the rest below the views: what needs the GUI library, the transports, the reporter command, the brains |
 | `tst/Fili.Peguwire.ViewTests` | the views built with the app's theme on Avalonia's headless platform, in every theme variant |
 | `build/` | C# file apps: `pack.cs` (installer and update packages), `notices.cs` (third-party notices), `release-notes.cs` (a version's notes, from its page), `bump.cs` (the next version), `relay.cs` (the relay), `reporters.cs` (the reporter per system) |
 | `.github/workflows/` | `build.yml` tests every push to master and every pull request; `release.yml`: a pushed `v*` tag packs and publishes the GitHub release |

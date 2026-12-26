@@ -59,13 +59,18 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('peguwire/Directory.Packages.props', 'peguwire/**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      # The two test projects reference every desktop project; the phone and browser heads need
-      # workloads and are left to a machine that has them.
+      # The UI-free libraries' tests, then the two that reference every desktop project; the phone
+      # and browser heads need workloads and are left to a machine that has them.
       - name: Build
         run: |
-          for p in tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
+          for p in tst/Fili.Peguwire.CoreTests tst/Fili.Peguwire.UnitTests tst/Fili.Peguwire.ViewTests; do
             dotnet build "$p" --configuration Release
           done
+
+      - name: Test (core)
+        run: >
+          dotnet test --project tst/Fili.Peguwire.CoreTests --configuration Release --no-build
+          -- --report-xunit-trx --results-directory "$GITHUB_WORKSPACE/artifacts/test-results"
 
       - name: Test (unit)
         run: >

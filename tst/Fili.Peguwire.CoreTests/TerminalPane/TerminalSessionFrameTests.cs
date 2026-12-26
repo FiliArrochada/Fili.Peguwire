@@ -64,7 +64,7 @@ public class TerminalSessionFrameTests
         var session = new TerminalSession("t7", view, _ => Task.FromResult(connection), new RecordingLogger());
         session.Start();
         await view.Started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        await WebGatewayTests.WaitAsync(() => session.State == TerminalSessionState.Live);
+        await Eventually.WaitAsync(() => session.State == TerminalSessionState.Live);
         return (session, view);
     }
 

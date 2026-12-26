@@ -4,11 +4,8 @@ using Fili.Peguwire.Common;
 namespace Fili.Peguwire.UnitTests;
 
 /// <summary>Each agent's row (design 32 §3): its resume, what a fresh start drops, its first prompt, its ids.</summary>
-public sealed class AgentSessionsTests
+public sealed partial class AgentSessionsTests
 {
-    /// <summary>A session id as Claude, Copilot, Gemini and Codex make them (Codex's is a v7, seen live).</summary>
-    public const string Guid1 = "01a26669-d6a5-7070-bd83-facd9ebfc1ee";
-
     /// <summary>An OpenCode session id, seen live 2026-12-11.</summary>
     public const string OpenCode1 = "ses_d998f5b90ffeo8iBDB4I7xuYKV";
 

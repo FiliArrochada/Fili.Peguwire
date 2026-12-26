@@ -4,6 +4,9 @@
 m1-window.log
 m1-window-error.txt
 
+# Mutation testing's reports (stryker-config.json): rebuilt by every run.
+StrykerOutput/
+
 # ---- Generated: gitignore.io templates visualstudio,dotnetcore ----
 # Created by https://www.toptal.com/developers/gitignore/api/visualstudio,dotnetcore
 # Edit at https://www.toptal.com/developers/gitignore?templates=visualstudio,dotnetcore

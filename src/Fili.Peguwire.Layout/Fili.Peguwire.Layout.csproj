@@ -15,6 +15,7 @@
     <InternalsVisibleTo Include="Fili.Peguwire.GUI" />
     <InternalsVisibleTo Include="Fili.Peguwire.Command" />
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.CoreTests" />
     <InternalsVisibleTo Include="Fili.Peguwire.ViewTests" />
   </ItemGroup>
 

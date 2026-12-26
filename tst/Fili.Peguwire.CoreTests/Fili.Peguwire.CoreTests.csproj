@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tests of the UI-free libraries alone: no Avalonia, no GUI, no transport host, no head.
+       Small and quick, so mutation testing can run the whole suite per mutant (stryker-config.json). -->
+
+  <PropertyGroup>
+    <RootNamespace>Fili.Peguwire.UnitTests</RootNamespace>
+    <AssemblyName>Fili.Peguwire.CoreTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="Fili.Peguwire.Agents" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Named directly, each one, so mutation testing can find them. -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Layout\Fili.Peguwire.Layout.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
+    <!-- A stand-in process built beside the tests: the companion store's two-writer test starts it. -->
+    <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
+  </ItemGroup>
+
+</Project>

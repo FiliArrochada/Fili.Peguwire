@@ -17,6 +17,23 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
   </ItemGroup>
 
+  <!-- The helpers both test projects use live in Fili.Peguwire.CoreTests and are compiled here too:
+       files with no tests in them, so nothing runs twice. -->
+  <ItemGroup>
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\TempFolder.cs" Link="Support\TempFolder.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\InlineDispatcher.cs" Link="Support\InlineDispatcher.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\MemorySecrets.cs" Link="Support\MemorySecrets.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\RecordingActions.cs" Link="Support\RecordingActions.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\RecordingShellView.cs" Link="Support\RecordingShellView.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\MemoryDocuments.cs" Link="Support\MemoryDocuments.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\TestMachines.cs" Link="Support\TestMachines.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Support\Collections.cs" Link="Support\Collections.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Companion\CompanionFakes.cs" Link="Companion\CompanionFakes.cs" />
+    <Compile Include="..\Fili.Peguwire.CoreTests\Companion\Harness\*.cs" Link="Companion\Harness\%(Filename)%(Extension)" />
+    <!-- Helpers kept beside their own tests, in a partial class's .Fixtures.cs. -->
+    <Compile Include="..\Fili.Peguwire.CoreTests\**\*.Fixtures.cs" Exclude="..\Fili.Peguwire.CoreTests\bin\**;..\Fili.Peguwire.CoreTests\obj\**" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fili.Peguwire.GUI\Fili.Peguwire.GUI.csproj" />
     <!-- Pairing over SSH: the client carrier, and the offering side (key lines, askpass). -->

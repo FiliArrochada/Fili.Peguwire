@@ -123,7 +123,3 @@ public class PastureBleatTests
         Assert.Equal((true, true), (Assert.Single(saved).PastureQuiet, saved[0].PastureBleat));
     }
 }
-
-/// <summary>Tests that set the Pasture's looks (a static) run one at a time.</summary>
-[CollectionDefinition(nameof(PastureLooksCollection), DisableParallelization = true)]
-public sealed class PastureLooksCollection;

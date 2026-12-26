@@ -7,7 +7,8 @@ what it does not do. What is left to build is in [plan.md](plan.md); how the doc
 
 *Shipped* names the first release that carried a feature (pages in [versions/](versions/README.md));
 **next** means on `master` and listed in [unreleased.md](versions/unreleased.md). Paths are under
-`src/Fili.Peguwire/` unless they name another project. Tests are classes in `tst/Fili.Peguwire.UnitTests`
+`src/Fili.Peguwire/` unless they name another project. Tests are classes in `tst/Fili.Peguwire.CoreTests` (the UI-free
+libraries alone, C12) or `tst/Fili.Peguwire.UnitTests` (what needs the GUI, a transport or the command),
 unless marked *view test* (`tst/Fili.Peguwire.ViewTests`, the real views on Avalonia's headless
 platform). *Seen live* records where a person or a live run saw it work.
 

@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Fili.Peguwire.GUI" />
     <InternalsVisibleTo Include="Fili.Peguwire.UnitTests" />
+    <InternalsVisibleTo Include="Fili.Peguwire.CoreTests" />
     <InternalsVisibleTo Include="Fili.Peguwire.ViewTests" />
     <!-- The heads compose the app's own services (the log file, the settings store), not a public API. -->
     <InternalsVisibleTo Include="Fili.Peguwire.Desktop" />

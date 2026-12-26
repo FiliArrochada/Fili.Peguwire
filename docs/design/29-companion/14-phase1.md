@@ -58,7 +58,7 @@ No rate limit was hit.
 
 ## Checkpoint 1a: the test tools
 
-The four tools of [11](11-quality.md) § Levels are in `tst/Fili.Peguwire.UnitTests/Companion/Harness/`.
+The four tools of [11](11-quality.md) § Levels are in `tst/Fili.Peguwire.CoreTests/Companion/Harness/` (since C12).
 Their own tests are in `Companion/HarnessTests.cs`.
 
 | Tool | What it does | Limits |

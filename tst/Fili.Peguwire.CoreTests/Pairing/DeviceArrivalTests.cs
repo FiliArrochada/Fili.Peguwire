@@ -66,7 +66,7 @@ public class DeviceArrivalTests
     {
         var supervisor = new ConnectionSupervisor(new HerdrOptions { Carrier = core.Transport, FirstAttempts = 1, MirrorTerminals = false });
         supervisor.Start();
-        await WebGatewayTests.WaitAsync(() => supervisor.Current is not null);
+        await Eventually.WaitAsync(() => supervisor.Current is not null);
         return supervisor;
     }
 
@@ -87,7 +87,7 @@ public class DeviceArrivalTests
                 lock (core.Calls)
                     return core.Calls.Count(c => c == "doc.get") >= 2;
             }
-            await WebGatewayTests.WaitAsync(AskedTwice);
+            await Eventually.WaitAsync(AskedTwice);
             Assert.False(waiting.IsCompleted, "it stopped waiting before the device arrived");
 
             core.Put(Name, "1700000000000");
@@ -113,7 +113,7 @@ public class DeviceArrivalTests
             {
                 DeviceArrival.Announce(supervisor, () => "k3j9", new RecordingLogger());
                 supervisor.Start();
-                await WebGatewayTests.WaitAsync(() => supervisor.Current is not null);
+                await Eventually.WaitAsync(() => supervisor.Current is not null);
                 await new CoreDeviceArrivals(supervisor).WaitAsync("k3j9", TestContext.Current.CancellationToken)
                     .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             }

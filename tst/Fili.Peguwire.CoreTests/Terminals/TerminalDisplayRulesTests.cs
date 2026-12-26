@@ -3,23 +3,8 @@ using HerdrNet.Model;
 
 namespace Fili.Peguwire.UnitTests;
 
-public class TerminalDisplayRulesTests
+public partial class TerminalDisplayRulesTests
 {
-    internal static Terminal T(string address = "t7", string? status = null, long turn = 0, string? seen = null, bool reported = false,
-        string state = TerminalStates.Live, bool pinned = false) => new()
-    {
-        Address = address,
-        State = state,
-        Status = status is null ? null : new TerminalStatus { State = status },
-        Reported = reported || status is not null,
-        Turn = turn,
-        Labels = new Dictionary<string, string>
-        {
-            [TerminalDisplayRules.SeenLabel] = seen ?? "",
-            [TerminalDisplayRules.PinnedLabel] = pinned ? "1" : "",
-        }.Where(l => l.Value.Length > 0).ToDictionary(),
-    };
-
     [Theory]
     [InlineData("blocked", 0, null, TerminalDisplayState.NeedsYou)]
     [InlineData("error", 3, "3", TerminalDisplayState.NeedsYou)]
