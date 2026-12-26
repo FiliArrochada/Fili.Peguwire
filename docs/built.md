@@ -1033,10 +1033,20 @@ second one running beside it. Crush
   Junie (`~/.junie/mcp/mcp.json`) and Kimi Code (`~/.kimi-code/mcp.json`), which have no `mcp add`, in
   the shape their documentation gives (command, args, first in `mcpServers`), the file made when missing;
   a folder Peguwire made for it (Junie's `mcp`) is recorded (`madeFolder`) and taken away again on Remove
-  while empty. **Seen live** (2026-12-26, the Linux test machine, a scratch core): *Add…* showed the
-  change and wrote nothing until *Add* (Junie has no authorization there and Kimi printed only its
-  version, so no turn ran); beside a server added by hand, *Remove* took out just ours; *Add* then
-  *Remove* left no file, and for Junie no folder, where there was none.
+  while empty. Hermes Agent (`~/.hermes/config.yaml`) and Goose (`config.yaml` in its folder) keep YAML:
+  Peguwire writes only its own entry's lines, never the rest of the file, in each agent's own dump shape
+  (Hermes: command, args, `enabled: true`, as `hermes mcp add` writes one; Goose: every field `goose
+  configure` writes for a stdio extension), first under `mcp_servers` or `extensions`, or the key and
+  entry appended when the file has none; a key written inline, twice, or indented otherwise is refused.
+  Both agents write the file whole when they change it (Hermes drops comments), so Remove takes the
+  recorded lines while they are there and take nothing else, else just our entry's lines.
+  **Seen live** (2026-12-26, the Linux test machine, a scratch core): *Add…* showed the change and wrote
+  nothing until *Add*; `hermes mcp list` showed the server enabled and a Goose turn called `peguwire_ls`
+  through it (Hermes has no provider signed in, Junie no authorization, and Kimi printed only its version,
+  so no other turn ran); after `hermes mcp add` and `goose configure` added their own (Hermes rewriting
+  the file whole), and a server added by hand for Junie and Kimi, *Remove* took out just ours; *Add* then
+  *Remove* gave Hermes's commented file and Goose's back byte for byte, and left no file (and for Junie
+  no folder) where there was none.
 - **Code:** `Fili.Peguwire.Command/Mcp/McpLayout.cs`. Tests: `McpLayoutTests`.
 - **Seen live** (2026-12-14): the NativeAOT build (no trim or AOT warning) over stdio on a scratch core
   (initialize, tools/list, a workspace made, a terminal moved, a flag, a `--tab` terminal refused), and

@@ -662,6 +662,118 @@ public sealed class AgentMcpTests
         Assert.Equal(own, _computer.Text(kimi));
     }
 
+    static string HermesEntry(string name, string command, string arg) =>
+        $"  {name}:\n    command: {command}\n    args:\n      - {arg}\n    enabled: true\n";
+
+    const string HermesFile = "/home/dev/.hermes/config.yaml";
+
+    [Fact]
+    public async Task Hermes_gets_only_its_entrys_lines_comments_and_order_kept_and_removed_byte_for_byte()
+    {
+        var places = await Places();
+        var service = Service();
+        Assert.Equal(HermesFile, places.McpFile(SetupAgent.Hermes));
+        const string own = "# Hermes\nmodel:\n  default: x  # mine\n\nterminal:\n  backend: local\n";
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal(own + "mcp_servers:\n" + HermesEntry("peguwire", places.Reporter, "mcp"), _computer.Text(HermesFile));
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Hermes));
+        Assert.Equal(SetupProblem.AlreadySetUp, (await service.PlanMcpAsync(places, SetupAgent.Hermes)).Problem);
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Hermes));
+        Assert.Equal(own, _computer.Text(HermesFile));
+
+        // A file without a last line end.
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes("model: x");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        Assert.Equal("model: x\nmcp_servers:\n" + HermesEntry("peguwire", places.Reporter, "mcp"), change!.Change.After);
+    }
+
+    [Fact]
+    public async Task Hermes_rewriting_its_file_keeps_ours_and_remove_takes_only_our_lines_and_the_key_when_alone()
+    {
+        var places = await Places();
+        var service = Service();
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes("# Hermes\nmodel: x\n");
+        var probe = HermesEntry("probe", "/bin/true", "x");
+
+        // hermes mcp add: written whole, comments dropped, its server after ours. The key stays for it.
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        await service.AddMcpAsync(places, change!);
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes("model: x\nmcp_servers:\n" + HermesEntry("peguwire", places.Reporter, "mcp") + probe);
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Hermes));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Hermes));
+        Assert.Equal("model: x\nmcp_servers:\n" + probe, _computer.Text(HermesFile));
+
+        // Rewritten with ours alone (and a key after it): the key Peguwire added goes too.
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes("# Hermes\nmodel: x\n");
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        await service.AddMcpAsync(places, change!);
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes("model: x\nmcp_servers:\n" + HermesEntry("peguwire", places.Reporter, "mcp") + "toolsets:\n- web\n");
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Hermes));
+        Assert.Equal("model: x\ntoolsets:\n- web\n", _computer.Text(HermesFile));
+
+        // Ours no longer there as written: left alone.
+        (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        await service.AddMcpAsync(places, change!);
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes(_computer.Text(HermesFile)!.Replace("enabled: true", "enabled: false"));
+        Assert.Equal(SetupProblem.Changed, await service.RemoveMcpAsync(places, SetupAgent.Hermes));
+    }
+
+    [Fact]
+    public async Task Hermes_servers_already_there_get_ours_first_and_other_shapes_are_left_alone()
+    {
+        var places = await Places();
+        var service = Service();
+        var probe = HermesEntry("probe", "/bin/true", "x");
+        var own = "model: x\nmcp_servers:\n  # theirs\n" + probe + "toolsets:\n- web\n";
+        _computer.Files[HermesFile] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Hermes);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal("model: x\nmcp_servers:\n" + HermesEntry("peguwire", places.Reporter, "mcp") + "  # theirs\n" + probe + "toolsets:\n- web\n", _computer.Text(HermesFile));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Hermes));
+        Assert.Equal(own, _computer.Text(HermesFile));
+
+        foreach (var (text, problem) in new[]
+        {
+            ("mcp_servers: {}\n", SetupProblem.HooksInAnotherShape),
+            ("mcp_servers:\n    probe:\n      command: /bin/true\n", SetupProblem.HooksInAnotherShape),
+            ("mcp_servers:\n  probe: {}\nmcp_servers:\n  x: {}\n", SetupProblem.HooksInAnotherShape),
+            ("mcp_servers:\n" + HermesEntry("peguwire", "/opt/other/peguwire", "mcp"), SetupProblem.NotOurs),
+        })
+        {
+            _computer.Files[HermesFile] = Encoding.UTF8.GetBytes(text);
+            Assert.Equal(problem, (await service.PlanMcpAsync(places, SetupAgent.Hermes)).Problem);
+        }
+    }
+
+    [Fact]
+    public async Task Goose_gets_its_extension_first_as_goose_configure_writes_one_kept_through_its_rewrite()
+    {
+        var places = await Places();
+        var service = Service();
+        const string goose = "/home/dev/.config/goose/config.yaml";
+        Assert.Equal(goose, places.McpFile(SetupAgent.Goose));
+        static string Entry(string name, string command) =>
+            $"  {name}:\n    enabled: true\n    type: stdio\n    name: {name}\n    description: Peguwire layout tools\n    cmd: {command}\n"
+            + "    args:\n    - mcp\n    envs: {}\n    env_keys: []\n    timeout: 300\n    cwd: null\n    bundled: null\n";
+        const string developer = "  developer:\n    enabled: true\n    type: builtin\n    bundled: true\n";
+        const string own = "extensions:\n" + developer + "providers:\n  google:\n    enabled: true\n";
+        _computer.Files[goose] = Encoding.UTF8.GetBytes(own);
+
+        var (change, _) = await service.PlanMcpAsync(places, SetupAgent.Goose);
+        await service.AddMcpAsync(places, change!);
+        Assert.Equal("extensions:\n" + Entry("peguwire", places.Reporter) + developer + "providers:\n  google:\n    enabled: true\n", _computer.Text(goose));
+
+        // goose configure adds one at the end of the map: Remove takes out just ours, the key stays.
+        _computer.Files[goose] = Encoding.UTF8.GetBytes("extensions:\n" + Entry("peguwire", places.Reporter) + developer + Entry("probe", "/bin/true") + "providers:\n  google:\n    enabled: true\n");
+        Assert.Equal(McpState.Added, await service.McpStateAsync(places, SetupAgent.Goose));
+        Assert.Equal(SetupProblem.None, await service.RemoveMcpAsync(places, SetupAgent.Goose));
+        Assert.Equal("extensions:\n" + developer + Entry("probe", "/bin/true") + "providers:\n  google:\n    enabled: true\n", _computer.Text(goose));
+    }
+
     [Fact]
     public async Task Kiro_gets_a_file_made_as_kiro_makes_it_and_deleted_again()
     {

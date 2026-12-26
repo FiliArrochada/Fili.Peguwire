@@ -141,7 +141,8 @@ public sealed partial class AgentSetupService
     /// alone where the agent added its own servers beside it (<see cref="McpSettings.Alone"/>); null when changed.
     /// </summary>
     static IReadOnlyList<Undo>? UndoOf(McpSettings mcp, string text, SetupRecord record) =>
-        SetupPlans.StillThere(text, record.Undo) ? record.Undo
+        mcp.Out is { } custom ? custom(text, record.Undo)
+        : SetupPlans.StillThere(text, record.Undo) ? record.Undo
         : mcp.Alone?.Invoke(text, record.Undo) is { } alone ? [alone]
         : null;
 

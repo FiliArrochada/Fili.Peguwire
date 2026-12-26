@@ -86,12 +86,12 @@ public static partial class SetupPlans
             CompanionFile: (p, _) => p.Join(p.Home, ".agents", "plugins", "peguwire", ".goose-plugin", "plugin.json"),
             Companion: _ => GooseManifest(),
             // Its skills in its own folder (seen read live, 2026-12-24), never ~/.agents/skills, which other agents read too.
-            Skill: OwnSkills),
+            Skill: OwnSkills, Mcp: GooseMcp),
         // Claude's shape in ~/.openhands/hooks.json; an entry with no matcher matches every tool.
         new(SetupAgent.OpenHands, "OpenHands CLI", p => p.Join(p.Home, ".openhands"), (p, d) => p.Join(d, "hooks.json"),
             (text, reporter) => JsonHooks(text, reporter, "openhands", OpenHandsEvents, statusLine: false), Skill: OwnSkills, Mcp: OpenHandsMcp),
         new(SetupAgent.Hermes, "Hermes Agent", p => p.Join(p.Home, ".hermes"), (p, d) => p.Join(d, "config.yaml"),
-            (text, reporter) => YamlHooks(text, reporter, "hermes", HermesEvents), Skill: OwnSkills),
+            (text, reporter) => YamlHooks(text, reporter, "hermes", HermesEvents), Skill: OwnSkills, Mcp: HermesMcp),
         // A program per event in ~/.cline/hooks: this one ends a turn; its start is the companion.
         new(SetupAgent.Cline, "Cline", p => p.Join(p.Home, ".cline"), (p, d) => p.Join(d, "hooks", "TaskComplete"),
             (text, reporter) => OwnFile(text, ClineHook(reporter, "TaskComplete")),

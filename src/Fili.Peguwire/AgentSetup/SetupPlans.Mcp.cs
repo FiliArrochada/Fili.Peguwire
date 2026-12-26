@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Fili.Peguwire.AgentSetup;
 
 /// <summary>
@@ -17,7 +19,8 @@ public sealed record McpSettings(
     Func<string, bool> OneServer,
     Func<string, IReadOnlyList<Undo>, Undo?>? Alone = null,
     Func<ComputerPlaces, string, string>? OtherFile = null,
-    bool CreatesFile = false);
+    bool CreatesFile = false,
+    Func<string, IReadOnlyList<Undo>, IReadOnlyList<Undo>?>? Out = null);
 
 public static partial class SetupPlans
 {
@@ -182,6 +185,117 @@ public static partial class SetupPlans
         (text, program) => JsonMcpServers(text, program, GeminiServer, newFileEnd: "\n"),
         text => JsonOneServer(text), (text, undo) => JsonServerAlone(text, undo),
         CreatesFile: true);
+
+    /// <summary>
+    /// Hermes Agent's MCP servers: the top-level <c>mcp_servers</c> map in its <c>config.yaml</c>, each server's
+    /// command, args (a list one item a line) and <c>enabled: true</c>, as <c>hermes mcp add</c> writes a server that
+    /// answers. Hermes writes the file whole when it adds one (comments dropped, its servers after ours); a start
+    /// leaves it alone (seen on the Linux test machine, 2026-12-26). Only our entry's lines are written.
+    /// </summary>
+    internal static McpSettings HermesMcp => new(
+        (p, dir) => p.Join(dir, "config.yaml"),
+        (text, program) => YamlMcpEntry(text, program, "mcp_servers", HermesEntry),
+        text => YamlOneEntry(text, "mcp_servers"),
+        Out: (text, undo) => YamlEntryOut(text, undo, "mcp_servers"));
+
+    /// <summary>
+    /// Goose's extensions: the top-level <c>extensions</c> map in <c>config.yaml</c> in its folder
+    /// (<c>~/.config/goose</c>), a stdio extension written as <c>goose configure</c> writes one (seen with 1.63.0 on the
+    /// Linux test machine, 2026-12-26: every field, the list's dash at its key's indent). Goose writes the file whole
+    /// when it changes it, keeping the order; a start leaves it alone. Only our entry's lines are written, first.
+    /// </summary>
+    internal static McpSettings GooseMcp => new(
+        (p, dir) => p.Join(dir, "config.yaml"),
+        (text, program) => YamlMcpEntry(text, program, "extensions", GooseEntry),
+        text => YamlOneEntry(text, "extensions"),
+        Out: (text, undo) => YamlEntryOut(text, undo, "extensions"));
+
+    static string HermesEntry(string program, string eol) =>
+        $"  {McpServerName}:{eol}    command: {program}{eol}    args:{eol}      - mcp{eol}    enabled: true{eol}";
+
+    static string GooseEntry(string program, string eol) =>
+        $"  {McpServerName}:{eol}    enabled: true{eol}    type: stdio{eol}    name: {McpServerName}{eol}"
+        + $"    description: Peguwire layout tools{eol}    cmd: {program}{eol}    args:{eol}    - mcp{eol}"
+        + $"    envs: {{}}{eol}    env_keys: []{eol}    timeout: 300{eol}    cwd: null{eol}    bundled: null{eol}";
+
+    /// <summary>A path YAML reads as it is, unquoted, so the agent's own writer writes it back the same.</summary>
+    [GeneratedRegex(@"^(?:[A-Za-z]:\\)?[A-Za-z0-9/\\._~+-]+$")]
+    private static partial Regex YamlPlainPath();
+
+    /// <summary>
+    /// Our entry in a top-level YAML map: under the key when the file has it (first, right after its line), else the
+    /// key and our entry appended at the end. An entry of our name already there is refused, ours or not; so is the
+    /// key written inline (<c>key: {}</c>), twice, or with its entries not two spaces in, and a path YAML would quote.
+    /// </summary>
+    static SetupPlan YamlMcpEntry(string? text, string program, string key, Func<string, string, string> entryOf)
+    {
+        if (text is null || !YamlPlainPath().IsMatch(program))
+            return SetupPlan.Refuse(SetupProblem.Unreadable);
+        var eol = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var entry = entryOf(program, eol);
+        var lines = text.Split('\n');
+        var keys = lines.Select((l, i) => (Line: l.TrimEnd('\r'), Index: i)).Where(l => l.Line.StartsWith(key + ":", StringComparison.Ordinal)).ToList();
+        if (keys.Count > 1 || keys is [{ Line: var only }] && only[(key.Length + 1)..].Trim() is var rest && rest.Length > 0 && rest[0] != '#')
+            return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
+        if (keys.Count == 0)
+        {
+            var block = (text.Length == 0 || text.EndsWith('\n') ? "" : eol) + key + ":" + eol + entry;
+            return new SetupPlan(new SettingsChange(text, text + block, [new Undo(block, "")], OwnFile: false));
+        }
+        var children = YamlChildren(lines, keys[0].Index);
+        if (children.Any(c => !c.StartsWith("  ", StringComparison.Ordinal) || c.Length > 2 && c[2] == ' ' && children[0] == c))
+            return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
+        if (children.Any(c => c.TrimEnd() == "  " + McpServerName + ":"))
+            return SetupPlan.Refuse(text.Contains(entry, StringComparison.Ordinal) ? SetupProblem.AlreadySetUp : SetupProblem.NotOurs);
+        var at = 0;
+        for (var i = 0; i <= keys[0].Index; i++)
+            at += lines[i].Length + 1;
+        if (at > text.Length) // the key is the last line, with no line end
+            return SetupPlan.Refuse(SetupProblem.HooksInAnotherShape);
+        return new SetupPlan(new SettingsChange(text, text[..at] + entry + text[at..], [new Undo(entry, "")], OwnFile: false));
+    }
+
+    /// <summary>The lines of the map under the key at <paramref name="keyLine"/>, comments and blank lines left out.</summary>
+    static List<string> YamlChildren(string[] lines, int keyLine)
+    {
+        var children = new List<string>();
+        for (var i = keyLine + 1; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimEnd('\r');
+            if (line.Trim().Length == 0 || line.TrimStart().StartsWith('#'))
+                continue;
+            if (line[0] != ' ' && line[0] != '\t')
+                break;
+            children.Add(line);
+        }
+        return children;
+    }
+
+    /// <summary>The key once at the top, and one entry of our name under it.</summary>
+    static bool YamlOneEntry(string text, string key)
+    {
+        var lines = text.Split('\n');
+        var keys = lines.Select((l, i) => (Line: l, Index: i)).Where(l => l.Line.StartsWith(key + ":", StringComparison.Ordinal)).ToList();
+        return keys.Count == 1 && YamlChildren(lines, keys[0].Index).Count(c => c.TrimEnd() == "  " + McpServerName + ":") == 1;
+    }
+
+    /// <summary>
+    /// How to take our entry out: the recorded undo (the key with it, when Peguwire added the key) while it is there
+    /// and takes nothing else: the agent may since have put its own entries under that key, and then our entry's
+    /// lines alone go. Null when our entry is not there as written.
+    /// </summary>
+    static IReadOnlyList<Undo>? YamlEntryOut(string text, IReadOnlyList<Undo> undo, string key)
+    {
+        if (undo is not [{ Find: var block }])
+            return null;
+        var addedKey = block.TrimStart('\r', '\n').StartsWith(key + ":", StringComparison.Ordinal);
+        var entry = addedKey ? block[(block.IndexOf(key + ":", StringComparison.Ordinal) + key.Length + 1)..].TrimStart('\r').TrimStart('\n') : block;
+        static bool AloneAt(string text, string found) =>
+            text.IndexOf(found, StringComparison.Ordinal) + found.Length is var end && (end == text.Length || text[end] is not (' ' or '\t'));
+        if (SetupPlans.StillThere(text, undo) && (!addedKey || AloneAt(text, block)))
+            return undo;
+        return text.Split(entry).Length == 2 ? [new Undo(entry, "")] : null;
+    }
 
     /// <summary>
     /// Codex's user-wide MCP servers: <c>[mcp_servers.&lt;name&gt;]</c> in <c>config.toml</c> in its folder

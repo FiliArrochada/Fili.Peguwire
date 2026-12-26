@@ -206,8 +206,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   folder; Droid, Cline, Kiro, Cursor, Pi and OpenHands in their own `mcp.json`, made as the agent makes it
   when missing; Junie and Kimi as their documentation gives, Junie's `mcp` folder made and recorded
   (`SetupRecord.MadeFolder`) so Remove takes it away again while empty; Grok as Codex with
-  `enabled = true`; Vibe a `[[mcp_servers]]` entry). An agent that rewrites its file whole (Droid, Cline,
-  Kiro, Pi, OpenHands, Grok) keeps ours only if ours is written
+  `enabled = true`; Vibe a `[[mcp_servers]]` entry; Hermes and Goose in YAML, only our entry's lines,
+  never a YAML rewrite, taken out by `McpSettings.Out`). An agent that
+  rewrites its file whole (Droid, Cline, Kiro, Pi, OpenHands, Grok, Hermes, Goose) keeps ours only if ours is written
   exactly as its own writer writes one: never reformat a server shape without seeing that agent's rewrite
   again. `McpSettings.OneServer` checks it, and
   `McpSettings.Alone` takes out just Peguwire's server from a list the agent has since added to.
