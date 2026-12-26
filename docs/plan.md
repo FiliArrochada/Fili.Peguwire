@@ -336,11 +336,6 @@ deploy; the releases already out stay as they are.
   its scrollback on a resize, so it and the core disagree until the next full redraw. The control's
   to change (upstream package).
 - Emoji width can drift (grapheme clustering).
-- In Settings scrolled at 400 px (a page, 2026-12-24), the language field's focus ring draws over the
-  dialog's title, outside the scrolled area: the ring is not clipped by the scroll viewer. The theme's
-  ring (2026-12-26): it turns its adorner's clipping off so it can draw outside its control, and so no
-  scroll viewer clips it either; an app cannot change that. Waiting on a theme release that clips the
-  ring to the nearest scroll viewport; then raise the theme and look again.
 - An input method's candidate window opens at the screen's top-left corner, not beside the cursor
   (2026-12-14, ibus Pinyin on X11, test VM): composing shows inline and committing types 你好, but the
   terminal control reports no cursor rectangle to the IME. The control's to fix (upstream package).

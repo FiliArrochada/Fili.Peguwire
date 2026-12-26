@@ -2885,6 +2885,60 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Settings 400 px high, scrolled until the language field is half under the top of its scroll area: its
+    /// keyboard focus ring drew over the dialog's title (2026-12-24), as the theme's ring, drawn outside its
+    /// control, was clipped by nothing. It now stops at the scroll area's edge and still draws inside it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_focus_ring_scrolled_half_out_stops_at_the_scroll_areas_edge()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var window = Show(new SettingsView { DataContext = new SettingsViewModel(new AppSettings(), _ => { }, mac: false, keyboard: true) }, 720, 400);
+        try
+        {
+            var language = window.GetVisualDescendants().OfType<ComboBox>().First(c => AutomationProperties.GetName(c) == Tr.Settings_Language);
+            var scroll = language.GetVisualAncestors().OfType<ScrollViewer>().First();
+            var top = language.TranslatePoint(default, (Visual)scroll.Content!)!.Value.Y;
+            scroll.Offset = new Vector(0, top + language.Bounds.Height / 2);
+            Settle();
+            var edge = (int)Math.Floor(scroll.TranslatePoint(default, window)!.Value.Y);
+            Assert.True(edge > 8, $"the scroll area starts at {edge}: nothing above it to draw over");
+            var before = Frame(window);
+
+            language.Focus(NavigationMethod.Tab);
+            Settle();
+            var after = Frame(window);
+            Capture(window, "settings-focus-ring-scrolled");
+
+            var stride = window.ClientSize.Width is var w ? (int)w * 4 : 0;
+            Assert.True(before.AsSpan(0, edge * stride).SequenceEqual(after.AsSpan(0, edge * stride)),
+                "the focus ring drew above the scroll area");
+            Assert.False(before.AsSpan(edge * stride).SequenceEqual(after.AsSpan(edge * stride)), "no focus ring drew at all");
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+
+        static byte[] Frame(Window window)
+        {
+            Settle();
+            using var frame = window.CaptureRenderedFrame()!;
+            var bytes = new byte[frame.PixelSize.Width * frame.PixelSize.Height * 4];
+            var handle = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                frame.CopyPixels(new PixelRect(frame.PixelSize), handle.AddrOfPinnedObject(), bytes.Length, frame.PixelSize.Width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+            return bytes;
+        }
+    }
+
     /// <summary>A control drawn on its own, as BGRA bytes: to tell whether something was drawn, not how it looks.</summary>
     static byte[] Pixels(Control control)
     {
