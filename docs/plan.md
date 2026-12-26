@@ -265,7 +265,9 @@ Pasture continues from it. Open:
   WSA-Next a tap needs a person). Seen paired on a page the same day: the Linux test machine's web
   gateway reached through a VirtualBox forward on this PC's loopback, the code given for `127.0.0.1`;
   the page's Pasture showed one house, "peguwire-linux · Live", and no hint. Left: seen paired on
-  Android (WSA-Next would not start its Android VM that run). Source: built.md *The Pasture view*.
+  Android: a second run got as far as the Pair dialog filled from the link, the gateway reachable
+  from Android through a forward on the address WSA-Next gives this PC; its *Pair* needs a person's
+  click in the WSA-Next window, since the virtual pad's keys move no focus in that dialog. Source: built.md *The Pasture view*.
 - **What earlier Pastures showed and the cutaway does not** (looks on the card, quests, keepsakes, the
   dog, lambs, fleece): their data stays in `peguwire.flock`; bring any back only on the owner's word.
   The fleece, breed and grown-wool drawing is gone (D78).
