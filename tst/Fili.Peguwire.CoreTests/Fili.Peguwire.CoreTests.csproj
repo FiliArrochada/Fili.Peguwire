@@ -27,6 +27,10 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
     <!-- Pairing over SSH, UI-free: the pairing tests use its code kind and transport as a real way in. -->
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+    <!-- The companion's brains, UI-free: the companion's view model and turns are tested with them. -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Local\Fili.Peguwire.Companion.Brain.Local.csproj" />
     <!-- A stand-in process built beside the tests: the companion store's two-writer test starts it. -->
     <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
   </ItemGroup>
