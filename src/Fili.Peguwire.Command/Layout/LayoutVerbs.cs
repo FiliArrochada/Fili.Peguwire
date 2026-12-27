@@ -57,6 +57,8 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
             case ["mail", .. var rest] when Options(rest, ["--kind", "--state"], []) is { Positional.Count: 2 } o:
                 return await MailAsync(o.Positional[0], o.Positional[1], o.Values.GetValueOrDefault("--kind") ?? "report",
                     o.Values.GetValueOrDefault("--state"), cancel).ConfigureAwait(false);
+            case ["inbox", .. var rest] when Options(rest, ["--role", "--timeout"], ["--wait"]) is { Positional.Count: 0 } o && o.Flags.Contains("--wait"):
+                return await InboxWaitAsync(o.Values.GetValueOrDefault("--role"), o.Values.GetValueOrDefault("--timeout"), cancel).ConfigureAwait(false);
             case ["inbox", .. var rest] when Options(rest, [], ["--keep"]) is { Positional.Count: 0 } o:
                 return await InboxAsync(o.Flags.Contains("--keep"), cancel).ConfigureAwait(false);
             default:

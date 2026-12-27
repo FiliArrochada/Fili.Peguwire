@@ -12,6 +12,9 @@ do first. The rules are in README.md. -->
 - **Talk to the companion on Linux.** Press the microphone and say one of its questions, *yes*, *no* or
   *stop*, as on Windows. Linux has no speech recogniser of its own, so the first press offers to download
   one that runs on your computer (190 MB); what you say stays there and is never saved.
+- **A lead agent hears its mail while idle.** `peguwire inbox --wait` waits until messages arrive for a
+  terminal or its role, then says only how many. A lead runs it in the background: when it ends, Claude
+  Code and Copilot CLI take a turn by themselves to read the mail, so you no longer type to wake the lead.
 
 ### Improved
 

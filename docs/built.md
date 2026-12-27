@@ -887,6 +887,18 @@ second one running beside it. Crush
   never held twice. No setup change: both agents already read the hook's output. Any other agent, event
   or a failure prints nothing, as before. Seen live (2026-12-22, scratch core, the hook called as Claude
   Code calls it): t2's report reached t1's turn end once; the second call printed nothing; `inbox` was empty.
+  **Waking an idle agent** (design 37 §2.1, D108): `peguwire inbox --wait [--role <r>] [--timeout 90s|30m|2h]`
+  blocks until mail waits for the caller (its address, or the role it holds when the mail comes) or for
+  `--role`, then prints only the count (`2 messages`, JSON `{"messages": 2}`) and takes nothing out; at the
+  timeout (default 1 h, at most 24 h) it reads the mail once more and prints that count, `0 messages` when none;
+  both exit 0. It hears the core's events (one `events.subscribe` with no filter, keeping a change to
+  `peguwire.mail`, any event of the caller's terminal and a fresh snapshot: a core before 0.1.22 has no document
+  filter, and its terminal filter keeps every document's change out) and reads the mail again on each, never
+  polling. Its own terminal ending ends it (exit 1), so a wait left behind never outlives its agent. A lost
+  core is connected to again after 5 s, doubling to a minute, each try waiting what is left of the timeout;
+  a core still away at the end says so (exit 3). So the agent is woken once, never at every loss. Not an MCP
+  tool: a blocking tool call wakes nothing. A lead runs it as a background command; the agent is told when it
+  ends (seen in the spike and with the real verb on core 0.1.21, design 37 §3). Tests: `MailWaitTests`.
   **Counted on the row** (D84): the app reads each computer's `peguwire.mail` (`MailStore`, never written)
   and shows on a live terminal's row, in the sidebar and among the agents, an envelope with how many wait
   for it, by its address or the role it holds (`MailStore.Waiting`, as `inbox` resolves it); the words

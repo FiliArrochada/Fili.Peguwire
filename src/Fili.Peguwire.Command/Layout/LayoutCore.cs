@@ -36,6 +36,19 @@ internal interface ILayoutCore
     /// <c>again</c> calls it, for the ended record its new terminal replaced (D88, ADR-0009's second amendment).
     /// </summary>
     Task<string?> RemoveAsync(string address, CancellationToken cancel);
+
+    /// <summary>
+    /// Starts hearing changes to <paramref name="document"/> and to <paramref name="terminal"/> (the core's events,
+    /// never a poll). Only <c>inbox --wait</c> calls it, before its first read, so no change is missed.
+    /// </summary>
+    Task<ILayoutChanges> WatchAsync(string document, string? terminal, CancellationToken cancel);
+}
+
+/// <summary>Changes as the core announces them; what changed is read again, never taken from the event.</summary>
+internal interface ILayoutChanges : IAsyncDisposable
+{
+    /// <summary>Waits for the next change: true when one came, false when the connection ended.</summary>
+    Task<bool> NextAsync(CancellationToken cancel);
 }
 
 /// <summary>A Herdr Core, over its own connection.</summary>
@@ -107,6 +120,61 @@ internal sealed class HerdrLayoutCore(HerdrConnection core) : ILayoutCore
         catch (HerdrRpcException e)
         {
             return e.Message;
+        }
+    }
+
+    /// <summary>
+    /// Subscribes to everything and keeps what <see cref="Wakes"/> says. The core's own filters are not used: before
+    /// 0.1.22 it has no <c>docs</c> filter and ignores one, and its <c>terminal</c> filter then keeps every document's
+    /// change out, so a wait heard nothing (found live on 0.1.21).
+    /// </summary>
+    public async Task<ILayoutChanges> WatchAsync(string document, string? terminal, CancellationToken cancel) =>
+        new Changes(await core.Events.SubscribeAsync(cancellationToken: cancel).ConfigureAwait(false), document, terminal);
+
+    /// <summary>
+    /// Whether a notification is a change <c>inbox --wait</c> reads again for: <paramref name="document"/> changed on
+    /// this core, anything happened to <paramref name="terminal"/> (it ended, or its role changed), or the subscriber
+    /// fell behind and got a fresh snapshot. Heartbeats, other documents and other terminals are not.
+    /// </summary>
+    internal static bool Wakes(HerdrNotification notification, string document, string? terminal) => notification switch
+    {
+        HerdrMissed => true,
+        HerdrEvent { Machine: null, Type: HerdrEventTypes.Doc } doc => DocName(doc) == document,
+        HerdrEvent { Machine: null } other => terminal is not null && other.Terminal == terminal,
+        _ => false,
+    };
+
+    static string? DocName(HerdrEvent doc)
+    {
+        try
+        {
+            return doc.AsDoc()?.Name;
+        }
+        catch (HerdrProtocolException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A subscription's changes for one wait; the end of its channel is the end of the connection.</summary>
+    sealed class Changes(EventSubscription subscription, string document, string? terminal) : ILayoutChanges
+    {
+        IAsyncEnumerator<HerdrNotification>? _events;
+
+        public async Task<bool> NextAsync(CancellationToken cancel)
+        {
+            _events ??= subscription.ReadAllAsync(cancel).GetAsyncEnumerator(cancel);
+            while (await _events.MoveNextAsync().ConfigureAwait(false))
+                if (Wakes(_events.Current, document, terminal))
+                    return true;
+            return false;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_events is not null)
+                await _events.DisposeAsync().ConfigureAwait(false);
+            await subscription.DisposeAsync().ConfigureAwait(false);
         }
     }
 }

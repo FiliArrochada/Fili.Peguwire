@@ -201,6 +201,15 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   State: decided 2026-12-22; all five steps built, and both seen with real agents on a scratch core the
   same day (Claude Code handing a command; Claude Code as the companion naming what waits), and Copilot CLI
   handing a command too (D98).
+- **What the lead still lacks** ([design 37](design/37-lead-agent-gaps.md), proposed; Q14–Q16 open). In
+  order, riskiest first:
+  1. Waking an idle agent without typing: `peguwire inbox --wait`, run in the background. The spike
+     (D108, design 37 §3) passed for Claude Code and Copilot CLI on 2026-12-27; the verb is built
+     (built.md *Mail*). Left: seen with the real verb in a live session; the other agents, each tried first.
+  2. A board, core document `peguwire.board` (Q14). Waits for the owner's go.
+  3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
+  4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
+     Waits for the owner's go.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs

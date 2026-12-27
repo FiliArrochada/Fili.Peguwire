@@ -79,6 +79,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Agents arrange the layout (`peguwire` verbs) | the app and the command must make the same edits | Command (verbs) over pure edits shared in one library | `LayoutVerbs`, `ILayoutCore`, `Fili.Peguwire.Layout` | in place |
 | `peguwire mcp` | the same verbs as MCP tools | Adapter (MCP over the verbs) | `McpLayout` | in place |
 | Mail and asks between agents | messages kept in a core, read once | Repository over a core document | `MailDocument`, `MailStore`, `AsksDocument`, `AsksStore` | in place |
+| Waiting for mail (`inbox --wait`) | wake an idle agent without polling, across lost connections | Observer (the core's events) with retry and backoff around it | `LayoutVerbs.InboxWaitAsync`, `ILayoutChanges`, `LayoutRun.WaitAcrossLossesAsync` | in place |
 | Teach agents Peguwire | one file written whole, removed only while unchanged | none: a hash check | `AgentTeaching`, `AgentSkill` | n/a |
 | Peguwire's tools in an agent's MCP settings (D104) | an insertion into a file the agent rewrites whole, removed byte for byte | Command, as *Set up reporting* (the same plan, undo and record), its text in the agent's own format | `AgentMcp`, `SetupPlans.Mcp`, `SetupKind.Mcp` | in place |
 | Agent comparisons | a table of numbers | none: a view model | `CompareViewModel` | n/a |

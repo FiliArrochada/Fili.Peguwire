@@ -94,6 +94,32 @@ public sealed class LayoutVerbsTests
             return Task.FromResult<string?>(null);
         }
 
+        /// <summary>What each watch heard from (document, terminal); a test announces a change with <see cref="Announce"/>, and <see cref="Drop"/> ends the connection.</summary>
+        public List<(string Document, string? Terminal)> Watched { get; } = [];
+        readonly System.Threading.Channels.Channel<bool> _changes = System.Threading.Channels.Channel.CreateUnbounded<bool>();
+        public int Disposed { get; private set; }
+
+        public void Announce() => _changes.Writer.TryWrite(true);
+        public void Drop() => _changes.Writer.TryComplete();
+
+        public Task<ILayoutChanges> WatchAsync(string document, string? terminal, CancellationToken cancel)
+        {
+            Watched.Add((document, terminal));
+            return Task.FromResult<ILayoutChanges>(new MemoryChanges(this));
+        }
+
+        sealed class MemoryChanges(MemoryCore core) : ILayoutChanges
+        {
+            public async Task<bool> NextAsync(CancellationToken cancel) =>
+                await core._changes.Reader.WaitToReadAsync(cancel) && core._changes.Reader.TryRead(out _);
+
+            public ValueTask DisposeAsync()
+            {
+                core.Disposed++;
+                return ValueTask.CompletedTask;
+            }
+        }
+
         public WorkspaceDocument Layout => WorkspaceDocument.Parse(GetAsync(WorkspaceDocument.Name, default).Result.Value);
         public AsksDocument Asks => AsksDocument.Parse(GetAsync(AsksDocument.Name, default).Result.Value);
     }
