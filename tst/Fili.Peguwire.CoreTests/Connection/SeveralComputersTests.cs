@@ -607,6 +607,71 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     public void A_badge_is_the_computers_initials(string key, string? name, string text) =>
         Assert.Equal(text, Machine.BadgeText(key, name));
 
+    async Task<NewTerminal.NewTerminalViewModel> OpenNewTerminalAsync()
+    {
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, true);
+        NewTerminal.NewTerminalViewModel? dialog = null;
+        var view = new RecordingShellView();
+        _vm.Attach(view);
+        view.NewTerminalRequested += d => dialog = d;
+        await _vm.NewTerminalCommand.ExecuteAsync(null);
+        return Assert.IsType<NewTerminal.NewTerminalViewModel>(dialog);
+    }
+
+    NewTerminal.ComputerChoice Box(NewTerminal.NewTerminalViewModel dialog) => dialog.Computers.Single(c => c.Key == _box.Key);
+
+    [Fact]
+    public async Task Which_shell_a_computer_runs_is_known_here_without_asking_and_elsewhere_only_from_its_answer()
+    {
+        var dialog = await OpenNewTerminalAsync();
+        // This computer's core gave no answer: its own system is known all the same.
+        await Eventually.WaitAsync(() => dialog.AgentWindows is not null);
+        Assert.Equal((OperatingSystem.IsWindows(), false), (dialog.AgentWindows, dialog.AgentNoAnswer));
+
+        dialog.Computer = Box(dialog);
+
+        // Another computer that gave none: no line can be quoted for its shell.
+        await Eventually.WaitAsync(() => dialog.AgentNoAnswer);
+        Assert.Null(dialog.AgentWindows);
+    }
+
+    [Fact]
+    public async Task Each_computer_recalls_the_agent_last_started_on_it_from_this_device()
+    {
+        var (hereAgent, boxAgent) = (NewTerminal.AgentStart.All[0].Row.Agent, NewTerminal.AgentStart.All[1].Row.Agent);
+        _settings.Update(s => s with
+        {
+            AgentStarts = new Dictionary<string, AgentStartMemory> { [_here.Key] = new(hereAgent, "--here", null), [_box.Key] = new(boxAgent, "--box", null) },
+        });
+
+        var dialog = await OpenNewTerminalAsync();
+        Assert.Equal((hereAgent, "--here", true), (dialog.Agent.Template.Row.Agent, dialog.AgentOptions, dialog.IsAgent));
+
+        dialog.IsCommand = true;
+        dialog.Computer = Box(dialog);
+
+        // Filled in for that computer; what to start stays the person's choice.
+        Assert.Equal((boxAgent, "--box", false), (dialog.Agent.Template.Row.Agent, dialog.AgentOptions, dialog.IsAgent));
+    }
+
+    [Fact]
+    public async Task An_agent_started_on_another_computer_runs_there_and_is_remembered_for_it()
+    {
+        var dialog = await OpenNewTerminalAsync();
+        dialog.Computer = Box(dialog);
+        await Eventually.WaitAsync(() => dialog.AgentNoAnswer);
+        dialog.SetAgents(null, windows: false); // as box would answer: a POSIX shell
+        dialog.IsAgent = true;
+        var agent = dialog.Agent.Template.Row.Agent;
+
+        await dialog.StartCommand.ExecuteAsync(null);
+
+        Assert.Single(_boxActions.Runs);
+        Assert.Empty(_hereActions.Runs);
+        Assert.Equal(agent, _settings.Current.AgentStarts![_box.Key].Agent);
+        Assert.False(_settings.Current.AgentStarts.ContainsKey(_here.Key));
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _vm.CloseAsync();
