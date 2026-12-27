@@ -80,6 +80,8 @@ public partial class English
     public string Machines_StopsAtLogoutAnyone => "Programs stop when the last login ends";
     public string Machines_Header => "Machines";
     public string Machines_HeaderDown => "Machines · {0} not connected";
+    public string Machines_ShowDown => "Show the machines that are not connected";
+    public string Machines_HideDown => "Hide the machines that are not connected";
     public string Menu_Rename => "Rename…";
     public string Menu_Pin => "Pin";
     public string Menu_Unpin => "Unpin";

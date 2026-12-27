@@ -228,9 +228,20 @@
                rows above), then each computer here that is not connected, out of the tree, with why and its reconnect. -->
           <StackPanel DockPanel.Dock="Bottom" Margin="16,8,8,0" Spacing="4" IsVisible="{Binding MachinesPane.ShowsMachinesPane}"
                       x:Name="MachinesPanel">
-            <TextBlock Classes="section" Text="{Binding MachinesPane.MachinesPaneHeader}" />
-            <ItemsControl ItemsSource="{Binding MachinesPane.PaneMachines}" ItemTemplate="{StaticResource ComputerLine}" />
-            <ItemsControl x:Name="AwayComputersList" ItemsSource="{Binding MachinesPane.AwayComputers}" ItemTemplate="{StaticResource ComputerLine}" />
+            <!-- The lines that are not connected wait behind the (i) button, hidden at each start (owner, D109; C14);
+                 the heading still counts them. -->
+            <DockPanel LastChildFill="True">
+              <!-- Taller than the heading's line: it reaches past it, so the lines below never move when it comes or goes. -->
+              <Button x:Name="DownToggle" Classes="icon" DockPanel.Dock="Right" Margin="4,-18"
+                      IsVisible="{Binding MachinesPane.HasDown}" Command="{Binding MachinesPane.ToggleDownCommand}"
+                      ToolTip.Tip="{Binding MachinesPane.DownToggleName}" AutomationProperties.Name="{Binding MachinesPane.DownToggleName}">
+                <PathIcon Data="{icons:PeguIcon InformationOutline}" />
+              </Button>
+              <TextBlock Classes="section" Text="{Binding MachinesPane.MachinesPaneHeader}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding MachinesPane.ShownMachines}" ItemTemplate="{StaticResource ComputerLine}" />
+            <ItemsControl x:Name="AwayComputersList" ItemsSource="{Binding MachinesPane.AwayComputers}" ItemTemplate="{StaticResource ComputerLine}"
+                          IsVisible="{Binding MachinesPane.ShowsDown}" />
             <TextBlock Classes="caption" Text="{Binding Machines.Error}" TextWrapping="Wrap" Foreground="{DynamicResource FiliErrorTextBrush}"
                        IsVisible="{Binding Machines.Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>

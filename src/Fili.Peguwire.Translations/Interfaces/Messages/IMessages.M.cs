@@ -84,6 +84,8 @@ public partial interface IMessages
     string Machines_StopsAtLogoutAnyone { get; }
     string Machines_Header { get; }
     string Machines_HeaderDown { get; }
+    string Machines_ShowDown { get; }
+    string Machines_HideDown { get; }
     string Menu_Rename { get; }
     string Menu_Pin { get; }
     string Menu_Unpin { get; }

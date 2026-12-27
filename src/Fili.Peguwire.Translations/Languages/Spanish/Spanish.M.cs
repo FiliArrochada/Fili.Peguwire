@@ -80,6 +80,8 @@ public partial class Spanish
     public string Machines_StopsAtLogoutAnyone => "Los programas se detienen cuando termina la última sesión";
     public string Machines_Header => "Máquinas";
     public string Machines_HeaderDown => "Máquinas · {0} sin conexión";
+    public string Machines_ShowDown => "Mostrar las máquinas sin conexión";
+    public string Machines_HideDown => "Ocultar las máquinas sin conexión";
     public string Menu_Rename => "Cambiar nombre…";
     public string Menu_Pin => "Fijar";
     public string Menu_Unpin => "Desfijar";

@@ -1724,12 +1724,13 @@ public sealed class ViewTests : IAsyncDisposable
         {
             var panel = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MachinesPanel");
             Assert.True(panel.IsEffectivelyVisible);
+            ShowDownLines(panel);                                                        // behind the (i) until pressed (D109)
             Capture(window, "machines-panel");
             var gondor = _vm.Machines.Items.Single();
             Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == gondor.LogoutNote);
             Assert.Single(panel.GetVisualDescendants().OfType<PathIcon>(), i => i.IsEffectivelyVisible && i.Foreground == i.FindResource("FiliWarningTextBrush"));
 
-            var reconnect = Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible);
+            var reconnect = Assert.Single(panel.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Name != "DownToggle");
             Assert.Null(reconnect.Content as string);                                    // an icon, not a word
             Assert.Equal(Tr.Main_Reconnect, AutomationProperties.GetName(reconnect));
             Assert.Equal(Tr.Main_Reconnect, ToolTip.GetTip(reconnect));
@@ -2883,9 +2884,11 @@ public sealed class ViewTests : IAsyncDisposable
             box.Connection.IsConnected = false;
             here.Joined.Apply([new MachineView { Name = "box-m", Target = "bridge", Id = "core-b", Host = "box", Version = "0.1.22", State = MachineStates.Unreachable }]);
             Settle();
+            Assert.True(machines.IsEffectivelyVisible);
+            Assert.DoesNotContain(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "scratch-b");
+            ShowDownLines(machines);                                                     // behind the (i) until pressed (D109)
             Capture(window, "computers-away-dark");
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<TreeViewItem>(), i => i.DataContext is ComputerNodeViewModel n && n.Machine == box);
-            Assert.True(machines.IsEffectivelyVisible);
             Assert.Single(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "scratch-b");
             Assert.DoesNotContain(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "box-m");
             Assert.Contains(machines.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Fmt(Tr.Machines_HeaderDown, 1));
@@ -2896,6 +2899,65 @@ public sealed class ViewTests : IAsyncDisposable
             window.Close();
             await vm.CloseAsync();
             await DoneAsync();
+        }
+    }
+
+    /// <summary>Presses the Machines pane's (i) button, which shows the lines that are not connected (D109).</summary>
+    void ShowDownLines(Control panel)
+    {
+        var toggle = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DownToggle");
+        Assert.True(toggle.IsEffectivelyVisible);
+        toggle.Command!.Execute(null);
+        Settle();
+    }
+
+    /// <summary>
+    /// The machines that are not connected wait behind the Machines heading's (i) button (owner, D109): hidden at
+    /// first, the heading still counting them; the button shows them and hides them again, its words saying which.
+    /// A connected machine is always listed.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task The_machines_that_are_not_connected_wait_behind_the_info_button()
+    {
+        App.ApplyTheme(Themes.Dark);
+        _vm.Machines.Apply([
+            new MachineView { Name = "gondor", Host = "gondor.lan", State = MachineStates.Unreachable, Why = "ssh: timeout" },
+            new MachineView { Name = "rohan", Host = "rohan.lan", State = MachineStates.Connected },
+        ]);
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view);
+        try
+        {
+            var panel = view.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "MachinesPanel");
+            var toggle = panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "DownToggle");
+            bool Shows(string text) => panel.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == text);
+
+            Assert.True(panel.IsEffectivelyVisible);
+            Assert.True(Shows(Fmt(Tr.Machines_HeaderDown, 1)));                         // counted while hidden
+            Assert.True(Shows("rohan"));
+            Assert.False(Shows("gondor"));
+            Assert.True(toggle.IsEffectivelyVisible);
+            Assert.Null(toggle.Content as string);                                      // an icon, not a word
+            Assert.Equal(Tr.Machines_ShowDown, AutomationProperties.GetName(toggle));
+            Assert.Equal(Tr.Machines_ShowDown, ToolTip.GetTip(toggle));
+            Capture(window, "machines-down-hidden");
+
+            toggle.Command!.Execute(null);
+            Settle();
+            Assert.True(Shows("gondor"));
+            Assert.True(Shows("rohan"));
+            Assert.Equal(Tr.Machines_HideDown, AutomationProperties.GetName(toggle));
+            Assert.Equal(Tr.Machines_HideDown, ToolTip.GetTip(toggle));
+            Capture(window, "machines-down-shown");
+
+            toggle.Command!.Execute(null);
+            Settle();
+            Assert.False(Shows("gondor"));
+            AssertNoProblems();
+        }
+        finally
+        {
+            await DoneAsync(window);
         }
     }
 

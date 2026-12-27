@@ -35,6 +35,40 @@ public class MachinesPaneTests
     }
 
     [Fact]
+    public void The_lines_not_connected_start_hidden_behind_the_toggle_and_a_connected_one_always_shows()
+    {
+        var (machines, pane) = Pane();
+        pane.SyncAway([], []);
+
+        Assert.False(pane.ShowsDown);                                       // hidden at every start (C14)
+        Assert.Empty(pane.ShownMachines);
+        Assert.Equal(["box-m", "other"], pane.PaneMachines.Select(m => m.Name)); // still listed, still counted
+        Assert.Equal(Fmt(Tr.Machines_HeaderDown, 2), pane.MachinesPaneHeader);
+        Assert.True(pane.HasDown);
+        Assert.Equal(Tr.Machines_ShowDown, pane.DownToggleName);
+
+        var told = new List<string?>();
+        pane.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        pane.ToggleDownCommand.Execute(null);
+        Assert.Equal(["box-m", "other"], pane.ShownMachines.Select(m => m.Name));
+        Assert.Equal(Tr.Machines_HideDown, pane.DownToggleName);
+        Assert.Contains(nameof(MachinesPaneViewModel.DownToggleName), told);
+
+        pane.ToggleDownCommand.Execute(null);
+        Assert.Empty(pane.ShownMachines);
+
+        machines.Apply([Machine("box-m", MachineStates.Connected, "core-b"), Machine("other", MachineStates.Unreachable, "core-c")]);
+        pane.SyncAway([], []);
+        Assert.Equal(["box-m"], pane.ShownMachines.Select(m => m.Name));    // connected: shown while the rest hide
+        Assert.True(pane.HasDown);
+
+        machines.Apply([Machine("box-m", MachineStates.Connected, "core-b"), Machine("other", MachineStates.Connected, "core-c")]);
+        pane.SyncAway([], []);
+        Assert.False(pane.HasDown);                                         // nothing to show: no (i) button
+        Assert.Equal(["box-m", "other"], pane.ShownMachines.Select(m => m.Name));
+    }
+
+    [Fact]
     public void The_heading_is_told_again_when_the_cores_machines_change()
     {
         var (machines, pane) = Pane();

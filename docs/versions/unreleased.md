@@ -18,6 +18,9 @@ do first. The rules are in README.md. -->
 
 ### Improved
 
+- **Computers that are not connected no longer fill the sidebar.** Under *Machines*, their lines now wait
+  behind an (i) button beside the heading, which still says how many are not connected. Press it to show
+  them, with why and their reconnect button, and again to hide them.
 - **The Pasture's settings on a phone and in the browser.** Settings now shows them there too: opening on
   the Pasture, seasons, quiet sheep and the shepherd's shirt. The bleat stays a computer's, as a phone or
   a page has no sound for it.

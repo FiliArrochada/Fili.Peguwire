@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Fili.Peguwire.Common;
 using static Fili.Peguwire.Localization.Texts;
 
@@ -42,6 +43,26 @@ public sealed partial class MachinesPaneViewModel : ObservableObject
 
     partial void OnHasAwayComputersChanged(bool value) => OnPaneChanged();
 
+    /// <summary>
+    /// Whether the lines that are not connected show (owner, D109): hidden behind the heading's (i) button, which shows
+    /// and hides them; the heading still counts them. Hidden at every start, never remembered (C14).
+    /// </summary>
+    [ObservableProperty] private bool _showsDown;
+
+    partial void OnShowsDownChanged(bool value) => OnPaneChanged();
+
+    [RelayCommand]
+    void ToggleDown() => ShowsDown = !ShowsDown;
+
+    /// <summary>The core's machines on show: the connected ones always, the rest only while <see cref="ShowsDown"/>.</summary>
+    public ObservableCollection<MachineItemViewModel> ShownMachines { get; } = [];
+
+    /// <summary>Whether any line is not connected, so the (i) button has something to show.</summary>
+    public bool HasDown => PaneMachines.Any(m => !m.IsConnected) || HasAwayComputers;
+
+    /// <summary>The (i) button's tooltip and spoken name: what pressing it does now.</summary>
+    public string DownToggleName => ShowsDown ? Tr.Machines_HideDown : Tr.Machines_ShowDown;
+
     /// <summary>Shown when either list has a line.</summary>
     public bool ShowsMachinesPane => PaneMachines.Count > 0 || HasAwayComputers;
 
@@ -65,6 +86,9 @@ public sealed partial class MachinesPaneViewModel : ObservableObject
 
     void OnPaneChanged()
     {
+        ShownMachines.SyncTo(PaneMachines.Where(m => ShowsDown || m.IsConnected).ToList());
+        OnPropertyChanged(nameof(HasDown));
+        OnPropertyChanged(nameof(DownToggleName));
         OnPropertyChanged(nameof(ShowsMachinesPane));
         OnPropertyChanged(nameof(MachinesPaneHeader));
     }

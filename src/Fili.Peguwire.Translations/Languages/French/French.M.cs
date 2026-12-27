@@ -80,6 +80,8 @@ public partial class French
     public string Machines_StopsAtLogoutAnyone => "Les programmes s’arrêtent à la fin de la dernière session";
     public string Machines_Header => "Machines";
     public string Machines_HeaderDown => "Machines · {0} non connectées";
+    public string Machines_ShowDown => "Afficher les machines non connectées";
+    public string Machines_HideDown => "Masquer les machines non connectées";
     public string Menu_Rename => "Renommer…";
     public string Menu_Pin => "Épingler";
     public string Menu_Unpin => "Désépingler";

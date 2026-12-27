@@ -436,7 +436,9 @@ static, built once per test process, so each has its own `// Stryker disable all
 - **Does:** the sidebar's *Machines* lists the machines the connected core added, then each computer here that
   is not connected (D99; its heading counts both: *Machines · 2 not connected*), each with the host it
   reached and its line (connected, connecting, needs login, unreachable); their terminals show in the
-  list as `machine/tN`. Its reconnect icon (tooltip *Reconnect*) asks the core to dial one again. A
+  list as `machine/tN`. The lines that are not connected wait behind the heading's (i) button (D109), hidden at
+  every start (C14) while the heading still counts them; the button shows them and hides them again, its
+  tooltip and spoken name saying which (`MachinesPaneViewModel.ShowsDown`, `ShownMachines`). Its reconnect icon (tooltip *Reconnect*) asks the core to dial one again. A
   machine whose programs stop at logout says so, with the warning sign. It is drawn by the same
   `ComputerLine` template as a computer not connected (D99), and its reconnect is the `ReconnectButton`
   every computer row uses, the tree's included (`Connection/IComputerLine.cs`, D81). A machine that is also
