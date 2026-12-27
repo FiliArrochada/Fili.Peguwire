@@ -576,6 +576,9 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     [InlineData("@core-b:machine/t3", "core-b", "machine/t3")]
     [InlineData("@nocolon", null, "@nocolon")]
     [InlineData("@:t1", null, "@:t1")]
+    [InlineData("@a:b", "a", "b")] // the shortest marked value
+    [InlineData("@a:", null, "@a:")] // no address after the core
+    [InlineData("ab:cd", null, "ab:cd")] // a colon without the mark
     public void A_pane_value_names_a_core_and_an_address(string pane, string? core, string address) =>
         Assert.Equal((core, address), PaneRef.Parse(pane));
 

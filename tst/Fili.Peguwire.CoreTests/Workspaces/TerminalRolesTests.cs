@@ -15,6 +15,16 @@ public sealed class TerminalRolesTests
     [InlineData(" Lead ", "lead")]
     [InlineData("db-2", "db-2")]
     [InlineData("", "")]
+    [InlineData(null, "")]
+    [InlineData("a", "a")]
+    [InlineData("zed", "zed")]
+    [InlineData("ba-z09", "ba-z09")]
+    [InlineData("b`", null)]
+    [InlineData("b{", null)]
+    [InlineData("b/", null)]
+    [InlineData("b:", null)]
+    [InlineData("`b", null)]
+    [InlineData("{b", null)]
     [InlineData("   ", "")]
     [InlineData("2nd", null)]
     [InlineData("t7", null)]
@@ -25,7 +35,7 @@ public sealed class TerminalRolesTests
     [InlineData("lead/1", null)]
     [InlineData("chefe-é", null)]
     [InlineData("abcdefghijabcdefghijabcdefghijabc", null)]
-    public void A_role_is_a_letter_then_letters_digits_or_hyphens(string text, string? role) =>
+    public void A_role_is_a_letter_then_letters_digits_or_hyphens(string? text, string? role) =>
         Assert.Equal(role, TerminalRoles.Normalize(text));
 
     [Fact]
@@ -37,5 +47,14 @@ public sealed class TerminalRolesTests
             "lead", t => t.Labels, t => t.IsLive, t => t.Address);
 
         Assert.Equal("t9", holder?.Address);
+    }
+
+    [Fact]
+    public void Two_holders_with_addresses_of_one_length_give_the_lower_one()
+    {
+        var holder = TerminalRoles.Holder(new[] { "t5", "t3", "t7" }.Select(a => new Terminal { Address = a, State = "live", Labels = Role("lead") }),
+            "lead", t => t.Labels, t => t.IsLive, t => t.Address);
+
+        Assert.Equal("t3", holder?.Address);
     }
 }
