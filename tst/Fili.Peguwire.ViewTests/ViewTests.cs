@@ -2952,46 +2952,147 @@ public sealed class ViewTests : IAsyncDisposable
         var window = Show(list, 320, 240);
         try
         {
-            var before = Frame(window);
-            var row = list.ContainerFromIndex(1)!;
-            row.Focus(NavigationMethod.Tab);
-            var after = Frame(window);
-            Capture(window, "list-row-focus-ring");
-
-            var width = (int)window.ClientSize.Width;
-            var height = (int)window.ClientSize.Height;
-            var at = row.TranslatePoint(default, window)!.Value;
-            var (left, top) = ((int)Math.Floor(at.X), (int)Math.Floor(at.Y));
-            var (right, bottom) = ((int)Math.Ceiling(at.X + row.Bounds.Width), (int)Math.Ceiling(at.Y + row.Bounds.Height));
-            bool Changed(int x, int y) => !before.AsSpan((y * width + x) * 4, 4).SequenceEqual(after.AsSpan((y * width + x) * 4, 4));
-            bool Any(int x0, int x1, int y0, int y1)
-            {
-                for (var y = Math.Max(0, y0); y < Math.Min(height, y1); y++)
-                    for (var x = Math.Max(0, x0); x < Math.Min(width, x1); x++)
-                        if (Changed(x, y))
-                            return true;
-                return false;
-            }
-
-            const int band = 3;
-            var middleX = (left + right) / 2;
-            var middleY = (top + bottom) / 2;
-            Assert.True(Any(middleX - 4, middleX + 4, top, top + band), "no ring along the row's top");
-            Assert.True(Any(middleX - 4, middleX + 4, bottom - band, bottom), "no ring along the row's bottom");
-            Assert.True(Any(left, left + band, middleY - 2, middleY + 2), "no ring along the row's left");
-            Assert.True(Any(right - band, right, middleY - 2, middleY + 2), "no ring along the row's right");
-            Assert.False(Any(0, width, 0, top) || Any(0, width, bottom, height) || Any(0, left, top, bottom) || Any(right, width, top, bottom),
-                "the ring drew outside its row");
+            AssertRingInside(window, list.ContainerFromIndex(1)!, "list-row-focus-ring", left: list.ContainerFromIndex(0)!);
         }
         finally
         {
             await DoneAsync(window);
         }
+    }
 
-        static byte[] Frame(Window window)
+    /// <summary>
+    /// A tree row given keyboard focus draws its whole ring inside the row, as a list row does (theme 1.2.6,
+    /// 2026-12-27): the sidebar is a tree.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_tree_rows_focus_ring_draws_all_four_sides_inside_the_row()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var tree = new TreeView { ItemsSource = new[] { "First", "Second", "Third" } };
+        var window = Show(tree, 320, 240);
+        try
         {
+            AssertRingInside(window, tree.ContainerFromIndex(1)!, "tree-row-focus-ring", left: tree.ContainerFromIndex(0)!);
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// A menu row given keyboard focus draws its whole ring inside the row, as a list row does (theme 1.2.6,
+    /// 2026-12-27): the row menus and the layout and language menus are all <see cref="MenuFlyout"/>s.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_menu_rows_focus_ring_draws_all_four_sides_inside_the_row()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var menu = new MenuFlyout();
+        foreach (var words in new[] { "First", "Second", "Third" })
+            menu.Items.Add(new MenuItem { Header = words });
+        var button = new Button { Content = "Open", Flyout = menu, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        var window = Show(button, 320, 240);
+        try
+        {
+            menu.ShowAt(button);
             Settle();
-            using var frame = window.CaptureRenderedFrame()!;
+            Assert.True(menu.IsOpen);
+            // An opened menu focuses its first row: its ring moves to the next, as an arrow key moves it.
+            var first = (MenuItem)menu.Items[0]!;
+            first.Focus(NavigationMethod.Tab);
+            var row = (MenuItem)menu.Items[1]!;
+            AssertRingInside(TopLevel.GetTopLevel(row)!, row, "menu-row-focus-ring", left: first);
+            menu.Hide();
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+    }
+
+    /// <summary>
+    /// Focuses <paramref name="row"/> by keyboard and checks that its ring changed the top, bottom, left and right
+    /// of the row and nothing outside it, in the frames <paramref name="top"/> draws. Focus goes to <paramref name="left"/>
+    /// in between, which may change too.
+    /// </summary>
+    static void AssertRingInside(TopLevel top, Control row, string capture, Control left)
+    {
+        var before = Still(top);
+        // The same focus with the ring off first: the state layer's tint alone, so the sides found are the ring's own.
+        top.Resources["FiliFocusRing"] = false;
+        row.Focus(NavigationMethod.Tab);
+        var tinted = Still(top);
+        left.Focus(NavigationMethod.Tab);
+        top.Resources.Remove("FiliFocusRing");
+        Still(top);
+        row.Focus(NavigationMethod.Tab);
+        var after = Still(top);
+        if (top is Window window)
+            Capture(window, capture);
+
+        var width = (int)top.ClientSize.Width;
+        var height = (int)top.ClientSize.Height;
+        var at = row.TranslatePoint(default, top)!.Value;
+        var was = new Rect(left.TranslatePoint(default, top)!.Value, left.Bounds.Size);
+        var (rowLeft, firstY) = ((int)Math.Floor(at.X), (int)Math.Floor(at.Y));
+        var (right, bottom) = ((int)Math.Ceiling(at.X + row.Bounds.Width), (int)Math.Ceiling(at.Y + row.Bounds.Height));
+        bool Changed(int x, int y) => !before.AsSpan((y * width + x) * 4, 4).SequenceEqual(after.AsSpan((y * width + x) * 4, 4));
+        bool Ring(int x, int y) => !tinted.AsSpan((y * width + x) * 4, 4).SequenceEqual(after.AsSpan((y * width + x) * 4, 4));
+        bool Any(int x0, int x1, int y0, int y1)
+        {
+            for (var y = Math.Max(0, y0); y < Math.Min(height, y1); y++)
+                for (var x = Math.Max(0, x0); x < Math.Min(width, x1); x++)
+                    if (Ring(x, y))
+                        return true;
+            return false;
+        }
+
+        const int band = 3;
+        var middleX = (rowLeft + right) / 2;
+        var middleY = (firstY + bottom) / 2;
+        var ringed = new List<(int X, int Y)>();
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                if (Ring(x, y))
+                    ringed.Add((x, y));
+        Assert.True(ringed.Count > 0, "no ring at all: the frame with the ring off is the same");
+        var seen = $"ring in ({ringed.Min(p => p.X)},{ringed.Min(p => p.Y)})-({ringed.Max(p => p.X)},{ringed.Max(p => p.Y)}), row ({rowLeft},{firstY})-({right},{bottom})";
+        Assert.True(Any(middleX - 4, middleX + 4, firstY, firstY + band), $"no ring along the row's top; {seen}");
+        Assert.True(Any(middleX - 4, middleX + 4, bottom - band, bottom), $"no ring along the row's bottom; {seen}");
+        Assert.True(Any(rowLeft, rowLeft + band, middleY - 2, middleY + 2), $"no ring along the row's left; {seen}");
+        Assert.True(Any(right - band, right, middleY - 2, middleY + 2), $"no ring along the row's right; {seen}");
+        var outside = new List<(int X, int Y)>();
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                if ((x < rowLeft || x >= right || y < firstY || y >= bottom) && !was.Contains(new Point(x + 0.5, y + 0.5)) && Changed(x, y))
+                    outside.Add((x, y));
+        Assert.True(outside.Count == 0,
+            $"the ring drew outside its row ({rowLeft},{firstY})-({right},{bottom}) of {width}x{height}: {outside.Count} pixels in "
+            + (outside.Count == 0 ? "" : $"({outside.Min(p => p.X)},{outside.Min(p => p.Y)})-({outside.Max(p => p.X)},{outside.Max(p => p.Y)})"));
+
+        // A frame once nothing moves any more: a menu fades in as it opens.
+        static byte[] Still(TopLevel top)
+        {
+            var frame = Frame(top);
+            for (var i = 0; i < 40; i++)
+            {
+                Thread.Sleep(25); // a menu's fade runs on the clock, not on ticks
+                var again = Frame(top);
+                if (again.AsSpan().SequenceEqual(frame))
+                    return frame;
+                frame = again;
+            }
+            throw new InvalidOperationException("the frame never stopped changing");
+        }
+
+        static byte[] Frame(TopLevel top)
+        {
+            // Drawn again whole: an open menu's fade ends without anything asking for a new frame.
+            foreach (var visual in top.GetVisualDescendants())
+                visual.InvalidateVisual();
+            Settle();
+            using var frame = top.CaptureRenderedFrame()!;
             var bytes = new byte[frame.PixelSize.Width * frame.PixelSize.Height * 4];
             var handle = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
             try

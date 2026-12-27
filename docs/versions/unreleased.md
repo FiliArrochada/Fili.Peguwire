@@ -42,7 +42,7 @@ do first. The rules are in README.md. -->
   one kept before is rewritten the first time Peguwire reads it.
 - **The keyboard focus ring stays inside what scrolls.** In Settings, a field scrolled half out of
   sight drew its focus ring over the dialog's title. The ring now stops at the edge of the scrolling
-  area, as the field does, and a list or menu row draws its whole ring inside the row.
+  area, as the field does, and a list, menu or sidebar row draws its whole ring inside the row.
 - **No "This computer" house in the Pasture on a phone or in the browser.** Before you pair one with a
   computer, the Pasture showed an offline house with *Reconnect*, though there is no computer to reach.
   It now shows an empty meadow that says to pair a computer, with a button to do it, and once you
