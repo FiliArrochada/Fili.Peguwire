@@ -136,9 +136,18 @@ public sealed class MachineRegistryTests : IDisposable
         Assert.Same(box, registry.Find("profile:box"));
     }
 
-    MainViewModel Window(MachineRegistry registry) =>
-        new(registry, _settings, _ui, () => throw new InvalidOperationException("no pane attaches here"), NullLoggerFactory.Instance,
+    /// <summary>
+    /// The window over <paramref name="registry"/>, its computers' supervisors stopped once it has started them: their
+    /// first attempt fails on another thread, and a failure landing after the test set a state would undo it mid-test.
+    /// </summary>
+    async Task<MainViewModel> WindowAsync(MachineRegistry registry)
+    {
+        var vm = new MainViewModel(registry, _settings, _ui, () => throw new InvalidOperationException("no pane attaches here"), NullLoggerFactory.Instance,
             new Fili.Peguwire.Updates.UpdatesViewModel(new Fili.Peguwire.Updates.NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        foreach (var machine in registry.All)
+            await machine.Supervisor.DisposeAsync();
+        return vm;
+    }
 
     [Fact]
     public async Task The_window_opens_on_the_computer_shown_last_and_takes_each_badge_from_settings()
@@ -147,7 +156,7 @@ public sealed class MachineRegistryTests : IDisposable
         _settings.Update(s => s with { LastComputer = "profile:box", Connections = _profiles, LocalBadge = "ME" });
         using var registry = Registry();
 
-        var vm = Window(registry);
+        var vm = await WindowAsync(registry);
         foreach (var machine in registry.All)
             machine.Connection.IsConnected = true;   // a computer not connected has no node (D99)
 
@@ -165,7 +174,7 @@ public sealed class MachineRegistryTests : IDisposable
         _settings.Update(s => s with { Sidebar = SidebarLooks.OneList, Connections = _profiles });
         using var registry = Registry();
 
-        var vm = Window(registry);
+        var vm = await WindowAsync(registry);
 
         Assert.True(vm.Sidebar.IsOneList);
         Assert.False(vm.Sidebar.ShowsComputerNodes);                     // the header says Workspaces again
@@ -190,7 +199,7 @@ public sealed class MachineRegistryTests : IDisposable
         _profiles = [new("box", "ssh box hc connect")];
         _settings.Update(s => s with { Connections = _profiles });
         using var registry = Registry();
-        var vm = Window(registry);
+        var vm = await WindowAsync(registry);
         var box = registry.All.Single(m => m.Key == "profile:box");
         string[] Nodes() => vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Select(n => n.Machine.Key).ToArray();
         string[] Away() => vm.MachinesPane.AwayComputers.Select(r => r.Machine.Key).ToArray();
