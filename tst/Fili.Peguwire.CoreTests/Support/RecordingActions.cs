@@ -55,7 +55,14 @@ sealed class RecordingActions : ITerminalActions
         return Task.FromResult<string?>(null);
     }
 
-    public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
+    public Task<string?> KeepAsync(string address, bool keep)
+    {
+        Kept.Add((address, keep));
+        return Task.FromResult<string?>(null);
+    }
+
+    /// <summary>Keep asked of each terminal, in order.</summary>
+    public List<(string Address, bool Keep)> Kept { get; } = [];
 
     public Task<string?> EndAsync(string address)
     {
@@ -77,10 +84,13 @@ sealed class RecordingActions : ITerminalActions
             : Starts is { } address ? (address, null) : (null, "not here"));
     }
 
+    /// <summary>Why typing fails; null: it is typed.</summary>
+    public string? SendFails { get; set; }
+
     public Task<string?> SendAsync(string address, string line)
     {
         Sent.Add((address, line));
-        return Task.FromResult<string?>(null);
+        return Task.FromResult(SendFails);
     }
 
     public Task<(bool Ended, string? Error)> SendAndWaitAsync(string address, string line, TimeSpan limit, CancellationToken cancellationToken = default)

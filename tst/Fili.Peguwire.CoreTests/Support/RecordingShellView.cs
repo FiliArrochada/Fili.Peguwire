@@ -37,6 +37,9 @@ internal sealed class RecordingShellView : IShellView
     /// <summary>What prompts answer, in turn; null (cancelled) once none is left.</summary>
     public Queue<string?> Answers { get; } = new();
 
+    /// <summary>Each prompt's title and the text it starts with, in order.</summary>
+    public List<(string Title, string Text)> Prompted { get; } = [];
+
     Task Done(string what)
     {
         Did.Add(what);
@@ -67,6 +70,7 @@ internal sealed class RecordingShellView : IShellView
     Task<string?> IShellView.Prompt(string title, string text, string? hint)
     {
         Did.Add("prompt");
+        Prompted.Add((title, text));
         return Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     }
 
