@@ -8,6 +8,15 @@ public sealed class AgentSkillTests
     readonly string _text = AgentSkill.Text(new Version(1, 2, 3, 4));
 
     [Fact]
+    public void Only_an_agent_that_reads_skills_is_offered_one_by_its_lower_case_name()
+    {
+        Assert.True(AgentSkill.Supports("claude"));
+        Assert.True(AgentSkill.Supports("cline"));
+        Assert.False(AgentSkill.Supports("Claude"));
+        Assert.False(AgentSkill.Supports("aider"));
+    }
+
+    [Fact]
     public void It_opens_with_front_matter_naming_the_skill_and_saying_who_wrote_it_and_which_version()
     {
         Assert.StartsWith("---\nname: peguwire\ndescription: ", _text);

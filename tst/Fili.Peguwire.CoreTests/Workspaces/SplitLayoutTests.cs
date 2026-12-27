@@ -107,6 +107,7 @@ public class SplitLayoutTests
         Assert.Same(tab, tab.WithRatio("a", 0.3));                       // a pane, not a divider
         Assert.Same(tab, tab.GrowPane(5, SplitDirections.Row, 0.1));
         Assert.Same(tab, tab.RemovePane(5));
+        Assert.Same(tab, tab.WithPane(5, "c"));
         Assert.Null(tab.Tree.At("aa"));                                 // past a pane
         Assert.Null(SplitGeometry.Neighbour(SplitGeometry.Rects(tab.Tree), 5, 1, 0));
     }

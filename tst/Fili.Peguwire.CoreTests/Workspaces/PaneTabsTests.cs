@@ -53,6 +53,14 @@ public class PaneTabsTests
     }
 
     [Fact]
+    public void A_look_stored_as_null_is_read_as_none()
+    {
+        var read = WorkspaceDocument.Parse(System.Text.Json.JsonDocument.Parse("""{"looks":{"a":null,"b":{"scheme":"Campbell"}}}""").RootElement);
+
+        Assert.Equal(["b"], read.Looks!.Keys);
+    }
+
+    [Fact]
     public void What_an_agent_ran_is_stored_only_once_known_and_goes_with_its_terminal()
     {
         var plain = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t");
