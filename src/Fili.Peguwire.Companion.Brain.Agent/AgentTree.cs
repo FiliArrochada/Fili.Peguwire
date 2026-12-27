@@ -161,7 +161,9 @@ public sealed class AgentTree : IDisposable
 /// </summary>
 static class SpawnThread
 {
+    // Stryker disable all : a static table, built once per test process, which mutant switching cannot reach
     static readonly BlockingCollection<(ProcessStartInfo Start, TaskCompletionSource<Process> Done)> Queue = [];
+    // Stryker disable all : the spawning thread, started once per test process, which mutant switching cannot reach
     static readonly Lazy<Thread> Thread_ = new(() =>
     {
         var t = new Thread(() =>

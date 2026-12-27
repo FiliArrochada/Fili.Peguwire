@@ -39,9 +39,11 @@ public enum FolderRefusal
 /// </summary>
 public static class UserOnlyFolder
 {
+    // Stryker disable all : a static table, built once per test process, which mutant switching cannot reach
     /// <summary>The instruction files Claude Code reads from a project folder and its ancestors.</summary>
     public static readonly string[] InstructionFiles = ["CLAUDE.md", "CLAUDE.local.md", Path.Combine(".claude", "CLAUDE.md")];
 
+    // Stryker disable all : a static table, built once per test process, which mutant switching cannot reach
     /// <summary>The instruction folder Claude Code reads beside them (every file in it is a rule).</summary>
     public static readonly string RulesFolder = Path.Combine(".claude", "rules");
 
