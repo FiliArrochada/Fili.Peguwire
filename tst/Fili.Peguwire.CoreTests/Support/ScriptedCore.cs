@@ -40,8 +40,8 @@ sealed class ScriptedCore : IAsyncDisposable
     public string? FailGets { get; set; }
 
     /// <summary>
-    /// Answers for methods it does not serve itself, by method name: from the call's parameters, a result's JSON or
-    /// an error. Each call's parameters are kept in <see cref="Requests"/>.
+    /// Answers for methods it does not serve itself, and for <c>terminal.attach</c> in place of its own, by method
+    /// name: from the call's parameters, a result's JSON or an error. Each call's parameters are kept in <see cref="Requests"/>.
     /// </summary>
     public Dictionary<string, Func<JsonElement, Scripted>> Answers { get; } = new(StringComparer.Ordinal);
 
@@ -196,7 +196,7 @@ sealed class ScriptedCore : IAsyncDisposable
                 _documents[name] = (parameters.GetProperty("value").GetRawText(), current + 1);
                 return Result(id, $$"""{"version":{{current + 1}}}""");
             }
-            case "terminal.attach":
+            case "terminal.attach" when !Answers.ContainsKey(method):
             {
                 var terminal = TerminalJson(parameters.GetProperty("terminal").GetString()!);
                 return Result(id, $$"""{"channel":{{StreamChannel}},"terminal":{{terminal}},"resize_notifications":true,"automatic_input":true}""");
