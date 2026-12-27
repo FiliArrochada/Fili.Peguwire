@@ -75,6 +75,43 @@ public class SplitLayoutTests
     }
 
     [Fact]
+    public void Rows_stack_two_panes_and_every_preset_is_offered_in_menu_order()
+    {
+        var rects = SplitGeometry.Rects(LayoutPresets.Tree(LayoutPresets.Rows));
+
+        Assert.Equal(new UnitRect(0, 0, 1, 0.5), rects[0]);
+        Assert.Equal(new UnitRect(0, 0.5, 1, 0.5), rects[1]);
+        Assert.Equal([LayoutPresets.Single, LayoutPresets.Columns, LayoutPresets.Rows, LayoutPresets.Grid], LayoutPresets.All);
+    }
+
+    [Fact]
+    public void A_dividers_line_is_across_for_columns_and_down_for_rows()
+    {
+        // a | (b over c): the line between a and the right half is across at x 0.7; the one between b and c,
+        // in the right half only, is down at y 0.4.
+        var tab = Tab(LayoutPresets.Columns, "a", "b").WithRatio("", 0.7).SplitPane(1, SplitSide.Bottom, "c")!.Value.Tab;
+        var dividers = SplitGeometry.Dividers(tab.Tree);
+        var across = Assert.Single(dividers, d => d.Dir == SplitDirections.Row);
+        var down = Assert.Single(dividers, d => d.Dir == SplitDirections.Column);
+        down = down with { Ratio = 0.4 };
+
+        Assert.Equal(0.7, across.Position, 6);
+        Assert.Equal(0.4, down.Position, 6);
+    }
+
+    [Fact]
+    public void An_edit_of_a_pane_or_divider_that_is_not_there_changes_nothing()
+    {
+        var tab = Tab(LayoutPresets.Columns, "a", "b");
+
+        Assert.Same(tab, tab.WithRatio("a", 0.3));                       // a pane, not a divider
+        Assert.Same(tab, tab.GrowPane(5, SplitDirections.Row, 0.1));
+        Assert.Same(tab, tab.RemovePane(5));
+        Assert.Null(tab.Tree.At("aa"));                                 // past a pane
+        Assert.Null(SplitGeometry.Neighbour(SplitGeometry.Rects(tab.Tree), 5, 1, 0));
+    }
+
+    [Fact]
     public void Focus_moves_to_the_pane_beside_it_on_screen()
     {
         // a | b over c: from c, up is a (more overlap than b); from b, left is a; from a, down is c.

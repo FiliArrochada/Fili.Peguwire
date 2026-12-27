@@ -42,6 +42,17 @@ public class PaneTabsTests
     }
 
     [Fact]
+    public void A_terminal_started_again_looks_as_the_old_one_did()
+    {
+        var document = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t").WithTab("w", "t", _ => One("a"))
+            .WithLook("a", l => l with { Scheme = "Campbell" });
+
+        var again = document.Replacing("a", "a2");
+
+        Assert.Equal("Campbell", again.Looks!["a2"].Scheme);
+    }
+
+    [Fact]
     public void What_an_agent_ran_is_stored_only_once_known_and_goes_with_its_terminal()
     {
         var plain = WorkspaceDocument.Empty.AddWorkspace("w", "w", "t");
