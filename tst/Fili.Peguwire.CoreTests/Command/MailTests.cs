@@ -39,4 +39,62 @@ public sealed class MailTests
         Assert.Contains("\"later\"", doc.ToJson().GetRawText());
         Assert.False(MailDocument.Parse(JsonDocument.Parse("""{"v":2}""").RootElement).Writable);
     }
+
+    [Fact]
+    public void For_gives_the_unexpired_messages_it_is_asked_for_oldest_first()
+    {
+        const long now = 10L * 24 * 3600 * 1000;
+        var lifetime = (long)MailDocument.Lifetime.TotalMilliseconds;
+        var doc = MailDocument.Empty with
+        {
+            Messages =
+            [
+                new MailMessage { Id = "expired", To = "lead", At = now - lifetime, Text = "stale" },
+                new MailMessage { Id = "last-moment", To = "lead", At = now - lifetime + 1, Text = "just in time" },
+                new MailMessage { Id = "other", To = "worker", At = now, Text = "not for the lead" },
+                new MailMessage { Id = "newest", To = "lead", At = now, Text = "fresh" },
+            ],
+        };
+
+        Assert.Equal(["last-moment", "newest"], doc.For(m => m.To == "lead", now).Select(m => m.Id));
+        Assert.Equal(["other"], doc.For(m => m.To == "worker", now).Select(m => m.Id));
+        Assert.Equal(["last-moment", "other", "newest"], doc.Without([], now).Messages.Select(m => m.Id));
+    }
+
+    [Fact]
+    public void A_message_without_its_recipient_or_its_text_is_dropped()
+    {
+        var doc = MailDocument.Parse(JsonDocument.Parse("""
+            {"v":1,"messages":[
+              {"id":"no-to","text":"for nobody"},
+              {"id":"empty-to","to":"","text":"for nobody either"},
+              {"id":"null-text","to":"lead","text":null},
+              {"id":"kept","to":"lead","at":5,"text":"hi"}]}
+            """).RootElement);
+
+        var kept = Assert.Single(doc.Messages);
+        Assert.Equal("kept", kept.Id);
+        Assert.Equal("report", kept.Kind);                                   // a message written without a kind is a report
+        Assert.True(doc.Writable);
+    }
+
+    [Fact]
+    public void The_documents_name_words_and_fields_are_frozen()
+    {
+        Assert.Equal("peguwire.mail", MailDocument.Name);
+        Assert.Equal(["report", "task"], MailDocument.Kinds);
+        Assert.Equal(["done", "blocked", "waiting", "script"], MailDocument.States);
+        Assert.Equal("report", new MailMessage().Kind);
+
+        var full = MailDocument.Empty.With(new MailMessage
+        {
+            Id = "m1", To = "lead", From = "t2", FromRole = "worker", FromComputer = "laptop", At = 5, Kind = "task", State = "blocked", Text = "hi",
+        }, 5);
+        Assert.Equal(
+            """{"v":1,"messages":[{"id":"m1","to":"lead","from":"t2","from_role":"worker","from_computer":"laptop","at":5,"kind":"task","state":"blocked","text":"hi"}]}""",
+            full.ToJson().GetRawText());
+
+        var bare = MailDocument.Empty.With(new MailMessage { Id = "m2", To = "t7", At = 5, Text = "hi" }, 5);
+        Assert.Equal("""{"v":1,"messages":[{"id":"m2","to":"t7","at":5,"kind":"report","text":"hi"}]}""", bare.ToJson().GetRawText());
+    }
 }

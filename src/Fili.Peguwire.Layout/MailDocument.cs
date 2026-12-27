@@ -81,8 +81,12 @@ public sealed record MailDocument
         try
         {
             var read = value.Deserialize(MailJsonContext.Default.MailDocument) ?? Empty;
-            // The generator writes null over a default the JSON omits; a message without its id or text is dropped.
-            var messages = (read.Messages ?? []).Where(m => m is { Id.Length: > 0, To.Length: > 0, Text: not null }).ToList();
+            // The generator writes null over a default the JSON omits: a message without its id, recipient or text is
+            // dropped, and one without a kind is a report.
+            var messages = (read.Messages ?? [])
+                .Where(m => m is { Id.Length: > 0, To.Length: > 0, Text: not null })
+                .Select(m => m.Kind is null ? m with { Kind = "report" } : m)
+                .ToList();
             return read with { Messages = messages };
         }
         catch (JsonException)
