@@ -36,4 +36,64 @@ public class PixelArtTests
     [InlineData("Property \"/Gtk/EnableAnimations\" does not exist", null)]
     public void A_tool_answer_is_read_as_yes_no_or_nothing(string output, bool? expected) =>
         Assert.Equal(expected, Fili.Peguwire.Common.PlatformDefaults.BoolWord(output));
+
+    [Theory]
+    [InlineData("gtk-enable-animations=true\ngtk-enable-animations=false\n", false)] // the last one wins
+    [InlineData("my-gtk-enable-animations=false\n", null)]                           // another key that ends the same
+    [InlineData("=false\n", null)]                                                   // no key at all
+    [InlineData(" gtk-enable-animations =  TRUE \n", true)]
+    [InlineData("gtk-enable-animations=0\n", false)]
+    [InlineData("gtk-enable-animations=maybe\n", null)]
+    public void Only_the_whole_key_counts_in_a_settings_file(string ini, bool? expected) =>
+        Assert.Equal(expected, Fili.Peguwire.Common.PlatformDefaults.GtkIniMotion(ini));
+
+    [Fact]
+    public void A_kde_speed_that_is_not_a_number_says_nothing() =>
+        Assert.Null(Fili.Peguwire.Common.PlatformDefaults.KdeMotion("AnimationDurationFactor=fast\n"));
+
+    [Fact]
+    public void On_Linux_the_first_source_that_answers_wins_and_none_means_yes()
+    {
+        using var config = new TempFolder("peguwire-motion-");
+        var asked = new List<string>();
+        var answers = new Dictionary<string, string?>();
+        string? Run(string tool, string[] args)
+        {
+            asked.Add(tool + " " + string.Join(' ', args));
+            return answers.GetValueOrDefault(tool);
+        }
+        bool Allows(string desktop)
+        {
+            asked.Clear();
+            return Fili.Peguwire.Common.PlatformDefaults.LinuxAllowsMotion(config.Path, desktop, Run);
+        }
+        void Write(string relative, string text)
+        {
+            var path = Path.Combine(config.Path, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+
+        // Nothing anywhere: yes, after asking only xfconf (gsettings only on GNOME or Unity).
+        Assert.True(Allows("XFCE"));
+        Assert.Equal(["xfconf-query -c xsettings -p /Gtk/EnableAnimations"], asked);
+        answers["xfconf-query"] = "false\n";
+        Assert.False(Allows("XFCE"));
+
+        answers["gsettings"] = "true\n";
+        Assert.True(Allows("ubuntu:GNOME"));
+        Assert.Equal(["gsettings get org.gnome.desktop.interface enable-animations"], asked);
+        Assert.True(Allows("Unity"));
+        Assert.Equal("gsettings", asked[0].Split(' ')[0]);
+
+        // A file answers before any tool, GTK 4's before GTK 3's before KDE's.
+        answers.Clear(); // the tools say nothing from here on: each "no" below is a file's
+        Write("kdeglobals", "[KDE]\nAnimationDurationFactor=0\n");
+        Assert.False(Allows("KDE"));
+        Write(Path.Combine("gtk-3.0", "settings.ini"), "[Settings]\ngtk-enable-animations=true\n");
+        Assert.True(Allows("KDE"));
+        Write(Path.Combine("gtk-4.0", "settings.ini"), "[Settings]\ngtk-enable-animations=false\n");
+        Assert.False(Allows("GNOME"));
+        Assert.Empty(asked);
+    }
 }

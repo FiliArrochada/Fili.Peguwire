@@ -39,6 +39,25 @@ sealed class ScriptedCore : IAsyncDisposable
     /// <summary>When set, every <c>doc.get</c> answers this error kind instead.</summary>
     public string? FailGets { get; set; }
 
+    /// <summary>
+    /// Answers for methods it does not serve itself, by method name: from the call's parameters, a result's JSON or
+    /// an error. Each call's parameters are kept in <see cref="Requests"/>.
+    /// </summary>
+    public Dictionary<string, Func<JsonElement, Scripted>> Answers { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Every call answered from <see cref="Answers"/>: its method and its parameters' JSON, in order.</summary>
+    public List<(string Method, string Params)> Requests { get; } = [];
+
+    /// <summary>A scripted answer: a result's JSON, or an error's kind and hint.</summary>
+    public sealed record Scripted(string? Result, string? Error = null, string Hint = "")
+    {
+        public static Scripted Fails(string kind, string hint = "") => new(null, kind, hint);
+    }
+
+    /// <summary>A terminal as the core sends one, at <paramref name="address"/>.</summary>
+    public static string TerminalJson(string address, string state = "live") =>
+        $$"""{"address":"{{address}}","labels":{},"argv":["sh"],"cwd":"/","state":"{{state}}","created_ms":1,"screen":"exact","cols":80,"rows":24,"turn":0,"title":"","reported":false,"keep":false}""";
+
     public void Put(string name, string json)
     {
         lock (_documents)
@@ -179,9 +198,15 @@ sealed class ScriptedCore : IAsyncDisposable
             }
             case "terminal.attach":
             {
-                var address = parameters.GetProperty("terminal").GetString();
-                var terminal = $$"""{"address":"{{address}}","labels":{},"argv":["sh"],"cwd":"/","state":"live","created_ms":1,"screen":"exact","cols":80,"rows":24,"turn":0,"title":"","reported":false,"keep":false}""";
+                var terminal = TerminalJson(parameters.GetProperty("terminal").GetString()!);
                 return Result(id, $$"""{"channel":{{StreamChannel}},"terminal":{{terminal}},"resize_notifications":true,"automatic_input":true}""");
+            }
+            case var _ when Answers.TryGetValue(method, out var answer):
+            {
+                lock (Requests)
+                    Requests.Add((method, parameters.ValueKind == JsonValueKind.Undefined ? "" : parameters.GetRawText()));
+                var scripted = answer(parameters);
+                return scripted.Error is { } kind ? Error(id, kind, scripted.Hint) : Result(id, scripted.Result!);
             }
             default:
                 return Error(id, "method_not_found");
@@ -190,8 +215,8 @@ sealed class ScriptedCore : IAsyncDisposable
 
     static string Result(long id, string result) => $$"""{"jsonrpc":"2.0","id":{{id}},"result":{{result}}}""";
 
-    static string Error(long id, string kind) =>
-        $$$$"""{"jsonrpc":"2.0","id":{{{{id}}}},"error":{"code":-32000,"message":"{{{{kind}}}}","data":{"kind":"{{{{kind}}}}","hint":""}}}""";
+    static string Error(long id, string kind, string hint = "") =>
+        $$$$"""{"jsonrpc":"2.0","id":{{{{id}}}},"error":{"code":-32000,"message":"{{{{kind}}}}","data":{"kind":"{{{{kind}}}}","hint":"{{{{hint}}}}"}}}""";
 
     static byte[] Frame(uint channel, Kind kind, byte[] payload)
     {

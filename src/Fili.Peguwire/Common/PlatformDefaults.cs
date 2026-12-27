@@ -68,17 +68,22 @@ public static class PlatformDefaults
     /// The desktop is read from <c>XDG_CURRENT_DESKTOP</c>; a tool is asked only if it is installed,
     /// and never for longer than a second.
     /// </summary>
-    static bool LinuxAllowsMotion()
+    static bool LinuxAllowsMotion() =>
+        LinuxAllowsMotion(
+            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } x
+                ? x : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"),
+            Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "",
+            Run);
+
+    /// <summary><see cref="LinuxAllowsMotion()"/> over a given config folder, desktop and way to run a tool, for tests.</summary>
+    internal static bool LinuxAllowsMotion(string config, string desktop, Func<string, string[], string?> run)
     {
-        var config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } x
-            ? x : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        var desktop = Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP") ?? "";
         return (GtkIniMotion(Read(Path.Combine(config, "gtk-4.0", "settings.ini")))
                 ?? GtkIniMotion(Read(Path.Combine(config, "gtk-3.0", "settings.ini")))
                 ?? KdeMotion(Read(Path.Combine(config, "kdeglobals")))
                 ?? (desktop.Contains("GNOME", StringComparison.OrdinalIgnoreCase) || desktop.Contains("Unity", StringComparison.OrdinalIgnoreCase)
-                    ? BoolWord(Run("gsettings", "get", "org.gnome.desktop.interface", "enable-animations")) : null)
-                ?? BoolWord(Run("xfconf-query", "-c", "xsettings", "-p", "/Gtk/EnableAnimations")))
+                    ? BoolWord(run("gsettings", ["get", "org.gnome.desktop.interface", "enable-animations"])) : null)
+                ?? BoolWord(run("xfconf-query", ["-c", "xsettings", "-p", "/Gtk/EnableAnimations"])))
                ?? true;
 
         static string? Read(string path)
