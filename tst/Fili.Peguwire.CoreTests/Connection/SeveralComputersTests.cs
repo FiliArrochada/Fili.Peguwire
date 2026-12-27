@@ -460,6 +460,44 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_computer_node_says_why_it_is_not_connected_and_says_it_again_when_that_changes()
+    {
+        var node = new ComputerNodeViewModel(_box, new MachineRegistry(_here, _box));
+        Assert.Same(_box, node.Machine);
+        Assert.Same(_box.Tree.Nodes, node.Nodes);
+        Assert.True(node.IsExpanded);
+        Assert.False(node.StartsAfterAnother);
+        Assert.False(node.IsCurrent);
+        var heard = new List<string?>();
+        node.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+        var silent = Transport.Unreachable.ExplainAny(new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut),
+            "scratch-b", "192.0.2.23", 22, Localization.Texts.Tr.Pair_RefusedSsh);
+
+        _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Disconnected, silent, 3, null));
+
+        Assert.Contains(nameof(ComputerNodeViewModel.AccessibleName), heard);
+        var row = node.Row;
+        Assert.Contains("did not answer at 192.0.2.23", row.Problem, StringComparison.Ordinal);
+        Assert.Equal($"{row.Name}, {row.Detail}, {row.Problem}, {node.CountWords}", node.AccessibleName);
+        Assert.Equal(row.Problem, row.Why);
+        Assert.Equal(row.Problem, row.Note);
+        Assert.False(row.NoteWarns);
+        Assert.False(row.IsLocal);
+        Assert.True(row.CanReconnect);
+        Assert.Same(_box.Connection.RetryCommand, row.Reconnect);
+        Assert.Equal(_box.Connection.ActionText, row.ReconnectText);
+        Assert.Equal(_box.Connection.ActionIcon, row.ReconnectIcon);
+
+        heard.Clear();
+        _box.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connected, null, 0, null));
+
+        Assert.Contains(nameof(ComputerNodeViewModel.AccessibleName), heard);
+        Assert.Null(row.Problem);
+        Assert.False(row.CanReconnect);
+        Assert.Equal($"{row.Name}, {row.Detail}, {node.CountWords}", node.AccessibleName);
+    }
+
+    [Fact]
     public async Task One_list_moves_a_computer_that_drops_out_of_the_workspaces_to_the_computers_below()
     {
         // One list is offered only in a window showing every computer (a registry that follows the connections).
