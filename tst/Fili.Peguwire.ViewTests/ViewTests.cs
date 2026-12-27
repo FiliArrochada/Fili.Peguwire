@@ -2939,6 +2939,73 @@ public sealed class ViewTests : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// A list row given keyboard focus draws its whole ring inside the row: the theme at 1.2.4 clipped the ring
+    /// it drew outside the row, which left only the bottom stroke (2026-12-27). Top, bottom, left and right of
+    /// the row change; nothing outside it does.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_list_rows_focus_ring_draws_all_four_sides_inside_the_row()
+    {
+        App.ApplyTheme(Themes.Dark);
+        var list = new ListBox { ItemsSource = new[] { "First", "Second", "Third" } };
+        var window = Show(list, 320, 240);
+        try
+        {
+            var before = Frame(window);
+            var row = list.ContainerFromIndex(1)!;
+            row.Focus(NavigationMethod.Tab);
+            var after = Frame(window);
+            Capture(window, "list-row-focus-ring");
+
+            var width = (int)window.ClientSize.Width;
+            var height = (int)window.ClientSize.Height;
+            var at = row.TranslatePoint(default, window)!.Value;
+            var (left, top) = ((int)Math.Floor(at.X), (int)Math.Floor(at.Y));
+            var (right, bottom) = ((int)Math.Ceiling(at.X + row.Bounds.Width), (int)Math.Ceiling(at.Y + row.Bounds.Height));
+            bool Changed(int x, int y) => !before.AsSpan((y * width + x) * 4, 4).SequenceEqual(after.AsSpan((y * width + x) * 4, 4));
+            bool Any(int x0, int x1, int y0, int y1)
+            {
+                for (var y = Math.Max(0, y0); y < Math.Min(height, y1); y++)
+                    for (var x = Math.Max(0, x0); x < Math.Min(width, x1); x++)
+                        if (Changed(x, y))
+                            return true;
+                return false;
+            }
+
+            const int band = 3;
+            var middleX = (left + right) / 2;
+            var middleY = (top + bottom) / 2;
+            Assert.True(Any(middleX - 4, middleX + 4, top, top + band), "no ring along the row's top");
+            Assert.True(Any(middleX - 4, middleX + 4, bottom - band, bottom), "no ring along the row's bottom");
+            Assert.True(Any(left, left + band, middleY - 2, middleY + 2), "no ring along the row's left");
+            Assert.True(Any(right - band, right, middleY - 2, middleY + 2), "no ring along the row's right");
+            Assert.False(Any(0, width, 0, top) || Any(0, width, bottom, height) || Any(0, left, top, bottom) || Any(right, width, top, bottom),
+                "the ring drew outside its row");
+        }
+        finally
+        {
+            await DoneAsync(window);
+        }
+
+        static byte[] Frame(Window window)
+        {
+            Settle();
+            using var frame = window.CaptureRenderedFrame()!;
+            var bytes = new byte[frame.PixelSize.Width * frame.PixelSize.Height * 4];
+            var handle = System.Runtime.InteropServices.GCHandle.Alloc(bytes, System.Runtime.InteropServices.GCHandleType.Pinned);
+            try
+            {
+                frame.CopyPixels(new PixelRect(frame.PixelSize), handle.AddrOfPinnedObject(), bytes.Length, frame.PixelSize.Width * 4);
+            }
+            finally
+            {
+                handle.Free();
+            }
+            return bytes;
+        }
+    }
+
     /// <summary>A control drawn on its own, as BGRA bytes: to tell whether something was drawn, not how it looks.</summary>
     static byte[] Pixels(Control control)
     {
