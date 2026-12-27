@@ -5,6 +5,7 @@ using Fili.Peguwire.Command.Reporting;
 namespace Fili.Peguwire.UnitTests.Command;
 
 /// <summary>Core document <c>peguwire.history</c> as the reporter keeps it (design 22 step 5, D14).</summary>
+// The rest of this class is in Fili.Peguwire.CoreTests; these tests need the command (its reporter keeps the history), which the core tests do not reference.
 public class HistoryTests
 {
     static AgentRecord Claude(string session = "s-1", long? limited = null, int compactions = 0) => new()
@@ -80,19 +81,6 @@ public class HistoryTests
 
     [Fact]
     public void The_budget_leaves_room_under_the_cores_one_mebibyte() => Assert.True(History.Budget + 64 * 1024 < 1 << 20);
-
-    [Fact]
-    public void Nothing_written_yet_reads_as_an_empty_history()
-    {
-        Assert.Empty(HistoryDocument.Read(default)!.Entries);
-        Assert.Empty(HistoryDocument.Read(JsonDocument.Parse("null").RootElement)!.Entries);
-    }
-
-    [Theory]
-    [InlineData("""{"v":2,"entries":[]}""")] // a newer build's: never written over
-    [InlineData("""[1,2]""")]
-    [InlineData("""{"v":1,"entries":"x"}""")]
-    public void A_document_of_another_shape_is_left_alone(string json) => Assert.Null(HistoryDocument.Read(JsonDocument.Parse(json).RootElement));
 
     [Fact]
     public void Fields_another_build_wrote_are_kept()
