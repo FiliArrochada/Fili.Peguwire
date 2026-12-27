@@ -17,18 +17,45 @@ platform). *Seen live* records where a person or a live run saw it work.
 (1,342 green on 2026-12-02). CI runs both on Windows and Linux for every push to `master`.
 
 **Mutation testing** (Stryker.NET from `tst/Fili.Peguwire.CoreTests`, its `stryker-config.json`; logging
-and `ConfigureAwait` calls left out; run on a Linux test server, one library at a time). The floor
-(`thresholds.break`) waits for all three libraries, as one config serves them:
+and `ConfigureAwait` calls left out; run on a Linux test server, one library at a time). The floor,
+`thresholds.break`, is 60: the lowest of the three, rounded down to 5, as one config serves them
+(`low` 60, `high` 80).
 
 | Library | Commit | Date | Score | Killed (with timeouts) | Survived | No coverage |
 |---|---|---|---|---|---|---|
-| `Fili.Peguwire.Layout` | `26ff760` | 2026-12-27 | 74.71% | 452 | 130 | 23 |
+| `Fili.Peguwire.Layout` | `4528ba1` | 2026-12-27 | 76.86% | 465 | 128 | 12 |
 | `Fili.Peguwire.Agents` | `a41adf1` | 2026-12-27 | 91.47% | 429 | 34 | 6 |
+| `Fili.Peguwire` | `adebed9` | 2026-12-27 | 64.41% | 6062 | 2213 | 1137 |
 
-Layout's weakest files in that run: `MailDocument` 50.0%, `LayoutPlanner` 65.7%, `SplitLayout` 66.9%;
-the rest 76.9–88.9%. It predates the Layout tests of `a41adf1`, `9f7f37d` and `4528ba1`; a rerun follows.
-Agents' weakest: `ProjectId` 56.2%, `Lenient` 73.1%, `SessionIds` and `HistoryDocument` 76.9%;
-`AgentKinds` and `Origins` 100%. `Fili.Peguwire` follows, at `adebed9`.
+Layout rose from 74.71% at `26ff760` with the tests that followed; its weakest files are now `MailDocument`
+59.4%, `LayoutPlanner` 65.7% and `SplitLayout` 71.2%, the rest 76.9–88.9%. Agents' weakest: `ProjectId` 56.2%,
+`Lenient` 73.1%, `SessionIds` and `HistoryDocument` 76.9%; `AgentKinds` and `Origins` 100%. `Fili.Peguwire`'s
+lowest are the view models and wiring that only a running app reaches: `PastureBleat` 12.7%,
+`AgentSetupViewModel` 21.1%, `PlatformDefaults` 22.6% (what each OS asks), `TerminalActions` 23.4%,
+`MainViewModel` 41.5%, `CompanionViewModel` 50.2%; 11 files are at 0%, most of them interfaces
+(`ISpeechOut`, `IWindowLauncher`, …) and the per-computer wiring (`MachineFactory`, `ReporterRefresh`).
+
+The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
+run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
+
+| File | First run (`3d0fc77`) | With the new tests | Survived after | Tests that reach it |
+|---|---|---|---|---|
+| `Common/FileSwap.cs` | 95.24% | 100.00% | 0 | CoreTests |
+| `Common/FileLoggerProvider.cs` | 75.00% | 86.54% | 3 | CoreTests |
+| `Common/SingleInstance.cs` | 66.67% | 69.23% | 10 | CoreTests |
+| `Pasture/BleatFile.cs` | 63.16% | 68.42% | 1 | CoreTests |
+| `UserOnlyFolder.cs` (companion) | 62.00% | 62.00% | 19 | UnitTests' `ContainmentTests`, `CopilotTests`, `SelfTestTests` |
+| `AgentTree.cs` (companion) | 32.26% | 32.26%; 27.27% from CoreTests alone | 21 | the same; CoreTests' `AgentTreeTests` |
+
+The two companion files ran from UnitTests (only tests that start the `peguwire` command reach them); from
+CoreTests they first scored 0% with nothing covered, a broken run. The survivors that were real gaps got tests:
+a log rolled twice, a file exactly at its size, a log held open by a reader, a short account name or home,
+the home in another case on Windows; a copy left half done; a sound file a player still holds; the next start
+answering once the first ends, and a caller that says nothing or something else; and the agent's grandchild
+ended with its tree (each failed on its planted bug). What survives is the Linux branch (file modes, the
+process group), resources left undisposed, and the job's own kill-on-close, which ends the tree whether or not
+it is terminated first. `UserOnlyFolder`'s two path tables and `AgentTree`'s spawn queue and thread are
+static, built once per test process, so each has its own `// Stryker disable all` line.
 
 **Contents:** [Herdr Core and the connection](#herdr-core-and-the-connection) ·
 [Terminals, panes and workspaces](#terminals-panes-and-workspaces) ·
