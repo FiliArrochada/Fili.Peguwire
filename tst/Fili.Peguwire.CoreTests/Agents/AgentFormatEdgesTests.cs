@@ -26,6 +26,31 @@ public sealed class AgentFormatEdgesTests
         Assert.Equal(salt, ProjectId.ReadSalt(file));
     }
 
+    [Theory]
+    [InlineData(@"C:\Src\App", true, @"c:\src\app")]
+    [InlineData("C:/Src/App/", true, @"c:\src\app")]
+    [InlineData(@"C:\src\\", true, @"c:\src")]
+    [InlineData(@"C:\", true, @"c:\")]                  // a drive's root keeps its separator
+    [InlineData("C:/", true, @"c:\")]
+    [InlineData(@"\\", true, @"\\")]                    // nothing left after trimming: kept as it was
+    [InlineData("/src/App/", false, "/src/App")]
+    [InlineData("/src//", false, "/src")]
+    [InlineData(@"/src/A\b", false, @"/src/A\b")]       // elsewhere a backslash is a letter
+    [InlineData("/", false, "/")]
+    [InlineData("/data/x:/", false, "/data/x:")]        // a colon is a drive only on Windows
+    public void A_folder_has_one_spelling_per_computer(string folder, bool windows, string normal) =>
+        Assert.Equal(normal, ProjectId.Normal(folder, windows));
+
+    [Fact]
+    public void A_projects_id_is_the_first_16_lowercase_hex_digits_of_the_salted_hash_of_its_spelling()
+    {
+        var salt = Enumerable.Range(1, ProjectId.SaltBytes).Select(i => (byte)i).ToArray();
+        var hash = System.Security.Cryptography.HMACSHA256.HashData(salt, Encoding.UTF8.GetBytes(@"c:\src\app"));
+
+        Assert.Equal(Convert.ToHexStringLower(hash)[..16], ProjectId.Of("C:/Src/App/", salt, windows: true));
+        Assert.Equal("project.salt", ProjectId.SaltFile);
+    }
+
     [Fact]
     public void A_session_seen_from_its_first_moment_is_fresh_and_a_resumed_one_is_not()
     {
