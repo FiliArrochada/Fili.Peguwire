@@ -133,6 +133,7 @@ public sealed partial class AgentSessionsTests
     [InlineData("reasonix|-r", null)]
     [InlineData("agy|--conversation=e31d9f94-a012-4064-863f-c62999e0bc0b", "e31d9f94-a012-4064-863f-c62999e0bc0b")]
     [InlineData("agy|-c", null)]
+    [InlineData("aider|--resume|G", null)]
     public void The_session_a_command_resumes_is_read_its_agents_way(string argv, string? expected) =>
         Assert.Equal(expected is null ? null : Split(expected)[0], AgentSessions.ResumedIn(Split(argv)));
 
@@ -148,8 +149,14 @@ public sealed partial class AgentSessionsTests
     [InlineData("opencode|--prompt|do X", "opencode")]
     // A program without a row loses only what every agent reads alike.
     [InlineData("aider|--continue|-c|x", "aider|-c|x")]
+    [InlineData("aider|--resume|S|--model|x", "aider|--model|x")]
+    [InlineData("aider|-r|--model|x", "aider|--model|x")]
+    [InlineData("aider|--resume=S|-c|x", "aider|-c|x")]
     public void A_fresh_start_drops_the_old_session_and_prompt_per_agent(string argv, string expected) =>
         Assert.Equal(Split(expected), AgentSessions.Fresh(Split(argv)));
+
+    [Fact]
+    public void An_empty_command_line_is_no_agent() => Assert.Null(AgentSessions.Of([]));
 
     [Theory]
     [InlineData("claude", "01a26669-d6a5-7070-bd83-facd9ebfc1ee", true)]
