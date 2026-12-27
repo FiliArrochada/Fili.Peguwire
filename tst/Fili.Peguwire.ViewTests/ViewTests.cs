@@ -1087,6 +1087,65 @@ public sealed class ViewTests : IAsyncDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_closed_terminal_leaves_memory()
+    {
+        // The control's cursor timer keeps it alive until it is closed: every terminal ever shown stayed.
+        var window = new Window { Width = 400, Height = 200 };
+        window.Show();
+        var shown = new List<WeakReference>();
+        for (var i = 0; i < 4; i++)
+            shown.Add(await ShowAndCloseAsync(window));
+        // One more on screen, so nothing the window remembers of the last one counts.
+        window.Content = new Border();
+
+        for (var i = 0; i < 20 && shown.Any(s => s.IsAlive); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.CaptureRenderedFrame()?.Dispose();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(0, shown.Count(s => s.IsAlive));
+        window.Close();
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static async Task<WeakReference> ShowAndCloseAsync(Window window)
+        {
+            var view = new DevolutionsTerminalView();
+            window.Content = view.Control;
+            await view.StartAsync(40, 5, CancellationToken.None);
+            await view.FeedAsync(new ReadOnlySequence<byte>("some text"u8.ToArray()), CancellationToken.None);
+            Dispatcher.UIThread.RunJobs();
+            window.Content = null;
+            await view.DisposeAsync();
+            return new WeakReference(view.Control);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_terminal_closed_before_its_start_runs_never_starts()
+    {
+        // The session gives up waiting for a start still queued on the UI thread; the start runs all the same.
+        var view = new DevolutionsTerminalView();
+        var window = new Window { Width = 400, Height = 200, Content = view.Control };
+        window.Show();
+        window.Content = null;
+        await view.DisposeAsync();
+        await view.DisposeAsync(); // twice does nothing more
+
+        await view.StartAsync(40, 5, CancellationToken.None);
+        view.Focus();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(((Devolutions.Terminal.TermControl)view.Control).IsRunning);
+        Assert.False(await view.CopyAsync());
+        await view.PasteAsync();
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task A_key_pressed_for_the_person_reaches_the_program_pressed_and_let_go()
     {
         // The touch key row has no real keys: the view raises them on its control, which encodes them for
@@ -4511,6 +4570,7 @@ public sealed class ViewTests : IAsyncDisposable
         public void Focus() { }
         public Task<bool> CopyAsync(bool oneLine = false) => Task.FromResult(false);
         public Task PasteAsync() => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
 #pragma warning disable CS0067 // never raised: nothing types into a view in a test
         public event Action<ReadOnlyMemory<byte>>? Typed;

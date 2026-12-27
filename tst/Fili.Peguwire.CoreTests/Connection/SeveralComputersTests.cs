@@ -588,6 +588,7 @@ public sealed class SeveralComputersTests : IAsyncDisposable
         public void Focus() { }
         public Task<bool> CopyAsync(bool oneLine = false) => Task.FromResult(false);
         public Task PasteAsync() => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         public Func<int, int, Task<bool>>? ConfirmPaste { get; set; }
 #pragma warning disable CS0067
         public event Action<ReadOnlyMemory<byte>>? Typed;

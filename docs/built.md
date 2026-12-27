@@ -98,14 +98,16 @@ static, built once per test process, so each has its own `// Stryker disable all
 ### Panes: showing and typing into a terminal
 - **Does:** a pane attaches at its measured size, shows the earlier screen and sends keys, the
   control's replies, focus and size as separate frames. Floods stay responsive. Closing a pane, the
-  window or switching workspace only detaches. A terminal another viewer resized fits again once you
+  window or switching workspace only detaches, and frees the terminal control with its scrollback and
+  drawing caches (`ITerminalView.DisposeAsync`). A terminal another viewer resized fits again once you
   type or click in it. Each terminal can have its own colours and font size (row menu), over its
   workspace's and Settings'.
 - **Code:** `TerminalPane/TerminalSession.cs`, `DevolutionsTerminalView.cs`, `TerminalPaneViewModel.cs`.
   Tests: mostly indirect (fake views in `MainViewModelTests`); `LastScreenBytes` in
   `TerminalListViewModelTests`; a view test that the control's answer to a query is a reply, not typing;
   `TerminalSessionFrameTests` (against `ScriptedCore`, an in-memory core): each input in its frame
-  kind, and credit only once the view took the bytes.
+  kind, credit only once the view took the bytes, and a closed pane's view freed after its detach;
+  view tests that a closed control leaves memory and a late start never revives it.
 - **Docs:** design 04 §3; ADR-0004, 0005, 0008.
 - **Shipped:** 0.1.0; refit-on-type, per-terminal colours and font size (10 pt, 9 pt on a phone) 0.1.2.
 - **Limits:** IME never tried. Emoji width can drift.

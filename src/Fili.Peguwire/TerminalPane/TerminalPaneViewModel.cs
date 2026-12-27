@@ -98,6 +98,16 @@ public sealed partial class TerminalPaneViewModel : ObservableObject, IAsyncDisp
     /// <summary>Says the pane's note again in the language now in use (it is set once per state change).</summary>
     public void RefreshLanguage() => Show(_session.State);
 
-    /// <summary>Detaches. The program keeps running.</summary>
-    public ValueTask DisposeAsync() => _session.DisposeAsync();
+    /// <summary>Detaches, then frees the emulator: nothing feeds it any more. The program keeps running.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _session.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await _view.DisposeAsync().ConfigureAwait(false);
+        }
+    }
 }

@@ -36,6 +36,9 @@ do first. The rules are in README.md. -->
 
 ### Fixed
 
+- **Peguwire no longer uses more memory the longer you work.** Every terminal you had shown stayed in
+  memory after you switched away from it, about 15 MB each, so a window left open for days could reach
+  several gigabytes. A pane's memory is now freed when it closes; its program keeps running as before.
 - ***Let them* links another computer again.** Letting this computer's terminals reach a joined computer
   always failed with "This computer's terminals may not reach it", because Peguwire noted your consent
   only after asking Herdr Core to link. It now notes it first, and takes it back if the link fails.

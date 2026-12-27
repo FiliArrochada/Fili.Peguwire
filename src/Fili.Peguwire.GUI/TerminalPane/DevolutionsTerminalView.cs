@@ -26,6 +26,7 @@ public sealed class DevolutionsTerminalView : ITerminalView
     readonly ProfileSettings _profile = new();
     readonly HerdrPaneConnection _connection;
     int _sinceYield;
+    bool _closed; // UI thread only
 
     /// <param name="fontFace">Font family; null: the control's default.</param>
     /// <param name="fontSize">Size in points; null: <see cref="Common.PlatformDefaults.TerminalFontSize"/>.</param>
@@ -70,7 +71,7 @@ public sealed class DevolutionsTerminalView : ITerminalView
     /// <inheritdoc />
     public async Task<bool> CopyAsync(bool oneLine = false)
     {
-        if (!_control.HasSelection)
+        if (_closed || !_control.HasSelection)
             return false;
         await _control.CopyAsync(singleLine: oneLine);
         _control.ClearSelection();
@@ -78,7 +79,7 @@ public sealed class DevolutionsTerminalView : ITerminalView
     }
 
     /// <inheritdoc />
-    public Task PasteAsync() => _control.PasteAsync();
+    public Task PasteAsync() => _closed ? Task.CompletedTask : _control.PasteAsync();
 
     /// <summary>The control to put on screen.</summary>
     public Control Control => _control;
@@ -126,11 +127,15 @@ public sealed class DevolutionsTerminalView : ITerminalView
     {
         _connection.SetAttachedSize(cols, rows);
         // No focus here: with splits, the pane that gets focus is the layout's choice (Focus).
-        return Dispatcher.UIThread.InvokeAsync(() => _control.StartAsync(_profile, cols, rows)).WaitAsync(cancellationToken);
+        return Dispatcher.UIThread.InvokeAsync(() => _closed ? Task.CompletedTask : _control.StartAsync(_profile, cols, rows)).WaitAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public void Focus() => Dispatcher.UIThread.Post(() => _control.Focus());
+    public void Focus() => Dispatcher.UIThread.Post(() =>
+    {
+        if (!_closed)
+            _control.Focus();
+    });
 
     /// <inheritdoc />
     public async ValueTask FeedAsync(ReadOnlySequence<byte> output, CancellationToken cancellationToken)
@@ -152,6 +157,19 @@ public sealed class DevolutionsTerminalView : ITerminalView
             }
         }
     }
+
+    /// <summary>
+    /// Closes the control. Its cursor timer runs from the start until then, and a running timer keeps the
+    /// control, its scrollback and its Skia caches in memory (about 15 MB a pane) after it leaves the
+    /// screen. A start still queued when the pane closes must not run after this: it would start the timer again.
+    /// </summary>
+    public ValueTask DisposeAsync() => new(Dispatcher.UIThread.InvokeAsync(() =>
+    {
+        if (_closed)
+            return Task.CompletedTask;
+        _closed = true;
+        return _control.CloseAsync();
+    }));
 
     /// <summary>The control's connection: output comes from <see cref="FeedAsync"/>, everything it writes goes to the session.</summary>
     sealed class HerdrPaneConnection(DevolutionsTerminalView view) : IRestartableTerminalConnection

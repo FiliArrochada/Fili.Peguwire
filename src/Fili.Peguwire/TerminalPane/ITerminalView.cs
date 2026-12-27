@@ -5,9 +5,10 @@ namespace Fili.Peguwire.TerminalPane;
 
 /// <summary>
 /// A terminal emulator control fed from an attach stream instead of its own PTY. Input is raised by
-/// where it comes from, never sorted by inspecting bytes (ADR-0005).
+/// where it comes from, never sorted by inspecting bytes (ADR-0005). Disposing it (any thread) frees the
+/// emulator, its screen and its drawing caches; the program keeps running (ADR-0009).
 /// </summary>
-public interface ITerminalView
+public interface ITerminalView : IAsyncDisposable
 {
     /// <summary>
     /// What the GUI puts on screen: always the same object, so the view never changes parent. Only the

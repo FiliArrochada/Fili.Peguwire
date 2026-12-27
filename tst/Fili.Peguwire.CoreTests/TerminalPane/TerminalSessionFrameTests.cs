@@ -46,6 +46,18 @@ public class TerminalSessionFrameTests
         public Task<bool> CopyAsync(bool oneLine = false) => Task.FromResult(false);
         public Task PasteAsync() => Task.CompletedTask;
 
+        /// <summary>How often it was disposed, and whether its session had detached by then.</summary>
+        public int Disposals { get; private set; }
+        public Func<TerminalSessionState>? SessionState { get; set; }
+        public TerminalSessionState? StateWhenDisposed { get; private set; }
+
+        public ValueTask DisposeAsync()
+        {
+            Disposals++;
+            StateWhenDisposed = SessionState?.Invoke();
+            return ValueTask.CompletedTask;
+        }
+
         public event Action<ReadOnlyMemory<byte>>? Typed;
         public event Action<ReadOnlyMemory<byte>>? Replied;
         public event Action<bool>? FocusChanged;
@@ -84,6 +96,21 @@ public class TerminalSessionFrameTests
         view.Resize(132, 50);
         var size = await core.NextAsync(Kind.Resize);
         Assert.Equal((132, 50), (BinaryPrimitives.ReadUInt16LittleEndian(size), BinaryPrimitives.ReadUInt16LittleEndian(size.AsSpan(2))));
+    }
+
+    [Fact]
+    public async Task Closing_a_pane_detaches_then_frees_its_view_and_ends_nothing()
+    {
+        await using var core = new ScriptedCore();
+        var (session, view) = await AttachedAsync(core);
+        view.SessionState = () => session.State;
+        var pane = new TerminalPaneViewModel(session, view, new InlineDispatcher());
+
+        await pane.DisposeAsync();
+
+        Assert.Equal(1, view.Disposals); // or every terminal ever shown stays in memory
+        Assert.Equal(TerminalSessionState.Detached, view.StateWhenDisposed); // nothing feeds a freed emulator
+        Assert.DoesNotContain(core.Requests, r => r.Method is "terminal.kill" or "terminal.rm");
     }
 
     [Fact]
