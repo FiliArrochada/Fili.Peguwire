@@ -24,14 +24,15 @@ and `ConfigureAwait` calls left out; run on a Linux test server, one library at 
 | Library | Commit | Date | Score | Killed (with timeouts) | Survived | No coverage |
 |---|---|---|---|---|---|---|
 | `Fili.Peguwire.Layout` | `2529222` | 2026-12-27 | 84.73% | 516 | 87 | 6 |
-| `Fili.Peguwire.Agents` | `a41adf1` | 2026-12-27 | 91.47% | 429 | 34 | 6 |
+| `Fili.Peguwire.Agents` | `2529222` | 2026-12-27 | 93.18% | 437 | 26 | 6 |
 | `Fili.Peguwire` | `adebed9` | 2026-12-27 | 64.41% | 6062 | 2213 | 1137 |
 
 Layout rose from 74.71% at `26ff760` and 76.86% at `4528ba1` with the tests that followed: `MailDocument` from
 59.4% to 94.4%, `LayoutPlanner` from 65.7% to 78.6%, `SplitLayout` from 71.2% to 90.6%; its weakest files are now
 `PaneRef` 76.9%, `TerminalRoles` 78.4%, `LayoutPlanner` 78.6% and `AsksDocument` 82.4%, and `WorkspaceDocument`
-82.8% holds the most survivors (39). Agents' weakest: `ProjectId` 56.2%,
-`Lenient` 73.1%, `SessionIds` and `HistoryDocument` 76.9%; `AgentKinds` and `Origins` 100%. `Fili.Peguwire`'s
+82.8% holds the most survivors (39). Agents rose from 91.47% at `a41adf1`: `ProjectId` from 56.2% to 81.2%,
+`Lenient` from 73.1% to 96.2%; its weakest are now `SessionIds` and `HistoryDocument` 76.9%, and `AgentSessions`
+87.9% holds most of its survivors (20); `AgentKinds` and `Origins` 100%. `Fili.Peguwire`'s
 lowest are the view models and wiring that only a running app reaches: `PastureBleat` 12.7%,
 `AgentSetupViewModel` 21.1%, `PlatformDefaults` 22.6% (what each OS asks), `TerminalActions` 23.4%,
 `MainViewModel` 41.5%, `CompanionViewModel` 50.2%; 11 files are at 0%, most of them interfaces
