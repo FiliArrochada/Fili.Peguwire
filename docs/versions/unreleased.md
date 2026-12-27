@@ -57,5 +57,8 @@ do first. The rules are in README.md. -->
   computer, the Pasture showed an offline house with *Reconnect*, though there is no computer to reach.
   It now shows an empty meadow that says to pair a computer, with a button to do it, and once you
   pair, the house carries the computer's own name.
+- **A phone back in front dials each lost computer once.** A computer already waiting for you was dialled
+  twice, and when two computers lost their line in the seconds after you came back, only the first was
+  dialled again. Each now gets exactly one attempt per return; after that, *Reconnect* is yours.
 
 ## Before you update

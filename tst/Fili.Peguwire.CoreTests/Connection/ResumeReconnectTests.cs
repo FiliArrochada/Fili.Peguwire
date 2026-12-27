@@ -77,7 +77,7 @@ public sealed class ResumeReconnectTests : IAsyncDisposable
         await Eventually.WaitAsync(() => CarrierWatch.WaitsForPerson(machine.Supervisor.StateDetails) && carrier.Attempts == attempts);
 
     [Fact]
-    public async Task Coming_back_dials_each_computer_waiting_for_the_person_and_no_other()
+    public async Task Coming_back_dials_each_computer_waiting_for_the_person_once_and_no_other()
     {
         var (waiting, idle) = (new Away(), new Away());
         var first = Make(Machine.LocalKey, waiting);
@@ -89,11 +89,11 @@ public sealed class ResumeReconnectTests : IAsyncDisposable
 
         resume.Resumed();
 
-        // The dial at resume failing again inside the grace counts as a loss noticed within it: one more dial,
-        // then the trip is spent and it waits for the person, never looping.
-        await WaitingAsync(first, waiting, 3);
+        // The dial at resume is that computer's one attempt of the trip (D110): failing again inside the grace,
+        // it waits for the person.
+        await WaitingAsync(first, waiting, 2);
         await Task.Delay(300, Token);
-        Assert.Equal(3, waiting.Attempts);
+        Assert.Equal(2, waiting.Attempts);
         Assert.Equal(0, idle.Attempts);
         Assert.Equal(HerdrConnectionState.Stopped, second.Supervisor.State);
     }
@@ -112,6 +112,72 @@ public sealed class ResumeReconnectTests : IAsyncDisposable
 
         await WaitingAsync(machine, carrier, 2);
         await Task.Delay(200, Token);
+        Assert.Equal(2, carrier.Attempts);
+    }
+
+    [Fact]
+    public async Task Each_trip_back_dials_once_again()
+    {
+        var carrier = new Away();
+        var machine = Make(Machine.LocalKey, carrier);
+        var resume = new ResumeReconnect(new MachineRegistry(machine), _clock);
+        resume.Start();
+        machine.Supervisor.Start();
+        await WaitingAsync(machine, carrier, 1);
+
+        resume.Resumed();
+        await WaitingAsync(machine, carrier, 2);
+        _clock.Now += TimeSpan.FromMinutes(5);
+        resume.Resumed();
+        await WaitingAsync(machine, carrier, 3);
+
+        await Task.Delay(300, Token);
+        Assert.Equal(3, carrier.Attempts);
+    }
+
+    [Fact]
+    public async Task Two_computers_lost_within_one_grace_are_each_dialled_again_once()
+    {
+        var (one, two) = (new Away(), new Away());
+        var first = Make(Machine.LocalKey, one);
+        var second = Make(Machine.ProfileKey("two"), two);
+        var resume = new ResumeReconnect(new MachineRegistry(first, second), _clock);
+        resume.Start();
+
+        resume.Resumed();
+        first.Supervisor.Start();
+        await WaitingAsync(first, one, 2);
+        second.Supervisor.Start();
+        await WaitingAsync(second, two, 2);
+
+        await Task.Delay(300, Token);
+        Assert.Equal((2, 2), (one.Attempts, two.Attempts));
+    }
+
+    [Fact]
+    public async Task A_computer_lost_before_it_is_followed_is_still_dialled_again_once()
+    {
+        var carrier = new Away();
+        List<ConnectionProfile> profiles = [];
+        using var registry = new MachineRegistry(Make(Machine.LocalKey, new Away()), () => profiles,
+            p => Make(Machine.ProfileKey(p.Name), carrier, p));
+        Machine? box = null;
+        // The registry starts a new computer before it says one came: here its first attempt has failed and it
+        // waits for the person before the resume hears of it.
+        registry.Changed += () =>
+        {
+            box = registry.Find(Machine.ProfileKey("box"));
+            Assert.True(SpinWait.SpinUntil(() => CarrierWatch.WaitsForPerson(box!.Supervisor.StateDetails), TimeSpan.FromSeconds(5)));
+        };
+        var resume = new ResumeReconnect(registry, _clock);
+        resume.Start();
+
+        resume.Resumed();
+        profiles = [new ConnectionProfile("box", "ssh box hc connect")];
+        registry.Reconcile();
+
+        await WaitingAsync(box!, carrier, 2);
+        await Task.Delay(300, Token);
         Assert.Equal(2, carrier.Attempts);
     }
 
