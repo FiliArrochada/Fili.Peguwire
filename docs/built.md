@@ -23,9 +23,12 @@ and `ConfigureAwait` calls left out; run on a Linux test server, one library at 
 | Library | Commit | Date | Score | Killed (with timeouts) | Survived | No coverage |
 |---|---|---|---|---|---|---|
 | `Fili.Peguwire.Layout` | `26ff760` | 2026-12-27 | 74.71% | 452 | 130 | 23 |
+| `Fili.Peguwire.Agents` | `a41adf1` | 2026-12-27 | 91.47% | 429 | 34 | 6 |
 
 Layout's weakest files in that run: `MailDocument` 50.0%, `LayoutPlanner` 65.7%, `SplitLayout` 66.9%;
 the rest 76.9–88.9%. It predates the Layout tests of `a41adf1`, `9f7f37d` and `4528ba1`; a rerun follows.
+Agents' weakest: `ProjectId` 56.2%, `Lenient` 73.1%, `SessionIds` and `HistoryDocument` 76.9%;
+`AgentKinds` and `Origins` 100%. `Fili.Peguwire` follows, at `adebed9`.
 
 **Contents:** [Herdr Core and the connection](#herdr-core-and-the-connection) ·
 [Terminals, panes and workspaces](#terminals-panes-and-workspaces) ·
