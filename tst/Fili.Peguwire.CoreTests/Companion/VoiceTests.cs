@@ -170,6 +170,35 @@ public sealed partial class VoiceTests
     }
 
     [Fact]
+    public void A_result_at_the_floor_counts_and_one_past_the_confidences_given_counts_as_not_given()
+    {
+        Assert.Equal("stop", ChoiceMatch.Pick(["stop"], [0.5f], ["stop"], 0.5f));
+        Assert.Equal("yes", ChoiceMatch.Pick(["maybe", "yes"], [0.9f], ["yes"], 0.5f));
+    }
+
+    [Fact]
+    public void A_choice_that_folds_to_nothing_is_never_heard()
+    {
+        Assert.Null(ChoiceMatch.Pick(["!"], null, ["?", "stop"], 0.5f));
+        Assert.Equal(NoChoice.OtherWords, ChoiceMatch.Why(["!"], null, ["?", "stop"], 0.5f));
+        Assert.Equal("stop", ChoiceMatch.Pick([" -- stop!"], null, ["?", "stop"], 0.5f)); // punctuation before the first word adds no space
+    }
+
+    [Theory]
+    [InlineData("utilização em reposições", "Utilização e reposições")] // a letter added
+    [InlineData("Utilizaão e reposiões", null)] // two letters dropped
+    [InlineData("utilização e reposicões", "Utilização e reposições")] // a letter changed (after folding: none)
+    [InlineData("utilizaçã e reposições", "Utilização e reposições")] // a letter dropped
+    [InlineData("utilizaxão e reposições", "Utilização e reposições")] // a letter changed
+    [InlineData("stap", null)] // a short word must be exact
+    [InlineData("stop if", null)] // two words are short too
+    [InlineData("go no further", "go no further")] // exact wins, though one letter from another
+    [InlineData("go oo further", null)] // one letter from two choices: neither
+    [InlineData("go nn furthex", null)] // two changes
+    public void Whispers_one_result_may_be_one_letter_off_a_long_phrase(string result, string? expected) =>
+        Assert.Equal(expected, ChoiceMatch.PickNear(result, ["Utilização e reposições", "stop", "stop it", "go on further", "go no further"]));
+
+    [Fact]
     public async Task An_alert_spoken_while_the_app_is_hidden_is_shown_once_it_is_back()
     {
         var voice = new FakeVoice("en");

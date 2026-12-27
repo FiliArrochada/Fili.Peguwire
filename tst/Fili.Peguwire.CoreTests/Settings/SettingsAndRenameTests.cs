@@ -135,6 +135,91 @@ public class ChordMapTests
     }
 
     [Fact]
+    public void Every_action_has_its_documented_default_on_each_platform()
+    {
+        // The guide lists these; a person's muscle memory depends on them not moving.
+        var expected = new Dictionary<string, (string Other, string Mac)>
+        {
+            [ChordMap.Palette] = ("Ctrl+Shift+P", "Cmd+Shift+P"),
+            [ChordMap.NewTerminal] = ("Ctrl+Shift+T", "Cmd+Shift+T"),
+            [ChordMap.FocusLeft] = ("Ctrl+Shift+Left", "Cmd+Shift+Left"),
+            [ChordMap.FocusRight] = ("Ctrl+Shift+Right", "Cmd+Shift+Right"),
+            [ChordMap.FocusUp] = ("Ctrl+Shift+Up", "Cmd+Shift+Up"),
+            [ChordMap.FocusDown] = ("Ctrl+Shift+Down", "Cmd+Shift+Down"),
+            [ChordMap.NextNeedsYou] = ("Ctrl+Shift+N", "Cmd+Shift+N"),
+            [ChordMap.MarkRead] = ("Ctrl+Shift+R", "Cmd+Shift+R"),
+            [ChordMap.Copy] = ("Ctrl+Shift+C", "Cmd+C"),
+            [ChordMap.Paste] = ("Ctrl+Shift+V", "Cmd+V"),
+            [ChordMap.SplitRight] = ("Alt+Shift+OemPlus", "Cmd+D"),
+            [ChordMap.SplitDown] = ("Alt+Shift+OemMinus", "Cmd+Shift+D"),
+            [ChordMap.ClosePane] = ("Ctrl+Shift+W", "Cmd+Shift+W"),
+            [ChordMap.NextPaneTab] = ("Ctrl+PageDown", "Cmd+Shift+OemCloseBrackets"),
+            [ChordMap.PreviousPaneTab] = ("Ctrl+PageUp", "Cmd+Shift+OemOpenBrackets"),
+            [ChordMap.FocusSidebar] = ("Ctrl+Shift+E", "Cmd+Shift+E"),
+            [ChordMap.Pasture] = ("Ctrl+Shift+H", "Cmd+Shift+H"),
+            [ChordMap.Companion] = ("Ctrl+Shift+K", "Cmd+Shift+K"),
+            [ChordMap.CompanionStop] = ("Ctrl+Shift+OemPeriod", "Cmd+Shift+OemPeriod"),
+            [ChordMap.CompanionTalk] = ("Ctrl+Shift+M", "Cmd+Shift+M"),
+        };
+        var other = new ChordMap(new Dictionary<string, string>(), mac: false);
+        var mac = new ChordMap(new Dictionary<string, string>(), mac: true);
+
+        Assert.Equal(expected.Keys.Order(), ChordMap.Actions.Select(a => a.Id).Order());
+        foreach (var (id, (otherText, macText)) in expected)
+        {
+            Assert.Equal(Chord.Parse(otherText), other.KeyOf(id)); // as parsed: OemOpenBrackets and Oem4 are one key
+            Assert.Equal(Chord.Parse(macText), mac.KeyOf(id));
+        }
+    }
+
+    [Fact]
+    public void Each_refusal_says_why_in_the_platforms_words()
+    {
+        Assert.Null(ChordMap.Validate("Ctrl+Shift+NoSuchKey", out var error, mac: false));
+        Assert.Equal(Fmt(Tr.Chord_NotAShortcut, "Ctrl"), error);
+        Assert.Null(ChordMap.Validate("Ctrl+Shift+NoSuchKey", out error, mac: true));
+        Assert.Equal(Fmt(Tr.Chord_NotAShortcut, "Cmd"), error);
+
+        Assert.Null(ChordMap.Validate("Ctrl+Shift", out error, mac: false));
+        Assert.Equal(Tr.Chord_NeedsKey, error);
+
+        Assert.Null(ChordMap.Validate("Shift+K", out error, mac: true));
+        Assert.Equal(Tr.Chord_NeedsModifierMac, error);
+        Assert.Null(ChordMap.Validate("Shift+K", out error, mac: false));
+        Assert.Equal(Tr.Chord_NeedsModifier, error);
+
+        Assert.NotNull(ChordMap.Validate(" Ctrl+K ", out error, mac: false));
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void The_command_key_is_Cmd_on_macOS_and_Meta_elsewhere()
+    {
+        var gesture = new Chord(ChordKey.K, ChordModifiers.Meta | ChordModifiers.Control | ChordModifiers.Alt | ChordModifiers.Shift);
+        Assert.Equal("Ctrl+Meta+Alt+Shift+K", ChordMap.Format(gesture, mac: false));
+        Assert.Equal("Ctrl+Cmd+Alt+Shift+K", ChordMap.Format(gesture, mac: true));
+        Assert.True(ChordMap.HasCommandModifier(ChordModifiers.Meta, mac: true));
+        Assert.False(ChordMap.HasCommandModifier(ChordModifiers.Meta | ChordModifiers.Shift, mac: false));
+    }
+
+    [Theory]
+    [InlineData(ChordKey.D0, "0")]
+    [InlineData(ChordKey.D9, "9")]
+    [InlineData(ChordKey.OemComma, ",")]
+    [InlineData(ChordKey.OemOpenBrackets, "[")]
+    [InlineData(ChordKey.OemCloseBrackets, "]")]
+    [InlineData(ChordKey.OemSemicolon, ";")]
+    [InlineData(ChordKey.OemQuotes, "'")]
+    [InlineData(ChordKey.OemQuestion, "/")]
+    [InlineData(ChordKey.OemPipe, "\\")]
+    [InlineData(ChordKey.OemBackslash, "\\")]
+    [InlineData(ChordKey.OemTilde, "`")]
+    [InlineData(ChordKey.NumPad9, "NumPad9")] // past the digit row: its own name
+    [InlineData(ChordKey.F2, "F2")]
+    public void Each_punctuation_key_is_shown_as_its_keycap(ChordKey key, string cap) =>
+        Assert.Equal("Ctrl+" + cap, ChordMap.Shown(new Chord(key, ChordModifiers.Control), mac: false));
+
+    [Fact]
     public void On_macOS_Cmd_counts_and_round_trips()
     {
         var gesture = ChordMap.Validate("Cmd+Alt+K", out _, mac: true);

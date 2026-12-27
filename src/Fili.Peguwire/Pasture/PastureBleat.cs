@@ -28,7 +28,8 @@ public static class PastureBleat
     /// <summary>The bleat as a 16-bit mono WAVE file, made once.</summary>
     public static byte[] Wav => _wav ??= Make();
 
-    static byte[] Make()
+    /// <summary>The bleat made afresh: <see cref="Wav"/> keeps the first, so a test that needs its own calls this.</summary>
+    internal static byte[] Make()
     {
         var count = (int)(Rate * Length.TotalSeconds);
         var samples = new short[count];

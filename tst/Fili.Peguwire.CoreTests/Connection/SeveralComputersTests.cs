@@ -407,6 +407,59 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task The_computers_list_has_a_row_each_where_the_window_shows_every_computer_and_a_listed_again_row_goes_quiet()
+    {
+        Assert.Empty(new ComputersViewModel(new MachineRegistry(_here, _box), () => { }).Items); // a fixed pair of computers: no list
+
+        var profile = _box.Active.Profile!;
+        var added = 0;
+        var registry = new MachineRegistry(_here, () => [profile], _ => _box);
+        var computers = new ComputersViewModel(registry, () => added++);
+        Assert.Equal([_here], computers.Items.Select(r => r.Machine));
+        registry.Reconcile(); // the saved connection comes: the list follows
+        await _box.Supervisor.DisposeAsync(); // no late attempt changes its state mid-test
+        Assert.Equal([_here, _box], computers.Items.Select(r => r.Machine));
+        Assert.Equal([true, false], computers.Items.Select(r => r.IsLocal));
+        computers.AddCommand.Execute(null);
+        Assert.Equal(1, added);
+
+        var first = computers.Items[1];
+        var heard = new List<string?>();
+        first.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+        _box.Connection.IsConnected = true;
+        Assert.Equal(
+            ["Detail", "Why", "Problem", "Note", "IsConnected", "CanReconnect", "ReconnectText", "ReconnectIcon"],
+            heard.Distinct());
+        Assert.True(first.IsConnected);
+        Assert.False(first.CanReconnect);
+
+        computers.Refresh();
+        heard.Clear();
+        _box.Connection.IsConnected = false;
+        Assert.Empty(heard); // the old row let go of the connection
+        Assert.NotSame(first, computers.Items[1]);
+    }
+
+    [Fact]
+    public void A_computer_node_says_how_many_terminals_it_has_and_says_it_again_when_that_changes()
+    {
+        var node = new ComputerNodeViewModel(_box, new MachineRegistry(_here, _box));
+        Assert.Equal(2, node.TerminalCount);
+        Assert.True(node.ShowsCount);
+        Assert.Equal(Localization.Texts.Count(2, Localization.Texts.Tr.Summary_TerminalsOne, Localization.Texts.Tr.Summary_TerminalsMany), node.CountWords);
+        Assert.EndsWith(", " + node.CountWords, node.AccessibleName, StringComparison.Ordinal);
+
+        var heard = new List<string?>();
+        node.PropertyChanged += (_, e) => heard.Add(e.PropertyName);
+        _box.Terminals.Sync(new Dictionary<string, Terminal>());
+
+        Assert.Equal(0, node.TerminalCount);
+        Assert.False(node.ShowsCount);
+        Assert.DoesNotContain(node.CountWords, node.AccessibleName, StringComparison.Ordinal);
+        Assert.Superset(new HashSet<string?> { "TerminalCount", "ShowsCount", "CountWords", "AccessibleName" }, heard.ToHashSet());
+    }
+
+    [Fact]
     public async Task One_list_moves_a_computer_that_drops_out_of_the_workspaces_to_the_computers_below()
     {
         // One list is offered only in a window showing every computer (a registry that follows the connections).

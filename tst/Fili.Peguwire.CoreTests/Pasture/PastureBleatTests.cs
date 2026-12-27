@@ -27,6 +27,42 @@ public class PastureBleatTests
         Assert.True(Math.Abs((int)samples[0]) < 200 && Math.Abs((int)samples[^1]) < 200, "it starts and ends softly, no click");
     }
 
+    [Fact]
+    public void Its_header_says_16_bit_mono_PCM_at_its_rate_and_the_data_that_follows()
+    {
+        var wav = PastureBleat.Make(); // fresh, not the copy Wav keeps
+
+        Assert.Equal(PastureBleat.Wav, wav);
+        Assert.Equal("fmt "u8.ToArray(), wav[12..16]);
+        Assert.Equal(16, BitConverter.ToInt32(wav, 16)); // the format chunk's size
+        Assert.Equal((short)1, BitConverter.ToInt16(wav, 20)); // PCM
+        Assert.Equal((short)1, BitConverter.ToInt16(wav, 22)); // mono
+        Assert.Equal(PastureBleat.Rate * 2, BitConverter.ToInt32(wav, 28)); // bytes a second
+        Assert.Equal((short)2, BitConverter.ToInt16(wav, 32)); // bytes a sample
+        Assert.Equal("data"u8.ToArray(), wav[36..40]);
+        Assert.Equal(wav.Length - 44, BitConverter.ToInt32(wav, 40));
+    }
+
+    [Fact]
+    public void It_sounds_at_a_sheeps_pitch_and_comes_in_quickly()
+    {
+        var wav = PastureBleat.Make();
+        var samples = Enumerable.Range(0, (wav.Length - 44) / 2).Select(i => (double)BitConverter.ToInt16(wav, 44 + i * 2)).ToArray();
+
+        // The strongest repeat (autocorrelation) is one period of the voice: 290–400 Hz, a bleat, not a whistle or a growl.
+        foreach (var seconds in new[] { 0.1, 0.3, 0.5 })
+        {
+            var start = (int)(seconds * PastureBleat.Rate);
+            var lag = Enumerable.Range(40, 80).MaxBy(l => Enumerable.Range(start, 1024).Sum(i => samples[i] * samples[i + l]));
+            Assert.InRange(PastureBleat.Rate / (double)lag, 290, 400);
+        }
+
+        // In within 40 ms: the first 5 ms are much softer than the next 50.
+        double Loudest(double from, double to) => samples[(int)(from * PastureBleat.Rate)..(int)(to * PastureBleat.Rate)].Max(Math.Abs);
+        Assert.True(Loudest(0, 0.005) * 3 < Loudest(0.05, 0.1), "it comes in, not on at once");
+        Assert.True(Loudest(0.6, 0.65) * 2 < Loudest(0.3, 0.35), "it fades out over its last quarter second");
+    }
+
     sealed class Speaker : IPastureSound
     {
         public int Played;
