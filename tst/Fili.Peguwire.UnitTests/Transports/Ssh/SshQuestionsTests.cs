@@ -5,6 +5,7 @@ using Fili.Peguwire.Transport.Ssh.Host;
 namespace Fili.Peguwire.UnitTests;
 
 /// <summary>ssh's questions reach the person through the app, one at a time, and never twice after a no (ADR-0016).</summary>
+// The rest of this class is in Fili.Peguwire.CoreTests; these tests need the SSH host side (SshAskpass), which the core tests do not reference.
 public class SshQuestionsTests
 {
     static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
@@ -14,76 +15,6 @@ public class SshQuestionsTests
         + "ED25519 key fingerprint is SHA256:abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG.\n"
         + "This key is not known by any other names.\n"
         + "Are you sure you want to continue connecting (yes/no/[fingerprint])? ";
-
-    [Theory]
-    [InlineData(NewHost, SshQuestionKind.HostKey)]
-    [InlineData("Please type 'yes', 'no' or the fingerprint: ", SshQuestionKind.HostKey)]
-    [InlineData("Warning: the ED25519 host key for 'box' differs from the key for the IP address '10.0.0.5'\nAre you sure you want to continue connecting (yes/no)? ", SshQuestionKind.HostKey)]
-    [InlineData("dev@127.0.0.1's password: ", SshQuestionKind.Secret)]
-    [InlineData("Enter passphrase for key 'C:\\keys\\id_ed25519': ", SshQuestionKind.Secret)]
-    [InlineData("Verification code: ", SshQuestionKind.Secret)]
-    public void It_tells_a_key_question_from_a_typed_one(string prompt, SshQuestionKind kind) =>
-        Assert.Equal(kind, SshQuestion.KindOf(prompt));
-
-    [Fact]
-    public async Task A_question_waits_for_a_view_to_show_it()
-    {
-        var questions = new SshQuestions();
-        var asked = questions.AskAsync(new SshQuestion("vm", "password: "), CancellationToken.None);
-        await Task.Delay(100, TestContext.Current.CancellationToken);
-        Assert.False(asked.IsCompleted);
-
-        questions.Presenter = (_, _) => Task.FromResult<string?>("typed");
-
-        Assert.Equal("typed", await asked.WaitAsync(Timeout, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task A_declined_connection_is_not_asked_again_until_the_person_reconnects()
-    {
-        var questions = new SshQuestions();
-        var shown = 0;
-        string? next = null;
-        questions.Presenter = (_, _) =>
-        {
-            shown++;
-            return Task.FromResult(next);
-        };
-
-        Assert.Null(await questions.AskAsync(new SshQuestion("vm", "password: "), CancellationToken.None));
-        next = "typed";
-        Assert.Null(await questions.AskAsync(new SshQuestion("vm", "password: "), CancellationToken.None));
-        Assert.Equal(1, shown);
-        // Another connection still asks.
-        Assert.Equal("typed", await questions.AskAsync(new SshQuestion("box", "password: "), CancellationToken.None));
-
-        questions.Reset("vm");
-
-        Assert.Equal("typed", await questions.AskAsync(new SshQuestion("vm", "password: "), CancellationToken.None));
-        Assert.Equal(3, shown);
-    }
-
-    [Fact]
-    public async Task When_ssh_goes_away_the_dialog_is_told_and_nothing_counts_as_declined()
-    {
-        var questions = new SshQuestions();
-        var closed = new TaskCompletionSource();
-        questions.Presenter = async (_, gone) =>
-        {
-            await Task.Delay(-1, gone).ContinueWith(_ => closed.TrySetResult(), TaskScheduler.Default);
-            return null;
-        };
-        using var gone = new CancellationTokenSource();
-
-        var asked = questions.AskAsync(new SshQuestion("vm", "password: "), gone.Token);
-        await gone.CancelAsync();
-
-        await closed.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
-        Assert.Null(await asked.WaitAsync(Timeout, TestContext.Current.CancellationToken));
-        // Not a no from the person: the next attempt asks again.
-        questions.Presenter = (_, _) => Task.FromResult<string?>("typed");
-        Assert.Equal("typed", await questions.AskAsync(new SshQuestion("vm", "password: "), CancellationToken.None));
-    }
 
     [Fact]
     public void Each_connection_runs_ssh_with_the_helper_forced_and_its_own_token()
