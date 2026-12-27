@@ -25,6 +25,8 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire\Fili.Peguwire.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Layout\Fili.Peguwire.Layout.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
+    <!-- Pairing over SSH, UI-free: the pairing tests use its code kind and transport as a real way in. -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
     <!-- A stand-in process built beside the tests: the companion store's two-writer test starts it. -->
     <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
   </ItemGroup>
