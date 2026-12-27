@@ -18,12 +18,36 @@ public sealed class CarrierWatchTests
     sealed class AwayCarrier : IHerdrTransport, Transport.IReachableCarrier
     {
         int _attempts;
+        int _looksAway;
 
         public volatile bool Here;
 
         public int Attempts => Volatile.Read(ref _attempts);
 
-        public bool Reachable => Here;
+        /// <summary>How often the watch looked and found it away.</summary>
+        public int LooksAway => Volatile.Read(ref _looksAway);
+
+        public bool Reachable
+        {
+            get
+            {
+                if (!Here)
+                    Interlocked.Increment(ref _looksAway);
+                return Here;
+            }
+        }
+
+        /// <summary>
+        /// Comes within reach once the watch has seen it away. The state says the supervisor waits just before
+        /// the watch starts, and a computer reachable from the watch's first look is left to the person; so a
+        /// test that opened it at once could miss the opening it means to test.
+        /// </summary>
+        public async Task OpensAfterSeenAwayAsync()
+        {
+            var before = LooksAway;
+            await Eventually.WaitAsync(() => LooksAway > before);
+            Here = true;
+        }
 
         public string Description => "away";
 
@@ -56,7 +80,7 @@ public sealed class CarrierWatchTests
         await Task.Delay(100, Token);
         Assert.Equal(1, carrier.Attempts);
 
-        carrier.Here = true;
+        await carrier.OpensAfterSeenAwayAsync();
         await Eventually.WaitAsync(() => carrier.Attempts == 2);
 
         // Still there and still failing: it waits for the person, it does not loop.
@@ -80,15 +104,17 @@ public sealed class CarrierWatchTests
     {
         var carrier = new AwayCarrier();
         await using var supervisor = await StartAsync(carrier);
-        carrier.Here = true;
+        await carrier.OpensAfterSeenAwayAsync();
         await Eventually.WaitAsync(() => carrier.Attempts == 2);
         await Eventually.WaitAsync(() => CarrierWatch.WaitsForPerson(supervisor.StateDetails));
 
         carrier.Here = false;
-        await Task.Delay(100, Token);
-        carrier.Here = true;
+        await carrier.OpensAfterSeenAwayAsync();
 
         await Eventually.WaitAsync(() => carrier.Attempts == 3);
+        // Once per opening: open and failing, it waits for the person, it does not dial again.
+        await Task.Delay(300, Token);
+        Assert.Equal(3, carrier.Attempts);
     }
 
     [Fact]
