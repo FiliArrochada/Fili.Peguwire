@@ -42,6 +42,53 @@ public class AgentContractTests
     }
 
     [Fact]
+    public void A_bad_field_of_many_tokens_is_passed_over_whole_and_the_next_field_still_read()
+    {
+        // Each bad value is an object or array, so reading past it takes more than one token.
+        var r = AgentRecord.FromLabel(Label("""
+            {"v":1,"agent":"claude","model":{"name":["opus"]},"session":"s-1","seq":[1,2],"at":5,"turns":{"n":1},"compactions":3,
+             "cost":{"usd":1},"premium":2.5,"fromStart":[true],"origin":"startup","ctx":[1,2],"tree":"t1",
+             "baseCtx":{"a":1},"began":9,"sameFails":[3],"lastCompact":7,
+             "limits":[[1,2],{"name":"5h","minutes":[300],"pct":50},{"name":"7d","pct":"x","resetsAt":{"t":1}}],"rateLimitedAt":4}
+            """))!;
+
+        Assert.Equal(((string?)null, "s-1", 0L, 5L, 0, 3), (r.Model, r.Session, r.Seq, r.At, r.Turns, r.Compactions));
+        Assert.Equal(((double?)null, (double?)2.5, (bool?)null, "startup", (ContextUse?)null, "t1"), (r.Cost, r.Premium, r.FromStart, r.Origin, r.Ctx, r.Tree));
+        Assert.Equal(((long?)null, (long?)9, (int?)null, (long?)7, (long?)4), (r.BaseCtx, r.Began, r.SameFails, r.LastCompact, r.RateLimitedAt));
+        Assert.Equal([new UsageLimit("5h", null, 50, null), new UsageLimit("7d", null, null, null)], r.Limits);
+    }
+
+    [Fact]
+    public void A_number_out_of_its_range_is_not_reported()
+    {
+        var r = AgentRecord.FromLabel(Label("""
+            {"v":1,"agent":"codex","seq":1e30,"turns":3000000000,"compactions":2.5,"began":1.5,"sameFails":4,"cost":1e400,"premium":-0.5,"at":-7,
+             "limits":{"name":"5h"},"cache":{"ttl":99999999999,"warm":"yes","hitRatio":0.5}}
+            """))!;
+
+        Assert.Equal((0L, 0, 0, (long?)null, (int?)4, -7L), (r.Seq, r.Turns, r.Compactions, r.Began, r.SameFails, r.At));
+        Assert.Equal(((double?)null, (double?)-0.5), (r.Cost, r.Premium));   // a cost too big to hold is none, not infinity
+        Assert.Null(r.Limits);                                                 // not a list
+        Assert.Equal(((int?)null, (bool?)null, (double?)0.5), (r.Cache!.Ttl, r.Cache.Warm, r.Cache.HitRatio));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("not base64!")]
+    public void Something_that_is_not_a_label_reads_as_no_record(string? value) => Assert.Null(AgentRecord.FromLabel(value));
+
+    [Fact]
+    public void Only_a_version_1_record_that_names_its_agent_is_read()
+    {
+        Assert.Null(AgentRecord.FromLabel(Label("""{"v":2,"agent":"claude"}""")));
+        Assert.Null(AgentRecord.FromLabel(Label("""{"v":1,"agent":""}""")));
+        Assert.Null(AgentRecord.FromLabel(Label("""{"v":1}""")));
+        Assert.Null(AgentRecord.FromLabel(Label("""[1]""")));
+        Assert.Equal("claude", AgentRecord.FromLabel(" " + Label("""{"v":1,"agent":"claude"}""") + "\n")!.Agent);   // as a label may come back
+    }
+
+    [Fact]
     public void A_history_entry_with_a_bad_field_is_still_archived_and_measured()
     {
         var entries = JsonNode.Parse("""[{"agent":"claude","session":"s-1","start":1,"end":5,"firstCtx":52000,"cost":"x","tokens":5,"models":[1],"turns":"n"}]""")!.AsArray();
