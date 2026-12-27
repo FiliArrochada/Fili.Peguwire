@@ -32,6 +32,17 @@ public sealed class FileSwapTests : IDisposable
     }
 
     [Fact]
+    public void A_copy_left_half_done_by_an_earlier_try_is_written_over()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Target)!);
+        File.WriteAllText(Target + ".part", "torn");
+
+        Assert.True(FileSwap.Put(Source("whole"), Target));
+
+        Assert.Equal("whole", File.ReadAllText(Target));
+    }
+
+    [Fact]
     public void A_running_file_is_moved_aside_and_removed_once_it_stops()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows refuses to delete a running program.");

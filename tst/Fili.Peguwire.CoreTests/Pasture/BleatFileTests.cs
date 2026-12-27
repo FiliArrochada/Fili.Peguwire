@@ -41,4 +41,16 @@ public sealed class BleatFileTests : IDisposable
         Assert.False(File.Exists(second.Path));
         Assert.True(File.Exists(first.Path));
     }
+
+    [Fact]
+    public void A_file_a_player_still_holds_open_closes_without_an_error()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows refuses to delete a file held open.");
+        var bleat = BleatFile.Write(Path.Combine(_root, "cache"), [1, 2, 3]);
+
+        using (new FileStream(bleat.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            bleat.Dispose(); // no throw: the player has it
+
+        Assert.True(File.Exists(bleat.Path));
+    }
 }

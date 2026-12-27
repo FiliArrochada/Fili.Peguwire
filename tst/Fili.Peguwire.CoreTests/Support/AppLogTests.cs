@@ -69,6 +69,59 @@ public sealed class AppLogTests : IDisposable
     }
 
     [Fact]
+    public void A_file_rolls_again_over_its_last_copy_and_keeps_the_newest_line()
+    {
+        var path = File("again.log");
+        var logger = new FileLoggerProvider(path, maxBytes: 100).CreateLogger("x");
+
+        for (var i = 0; i < 12; i++)
+            logger.LogInformation("line {N} {Padding}", i, new string('.', 40));
+
+        Assert.EndsWith("line 11 ........................................", System.IO.File.ReadAllLines(path)[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_exactly_at_its_size_is_not_rolled_yet()
+    {
+        var path = File("edge.log");
+        System.IO.File.WriteAllBytes(path, new byte[200]);
+
+        new FileLoggerProvider(path, maxBytes: 200).CreateLogger("x").LogInformation("one more");
+
+        Assert.False(System.IO.File.Exists(path + ".1"));
+    }
+
+    [Fact]
+    public void A_line_is_written_while_another_process_has_the_file_open()
+    {
+        var path = File("shared.log");
+        var logger = new FileLoggerProvider(path).CreateLogger("x");
+        logger.LogInformation("first");
+
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+            logger.LogInformation("while open");
+
+        Assert.EndsWith("while open", System.IO.File.ReadAllLines(path)[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_or_home_too_short_to_tell_from_a_word_is_left_and_three_letters_are_enough()
+    {
+        Assert.Equal("ab went in", new FileLoggerProvider(File("u.log"), user: "ab", home: "/nowhere-at-all").HideHome("ab went in"));
+        Assert.Equal("<user> went in", new FileLoggerProvider(File("u.log"), user: "dev", home: "/nowhere-at-all").HideHome("dev went in"));
+        Assert.Equal("~/x", new FileLoggerProvider(File("u.log"), user: "nobody-here", home: "/hm").HideHome("/hm/x"));
+        Assert.Equal("/h/x", new FileLoggerProvider(File("u.log"), user: "nobody-here", home: "/h").HideHome("/h/x"));
+    }
+
+    [Fact]
+    public void The_home_folder_is_found_in_any_case_on_windows_and_only_as_written_elsewhere()
+    {
+        var provider = new FileLoggerProvider(File("c.log"), user: "nobody-here", home: @"C:\Users\Zed");
+
+        Assert.Equal(OperatingSystem.IsWindows() ? @"~\x" : @"c:\users\zed\x", provider.HideHome(@"c:\users\zed\x"));
+    }
+
+    [Fact]
     public void A_run_gets_a_file_of_its_own_in_a_folder_it_makes()
     {
         var folder = Path.Combine(_dir.Path, "logs");

@@ -49,6 +49,47 @@ public class SingleInstanceTests
     }
 
     [Fact]
+    public void Once_the_first_ends_the_next_start_is_the_one_that_answers()
+    {
+        var key = NewKey();
+        var first = SingleInstance.Claim(key, TimeSpan.FromSeconds(5))!;
+        var firstShown = 0;
+        first.Listen(_ => Interlocked.Increment(ref firstShown));
+        first.Dispose();
+
+        using var next = SingleInstance.Claim(key, TimeSpan.FromSeconds(1));
+        Assert.NotNull(next);
+        var nextShown = 0;
+        next.Listen(_ => Interlocked.Increment(ref nextShown));
+
+        Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5))); // heard: the next one listens
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref nextShown) == 1, TimeSpan.FromSeconds(10)));
+        Assert.Equal(0, Volatile.Read(ref firstShown));
+    }
+
+    [Fact]
+    public void A_caller_that_says_something_else_or_nothing_is_not_a_start_and_the_next_is_still_heard()
+    {
+        var key = NewKey();
+        using var first = SingleInstance.Claim(key, TimeSpan.FromSeconds(5))!;
+        var shown = 0;
+        first.Listen(_ => Interlocked.Increment(ref shown));
+
+        using (var silent = new System.IO.Pipes.NamedPipeClientStream(".", key, System.IO.Pipes.PipeDirection.Out))
+            silent.Connect(5000); // closes having said nothing
+        using (var other = new System.IO.Pipes.NamedPipeClientStream(".", key, System.IO.Pipes.PipeDirection.Out))
+        {
+            other.Connect(5000);
+            other.Write("showing\n"u8);
+        }
+
+        Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5)));
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref shown) == 1, TimeSpan.FromSeconds(10)));
+        Thread.Sleep(200);
+        Assert.Equal(1, Volatile.Read(ref shown)); // only the real start
+    }
+
+    [Fact]
     public void A_first_that_never_answers_does_not_keep_a_later_start_from_opening()
     {
         var key = NewKey();
