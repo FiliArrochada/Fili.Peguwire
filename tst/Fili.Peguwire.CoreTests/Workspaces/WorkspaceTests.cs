@@ -223,6 +223,79 @@ public class LayoutPlannerTests
         var doc = WorkspaceDocument.Empty.AddWorkspace("w-1", "Workspace 2", "t-1");
 
         Assert.Equal("Workspace 3", LayoutPlanner.NextWorkspaceName(doc));
+        Assert.Equal("Espaço 2", LayoutPlanner.NextWorkspaceName(doc, "Espaço {0}"));
+    }
+
+    [Fact]
+    public void A_new_workspace_takes_the_name_in_the_apps_language()
+    {
+        var p = LayoutPlanner.Place(WorkspaceDocument.Empty, "t1", null, null, 0, Id, workspaceName: "Espaço {0}");
+
+        Assert.Equal("Espaço 1", Assert.Single(p.Change!(WorkspaceDocument.Empty).Workspaces).Name);
+    }
+
+    /// <summary>t5 shown in two workspaces, w-b and w-c; w-a shows something else.</summary>
+    static readonly WorkspaceDocument Twice = WorkspaceDocument.Empty
+        .AddWorkspace("w-a", "api", "t-a").WithTab("w-a", "t-a", t => t.WithPane(0, "t1"))
+        .AddWorkspace("w-b", "infra", "t-b").WithTab("w-b", "t-b", t => t.WithPane(0, "t5"))
+        .AddWorkspace("w-c", "docs", "t-c").WithTab("w-c", "t-c", t => t.WithPreset(LayoutPresets.Columns).WithPane(1, "t5"));
+
+    [Fact]
+    public void Shown_in_two_workspaces_its_own_comes_first_then_the_first_that_shows_it()
+    {
+        // (The current workspace's rank is never reached: shown there, it is on screen, and that comes first.)
+        Assert.Equal(("w-c", 1), Where(LayoutPlanner.Place(Twice, "t5", "w-b", "w-c", 0)));     // on screen here wins over its own
+        Assert.Equal(("w-c", 1), Where(LayoutPlanner.Place(Twice, "t5", "w-c", "w-a", 0)));     // its own, over the first that shows it
+        Assert.Equal(("w-b", 0), Where(LayoutPlanner.Place(Twice, "t5", null, "w-a", 0)));      // else the first that shows it
+        Assert.Null(LayoutPlanner.Place(Twice, "t5", "w-c", "w-a", 0).Change);
+
+        static (string, int) Where(Placement p) => (p.Workspace, p.Pane);
+    }
+
+    [Fact]
+    public void With_no_current_workspace_it_opens_in_the_first()
+    {
+        var p = LayoutPlanner.Place(Two, "t9", null, null, 0);
+
+        Assert.Equal(("w-a", "t-a1", 1), (p.Workspace, p.Tab, p.Pane));   // its empty pane
+    }
+
+    [Fact]
+    public void The_focused_pane_counts_only_in_the_workspace_on_screen()
+    {
+        var doc = Two.AddWorkspace("w-c", "docs", "t-c").WithTab("w-c", "t-c", t => t.WithPreset(LayoutPresets.Columns));
+
+        // Opening into w-c while w-a is shown with its second pane focused: w-c's own first pane takes it.
+        Assert.Equal(("w-c", 0), (LayoutPlanner.Place(doc, "t9", "w-c", "w-a", 1).Workspace, LayoutPlanner.Place(doc, "t9", "w-c", "w-a", 1).Pane));
+    }
+
+    [Fact]
+    public void A_focused_pane_beyond_the_layout_is_its_last()
+    {
+        Assert.Equal(1, LayoutPlanner.Place(Two, "t9", null, "w-a", 5).Pane);
+        Assert.Equal(1, LayoutPlanner.Place(Two, "t9", null, "w-a", -3).Pane);   // the first is full: the first empty one
+        Assert.Equal(1, LayoutPlanner.PlaceAsTab(Two, "t9", null, "w-a", 5).Pane);
+        Assert.Equal(0, LayoutPlanner.PlaceAsTab(Two, "t9", null, "w-a", -3).Pane);
+    }
+
+    [Fact]
+    public void A_pane_as_wide_as_it_is_tall_splits_beside_itself()
+    {
+        var full = Two.WithTab("w-a", "t-a1", t => t.WithPane(1, "t8"));
+        // Each column is half the width: at an area twice as wide as tall, a square.
+        var p = LayoutPlanner.Place(full, "t5", null, "w-a", 0, areaAspect: 2);
+
+        var rects = SplitGeometry.Rects(p.Change!(full).Find("w-a")!.FindTab("t-a1")!.Tree);
+        Assert.True(rects[p.Pane].X > rects[0].X && rects[p.Pane].Y == rects[0].Y);
+    }
+
+    [Fact]
+    public void Open_as_tab_with_no_workspace_on_screen_opens_as_a_terminal_would()
+    {
+        var p = LayoutPlanner.PlaceAsTab(Two, "t9", null, null, 0);
+
+        Assert.Equal(("w-a", 1), (p.Workspace, p.Pane));
+        Assert.Equal(["t7", "t9"], p.Change!(Two).Find("w-a")!.FindTab("t-a1")!.Panes);
     }
 }
 
