@@ -72,4 +72,37 @@ public sealed class AsksStoreTests
         Assert.False(await store.ClearAsync("t1", 5));
         Assert.Equal(3UL, _documents.Version);
     }
+
+    [Fact]
+    public async Task With_the_core_away_the_asks_last_read_stay_and_clearing_says_it_did_not()
+    {
+        Write(AsksDocument.Empty.With("t1", new Ask { At = 10 }));
+        var store = new AsksStore(_documents, new InlineDispatcher());
+        await store.RefreshAsync();
+        _documents.Away = true;
+
+        await store.RefreshAsync(); // no throw
+        Assert.False(await store.ClearAsync("t1", 10));
+
+        Assert.Single(store.Document.Asks);
+        _documents.Away = false;
+        Assert.True(await store.ClearAsync("t1", 10)); // the gate was let go both times
+        Assert.Empty(Read().Asks);
+    }
+
+    [Fact]
+    public async Task A_core_with_no_asks_read_again_is_no_change()
+    {
+        var store = new AsksStore(_documents, new InlineDispatcher());
+        var changed = 0;
+        store.Changed += () => changed++;
+
+        await store.RefreshAsync();
+        await store.RefreshAsync();
+        Assert.Equal(0, changed);
+
+        Write(AsksDocument.Empty); // written, still empty: a new version is news
+        await store.RefreshAsync();
+        Assert.Equal(1, changed);
+    }
 }

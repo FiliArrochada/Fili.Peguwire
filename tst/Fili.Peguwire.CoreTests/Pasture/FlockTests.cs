@@ -352,6 +352,54 @@ public class FlockTests
     }
 
     [Fact]
+    public async Task A_label_the_core_refuses_still_stores_the_sheep()
+    {
+        var docs = new MemoryDocuments();
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: new Labels { Error = "no such terminal" });
+        var t1 = Agent("t1", 1000);
+
+        await store.SyncAsync([t1]);
+
+        Assert.Equal("t1", store.Document.Sheep[FlockDocument.NewId(t1)].Address);
+    }
+
+    [Fact]
+    public async Task A_sync_that_fails_throws_nothing_and_the_next_one_runs()
+    {
+        var docs = new MemoryDocuments { Away = true };
+        var actions = new Labels { Throws = true };
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), actions: actions);
+        var t1 = Agent("t1", 1000);
+
+        await store.SyncAsync([t1]); // the label call throws
+        actions.Throws = false;
+        await store.SyncAsync([t1]); // the core is away: nothing written, nothing thrown
+        docs.Away = false;
+        await store.SyncAsync([t1]);
+
+        Assert.Equal(1UL, docs.Version);
+    }
+
+    [Fact]
+    public async Task A_sync_asked_for_while_one_runs_folds_into_one_more_run()
+    {
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var actions = new Labels { Hold = hold };
+        var store = new FlockStore(new MemoryDocuments(), new InlineDispatcher(), new At(Now), actions: actions);
+        var t1 = Agent("t1", 1000);
+
+        var first = store.SyncAsync([t1]);
+        var second = store.SyncAsync([t1]);
+        var third = store.SyncAsync([t1]);
+        Assert.True(second.IsCompleted && third.IsCompleted); // folded: they return at once
+        Assert.Single(actions.Set);
+        hold.SetResult();
+        await first;
+
+        Assert.Equal(2, actions.Set.Count); // the run asked for meanwhile, once for both
+    }
+
+    [Fact]
     public async Task A_newer_flock_is_read_but_never_written()
     {
         var docs = new MemoryDocuments();
@@ -404,10 +452,26 @@ public class FlockTests
     {
         public List<(string Address, string Id)> Set { get; } = [];
 
-        public Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
+        /// <summary>What the core answers a label with; null: set.</summary>
+        public string? Error { get; init; }
+
+        /// <summary>Every label call throws while set, as with no connection.</summary>
+        public bool Throws { get; set; }
+
+        /// <summary>When set, the first label waits for it.</summary>
+        public TaskCompletionSource? Hold { get; set; }
+
+        public async Task<string?> LabelAsync(string address, IReadOnlyDictionary<string, string> labels)
         {
             Set.Add((address, labels[FlockDocument.SheepLabel]));
-            return Task.FromResult<string?>(null);
+            if (Throws)
+                throw new InvalidOperationException("not connected");
+            if (Hold is { } hold)
+            {
+                Hold = null;
+                await hold.Task;
+            }
+            return Error;
         }
 
         public Task<string?> KeepAsync(string address, bool keep) => Task.FromResult<string?>(null);
