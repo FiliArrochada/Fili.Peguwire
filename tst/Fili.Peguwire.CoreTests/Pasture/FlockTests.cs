@@ -220,6 +220,63 @@ public class FlockTests
     }
 
     [Fact]
+    public void A_workspace_follows_one_tracker_until_told_none_and_the_same_one_again_is_no_change()
+    {
+        var following = FlockDocument.Empty.WithQuestSource("w", "github", "  owner/repo ", 50);
+
+        Assert.Equal(("github", "owner/repo", 50L), (following.QuestSourceOf("w")!.Kind, following.QuestSourceOf("w")!.Where, following.QuestSourceOf("w")!.Since));
+        Assert.Null(following.QuestSourceOf("other"));
+        Assert.Equal(following, FlockDocument.Parse(following.ToJson()));
+        Assert.Same(following, following.WithQuestSource("w", "github", "owner/repo", 90)); // the same tracker keeps when it began
+        Assert.Equal("other/repo", following.WithQuestSource("w", "github", "other/repo").QuestSourceOf("w")!.Where);
+        Assert.NotEqual(following, following.WithQuestSource("w", "github", "other/repo", 50)); // only the place differs
+        Assert.Null(following.WithQuestSource("w", null, "owner/repo").QuestSources); // none left: no field
+        Assert.Null(following.WithQuestSource("w", "github", "  ").QuestSourceOf("w")); // no place is none
+        Assert.Same(FlockDocument.Empty, FlockDocument.Empty.WithQuestSource("w", null, null)); // nothing to take off
+    }
+
+    [Fact]
+    public void A_keepsake_is_kept_once_per_event_and_past_the_cap_the_oldest_go()
+    {
+        var once = FlockDocument.Empty.WithKeepsakes([("github:o/r#pr1", new Keepsake { Workspace = "w", At = 10 }), ("github:o/r#pr2", new Keepsake { Workspace = "v", At = 20 })]);
+
+        Assert.Equal((1, 1, 0), (once.KeepsakesOf("w"), once.KeepsakesOf("v"), once.KeepsakesOf("none")));
+        Assert.Same(once, once.WithKeepsakes([("github:o/r#pr1", new Keepsake { Workspace = "w", At = 99 })])); // the same event again
+        Assert.Equal(10, once.WithKeepsakes([("github:o/r#pr3", new Keepsake { Workspace = "w", At = 30 })]).Keepsakes!["github:o/r#pr1"].At);
+        Assert.Equal(0, FlockDocument.Empty.KeepsakesOf("w"));
+        Assert.NotEqual(once, once.WithKeepsakes([("github:o/r#pr3", new Keepsake { Workspace = "w", At = 30 })]));
+
+        var full = FlockDocument.Empty.WithKeepsakes(Enumerable.Range(0, FlockDocument.KeepsakesKept + 1)
+            .Select(i => ($"e{i}", new Keepsake { Workspace = "w", At = 1000 - i })));
+        Assert.Equal(FlockDocument.KeepsakesKept, full.Keepsakes!.Count);
+        Assert.DoesNotContain($"e{FlockDocument.KeepsakesKept}", full.Keepsakes.Keys); // the one that happened first
+        Assert.Contains("e0", full.Keepsakes.Keys);
+    }
+
+    [Fact]
+    public void Quests_trackers_and_keepsakes_missing_what_they_need_are_dropped_when_read()
+    {
+        var json = """
+            {"v":1,"sheep":{"s":null,"t":{"born":1}},
+             "quests":{"q":{"workspace":"w","text":"Keep"},"no-text":{"workspace":"w"},"no-place":{"text":"x"}},
+             "questSources":{"w":{"kind":"github","where":"o/r"},"v":{"kind":"github"}},
+             "keepsakes":{"k":{"workspace":"w","at":1},"lost":{"at":2}}}
+            """;
+
+        var read = FlockDocument.Parse(JsonDocument.Parse(json).RootElement);
+
+        Assert.Equal(["t"], read.Sheep.Keys);
+        Assert.Equal("", read.Sheep["t"].Address); // an address left out reads as none
+        Assert.Equal(["q"], read.Quests!.Keys);
+        Assert.Equal(["w"], read.QuestSources!.Keys);
+        Assert.Equal(["k"], read.Keepsakes!.Keys);
+        var bare = FlockDocument.Parse(JsonDocument.Parse("""{"v":1,"quests":{"x":{}},"questSources":{"x":{}},"keepsakes":{"x":{}}}""").RootElement);
+        Assert.Null(bare.Quests); // none left: no field
+        Assert.Null(bare.QuestSources);
+        Assert.Null(bare.Keepsakes);
+    }
+
+    [Fact]
     public void A_sheep_not_stored_yet_can_still_be_named()
     {
         var t1 = Agent("t1", 1000);
