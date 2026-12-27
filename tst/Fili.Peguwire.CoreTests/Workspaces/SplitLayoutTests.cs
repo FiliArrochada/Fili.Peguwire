@@ -217,6 +217,111 @@ public class SplitLayoutTests
         Assert.Equal(2, placement.Pane); // the leftmost empty pane, not index 1
     }
 
+    [Fact]
+    public void Only_a_whole_tree_of_known_splits_and_panes_0_to_n_within_the_limit_is_valid()
+    {
+        var three = SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(0), SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(1), SplitNode.Leaf(2)));
+        Assert.True(three.IsValid(3));
+        Assert.False(three.IsValid(2));                                             // over the limit
+        Assert.True(SplitNode.Leaf(0).IsValid(1));
+        Assert.False(SplitNode.Leaf(-1).IsValid(1));
+        Assert.False(new SplitNode { Pane = 0, A = SplitNode.Leaf(1) }.IsValid(2));       // a pane with a side
+        Assert.False(new SplitNode { Pane = 0, B = SplitNode.Leaf(1) }.IsValid(2));
+        Assert.False(new SplitNode { Dir = SplitDirections.Row, A = SplitNode.Leaf(0) }.IsValid(2));   // a split missing a side
+        Assert.False(new SplitNode { Dir = SplitDirections.Column, B = SplitNode.Leaf(0) }.IsValid(2));
+        Assert.False(SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(0),
+            new SplitNode { Dir = "diagonal", A = SplitNode.Leaf(1), B = SplitNode.Leaf(2) }).IsValid(3));   // deeper down too
+    }
+
+    [Fact]
+    public void A_tree_is_walked_and_edited_by_its_a_and_b_paths()
+    {
+        var tree = SplitNode.Of(SplitDirections.Row, SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(2), SplitNode.Leaf(0)), SplitNode.Leaf(1), 0.3);
+
+        Assert.Equal([2, 0, 1], tree.Leaves());                                    // a before b, all the way down
+        Assert.Equal(("aa", "ab", "b"), (tree.PathOf(2), tree.PathOf(0), tree.PathOf(1)));
+        Assert.Null(tree.PathOf(5));
+        Assert.Equal(0, tree.At("ab")!.Pane);
+        Assert.Same(tree, tree.At(""));
+
+        var edited = tree.Replace("ab", SplitNode.Leaf(7));
+        Assert.Equal([2, 7, 1], edited.Leaves());
+        Assert.Equal(0.3, edited.Ratio);
+        Assert.Equal([9, 0, 1], tree.Replace("aa", SplitNode.Leaf(9)).Leaves());
+        Assert.Equal([2, 0, 9], tree.Replace("b", SplitNode.Leaf(9)).Leaves());
+        Assert.Equal(4, tree.Replace("", SplitNode.Leaf(4)).Pane);
+
+        var renumbered = tree.Renumber(i => i + 10);
+        Assert.Equal([12, 10, 11], renumbered.Leaves());
+        Assert.Equal((SplitDirections.Row, 0.3, SplitDirections.Column), (renumbered.Dir, renumbered.Ratio, renumbered.A!.Dir));
+    }
+
+    [Fact]
+    public void A_divider_inside_part_of_the_tab_is_placed_and_dragged_within_that_part()
+    {
+        // a | (b | c): the inner divider lives in the right half.
+        var row = SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(0), SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(1), SplitNode.Leaf(2)));
+        var inner = Assert.Single(SplitGeometry.Dividers(row), d => d.Path == "b");
+        Assert.Equal(new UnitRect(0.5, 0, 0.5, 1), inner.Area);
+        Assert.Equal(0.75, inner.Position, 6);
+        Assert.Equal(0.2, inner.RatioAt(0.6), 6);
+        Assert.Equal(new UnitRect(0.75, 0, 0.25, 1), SplitGeometry.Rects(row)[2], new RectComparer());
+
+        // a over (b over c): the inner divider lives in the bottom half.
+        var column = SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(0), SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(1), SplitNode.Leaf(2)));
+        var lower = Assert.Single(SplitGeometry.Dividers(column), d => d.Path == "b");
+        Assert.Equal(0.75, lower.Position, 6);
+        Assert.Equal(0.2, lower.RatioAt(0.6), 6);
+        Assert.Equal(SplitNode.MinRatio, lower.RatioAt(0.1), 6);
+        Assert.Equal(new UnitRect(0, 0.75, 1, 0.25), SplitGeometry.Rects(column)[2], new RectComparer());
+        Assert.Equal(["", "b"], SplitGeometry.Dividers(column).Select(d => d.Path));   // outermost first
+    }
+
+    [Fact]
+    public void A_stored_ratio_at_an_edge_still_leaves_both_sides_their_share()
+    {
+        var none = SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(0), SplitNode.Leaf(1), 0);
+        var all = SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(0), SplitNode.Leaf(1), 1);
+
+        Assert.Equal(SplitNode.MinRatio, SplitGeometry.Rects(none)[0].W, 6);
+        Assert.Equal(SplitNode.MinRatio, Assert.Single(SplitGeometry.Dividers(none)).Ratio, 6);
+        Assert.Equal(SplitNode.MinRatio, SplitGeometry.Rects(all)[1].H, 6);
+    }
+
+    [Fact]
+    public void Among_panes_beside_it_equally_focus_goes_to_the_one_across_from_its_middle()
+    {
+        // a | (b over c over d), thirds: from a, right is c, level with a's middle; b and d touch it as much.
+        var tree = SplitNode.Of(SplitDirections.Row, SplitNode.Leaf(0),
+            SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(1), SplitNode.Of(SplitDirections.Column, SplitNode.Leaf(2), SplitNode.Leaf(3)), 1.0 / 3));
+        var rects = SplitGeometry.Rects(tree);
+
+        Assert.Equal(2, SplitGeometry.Neighbour(rects, 0, 1, 0));
+        Assert.Equal(1, SplitGeometry.Neighbour(rects, 2, 0, -1));
+        Assert.Equal(3, SplitGeometry.Neighbour(rects, 2, 0, 1));
+        Assert.Equal(0, SplitGeometry.Neighbour(rects, 3, -1, 0));
+        Assert.Null(SplitGeometry.Neighbour(rects, 3, 0, 1));
+        Assert.Null(SplitGeometry.Neighbour(rects, 1, 1, 0));
+    }
+
+    [Theory]
+    [InlineData(0.25, 0.5, null)]                  // the quarter line itself is the pane
+    [InlineData(0.2499, 0.5, SplitSide.Left)]
+    [InlineData(0.75, 0.5, null)]
+    [InlineData(0.5, 0.75, null)]
+    [InlineData(0.5, 0.7501, SplitSide.Bottom)]
+    [InlineData(0.5, 0.2, SplitSide.Top)]
+    public void A_drop_splits_only_inside_the_outer_quarter(double x, double y, SplitSide? side) =>
+        Assert.Equal(side, SplitGeometry.DropSide(x, y));
+
+    [Fact]
+    public void A_rectangle_knows_its_far_edges_and_middle()
+    {
+        var r = new UnitRect(0.2, 0.4, 0.6, 0.2);
+
+        Assert.Equal((0.8, 0.6, 0.5, 0.5), (Math.Round(r.Right, 9), Math.Round(r.Bottom, 9), Math.Round(r.CenterX, 9), Math.Round(r.CenterY, 9)));
+    }
+
     sealed class RectComparer : IEqualityComparer<UnitRect>
     {
         public bool Equals(UnitRect a, UnitRect b) =>
