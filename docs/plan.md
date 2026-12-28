@@ -395,8 +395,8 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   and send events and `StoresFollowTheirCoreTests` and `HerdrLayoutCoreTests` followed. The mutation run
   at `e09cae0` showed them covered (built.md): `LayoutCore` 91.7%, `BoardStore` 90.5%, `MailStore` 84.6%.
   `AsksStore` 79.6%, `WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1% were under the
-  80% aimed at for core logic; tests for their survivors followed (built.md). Left: a `--mutate` run on those four
-  files to show them at or over 80%. The survivors left alone are those that change nothing a person or another
+  80% aimed at for core logic; tests for their survivors followed, and a run at `7f303ab` put all four over it
+  (83.3% to 88.9%, built.md). Done. The survivors left alone are those that change nothing a person or another
   viewer could see: a store moving from one mirror to the next, a re-read at the same version told fewer times, and
   the sync's `Task.Yield` and its loop counter, which ends anyway by overflow.
 

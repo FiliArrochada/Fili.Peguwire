@@ -59,7 +59,9 @@ left alive. Each store is now checked on the logger it is given and the names it
 leave. Saved templates are checked on a lost core told on the UI thread, a sync's first call and its one watch per
 copy. The flock is re-read only for a newer flock. The layout's `Clear` is checked on telling at once, an empty pane
 logged only when it fails, a document that is not a layout replaced, and a conflict over a real connection. An ask
-another viewer cleared first is dropped here too.
+another viewer cleared first is dropped here too. A run on those four files at `7f303ab` scored 87.32% (121 killed, 3
+timeouts, 12 survived, 6 not covered): `SavedTemplatesStore` 88.9%, `AsksStore` 88.6%, `FlockStore` 88.5% and
+`WorkspaceStore` 83.3%.
 
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
