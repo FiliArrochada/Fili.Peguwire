@@ -253,12 +253,13 @@ the page ([17](design/29-companion/17-phase4.md), [18](design/29-companion/18-ph
 ### Connections and pairing
 - **A real certificate for the web gateway** with the relay's domain (no warning in a browser). Source:
   repo `CLAUDE.md` (web gateway rule). State: later.
-- **Links from two settings files on one core.** Two runs on one core with different settings files
-  (`--settings` without `--session`, a scratch run) share one link per computer name: `IsLinkOf`
-  accepts a link whatever bridge path or settings file it carries, so one run's *Link* marks a link
-  whose bridge reads the other's file (refused there unless that file marks it too), and one run's
-  forget removes the other's link. Only scratch runs meet it; matching the settings file too would
-  orphan links when the app moves. Source: review, 2026-12-14. State: open, low.
+- ~~**Links from two settings files on one core.**~~ **Fixed 2026-12-28**: two runs on one core with
+  different settings files (`--settings` without `--session`, a scratch run) shared one link per
+  computer name, so one run's *Link* marked a link whose bridge read the other's file, and one run's
+  forget removed the other's link. `IsLinkOf` now matches the settings file the link's bridge reads
+  (none for the default file), still not the bridge path, which moves with each update: each run keeps
+  its own link (the second takes `<name>-2`). The settings file does not move, so no link is orphaned.
+  Source: review, 2026-12-14 (`ComputerLinksTests`).
 
 ### The Pasture
 The cutaway (design 31) is the Pasture since 2026-12-12 (owner): every other layout was removed, and the

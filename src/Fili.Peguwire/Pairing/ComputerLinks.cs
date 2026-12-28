@@ -56,18 +56,20 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
     }
 
     /// <summary>
-    /// Whether <paramref name="machine"/> is this app's link to <paramref name="computer"/>, whatever bridge path
-    /// it was made with. hc keeps the line split into words and joined again, its quotes gone (seen live, hc
-    /// 0.1.21), so the line is compared without quotes.
+    /// Whether <paramref name="machine"/> is this app's link to <paramref name="computer"/>, through the settings
+    /// file this run reads (<paramref name="settings"/>; null: the default file), whatever bridge path it was
+    /// made with: the bridge moves with each update, the settings file does not, and two runs on one core from
+    /// different files each keep their own link. hc keeps the line split into words and joined again, its quotes
+    /// gone (seen live, hc 0.1.21), so the line is compared without quotes.
     /// </summary>
-    public static bool IsLinkOf(MachineView machine, string computer)
+    public static bool IsLinkOf(MachineView machine, string computer, string? settings = null)
     {
         // Its words joined again with one space each, so a name's own spacing ("my  laptop", " desk") is gone
         // there too: both sides are compared so.
         var line = Words(machine.Target.Replace("\"", "", StringComparison.Ordinal));
+        var through = settings is null ? "" : $" --settings {Words(settings)}";
         return machine.Via && MachineNameFor(computer) is { } name && (machine.Name == name || IsNumbered(machine.Name, name))
-            && line.EndsWith($" {Words(computer)}", StringComparison.Ordinal)
-            && line.Contains($" {ComputerBridge.Verb} ", StringComparison.Ordinal);
+            && line.EndsWith($" {ComputerBridge.Verb}{through} {Words(computer)}", StringComparison.Ordinal);
     }
 
     static string Words(string text) => string.Join(' ', text.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries));
@@ -87,7 +89,7 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
         var before = marks?.Current.Connections.FirstOrDefault(c => c.Paired is not null && c.Name == computer)?.Linked;
         Mark(computer, true);
         // Already on the core (left by a computer of this name forgotten meanwhile, say): kept, now confirmed.
-        if (!machines.Any(m => IsLinkOf(m, computer)))
+        if (!machines.Any(m => IsLinkOf(m, computer, settings)))
         {
             var free = new[] { name }.Concat(Enumerable.Range(2, 8).Select(n => Numbered(name, n)))
                 .FirstOrDefault(candidate => machines.All(m => m.Name != candidate));
@@ -128,7 +130,7 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
             throw new LinkRefusedException(HerdrErrorKinds.InvalidParams, $"\"{computer}\" cannot be a machine's name.");
         Mark(computer, null); // first: whatever the core says, the bridge no longer carries hc's dial there
         var machines = await linker.ListAsync(cancellationToken).ConfigureAwait(false) ?? throw new HerdrConnectionException("Not connected.");
-        if (machines.FirstOrDefault(m => IsLinkOf(m, computer)) is { } link)
+        if (machines.FirstOrDefault(m => IsLinkOf(m, computer, settings)) is { } link)
             await linker.RemoveAsync(link.Name, cancellationToken).ConfigureAwait(false);
     }
 
@@ -160,7 +162,7 @@ public sealed class ComputerLinks(IMachineLinker linker, string bridge, string? 
         if (await linker.ListAsync(cancellationToken).ConfigureAwait(false) is not { } machines)
             return null;
         // On the core and confirmed: a link left there by a computer of that name forgotten meanwhile is offered again.
-        return computers.Where(c => Confirmed(c) && machines.Any(m => IsLinkOf(m, c))).ToHashSet(StringComparer.Ordinal);
+        return computers.Where(c => Confirmed(c) && machines.Any(m => IsLinkOf(m, c, settings))).ToHashSet(StringComparer.Ordinal);
     }
 
     // Inside double quotes, nothing either reader takes as more than text: no quote, no $ or ` (sh), no

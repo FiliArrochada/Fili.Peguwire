@@ -127,8 +127,8 @@ public sealed class ComputerLinksTests
             Target = @"C:\Users\dev\pgw-dev\Fili.Peguwire.Desktop.exe bridge --settings C:\Users\dev\pgw-b\settings.json peguwire-win",
         };
 
-        Assert.True(ComputerLinks.IsLinkOf(listed, "peguwire-win"));
-        Assert.False(ComputerLinks.IsLinkOf(listed, "win"));
+        Assert.True(ComputerLinks.IsLinkOf(listed, "peguwire-win", @"C:\Users\dev\pgw-b\settings.json"));
+        Assert.False(ComputerLinks.IsLinkOf(listed, "win", @"C:\Users\dev\pgw-b\settings.json"));
     }
 
     [Theory] // hc splits the line into words and joins them with one space: a name's own spacing goes
@@ -266,8 +266,39 @@ public sealed class ComputerLinksTests
         await links.LinkAsync("desk");
 
         Assert.Equal([$"add desk \"{WindowsBridge}\" bridge --settings \"{settings}\" \"desk\""], linker.Calls);
-        Assert.True(ComputerLinks.IsLinkOf(new MachineView { Name = "desk", Via = true, Target = linker.Calls[0]["add desk ".Length..] }, "desk"));
+        Assert.True(ComputerLinks.IsLinkOf(new MachineView { Name = "desk", Via = true, Target = linker.Calls[0]["add desk ".Length..] }, "desk", settings));
         Assert.Null(ComputerLinks.ViaFor(WindowsBridge, "desk", "C:\\a\"b\\settings.json"));
+    }
+
+    [Fact]
+    public async Task Two_runs_from_different_settings_files_on_one_core_each_keep_their_own_link()
+    {
+        // A default run and a --settings run on one core: each bridge reads its own file, so neither run's link is the other's.
+        const string settings = @"C:\Users\dev\scratch\settings.json";
+        var linker = new Linker();
+        var plain = new ComputerLinks(linker, WindowsBridge);
+        var scratch = new ComputerLinks(linker, WindowsBridge, settings);
+
+        await plain.LinkAsync("desk");
+        Assert.Empty((await scratch.LinkedAsync(["desk"]))!); // the other file's link is not offered as this run's
+        await scratch.LinkAsync("desk");
+
+        Assert.Equal(["desk", "desk-2"], linker.Machines!.Select(m => m.Name));
+        Assert.EndsWith($"bridge --settings \"{settings}\" \"desk\"", linker.Calls[1]);
+        await scratch.UnlinkAsync("desk");
+        Assert.Equal("rm desk-2", linker.Calls[^1]); // only its own
+        Assert.Equal(["desk"], (await plain.LinkedAsync(["desk"]))!.ToArray());
+    }
+
+    [Fact]
+    public void A_link_through_one_settings_file_is_not_a_link_through_another()
+    {
+        var through = new MachineView { Name = "desk", Via = true, Target = @"C:\p\Fili.Peguwire.Desktop.exe bridge --settings C:\Users\dev\a b\settings.json desk" };
+
+        Assert.True(ComputerLinks.IsLinkOf(through, "desk", @"C:\Users\dev\a b\settings.json"));
+        Assert.False(ComputerLinks.IsLinkOf(through, "desk"));
+        Assert.False(ComputerLinks.IsLinkOf(through, "desk", @"C:\Users\dev\other\settings.json"));
+        Assert.False(ComputerLinks.IsLinkOf(new MachineView { Name = "desk", Via = true, Target = @"C:\p\Fili.Peguwire.Desktop.exe bridge desk" }, "desk", @"C:\Users\dev\a b\settings.json"));
     }
 
     [Fact]
