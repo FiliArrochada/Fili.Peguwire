@@ -19,7 +19,7 @@ platform). *Seen live* records where a person or a live run saw it work.
 **Mutation testing** (Stryker.NET from `tst/Fili.Peguwire.CoreTests`, its `stryker-config.json`; logging
 and `ConfigureAwait` calls left out; run on a Linux test server, one library at a time). The floor,
 `thresholds.break`, is 65: the lowest of the three, rounded down to 5, as one config serves them
-(`low` 60, `high` 80).
+(`low` 65, as Stryker refuses one below the floor; `high` 80).
 
 | Library | Commit | Date | Score | Killed (with timeouts) | Survived | No coverage |
 |---|---|---|---|---|---|---|
