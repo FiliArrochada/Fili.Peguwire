@@ -43,7 +43,7 @@ internal sealed class CoreWorkspaceDocuments(ConnectionSupervisor supervisor, st
 }
 
 /// <summary>
-/// The layout document (ADR-0006, blueprint Â§3.5): read on every connection and whenever the mirror
+/// The layout document (ADR-0006, blueprint §3.5): read on every connection and whenever the mirror
 /// reports a newer version (another viewer wrote it); written read-modify-write with the version
 /// read, re-reading and re-applying on <c>conflict</c> up to three times (<see cref="CoreDocumentStore{T}"/>).
 /// One operation at a time.

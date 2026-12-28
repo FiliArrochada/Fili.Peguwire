@@ -339,11 +339,11 @@ the same on every computer, and an agent finds the real names with `hc machine l
 
 ## 11. Peguwire's tools in an agent's MCP settings
 
-Added 2026-12-24 (D104; owner: "Yes, shown and confirmed first"). `peguwire mcp` (Â§7, built 2026-12-14)
+Added 2026-12-24 (D104; owner: "Yes, shown and confirmed first"). `peguwire mcp` (§7, built 2026-12-14)
 served the verbs as MCP tools, but the person had to add it to each agent by hand (`claude mcp add`).
-Settings â€º Agents now adds it, as *Set up reporting* changes an agent's settings: shown and confirmed
+Settings › Agents now adds it, as *Set up reporting* changes an agent's settings: shown and confirmed
 first, inserted only, and taken out byte for byte by *Remove*. **Claude Code first**: its row has a
-third line, *Peguwire's tools (MCP)*, with *Addâ€¦* or *Remove*. Other agents later, each with its own
+third line, *Peguwire's tools (MCP)*, with *Add…* or *Remove*. Other agents later, each with its own
 file and shape (`SetupKind.Mcp`).
 
 - **Where:** Claude Code's user-wide servers are `mcpServers` in `~/.claude.json`
@@ -354,7 +354,7 @@ file and shape (`SetupKind.Mcp`).
   `claude mcp add` gives. It goes first in `mcpServers`, or a `mcpServers` holding only it goes first
   in the file.
 - **Why it survives:** Claude Code rewrites `~/.claude.json` whole, at every start, as
-  `JSON.stringify(â€¦, null, 2)`. The server is written exactly as that would write it, so a rewrite keeps
+  `JSON.stringify(…, null, 2)`. The server is written exactly as that would write it, so a rewrite keeps
   it byte for byte and keeps key order, and *Remove* still finds it. Seen on the Linux test machine
   (2026-12-24): the block, inserted by a script, was read by `claude mcp get` and stayed as written
   through `claude mcp add`/`remove` of another server and a start that added keys after it. Tested

@@ -69,14 +69,14 @@ public sealed class WindowAlerts(SettingsStore settings, ILogger logger, IUiDisp
             showNotice(notice, null);
         var byKey = live.GroupBy(AdviceKey).ToDictionary(g => g.Key, g => g.First());
         // Agents in one working tree that began working at once (design 26): said in the window, never the system (D27 Q4).
-        // Two of them: *Show both* puts them side by side (Â§3.3, D103); more have no one pair to show.
+        // Two of them: *Show both* puts them side by side (§3.3, D103); more have no one pair to show.
         foreach (var group in _sharedTrees.Started(live.Select(i => SharedTrees.MemberOf(i, i.Owner?.Key ?? "")).OfType<SharedTrees.Member>()))
         {
             var pair = group.Select(m => byKey.GetValueOrDefault(m.Key)).OfType<TerminalItemViewModel>().ToList();
             showNotice(Fmt(Tr.Notice_SharedTree, string.Join(", ", group.Select(m => m.Title))),
                 pair.Count == 2 && group.Count == 2 ? new NoticeAction(Tr.Notice_ShowBoth, () => { showBoth(pair[0], pair[1]); return Task.CompletedTask; }) : null);
         }
-        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3); *Show* opens it (Â§3).
+        // An agent that came to look stuck (design 27): said in the window, never the system (D28 Q3); *Show* opens it (§3).
         foreach (var (key, title) in _stuck.Started(live.Where(i => i.MayBeStuck).Select(i => (AdviceKey(i), i.Title))))
             showNotice(Fmt(Tr.Notice_MayBeStuck, title),
                 byKey.GetValueOrDefault(key) is { } stuck ? new NoticeAction(Tr.Ask_Show, () => open(stuck)) : null);
