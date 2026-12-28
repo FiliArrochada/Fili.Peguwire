@@ -304,6 +304,9 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   mail (`MailStore`), never writes or shows it, and the companion gets only the counts and the kind of ask
   (`peguwire_agents`' `mailWaiting`, `asksPerson`; D84), never adding a tool. A handed command (`hand`, D85) is
   shown word for word and copied, never run or typed anywhere. Core
+  document `peguwire.board` (`BoardDocument`, design 38) is frozen once published: a task line only by its own
+  terminal, the rest only from the terminal holding role `lead`, and a grant's words are never printed to an
+  agent (the command and its tools count grants; only the app shows them). Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
   the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
   verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents

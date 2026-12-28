@@ -8,7 +8,7 @@ namespace Fili.Peguwire.UnitTests.Command;
 /// <summary><c>peguwire again</c> (design 36, D88–D93): ended terminals started again in their own place.</summary>
 public sealed class AgainVerbTests
 {
-    readonly LayoutVerbsTests.MemoryCore _core = new();
+    readonly MemoryLayoutCore _core = new();
     readonly StringWriter _out = new(), _err = new();
     static readonly string Claude = Path.Join("C:", "bin", "claude.exe");
 

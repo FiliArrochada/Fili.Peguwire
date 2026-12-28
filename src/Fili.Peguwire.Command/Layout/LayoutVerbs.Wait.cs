@@ -21,6 +21,9 @@ internal sealed partial class LayoutVerbs
     /// core's events and reads the mail again on each, never polling. A connection that ends throws
     /// <see cref="IOException"/>, for <see cref="LayoutRun"/> to connect again; the caller's own terminal ending ends
     /// the wait (1), so a wait an agent left behind never outlives it.
+    /// <para>For the lead (the caller holds role <c>lead</c>, or <c>--role lead</c>) a check on the board's schedule
+    /// falling due ends it too (D114), with the count of checks due beside the messages: the check's words reach the
+    /// lead only through its own <c>board</c> read. A due check stays due until the lead marks it done.</para>
     /// </summary>
     async Task<int> InboxWaitAsync(string? role, string? timeoutText, CancellationToken cancel)
     {
@@ -42,7 +45,7 @@ internal sealed partial class LayoutVerbs
         }
 
         // Heard from before the first read, so mail written between the read and the wait is not missed.
-        await using var changes = await core.WatchAsync(MailDocument.Name, caller, cancel).ConfigureAwait(false);
+        await using var changes = await core.WatchAsync([MailDocument.Name, BoardDocument.Name], caller, cancel).ConfigureAwait(false);
         using var timed = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         timed.CancelAfter(timeout);
         var timedOut = false;
@@ -60,26 +63,43 @@ internal sealed partial class LayoutVerbs
             var count = MailDocument.Parse(value)
                 .For(m => (caller is not null && m.To == caller) || (held is not null && m.To == held) || (named is not null && m.To == named), now())
                 .Count;
-            if (count > 0 || timedOut)
-                return Counted(count);
+            var lead = held == LeadRole || named == LeadRole;
+            var board = lead ? BoardDocument.Parse((await core.GetAsync(BoardDocument.Name, cancel).ConfigureAwait(false)).Value) : null;
+            var due = board?.Due(now()) ?? 0;
+            if (count > 0 || due > 0 || timedOut)
+                return Counted(count, lead ? due : null);
+            // Until the next change, or until the lead's next check falls due, whichever is first.
+            using var until = CancellationTokenSource.CreateLinkedTokenSource(timed.Token);
+            if (board?.NextDue(now()) is { } next)
+                until.CancelAfter(TimeSpan.FromMilliseconds(Math.Max(1, next - now())));
             try
             {
-                if (!await changes.NextAsync(timed.Token).ConfigureAwait(false))
+                if (!await changes.NextAsync(until.Token).ConfigureAwait(false))
                     throw new IOException("The core's connection ended during the wait.");
             }
             catch (OperationCanceledException) when (timed.IsCancellationRequested && !cancel.IsCancellationRequested)
             {
                 timedOut = true;
             }
+            catch (OperationCanceledException) when (until.IsCancellationRequested && !cancel.IsCancellationRequested)
+            {
+                // A check fell due: read again.
+            }
         }
     }
 
-    /// <summary>The count alone: an agent is woken by this, so it carries nothing another agent wrote.</summary>
-    int Counted(int count)
+    /// <summary>
+    /// The counts alone: an agent is woken by this, so it carries nothing another agent wrote. <paramref name="due"/>,
+    /// the lead's checks due, is given only to the lead.
+    /// </summary>
+    int Counted(int count, int? due)
     {
-        output.WriteLine(json
-            ? $"{{\"messages\": {count.ToString(CultureInfo.InvariantCulture)}}}"
-            : count == 1 ? "1 message" : $"{count.ToString(CultureInfo.InvariantCulture)} messages");
+        var messages = count.ToString(CultureInfo.InvariantCulture);
+        if (json)
+            output.WriteLine(due is { } d ? $"{{\"messages\": {messages}, \"due\": {d.ToString(CultureInfo.InvariantCulture)}}}" : $"{{\"messages\": {messages}}}");
+        else
+            output.WriteLine((count == 1 ? "1 message" : $"{messages} messages")
+                + (due is > 0 and var c ? c == 1 ? ", 1 check due" : $", {c.ToString(CultureInfo.InvariantCulture)} checks due" : ""));
         return Done;
     }
 

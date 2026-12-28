@@ -10,7 +10,7 @@ namespace Fili.Peguwire.UnitTests.Command;
 /// <summary><c>peguwire mcp</c> (design 21 §7): the layout verbs as MCP tools, against a core in memory.</summary>
 public sealed class McpLayoutTests
 {
-    readonly LayoutVerbsTests.MemoryCore _core = new();
+    readonly MemoryLayoutCore _core = new();
     int _connections;
 
     public McpLayoutTests()

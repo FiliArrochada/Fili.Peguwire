@@ -9,7 +9,7 @@ public sealed class MailWaitTests : IDisposable
 {
     static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
-    readonly LayoutVerbsTests.MemoryCore _core = new();
+    readonly MemoryLayoutCore _core = new();
     readonly StringWriter _out = new(), _err = new();
     readonly long _now = 1_800_000_000_000;
 
@@ -61,7 +61,9 @@ public sealed class MailWaitTests : IDisposable
 
         Assert.Equal("2 messages", _out.ToString().Trim());
         Assert.Equal(2, Mail.Messages.Count);                         // nothing taken out: inbox reads them
-        Assert.Equal([(MailDocument.Name, (string?)"t1")], _core.Watched);
+        var watched = Assert.Single(_core.Watched);
+        Assert.Equal([MailDocument.Name, BoardDocument.Name], watched.Documents);       // the board too: a lead's check falling due ends it
+        Assert.Equal("t1", watched.Terminal);
         Assert.Equal(1, _core.Disposed);
     }
 
@@ -126,12 +128,13 @@ public sealed class MailWaitTests : IDisposable
     [Fact]
     public void A_wait_wakes_for_its_document_its_own_terminal_or_a_fresh_snapshot_and_nothing_else()
     {
-        static bool Wakes(HerdrNotification n, string? terminal = "t1") => HerdrLayoutCore.Wakes(n, MailDocument.Name, terminal);
+        static bool Wakes(HerdrNotification n, string? terminal = "t1") => HerdrLayoutCore.Wakes(n, [MailDocument.Name, BoardDocument.Name], terminal);
         const string mail = """{"name":"peguwire.mail","version":3}""";
 
         Assert.True(Wakes(Event(HerdrEventTypes.Doc, null, mail)));
         Assert.True(Wakes(Event(HerdrEventTypes.Doc, null, mail), terminal: null));
         Assert.False(Wakes(Event(HerdrEventTypes.Doc, null, """{"name":"peguwire","version":9}""")));
+        Assert.True(Wakes(Event(HerdrEventTypes.Doc, null, """{"name":"peguwire.board","version":2}""")));
         Assert.False(Wakes(Event(HerdrEventTypes.Doc, null, mail, machine: "laptop")));      // another machine's copy
         Assert.False(Wakes(Event(HerdrEventTypes.Doc, null, "[1]")));                         // a shape it cannot read
         Assert.True(Wakes(Event(HerdrEventTypes.Finished, "t1", """{"exit_code":0}""")));
@@ -192,7 +195,7 @@ public sealed class MailWaitTests : IDisposable
 
         Assert.Equal(LayoutVerbs.Done, await new LayoutVerbs(_core, _out, _err, "t1", json: true, () => _now).RunAsync(["inbox", "--wait"], _stop.Token).WaitAsync(Limit));
 
-        Assert.Equal("{\"messages\": 1}", _out.ToString().Trim());
+        Assert.Equal("{\"messages\": 1, \"due\": 0}", _out.ToString().Trim());       // t1 leads: its checks due are counted too (D114)
     }
 
     [Theory]

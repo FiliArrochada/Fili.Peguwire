@@ -7,7 +7,7 @@ namespace Fili.Peguwire.UnitTests.Command;
 /// <summary>A terminal's role, label <c>peguwire.role</c> (design 35 §4.2, D86), as the command's verbs give and use it.</summary>
 public sealed class RoleTests
 {
-    readonly LayoutVerbsTests.MemoryCore _core = new();
+    readonly MemoryLayoutCore _core = new();
     readonly StringWriter _out = new(), _err = new();
 
     public RoleTests()

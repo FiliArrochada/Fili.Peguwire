@@ -38,10 +38,10 @@ internal interface ILayoutCore
     Task<string?> RemoveAsync(string address, CancellationToken cancel);
 
     /// <summary>
-    /// Starts hearing changes to <paramref name="document"/> and to <paramref name="terminal"/> (the core's events,
+    /// Starts hearing changes to <paramref name="documents"/> and to <paramref name="terminal"/> (the core's events,
     /// never a poll). Only <c>inbox --wait</c> calls it, before its first read, so no change is missed.
     /// </summary>
-    Task<ILayoutChanges> WatchAsync(string document, string? terminal, CancellationToken cancel);
+    Task<ILayoutChanges> WatchAsync(IReadOnlyCollection<string> documents, string? terminal, CancellationToken cancel);
 }
 
 /// <summary>Changes as the core announces them; what changed is read again, never taken from the event.</summary>
@@ -128,18 +128,18 @@ internal sealed class HerdrLayoutCore(HerdrConnection core) : ILayoutCore
     /// 0.1.22 it has no <c>docs</c> filter and ignores one, and its <c>terminal</c> filter then keeps every document's
     /// change out, so a wait heard nothing (found live on 0.1.21).
     /// </summary>
-    public async Task<ILayoutChanges> WatchAsync(string document, string? terminal, CancellationToken cancel) =>
-        new Changes(await core.Events.SubscribeAsync(cancellationToken: cancel).ConfigureAwait(false), document, terminal);
+    public async Task<ILayoutChanges> WatchAsync(IReadOnlyCollection<string> documents, string? terminal, CancellationToken cancel) =>
+        new Changes(await core.Events.SubscribeAsync(cancellationToken: cancel).ConfigureAwait(false), documents, terminal);
 
     /// <summary>
-    /// Whether a notification is a change <c>inbox --wait</c> reads again for: <paramref name="document"/> changed on
+    /// Whether a notification is a change <c>inbox --wait</c> reads again for: one of <paramref name="documents"/> changed on
     /// this core, anything happened to <paramref name="terminal"/> (it ended, or its role changed), or the subscriber
     /// fell behind and got a fresh snapshot. Heartbeats, other documents and other terminals are not.
     /// </summary>
-    internal static bool Wakes(HerdrNotification notification, string document, string? terminal) => notification switch
+    internal static bool Wakes(HerdrNotification notification, IReadOnlyCollection<string> documents, string? terminal) => notification switch
     {
         HerdrMissed => true,
-        HerdrEvent { Machine: null, Type: HerdrEventTypes.Doc } doc => DocName(doc) == document,
+        HerdrEvent { Machine: null, Type: HerdrEventTypes.Doc } doc => DocName(doc) is { } name && documents.Contains(name),
         HerdrEvent { Machine: null } other => terminal is not null && other.Terminal == terminal,
         _ => false,
     };
@@ -157,7 +157,7 @@ internal sealed class HerdrLayoutCore(HerdrConnection core) : ILayoutCore
     }
 
     /// <summary>A subscription's changes for one wait; the end of its channel is the end of the connection.</summary>
-    sealed class Changes(EventSubscription subscription, string document, string? terminal) : ILayoutChanges
+    sealed class Changes(EventSubscription subscription, IReadOnlyCollection<string> documents, string? terminal) : ILayoutChanges
     {
         IAsyncEnumerator<HerdrNotification>? _events;
 
@@ -165,7 +165,7 @@ internal sealed class HerdrLayoutCore(HerdrConnection core) : ILayoutCore
         {
             _events ??= subscription.ReadAllAsync(cancel).GetAsyncEnumerator(cancel);
             while (await _events.MoveNextAsync().ConfigureAwait(false))
-                if (Wakes(_events.Current, document, terminal))
+                if (Wakes(_events.Current, documents, terminal))
                     return true;
             return false;
         }

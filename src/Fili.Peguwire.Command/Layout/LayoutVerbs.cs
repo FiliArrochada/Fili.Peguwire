@@ -8,10 +8,10 @@ namespace Fili.Peguwire.Command.Layout;
 /// <summary>
 /// The layout verbs agents run (design 21 §4): <c>ls</c>, <c>workspace new</c>, <c>workspace remove</c>,
 /// <c>move</c>, <c>place</c>, <c>name</c>, <c>flag</c>, the requests <c>link</c> and <c>unlink</c>, <c>again</c>
-/// (LayoutVerbs.Again.cs), and the messages <c>mail</c> and <c>inbox</c> (LayoutVerbs.Mail.cs). Each edits only what
-/// is Peguwire's: core document <c>peguwire</c> by the app's own pure edits (re-applied on a version clash), label
-/// <c>peguwire.workspace</c>, label <c>herdr.seen</c> dropped, and core documents <c>peguwire.asks</c> and
-/// <c>peguwire.mail</c>. Never ends, types into or focuses a
+/// (LayoutVerbs.Again.cs), the messages <c>mail</c> and <c>inbox</c> (LayoutVerbs.Mail.cs) and the <c>board</c>
+/// (LayoutVerbs.Board.cs). Each edits only what is Peguwire's: core document <c>peguwire</c> by the app's own pure
+/// edits (re-applied on a version clash), label <c>peguwire.workspace</c>, label <c>herdr.seen</c> dropped, and core
+/// documents <c>peguwire.asks</c>, <c>peguwire.mail</c> and <c>peguwire.board</c>. Never ends, types into or focuses a
 /// terminal (ADR-0009, §6). What it removes: an empty workspace from the layout, and, for <c>again</c> only, the
 /// ended record a terminal it started replaced (D88).
 /// Exit codes: 0 done, 1 not done (said why on stderr), 2 usage.
@@ -28,7 +28,7 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
     internal const string SeenLabel = "herdr.seen";
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -61,6 +61,8 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
                 return await InboxWaitAsync(o.Values.GetValueOrDefault("--role"), o.Values.GetValueOrDefault("--timeout"), cancel).ConfigureAwait(false);
             case ["inbox", .. var rest] when Options(rest, [], ["--keep"]) is { Positional.Count: 0 } o:
                 return await InboxAsync(o.Flags.Contains("--keep"), cancel).ConfigureAwait(false);
+            case ["board", .. var rest]:
+                return await BoardAsync(rest, cancel).ConfigureAwait(false);
             default:
                 error.WriteLine("peguwire: unknown or incomplete command; see peguwire --skill.");
                 return Usage;

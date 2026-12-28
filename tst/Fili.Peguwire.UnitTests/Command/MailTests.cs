@@ -9,7 +9,7 @@ namespace Fili.Peguwire.UnitTests.Command;
 // The rest of this class is in Fili.Peguwire.CoreTests; these tests need the command (its mail and inbox verbs), which the core tests do not reference.
 public sealed class MailTests
 {
-    readonly LayoutVerbsTests.MemoryCore _core = new();
+    readonly MemoryLayoutCore _core = new();
     readonly StringWriter _out = new(), _err = new();
     long _now = 1_800_000_000_000;
 
