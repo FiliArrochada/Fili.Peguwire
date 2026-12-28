@@ -126,6 +126,19 @@ public sealed class WorkspaceStoreOnCoreTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_terminal_gone_while_nobody_watched_is_emptied_once_the_snapshot_says_so()
+    {
+        Core("t1"); // t2 was removed while this viewer was away
+
+        var store = Store();
+        await ConnectedAsync();
+
+        await Eventually.WaitAsync(() => PanesInCore()[1] is null);
+        Assert.Equal(new string?[] { "t1", null }, PanesInCore());
+        Assert.Equal(new string?[] { "t1", null }, store.Document.Find("w")!.Tabs[0].Panes);
+    }
+
+    [Fact]
     public async Task A_write_uses_the_version_read_and_a_write_elsewhere_meanwhile_is_kept()
     {
         Core("t1", "t2");

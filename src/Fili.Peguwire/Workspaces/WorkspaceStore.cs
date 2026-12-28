@@ -64,14 +64,10 @@ public sealed class WorkspaceStore
         {
             if (s.State != HerdrConnectionState.Connected)
                 return;
-            Follow(supervisor.Mirror);
-            _ = RefreshAsync();
+            Connected(supervisor.Mirror);
         };
         if (supervisor.Mirror is { } mirror)
-        {
-            Follow(mirror);
-            _ = RefreshAsync();
-        }
+            Connected(mirror);
     }
 
     internal WorkspaceStore(IWorkspaceDocuments documents, IUiDispatcher ui, ILogger? logger = null)
@@ -111,6 +107,17 @@ public sealed class WorkspaceStore
         _doc.Forget(now: true);
     }
 
+    /// <summary>
+    /// A connection is up: follow its mirror, then read the layout and empty the panes of terminals gone while
+    /// nobody watched (D111). The mirror raised its first snapshot before the connection was reported, so that
+    /// snapshot is read here, never heard.
+    /// </summary>
+    void Connected(TerminalMirror? mirror)
+    {
+        Follow(mirror);
+        _ = RefreshThenForgetGoneAsync(mirror?.Terminals);
+    }
+
     void Follow(TerminalMirror? mirror)
     {
         if (_mirror is not null)
@@ -124,8 +131,8 @@ public sealed class WorkspaceStore
     {
         if (change.Kind == MirrorChangeKind.Reset)
         {
-            // The first snapshot, or a missed: documents may have changed too, and terminals may have gone
-            // while nobody watched.
+            // A missed (the first snapshot comes before the store follows: Connected): documents may have
+            // changed too, and terminals may have gone while nobody watched.
             var terminals = _mirror?.Terminals;
             _ = RefreshThenForgetGoneAsync(terminals);
             return;

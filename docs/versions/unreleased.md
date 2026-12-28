@@ -60,5 +60,8 @@ do first. The rules are in README.md. -->
 - **A phone back in front dials each lost computer once.** A computer already waiting for you was dialled
   twice, and when two computers lost their line in the seconds after you came back, only the first was
   dialled again. Each now gets exactly one attempt per return; after that, *Reconnect* is yours.
+- **No old terminal left in a pane after you reconnect.** A terminal closed while Peguwire was away kept its
+  pane, and since a computer reuses terminal addresses, a new terminal could show up there. Those panes
+  are now emptied when the computer is reached.
 
 ## Before you update
