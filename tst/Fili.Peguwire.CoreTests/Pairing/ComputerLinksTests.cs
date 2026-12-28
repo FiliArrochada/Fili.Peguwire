@@ -99,6 +99,9 @@ public sealed class ComputerLinksTests
     [InlineData("t07x", "t07x")]
     [InlineData("a-very-long-computer-name-indeed-yes", "a-very-long-computer-name-indeed")]
     [InlineData("¿?", null)]
+    [InlineData("zed9", "zed9")]                                   // the last letter and digit are kept
+    [InlineData("T", "t")]                                         // one letter is no terminal id
+    [InlineData("t1234567890123456789012345678901", "t1234567890123456789012345678-pc")] // still at most 32
     public void A_link_is_named_as_hc_accepts_a_machine(string computer, string? name) =>
         Assert.Equal(name, ComputerLinks.MachineNameFor(computer));
 
@@ -323,6 +326,107 @@ public sealed class ComputerLinksTests
         // Added by the person over ssh under the same name: not this app's link, so not offered to unlink.
         Assert.False(ComputerLinks.IsLinkOf(new MachineView { Name = "desk", Target = "me@desk" }, "desk"));
         Assert.False(ComputerLinks.IsLinkOf(new MachineView { Name = "desk", Via = true, Target = "ssh desk" }, "desk"));
+    }
+
+    [Fact]
+    public async Task A_refused_name_is_said_and_a_core_that_lists_nothing_yet_still_takes_the_link()
+    {
+        var linker = new Linker { Machines = null };
+        var links = new ComputerLinks(linker, WindowsBridge);
+
+        Assert.Contains("\"$(reboot)\" cannot be named in a command line.", (await Assert.ThrowsAsync<LinkRefusedException>(() => links.LinkAsync("$(reboot)"))).Message);
+        Assert.Contains("\"¿?\" cannot be a machine's name.", (await Assert.ThrowsAsync<LinkRefusedException>(() => links.UnlinkAsync("¿?"))).Message);
+        Assert.Equal("Not connected.", (await Assert.ThrowsAsync<HerdrConnectionException>(() => links.UnlinkAsync("desk"))).Message);
+
+        await links.LinkAsync("desk"); // nothing listed is no machine to clash with
+        Assert.Equal([$"add desk \"{WindowsBridge}\" bridge \"desk\""], linker.Calls);
+    }
+
+    [Fact]
+    public async Task The_next_free_name_is_one_no_machine_has_and_a_long_name_is_cut_to_take_its_number()
+    {
+        var linker = new Linker { Machines = [new MachineView { Name = "desk", Target = "me@desk" }, new MachineView { Name = "laptop", Target = "me@laptop" }] };
+        await new ComputerLinks(linker, WindowsBridge).LinkAsync("desk");
+        Assert.StartsWith("add desk-2 ", linker.Calls[^1]);
+
+        const string Long = "a-very-long-computer-name-indeed-yes"; // its machine name is 32 long already
+        linker.Machines = [new MachineView { Name = ComputerLinks.MachineNameFor(Long)!, Target = "me@long" }];
+        await new ComputerLinks(linker, WindowsBridge).LinkAsync(Long);
+        Assert.StartsWith("add a-very-long-computer-name-inde-2 ", linker.Calls[^1]);
+        Assert.True(ComputerLinks.IsLinkOf(linker.Machines![^1], Long));
+    }
+
+    [Fact]
+    public void Only_its_own_numbered_names_are_a_link_of_a_computer()
+    {
+        var line = $"\"{WindowsBridge}\" bridge \"desk\"";
+        Assert.True(ComputerLinks.IsLinkOf(new MachineView { Name = "desk-9", Via = true, Target = line }, "desk"));
+        Assert.False(ComputerLinks.IsLinkOf(new MachineView { Name = "laptop", Via = true, Target = line }, "desk"));
+        Assert.False(ComputerLinks.IsLinkOf(new MachineView { Name = "desk-10", Via = true, Target = line }, "desk"));
+    }
+
+    [Fact]
+    public async Task A_link_touches_only_its_own_computers_confirmation()
+    {
+        using var temp = new TempFolder("peguwire-links-");
+        var settings = new SettingsStore(Path.Combine(temp.Path, "settings.json"));
+        PairedMachine Paired(string name) => new(name, "host", 0, "me", "fingerprint", "d-" + name, "test");
+        // A typed connection and another joined computer, each with a mark of its own, before desk.
+        settings.Update(s => s with
+        {
+            Connections =
+            [
+                new ConnectionProfile("typed", "ssh desk hc connect") { Linked = false },
+                new ConnectionProfile("laptop", "") { Paired = Paired("laptop"), Linked = true },
+                new ConnectionProfile("desk", "") { Paired = Paired("desk") },
+                new ConnectionProfile("phone", "") { Paired = Paired("phone") },
+            ],
+        });
+        bool? Mark(string name) => settings.Current.Connections.Single(c => c.Name == name).Linked;
+        var reachable = false;
+        var linker = new DialingLinker(() => reachable);
+        var links = new ComputerLinks(linker, WindowsBridge, marks: settings);
+
+        await Assert.ThrowsAsync<LinkRefusedException>(() => links.LinkAsync("desk"));
+        Assert.Equal(((bool?)false, (bool?)true, (bool?)null), (Mark("typed"), Mark("laptop"), Mark("desk"))); // desk's own went back
+
+        // Laptop's confirmation is not desk's: desk on the core but unconfirmed is not offered as linked.
+        linker.Machines.Add(new MachineView { Name = "desk", Via = true, Target = $"{WindowsBridge} bridge desk" });
+        Assert.Empty((await links.LinkedAsync(["desk"]))!);
+
+        reachable = true;
+        await links.LinkAsync("phone");
+        Assert.Equal(((bool?)false, (bool?)true, (bool?)null, (bool?)true), (Mark("typed"), Mark("laptop"), Mark("desk"), Mark("phone")));
+
+        // A computer with no profile at all links with nothing to mark.
+        await links.LinkAsync("unknown");
+        Assert.Contains(linker.Machines, m => m.Name == "unknown");
+    }
+
+    [Fact]
+    public async Task The_core_adds_and_forgets_a_machine_and_its_refusal_comes_back_in_its_words()
+    {
+        await using var scripted = new ScriptedCore();
+        await using var connection = await scripted.ConnectAsync();
+        var cancel = TestContext.Current.CancellationToken;
+        var linker = new CoreLinker(() => connection);
+        scripted.Answers["machine.add"] = _ => new("""{"name":"desk","target":"x","id":"c1","host":"h","version":"0.1.22","state":"connected"}""");
+        scripted.Answers["machine.rm"] = _ => new("""{"removed":"desk"}""");
+
+        await linker.AddAsync("desk", "\"b\" bridge \"desk\"", cancel);
+        await linker.RemoveAsync("desk", cancel);
+        Assert.Contains(scripted.Requests, r => r.Method == "machine.add" && r.Params.Contains("\"name\":\"desk\"") && r.Params.Contains("bridge"));
+        Assert.Contains(scripted.Requests, r => r.Method == "machine.rm" && r.Params.Contains("desk"));
+
+        scripted.Answers["machine.add"] = _ => ScriptedCore.Scripted.Fails("unreachable");
+        scripted.Answers["machine.rm"] = _ => ScriptedCore.Scripted.Fails("not_found");
+        Assert.Equal("unreachable", (await Assert.ThrowsAsync<LinkRefusedException>(() => linker.AddAsync("desk", "v", cancel))).Kind);
+        Assert.Equal("not_found", (await Assert.ThrowsAsync<LinkRefusedException>(() => linker.RemoveAsync("desk", cancel))).Kind);
+
+        var away = new CoreLinker(() => null);
+        Assert.Equal("Not connected.", (await Assert.ThrowsAsync<HerdrConnectionException>(() => away.AddAsync("desk", "v", cancel))).Message);
+        Assert.Equal("Not connected.", (await Assert.ThrowsAsync<HerdrConnectionException>(() => away.RemoveAsync("desk", cancel))).Message);
+        Assert.Null(await away.ListAsync(cancel));
     }
 
     [Fact]
