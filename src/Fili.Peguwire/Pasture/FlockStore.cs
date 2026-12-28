@@ -83,7 +83,7 @@ public sealed class FlockStore
         _ = SyncAsync(mirror.Terminals.Values);
     }
 
-    void OnMirrorChanged(MirrorChange change)
+    internal void OnMirrorChanged(MirrorChange change)
     {
         if (change.Kind == MirrorChangeKind.DocumentChanged)
         {

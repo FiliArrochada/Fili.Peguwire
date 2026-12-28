@@ -350,6 +350,60 @@ public class WorkspaceStoreTests
     }
 
     [Fact]
+    public async Task Panes_left_showing_a_removed_terminal_are_logged_only_when_they_could_not_be_emptied()
+    {
+        var log = new RecordingLogger();
+        var docs = new MemoryDocuments();
+        var store = new WorkspaceStore(docs, new InlineDispatcher(), log);
+        await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t").WithTab("w", "t", x => x.WithPane(0, "t5"))
+            .AddWorkspace("v", "V", "u").WithTab("v", "u", x => x.WithPane(0, "t6")));
+        const string NotEmptied = "Panes of removed terminals not emptied";
+
+        await store.ForgetGoneAsync(a => a != "t5");
+        Assert.DoesNotContain(log.Lines, l => l.Text == NotEmptied);
+
+        docs.Away = true;
+        await store.ForgetGoneAsync(a => a != "t6");
+        Assert.Contains(log.Lines, l => l.Text == NotEmptied);
+    }
+
+    [Fact]
+    public async Task A_document_that_is_not_a_layout_is_logged_and_replaced_by_the_next_write()
+    {
+        var log = new RecordingLogger();
+        var docs = new MemoryDocuments();
+        docs.Write("""["not","a","layout"]""");
+        var store = new WorkspaceStore(docs, new InlineDispatcher(), log);
+
+        await store.RefreshAsync();
+
+        Assert.False(store.IsReadOnly);
+        Assert.Contains(log.Lines, l => l.Level == Microsoft.Extensions.Logging.LogLevel.Warning && l.Text.Contains("is not a layout"));
+        Assert.True(await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t")));
+        Assert.Equal("W", Assert.Single(WorkspaceDocument.Parse(docs.Value).Workspaces).Name);
+    }
+
+    [Fact]
+    public async Task Clearing_forgets_the_layout_at_once_and_a_listener_that_left_hears_nothing()
+    {
+        var posted = new List<Action>();
+        var docs = new MemoryDocuments();
+        var store = new WorkspaceStore(docs, new QueuedDispatcher(posted));
+        await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t"));
+        posted.Clear();
+        var told = 0;
+        void Listen() => told++;
+        store.Changed += Listen;
+
+        store.Clear();
+        Assert.Equal((1, false), (told, store.IsLoaded)); // on the UI thread already: nothing posted to wait for
+
+        store.Changed -= Listen;
+        store.Clear();
+        Assert.Equal(1, told);
+    }
+
+    [Fact]
     public async Task A_conflict_reads_again_and_reapplies_keeping_the_other_write()
     {
         var docs = new MemoryDocuments();

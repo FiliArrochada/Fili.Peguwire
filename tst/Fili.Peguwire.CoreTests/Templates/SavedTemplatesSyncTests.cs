@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Fili.Peguwire.Templates;
 using Fili.Peguwire.Workspaces;
+using Microsoft.Extensions.Logging;
 
 namespace Fili.Peguwire.UnitTests;
 
@@ -166,5 +167,82 @@ public sealed class SavedTemplatesSyncTests
         Assert.True(await sa.UpdateAsync(d => d.Save(Reviewer(), 1_000)));
 
         Assert.Equal(["Reviewer", "Tester"], Saved(a).Shown.Select(t => t.Name));
+    }
+
+    [Fact(Timeout = 10_000)]
+    public async Task What_the_store_logs_names_the_saved_templates_and_goes_to_the_logger_it_was_given()
+    {
+        var log = new RecordingLogger();
+        var a = new MemoryDocuments { Away = true };
+        var sa = new SavedTemplatesStore(a, _ui, log);
+
+        await sa.RefreshAsync();
+        a.Away = false;
+        a.Write("""["not","templates"]""");
+        await sa.RefreshAsync();
+
+        Assert.Contains(log.Lines, l => l.Text == "Saved templates not read: not connected");
+        Assert.Contains(log.Lines, l => l.Level == LogLevel.Warning && l.Text.Contains("not in a shape this build reads"));
+    }
+
+    [Fact(Timeout = 10_000)]
+    public async Task A_store_tells_its_listeners_until_they_leave_and_its_core_going_away_is_told_on_the_ui_thread()
+    {
+        var posted = new List<Action>();
+        void RunPosted() { foreach (var p in posted.ToList()) p(); posted.Clear(); }
+        var sa = new SavedTemplatesStore(new MemoryDocuments(), new QueuedDispatcher(posted));
+        var told = 0;
+        void Listen() => told++;
+        sa.Changed += Listen;
+        await sa.RefreshAsync();
+        RunPosted();
+        var before = told;
+        Assert.True(before > 0);
+
+        sa.Lost();
+        Assert.Equal(before, told); // not at once: the caller is not on the UI thread
+        RunPosted();
+        Assert.Equal(before + 1, told);
+
+        sa.Changed -= Listen;
+        sa.Lost();
+        RunPosted();
+        Assert.Equal(before + 1, told);
+    }
+
+    [Fact(Timeout = 10_000)]
+    public async Task The_first_call_brings_copies_that_differ_to_their_merge()
+    {
+        MemoryDocuments a = new(), b = new();
+        a.Write("""{"v":1,"templates":{"t":{"name":"Tester","agent":"codex","updated":5}}}""");
+        b.Write("""{"v":1,"templates":{"r":{"name":"Reviewer","agent":"claude","updated":6}}}""");
+        SavedTemplatesStore sa = new(a, _ui), sb = new(b, _ui);
+        await sa.RefreshAsync();
+        await sb.RefreshAsync();
+        var sync = new SavedTemplatesSync(() => [sa, sb], _clock);
+
+        await sync.KeepInStepAsync();
+
+        Assert.Equal(["Reviewer", "Tester"], Saved(a).Shown.Select(t => t.Name));
+        Assert.Equal(["Reviewer", "Tester"], Saved(b).Shown.Select(t => t.Name));
+    }
+
+    [Fact(Timeout = 10_000)]
+    public async Task The_sync_tells_once_for_each_change_of_a_copy_from_the_start_however_often_it_is_asked_to_watch()
+    {
+        var a = new MemoryDocuments();
+        var sa = new SavedTemplatesStore(a, _ui);
+        var sync = new SavedTemplatesSync(() => [sa], _clock);
+        var told = 0;
+        sync.Changed += () => told++;
+
+        await sa.RefreshAsync();
+        Assert.Equal(1, told);
+
+        sync.Watch();
+        sync.Watch();
+        a.Write("""{"v":1,"templates":{"t":{"name":"Tester","agent":"codex","updated":5}}}""");
+        await sa.RefreshAsync();
+        Assert.Equal(2, told);
     }
 }

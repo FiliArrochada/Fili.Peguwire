@@ -116,6 +116,26 @@ public sealed class StoresFollowTheirCoreTests
             return () => store.IsLoaded ? store.Version.ToString(CultureInfo.InvariantCulture) : "";
         }, forgets: false);
 
+    [Fact]
+    public async Task A_layout_write_that_meets_another_viewers_on_the_core_is_applied_again_over_theirs()
+    {
+        await using var core = new ScriptedCore();
+        core.Put(WorkspaceDocument.Name, "{}");
+        var supervisor = new ConnectionSupervisor(new HerdrOptions { Carrier = core.Transport, FirstAttempts = 1 });
+        await using (supervisor)
+        {
+            var store = new WorkspaceStore(supervisor, new InlineDispatcher(), NullLogger<WorkspaceStore>.Instance);
+            supervisor.Start();
+            await Eventually.WaitAsync(() => store.IsLoaded);
+            // Another viewer wrote after this one read, and the core has not said so yet: the write is a conflict.
+            core.Put(WorkspaceDocument.Name, WorkspaceDocument.Empty.AddWorkspace("o", "Other", "t").ToJson().GetRawText());
+
+            Assert.True(await store.UpdateAsync(d => d.AddWorkspace("w", "W", "t")));
+
+            Assert.Equal(["Other", "W"], store.Document.Workspaces.Select(w => w.Name).Order());
+        }
+    }
+
     static string Template(string name) =>
         SavedTemplatesDocument.Empty.Save(new SavedTemplate { Id = "x1", Name = name, Agent = "claude" }, Now).ToJson().GetRawText();
 

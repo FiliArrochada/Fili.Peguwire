@@ -3,6 +3,7 @@ using Fili.Peguwire.Pasture;
 using Fili.Peguwire.Shell;
 using Fili.Peguwire.Terminals;
 using Fili.Peguwire.Workspaces;
+using HerdrNet;
 using HerdrNet.Model;
 
 namespace Fili.Peguwire.UnitTests;
@@ -441,6 +442,52 @@ public class FlockTests
         await store.SyncAsync([Agent("t1", 1000)]);
 
         Assert.Equal((3UL, false), (docs.Version, store.IsReadOnly));
+    }
+
+    static MirrorChange Doc(string name, ulong version) =>
+        new(MirrorChangeKind.DocumentChanged, null, null, new HerdrEvent(7, "doc", null, null,
+            JsonDocument.Parse($$"""{"name":"{{name}}","version":{{version}}}""").RootElement.Clone()));
+
+    [Fact]
+    public async Task The_flock_is_read_again_only_when_the_core_says_a_newer_flock_was_written()
+    {
+        var docs = new MemoryDocuments();
+        docs.Write("""{"v":1,"sheep":{}}""");
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now));
+        await store.RefreshAsync();
+        docs.Write("""{"v":1,"sheep":{"s1":{"address":"t1","born":1000}}}""");
+
+        store.OnMirrorChanged(Doc(FlockDocument.Name, 1)); // the version already read
+        store.OnMirrorChanged(Doc("peguwire.board", 9));   // another document
+        Assert.Equal(1UL, store.Version);
+
+        store.OnMirrorChanged(Doc(FlockDocument.Name, 2));
+        Assert.Equal(2UL, store.Version);
+    }
+
+    [Fact]
+    public async Task The_flock_tells_its_listeners_until_they_leave_and_logs_to_the_logger_it_was_given()
+    {
+        var log = new RecordingLogger();
+        var docs = new MemoryDocuments { Away = true };
+        var store = new FlockStore(docs, new InlineDispatcher(), new At(Now), log);
+        var told = 0;
+        void Listen() => told++;
+        store.Changed += Listen;
+
+        await store.RefreshAsync();
+        Assert.Contains(log.Lines, l => l.Text == "Flock document not read: not connected");
+
+        docs.Away = false;
+        docs.Write("""{"v":1,"sheep":{}}""");
+        await store.RefreshAsync();
+        var after = told;
+        Assert.True(after > 0);
+
+        store.Changed -= Listen;
+        docs.Write("""{"v":1,"sheep":{"s1":{"address":"t1","born":1000}}}""");
+        await store.RefreshAsync();
+        Assert.Equal((after, 2UL), (told, store.Version));
     }
 
     sealed class At(long ms) : TimeProvider

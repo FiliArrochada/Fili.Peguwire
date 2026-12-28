@@ -394,8 +394,11 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   reached either until 2026-12-28 (mutation run, built.md), when `ScriptedCore` learned to serve a subscription
   and send events and `StoresFollowTheirCoreTests` and `HerdrLayoutCoreTests` followed. The mutation run
   at `e09cae0` showed them covered (built.md): `LayoutCore` 91.7%, `BoardStore` 90.5%, `MailStore` 84.6%.
-  Left: `AsksStore` 79.6%, `WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1% are
-  under the 80% aimed at for core logic; their survivors are listed by that run's report.
+  `AsksStore` 79.6%, `WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1% were under the
+  80% aimed at for core logic; tests for their survivors followed (built.md). Left: a `--mutate` run on those four
+  files to show them at or over 80%. The survivors left alone are those that change nothing a person or another
+  viewer could see: a store moving from one mirror to the next, a re-read at the same version told fewer times, and
+  the sync's `Task.Yield` and its loop counter, which ends anyway by overflow.
 
 ### Design patterns (D100)
 The map is [design/patterns.md](design/patterns.md). The owner chose to build each recommendation, P1

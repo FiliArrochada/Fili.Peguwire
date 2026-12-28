@@ -104,5 +104,33 @@ public sealed class AsksStoreTests
         Write(AsksDocument.Empty); // written, still empty: a new version is news
         await store.RefreshAsync();
         Assert.Equal(1, changed);
+
+        await store.RefreshAsync(); // that version again, read into a new but still empty document
+        Assert.Equal(1, changed);
+    }
+
+    [Fact]
+    public async Task An_ask_another_viewer_cleared_first_is_gone_here_too()
+    {
+        Write(AsksDocument.Empty.With("t1", new Ask { At = 10 }).With("t2", new Ask { At = 11 }));
+        var store = new AsksStore(_documents, new InlineDispatcher());
+        await store.RefreshAsync();
+        Write(Read().With("t1", null)); // another viewer showed it, and the core has not said so yet
+
+        Assert.True(await store.ClearAsync("t1", 10));
+
+        Assert.Equal(["t2"], store.Document.Asks.Keys.ToArray());
+    }
+
+    [Fact]
+    public async Task Asks_not_read_are_logged_to_the_logger_it_was_given()
+    {
+        var log = new RecordingLogger();
+        _documents.Away = true;
+        var store = new AsksStore(_documents, new InlineDispatcher(), log);
+
+        await store.RefreshAsync();
+
+        Assert.Contains(log.Lines, l => l.Text == "Asks not read: not connected");
     }
 }

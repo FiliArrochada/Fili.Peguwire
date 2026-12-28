@@ -54,7 +54,12 @@ A second `--since` run at `e09cae0` (2026-12-28, `--mutate` only) showed those t
 and `LayoutCore` together scored 94.79% (200 killed, 10 survived, 1 not covered): `LayoutVerbs.Mail` 95.2% and
 `LayoutCore` 91.7%. In the app library the seven stores' files scored 84.18% (279 killed, 3 timeouts, 38 survived,
 15 not covered): `ComputerLinks` 95.9%, `BoardStore` 90.5%, `MailStore` 84.6%, `AsksStore` 79.6%,
-`WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1%.
+`WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1%. Tests then followed for what those four
+left alive. Each store is now checked on the logger it is given and the names it logs under, and on listeners that
+leave. Saved templates are checked on a lost core told on the UI thread, a sync's first call and its one watch per
+copy. The flock is re-read only for a newer flock. The layout's `Clear` is checked on telling at once, an empty pane
+logged only when it fails, a document that is not a layout replaced, and a conflict over a real connection. An ask
+another viewer cleared first is dropped here too.
 
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
