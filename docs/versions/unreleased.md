@@ -19,7 +19,10 @@ do first. The rules are in README.md. -->
   doing now, and the lead's lanes, queues and next checks, in your computer's Herdr Core, so a lead that
   restarts or compacts reads its state back instead of losing it. A check that falls due wakes the lead as
   mail does. A lead can note what you allowed a terminal and until when; agents are only ever told how many
-  such notes there are, and never take one as your approval.
+  such notes there are, and never take one as your approval. To see it, open *Board* from a computer's menu
+  in the sidebar, or from the palette: each agent with its state and its line, the lanes and queues, the next
+  checks, what waits on you, and those notes, marked as an agent's words that you should check in that
+  terminal.
 
 ### Improved
 

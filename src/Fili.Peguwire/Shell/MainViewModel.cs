@@ -201,6 +201,8 @@ public sealed partial class MainViewModel : ObservableObject
         AskList.Follow(machine, asks);
         // Mail between agents (peguwire mail): only how many wait for each terminal, never their words (D84).
         var mail = _makeMailStore?.Invoke(machine) ?? new MailStore(machine.Supervisor, _ui, _loggers.CreateLogger<MailStore>());
+        // The board (peguwire board, design 38): read for its page only, never written.
+        _boardStores[machine] = new BoardStore(machine.Supervisor, _ui, _loggers.CreateLogger<BoardStore>());
         _mailStores[machine] = mail;
         _asksStores[machine] = asks;
         asks.Changed += Refresh;
@@ -1626,6 +1628,31 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenCompare() => View?.ShowCompare(_settingsFlow.Compare());
 
+    /// <summary>
+    /// <paramref name="machine"/>'s Board page (design 38 §5), read again whenever its board, terminals or asks change
+    /// while it is open. Show goes to a terminal by the usual rules; nothing else on it acts.
+    /// </summary>
+    internal void OpenBoard(Machine machine)
+    {
+        if (View is not { } view || !_boardStores.TryGetValue(machine, out var store))
+            return;
+        var page = new BoardViewModel(machine.Name, () => store.Document, () => machine.Terminals.Items.ToList(), TimeProvider.System, item => OpenAsync(item));
+        // After the handlers that set each row's ask, which run on the same change.
+        void Again() => _ui.Post(page.Refresh);
+        store.Changed += Again;
+        machine.Terminals.Synced += Again;
+        if (_asksStores.TryGetValue(machine, out var asks))
+            asks.Changed += Again;
+        _ = store.RefreshAsync();
+        view.ShowBoard(page, () =>
+        {
+            store.Changed -= Again;
+            machine.Terminals.Synced -= Again;
+            if (asks is not null)
+                asks.Changed -= Again;
+        });
+    }
+
     [RelayCommand]
     private void OpenSettings() => ShowSettings(atCompanion: false);
 
@@ -1753,6 +1780,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Each computer's mail between agents, counted on its terminals' rows (design 35 §4 item 3).</summary>
     readonly Dictionary<Machine, MailStore> _mailStores = [];
+    readonly Dictionary<Machine, BoardStore> _boardStores = [];
 
     /// <summary>Each computer's asks, for what each row's agent asks of the person (the companion's count).</summary>
     readonly Dictionary<Machine, AsksStore> _asksStores = [];
@@ -1881,6 +1909,9 @@ public sealed partial class MainViewModel : ObservableObject
             new(Tr.Palette_About, null, () => { View?.ShowAbout(); return Task.CompletedTask; }),
             new(Tr.GetStarted_Title, null, () => { GetStarted.Bring(); View?.ShowGetStarted(); return Task.CompletedTask; }),
         };
+        // Each connected computer's Board page (design 38 §5), after the Agents window.
+        commands.InsertRange(commands.Count - 3, Computers.All.Where(m => m.Connection.IsConnected)
+            .Select(m => new PaletteCommand(Fmt(Tr.Board_Title, m.Name), null, () => { OpenBoard(m); return Task.CompletedTask; })));
         // The Pasture, beside the other ways to find who needs you; while it shows, the way back to the panes.
         commands.Insert(3, new(ShowsPasture ? Tr.Main_ShowTerminals : Tr.Palette_Pasture, Chords.Gesture(ChordMap.Pasture),
             () => { SwitchPasture(); return Task.CompletedTask; }));

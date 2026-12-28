@@ -5,7 +5,7 @@
 Q18 as D114 and Q19 as D115 ([decisions.md](../decisions.md)). The spike (§7) passed on 2026-12-28
 for Claude Code and Copilot CLI, the forged grant refused by both; it added a state to queue items.
 The command side is built (2026-12-28: the document, `peguwire board`, the due wake, the MCP tools, the skill
-and the manual; [built.md](../built.md) *Agents arrange the layout*). The app's Board page (§5) is next.
+and the manual; [built.md](../built.md) *Agents arrange the layout*). The app's Board page (§5) is built too (2026-12-28). Left: a live run, and the companion's counts.
 
 ## 1. What it is for
 

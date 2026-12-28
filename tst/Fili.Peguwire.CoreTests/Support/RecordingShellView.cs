@@ -50,6 +50,11 @@ internal sealed class RecordingShellView : IShellView
     void IShellView.ShowTemplateEditor(TemplateEditorViewModel editor) => TemplateEditorRequested?.Invoke(editor);
     void IShellView.ShowSettings(SettingsViewModel dialog) => SettingsRequested?.Invoke(dialog);
     void IShellView.ShowCompare(CompareViewModel compare) => CompareRequested?.Invoke(compare);
+
+    /// <summary>Each Board page shown, with what to call once it closes.</summary>
+    public List<(Fili.Peguwire.Workspaces.BoardViewModel Board, Action Closed)> Boards { get; } = [];
+
+    void IShellView.ShowBoard(Fili.Peguwire.Workspaces.BoardViewModel board, Action closed) => Boards.Add((board, closed));
     void IShellView.ShowAbout() => AboutRequested?.Invoke();
     void IShellView.ShowGetStarted() => GetStartedRequested?.Invoke();
     void IShellView.ShowStates() => StatesRequested?.Invoke();

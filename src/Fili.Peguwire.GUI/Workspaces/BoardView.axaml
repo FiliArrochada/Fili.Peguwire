@@ -1,0 +1,139 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Fili.Peguwire.Shell"
+             xmlns:icons="using:Fili.Peguwire.Icons"
+             xmlns:loc="using:Fili.Peguwire.Localization"
+             xmlns:workspaces="using:Fili.Peguwire.Workspaces"
+             x:Class="Fili.Peguwire.Workspaces.BoardView"
+             x:DataType="workspaces:BoardViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="Margin" Value="0,16,0,6" />
+    </Style>
+    <Style Selector="TextBlock.empty">
+      <Setter Property="Foreground" Value="{DynamicResource FiliTextSecondaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- A computer's board (design 38 §5): read-only; the agents' words as written, grants framed as the lead's hearsay. -->
+  <DockPanel Margin="{DynamicResource PeguDialogPadding}">
+
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="CloseButton" Classes="filled primary" IsDefault="True" IsCancel="True" AutomationProperties.Name="{loc:Localize Common_Ok}">
+        <StackPanel Orientation="Horizontal">
+          <PathIcon Classes="start-icon" Data="{icons:PeguIcon Check}" />
+          <TextBlock Text="{loc:Localize Common_Ok}" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="Page" Spacing="2">
+        <TextBlock Classes="caption" Text="{loc:Localize Board_AgentsNote}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Agents}" />
+        <ItemsControl x:Name="AgentList" ItemsSource="{Binding Agents}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardAgentRow">
+              <!-- The state picture keeps its column when there is none, so every name lines up. -->
+              <Grid ColumnDefinitions="24,*,Auto" Margin="0,2">
+                <Button Grid.Column="2" Classes="icon small" Command="{Binding Show}" VerticalAlignment="Center"
+                        ToolTip.Tip="{loc:Localize Ask_Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
+                  <PathIcon Data="{icons:PeguIcon Eye}" />
+                </Button>
+                <icons:PixelIcon Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" DataContext="{Binding Item}"
+                                 IsVisible="{Binding HasState}" ToolTip.Tip="{Binding StateText}"
+                                 AutomationProperties.Name="{Binding StateText}"
+                                 Art="{Binding State, Converter={x:Static shell:ShellConverters.StateArt}}"
+                                 Foreground="{Binding State, Converter={x:Static shell:ShellConverters.StateBrush}}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Classes="body2" Text="{Binding Name}" />
+                  <TextBlock Classes="caption" Text="{Binding Task}" TextWrapping="Wrap" Classes.empty="{Binding !HasTask}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Lanes}" />
+        <TextBlock Classes="body2 empty" Text="{loc:Localize Board_NoLanes}" IsVisible="{Binding !HasLanes}" />
+        <ItemsControl ItemsSource="{Binding Lanes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardLaneRow">
+              <StackPanel Margin="0,2,0,6">
+                <TextBlock Classes="body2" TextWrapping="Wrap">
+                  <Run Text="{Binding Name, Mode=OneWay}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding Holder, Mode=OneWay}" />
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding Items}" Margin="16,2,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="workspaces:BoardItemRow">
+                      <TextBlock Classes="caption" TextWrapping="Wrap">
+                        <Run Text="{Binding Number, Mode=OneWay, StringFormat='{}{0}. '}" />
+                        <Run Text="{Binding Text, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding State, Mode=OneWay}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+                      </TextBlock>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Checks}" />
+        <TextBlock Classes="body2 empty" Text="{loc:Localize Board_NoChecks}" IsVisible="{Binding !HasChecks}" />
+        <ItemsControl ItemsSource="{Binding Checks}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardCheckRow">
+              <TextBlock Classes="body2" TextWrapping="Wrap" Margin="0,2">
+                <Run Text="{Binding Text, Mode=OneWay}" />
+                <Run Text=" · " />
+                <Run Text="{Binding Due, Mode=OneWay}" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              </TextBlock>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="caption" Text="{Binding Written}" IsVisible="{Binding HasWritten}" TextWrapping="Wrap" Margin="0,4,0,0"
+                   Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Waits}" />
+        <TextBlock Classes="body2 empty" Text="{loc:Localize Board_NoWaits}" IsVisible="{Binding !HasWaits}" />
+        <ItemsControl ItemsSource="{Binding Waits}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardWaitRow">
+              <DockPanel Margin="0,2">
+                <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding Show}" VerticalAlignment="Center"
+                        ToolTip.Tip="{loc:Localize Ask_Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
+                  <PathIcon Data="{icons:PeguIcon Eye}" />
+                </Button>
+                <TextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Grants}" />
+        <TextBlock Classes="caption" Text="{loc:Localize Board_GrantsNote}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+        <TextBlock Classes="body2 empty" Text="{loc:Localize Board_NoGrants}" IsVisible="{Binding !HasGrants}" Margin="0,4,0,0" />
+        <ItemsControl ItemsSource="{Binding Grants}" Margin="0,4,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardGrantRow">
+              <StackPanel Margin="0,2" Classes.ended="{Binding Ended}">
+                <TextBlock Classes="body2" TextWrapping="Wrap">
+                  <Run Text="{Binding To, Mode=OneWay}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding Until, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Classes="caption" Text="{Binding Words}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -22,6 +22,9 @@ public interface IShellView
     /// <summary>Opens the *Agents* window: the archived sessions compared.</summary>
     void ShowCompare(Sessions.CompareViewModel compare);
 
+    /// <summary>A computer's Board page (design 38 §5); <paramref name="closed"/> once it is closed.</summary>
+    void ShowBoard(Workspaces.BoardViewModel board, Action closed);
+
     void ShowAbout();
 
     void ShowGetStarted();

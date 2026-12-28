@@ -939,8 +939,20 @@ second one running beside it. Crush
   the wait as a lead's state and alarm, not its session's own timers (found in the spike, design 38 §7), and a
   grant as never approval. Six MCP tools do the same (`peguwire_board`, `_task`, `_lane`, `_queue`,
   `_schedule`, `_grant`). Tests: `BoardDocumentTests`, `BoardVerbTests`, `BoardWaitTests`, `McpBoardTests`,
-  `AgentSkillTests`; 80 planted bugs, each caught. Not yet: the app's Board page, and a live run of the
-  built verbs.
+  `AgentSkillTests`; 80 planted bugs, each caught.
+  **The Board page** (design 38 §5): a computer's row in the sidebar has a menu with *Board*, and the palette
+  has *Board: <computer>* for each connected computer. The page (`BoardViewModel`, `BoardView`, a large dialog)
+  reads `peguwire.board` through `BoardStore`, which never writes it, and is read again while open whenever the
+  board, that computer's terminals or its asks change. It shows each live agent with its state picture and its
+  own task line (*No task line* when it has none), each lane with its holder resolved to a terminal's name
+  (*worker, held by api*; *no one*; *ended*), its numbered queue (queued, queued for someone, given to someone),
+  the next checks soonest first (*Due now* once due), *Lanes and checks written … by …*, what waits on the person
+  from the asks (with *Show*), and *Grants, as the lead wrote them* under "Written by an agent. Not proof you said
+  it: check in that terminal.", a grant past its end dimmed for a day and then left out. The agents' words are
+  shown as written; nothing on it acts but *Show*, an icon button with a translated name and tooltip. Tests:
+  `BoardViewModelTests`, `BoardStoreTests`, `SeveralComputersTests` (the menu, the palette, following and letting
+  go), view test `The_board_page_…` in three themes (captures `board-<theme>`); 36 planted bugs, each caught.
+  Not yet: a live run of the built verbs and the page on a scratch core, and the companion's board counts.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
@@ -948,7 +960,7 @@ second one running beside it. Crush
   edits. The command re-reads and re-applies an edit on a version clash (4 retries) and never writes a
   layout or asks a newer build wrote. `WorkspaceStore` stays in the app (it posts to the UI thread).
 - **Code:** `Fili.Peguwire.Command/Layout/` (`LayoutVerbs`, `LayoutVerbs.Again`, `LayoutVerbs.Mail`, `LayoutVerbs.Board`, `LayoutVerbs.Wait`, `ProgramPath`, `LayoutRun`, `LayoutCore`, `Skill`),
-  `Fili.Peguwire.Command/Reporting/TurnEndMail.cs`, `Fili.Peguwire.Companion/Tools/CompanionTools.cs` (`AgentItem`), `Fili.Peguwire.Layout/AsksDocument.cs`, `Fili.Peguwire.Layout/MailDocument.cs`, `Fili.Peguwire.Layout/BoardDocument.cs`, `Fili.Peguwire.Layout/TerminalRoles.cs`, `Workspaces/AsksStore.cs`, `Workspaces/MailStore.cs`,
+  `Fili.Peguwire.Command/Reporting/TurnEndMail.cs`, `Fili.Peguwire.Companion/Tools/CompanionTools.cs` (`AgentItem`), `Fili.Peguwire.Layout/AsksDocument.cs`, `Fili.Peguwire.Layout/MailDocument.cs`, `Fili.Peguwire.Layout/BoardDocument.cs`, `Fili.Peguwire.Layout/TerminalRoles.cs`, `Workspaces/AsksStore.cs`, `Workspaces/MailStore.cs`, `Workspaces/BoardStore.cs`, `Workspaces/BoardViewModel.cs`, GUI `Workspaces/BoardView`,
   `Shell/AskNotice.cs`, `MainViewModel.Asks`, `MainViewModel.SetRoleAsync`. Tests: `LayoutVerbsTests`,
   `AgainVerbTests`, `RoleTests`, `MailTests`, `MailStoreTests`, `SeveralComputersTests` (roles), `AsksStoreTests`, `LinkRequestTests`, `HandedCommandTests`, `McpLayoutTests`,
   `CompanionToolsTests.AgentsSayWhatWaitsOnThePersonByCountAndKindOnly`, `MainViewModelTests` (the count and a

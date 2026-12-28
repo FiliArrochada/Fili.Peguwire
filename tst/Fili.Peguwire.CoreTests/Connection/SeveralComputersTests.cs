@@ -75,6 +75,38 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_computers_row_and_the_palette_open_its_board_read_again_on_changes_until_it_closes()
+    {
+        (_here.Connection.IsConnected, _box.Connection.IsConnected) = (true, false);
+        var view = new RecordingShellView();
+        _vm.Attach(view);
+        var node = _vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().Single(n => n.Machine == _here);
+
+        var entry = Assert.Single(_vm.RowMenu(node)!);
+        Assert.Equal((Localization.Texts.Tr.Board_Open, MenuGlyph.ViewDashboardOutline), (entry.Header, entry.Glyph));
+        await entry.Run!();
+
+        var (board, closed) = Assert.Single(view.Boards);
+        Assert.Equal(Localization.Texts.Fmt(Localization.Texts.Tr.Board_Title, _here.Name), board.Title);
+        Assert.Equal(["t1"], board.Agents.Select(a => a.Item.Address));
+        _here.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1"), ["t2"] = T("t2") });
+        Assert.Equal(["t1", "t2"], board.Agents.Select(a => a.Item.Address));      // read again as the terminals change
+
+        closed();
+        _here.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
+        Assert.Equal(2, board.Agents.Count);                                         // closed: no longer followed
+
+        // The palette offers each connected computer's board, and only those.
+        _vm.OpenPalette();
+        var titles = _vm.Palette.Items.Select(i => i.Title).ToList();
+        var item = _vm.Palette.Items.Single(i => i.Title == board.Title);
+        _vm.Palette.Close();
+        Assert.DoesNotContain(Localization.Texts.Fmt(Localization.Texts.Tr.Board_Title, _box.Name), titles);
+        await item.Run();
+        Assert.Equal(2, view.Boards.Count);
+    }
+
+    [Fact]
     public void A_connected_computer_has_nothing_to_say_under_its_name()
     {
         _here.Connection.Show(new HerdrConnectionStateChange(HerdrConnectionState.Connected, null, 0, null));

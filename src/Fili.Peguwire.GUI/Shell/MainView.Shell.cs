@@ -51,6 +51,25 @@ public partial class MainView : IShellView
         return view;
     }, DialogSize.Large);
 
+    void IShellView.ShowBoard(Workspaces.BoardViewModel board, Action closed) => _ = ShowBoardAsync(board, closed);
+
+    async Task ShowBoardAsync(Workspaces.BoardViewModel board, Action closed)
+    {
+        try
+        {
+            await Dialogs.ShowAsync(board.Title, close =>
+            {
+                var view = new Workspaces.BoardView { DataContext = board };
+                view.Closed += () => close(null);
+                return view;
+            }, DialogSize.Large);
+        }
+        finally
+        {
+            closed();   // however it closed: no longer followed
+        }
+    }
+
     void IShellView.ShowAbout() =>
         _ = Dialogs.ShowAsync(Tr.Palette_About, close => new AboutView(Vm.Updates.Version, () => close(null)), DialogSize.Large);
 

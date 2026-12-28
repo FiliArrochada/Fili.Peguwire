@@ -10,8 +10,8 @@ public partial class MainViewModel
     /// <summary>
     /// A sidebar row's menu: for a terminal, what it can do here (open as a tab, read, pin, rename, its own
     /// look, keep, move), then after a separator the two that end a program or drop its record, each behind
-    /// the view's confirmation (P13); for a workspace, its name, colours and terminals. Null for a row with
-    /// nothing to offer (a computer, or a workspace while the layout is read-only).
+    /// the view's confirmation (P13); for a workspace, its name, colours and terminals; for a computer, its Board
+    /// page (design 38 §5). Null for a row with nothing to offer (a workspace while the layout is read-only).
     /// </summary>
     public IReadOnlyList<MenuEntry>? RowMenu(object node) => View is { } view ? RowMenu(node, view) : null;
 
@@ -19,6 +19,7 @@ public partial class MainViewModel
     internal IReadOnlyList<MenuEntry>? RowMenu(object node, IShellView view) => node switch
     {
         TerminalItemViewModel terminal => TerminalMenu(terminal, view),
+        Connection.ComputerNodeViewModel computer => [new(Tr.Board_Open, () => { OpenBoard(computer.Machine); return Task.CompletedTask; }, Glyph: MenuGlyph.ViewDashboardOutline)],
         WorkspaceGroupViewModel { WorkspaceId: { } id } group when !IsLayoutReadOnly => WorkspaceMenu(group, id, view),
         _ => null,
     };
