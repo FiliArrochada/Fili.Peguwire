@@ -388,6 +388,12 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   notes (*Two fixes from 0.3.0 that its notes left out*), as the owner asked on 2026-12-14; the page
   stays. Two visible changes went out marked `no-release-note`: the approved icon (0.3.0) and the
   first Android APK (0.3.1).
+- **Following a core's changes, tested in six stores**: `BoardStore`, `MailStore`, `AsksStore`,
+  `FlockStore`, `SavedTemplatesStore` and `WorkspaceStore` follow the supervisor's connection and re-read on a
+  `doc` event, and the reporter's `inbox --wait` loop (`LayoutCore`'s `Changes`) reads the same events; no test
+  reached either until 2026-12-28 (mutation run, built.md), when `ScriptedCore` learned to serve a subscription
+  and send events and `StoresFollowTheirCoreTests` and `HerdrLayoutCoreTests` followed. Left: a mutation run
+  that shows those paths covered.
 
 ### Design patterns (D100)
 The map is [design/patterns.md](design/patterns.md). The owner chose to build each recommendation, P1

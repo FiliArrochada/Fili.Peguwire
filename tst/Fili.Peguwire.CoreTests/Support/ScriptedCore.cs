@@ -105,6 +105,30 @@ sealed class ScriptedCore : IAsyncDisposable
 
     public Task SendAsync(uint channel, Kind kind, byte[] payload) => WriteAsync(Frame(channel, kind, payload));
 
+    /// <summary>
+    /// The channel every <c>events.subscribe</c> is answered on: each subscriber gets the same events, as a core
+    /// sends them (one JSON-RPC <c>event</c> notification a line).
+    /// </summary>
+    public const uint EventChannel = 3;
+
+    long _seq;
+
+    /// <summary>Sends an event to the subscribers: <paramref name="data"/> is its JSON, <paramref name="terminal"/> the terminal it is about.</summary>
+    public Task SendEventAsync(string type, string data, string? terminal = null)
+    {
+        var seq = Interlocked.Increment(ref _seq);
+        var about = terminal is null ? "" : $",\"terminal\":\"{terminal}\"";
+        var line = $$$"""{"jsonrpc":"2.0","method":"event","params":{"seq":{{{seq}}},"type":"{{{type}}}"{{{about}}},"data":{{{data}}}}}""" + "\n";
+        return SendAsync(EventChannel, Kind.Data, Encoding.UTF8.GetBytes(line));
+    }
+
+    /// <summary>Writes a document as another writer would, then says so to the subscribers, as a core does.</summary>
+    public Task PutAndAnnounceAsync(string name, string json)
+    {
+        Put(name, json);
+        return SendEventAsync("doc", $$"""{"name":"{{name}}","version":{{Document(name)!.Value.Version}}}""");
+    }
+
     async Task WriteAsync(byte[] bytes)
     {
         await _writing.WaitAsync();
@@ -178,7 +202,7 @@ sealed class ScriptedCore : IAsyncDisposable
         switch (method)
         {
             case "hello":
-                return Result(id, """{"generation":1,"version":"0.1.22","core":{"id":"c0ffee","name":"scripted"},"framed":true,"methods":["hello","doc.get","doc.set","terminal.attach"],"features":["automatic_input","resize_notifications"]}""");
+                return Result(id, """{"generation":1,"version":"0.1.22","core":{"id":"c0ffee","name":"scripted"},"framed":true,"methods":["hello","doc.get","doc.set","terminal.attach","events.subscribe"],"features":["automatic_input","resize_notifications"]}""");
             case "doc.get" when FailGets is { } kind:
                 return Error(id, kind);
             case "doc.get":
@@ -196,6 +220,8 @@ sealed class ScriptedCore : IAsyncDisposable
                 _documents[name] = (parameters.GetProperty("value").GetRawText(), current + 1);
                 return Result(id, $$"""{"version":{{current + 1}}}""");
             }
+            case "events.subscribe" when !Answers.ContainsKey(method):
+                return Result(id, $$"""{"seq":{{Interlocked.Read(ref _seq)}},"terminals":[],"channel":{{EventChannel}}}""");
             case "terminal.attach" when !Answers.ContainsKey(method):
             {
                 var terminal = TerminalJson(parameters.GetProperty("terminal").GetString()!);

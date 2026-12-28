@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Fili.Peguwire.Command.Layout;
+using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
 
 namespace Fili.Peguwire.UnitTests.Command;
@@ -28,6 +29,29 @@ public sealed class HerdrLayoutCoreTests
 
         var (there, thereVersion) = await core.GetOnAsync("peguwire.mail", "desk", cancel);
         Assert.Equal((3, 3UL), (there.GetProperty("v").GetInt32(), thereVersion));
+    }
+
+    [Fact]
+    public async Task A_wait_wakes_on_its_own_documents_and_terminal_only_and_ends_with_the_connection()
+    {
+        var scripted = new ScriptedCore();
+        await using var connection = await scripted.ConnectAsync();
+        var cancel = TestContext.Current.CancellationToken;
+        await using var changes = await new HerdrLayoutCore(connection).WatchAsync([MailDocument.Name], "t1", cancel);
+
+        await scripted.SendEventAsync("title", """{"title":"x"}""", terminal: "t2");
+        await scripted.SendEventAsync("doc", """{"name":"peguwire","version":4}""");
+        var next = changes.NextAsync(cancel);
+        await Task.Delay(100, cancel);
+        Assert.False(next.IsCompleted, "woke for another terminal or another document");
+
+        await scripted.SendEventAsync("doc", $$"""{"name":"{{MailDocument.Name}}","version":2}""");
+        Assert.True(await next.WaitAsync(TimeSpan.FromSeconds(5), cancel));
+        await scripted.SendEventAsync("finished", """{"reason":"exited","exit_code":0}""", terminal: "t1");
+        Assert.True(await changes.NextAsync(cancel).WaitAsync(TimeSpan.FromSeconds(5), cancel));
+
+        await scripted.DisposeAsync();
+        Assert.False(await changes.NextAsync(cancel).WaitAsync(TimeSpan.FromSeconds(5), cancel));
     }
 
     [Fact]
