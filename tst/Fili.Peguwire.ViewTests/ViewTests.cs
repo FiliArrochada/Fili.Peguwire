@@ -118,10 +118,10 @@ public sealed class ViewTests : IAsyncDisposable
             // The ended grant is dimmed through the shared class, never by hand.
             var grantRows = view.GetVisualDescendants().OfType<StackPanel>().Where(p => p.DataContext is BoardGrantRow).ToList();
             Assert.Equal(new[] { false, true }, grantRows.Select(r => r.Classes.Contains("ended")));
-            // Every Show is an icon button with a name and a tooltip, and goes to its terminal.
+            // Every Show is an icon button whose name and tooltip say whose terminal it shows, and goes to it.
             var shows = view.GetVisualDescendants().OfType<Button>().Where(b => b.Command is not null && b.Name != "CloseButton").ToList();
-            Assert.Equal(3, shows.Count);
-            Assert.All(shows, b => Assert.Equal((Tr.Ask_Show, Tr.Ask_Show), (AutomationProperties.GetName(b), ToolTip.GetTip(b) as string)));
+            Assert.Equal(new[] { "lead", "api", "helper" }.Select(n => ((string?)Fmt(Tr.Board_ShowAgent, n), (string?)Fmt(Tr.Board_ShowAgent, n))),
+                shows.Select(b => (AutomationProperties.GetName(b), ToolTip.GetTip(b) as string)));
             shows[1].Command!.Execute(null);
             Assert.Equal("t2", shown?.Address);
             Capture(window, $"board-{theme}");
@@ -1527,6 +1527,27 @@ public sealed class ViewTests : IAsyncDisposable
         {
             _vm.SaveSidebarHidden(false);
             await DoneAsync(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task With_one_computer_the_trees_heading_has_the_board_named_for_a_screen_reader()
+    {
+        App.ApplyTheme(Themes.Dark);
+        await FillAsync();
+        var view = new MainView { DataContext = _vm };
+        var window = Show(view, width: 1280, height: 800);
+        try
+        {
+            // No computer row, whose menu holds the Board elsewhere: the heading's icon button opens it.
+            var board = view.FindControl<Button>("TreeBoard")!;
+            Assert.True(board.IsEffectivelyVisible);
+            Assert.Same(_vm.OpenShownBoardCommand, board.Command);
+            Assert.Equal((Tr.Board_Open, Tr.Board_Open), (AutomationProperties.GetName(board), ToolTip.GetTip(board) as string));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

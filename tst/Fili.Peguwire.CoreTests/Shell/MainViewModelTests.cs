@@ -77,6 +77,19 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
     static MenuEntry Entry(IReadOnlyList<MenuEntry> menu, string header) => Assert.Single(menu, e => e.Header == header);
 
     [Fact]
+    public void With_one_computer_there_is_no_computer_row_so_the_trees_heading_opens_its_board()
+    {
+        // No computer level, so no row whose menu holds the Board: the heading's button is the way in.
+        Assert.False(_vm.Sidebar.ShowsComputerNodes);
+        Assert.Empty(_vm.Sidebar.TreeRoots.OfType<Connection.ComputerNodeViewModel>());
+
+        _vm.OpenShownBoardCommand.Execute(null);
+
+        var (board, _) = Assert.Single(_view.Boards);
+        Assert.Equal(Fmt(Tr.Board_Title, Tr.Main_ThisComputer), board.Title);
+    }
+
+    [Fact]
     public async Task A_live_terminals_menu_ends_it_only_through_the_views_question_below_the_line_and_never_removes_it()
     {
         var w = await InWorkspace("t1");

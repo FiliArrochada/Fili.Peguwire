@@ -1653,6 +1653,13 @@ public sealed partial class MainViewModel : ObservableObject
         });
     }
 
+    /// <summary>
+    /// The Board of the computer on screen, from the tree's heading: the way in where the tree has no computer row
+    /// whose menu holds it (one computer, a phone, or the one-list look).
+    /// </summary>
+    [RelayCommand]
+    private void OpenShownBoard() => OpenBoard(_current);
+
     [RelayCommand]
     private void OpenSettings() => ShowSettings(atCompanion: false);
 

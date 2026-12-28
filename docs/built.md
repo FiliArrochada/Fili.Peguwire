@@ -942,7 +942,9 @@ second one running beside it. Crush
   `_schedule`, `_grant`). Tests: `BoardDocumentTests`, `BoardVerbTests`, `BoardWaitTests`, `McpBoardTests`,
   `AgentSkillTests`; 80 planted bugs, each caught.
   **The Board page** (design 38 §5): a computer's row in the sidebar has a menu with *Board*, and the palette
-  has *Board: <computer>* for each connected computer. The page (`BoardViewModel`, `BoardView`, a large dialog)
+  has *Board: <computer>* for each connected computer; where the sidebar lists no computers (one computer, a
+  phone, one list), an icon button beside its heading (`TreeBoard`, `OpenShownBoardCommand`) opens the shown
+  computer's. The page (`BoardViewModel`, `BoardView`, a large dialog)
   reads `peguwire.board` through `BoardStore`, which never writes it, and is read again while open whenever the
   board, that computer's terminals or its asks change. It shows each live agent with its state picture and its
   own task line (*No task line* when it has none), each lane with its holder resolved to a terminal's name
@@ -950,10 +952,14 @@ second one running beside it. Crush
   the next checks soonest first (*Due now* once due), *Lanes and checks written … by …*, what waits on the person
   from the asks (with *Show*), and *Grants, as the lead wrote them* under "Written by an agent. Not proof you said
   it: check in that terminal.", a grant past its end dimmed for a day and then left out. The agents' words are
-  shown as written; nothing on it acts but *Show*, an icon button with a translated name and tooltip. Tests:
-  `BoardViewModelTests`, `BoardStoreTests`, `SeveralComputersTests` (the menu, the palette, following and letting
-  go), view test `The_board_page_…` in three themes (captures `board-<theme>`); 36 planted bugs, each caught.
-  Not yet: a live run of the built verbs and the page on a scratch core, and the companion's board counts.
+  shown as written; nothing on it acts but *Show*, an icon button whose translated name and tooltip say whose terminal it shows
+  (*Show api*). Tests: `BoardViewModelTests`, `BoardStoreTests`, `SeveralComputersTests` (the menu, the palette,
+  following and letting go), `MainViewModelTests` (one computer: the heading), view tests `The_board_page_…` in
+  three themes (captures `board-<theme>`) and `With_one_computer_the_trees_heading_…`; 41 planted bugs, each
+  caught. The verbs' `--json` output is written with the relaxed encoder (`LayoutVerbs.Printed`), so an
+  apostrophe or accent prints as itself, not `\u0027`. Live run on a scratch core (2026-12-28): every verb, the
+  role guard, grants as a count, the due wake of the lead alone, and the page from the palette with *Show*
+  attaching its terminal. Not yet: the companion's board counts.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`

@@ -277,6 +277,12 @@
                     ToolTip.Tip="{loc:Localize Main_NewWorkspace}" AutomationProperties.Name="{loc:Localize Main_NewWorkspace}">
               <PathIcon Data="{icons:PeguIcon FolderPlusOutline}" />
             </Button>
+            <!-- No computer row to hold the Board in its menu: the shown computer's Board from here. -->
+            <Button x:Name="TreeBoard" DockPanel.Dock="Right" Classes="icon small" Command="{Binding OpenShownBoardCommand}" VerticalAlignment="Center"
+                    IsVisible="{Binding !Sidebar.ShowsComputerNodes}"
+                    ToolTip.Tip="{loc:Localize Board_Open}" AutomationProperties.Name="{loc:Localize Board_Open}">
+              <PathIcon Data="{icons:PeguIcon ViewDashboardOutline}" />
+            </Button>
             <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding ComputerRows.AddCommand}" VerticalAlignment="Center"
                     IsVisible="{Binding Sidebar.ShowsComputerNodes}"
                     ToolTip.Tip="{loc:Localize Main_AddComputer}" AutomationProperties.Name="{loc:Localize Main_AddComputer}">

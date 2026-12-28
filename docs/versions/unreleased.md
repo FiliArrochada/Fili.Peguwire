@@ -20,9 +20,10 @@ do first. The rules are in README.md. -->
   restarts or compacts reads its state back instead of losing it. A check that falls due wakes the lead as
   mail does. A lead can note what you allowed a terminal and until when; agents are only ever told how many
   such notes there are, and never take one as your approval. To see it, open *Board* from a computer's menu
-  in the sidebar, or from the palette: each agent with its state and its line, the lanes and queues, the next
-  checks, what waits on you, and those notes, marked as an agent's words that you should check in that
-  terminal.
+  in the sidebar, from the button beside the sidebar's heading when the sidebar lists no computers, or from
+  the palette: each agent with its state and its line, the lanes and queues, the next checks, what waits on
+  you, and those notes, marked as an agent's words that you should check in that terminal. Each *Show*
+  button says whose terminal it shows, to a screen reader too.
 
 ### Improved
 
@@ -50,6 +51,8 @@ do first. The rules are in README.md. -->
 - **Starting Peguwire again while it is busy brings the open window forward.** The open app made its
   listener only once its background work got round to it, so a second start made in a busy moment found
   nothing there and opened a second Peguwire on the same computers. It now listens from the start.
+- **Agents read names and messages as written.** The `peguwire` command's JSON output wrote an apostrophe,
+  `<`, `&` and letters outside English as escape codes (`don\u0027t`). It now writes them as they are.
 
 - **Peguwire no longer uses more memory the longer you work.** Every terminal you had shown stayed in
   memory after you switched away from it, about 15 MB each, so a window left open for days could reach

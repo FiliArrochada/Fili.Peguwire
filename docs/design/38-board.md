@@ -141,7 +141,8 @@ agents' words.
 ## 5. In the app
 
 A read-only **Board** page per computer, reached from that computer's row in the sidebar and the
-palette:
+palette. Where the sidebar has no computer rows (one computer, a phone, the one-list look), a button
+beside its heading opens the shown computer's board (found in the live run, 2026-12-28):
 
 - **Agents:** each live terminal's name, its state icon (`StateArt`, as everywhere), and its task
   line. No line is "no task", never "idle".
