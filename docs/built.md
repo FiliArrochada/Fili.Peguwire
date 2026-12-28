@@ -40,6 +40,16 @@ are still the view models only a running app reaches: `MainViewModel` 47.8% (309
 `AgentSetupViewModel` 48.1%, `CompanionViewModel` 50.2%, `PlatformDefaults` 59.1% (what each OS asks, read only on
 that OS) and `ConnectionViewModel` 61.5%.
 
+The board's files (design 38) were run on their own at `04f68a5` on this PC (`--since:05d5752`, `--mutate` on the
+files the board changed). The reporter's six scored 76.14% (1,123 killed, 249 survived, 103 not covered), up from
+48.98% before its tests moved to CoreTests (C15): `LayoutVerbs.Board` 98.7%, `LayoutVerbs.Wait` 96.6%,
+`McpLayout` 74.4%, `LayoutVerbs` 68.2%, `LayoutVerbs.Mail` 62.0% and `LayoutCore` 25.0%. The companion's
+`CompanionTools` scored 66.2% and `CompanionData` 100%; to reach them, CoreTests now names `Fili.Peguwire.Companion`
+directly. In the app library, `BoardViewModel` scored 91.7% and `BoardStore` 33.3%. Tests then followed for what
+`LayoutVerbs.Mail`, `LayoutCore` and `BoardStore` left alive: mail's refusals, answers, senders, clashes and a newer
+build's mail; the core's clashes and refusals over a real connection; and the store's re-read filter and failed read.
+`LayoutCore`'s wait loop and each store's following of its connection still need a core that sends events.
+
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
 

@@ -68,7 +68,7 @@ public sealed class BoardStore
         _ = RefreshAsync();
     }
 
-    void OnMirrorChanged(MirrorChange change)
+    internal void OnMirrorChanged(MirrorChange change)
     {
         if (change.Kind == MirrorChangeKind.DocumentChanged
             && change.Event?.AsDoc() is { Name: BoardDocument.Name } doc && doc.Version > Volatile.Read(ref _snapshot).Version)

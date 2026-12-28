@@ -27,6 +27,8 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Agents\Fili.Peguwire.Agents.csproj" />
     <!-- Pairing over SSH, UI-free: the pairing tests use its code kind and transport as a real way in. -->
     <ProjectReference Include="..\..\src\Fili.Peguwire.Transport.Ssh\Fili.Peguwire.Transport.Ssh.csproj" />
+    <!-- The companion's tools and data, UI-free, named so its own code can be mutated here too. -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Companion\Fili.Peguwire.Companion.csproj" />
     <!-- The companion's brains, UI-free: the companion's view model and turns are tested with them. -->
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />

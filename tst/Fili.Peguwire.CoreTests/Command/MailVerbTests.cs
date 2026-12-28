@@ -209,4 +209,129 @@ public sealed class MailVerbTests
         Assert.Equal("--force was refused", Assert.Single(Mail.Messages).Text);
     }
 
+    [Fact]
+    public async Task Each_refusal_says_what_was_wrong()
+    {
+        await Run("t1", "mail", "lead", "--kind", "order", "x");
+        Assert.Contains("--kind is report or task", _err.ToString());
+        await Run("t1", "mail", "lead", "  ");
+        Assert.Contains("say something: peguwire mail <to> <text>.", _err.ToString());
+        await Run("t1", "mail", "two words", "x");
+        Assert.Contains("no terminal or role two words; see peguwire ls.", _err.ToString());
+        // A leading slash names no computer: it is no terminal here, not an unlisted computer "".
+        Assert.Equal(LayoutVerbs.NotDone, await Run("t1", "mail", "/t1", "x"));
+        Assert.Contains("no terminal or role /t1", _err.ToString());
+        await Run(null, "inbox");
+        Assert.Contains("inbox is a terminal's own", _err.ToString());
+        Assert.Empty(Mail.Messages);
+    }
+
+    [Fact]
+    public async Task What_is_left_says_where_it_went_in_words_and_in_json()
+    {
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "mail", "t3", "x"));
+        Assert.Matches(@"^Left m-\S+ for t3; it reads it with peguwire inbox\.", _out.ToString());
+        await Run("t3", "mail", "lead", "x");
+        Assert.Matches(@"^Left m-\S+ for the lead role \(now t1\); whoever holds it", _out.ToString());
+        await Run("t1", "mail", "reviewer", "x");
+        Assert.Matches(@"^Left m-\S+ for the reviewer role, which no live terminal holds now; it waits .* for 7 days\.", _out.ToString());
+        await Run("t3", "mail", "desk/lead", "x");
+        Assert.Matches(@"^Left m-\S+ for the lead role on desk \(now desk/t1\)", _out.ToString());
+
+        async Task<JsonElement> Json(params string[] args)
+        {
+            _out.GetStringBuilder().Clear();
+            Assert.Equal(LayoutVerbs.Done, await new LayoutVerbs(_core, _out, _err, "t3", json: true, () => _now).RunAsync(args, default));
+            return JsonDocument.Parse(_out.ToString()).RootElement.Clone();
+        }
+        var held = await Json("mail", "lead", "x");
+        Assert.StartsWith("m-", held.GetProperty("id").GetString());
+        Assert.Equal(("lead", "t1"), (held.GetProperty("to").GetString(), held.GetProperty("holder").GetString()));
+        var waiting = await Json("mail", "reviewer", "x");
+        Assert.Equal(JsonValueKind.Null, waiting.GetProperty("holder").ValueKind);
+        var there = await Json("mail", "desk/lead", "x");
+        Assert.Equal(("desk/lead", "desk/t1"), (there.GetProperty("to").GetString(), there.GetProperty("holder").GetString()));
+    }
+
+    [Fact]
+    public async Task A_caller_this_core_does_not_list_still_leaves_and_reads_mail_with_no_role()
+    {
+        Assert.Equal(LayoutVerbs.Done, await Run("t9", "mail", "lead", "x"));
+        var sent = Assert.Single(Mail.Messages);
+        Assert.Equal(("t9", null, null), (sent.From, sent.FromRole, sent.FromComputer)); // here, so no computer named
+
+        Assert.Equal(LayoutVerbs.Done, await Run("t9", "inbox"));
+        Assert.Contains("No messages.", _out.ToString());
+        Assert.Null(await TakeAtTurnEnd("t9"));
+    }
+
+    [Fact]
+    public async Task Inbox_takes_only_what_is_for_the_callers_address_or_its_own_role_and_writes_nothing_when_empty()
+    {
+        await Run("t2", "mail", "lead", "For the lead.");
+        await Run("t1", "mail", "worker", "For the worker.");
+        _core.Reads.Clear();
+
+        await Run("t3", "inbox");
+        Assert.Equal(1, _core.Reads[MailDocument.Name]); // nothing to take out: read once, not written
+        await Run("t1", "inbox");
+
+        Assert.Contains("For the lead.", _out.ToString());
+        Assert.DoesNotContain("For the worker.", _out.ToString());
+        Assert.Equal("worker", Assert.Single(Mail.Messages).To);
+    }
+
+    [Fact]
+    public async Task Inbox_says_who_sent_each_message_when_and_from_where_in_words_and_json()
+    {
+        var at = _now - 60_000;
+        var mail = MailDocument.Parse(default)
+            .With(new MailMessage { Id = "m-a", To = "t1", At = at, Kind = "report", Text = "From a script." }, _now)
+            .With(new MailMessage { Id = "m-b", To = "t1", From = "t2", FromRole = "lead", FromComputer = "desk", At = at, Kind = "task", State = "blocked", Text = "From desk." }, _now);
+        _core.Documents[MailDocument.Name] = (mail.ToJson(), 1);
+
+        await Run("t1", "inbox", "--keep");
+        var when = DateTimeOffset.FromUnixTimeMilliseconds(at).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Contains($"--- m-a: report, from a script, {when}\n", _out.ToString().ReplaceLineEndings("\n"));
+        Assert.Contains($"--- m-b: task, blocked, from t2 (lead) on desk, {when}\nFrom desk.\n--- end", _out.ToString().ReplaceLineEndings("\n"));
+
+        _out.GetStringBuilder().Clear();
+        await new LayoutVerbs(_core, _out, _err, "t1", json: true, () => _now).RunAsync(["inbox", "--keep"], default);
+        var messages = JsonDocument.Parse(_out.ToString()).RootElement.GetProperty("messages");
+        var b = messages[1];
+        Assert.Equal(("m-b", "task", "blocked", "t2", "lead", "desk", "t1", at, "From desk."),
+            (b.GetProperty("id").GetString(), b.GetProperty("kind").GetString(), b.GetProperty("state").GetString(), b.GetProperty("from").GetString(),
+             b.GetProperty("from_role").GetString(), b.GetProperty("from_computer").GetString(), b.GetProperty("to").GetString(), b.GetProperty("at").GetInt64(),
+             b.GetProperty("text").GetString()));
+        Assert.False(messages[0].TryGetProperty("from", out _));
+        Assert.False(messages[0].TryGetProperty("state", out _));
+    }
+
+    [Fact]
+    public async Task A_clash_is_retried_until_the_last_try_and_then_said()
+    {
+        _core.Clashes = LayoutVerbs.ConflictRetries; // every try but the last clashes
+        Assert.Equal(LayoutVerbs.Done, await Run("t1", "mail", "t3", "Kept on the last try."));
+        Assert.Single(Mail.Messages);
+
+        _core.Clashes = LayoutVerbs.ConflictRetries + 1;
+        Assert.Equal(LayoutVerbs.NotDone, await Run("t1", "mail", "t3", "Never kept."));
+        Assert.Contains("the mail kept changing; try again.", _err.ToString());
+        Assert.Single(Mail.Messages);
+    }
+
+    [Fact]
+    public async Task Mail_a_newer_Peguwire_wrote_is_never_changed_here_or_on_another_computer()
+    {
+        var newer = JsonDocument.Parse("""{"v":99,"messages":[]}""").RootElement.Clone();
+        _core.Documents[MailDocument.Name] = (newer, 3);
+        _core.On[("desk", MailDocument.Name)] = (newer, 3);
+
+        Assert.Equal(LayoutVerbs.NotDone, await Run("t1", "mail", "t3", "x"));
+        Assert.Contains("peguwire: the mail was written by a newer Peguwire; not changed. Update Peguwire.", _err.ToString());
+        Assert.Equal(LayoutVerbs.NotDone, await Run("t1", "mail", "desk/lead", "x"));
+        Assert.Contains("the mail on desk was written by a newer Peguwire", _err.ToString());
+        Assert.Equal(3UL, _core.Documents[MailDocument.Name].Version);
+        Assert.Equal(3UL, _core.On[("desk", MailDocument.Name)].Version);
+    }
 }
