@@ -25,7 +25,7 @@ and `ConfigureAwait` calls left out; run on a Linux test server, one library at 
 |---|---|---|---|---|---|---|
 | `Fili.Peguwire.Layout` | `2529222` | 2026-12-27 | 84.73% | 516 | 87 | 6 |
 | `Fili.Peguwire.Agents` | `2529222` | 2026-12-27 | 93.18% | 437 | 26 | 6 |
-| `Fili.Peguwire` | `2529222` | 2026-12-28 | 68.35% | 6441 | 2032 | 950 |
+| `Fili.Peguwire` | `d7562eb` | 2026-12-28 | 72.50% | 6840 | 1841 | 754 |
 
 Layout rose from 74.71% at `26ff760` and 76.86% at `4528ba1` with the tests that followed: `MailDocument` from
 59.4% to 94.4%, `LayoutPlanner` from 65.7% to 78.6%, `SplitLayout` from 71.2% to 90.6%; its weakest files are now
@@ -34,10 +34,11 @@ Layout rose from 74.71% at `26ff760` and 76.86% at `4528ba1` with the tests that
 `Lenient` from 73.1% to 96.2%; its weakest are now `SessionIds` and `HistoryDocument` 76.9%, and `AgentSessions`
 87.9% holds most of its survivors (20); `AgentKinds` and `Origins` 100%. `Fili.Peguwire` rose from 64.41% at
 `adebed9`: `PastureBleat` from 12.7% to 96.4%, `ValleyResearch` from 2.4% to 88.1%, `AppCompanionData` from 0% to
-93.3%, `TerminalActions` from 23.4% to 87.2%, `ComputersViewModel` from 9.5% to 81.0%. Its lowest are now the view
-models only a running app reaches: `MainViewModel` 40.7% (325 survivors, 241 not covered), `AgentSetupViewModel`
-48.1%, `CompanionViewModel` 50.2%, `PlatformDefaults` 59.1% (what each OS asks, read only on that OS),
-`ConnectionViewModel` 60.8% and `ChordMap` 61.0%.
+93.3%, `TerminalActions` from 23.4% to 87.2%, `ComputersViewModel` from 9.5% to 81.0%, and on to 72.50% at
+`d7562eb` from 68.35% at `2529222`: `SetupPlans` from 71.3% to 84.9%, `MainViewModel` from 40.7% to 47.8%. Its lowest
+are still the view models only a running app reaches: `MainViewModel` 47.8% (309 survivors, 189 not covered),
+`AgentSetupViewModel` 48.1%, `CompanionViewModel` 50.2%, `PlatformDefaults` 59.1% (what each OS asks, read only on
+that OS) and `ConnectionViewModel` 61.5%.
 
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
