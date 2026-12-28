@@ -923,7 +923,7 @@ second one running beside it. Crush
   command to run), worker (to look) and lead (2 messages), and said it could see only the kind of each request.
   The companion's buttons-only brain answers *Who needs me?* the same way: each terminal's ask, by the notice's
   words, then its waiting mail (`Br5Brain.Asking`).
-  **The board** (design 38, D112â€“D114, C16): core document `peguwire.board` (`BoardDocument`, frozen once
+  **The board** (design 38, D112–D114, C16): core document `peguwire.board` (`BoardDocument`, frozen once
   published) holds each terminal's own task line (`peguwire board task "<text>"`, written only by that terminal,
   dropped by the next write once it ends), and the lead's part, written only from the terminal holding role
   `lead`: lanes and their holders (`board lane`), each lane's queue, an item queued (maybe `--for` someone) or
@@ -932,11 +932,11 @@ second one running beside it. Crush
   with an end within 14 days (`board grant`). Every edit is pure and re-applied on a clash; caps: a line of
   200 characters, 32 lanes, 50 items a queue, 20 checks, 20 grants; a refused edit says why. `peguwire board`
   prints it framed as agents' words, each holder resolved to the live terminal holding it, and **grants as a
-  count only**, never their words, holder or time (design 38 Â§2.1), so no agent, the lead included, reads one
+  count only**, never their words, holder or time (design 38 §2.1), so no agent, the lead included, reads one
   back. For the lead, `inbox --wait` also ends when a check falls due (D114): it hears `peguwire.board` too,
   sleeps until the next check, and prints `0 messages, 1 check due` (JSON `{"messages": 0, "due": 1}`, the
   `due` field for the lead only); a check stays due until done. The skill and the manual name the board and
-  the wait as a lead's state and alarm, not its session's own timers (found in the spike, design 38 Â§7), and a
+  the wait as a lead's state and alarm, not its session's own timers (found in the spike, design 38 §7), and a
   grant as never approval. Six MCP tools do the same (`peguwire_board`, `_task`, `_lane`, `_queue`,
   `_schedule`, `_grant`). Tests: `BoardDocumentTests`, `BoardVerbTests`, `BoardWaitTests`, `McpBoardTests`,
   `AgentSkillTests`; 80 planted bugs, each caught. Not yet: the app's Board page, and a live run of the

@@ -213,7 +213,7 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      accepted with all five fields (D112–D115). The spike passed on 2026-12-28 for Claude Code and
      Copilot CLI (§7: both used the board unprompted and woke on a due check, and both refused a forged
      grant); it added a `given` state to queue items. The command side is built (2026-12-28, built.md
-     *The board*). Next: the app's read-only Board page (Â§5), then a live run of the built verbs.
+     *The board*). Next: the app's read-only Board page (§5), then a live run of the built verbs.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
      Waits for the owner's go.
