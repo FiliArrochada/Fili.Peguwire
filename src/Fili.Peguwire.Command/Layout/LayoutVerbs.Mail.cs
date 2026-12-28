@@ -118,7 +118,7 @@ internal sealed partial class LayoutVerbs
         if (json)
         {
             using var stream = new MemoryStream();
-            using (var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            using (var w = new Utf8JsonWriter(stream, Printed))
             {
                 w.WriteStartObject();
                 w.WriteString("about", Framing);

@@ -53,6 +53,16 @@ public sealed class LayoutVerbsTests
     }
 
     [Fact]
+    public async Task Ls_prints_names_readable_with_nothing_escaped_that_needs_no_escape()
+    {
+        await NewWorkspace("Ana's <tests> & caf\u00e9");
+        _out.GetStringBuilder().Clear();
+
+        Assert.Equal(LayoutVerbs.Done, await Run(null, "ls"));
+        Assert.Contains("\"Ana's <tests> & caf\u00e9\"", _out.ToString());
+    }
+
+    [Fact]
     public async Task Moving_out_of_a_workspace_takes_it_off_that_workspaces_panes()
     {
         var w = await NewWorkspace("Review");

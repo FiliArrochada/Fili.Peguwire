@@ -220,6 +220,17 @@ public sealed class BoardVerbTests
     }
 
     [Fact]
+    public async Task Json_keeps_an_agents_words_readable_with_nothing_escaped_that_needs_no_escape()
+    {
+        await Run("t2", "task", "don't <stop> & caf\u00e9");
+
+        Assert.Equal(LayoutVerbs.Done, await Run("t3", json: true));
+        var printed = _out.ToString();
+        Assert.Contains("\"Peguwire's board.", printed);
+        Assert.Contains("\"don't <stop> & caf\u00e9\"", printed);
+    }
+
+    [Fact]
     public async Task A_lane_held_by_no_live_terminal_says_so_in_json()
     {
         await Run("t1", "lane", "docs", "--holder", "reviewer");

@@ -88,6 +88,16 @@ public sealed class MailVerbTests
         new LayoutVerbs(_core, _out, _err, caller, json: false, () => _now).TakeForTurnEndAsync(default);
 
     [Fact]
+    public async Task Inbox_json_keeps_a_message_readable_with_nothing_escaped_that_needs_no_escape()
+    {
+        await Run("t2", "mail", "lead", "don't <merge> & caf\u00e9");
+        _out.GetStringBuilder().Clear();
+
+        Assert.Equal(LayoutVerbs.Done, await new LayoutVerbs(_core, _out, _err, "t1", json: true, () => _now).RunAsync(["inbox"], default));
+        Assert.Contains("\"don't <merge> & caf\u00e9\"", _out.ToString());
+    }
+
+    [Fact]
     public async Task A_turn_end_takes_the_terminals_mail_once_framed_and_leaves_the_rest()
     {
         await Run("t2", "mail", "lead", "--state", "done", "Merged the API.");

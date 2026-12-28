@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
@@ -26,6 +27,13 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
     internal const int ConflictRetries = 4;
 
     internal const string SeenLabel = "herdr.seen";
+
+    /// <summary>
+    /// How <c>--json</c> output is written: indented, and readable, so an apostrophe, <c>&lt;</c>, <c>&amp;</c> or a
+    /// letter outside ASCII is printed as itself rather than as <c>\u0027</c>. The relaxed encoder's "unsafe" is about
+    /// pasting into HTML, which this output never is; control characters, a terminal's escape among them, stay escaped.
+    /// </summary>
+    internal static readonly JsonWriterOptions Printed = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
     internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board"];
@@ -110,7 +118,7 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
         if (json)
         {
             using var stream = new MemoryStream();
-            using (var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+            using (var w = new Utf8JsonWriter(stream, Printed))
             {
                 w.WriteStartObject();
                 w.WriteStartArray("workspaces");
