@@ -80,7 +80,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | `peguwire mcp` | the same verbs as MCP tools | Adapter (MCP over the verbs) | `McpLayout` | in place |
 | Mail and asks between agents | messages kept in a core, read once | Repository over a core document | `MailDocument`, `MailStore`, `AsksDocument`, `AsksStore` | in place |
 | Waiting for mail (`inbox --wait`) | wake an idle agent without polling, across lost connections | Observer (the core's events) with retry and backoff around it | `LayoutVerbs.InboxWaitAsync`, `ILayoutChanges`, `LayoutRun.WaitAcrossLossesAsync` | in place |
-| The board (design 38) | each agent's task and the lead's state kept in a core, outliving a compaction | Repository over a core document; Command over pure edits (verbs, MCP Adapter); Observer for the page and the wait | `BoardDocument`, `BoardStore` (planned) | proposed |
+| The board (design 38) | each agent's task and the lead's state kept in a core, outliving a compaction | Repository over a core document; Command over pure edits (verbs, MCP Adapter); Observer for the page and the wait | `BoardDocument`, `BoardStore` (planned) | accepted, spike first |
 | Teach agents Peguwire | one file written whole, removed only while unchanged | none: a hash check | `AgentTeaching`, `AgentSkill` | n/a |
 | Peguwire's tools in an agent's MCP settings (D104) | an insertion into a file the agent rewrites whole, removed byte for byte | Command, as *Set up reporting* (the same plan, undo and record), its text in the agent's own format | `AgentMcp`, `SetupPlans.Mcp`, `SetupKind.Mcp` | in place |
 | Agent comparisons | a table of numbers | none: a view model | `CompareViewModel` | n/a |
