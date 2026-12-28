@@ -210,8 +210,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      CLI with the real verb (only the spike's stand-in), and a lost core live (unit tests and the spike's
      S4); each other agent is tried before it is offered the wait.
   2. A board, core document `peguwire.board`: designed in [design 38](design/38-board.md) (2026-12-28),
-     accepted with all five fields (D112–D115). Next: the spike (§7, B1–B7, the forged grant included),
-     then the build.
+     accepted with all five fields (D112–D115). The spike passed on 2026-12-28 for Claude Code and
+     Copilot CLI (§7: both used the board unprompted and woke on a due check, and both refused a forged
+     grant); it added a `given` state to queue items. Next: the build.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
      Waits for the owner's go.
