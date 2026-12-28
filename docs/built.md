@@ -18,25 +18,26 @@ platform). *Seen live* records where a person or a live run saw it work.
 
 **Mutation testing** (Stryker.NET from `tst/Fili.Peguwire.CoreTests`, its `stryker-config.json`; logging
 and `ConfigureAwait` calls left out; run on a Linux test server, one library at a time). The floor,
-`thresholds.break`, is 60: the lowest of the three, rounded down to 5, as one config serves them
+`thresholds.break`, is 65: the lowest of the three, rounded down to 5, as one config serves them
 (`low` 60, `high` 80).
 
 | Library | Commit | Date | Score | Killed (with timeouts) | Survived | No coverage |
 |---|---|---|---|---|---|---|
 | `Fili.Peguwire.Layout` | `2529222` | 2026-12-27 | 84.73% | 516 | 87 | 6 |
 | `Fili.Peguwire.Agents` | `2529222` | 2026-12-27 | 93.18% | 437 | 26 | 6 |
-| `Fili.Peguwire` | `adebed9` | 2026-12-27 | 64.41% | 6062 | 2213 | 1137 |
+| `Fili.Peguwire` | `2529222` | 2026-12-28 | 68.35% | 6441 | 2032 | 950 |
 
 Layout rose from 74.71% at `26ff760` and 76.86% at `4528ba1` with the tests that followed: `MailDocument` from
 59.4% to 94.4%, `LayoutPlanner` from 65.7% to 78.6%, `SplitLayout` from 71.2% to 90.6%; its weakest files are now
 `PaneRef` 76.9%, `TerminalRoles` 78.4%, `LayoutPlanner` 78.6% and `AsksDocument` 82.4%, and `WorkspaceDocument`
 82.8% holds the most survivors (39). Agents rose from 91.47% at `a41adf1`: `ProjectId` from 56.2% to 81.2%,
 `Lenient` from 73.1% to 96.2%; its weakest are now `SessionIds` and `HistoryDocument` 76.9%, and `AgentSessions`
-87.9% holds most of its survivors (20); `AgentKinds` and `Origins` 100%. `Fili.Peguwire`'s
-lowest are the view models and wiring that only a running app reaches: `PastureBleat` 12.7%,
-`AgentSetupViewModel` 21.1%, `PlatformDefaults` 22.6% (what each OS asks), `TerminalActions` 23.4%,
-`MainViewModel` 41.5%, `CompanionViewModel` 50.2%; 11 files are at 0%, most of them interfaces
-(`ISpeechOut`, `IWindowLauncher`, …) and the per-computer wiring (`MachineFactory`, `ReporterRefresh`).
+87.9% holds most of its survivors (20); `AgentKinds` and `Origins` 100%. `Fili.Peguwire` rose from 64.41% at
+`adebed9`: `PastureBleat` from 12.7% to 96.4%, `ValleyResearch` from 2.4% to 88.1%, `AppCompanionData` from 0% to
+93.3%, `TerminalActions` from 23.4% to 87.2%, `ComputersViewModel` from 9.5% to 81.0%. Its lowest are now the view
+models only a running app reaches: `MainViewModel` 40.7% (325 survivors, 241 not covered), `AgentSetupViewModel`
+48.1%, `CompanionViewModel` 50.2%, `PlatformDefaults` 59.1% (what each OS asks, read only on that OS),
+`ConnectionViewModel` 60.8% and `ChordMap` 61.0%.
 
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
