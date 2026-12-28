@@ -21,6 +21,7 @@ sealed class SingleInstance : IDisposable
     readonly Mutex? _mutex;
     readonly string _key;
     readonly CancellationTokenSource _stop = new();
+    NamedPipeServerStream? _listening;
 
     SingleInstance(Mutex? mutex, string key)
     {
@@ -89,43 +90,58 @@ sealed class SingleInstance : IDisposable
     {
         if (_mutex is null)
             return;
-        _ = Task.Run(async () =>
+        // Listening before this returns, and accepting on a thread of its own: a pipe made later on the thread
+        // pool was missing for seconds while the pool was busy, and a start that waits 5 s for it opened a
+        // second app.
+        var server = NewServer();
+        Volatile.Write(ref _listening, server);
+        new Thread(() => Accept(server, show)) { IsBackground = true, Name = "Peguwire single instance" }.Start();
+    }
+
+    void Accept(NamedPipeServerStream server, Action<string?> show)
+    {
+        try
         {
-            var server = NewServer();
+            while (!_stop.IsCancellationRequested)
+            {
+                server.WaitForConnection();
+                // The next one listens before this one is read: on Linux the pipe is one socket shared by
+                // every server here, and closing the last drops a start already queued on it, which
+                // believes it was heard.
+                var answered = server;
+                server = NewServer();
+                Volatile.Write(ref _listening, server);
+                if (_stop.IsCancellationRequested)
+                    server.Dispose();   // Dispose ran between the two writes and missed this one
+                _ = HearAsync(answered, show);
+            }
+        }
+        catch (Exception e) when (e is ObjectDisposedException or IOException or OperationCanceledException)
+        {
+            // Disposed: no more starts are heard.
+        }
+        finally
+        {
+            server.Dispose();
+        }
+    }
+
+    async Task HearAsync(NamedPipeServerStream answered, Action<string?> show)
+    {
+        await using (answered)
+        {
             try
             {
-                while (!_stop.IsCancellationRequested)
-                {
-                    await server.WaitForConnectionAsync(_stop.Token);
-                    // The next one listens before this one closes: on Linux the pipe is one socket shared by
-                    // every server here, and closing the last drops a start already queued on it, which
-                    // believes it was heard.
-                    var answered = server;
-                    server = NewServer();
-                    await using (answered)
-                    {
-                        try
-                        {
-                            using var reader = new StreamReader(answered, Encoding.UTF8);
-                            var line = await reader.ReadLineAsync(_stop.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), _stop.Token);
-                            if (line is not null && (line == ShowMessage || line.StartsWith(ShowMessage + " ", StringComparison.Ordinal)))
-                                show(LinkIn(line));
-                        }
-                        catch (Exception e) when (e is IOException or TimeoutException)
-                        {
-                            // One caller gone wrong; wait for the next.
-                        }
-                    }
-                }
+                using var reader = new StreamReader(answered, Encoding.UTF8);
+                var line = await reader.ReadLineAsync(_stop.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), _stop.Token);
+                if (line is not null && (line == ShowMessage || line.StartsWith(ShowMessage + " ", StringComparison.Ordinal)))
+                    show(LinkIn(line));
             }
-            catch (OperationCanceledException)
+            catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException)
             {
+                // One caller gone wrong, or the app closing; the next is heard all the same.
             }
-            finally
-            {
-                await server.DisposeAsync();
-            }
-        });
+        }
     }
 
     NamedPipeServerStream NewServer() =>
@@ -135,6 +151,7 @@ sealed class SingleInstance : IDisposable
     public void Dispose()
     {
         _stop.Cancel();
+        Volatile.Read(ref _listening)?.Dispose();   // ends the wait for a connection
         _mutex?.Dispose();
     }
 

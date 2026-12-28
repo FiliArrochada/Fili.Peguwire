@@ -212,7 +212,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   2. A board, core document `peguwire.board`: designed in [design 38](design/38-board.md) (2026-12-28),
      accepted with all five fields (D112–D115). The spike passed on 2026-12-28 for Claude Code and
      Copilot CLI (§7: both used the board unprompted and woke on a due check, and both refused a forged
-     grant); it added a `given` state to queue items. Next: the build.
+     grant); it added a `given` state to queue items. The command side is built (2026-12-28, built.md
+     *The board*). Next: the app's read-only Board page (Â§5), then a live run of the built verbs.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
      Waits for the owner's go.
@@ -381,11 +382,6 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
 (2026-12-13). Open quests stay unbounded in the type, but nothing adds one any more.
 
 ### Repo hygiene
-- **A flaky test, found 2026-12-28:** `SingleInstanceTests.A_caller_that_says_something_else_or_nothing_is_not_a_start_and_the_next_is_still_heard`
-  timed out in `NamedPipeClientStream.Connect` 3 times in 7 runs of its class alone, on a docs-only
-  tree that had passed an hour before, with 9 GB free. Not yet found whether the test or
-  `SingleInstance.Listen` is at fault: the server answers one caller at a time, waiting up to 5 s for
-  its line, and only then waits for the next.
 - `docs/versions/0.2.3.md` describes a version that was never tagged; its two changes (the
   window comes forward on a second start, the core starts unelevated over SSH) went out in 0.9.0's
   notes (*Two fixes from 0.3.0 that its notes left out*), as the owner asked on 2026-12-14; the page

@@ -55,6 +55,9 @@ public class SingleInstanceTests
         var first = SingleInstance.Claim(key, TimeSpan.FromSeconds(5))!;
         var firstShown = 0;
         first.Listen(_ => Interlocked.Increment(ref firstShown));
+        // It answers one start first, so it is listening on the pipe it made after that one when it ends.
+        Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5)));
+        Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref firstShown) == 1, TimeSpan.FromSeconds(10)));
         first.Dispose();
 
         using var next = SingleInstance.Claim(key, TimeSpan.FromSeconds(1));
@@ -64,7 +67,7 @@ public class SingleInstanceTests
 
         Assert.Null(SingleInstance.Claim(key, TimeSpan.FromSeconds(5))); // heard: the next one listens
         Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref nextShown) == 1, TimeSpan.FromSeconds(10)));
-        Assert.Equal(0, Volatile.Read(ref firstShown));
+        Assert.Equal(1, Volatile.Read(ref firstShown));   // ended: never heard again
     }
 
     [Fact]
@@ -87,6 +90,20 @@ public class SingleInstanceTests
         Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref shown) == 1, TimeSpan.FromSeconds(10)));
         Thread.Sleep(200);
         Assert.Equal(1, Volatile.Read(ref shown)); // only the real start
+    }
+
+    [Fact]
+    public void It_is_listening_as_soon_as_Listen_returns_whatever_the_thread_pool_is_doing()
+    {
+        // The flaky runs: the pipe was made on the thread pool, missing for seconds while the pool was busy.
+        var key = NewKey();
+        using var first = SingleInstance.Claim(key, TimeSpan.FromSeconds(5))!;
+        first.Listen(_ => { });
+
+        using var start = new System.IO.Pipes.NamedPipeClientStream(".", key, System.IO.Pipes.PipeDirection.Out);
+        start.Connect(0);   // one try, no waiting for it to appear
+
+        Assert.True(start.IsConnected);
     }
 
     [Fact]
