@@ -13,6 +13,7 @@ public partial interface IMessages
     string Board_Agents { get; }
     string Board_AgentsNote { get; }
     string Board_NoTask { get; }
+    string Board_ShowAgent { get; }
     string Board_Lanes { get; }
     string Board_NoLanes { get; }
     string Board_NoOne { get; }

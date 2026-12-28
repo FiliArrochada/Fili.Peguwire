@@ -57,6 +57,8 @@ public sealed class BoardViewModelTests
         var page = Page();
         await page.Agents[2].Show.ExecuteAsync(null);
         Assert.Same(_items[2], Assert.Single(_shown));
+        // Each button says whose terminal it shows, or a screen reader hears "Show" three times.
+        Assert.Equal(new[] { "lead", "api", "helper" }.Select(n => Fmt(Tr.Board_ShowAgent, n)), page.Agents.Select(a => a.ShowName));
     }
 
     [Fact]
@@ -116,6 +118,7 @@ public sealed class BoardViewModelTests
             page.Waits.Select(w => w.Text));
         await page.Waits[1].Show.ExecuteAsync(null);
         Assert.Same(_items[1], Assert.Single(_shown));
+        Assert.Equal(new[] { "lead", "api", "helper" }.Select(n => Fmt(Tr.Board_ShowAgent, n)), page.Waits.Select(w => w.ShowName));
     }
 
     [Fact]

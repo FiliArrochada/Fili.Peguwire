@@ -106,6 +106,8 @@ public sealed class BoardAgentRow(TerminalItemViewModel item, string? task, Func
     public string Name => Item.Title;
     public bool HasTask { get; } = task is not null;
     public string Task { get; } = task ?? Tr.Board_NoTask;
+    /// <summary>The Show button's tooltip and spoken name: whose terminal it shows.</summary>
+    public string ShowName => Fmt(Tr.Board_ShowAgent, Item.Title);
     public IAsyncRelayCommand Show { get; } = new AsyncRelayCommand(() => show(item));
 }
 
@@ -119,6 +121,8 @@ public sealed record BoardCheckRow(string Text, string Due, bool IsDue);
 public sealed class BoardWaitRow(TerminalItemViewModel item, string text, Func<TerminalItemViewModel, Task> show)
 {
     public string Text { get; } = text;
+    /// <summary>The Show button's tooltip and spoken name: whose terminal it shows.</summary>
+    public string ShowName => Fmt(Tr.Board_ShowAgent, item.Title);
     public IAsyncRelayCommand Show { get; } = new AsyncRelayCommand(() => show(item));
 }
 

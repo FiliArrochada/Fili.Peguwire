@@ -39,7 +39,7 @@
               <!-- The state picture keeps its column when there is none, so every name lines up. -->
               <Grid ColumnDefinitions="24,*,Auto" Margin="0,2">
                 <Button Grid.Column="2" Classes="icon small" Command="{Binding Show}" VerticalAlignment="Center"
-                        ToolTip.Tip="{loc:Localize Ask_Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
+                        ToolTip.Tip="{Binding ShowName}" AutomationProperties.Name="{Binding ShowName}">
                   <PathIcon Data="{icons:PeguIcon Eye}" />
                 </Button>
                 <icons:PixelIcon Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" DataContext="{Binding Item}"
@@ -107,7 +107,7 @@
             <DataTemplate x:DataType="workspaces:BoardWaitRow">
               <DockPanel Margin="0,2">
                 <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding Show}" VerticalAlignment="Center"
-                        ToolTip.Tip="{loc:Localize Ask_Show}" AutomationProperties.Name="{loc:Localize Ask_Show}">
+                        ToolTip.Tip="{Binding ShowName}" AutomationProperties.Name="{Binding ShowName}">
                   <PathIcon Data="{icons:PeguIcon Eye}" />
                 </Button>
                 <TextBlock Classes="body2" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />

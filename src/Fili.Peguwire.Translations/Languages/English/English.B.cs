@@ -13,6 +13,7 @@ public partial class English
     public string Board_Agents => "Agents";
     public string Board_AgentsNote => "Each line is the agent's own words.";
     public string Board_NoTask => "No task line";
+    public string Board_ShowAgent => "Show {0}";
     public string Board_Lanes => "Lanes";
     public string Board_NoLanes => "No lanes";
     public string Board_NoOne => "No one";
