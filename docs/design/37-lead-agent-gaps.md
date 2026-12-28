@@ -2,7 +2,8 @@
 
 **Status:** proposed (2026-12-27). Q13 was answered as D108 ([decisions.md](../decisions.md)); Q14–Q16
 are open. Item 1's spike passed for Claude Code and Copilot CLI (§3, C13), and `inbox --wait` is built
-([built.md](../built.md) *Mail*). Items 2–4 wait for the owner's go.
+([built.md](../built.md) *Mail*). Item 2, the board, is designed in [design 38](38-board.md), which
+settles Q14 as a recommendation. Items 3–4 wait for the owner's go.
 
 Design 35 gave the lead an address (a role), mail, a turn-end handover and the person's commands. Since
 then, the role has run for two days across about ten repository agents. This page lists what that

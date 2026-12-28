@@ -66,9 +66,12 @@ Q1–Q6 ([design 35](design/35-lead-agent.md)) and Q7–Q12 ([design 36](design/
 | # | Question | Raised | Status |
 |---|---|---|---|
 | Q13 | May the wake spike ([design 37](design/37-lead-agent-gaps.md) §3) run with real Claude Code and Copilot sessions on the owner's account, as D94: a few short ones on a scratch core in scratch folders, each stopped afterwards? | 2026-12-27 | open |
-| Q14 | Which board fields are frozen in a first step: lanes, queues, waits on the person, grants (shown only), the lead's schedule? Recommendation: all five, each optional. | 2026-12-27 | open |
+| Q14 | Which board fields are frozen in a first step: lanes, queues, waits on the person, grants (shown only), the lead's schedule? Recommendation ([design 38](design/38-board.md) §2, 2026-12-28, replacing "all five"): each agent's own task, lanes, queues and schedule, each optional; waits on the person shown from asks and `hand`, not stored; grants left out until Q16. | 2026-12-27 | open |
 | Q15 | Leases: a first-come queue per resource with `--min-free` reading this computer's free memory, or names only? Recommendation: queue and `--min-free`. | 2026-12-27 | open |
 | Q16 | An answer the person picks in the app goes back as mail marked `from: person`, a record and never an approval; grants stay the person's own typing. Or design a signed grant? Recommendation: the record only, now. | 2026-12-27 | open |
+| Q17 | Who writes a board task line ([design 38](design/38-board.md) §3): (a) each agent its own, or (b) the lead writes everyone's? Recommendation: (a). | 2026-12-28 | open |
+| Q18 | Does `peguwire inbox --wait` also end when a check on the board's schedule falls due, printing a `due` count beside `messages` ([design 38](design/38-board.md) §4)? Recommendation: yes. | 2026-12-28 | open |
+| Q19 | May the board spike ([design 38](design/38-board.md) §7) run with real Claude Code and Copilot CLI sessions on the owner's account, as D108: a few short ones on a scratch core in scratch folders, each stopped afterwards? | 2026-12-28 | open |
 
 ## Choices made without the owner
 

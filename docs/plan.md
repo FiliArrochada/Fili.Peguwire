@@ -209,7 +209,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      found and fixed a first build that never woke (design 37 §3 *The real verb, live*). Not seen: Copilot
      CLI with the real verb (only the spike's stand-in), and a lost core live (unit tests and the spike's
      S4); each other agent is tried before it is offered the wait.
-  2. A board, core document `peguwire.board` (Q14). Waits for the owner's go.
+  2. A board, core document `peguwire.board`: designed in [design 38](design/38-board.md) (2026-12-28).
+     Waits for the owner's answers to Q14 and Q17–Q19; then the spike (§7) first, then the build.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
      Waits for the owner's go.
