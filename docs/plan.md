@@ -203,9 +203,12 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   handing a command too (D98).
 - **What the lead still lacks** ([design 37](design/37-lead-agent-gaps.md), proposed; Q14–Q16 open). In
   order, riskiest first:
-  1. Waking an idle agent without typing: `peguwire inbox --wait`, run in the background. The spike
-     (D108, design 37 §3) passed for Claude Code and Copilot CLI on 2026-12-27; the verb is built
-     (built.md *Mail*). Left: seen with the real verb in a live session; the other agents, each tried first.
+  1. ~~Waking an idle agent without typing: `peguwire inbox --wait`, run in the background~~: **done
+     2026-12-27**. The spike (D108, design 37 §3) passed for Claude Code and Copilot CLI; the verb is built
+     (built.md *Mail*) and woke an idle interactive Claude Code on a scratch core, Herdr Core 0.1.21, which
+     found and fixed a first build that never woke (design 37 §3 *The real verb, live*). Not seen: Copilot
+     CLI with the real verb (only the spike's stand-in), and a lost core live (unit tests and the spike's
+     S4); each other agent is tried before it is offered the wait.
   2. A board, core document `peguwire.board` (Q14). Waits for the owner's go.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
