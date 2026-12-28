@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Fili.Peguwire.AgentSetup;
+using Fili.Peguwire.Command.Reporting;
 
 namespace Fili.Peguwire.UnitTests.AgentSetup;
 
@@ -440,6 +441,74 @@ public class SetupPlansTests
         // The turn's end is among them, or Pi would never be done.
         Assert.Equal(SetupProblem.AlreadySetUp, SetupPlans.Plan(SetupAgent.Pi, change.After, Reporter).Problem);
     }
+
+    // ---- What the reporter reads ---------------------------------------------------------------
+
+    [Fact]
+    public void The_opencode_plugin_passes_exactly_the_events_the_reporter_reads()
+    {
+        Assert.Equal(OpenCodeAdapter.Events, SetupPlans.OpenCodeEvents);
+        var plugin = SetupPlans.OpenCodePlugin(Reporter);
+        Assert.Contains("const reporter = \"C:/Users/Zoë/AppData/Local/Peguwire/bin/peguwire.exe\"", plugin);
+        Assert.Contains("[\"report\", \"opencode\", type]", plugin);
+        Assert.Contains("if (events.has(event.type)) report(event.type, event)", plugin);
+    }
+
+    [Fact]
+    public void Each_dialects_events_are_the_ones_the_reporter_reads()
+    {
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Vibe), SetupPlans.VibeEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Cursor), SetupPlans.CursorEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Kiro), SetupPlans.KiroEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Junie), SetupPlans.JunieEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Hermes), SetupPlans.HermesEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Cline), SetupPlans.ClineEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Reasonix), SetupPlans.ReasonixEvents);
+        Assert.Equal(HookAgentAdapter.EventsOf(HookDialect.Antigravity), SetupPlans.AntigravityEvents);
+    }
+
+    [Fact]
+    public void Each_agents_hooks_are_events_the_reporter_reads_and_a_turns_end_among_them()
+    {
+        Assert.Equal(HookAgentAdapter.Events, SetupPlans.HookAgentEvents);
+        Assert.True(TimeSpan.FromSeconds(SetupPlans.AntigravityTimeoutSeconds) > Fili.Peguwire.Command.Program.HookDeadline);
+        Assert.True(TimeSpan.FromMilliseconds(SetupPlans.ReasonixTimeoutMs) > Fili.Peguwire.Command.Program.HookDeadline);
+        Assert.All(SetupPlans.GooseEvents, e => Assert.Contains(e, HookAgentAdapter.Events));
+        Assert.Contains(SetupPlans.GooseEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["goose"].TurnEnds.Contains(e));
+        // Cline's two programs are the reporter's start and end of a turn.
+        Assert.Contains("TaskComplete", Fili.Peguwire.Command.Reporting.Reporter.Adapters["cline"].TurnEnds);
+        Assert.Contains(SetupPlans.HermesEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["hermes"].TurnEnds.Contains(e));
+        Assert.All(SetupPlans.OpenHandsEvents, e => Assert.Contains(e, HookAgentAdapter.Events));
+        Assert.Contains(SetupPlans.OpenHandsEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["openhands"].TurnEnds.Contains(e));
+        Assert.All(SetupPlans.PiEvents, e => Assert.Contains(e.Reported, HookAgentAdapter.Events));
+        // The turn's end is among them, or Pi would never be done.
+        Assert.Contains(SetupPlans.PiEvents, e => Fili.Peguwire.Command.Reporting.Reporter.Adapters["pi"].TurnEnds.Contains(e.Reported));
+    }
+
+    [Fact]
+    public void The_opencode_plugin_says_once_as_it_loads_that_opencode_is_up()
+    {
+        // No event of OpenCode's own says so (1.19), and Start fresh waits for "idle" before typing into a fresh one.
+        Assert.Equal(OpenCodeAdapter.Started, SetupPlans.OpenCodeStarted);
+        var plugin = SetupPlans.OpenCodePlugin(Reporter);
+        var load = plugin[plugin.IndexOf("export const Peguwire = async () => {", StringComparison.Ordinal)..plugin.IndexOf("return {", StringComparison.Ordinal)];
+        Assert.Contains("report(\"peguwire.start\", {})", load); // when loaded, not inside the event handler
+    }
+
+
+    public static TheoryData<string, string[]> SetUpEvents => new()
+    {
+        { "claude", SetupPlans.ClaudeEvents },
+        { "codex", SetupPlans.CodexEvents },
+        { "gemini", SetupPlans.GeminiEvents },
+        { "copilot", SetupPlans.CopilotEvents },
+        { "opencode", SetupPlans.OpenCodeEvents },
+    };
+
+    [Theory]
+    [MemberData(nameof(SetUpEvents))]
+    public void Set_up_reporting_delivers_a_turns_end_for_every_agent(string agent, string[] events) =>
+        Assert.Contains(Fili.Peguwire.Command.Reporting.Reporter.Adapters[agent].TurnEnds, events.Contains);
 
     /// <summary>Every hook command configured for <paramref name="ev"/> in a Claude-shaped settings object.</summary>
     static IEnumerable<string> Commands(JsonElement root, string ev) =>

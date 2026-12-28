@@ -31,6 +31,8 @@
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Agent\Fili.Peguwire.Companion.Brain.Agent.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.OpenAi\Fili.Peguwire.Companion.Brain.OpenAi.csproj" />
     <ProjectReference Include="..\..\src\Fili.Peguwire.Companion.Brain.Local\Fili.Peguwire.Companion.Brain.Local.csproj" />
+    <!-- The reporter, UI-free: setup's event lists are checked against the events it reads, so mutating one is caught here (C15). -->
+    <ProjectReference Include="..\..\src\Fili.Peguwire.Command\Fili.Peguwire.Command.csproj" />
     <!-- A stand-in process built beside the tests: the companion store's two-writer test starts it. -->
     <ProjectReference Include="..\Fili.Peguwire.StubAgent\Fili.Peguwire.StubAgent.csproj" />
   </ItemGroup>

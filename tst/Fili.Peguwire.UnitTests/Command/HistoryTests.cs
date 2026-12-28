@@ -143,18 +143,4 @@ public class HistoryTests
 
         Assert.Empty(_history.Recorded);
     }
-
-    public static TheoryData<string, string[]> SetUpEvents => new()
-    {
-        { "claude", SetupPlans.ClaudeEvents },
-        { "codex", SetupPlans.CodexEvents },
-        { "gemini", SetupPlans.GeminiEvents },
-        { "copilot", SetupPlans.CopilotEvents },
-        { "opencode", SetupPlans.OpenCodeEvents },
-    };
-
-    [Theory]
-    [MemberData(nameof(SetUpEvents))]
-    public void Set_up_reporting_delivers_a_turns_end_for_every_agent(string agent, string[] events) =>
-        Assert.Contains(Fili.Peguwire.Command.Reporting.Reporter.Adapters[agent].TurnEnds, events.Contains);
 }
