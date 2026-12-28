@@ -21,7 +21,6 @@
        files with no tests in them, so nothing runs twice. -->
   <ItemGroup>
     <Compile Include="..\Fili.Peguwire.CoreTests\Support\TempFolder.cs" Link="Support\TempFolder.cs" />
-    <Compile Include="..\Fili.Peguwire.CoreTests\Support\MemoryLayoutCore.cs" Link="Support\MemoryLayoutCore.cs" />
     <Compile Include="..\Fili.Peguwire.CoreTests\Support\InlineDispatcher.cs" Link="Support\InlineDispatcher.cs" />
     <Compile Include="..\Fili.Peguwire.CoreTests\Support\MemorySecrets.cs" Link="Support\MemorySecrets.cs" />
     <Compile Include="..\Fili.Peguwire.CoreTests\Support\RecordingActions.cs" Link="Support\RecordingActions.cs" />

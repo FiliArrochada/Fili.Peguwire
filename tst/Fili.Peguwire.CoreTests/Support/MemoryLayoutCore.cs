@@ -30,8 +30,14 @@ internal sealed class MemoryLayoutCore : ILayoutCore
         return Task.CompletedTask;
     }
 
-    public Task<(JsonElement Value, ulong Version)> GetAsync(string name, CancellationToken cancel) =>
-        Task.FromResult(Documents.TryGetValue(name, out var d) ? d : (JsonDocument.Parse("null").RootElement, 0UL));
+    /// <summary>How many times each document was read.</summary>
+    public Dictionary<string, int> Reads { get; } = [];
+
+    public Task<(JsonElement Value, ulong Version)> GetAsync(string name, CancellationToken cancel)
+    {
+        Reads[name] = Reads.GetValueOrDefault(name) + 1;
+        return Task.FromResult(Documents.TryGetValue(name, out var d) ? d : (JsonDocument.Parse("null").RootElement, 0UL));
+    }
 
     public Task<bool> TrySetAsync(string name, JsonElement value, ulong version, CancellationToken cancel)
     {

@@ -7,13 +7,13 @@ namespace Fili.Peguwire.UnitTests.Command;
 
 /// <summary>Messages between agents (design 35 §4 item 3): core document <c>peguwire.mail</c>, <c>mail</c> and <c>inbox</c>.</summary>
 // The rest of this class is in Fili.Peguwire.CoreTests; these tests need the command (its mail and inbox verbs), which the core tests do not reference.
-public sealed class MailTests
+public sealed class MailVerbTests
 {
     readonly MemoryLayoutCore _core = new();
     readonly StringWriter _out = new(), _err = new();
     long _now = 1_800_000_000_000;
 
-    public MailTests()
+    public MailVerbTests()
     {
         // t1 the lead, t2 a worker named "api", t3 a helper; t4 an ended one that was the reviewer.
         _core.Terminals.Add(new Terminal { Address = "t1", State = "live", Labels = Role("lead") });

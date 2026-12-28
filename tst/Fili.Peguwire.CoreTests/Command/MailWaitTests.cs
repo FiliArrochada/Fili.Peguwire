@@ -158,7 +158,7 @@ public sealed class MailWaitTests : IDisposable
         _core.Announce();
 
         Assert.Equal(LayoutVerbs.NotDone, await wait.WaitAsync(Limit));
-        Assert.Contains("t1 ended", _err.ToString());
+        Assert.Equal("peguwire: t1 ended; the wait ended with it.", _err.ToString().Trim());
         Assert.Empty(_out.ToString());
     }
 
@@ -178,7 +178,7 @@ public sealed class MailWaitTests : IDisposable
     public async Task Outside_a_terminal_it_needs_a_role_and_then_counts_that_roles_mail()
     {
         Assert.Equal(LayoutVerbs.NotDone, await Wait(null));
-        Assert.Contains("--role", _err.ToString());
+        Assert.Equal("peguwire: inbox --wait waits for a terminal's own mail; outside a Herdr Core terminal, name a role with --role.", _err.ToString().Trim());
         Assert.Empty(_core.Watched);
 
         await Send("t2", "lead", "Merged.");
@@ -199,14 +199,16 @@ public sealed class MailWaitTests : IDisposable
     }
 
     [Theory]
-    [InlineData("--timeout", "0s")]
-    [InlineData("--timeout", "25h")]
-    [InlineData("--timeout", "soon")]
-    [InlineData("--role", "t7")]
-    [InlineData("--role", "two words")]
-    public async Task A_timeout_or_role_it_cannot_read_is_refused_before_watching(string option, string value)
+    [InlineData("--timeout", "0s", "peguwire: --timeout is a duration such as 90s, 30m or 2h, at most 24h.")]
+    [InlineData("--timeout", "25h", "peguwire: --timeout is a duration such as 90s, 30m or 2h, at most 24h.")]
+    [InlineData("--timeout", "soon", "peguwire: --timeout is a duration such as 90s, 30m or 2h, at most 24h.")]
+    [InlineData("--role", "t7", "peguwire: t7 is not a role; see peguwire ls.")]
+    [InlineData("--role", "two words", "peguwire: two words is not a role; see peguwire ls.")]
+    [InlineData("--role", " ", "peguwire:   is not a role; see peguwire ls.")]       // no role at all
+    public async Task A_timeout_or_role_it_cannot_read_is_refused_before_watching(string option, string value, string said)
     {
         Assert.Equal(LayoutVerbs.Usage, await Wait("t1", option, value));
+        Assert.Equal(said, _err.ToString().Trim('\r', '\n'));
         Assert.Empty(_core.Watched);
     }
 

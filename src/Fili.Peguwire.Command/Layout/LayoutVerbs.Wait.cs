@@ -114,7 +114,7 @@ internal sealed partial class LayoutVerbs
             return WaitDefault;
         var unit = text.Length > 0 && char.IsAsciiLetter(text[^1]) ? char.ToLowerInvariant(text[^1]) : 's';
         var digits = char.IsAsciiLetter(text.Length > 0 ? text[^1] : '0') ? text[..^1] : text;
-        if (digits.Length == 0 || !digits.All(char.IsAsciiDigit) || !long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
+        if (!long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n))   // digits only: no sign, space or point
             return null;
         TimeSpan span;
         switch (unit)

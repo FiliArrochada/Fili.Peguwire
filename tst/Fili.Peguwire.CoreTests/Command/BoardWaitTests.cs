@@ -79,6 +79,20 @@ public sealed class BoardWaitTests : IDisposable
         Assert.Equal(LayoutVerbs.Done, await wait);
         Assert.Equal("{\"messages\": 0, \"due\": 1}", _out.ToString().Trim());
         Assert.True(_clock.ElapsedMilliseconds >= 400);
+        Assert.InRange(_core.Reads[BoardDocument.Name], 2, 4);    // read at the start and when due, never spinning meanwhile
+    }
+
+    [Fact]
+    public async Task Its_own_cancellation_ends_the_wait_as_cancelled_never_as_a_count()
+    {
+        Checks(Start + 3_000_000);
+        var wait = Wait("t1", json: false, "--timeout", "1h");
+        await Task.Delay(150);
+
+        _stop.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => wait);
+        Assert.Empty(_out.ToString());
     }
 
     [Fact]

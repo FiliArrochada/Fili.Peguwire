@@ -241,7 +241,7 @@ internal sealed partial class LayoutVerbs
         var k = 0;
         foreach (var check in board.Schedule)
             text.AppendLine($"  {++k}. {check.Text} ({(check.Due <= t ? "due now" : $"due {Clock(check.Due)}")})");
-        text.AppendLine(board.Grants.Count == 1 ? "Grants: 1, shown to the person in Peguwire." : $"Grants: {board.Grants.Count}, shown to the person in Peguwire.");
+        text.AppendLine($"Grants: {board.Grants.Count}, shown to the person in Peguwire.");
         if (board.By is { } writer)
             text.AppendLine($"The lead's part was last written by {writer}, {Clock(board.At)}.");
         output.Write(text.ToString());
