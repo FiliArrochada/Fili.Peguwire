@@ -392,8 +392,10 @@ flock, and it is bounded (live sheep, 100 retired, 20 past terminals each); a na
   `FlockStore`, `SavedTemplatesStore` and `WorkspaceStore` follow the supervisor's connection and re-read on a
   `doc` event, and the reporter's `inbox --wait` loop (`LayoutCore`'s `Changes`) reads the same events; no test
   reached either until 2026-12-28 (mutation run, built.md), when `ScriptedCore` learned to serve a subscription
-  and send events and `StoresFollowTheirCoreTests` and `HerdrLayoutCoreTests` followed. Left: a mutation run
-  that shows those paths covered.
+  and send events and `StoresFollowTheirCoreTests` and `HerdrLayoutCoreTests` followed. The mutation run
+  at `e09cae0` showed them covered (built.md): `LayoutCore` 91.7%, `BoardStore` 90.5%, `MailStore` 84.6%.
+  Left: `AsksStore` 79.6%, `WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1% are
+  under the 80% aimed at for core logic; their survivors are listed by that run's report.
 
 ### Design patterns (D100)
 The map is [design/patterns.md](design/patterns.md). The owner chose to build each recommendation, P1

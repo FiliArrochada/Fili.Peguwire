@@ -50,6 +50,11 @@ directly. In the app library, `BoardViewModel` scored 91.7% and `BoardStore` 33.
 build's mail; the core's clashes and refusals over a real connection; and the store's re-read filter and failed read.
 `LayoutCore`'s wait loop and six stores' following of their connection (board, mail, asks, flock, saved
 templates, layout) were then tested over `ScriptedCore`, which now serves a subscription and sends events.
+A second `--since` run at `e09cae0` (2026-12-28, `--mutate` only) showed those tests at work. `LayoutVerbs.Mail`
+and `LayoutCore` together scored 94.79% (200 killed, 10 survived, 1 not covered): `LayoutVerbs.Mail` 95.2% and
+`LayoutCore` 91.7%. In the app library the seven stores' files scored 84.18% (279 killed, 3 timeouts, 38 survived,
+15 not covered): `ComputerLinks` 95.9%, `BoardStore` 90.5%, `MailStore` 84.6%, `AsksStore` 79.6%,
+`WorkspaceStore` 72.2%, `FlockStore` 69.2% and `SavedTemplatesStore` 61.1%.
 
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
