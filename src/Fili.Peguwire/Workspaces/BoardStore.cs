@@ -44,6 +44,13 @@ public sealed class BoardStore
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>
+    /// What <paramref name="board"/> holds, as the companion is told it (design 38 §3, D84): its lanes, the items still
+    /// queued (given ones are someone's already), and the checks due at <paramref name="now"/>. Counts only.
+    /// </summary>
+    public static Companion.Tools.BoardCounts Counts(BoardDocument board, long now) =>
+        new(board.Lanes.Count, board.Lanes.Sum(l => l.Queue.Count(i => i.GivenTo is null)), board.Due(now));
+
     /// <summary>The board as last read.</summary>
     public BoardDocument Document => Volatile.Read(ref _snapshot).Document;
 

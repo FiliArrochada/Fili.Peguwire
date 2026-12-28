@@ -245,6 +245,15 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     /// <summary>Sets <see cref="AskWaiting"/> from the computer's asks.</summary>
     public void SetAskWaiting(string? wants) => AskWaiting = wants;
 
+    /// <summary>
+    /// On the row of the terminal holding role <c>lead</c> only: what the computer's board holds, as counts, for the
+    /// companion (design 38 §3, D84); null on every other row. Never shown, never a word of the board.
+    /// </summary>
+    public Companion.Tools.BoardCounts? Board { get; private set; }
+
+    /// <summary>Sets <see cref="Board"/> from the computer's board.</summary>
+    public void SetBoard(Companion.Tools.BoardCounts? counts) => Board = counts;
+
     /// <summary>The name given in Peguwire (layout document <c>names</c>); null when none.</summary>
     public string? DisplayName { get; private set; }
 

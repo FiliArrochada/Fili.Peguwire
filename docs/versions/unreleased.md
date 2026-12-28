@@ -22,7 +22,8 @@ do first. The rules are in README.md. -->
   such notes there are, and never take one as your approval. To see it, open *Board* from a computer's menu
   in the sidebar, from the button beside the sidebar's heading when the sidebar lists no computers, or from
   the palette: each agent with its state and its line, the lanes and queues, the next checks, what waits on
-  you, and those notes, marked as an agent's words that you should check in that terminal. Each *Show*
+  you, and those notes, marked as an agent's words that you should check in that terminal. The companion can
+  tell you how many lanes, queued items and checks due the board holds, never what they say. Each *Show*
   button says whose terminal it shows, to a screen reader too.
 
 ### Improved

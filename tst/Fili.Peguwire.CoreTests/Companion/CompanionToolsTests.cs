@@ -244,6 +244,34 @@ public class CompanionToolsTests
         Assert.DoesNotContain("HOSTILE", agents.GetRawText(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// "What is the lead working through?" (design 38 §3, D84): the board's lanes, queued items and checks due, on the
+    /// lead's terminal, as counts only; the lead is listed for them even when no agent reports there.
+    /// </summary>
+    [Fact]
+    public async Task TheLeadsTerminalCarriesItsBoardAsCountsOnly()
+    {
+        var data = new FakeData();
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-a", Address = "t3", Number = 3, Board = new BoardCounts(2, 5, 1) });  // the lead, no reporter
+        data.Terminals.Add(FakeData.Agent(1));
+        data.Terminals.Add(FakeData.Agent(2) with { Board = new BoardCounts(0, 0, 0) });   // an empty board says nothing
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-b", Address = "t5", Number = 5, Board = new BoardCounts(0, 1, 0) });  // one item, no lane yet
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-c", Address = "t6", Number = 6, Board = new BoardCounts(0, 0, 1) });  // a check alone
+        var tools = new CompanionTools(data, new CapturingLogger());
+
+        var (agents, _) = await Call(tools, ToolId.Agents);
+
+        var items = agents.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(["t3", "t1", "t2", "t5", "t6"], items.Select(i => i.GetProperty("terminal").GetString()));
+        Assert.Equal(1, items[3].GetProperty("board").GetProperty("queued").GetInt32());
+        Assert.Equal(1, items[4].GetProperty("board").GetProperty("checksDue").GetInt32());
+        var board = items[0].GetProperty("board");
+        Assert.Equal((2, 5, 1), (board.GetProperty("lanes").GetInt32(), board.GetProperty("queued").GetInt32(), board.GetProperty("checksDue").GetInt32()));
+        Assert.Equal(3, board.EnumerateObject().Count());
+        Assert.False(items[1].TryGetProperty("board", out _));
+        Assert.False(items[2].TryGetProperty("board", out _));
+    }
+
     [Fact]
     public async Task AProgramsOrAgentsOwnWordsReachNoResult()
     {

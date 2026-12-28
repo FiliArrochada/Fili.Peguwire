@@ -70,8 +70,8 @@ public sealed partial class MainViewModel : ObservableObject
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
         Pairing.IComputerJoining? joins = null, SshQuestions? questions = null, ILocalProcesses? processes = null,
-        Func<Machine, MailStore>? mailStores = null, Func<Machine, AsksStore>? asksStores = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes, mailStores, asksStores)
+        Func<Machine, MailStore>? mailStores = null, Func<Machine, AsksStore>? asksStores = null, Func<Machine, BoardStore>? boardStores = null)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes, mailStores, asksStores, boardStores)
     {
     }
 
@@ -79,12 +79,13 @@ public sealed partial class MainViewModel : ObservableObject
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
         SshQuestions? questions, ILocalProcesses? processes, Func<Machine, MailStore>? mailStores,
-        Func<Machine, AsksStore>? asksStores)
+        Func<Machine, AsksStore>? asksStores, Func<Machine, BoardStore>? boardStores)
     {
         Computers = computers;
         _processes = processes;
         _makeMailStore = mailStores;
         _makeAsksStore = asksStores;
+        _makeBoardStore = boardStores;
         Questions = questions;
         var (connection, terminals, store, active, machines) =
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
@@ -201,8 +202,10 @@ public sealed partial class MainViewModel : ObservableObject
         AskList.Follow(machine, asks);
         // Mail between agents (peguwire mail): only how many wait for each terminal, never their words (D84).
         var mail = _makeMailStore?.Invoke(machine) ?? new MailStore(machine.Supervisor, _ui, _loggers.CreateLogger<MailStore>());
-        // The board (peguwire board, design 38): read for its page only, never written.
-        _boardStores[machine] = new BoardStore(machine.Supervisor, _ui, _loggers.CreateLogger<BoardStore>());
+        // The board (peguwire board, design 38): read for its page and the companion's counts, never written.
+        var board = _makeBoardStore?.Invoke(machine) ?? new BoardStore(machine.Supervisor, _ui, _loggers.CreateLogger<BoardStore>());
+        _boardStores[machine] = board;
+        board.Changed += Refresh;
         _mailStores[machine] = mail;
         _asksStores[machine] = asks;
         asks.Changed += Refresh;
@@ -906,11 +909,17 @@ public sealed partial class MainViewModel : ObservableObject
                 ? MailStore.Waiting(mail.Document, machine.Terminals.Items.Select(i => i.Terminal).ToList(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
                 : null;
             var asked = _asksStores.TryGetValue(machine, out var asks) ? asks.Document.Asks : null;
+            // The board's counts go on the lead's row alone, resolved now as the command resolves it (D86).
+            var lead = TerminalRoles.Holder(machine.Terminals.Items, BoardDocument.LeadRole, i => i.Terminal.Labels, i => !i.IsEnded, i => i.Address);
+            var counts = lead is not null && _boardStores.TryGetValue(machine, out var board)
+                ? BoardStore.Counts(board.Document, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+                : null;
             foreach (var item in machine.Terminals.Items)
             {
                 item.SetDisplayName(document.Names.GetValueOrDefault(item.Address));
                 item.SetWaitingMail(waiting?.GetValueOrDefault(item.Address) ?? 0);
                 item.SetAskWaiting(asked?.GetValueOrDefault(item.Address)?.Wants);
+                item.SetBoard(item == lead ? counts : null);
             }
         }
 
@@ -1797,6 +1806,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Makes a computer's asks store in place of one over its core: for tests.</summary>
     readonly Func<Machine, AsksStore>? _makeAsksStore;
+
+    /// <summary>Makes a computer's board store in place of one over its core: for tests.</summary>
+    readonly Func<Machine, BoardStore>? _makeBoardStore;
 
     readonly NewTerminalFlow _newTerminals;
 

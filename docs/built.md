@@ -959,7 +959,11 @@ second one running beside it. Crush
   caught. The verbs' `--json` output is written with the relaxed encoder (`LayoutVerbs.Printed`), so an
   apostrophe or accent prints as itself, not `\u0027`. Live run on a scratch core (2026-12-28): every verb, the
   role guard, grants as a count, the due wake of the lead alone, and the page from the palette with *Show*
-  attaching its terminal. Not yet: the companion's board counts.
+  attaching its terminal. **The companion's board counts** (D84, C17): `peguwire_agents` gives the terminal holding
+  role `lead` a `board` field, `{lanes, queued, checksDue}` (`BoardStore.Counts`: items given to someone are not queued),
+  set on its row (`TerminalItemViewModel.Board`) whenever the board or the terminals change, and lists it even with no
+  agent reporting there; an empty board says nothing, and no other row carries it. Counts only, still seven tools. Tests:
+  `CompanionToolsTests`, `MainViewModelTests` (the counts follow the board and the role); 11 planted bugs, each caught.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`

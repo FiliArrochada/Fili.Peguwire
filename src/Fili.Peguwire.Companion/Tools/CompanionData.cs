@@ -51,6 +51,15 @@ public sealed record TerminalSnapshot
 
     /// <summary>What its agent asks of the person: <c>look</c>, <c>link</c> or <c>command</c>; null when nothing. Never the note or the command.</summary>
     public string? Asking { get; init; }
+
+    /// <summary>On the lead's terminal only: what its board holds, as counts (design 38 §3, D84); never a word of it.</summary>
+    public BoardCounts? Board { get; init; }
+}
+
+/// <summary>A board's lanes, its items still queued (not given) and its checks due: counts only (D84).</summary>
+public sealed record BoardCounts(int Lanes, int Queued, int ChecksDue)
+{
+    public bool IsEmpty => Lanes == 0 && Queued == 0 && ChecksDue == 0;
 }
 
 /// <summary>An open piece of Peguwire's advice (design 28): its kind, the terminal, since when (Unix ms).</summary>

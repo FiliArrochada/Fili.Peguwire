@@ -90,6 +90,7 @@ public sealed class AppCompanionData(MachineRegistry computers, IUiDispatcher ui
             ExitCode = item.IsEnded ? t.ExitCode : null,
             MailWaiting = item.WaitingMail,
             Asking = item.AskWaiting,
+            Board = item.Board,
         };
     }
 

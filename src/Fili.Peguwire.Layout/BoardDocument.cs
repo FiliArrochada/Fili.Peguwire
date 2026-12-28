@@ -14,6 +14,9 @@ public sealed record BoardDocument
     /// <summary>The core document's name.</summary>
     public const string Name = "peguwire.board";
 
+    /// <summary>The role whose terminal writes the lanes, queues, schedule and grants (design 38 §3).</summary>
+    public const string LeadRole = "lead";
+
     /// <summary>The version this build reads and writes. A higher one is shown but never written.</summary>
     public const int SupportedVersion = 1;
 

@@ -11,7 +11,7 @@ internal sealed partial class LayoutVerbs
     // ── board (design 38): each agent's task, the lead's lanes, queues, schedule and grants ──────────────────────────
 
     /// <summary>The role whose terminal writes the lead's part of the board (D86: roles are given only by the person).</summary>
-    internal const string LeadRole = "lead";
+    internal const string LeadRole = BoardDocument.LeadRole;
 
     /// <summary>
     /// <c>board</c> and its edits. Printing frames everything as agents' words and gives grants only as a count, never

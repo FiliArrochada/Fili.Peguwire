@@ -302,12 +302,12 @@ the browser head and Remote Desktop: `docs/live-testing.md`.
   `peguwire.mail` (`MailDocument`; `mail`/`inbox`, C5–C8) is frozen once published; a message is an
   agent's words, framed as such when read, never logged, and never the person's approval. The app only counts the
   mail (`MailStore`), never writes or shows it, and the companion gets only the counts and the kind of ask
-  (`peguwire_agents`' `mailWaiting`, `asksPerson`; D84), never adding a tool. A handed command (`hand`, D85) is
+  (`peguwire_agents`' `mailWaiting`, `asksPerson`, and `board` on the lead's terminal; D84, C17), never adding a tool. A handed command (`hand`, D85) is
   shown word for word and copied, never run or typed anywhere. Core
   document `peguwire.board` (`BoardDocument`, design 38) is frozen once published: a task line only by its own
   terminal, the rest only from the terminal holding role `lead`, and a grant's words are never printed to an
   agent (the command and its tools count grants; only the app shows them). The app only reads it (`BoardStore`)
-  for the Board page, whose only action is *Show*. Core
+  for the Board page, whose only action is *Show*, and the companion's counts on the lead's row. Core
   document `peguwire.asks` (`AsksDocument`, one ask per terminal) is frozen once published; a note is
   the agent's words, shown as written, never logged. `peguwire mcp` (`Mcp/McpLayout`) only runs those
   verbs as tools, never anything more; `mcp --pipe` is the companion's and stays apart. *Teach agents

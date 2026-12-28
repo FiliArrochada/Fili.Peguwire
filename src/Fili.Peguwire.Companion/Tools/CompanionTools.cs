@@ -209,7 +209,8 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
                 return [.. (await data.TerminalsAsync(cancel).ConfigureAwait(false))
                     // An agent's terminal, and any other that something waits on the person for (D84): a command handed
                     // from an agent that does not report is still the person's to run.
-                    .Where(t => t.Agent is not null || t.MailWaiting > 0 || Asks.Contains(t.Asking))
+                    // The lead's terminal is listed for its board too, reporting or not.
+                    .Where(t => t.Agent is not null || t.MailWaiting > 0 || Asks.Contains(t.Asking) || t.Board is { IsEmpty: false })
                     .Select(t => Item(w => AgentItem(w, t, now)))];
             }
             case ToolId.History:
@@ -314,6 +315,14 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
         if (r?.SameFails is { } fails) w.WriteNumber("sameFails", fails);
         if (t.MailWaiting > 0) w.WriteNumber("mailWaiting", t.MailWaiting);
         if (t.Asking is { } asking && Asks.Contains(asking)) w.WriteString("asksPerson", asking);
+        if (t.Board is { IsEmpty: false } board)
+        {
+            w.WriteStartObject("board");
+            w.WriteNumber("lanes", board.Lanes);
+            w.WriteNumber("queued", board.Queued);
+            w.WriteNumber("checksDue", board.ChecksDue);
+            w.WriteEndObject();
+        }
         Windows(w, r);
     }
 

@@ -214,7 +214,7 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      Copilot CLI (§7: both used the board unprompted and woke on a due check, and both refused a forged
      grant); it added a `given` state to queue items. The command side is built (2026-12-28, built.md
      *The board*). The app's Board page is built too, and both passed a live run on a scratch core
-     (2026-12-28; its three findings fixed). Next: the companion's board counts (D84: lanes, queued items, checks due).
+     (2026-12-28; its three findings fixed), and the companion gets its counts (C17). Done.
   3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
   4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
      Waits for the owner's go.
