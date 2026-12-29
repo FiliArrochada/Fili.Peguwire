@@ -35,4 +35,11 @@ public partial class English
     public string Board_GrantUntil => "Until {0}";
     public string Board_GrantEnded => "Ended {0}";
     public string Board_Written => "Lanes and checks written {0} by {1}";
+    public string Board_Leases => "Leases";
+    public string Board_LeasesNote => "Agents take turns at these by themselves; Peguwire stops nothing for a lease.";
+    public string Board_NoLeases => "No leases";
+    public string Board_LeaseFree => "Free";
+    public string Board_LeaseHeld => "{0}, until {1}";
+    public string Board_LeaseHeldEnded => "{0} ended, held until {1}: what it started may still be running";
+    public string Board_LeaseWaiting => "Waiting: {0}";
 }

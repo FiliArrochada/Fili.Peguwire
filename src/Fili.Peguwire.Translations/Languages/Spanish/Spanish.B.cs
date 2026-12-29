@@ -35,4 +35,11 @@ public partial class Spanish
     public string Board_GrantUntil => "Hasta {0}";
     public string Board_GrantEnded => "Terminó {0}";
     public string Board_Written => "Carriles y revisiones escritos {0} por {1}";
+    public string Board_Leases => "Reservas";
+    public string Board_LeasesNote => "Los agentes se turnan en estos recursos por sí mismos; Peguwire no detiene nada por una reserva.";
+    public string Board_NoLeases => "Sin reservas";
+    public string Board_LeaseFree => "Libre";
+    public string Board_LeaseHeld => "{0}, hasta {1}";
+    public string Board_LeaseHeldEnded => "{0} terminó, reservado hasta {1}: lo que inició puede seguir en marcha";
+    public string Board_LeaseWaiting => "En espera: {0}";
 }

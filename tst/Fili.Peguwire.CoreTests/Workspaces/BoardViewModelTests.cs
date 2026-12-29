@@ -35,7 +35,66 @@ public sealed class BoardViewModelTests
     BoardDocument _board = BoardDocument.Empty;
     readonly List<TerminalItemViewModel> _shown = [];
 
-    BoardViewModel Page() => new("desk", () => _board, () => _items, Time, item => { _shown.Add(item); return Task.CompletedTask; });
+    LeasesDocument _leases = LeasesDocument.Empty;
+
+    BoardViewModel Page() => new("desk", () => _board, () => _items, Time, item => { _shown.Add(item); return Task.CompletedTask; }, () => _leases);
+
+    static readonly HashSet<string> Everyone = ["t1", "t2", "t3", "t4", "t9"];
+
+    LeasesDocument Take(LeasesDocument d, string name, string who, long until, bool queue = false) =>
+        d.Take(name, who, until - Now, 0, null, Everyone, Now, queue).Next!;
+
+    [Fact]
+    public void Leases_show_their_holder_by_name_until_when_and_who_waits_in_order()
+    {
+        _leases = Take(Take(LeasesDocument.Empty, "stryker", "t2", Now + Hour), "stryker", "t3", Now + Hour, queue: true);
+        _leases = Take(_leases, "stryker", "t1", Now + Hour, queue: true);
+        // Written after stryker, and given back by one in no queue: giving takes the giver off every queue.
+        _leases = Take(_leases, "linux-vm", "t9", Now + Hour).Give("linux-vm", "t9", Now).Next!;
+
+        var page = Page();
+
+        Assert.True(page.HasLeases);
+        Assert.Equal(new[] { "linux-vm", "stryker" }, page.LeaseRows.Select(l => l.Name));       // by name
+        Assert.Equal(new BoardLeaseRow("linux-vm", Tr.Board_LeaseFree, null), page.LeaseRows[0]);
+        Assert.Equal(Fmt(Tr.Board_LeaseHeld, "api", When(Now + Hour)), page.LeaseRows[1].Holder);
+        Assert.Equal(Fmt(Tr.Board_LeaseWaiting, "helper, lead"), page.LeaseRows[1].Waiting);
+        Assert.True(page.LeaseRows[1].HasWaiting);
+        Assert.False(page.LeaseRows[0].HasWaiting);
+    }
+
+    [Fact]
+    public void A_holder_that_ended_is_said_to_hold_it_still_and_an_ended_waiter_is_left_out()
+    {
+        _leases = Take(Take(LeasesDocument.Empty, "stryker", "t4", Now + Hour), "stryker", "t9", Now + Hour, queue: true);
+        _leases = Take(_leases, "stryker", "t3", Now + Hour, queue: true);
+        _leases = Take(Take(_leases, "vm", "t9", Now + Hour), "vm", "t4", Now + Hour, queue: true);
+        _leases = _leases.Take("done", "t2", 60_000, 0, null, Everyone, Now - 60_000, queue: false).Next!;   // its time is up at Now: free
+
+        var rows = Page().LeaseRows.ToDictionary(l => l.Name);
+
+        Assert.Equal(Fmt(Tr.Board_LeaseHeldEnded, "old", When(Now + Hour)), rows["stryker"].Holder);
+        Assert.Equal(Fmt(Tr.Board_LeaseWaiting, "helper"), rows["stryker"].Waiting);           // t9 is no terminal here now
+        Assert.Equal(Fmt(Tr.Board_LeaseHeldEnded, "t9", When(Now + Hour)), rows["vm"].Holder);  // gone from the list: its address
+        Assert.Null(rows["vm"].Waiting);                                                         // t4 ended: no one waits
+        Assert.Equal(Tr.Board_LeaseFree, rows["done"].Holder);
+    }
+
+    [Fact]
+    public void With_no_leases_the_page_says_so_and_a_page_given_none_has_none()
+    {
+        var page = Page();
+        Assert.False(page.HasLeases);
+        var said = new List<string?>();
+        page.PropertyChanged += (_, e) => said.Add(e.PropertyName);
+
+        _leases = Take(LeasesDocument.Empty, "stryker", "t2", Now + Hour);
+        page.Refresh();
+
+        Assert.True(page.HasLeases);
+        Assert.Contains(nameof(BoardViewModel.HasLeases), said);                                // or the empty line stays shown
+        Assert.Empty(new BoardViewModel("desk", () => _board, () => _items, Time, _ => Task.CompletedTask).LeaseRows);
+    }
 
     [Fact]
     public void Each_live_agent_shows_its_own_task_line_or_no_task_and_an_ended_one_is_left_out()

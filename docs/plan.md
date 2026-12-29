@@ -220,8 +220,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      `--min-free`). The spike passed on 2026-12-29 for Claude Code and Copilot CLI (D118, §5), after a holder
      ended mid-run showed its run outliving its terminal (C18: a lease waits out its time). Built
      2026-12-29: the document, the verbs (`take --wait` on the core's events), the MCP tools, free memory
-     on Windows and Linux, and the skill (built.md *Leases*). Left: the Board page's *Leases* section, a
-     mutation run, then a live run on a scratch core.
+     on Windows and Linux, the skill, and the Board page's *Leases* (built.md *Leases*). Left: a mutation
+     run, then a live run on a scratch core.
   4. The person's questions answered in the app, back as mail (D117: a record, never an approval): designed
      in design 39 §3. The spike passed after a forged answer was obeyed (C19: an answer counts only for a
      question its terminal asked). Left: build `peguwire ask` and its MCP tool, the local record and

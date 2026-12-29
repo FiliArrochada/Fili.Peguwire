@@ -133,6 +133,26 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- Leases (design 39 §2): read-only, the agents' own agreement; nothing here takes or gives one. -->
+        <TextBlock Classes="subtitle2 heading" Text="{loc:Localize Board_Leases}" />
+        <TextBlock Classes="caption" Text="{loc:Localize Board_LeasesNote}" TextWrapping="Wrap" Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+        <TextBlock Classes="body2 empty" Text="{loc:Localize Board_NoLeases}" IsVisible="{Binding !HasLeases}" Margin="0,4,0,0" />
+        <ItemsControl x:Name="LeaseList" ItemsSource="{Binding LeaseRows}" Margin="0,4,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="workspaces:BoardLeaseRow">
+              <StackPanel Margin="0,2">
+                <TextBlock Classes="body2" TextWrapping="Wrap">
+                  <Run Text="{Binding Name, Mode=OneWay}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding Holder, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Classes="caption" Text="{Binding Waiting}" IsVisible="{Binding HasWaiting}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource FiliTextSecondaryBrush}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

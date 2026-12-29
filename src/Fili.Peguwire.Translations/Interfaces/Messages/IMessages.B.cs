@@ -35,4 +35,11 @@ public partial interface IMessages
     string Board_GrantUntil { get; }
     string Board_GrantEnded { get; }
     string Board_Written { get; }
+    string Board_Leases { get; }
+    string Board_LeasesNote { get; }
+    string Board_NoLeases { get; }
+    string Board_LeaseFree { get; }
+    string Board_LeaseHeld { get; }
+    string Board_LeaseHeldEnded { get; }
+    string Board_LeaseWaiting { get; }
 }

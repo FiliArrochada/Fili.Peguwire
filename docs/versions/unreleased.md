@@ -30,7 +30,7 @@ do first. The rules are in README.md. -->
   while another agent does. With `--wait` the agent waits its turn, first come first served, and with
   `--min-free 6` it also waits until your computer has that much memory free. A lease runs out after its
   time even if the agent forgets to give it back. Nothing is ever stopped for a lease: it only lets
-  agents agree.
+  agents agree. The *Board* page lists each lease, who holds it until when, and who waits for it.
 
 ### Improved
 

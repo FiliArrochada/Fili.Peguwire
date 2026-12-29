@@ -35,4 +35,11 @@ public partial class French
     public string Board_GrantUntil => "Jusqu’à {0}";
     public string Board_GrantEnded => "Terminée {0}";
     public string Board_Written => "Couloirs et vérifications écrits {0} par {1}";
+    public string Board_Leases => "Réservations";
+    public string Board_LeasesNote => "Les agents se relaient eux-mêmes sur ces ressources\u00A0; Peguwire n’arrête rien pour une réservation.";
+    public string Board_NoLeases => "Aucune réservation";
+    public string Board_LeaseFree => "Libre";
+    public string Board_LeaseHeld => "{0}, jusqu’à {1}";
+    public string Board_LeaseHeldEnded => "{0} s’est terminé, réservé jusqu’à {1}\u00A0: ce qu’il a lancé tourne peut-être encore";
+    public string Board_LeaseWaiting => "En attente\u00A0: {0}";
 }

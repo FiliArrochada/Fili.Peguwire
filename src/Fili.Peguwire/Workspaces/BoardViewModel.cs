@@ -14,6 +14,7 @@ namespace Fili.Peguwire.Workspaces;
 public sealed partial class BoardViewModel : ObservableObject
 {
     readonly Func<BoardDocument> _board;
+    readonly Func<LeasesDocument> _leases;
     readonly Func<IReadOnlyList<TerminalItemViewModel>> _terminals;
     readonly TimeProvider _clock;
     readonly Func<TerminalItemViewModel, Task> _show;
@@ -22,11 +23,13 @@ public sealed partial class BoardViewModel : ObservableObject
     /// <param name="board">The board as last read (<see cref="BoardStore.Document"/>).</param>
     /// <param name="terminals">That computer's terminal rows, for names, states and asks.</param>
     /// <param name="show">Goes to a terminal, by the usual rules.</param>
+    /// <param name="leases">The leases as last read (<see cref="LeasesStore.Document"/>), shown read-only (design 39 §2).</param>
     public BoardViewModel(string computer, Func<BoardDocument> board, Func<IReadOnlyList<TerminalItemViewModel>> terminals, TimeProvider clock,
-        Func<TerminalItemViewModel, Task> show)
+        Func<TerminalItemViewModel, Task> show, Func<LeasesDocument>? leases = null)
     {
         Title = Fmt(Tr.Board_Title, computer);
         _board = board;
+        _leases = leases ?? (() => LeasesDocument.Empty);
         _terminals = terminals;
         _clock = clock;
         _show = show;
@@ -40,6 +43,7 @@ public sealed partial class BoardViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<BoardCheckRow> _checks = [];
     [ObservableProperty] private IReadOnlyList<BoardWaitRow> _waits = [];
     [ObservableProperty] private IReadOnlyList<BoardGrantRow> _grants = [];
+    [ObservableProperty] private IReadOnlyList<BoardLeaseRow> _leaseRows = [];
 
     /// <summary>"Lanes and checks written 15:04 by lead"; null while the lead has written nothing.</summary>
     [ObservableProperty] private string? _written;
@@ -48,6 +52,7 @@ public sealed partial class BoardViewModel : ObservableObject
     public bool HasChecks => Checks.Count > 0;
     public bool HasWaits => Waits.Count > 0;
     public bool HasGrants => Grants.Count > 0;
+    public bool HasLeases => LeaseRows.Count > 0;
     public bool HasWritten => Written is not null;
 
     /// <summary>Reads the board and the terminals again: on a board change, and when the terminals change.</summary>
@@ -91,6 +96,18 @@ public sealed partial class BoardViewModel : ObservableObject
             .Select(g => new BoardGrantRow(Holder(g.To), g.Words, g.Until <= now ? Fmt(Tr.Board_GrantEnded, When(g.Until)) : Fmt(Tr.Board_GrantUntil, When(g.Until)), g.Until <= now))
             .ToList();
         Written = board.By is { } by ? Fmt(Tr.Board_Written, When(board.At), NameOf(by)) : null;
+        // Leases (design 39 §2): a holder that ended still holds until its time (C18), and is said to have ended;
+        // a waiter that ended is left out, as the next write drops it.
+        var leases = _leases();
+        LeaseRows = leases.Leases.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l =>
+        {
+            var holder = leases.HolderOf(l.Key, now) is not { } h ? Tr.Board_LeaseFree
+                : items.FirstOrDefault(i => i.Address == h) is { IsEnded: false } at ? Fmt(Tr.Board_LeaseHeld, at.Title, When(l.Value.Until))
+                : Fmt(Tr.Board_LeaseHeldEnded, items.FirstOrDefault(i => i.Address == h)?.Title ?? h, When(l.Value.Until));
+            var waiting = l.Value.Queue.Select(w => live.FirstOrDefault(i => i.Address == w.Who)?.Title).OfType<string>().ToList();
+            return new BoardLeaseRow(l.Key, holder, waiting.Count == 0 ? null : Fmt(Tr.Board_LeaseWaiting, string.Join(", ", waiting)));
+        }).ToList();
+        OnPropertyChanged(nameof(HasLeases));
         OnPropertyChanged(nameof(HasLanes));
         OnPropertyChanged(nameof(HasChecks));
         OnPropertyChanged(nameof(HasWaits));
@@ -128,3 +145,9 @@ public sealed class BoardWaitRow(TerminalItemViewModel item, string text, Func<T
 
 /// <summary>A grant as the lead wrote it: to whom, the person's words as the lead heard them, until when.</summary>
 public sealed record BoardGrantRow(string To, string Words, string Until, bool Ended);
+
+/// <summary>A lease: its name as the agents chose it, who holds it until when (or free), and who waits, in order.</summary>
+public sealed record BoardLeaseRow(string Name, string Holder, string? Waiting)
+{
+    public bool HasWaiting => Waiting is not null;
+}

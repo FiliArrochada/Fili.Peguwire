@@ -88,7 +88,7 @@ public sealed class ViewTests : IAsyncDisposable
 
     [AvaloniaTheory]
     [MemberData(nameof(Variants))]
-    public void The_board_page_shows_each_agents_line_its_lanes_checks_and_grants_as_hearsay_and_show_goes_to_a_terminal(string theme)
+    public void The_board_page_shows_each_agents_line_its_lanes_checks_grants_as_hearsay_and_leases_and_show_goes_to_a_terminal(string theme)
     {
         App.ApplyTheme(theme);
         _terminals.Sync(new Dictionary<string, Terminal>
@@ -105,8 +105,12 @@ public sealed class ViewTests : IAsyncDisposable
             .Grant("t3", "you may push", now + 3_600_000, now).Next!
             .WrittenBy("t1", now);
         board = board with { Grants = new List<BoardGrant> { board.Grants[0], board.Grants[1] with { Until = now - 60_000 } } };
+        var live = new HashSet<string> { "t1", "t2", "t3" };
+        var leases = LeasesDocument.Empty.Take("stryker", "t2", 3_600_000, 0, null, live, now, queue: false).Next!
+            .Take("stryker", "t3", 3_600_000, 0, null, live, now, queue: true).Next!;
         TerminalItemViewModel? shown = null;
-        var page = new BoardViewModel("desk", () => board, () => _terminals.Items.ToList(), TimeProvider.System, item => { shown = item; return Task.CompletedTask; });
+        var page = new BoardViewModel("desk", () => board, () => _terminals.Items.ToList(), TimeProvider.System, item => { shown = item; return Task.CompletedTask; },
+            () => leases);
         var view = new BoardView { DataContext = page };
         var window = Show(view, 720, 900);
         try
@@ -115,6 +119,11 @@ public sealed class ViewTests : IAsyncDisposable
             foreach (var expected in new[] { "Adding tests for the parser", Tr.Board_NoTask, Tr.Board_Grants, Tr.Board_GrantsNote, "you may commit until noon", Tr.Board_NoWaits })
                 Assert.Contains(words, w => w is not null && w.Contains(expected, StringComparison.Ordinal));
             Assert.Contains(words, w => w is not null && w.Contains(Fmt(Tr.Board_GivenTo, "api"), StringComparison.Ordinal));
+            // Leases (design 39 Â§2): who holds each, who waits; nothing to press.
+            foreach (var expected in new[] { Tr.Board_Leases, Tr.Board_LeasesNote, "stryker", Fmt(Tr.Board_LeaseWaiting, "helper") })
+                Assert.Contains(words, w => w is not null && w.Contains(expected, StringComparison.Ordinal));
+            Assert.False(view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Tr.Board_NoLeases).IsVisible);
+            Assert.Empty(view.FindControl<ItemsControl>("LeaseList")!.GetVisualDescendants().OfType<Button>());
             // The ended grant is dimmed through the shared class, never by hand.
             var grantRows = view.GetVisualDescendants().OfType<StackPanel>().Where(p => p.DataContext is BoardGrantRow).ToList();
             Assert.Equal(new[] { false, true }, grantRows.Select(r => r.Classes.Contains("ended")));

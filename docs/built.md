@@ -1004,7 +1004,12 @@ second one running beside it. Crush
   elsewhere, or unreadable, `--min-free` is refused. `lease ls` lists holders by name (an ended one said so) and
   live queues. Three MCP tools (`peguwire_lease`, `_take`, `_give`), none waiting. The skill has a *Leases*
   section and the manual the three verbs. Tests: `LeasesDocumentTests`, `LeaseVerbTests`, `McpLeaseTests`; 30
-  planted bugs, each caught.
+  planted bugs, each caught. **The Board page's *Leases*** reads `peguwire.leases` through `LeasesStore` (never
+  written), read again while the page is open whenever it changes: each lease by name, its holder by terminal
+  name until when (*free*; a holder that ended said so, its address when no longer listed: "what it started may
+  still be running"), and the live waiters in order, under "Agents take turns at these by themselves; Peguwire
+  stops nothing for a lease." Nothing on it acts. Tests: `BoardViewModelTests`, `LeasesStoreTests`, the board
+  view test in three themes; 18 planted bugs, each caught.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`

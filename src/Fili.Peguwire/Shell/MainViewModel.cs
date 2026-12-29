@@ -70,8 +70,9 @@ public sealed partial class MainViewModel : ObservableObject
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods = null, Pairing.IComputerPairing? computer = null, CoreAccess? access = null,
         Pairing.IComputerJoining? joins = null, SshQuestions? questions = null, ILocalProcesses? processes = null,
-        Func<Machine, MailStore>? mailStores = null, Func<Machine, AsksStore>? asksStores = null, Func<Machine, BoardStore>? boardStores = null)
-        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes, mailStores, asksStores, boardStores)
+        Func<Machine, MailStore>? mailStores = null, Func<Machine, AsksStore>? asksStores = null, Func<Machine, BoardStore>? boardStores = null,
+        Func<Machine, LeasesStore>? leasesStores = null)
+        : this(computers, computers.Primary, settings, ui, views, loggers, updates, windows, pairingMethods, computer, access, joins, questions, processes, mailStores, asksStores, boardStores, leasesStores)
     {
     }
 
@@ -79,13 +80,14 @@ public sealed partial class MainViewModel : ObservableObject
         UpdatesViewModel updates, IWindowLauncher windows,
         IEnumerable<Transport.IPairingMethod>? pairingMethods, Pairing.IComputerPairing? computer, CoreAccess? access, Pairing.IComputerJoining? joins,
         SshQuestions? questions, ILocalProcesses? processes, Func<Machine, MailStore>? mailStores,
-        Func<Machine, AsksStore>? asksStores, Func<Machine, BoardStore>? boardStores)
+        Func<Machine, AsksStore>? asksStores, Func<Machine, BoardStore>? boardStores, Func<Machine, LeasesStore>? leasesStores)
     {
         Computers = computers;
         _processes = processes;
         _makeMailStore = mailStores;
         _makeAsksStore = asksStores;
         _makeBoardStore = boardStores;
+        _makeLeasesStore = leasesStores;
         Questions = questions;
         var (connection, terminals, store, active, machines) =
             (primary.Connection, primary.Terminals, primary.Store, primary.Active, primary.Joined);
@@ -205,6 +207,8 @@ public sealed partial class MainViewModel : ObservableObject
         // The board (peguwire board, design 38): read for its page and the companion's counts, never written.
         var board = _makeBoardStore?.Invoke(machine) ?? new BoardStore(machine.Supervisor, _ui, _loggers.CreateLogger<BoardStore>());
         _boardStores[machine] = board;
+        // Leases (peguwire lease, design 39): read for the Board page alone, never written.
+        _leasesStores[machine] = _makeLeasesStore?.Invoke(machine) ?? new LeasesStore(machine.Supervisor, _ui, _loggers.CreateLogger<LeasesStore>());
         board.Changed += Refresh;
         _mailStores[machine] = mail;
         _asksStores[machine] = asks;
@@ -1645,17 +1649,24 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (View is not { } view || !_boardStores.TryGetValue(machine, out var store))
             return;
-        var page = new BoardViewModel(machine.Name, () => store.Document, () => machine.Terminals.Items.ToList(), TimeProvider.System, item => OpenAsync(item));
+        var page = new BoardViewModel(machine.Name, () => store.Document, () => machine.Terminals.Items.ToList(), TimeProvider.System, item => OpenAsync(item),
+            _leasesStores.TryGetValue(machine, out var leases) ? () => leases.Document : null);
         // After the handlers that set each row's ask, which run on the same change.
         void Again() => _ui.Post(page.Refresh);
         store.Changed += Again;
+        if (leases is not null)
+            leases.Changed += Again;
         machine.Terminals.Synced += Again;
         if (_asksStores.TryGetValue(machine, out var asks))
             asks.Changed += Again;
         _ = store.RefreshAsync();
+        if (leases is not null)
+            _ = leases.RefreshAsync();
         view.ShowBoard(page, () =>
         {
             store.Changed -= Again;
+            if (leases is not null)
+                leases.Changed -= Again;
             machine.Terminals.Synced -= Again;
             if (asks is not null)
                 asks.Changed -= Again;
@@ -1797,6 +1808,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Each computer's mail between agents, counted on its terminals' rows (design 35 §4 item 3).</summary>
     readonly Dictionary<Machine, MailStore> _mailStores = [];
     readonly Dictionary<Machine, BoardStore> _boardStores = [];
+    readonly Dictionary<Machine, LeasesStore> _leasesStores = [];
 
     /// <summary>Each computer's asks, for what each row's agent asks of the person (the companion's count).</summary>
     readonly Dictionary<Machine, AsksStore> _asksStores = [];
@@ -1809,6 +1821,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Makes a computer's board store in place of one over its core: for tests.</summary>
     readonly Func<Machine, BoardStore>? _makeBoardStore;
+    readonly Func<Machine, LeasesStore>? _makeLeasesStore;
 
     readonly NewTerminalFlow _newTerminals;
 
