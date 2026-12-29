@@ -1308,8 +1308,12 @@ second one running beside it. Crush
 - **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. With a real agent
   (2026-12-29, D119, Claude Code on Haiku asked to run one failing `ls` four times) the reporter counted
   `sameFails` 4 from `PostToolUseFailure`, but the turn ended 3 s later, so the app never saw the agent
-  working with the count and showed nothing, as designed for an agent that is no longer working. An agent
-  still working after its failures was not tried; the mark and notice with a real agent remain unseen.
+  working with the count and showed nothing, as designed for an agent that is no longer working. Seen with
+  a real agent still working (2026-12-29, D121, Windows, a scratch core, the same agent asked to wait 40 s
+  after the fourth failure): its row took the loop mark, the notice "looping pode estar preso: a mesma chamada
+  de ferramenta continua a falhar." showed with *Mostrar*, and a screen reader heard "Pode estar preso: a mesma
+  chamada de ferramenta falhou 4 vezes neste turno." Each failure waited on Claude Code's
+  `PostToolUseFailure` hook, so four took about 80 s.
 
 ### Advice log
 - **Does:** on this device, logs each *start fresh*, *may be stuck* and *shared tree* cue, what the person

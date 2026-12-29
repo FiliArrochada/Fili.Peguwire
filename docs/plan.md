@@ -166,9 +166,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   *Shared working tree*, *May be stuck*). A notice may carry one action: *Show both* puts two agents
   side by side, loose, writing no layout (D103); *Show* opens a stuck agent. Source: design 26 §3.3,
   27 §8. *Show both* seen with real Claude Code sessions on 2026-12-29 (D119; built.md *Shared working
-  tree*), which found and fixed the mark naming finished agents as working. Left: *may be stuck* with a
-  real agent still working after its failures (one that failed four times and ended its turn was counted,
-  rightly not shown).
+  tree*), which found and fixed the mark naming finished agents as working. *May be stuck* seen with a real
+  agent still working after its failures on 2026-12-29 (D121; built.md *May be stuck*): the mark, the notice
+  and its spoken words.
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
