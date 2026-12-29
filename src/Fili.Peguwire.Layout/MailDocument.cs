@@ -30,6 +30,16 @@ public sealed record MailDocument
     /// <summary>The kinds a message may be.</summary>
     public static readonly string[] Kinds = ["report", "task"];
 
+    /// <summary>
+    /// <see cref="MailMessage.From"/> of the one message Peguwire itself writes: the person's answer to a question a terminal
+    /// asked (design 39 Â§3, D117). Anyone with the core can write it too, so it is only ever a record of a choice among
+    /// what that terminal asked (C19), never approval.
+    /// </summary>
+    public const string Person = "person";
+
+    /// <summary><see cref="MailMessage.Kind"/> of the person's answer. Not one <c>peguwire mail</c> sends (<see cref="Kinds"/>).</summary>
+    public const string Answer = "answer";
+
     /// <summary>The states a message may carry.</summary>
     public static readonly string[] States = ["done", "blocked", "waiting", "script"];
 
@@ -144,6 +154,11 @@ public sealed record MailMessage
     /// <summary>The sender's words, plain text, at most <see cref="MailDocument.MaxText"/> characters.</summary>
     [JsonPropertyName("text")]
     public string Text { get; init; } = "";
+
+    /// <summary>For an answer (<see cref="MailDocument.Answer"/>): the question it answers, as it was asked.</summary>
+    [JsonPropertyName("re")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Re { get; init; }
 
     /// <summary>Fields a newer build wrote.</summary>
     [JsonExtensionData]

@@ -9,8 +9,8 @@ namespace Fili.Peguwire.Workspaces;
 /// <summary>
 /// One core's mail between agents (core document <c>peguwire.mail</c>, design 35 §4 item 3), which
 /// <c>peguwire mail</c> writes and <c>peguwire inbox</c> takes out: read when the core connects and whenever it
-/// changes, only to count what waits for each terminal. The app never writes it, and never shows or logs a
-/// message's words (D84).
+/// changes, only to count what waits for each terminal. The app never shows or logs a message's words (D84), and
+/// writes only one message: the person's answer to a question (<see cref="AnswerAsync"/>, D117).
 /// </summary>
 public sealed class MailStore
 {
@@ -81,6 +81,49 @@ public sealed class MailStore
         catch (Exception e) when (e is HerdrException or InvalidOperationException)
         {
             _logger.LogDebug("Mail not read: {Message}", e.Message);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// The one message the app writes (design 39 §3, D117): the person's answer to the question <paramref name="to"/>
+    /// asked, from <see cref="MailDocument.Person"/>, kind <see cref="MailDocument.Answer"/>, naming the question in
+    /// <c>re</c>. A record of their choice, never approval: <c>inbox</c> calls it an answer only for that terminal's own
+    /// question (C19). False when not stored: not connected, written by a newer build, or still changing after its
+    /// retries. Its words are never logged.
+    /// </summary>
+    public async Task<bool> AnswerAsync(string to, string question, string text, long now, CancellationToken cancellationToken = default)
+    {
+        var answer = new MailMessage
+        {
+            Id = WorkspaceDocument.NewId("m-"), To = to, From = MailDocument.Person, At = now, Kind = MailDocument.Answer, Text = text.Trim(), Re = question,
+        };
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            for (var attempt = 0; attempt <= CoreDocument.ConflictRetries; attempt++)
+            {
+                var (value, version) = await _documents.GetAsync(cancellationToken).ConfigureAwait(false);
+                var mail = MailDocument.Parse(value);
+                if (!mail.Writable)
+                    return false;
+                var next = mail.With(answer, now);
+                if (await _documents.TrySetAsync(next.ToJson(), version, cancellationToken).ConfigureAwait(false) is { } stored)
+                {
+                    Set(next, stored);
+                    return true;
+                }
+            }
+            _logger.LogWarning("An answer was not sent: the mail kept changing ({Retries} conflicts)", CoreDocument.ConflictRetries + 1);
+            return false;
+        }
+        catch (Exception e) when (e is HerdrException or InvalidOperationException)
+        {
+            _logger.LogInformation("An answer was not sent: {Message}", e.Message);
+            return false;
         }
         finally
         {

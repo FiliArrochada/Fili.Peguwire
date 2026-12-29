@@ -18,6 +18,11 @@ public partial interface IMessages
     string Ask_LinkNotJoined { get; }
     string Ask_LinkElsewhere { get; }
     string Ask_CommandTitle { get; }
+    string Ask_QuestionTitle { get; }
+    string Ask_AnswerNote { get; }
+    string Ask_OwnWords { get; }
+    string Ask_SendOwn { get; }
+    string Ask_AnswerNotSent { get; }
     string Ask_CommandNever { get; }
     string Ask_Copy { get; }
     string Agent_Context { get; }

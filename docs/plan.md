@@ -224,9 +224,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      run, then a live run on a scratch core.
   4. The person's questions answered in the app, back as mail (D117: a record, never an approval): designed
      in design 39 §3. The spike passed after a forged answer was obeyed (C19: an answer counts only for a
-     question its terminal asked). Left: build `peguwire ask` and its MCP tool, the local record and
-     `inbox`'s framing, the app's question notice (its strings in four languages) and the one mail it writes,
-     AGENTS.md's rule on the app and mail, and the skill; then a live run.
+     question its terminal asked). Built 2026-12-29 (built.md *The person's questions*): `peguwire ask` and its
+     MCP tool, the local record and `inbox`'s framing, the app's question notice and the one mail it writes,
+     AGENTS.md's rule on the app and mail, and the skill. Left: a mutation run, then a live run on a scratch
+     core.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs

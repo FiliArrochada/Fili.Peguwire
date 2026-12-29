@@ -50,7 +50,9 @@ public sealed record AsksDocument
             {
                 Note = Trimmed(ask.Note, MaxNote), Link = Trimmed(ask.Link, MaxComputer), Unlink = Trimmed(ask.Unlink, MaxComputer),
                 Command = ask.Command is { } command && IsCommand(command) ? command.Trim() : null,
-            };
+            } is var kept && IsQuestion(kept.Question, kept.Options)
+                ? kept with { Question = kept.Question!.Trim(), Options = kept.Options!.Select(o => o.Trim()).ToList() }
+                : kept with { Question = null, Options = null, Own = null };
         return this with { Asks = asks };
     }
 
@@ -66,6 +68,26 @@ public sealed record AsksDocument
     /// </summary>
     public static bool IsCommand(string? command) =>
         !string.IsNullOrWhiteSpace(command) && command.Trim().Length <= MaxCommand && !command.Any(char.IsControl);
+
+    /// <summary>The longest question <c>peguwire ask</c> keeps (design 39 Â§3). Never cut: a cut question is another question.</summary>
+    public const int MaxQuestion = 300;
+
+    /// <summary>The longest option label kept. Never cut, as a question.</summary>
+    public const int MaxOption = 80;
+
+    /// <summary>The fewest and the most options a question offers.</summary>
+    public const int FewestOptions = 2, MostOptions = 6;
+
+    /// <summary>
+    /// A question the person can answer (design 39 Â§3, D117): one line of 1 to <see cref="MaxQuestion"/> characters once
+    /// trimmed, and <see cref="FewestOptions"/> to <see cref="MostOptions"/> options, each one line of 1 to
+    /// <see cref="MaxOption"/> characters, no two the same once trimmed. Anything else is never kept or shown as one.
+    /// </summary>
+    public static bool IsQuestion(string? question, IReadOnlyList<string>? options) =>
+        Line(question, MaxQuestion) && options is { Count: >= FewestOptions and <= MostOptions }
+        && options.All(o => Line(o, MaxOption)) && options.Select(o => o.Trim()).Distinct(StringComparer.Ordinal).Count() == options.Count;
+
+    static bool Line(string? text, int max) => !string.IsNullOrWhiteSpace(text) && text.Trim().Length <= max && !text.Any(char.IsControl);
 
     static string? Trimmed(string? text, int max) =>
         string.IsNullOrWhiteSpace(text) ? null : text.Trim() is var t && t.Length > max ? t[..max] : text.Trim();
@@ -131,9 +153,33 @@ public sealed record Ask
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Command { get; init; }
 
-    /// <summary>What it asks of the person, as a fixed word: <c>link</c> (link or unlink), <c>command</c> (a handed command kept whole) or <c>look</c>.</summary>
+    /// <summary>
+    /// <c>peguwire ask</c> (design 39 Â§3, D117): a question the asking agent puts to the person, answered in Peguwire by
+    /// one of <see cref="Options"/> (or, with <see cref="Own"/>, in their own words), which goes back to it as mail from
+    /// the person: a record of their choice, never approval. Agent-given text: shown as written, never logged, and only
+    /// while <see cref="AsksDocument.IsQuestion"/>.
+    /// </summary>
+    [JsonPropertyName("question")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Question { get; init; }
+
+    /// <summary>The choices offered with <see cref="Question"/>, in the agent's order.</summary>
+    [JsonPropertyName("options")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Options { get; init; }
+
+    /// <summary>True when the person may answer <see cref="Question"/> in their own words instead.</summary>
+    [JsonPropertyName("own")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Own { get; init; }
+
+    /// <summary>
+    /// What it asks of the person, as a fixed word: <c>link</c> (link or unlink), <c>command</c> (a handed command kept
+    /// whole), <c>question</c> (a question with its options) or <c>look</c>.
+    /// </summary>
     [JsonIgnore]
-    public string Wants => Computer is not null ? "link" : AsksDocument.IsCommand(Command) ? "command" : "look";
+    public string Wants => Computer is not null ? "link" : AsksDocument.IsCommand(Command) ? "command"
+        : AsksDocument.IsQuestion(Question, Options) ? "question" : "look";
 
     /// <summary>The computer a link or unlink request names; null for an ask to look.</summary>
     [JsonIgnore]

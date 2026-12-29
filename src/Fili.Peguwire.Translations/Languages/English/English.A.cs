@@ -18,6 +18,11 @@ public partial class English
     public string Ask_LinkNotJoined => "This computer has not joined a computer called {0}.";
     public string Ask_LinkElsewhere => "Only Peguwire on that terminal's computer can do this, under {0}.";
     public string Ask_CommandTitle => "{0} hands you a command to run";
+    public string Ask_QuestionTitle => "{0} asks you";
+    public string Ask_AnswerNote => "Your answer goes back to it as a message: a record of your choice, never your permission for anything.";
+    public string Ask_OwnWords => "Your own answer";
+    public string Ask_SendOwn => "Send your answer";
+    public string Ask_AnswerNotSent => "Your answer was not sent: Herdr Core is not connected or refused it. The question stays.";
     public string Ask_CommandNever => "Peguwire never runs it: copy it and run it where you choose.";
     public string Ask_Copy => "Copy command";
     public string Agent_Context => "context {0:0}%";

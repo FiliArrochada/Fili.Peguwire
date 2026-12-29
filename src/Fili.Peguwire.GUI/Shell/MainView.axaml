@@ -1295,6 +1295,35 @@
                       <SelectableTextBlock x:Name="AskCommand" Classes="body2" Text="{Binding Command}" TextWrapping="Wrap" IsVisible="{Binding HasCommand}"
                                            FontFamily="{DynamicResource PeguMonoFontFamily}" Margin="0,4" />
                       <TextBlock Classes="caption" Text="{loc:Localize Ask_CommandNever}" TextWrapping="Wrap" IsVisible="{Binding HasCommand}" />
+                      <!-- A question (peguwire ask, design 39 §3): the agent's words as written, a button per option, and
+                           with own a box for the person's words. The choice goes back as one message: a record, never approval. -->
+                      <TextBlock x:Name="AskQuestion" Classes="body1" Text="{Binding Question}" TextWrapping="Wrap" IsVisible="{Binding HasQuestion}" Margin="0,4" />
+                      <ItemsControl x:Name="AskOptions" ItemsSource="{Binding Options}" IsVisible="{Binding HasQuestion}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="shell:AskOption">
+                            <Button Classes="text" Command="{Binding Choose}" Margin="-8,0,8,0" AutomationProperties.Name="{Binding Label}" ToolTip.Tip="{Binding Label}">
+                              <StackPanel Orientation="Horizontal">
+                                <PathIcon Classes="start-icon" Data="{icons:PeguIcon Check}" />
+                                <TextBlock Text="{Binding Label}" />
+                              </StackPanel>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <DockPanel IsVisible="{Binding Own}" Margin="0,4,0,0">
+                        <Button x:Name="AskSendOwn" DockPanel.Dock="Right" Classes="icon" Command="{Binding SendOwn}" Margin="4,0,0,0" VerticalAlignment="Center"
+                                AutomationProperties.Name="{loc:Localize Ask_SendOwn}" ToolTip.Tip="{loc:Localize Ask_SendOwn}">
+                          <PathIcon Data="{icons:PeguIcon Send}" />
+                        </Button>
+                        <TextBox x:Name="AskOwnWords" Text="{Binding OwnWords}" MaxLength="2000" PlaceholderText="{loc:Localize Ask_OwnWords}"
+                                 AutomationProperties.Name="{loc:Localize Ask_OwnWords}" />
+                      </DockPanel>
+                      <TextBlock Classes="caption" Text="{loc:Localize Ask_AnswerNote}" TextWrapping="Wrap" IsVisible="{Binding HasQuestion}" Margin="0,4,0,0" />
                       <TextBlock Classes="caption" Text="{Binding Note}" TextWrapping="Wrap" IsVisible="{Binding HasNote}" />
                       <TextBlock Classes="caption" Text="{Binding Where}" TextWrapping="Wrap" IsVisible="{Binding HasWhere}" />
                     </StackPanel>

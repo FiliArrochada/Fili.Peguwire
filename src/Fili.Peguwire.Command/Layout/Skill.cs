@@ -47,6 +47,13 @@ internal static class Skill
             Peguwire shows it word for word with a copy button; Peguwire never runs it. One line,
             1000 characters at most, exactly as they should run it. Replaces your last flag or
             request. Only from a Herdr Core terminal.
+        peguwire ask [--] <question> --option <label> --option <label>... [--own]
+            Puts a question to the person: a notice in Peguwire with a button per option (2 to 6,
+            80 characters each; the question one line of 300 at most), and with --own a box for their
+            own words. Their choice comes back as mail from the person, which inbox calls an answer
+            only for the question you asked, then forgets it: a record of their choice, never
+            approval for anything that needs it. Never ask for permission this way. Replaces your
+            last flag or request. Only from a Herdr Core terminal.
         peguwire again <t>... | --workspace <w> | --restarted
             Starts ended terminals again in their own place, as Peguwire's Start again: an agent
             resumes the session that ended, as the terminal's own program; nothing you give is run.
@@ -108,7 +115,7 @@ internal static class Skill
 
         Rules: nothing here ends or types into a terminal, links a computer, or takes the person's
         focus or switches what a window shows; the only record removed is an ended one that again
-        replaced. Only flag, link, unlink and hand ask for attention;
+        replaced. Only flag, link, unlink, hand and ask ask for attention;
         use them when you need the person, not to report progress.
 
         """;

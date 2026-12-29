@@ -238,7 +238,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
 
     /// <summary>
     /// What this terminal's agent asks of the person (core document <c>peguwire.asks</c>; <see cref="Workspaces.Ask.Wants"/>):
-    /// look, link or command; null when nothing. The notice shows it; this is for the companion's count (D84).
+    /// look, link, command or question; null when nothing. The notice shows it; this is for the companion's count (D84).
     /// </summary>
     public string? AskWaiting { get; private set; }
 

@@ -87,6 +87,7 @@ public sealed partial class BoardViewModel : ObservableObject
             {
                 "look" => Fmt(Tr.Ask_Title, i.Title),
                 "command" => Fmt(Tr.Ask_CommandTitle, i.Title),
+                "question" => Fmt(Tr.Ask_QuestionTitle, i.Title),
                 "link" => Fmt(Tr.Companion_AsksLink, i.Title),
                 _ => null,
             }))

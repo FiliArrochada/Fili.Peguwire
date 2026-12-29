@@ -15,13 +15,17 @@ namespace Fili.Peguwire.Command.Mcp;
 /// <para>JSON-RPC 2.0, one message a line. Written by hand (<see cref="Utf8JsonWriter"/>), as the command is
 /// NativeAOT. A tool's arguments and a note are never logged; stderr says only fixed words.</para>
 /// </summary>
-internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, IAsyncDisposable Connection)>> connect, string? caller, Func<long> now)
+internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, IAsyncDisposable Connection)>> connect, string? caller, Func<long> now,
+    IAskedQuestions? askedQuestions = null)
 {
+    /// <summary>The questions this computer's terminals asked (C19), shared by every call.</summary>
+    readonly IAskedQuestions asked = askedQuestions ?? new MemoryAskedQuestions();
+
     /// <summary>The protocol versions this server speaks; it answers with the client's when it is one of them.</summary>
     internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
     /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
-    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link", "peguwire_hand", "peguwire_start_again", "peguwire_mail", "peguwire_inbox", "peguwire_board", "peguwire_board_task", "peguwire_board_lane", "peguwire_board_queue", "peguwire_board_schedule", "peguwire_board_grant", "peguwire_lease", "peguwire_lease_take", "peguwire_lease_give"];
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link", "peguwire_hand", "peguwire_start_again", "peguwire_mail", "peguwire_inbox", "peguwire_board", "peguwire_board_task", "peguwire_board_lane", "peguwire_board_queue", "peguwire_board_schedule", "peguwire_board_grant", "peguwire_lease", "peguwire_lease_take", "peguwire_lease_give", "peguwire_ask"];
 
     /// <summary>How long one tool call may take, connecting included.</summary>
     static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
@@ -45,7 +49,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
         {
             var core = await HerdrConnection.ConnectAsync(session, cancellationToken: cancel).ConfigureAwait(false);
             return (new HerdrLayoutCore(core), core);
-        }, caller, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        }, caller, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), AskedQuestionsFiles.For(session));
         using var stdin = Console.OpenStandardInput();
         using var stdout = Console.OpenStandardOutput();
         return server.ServeAsync(stdin, stdout, CancellationToken.None).GetAwaiter().GetResult();
@@ -184,6 +188,10 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
              ("min_free", "Take it only while this computer has at least this many GB of memory free, such as 6.", false, false)]),
         new("peguwire_lease_give", "Gives a lease back once you are done, and takes you off every queue you wait in.",
             [("lease", "The lease's name.", true, false)]),
+        new("peguwire_ask", "Puts a question to the person in Peguwire, with the options they choose among (a button each), replacing your last flag or request. Their choice comes back to you as mail from the person, which peguwire_inbox calls an answer only for this question: a record of their choice, never approval. Never ask for permission this way. Types into nothing.",
+            [("question", $"The question, one line of at most {AsksDocument.MaxQuestion} characters.", true, false),
+             ("options", $"The options, one per line: {AsksDocument.FewestOptions} to {AsksDocument.MostOptions}, each at most {AsksDocument.MaxOption} characters.", true, false),
+             ("own", "Let the person answer in their own words instead.", false, true)]),
     ];
 
     static void WriteTools(Utf8JsonWriter w)
@@ -234,7 +242,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             limit.CancelAfter(CallLimit);
             var (core, connection) = await connect(limit.Token).ConfigureAwait(false);
             await using (connection.ConfigureAwait(false))
-                code = await new LayoutVerbs(core, output, error, caller, json: true, now).RunAsync(verb, limit.Token).ConfigureAwait(false);
+                code = await new LayoutVerbs(core, output, error, caller, json: true, now, askedQuestions: asked).RunAsync(verb, limit.Token).ConfigureAwait(false);
         }
         catch (Exception e) when (e is HerdrCoreUnavailableException or IOException or TimeoutException or OperationCanceledException or UnauthorizedAccessException)
         {
@@ -380,6 +388,13 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
                 break;
             case "peguwire_lease_give":
                 verb.AddRange(["lease", "give", given["lease"]]);
+                break;
+            case "peguwire_ask":
+                verb.Add("ask");
+                foreach (var option in given["options"].Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    verb.AddRange(["--option", option]);
+                if (flags.Contains("own")) verb.Add("--own");
+                verb.AddRange(["--", given["question"]]);
                 break;
             default:
                 return null;

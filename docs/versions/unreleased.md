@@ -31,6 +31,11 @@ do first. The rules are in README.md. -->
   `--min-free 6` it also waits until your computer has that much memory free. A lease runs out after its
   time even if the agent forgets to give it back. Nothing is ever stopped for a lease: it only lets
   agents agree. The *Board* page lists each lease, who holds it until when, and who waits for it.
+- **Answer an agent's question with a button.** `peguwire ask "Which cache?" --option "Memory" --option "Disk"`
+  shows the question in Peguwire with a button for each choice, and with `--own` a box for your own words, on
+  every computer and phone watching. Your choice goes back to the agent as a message, so it carries on without
+  you typing in its terminal. The agent is told it is a record of your choice, never your permission for
+  anything, and a message only pretending to come from you is called out as not an answer.
 
 ### Improved
 

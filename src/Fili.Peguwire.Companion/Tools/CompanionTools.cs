@@ -298,7 +298,7 @@ public sealed class CompanionTools(ICompanionData data, ILogger log, ProposalBoo
     }
 
     /// <summary>What a terminal's agent may ask of the person, as <c>Ask.Wants</c> says it; anything else is left out.</summary>
-    static readonly string[] Asks = ["look", "link", "command"];
+    static readonly string[] Asks = ["look", "link", "command", "question"];
 
     static void AgentItem(Utf8JsonWriter w, TerminalSnapshot t, long now)
     {

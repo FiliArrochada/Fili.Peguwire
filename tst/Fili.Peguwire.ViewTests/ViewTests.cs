@@ -2604,6 +2604,37 @@ public sealed class ViewTests : IAsyncDisposable
             list.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Words(b) == Tr.Ask_Copy).Command!.Execute(null);
             Settle();
             Assert.Equal([command], copied);
+
+            // A question (design 39 §3): its words, a button per option named by its label, and the own-words box.
+            var answers = new List<string>();
+            _vm.Asks.Clear();
+            var asked = new Shell.AskNotice("pc|t2|8", "helper",
+                new Workspaces.Ask { At = 8, Question = "Which cache should the parser use?", Options = ["Memory", "Disk"], Own = true },
+                () => Task.CompletedTask, () => Task.CompletedTask, answer: text => { answers.Add(text); return Task.CompletedTask; });
+            _vm.Asks.Add(asked);
+            Settle();
+            var shownTexts = list.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Contains(Fmt(Tr.Ask_QuestionTitle, "helper"), shownTexts);
+            Assert.Contains("Which cache should the parser use?", shownTexts);
+            Assert.Contains(Tr.Ask_AnswerNote, shownTexts);
+            var optionButtons = list.GetVisualDescendants().OfType<ItemsControl>().Single(i => i.Name == "AskOptions").GetVisualDescendants().OfType<Button>().ToList();
+            Assert.Equal(new[] { "Memory", "Disk" }, optionButtons.Select(b => AutomationProperties.GetName(b)));
+            Assert.Equal(new[] { "Memory", "Disk" }, optionButtons.Select(b => ToolTip.GetTip(b) as string));
+            Assert.All(optionButtons, b => Assert.NotNull(b.GetVisualDescendants().OfType<PathIcon>().SingleOrDefault()));   // icons first
+            Capture(window, "ask-question-dark");
+            optionButtons[1].Command!.Execute(null);
+            var box = list.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "AskOwnWords");
+            Assert.True(box.IsEffectivelyVisible);
+            Assert.Equal(Tr.Ask_OwnWords, AutomationProperties.GetName(box));
+            var send = list.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AskSendOwn");
+            Assert.Equal((Tr.Ask_SendOwn, Tr.Ask_SendOwn), (AutomationProperties.GetName(send), ToolTip.GetTip(send) as string));
+            Assert.False(send.IsEffectivelyEnabled);
+            box.Text = "Neither: the database";
+            Settle();
+            Assert.True(send.IsEffectivelyEnabled);
+            send.Command!.Execute(null);
+            Settle();
+            Assert.Equal(["Disk", "Neither: the database"], answers);
             AssertNoProblems();
         }
         finally

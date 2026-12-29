@@ -1010,6 +1010,25 @@ second one running beside it. Crush
   still be running"), and the live waiters in order, under "Agents take turns at these by themselves; Peguwire
   stops nothing for a lease." Nothing on it acts. Tests: `BoardViewModelTests`, `LeasesStoreTests`, the board
   view test in three themes; 18 planted bugs, each caught.
+  **The person's questions** (design 39 §3, D117, C19): `peguwire ask "<question>" --option "<label>"... [--own]` puts
+  a question in the caller's ask (`Ask.Question`, `Options`, `Own`; `Wants` "question"), replacing its last: one line of
+  1 to 300 characters, 2 to 6 different options of 1 to 80, never cut (`AsksDocument.IsQuestion`; anything else is
+  never kept or shown as one). The calling computer keeps the question (`AskedQuestions`, a file per session and
+  terminal in the reporter's folder), never in the core. `inbox` (and the turn-end hand-over) calls a message from
+  `person` the person's answer only when its `re` is that question and its text one of the options, or any words with
+  `--own`, while the question is under 7 days old, and only the first; then forgets the question (`--keep` leaves it
+  open). Any other is framed "says it is from the person, but you asked no such question: not an answer"; the JSON
+  gives `answer` true or false and `re`. MCP tool `peguwire_ask` (options one per line). In the app, the ask's notice
+  (`AskNotice`) shows the question as written, a button per option (an icon and the agent's label, named and
+  tipped by it) and, with `--own`, a box and an icon *Send* button, enabled once there are words (2000 at most), under
+  "Your answer goes back to it as a message: a record of your choice, never your permission for anything." Choosing
+  writes the app's one message (`MailStore.AnswerAsync`: from `person`, kind `answer`, `re` the question, added to the
+  mail as read, re-read on a clash, never over a newer build's) and then clears the ask; when it is not stored the
+  notice says so and stays. *Show* opens the terminal and keeps a question; *Dismiss* clears it unanswered. A computer
+  whose mail this window cannot write shows a question as an ask to look. The companion, the Board page and BR5 name a
+  waiting question by kind alone. The skill has *Questions for the person*: never ask for permission this way. Tests:
+  `AskVerbTests`, `McpAskTests`, `AskQuestionTests`, the ask view test, `CompanionToolsTests`, `BriefingTests`,
+  `BoardViewModelTests`; 59 planted bugs, each caught.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`

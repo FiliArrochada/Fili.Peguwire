@@ -201,9 +201,10 @@ public sealed partial class MainViewModel : ObservableObject
         // Agents asking the person to look (peguwire flag, design 21 §5): shown with the terminal's name, so
         // again as the terminals list.
         var asks = _makeAsksStore?.Invoke(machine) ?? new AsksStore(machine.Supervisor, _ui, _loggers.CreateLogger<AsksStore>());
-        AskList.Follow(machine, asks);
-        // Mail between agents (peguwire mail): only how many wait for each terminal, never their words (D84).
+        // Mail between agents (peguwire mail): only how many wait for each terminal, never their words (D84); the one
+        // message written is the person's answer to a question (D117).
         var mail = _makeMailStore?.Invoke(machine) ?? new MailStore(machine.Supervisor, _ui, _loggers.CreateLogger<MailStore>());
+        AskList.Follow(machine, asks, mail);
         // The board (peguwire board, design 38): read for its page and the companion's counts, never written.
         var board = _makeBoardStore?.Invoke(machine) ?? new BoardStore(machine.Supervisor, _ui, _loggers.CreateLogger<BoardStore>());
         _boardStores[machine] = board;

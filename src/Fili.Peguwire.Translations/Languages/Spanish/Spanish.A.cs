@@ -18,6 +18,11 @@ public partial class Spanish
     public string Ask_LinkNotJoined => "Este ordenador no se ha unido a ningún ordenador llamado {0}.";
     public string Ask_LinkElsewhere => "Solo Peguwire en el ordenador de ese terminal puede hacerlo, en {0}.";
     public string Ask_CommandTitle => "{0} le pasa un comando para ejecutar";
+    public string Ask_QuestionTitle => "{0} le pregunta";
+    public string Ask_AnswerNote => "Su respuesta le llega como mensaje: un registro de su elección, nunca su permiso para nada.";
+    public string Ask_OwnWords => "Su propia respuesta";
+    public string Ask_SendOwn => "Enviar la respuesta";
+    public string Ask_AnswerNotSent => "La respuesta no se envió: Herdr Core no está conectado o la rechazó. La pregunta sigue abierta.";
     public string Ask_CommandNever => "Peguwire nunca lo ejecuta: cópielo y ejecútelo donde quiera.";
     public string Ask_Copy => "Copiar comando";
     public string Agent_Context => "contexto {0:0}\u00A0%";

@@ -104,6 +104,7 @@ public sealed class Br5Brain(ICompanionData data, Func<long> lastInFront) : IBra
         {
             "look" => Fmt(Tr.Ask_Title, NameOf(t)),
             "command" => Fmt(Tr.Ask_CommandTitle, NameOf(t)),
+            "question" => Fmt(Tr.Ask_QuestionTitle, NameOf(t)),
             "link" => Fmt(Tr.Companion_AsksLink, NameOf(t)),
             _ => null,
         }).OfType<string>();

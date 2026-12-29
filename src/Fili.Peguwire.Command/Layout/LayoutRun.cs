@@ -63,11 +63,12 @@ internal static class LayoutRun
     static async Task<int> RunAsync(string[] args, string? session, string? caller, bool json, CancellationToken cancel)
     {
         await using var core = await HerdrConnection.ConnectAsync(session, cancellationToken: cancel).ConfigureAwait(false);
-        return await Verbs(core, caller, json).RunAsync(args, cancel).ConfigureAwait(false);
+        return await Verbs(core, session, caller, json).RunAsync(args, cancel).ConfigureAwait(false);
     }
 
-    static LayoutVerbs Verbs(HerdrConnection core, string? caller, bool json) =>
-        new(new HerdrLayoutCore(core), Console.Out, Console.Error, caller, json, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    static LayoutVerbs Verbs(HerdrConnection core, string? session, string? caller, bool json) =>
+        new(new HerdrLayoutCore(core), Console.Out, Console.Error, caller, json, () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            askedQuestions: AskedQuestionsFiles.For(session));
 
     // ── inbox --wait (design 37 §2.1) ───────────────────────────────────────────────────────────────────────────
 
@@ -92,7 +93,7 @@ internal static class LayoutRun
                 {
                     using var connecting = new CancellationTokenSource(Deadline);
                     await using var core = await HerdrConnection.ConnectAsync(session, cancellationToken: connecting.Token).ConfigureAwait(false);
-                    return await Verbs(core, caller, json).RunAsync(WithTimeout(args, left), CancellationToken.None).ConfigureAwait(false);
+                    return await Verbs(core, session, caller, json).RunAsync(WithTimeout(args, left), CancellationToken.None).ConfigureAwait(false);
                 },
                 total, () => clock.Elapsed, d => Task.Delay(d), Console.Error, session).GetAwaiter().GetResult();
         }

@@ -181,6 +181,14 @@ public sealed class BoardViewModelTests
     }
 
     [Fact]
+    public void A_question_waits_on_the_person_too()
+    {
+        _items[2].SetAskWaiting("question");
+
+        Assert.Equal(Fmt(Tr.Ask_QuestionTitle, "helper"), Assert.Single(Page().Waits).Text);
+    }
+
+    [Fact]
     public void Grants_show_the_leads_words_framed_as_hearsay_and_an_ended_one_dimmed_for_a_day_then_gone()
     {
         _board = _board.Grant("worker", "you may commit", Now + 4 * Hour, Now - Hour).Next!

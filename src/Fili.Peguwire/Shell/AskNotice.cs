@@ -10,13 +10,24 @@ namespace Fili.Peguwire.Shell;
 /// shown as written. <see cref="Show"/> opens it by the usual rules; <see cref="Review"/>, where this window
 /// can link that computer, opens the same option and confirmation as *Get access*. Either clears the ask for
 /// every viewer, as does <see cref="Dismiss"/>. A handed command (<c>peguwire hand</c>, design 35 §4 item 4, D85) is shown
-/// word for word with <see cref="Copy"/>, which keeps the notice. Never moves focus, switches anything, links or runs by itself.
+/// word for word with <see cref="Copy"/>, which keeps the notice. A question (<c>peguwire ask</c>, design 39 §3, D117) has
+/// a button per option and, where the agent allows it, a box for the person's own words: the choice goes back to the
+/// agent as the one message the app writes, a record of it, never approval. Never moves focus, switches anything, links
+/// or runs by itself.
 /// </summary>
 public sealed class AskNotice
 {
     internal AskNotice(string key, string terminal, Ask ask, Func<Task> show, Func<Task> dismiss, LinkReach reach = LinkReach.Elsewhere, Func<Task>? review = null,
-        Func<string, Task>? copy = null)
+        Func<string, Task>? copy = null, Func<string, Task>? answer = null)
     {
+        if (ask.Wants == "question" && answer is not null)
+        {
+            Question = ask.Question!.Trim();
+            Options = ask.Options!.Select(o => new AskOption(o.Trim(), answer)).ToList();
+            Own = ask.Own == true;
+        }
+        SendOwn = new AsyncRelayCommand(() => answer is not null && OwnWords is { } words ? answer(words.Trim()) : Task.CompletedTask,
+            () => Own && !string.IsNullOrWhiteSpace(OwnWords) && OwnWords.Trim().Length <= MailDocument.MaxText);
         Key = key;
         Terminal = terminal;
         At = ask.At;
@@ -66,12 +77,45 @@ public sealed class AskNotice
 
     public bool HasWhere => Where is not null;
 
-    /// <summary>"lead asks you to look", "lead asks to reach desk", "lead hands you a command to run".</summary>
-    public string Title => Computer is not null ? Fmt(Stop ? Tr.Ask_UnlinkTitle : Tr.Ask_LinkTitle, Terminal, Computer)
-        : Command is not null ? Fmt(Tr.Ask_CommandTitle, Terminal) : Fmt(Tr.Ask_Title, Terminal);
+    /// <summary>The question an agent put to the person, as written; null for any other ask (or one this window cannot answer).</summary>
+    public string? Question { get; }
 
-    /// <summary>What a screen reader says of it: the title, the command, the note, then where to do it or that Peguwire never runs it.</summary>
-    public string Spoken => string.Join(": ", new[] { Title, Command, Note, Where, Command is null ? null : Tr.Ask_CommandNever }.OfType<string>());
+    public bool HasQuestion => Question is not null;
+
+    /// <summary>The choices offered with <see cref="Question"/>, each a button that answers with it.</summary>
+    public IReadOnlyList<AskOption> Options { get; } = [];
+
+    /// <summary>The person may answer <see cref="Question"/> in their own words.</summary>
+    public bool Own { get; }
+
+    string? _ownWords;
+
+    /// <summary>The person's own answer, as they type it.</summary>
+    public string? OwnWords
+    {
+        get => _ownWords;
+        set
+        {
+            _ownWords = value;
+            SendOwn.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>Sends <see cref="OwnWords"/> as the answer, once there are some.</summary>
+    public IAsyncRelayCommand SendOwn { get; }
+
+    /// <summary>"lead asks you to look", "lead asks to reach desk", "lead hands you a command to run", "lead asks you".</summary>
+    public string Title => Computer is not null ? Fmt(Stop ? Tr.Ask_UnlinkTitle : Tr.Ask_LinkTitle, Terminal, Computer)
+        : Command is not null ? Fmt(Tr.Ask_CommandTitle, Terminal) : Question is not null ? Fmt(Tr.Ask_QuestionTitle, Terminal) : Fmt(Tr.Ask_Title, Terminal);
+
+    /// <summary>
+    /// What a screen reader says of it: the title, the command or question, the note, then where to do it, that Peguwire
+    /// never runs it, or what an answer is.
+    /// </summary>
+    public string Spoken => string.Join(": ", new[]
+    {
+        Title, Command, Question, Note, Where, Command is null ? null : Tr.Ask_CommandNever, Question is null ? null : Tr.Ask_AnswerNote,
+    }.OfType<string>());
 
     public IAsyncRelayCommand Show { get; }
 
@@ -81,6 +125,14 @@ public sealed class AskNotice
 
     /// <summary>Puts <see cref="Command"/> on the clipboard as it is; the notice stays until shown or dismissed.</summary>
     public IAsyncRelayCommand Copy { get; }
+}
+
+/// <summary>One option of a question: the agent's words, and the button that answers with them.</summary>
+public sealed class AskOption(string label, Func<string, Task> answer)
+{
+    public string Label { get; } = label;
+
+    public IAsyncRelayCommand Choose { get; } = new AsyncRelayCommand(() => answer(label));
 }
 
 /// <summary>Whether a window can act on a link request.</summary>

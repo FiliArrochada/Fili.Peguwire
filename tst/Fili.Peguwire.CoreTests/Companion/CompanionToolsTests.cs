@@ -244,6 +244,16 @@ public class CompanionToolsTests
         Assert.DoesNotContain("HOSTILE", agents.GetRawText(), StringComparison.Ordinal);
     }
 
+    /// <summary>A question an agent put to the person (design 39 Â§3) is a kind of its own, still never its words.</summary>
+    [Fact]
+    public async Task AgentsSayAQuestionWaitsOnThePersonByKindOnly()
+    {
+        var data = new FakeData();
+        data.Terminals.Add(new TerminalSnapshot { Computer = "core-a", Address = "t4", Number = 4, Asking = "question" });
+        var (agents, _) = await Call(new CompanionTools(data, new CapturingLogger()), ToolId.Agents);
+        Assert.Equal("question", Assert.Single(agents.GetProperty("items").EnumerateArray()).GetProperty("asksPerson").GetString());
+    }
+
     /// <summary>
     /// "What is the lead working through?" (design 38 §3, D84): the board's lanes, queued items and checks due, on the
     /// lead's terminal, as counts only; the lead is listed for them even when no agent reports there.

@@ -19,8 +19,11 @@ namespace Fili.Peguwire.Command.Layout;
 /// Never logs or echoes a note.
 /// </summary>
 internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now,
-    Func<string, string?>? findProgram = null, Func<double?>? freeMemoryGb = null)
+    Func<string, string?>? findProgram = null, Func<double?>? freeMemoryGb = null, IAskedQuestions? askedQuestions = null)
 {
+    /// <summary>The questions this computer's terminals asked, to tell an answer from a forgery (C19).</summary>
+    readonly IAskedQuestions asked = askedQuestions ?? new MemoryAskedQuestions();
+
     /// <summary>This computer's free memory in GB, null when it cannot be read (<see cref="FreeMemory"/>; tests give their own).</summary>
     readonly Func<double?> freeMemory = freeMemoryGb ?? FreeMemory.Gigabytes;
 
@@ -39,7 +42,7 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
     internal static readonly JsonWriterOptions Printed = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board", "lease"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board", "lease", "ask"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -76,6 +79,8 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
                 return await BoardAsync(rest, cancel).ConfigureAwait(false);
             case ["lease", .. var rest]:
                 return await LeaseAsync(rest, cancel).ConfigureAwait(false);
+            case ["ask", .. var rest]:
+                return await AskQuestionAsync(rest, cancel).ConfigureAwait(false);
             default:
                 error.WriteLine("peguwire: unknown or incomplete command; see peguwire --skill.");
                 return Usage;
