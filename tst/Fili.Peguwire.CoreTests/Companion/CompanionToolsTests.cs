@@ -244,7 +244,7 @@ public class CompanionToolsTests
         Assert.DoesNotContain("HOSTILE", agents.GetRawText(), StringComparison.Ordinal);
     }
 
-    /// <summary>A question an agent put to the person (design 39 Â§3) is a kind of its own, still never its words.</summary>
+    /// <summary>A question an agent put to the person (design 39 §3) is a kind of its own, still never its words.</summary>
     [Fact]
     public async Task AgentsSayAQuestionWaitsOnThePersonByKindOnly()
     {

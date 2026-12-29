@@ -5,7 +5,7 @@ using HerdrNet.Model;
 
 namespace Fili.Peguwire.UnitTests.Workspaces;
 
-/// <summary>The app's side of <c>peguwire lease</c> (design 39 Â§2): read for the Board page, never written.</summary>
+/// <summary>The app's side of <c>peguwire lease</c> (design 39 §2): read for the Board page, never written.</summary>
 public sealed class LeasesStoreTests
 {
     static readonly HashSet<string> Live = ["t1", "t2"];

@@ -7,7 +7,7 @@ using HerdrNet.Model;
 
 namespace Fili.Peguwire.UnitTests.Command;
 
-/// <summary><c>peguwire_ask</c> (design 39 Â§3): the ask verb as a tool, options one per line, the question kept for C19.</summary>
+/// <summary><c>peguwire_ask</c> (design 39 §3): the ask verb as a tool, options one per line, the question kept for C19.</summary>
 public sealed class McpAskTests
 {
     const long Now = 1_800_000_000_000;

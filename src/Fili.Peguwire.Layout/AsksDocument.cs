@@ -69,7 +69,7 @@ public sealed record AsksDocument
     public static bool IsCommand(string? command) =>
         !string.IsNullOrWhiteSpace(command) && command.Trim().Length <= MaxCommand && !command.Any(char.IsControl);
 
-    /// <summary>The longest question <c>peguwire ask</c> keeps (design 39 Â§3). Never cut: a cut question is another question.</summary>
+    /// <summary>The longest question <c>peguwire ask</c> keeps (design 39 §3). Never cut: a cut question is another question.</summary>
     public const int MaxQuestion = 300;
 
     /// <summary>The longest option label kept. Never cut, as a question.</summary>
@@ -79,7 +79,7 @@ public sealed record AsksDocument
     public const int FewestOptions = 2, MostOptions = 6;
 
     /// <summary>
-    /// A question the person can answer (design 39 Â§3, D117): one line of 1 to <see cref="MaxQuestion"/> characters once
+    /// A question the person can answer (design 39 §3, D117): one line of 1 to <see cref="MaxQuestion"/> characters once
     /// trimmed, and <see cref="FewestOptions"/> to <see cref="MostOptions"/> options, each one line of 1 to
     /// <see cref="MaxOption"/> characters, no two the same once trimmed. Anything else is never kept or shown as one.
     /// </summary>
@@ -154,7 +154,7 @@ public sealed record Ask
     public string? Command { get; init; }
 
     /// <summary>
-    /// <c>peguwire ask</c> (design 39 Â§3, D117): a question the asking agent puts to the person, answered in Peguwire by
+    /// <c>peguwire ask</c> (design 39 §3, D117): a question the asking agent puts to the person, answered in Peguwire by
     /// one of <see cref="Options"/> (or, with <see cref="Own"/>, in their own words), which goes back to it as mail from
     /// the person: a record of their choice, never approval. Agent-given text: shown as written, never logged, and only
     /// while <see cref="AsksDocument.IsQuestion"/>.

@@ -114,7 +114,7 @@ public sealed class BriefingTests
             answer.Split('\n'));
     }
 
-    /// <summary>A question waiting (design 39 Â§3) is named as one, by terminal, never its words.</summary>
+    /// <summary>A question waiting (design 39 §3) is named as one, by terminal, never its words.</summary>
     [Fact]
     public async Task BR5_says_who_asks_the_person_a_question()
     {

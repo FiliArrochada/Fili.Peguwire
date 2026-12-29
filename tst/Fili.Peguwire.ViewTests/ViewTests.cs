@@ -119,7 +119,7 @@ public sealed class ViewTests : IAsyncDisposable
             foreach (var expected in new[] { "Adding tests for the parser", Tr.Board_NoTask, Tr.Board_Grants, Tr.Board_GrantsNote, "you may commit until noon", Tr.Board_NoWaits })
                 Assert.Contains(words, w => w is not null && w.Contains(expected, StringComparison.Ordinal));
             Assert.Contains(words, w => w is not null && w.Contains(Fmt(Tr.Board_GivenTo, "api"), StringComparison.Ordinal));
-            // Leases (design 39 Â§2): who holds each, who waits; nothing to press.
+            // Leases (design 39 §2): who holds each, who waits; nothing to press.
             foreach (var expected in new[] { Tr.Board_Leases, Tr.Board_LeasesNote, "stryker", Fmt(Tr.Board_LeaseWaiting, "helper") })
                 Assert.Contains(words, w => w is not null && w.Contains(expected, StringComparison.Ordinal));
             Assert.False(view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Tr.Board_NoLeases).IsVisible);

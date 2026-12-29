@@ -32,7 +32,7 @@ public sealed record MailDocument
 
     /// <summary>
     /// <see cref="MailMessage.From"/> of the one message Peguwire itself writes: the person's answer to a question a terminal
-    /// asked (design 39 Â§3, D117). Anyone with the core can write it too, so it is only ever a record of a choice among
+    /// asked (design 39 §3, D117). Anyone with the core can write it too, so it is only ever a record of a choice among
     /// what that terminal asked (C19), never approval.
     /// </summary>
     public const string Person = "person";
