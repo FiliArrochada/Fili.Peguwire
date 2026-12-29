@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fili.Peguwire.Agents;
 using Fili.Peguwire.Workspaces;
 using HerdrNet.Model;
@@ -71,9 +72,9 @@ internal sealed partial class LayoutVerbs
         var argv = program is { Argv.Count: > 0 } ? program.Argv : ended.Argv;
         if (argv.Count > 0)
         {
-            if ((findProgram ?? ProgramPath.Find)(argv[0]) is not { } found)
-                return Refuse(ended, $"{AgentSessions.ProgramName(argv[0])}, which {name} ran, is not found from here; start it in Peguwire instead.");
-            argv = new[] { found }.Concat(argv.Skip(1)).ToList();
+            if ((findProgram ?? ProgramPath.Command)(argv[0]) is not { Count: > 0 } found)
+                return Refuse(ended, $"{AgentSessions.ProgramName(argv[0])}, which {name} ran, or what runs it, is not found from here; start it in Peguwire instead.");
+            argv = found.Concat(argv.Skip(1)).ToList();
         }
 
         // As the app's AgainOptions: labels but the read mark and the last report; a name a live terminal took is left off.
@@ -95,6 +96,11 @@ internal sealed partial class LayoutVerbs
         var (started, why) = await core.RunAsync(options, cancel).ConfigureAwait(false);
         if (started is null)
             return Refuse(ended, $"{name} did not start: {why ?? "the core gave no reason"}. It is left as it was.");
+        // A program the core could not run still starts as a terminal, then ends at once (seen live, 2026-12-29: exit 127).
+        // Only one still running after a moment replaces the ended record; otherwise both are left for the person to see.
+        if (await EndedAtOnceAsync(started, cancel).ConfigureAwait(false) is { } gone)
+            return Refuse(ended, $"{name} ended at once (exit {gone.ExitCode?.ToString(CultureInfo.InvariantCulture) ?? "unknown"}) as {started}; "
+                + $"{ended.Address} is left as it was. hc read {started} may say why.");
 
         // Its place in every layout that showed it, then the ended record goes (D88) and its notes with it.
         if (!await UpdateLayoutAsync(d => d.Replacing(ended.Address, started), cancel).ConfigureAwait(false))
@@ -107,6 +113,31 @@ internal sealed partial class LayoutVerbs
         await UpdateLayoutAsync(d => d.ForgetTerminal(ended.Address), cancel).ConfigureAwait(false);
         output.WriteLine($"{name} ({ended.Address}) started again as {started}; the ended record {ended.Address} was removed.");
         return true;
+    }
+
+    /// <summary>How long a terminal <c>again</c> started must keep running before it replaces the ended one.</summary>
+    internal static readonly TimeSpan StartSettle = TimeSpan.FromSeconds(3);
+
+    /// <summary><see cref="StartSettle"/> for this run; tests make it short.</summary>
+    internal TimeSpan StartSettleFor { get; init; } = StartSettle;
+
+    /// <summary><paramref name="address"/> once it is seen ended within <see cref="StartSettleFor"/>, or gone; null while it runs.</summary>
+    async Task<Terminal?> EndedAtOnceAsync(string address, CancellationToken cancel)
+    {
+        var until = DateTime.UtcNow + StartSettleFor;
+        var step = TimeSpan.FromTicks(Math.Min(StartSettleFor.Ticks, TimeSpan.FromMilliseconds(250).Ticks));
+        while (true)
+        {
+            var terminals = await core.TerminalsAsync(cancel).ConfigureAwait(false);
+            var it = terminals.FirstOrDefault(t => t.Address == address);
+            if (it is null)
+                return new Terminal { Address = address, State = "finished" };
+            if (!it.IsLive)
+                return it;
+            if (DateTime.UtcNow >= until)
+                return null;
+            await Task.Delay(step, cancel).ConfigureAwait(false);
+        }
     }
 
     bool Refuse(Terminal ended, string why)

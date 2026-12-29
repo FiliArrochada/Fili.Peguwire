@@ -19,7 +19,7 @@ namespace Fili.Peguwire.Command.Layout;
 /// Never logs or echoes a note.
 /// </summary>
 internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now,
-    Func<string, string?>? findProgram = null, Func<double?>? freeMemoryGb = null, IAskedQuestions? askedQuestions = null)
+    Func<string, IReadOnlyList<string>?>? findProgram = null, Func<double?>? freeMemoryGb = null, IAskedQuestions? askedQuestions = null)
 {
     /// <summary>The questions this computer's terminals asked, to tell an answer from a forgery (C19).</summary>
     readonly IAskedQuestions asked = askedQuestions ?? new MemoryAskedQuestions();

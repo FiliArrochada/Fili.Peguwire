@@ -90,6 +90,11 @@ do first. The rules are in README.md. -->
 - **No old terminal left in a pane after you reconnect.** A terminal closed while Peguwire was away kept its
   pane, and since a computer reuses terminal addresses, a new terminal could show up there. Those panes
   are now emptied when the computer is reached.
+- **`peguwire again` starts Codex, Copilot and other script agents on Linux and macOS.** When Herdr Core
+  ran with a shorter PATH than your shell's, as it does when started as a service, an agent that is a
+  Node script ended at once ("env: 'node': No such file or directory"). It now starts the script through
+  the interpreter your shell would use. And when a program does end at once, `again` says so and keeps the
+  ended terminal in its place, instead of reporting it started and removing it.
 - **A shared working tree names only who is working at the same time.** With three or more agents in one
   folder, a working agent's folder mark also named those already finished as "working at the same time".
   It now names only those working too; an idle agent's mark still names everyone it shares the folder with.

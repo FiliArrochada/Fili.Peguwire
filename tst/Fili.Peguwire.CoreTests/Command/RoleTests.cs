@@ -21,7 +21,7 @@ public sealed class RoleTests
     static Dictionary<string, string> Role(string role) => new() { [TerminalRoles.Label] = role };
 
     Task<int> Run(params string[] args) =>
-        new LayoutVerbs(_core, _out, _err, "t1", json: false, () => 1234, name => Path.Join("C:", "bin", name)).RunAsync(args, default);
+        new LayoutVerbs(_core, _out, _err, "t1", json: false, () => 1234, name => [Path.Join("C:", "bin", name)]) { StartSettleFor = TimeSpan.FromMilliseconds(30) }.RunAsync(args, default);
 
     // What a role may be and who holds it (TerminalRoles alone) are in CoreTests' TerminalRolesTests.
 

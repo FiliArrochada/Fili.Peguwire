@@ -75,6 +75,9 @@ internal sealed class MemoryLayoutCore : ILayoutCore
     /// <summary>What each start was given, in order; a start is refused while <see cref="RunRefusal"/> is set.</summary>
     public List<TerminalRunOptions> Started { get; } = [];
     public string? RunRefusal { get; set; }
+
+    /// <summary>While set, a started program ends at once with this exit code, as one the core could not run does.</summary>
+    public int? EndsAtOnce { get; set; }
     public List<string> Removed { get; } = [];
 
     public Task<(string? Address, string? Error)> RunAsync(TerminalRunOptions options, CancellationToken cancel)
@@ -85,7 +88,8 @@ internal sealed class MemoryLayoutCore : ILayoutCore
         var address = $"t{Terminals.Count + Removed.Count + 1}";
         Terminals.Add(new Terminal
         {
-            Address = address, Name = options.Name, State = "live", Argv = options.Argv ?? [], Cwd = options.Cwd ?? "",
+            Address = address, Name = options.Name, State = EndsAtOnce is null ? "live" : "finished", ExitCode = EndsAtOnce,
+            Argv = options.Argv ?? [], Cwd = options.Cwd ?? "",
             Labels = options.Labels ?? new Dictionary<string, string>(),
         });
         return Task.FromResult<(string?, string?)>((address, null));
