@@ -165,7 +165,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
 - ~~***Show both*** on the shared-tree and *may be stuck* notices~~: **built 2026-12-24** (built.md
   *Shared working tree*, *May be stuck*). A notice may carry one action: *Show both* puts two agents
   side by side, loose, writing no layout (D103); *Show* opens a stuck agent. Source: design 26 §3.3,
-  27 §8. Left: seeing it with real agents.
+  27 §8. *Show both* seen with real Claude Code sessions on 2026-12-29 (D119; built.md *Shared working
+  tree*), which found and fixed the mark naming finished agents as working. Left: *may be stuck* with a
+  real agent still working after its failures (one that failed four times and ended its turn was counted,
+  rightly not shown).
 - **A fix offered for a shared tree** (*Start in a new worktree*). Source: design 26 Q5. State: not now.
 - **Randomised check of the advice**. Source: design 28 Q4. State: not now.
 - **Usage pace from recent use**, not the window's average, so 7-day forecasts mean something
@@ -448,8 +451,8 @@ Each line points at items above or names what only the owner can do.
   ADR-0014.
 - **Hardware**: a Mac (macOS, iOS); a code-signing certificate; a real WAN for
   remote cores; a 4K screen for rendering cost; Android phones of other makers (Huawei, Xiaomi).
-- **Live runs nobody has done yet**: the shared tree, *may be stuck* and the advice log with a real
-  agent (with the reporter fed Claude's hook calls by a script, seen 2026-12-14 on the Linux test VM:
+- **Live runs nobody has done yet**: *may be stuck* and the advice log with a real agent (the shared
+  tree and *Show both* seen with real Claude Code sessions on 2026-12-29, built.md; before that, with the reporter fed Claude's hook calls by a script, seen 2026-12-14 on the Linux test VM:
   two then three agents in one repository got the folder mark and one notice naming them; four
   failures of one call gave the mark, its tooltip and one notice; the *Advice* tab counted each cue,
   and opening a marked terminal moved its cues to *acted on*);

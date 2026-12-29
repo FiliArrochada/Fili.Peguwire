@@ -1275,8 +1275,12 @@ second one running beside it. Crush
 - **Docs:** design 26, D27; guide 03.
 - **Shipped:** 0.5.0.
 - **Limits:** only agents with reporting set up. A home folder that is a repo makes everything one tree.
-  Seen live only with scripted hook calls (Linux, 2026-12-14), not a real agent; *Show both* only in
-  tests and the view test's captures.
+  Seen live with real agents on 2026-12-29 (D119; Windows, a scratch core, interactive Claude Code on
+  Haiku started two at a time in one scratch repository): both rows got the mark in the warning colour and
+  "working at the same time as" the other, one notice named both, and *Show both* put the two side by side
+  while they worked; once they finished, the marks went quiet. The notice goes after its 20 s, as any
+  notice with an action does. It found a working agent's mark naming two finished agents in the same
+  folder as "working at the same time"; it now names only those working (`SharedTreesTests`).
 
 ### May be stuck
 - **Does:** while an agent works, the same tool call failing 3+ times in one turn shows a quiet mark ("may
@@ -1286,8 +1290,11 @@ second one running beside it. Crush
   `MayBeStuckTests`, `WindowAlertsTests`, a view test.
 - **Docs:** design 27, D28; guide 03.
 - **Shipped:** 0.5.0 (Claude and Gemini set-ups need *Update…*).
-- **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. Seen live only with
-  scripted hook calls (Linux, 2026-12-14), not a real agent.
+- **Limits:** Claude and Gemini only. The threshold of 3 is untested in real use. With a real agent
+  (2026-12-29, D119, Claude Code on Haiku asked to run one failing `ls` four times) the reporter counted
+  `sameFails` 4 from `PostToolUseFailure`, but the turn ended 3 s later, so the app never saw the agent
+  working with the count and showed nothing, as designed for an agent that is no longer working. An agent
+  still working after its failures was not tried; the mark and notice with a real agent remain unseen.
 
 ### Advice log
 - **Does:** on this device, logs each *start fresh*, *may be stuck* and *shared tree* cue, what the person
