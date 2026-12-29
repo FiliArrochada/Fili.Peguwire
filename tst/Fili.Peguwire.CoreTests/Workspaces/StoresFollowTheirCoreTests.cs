@@ -89,6 +89,15 @@ public sealed class StoresFollowTheirCoreTests
         });
 
     [Fact]
+    public Task The_leases_follow_their_core() => FollowsItsCore(LeasesDocument.Name,
+        [Lease("t1"), Lease("t2"), Lease("t3")], ["t1", "t2", "t3"],
+        supervisor =>
+        {
+            var store = new LeasesStore(supervisor, new InlineDispatcher());
+            return () => store.Document.Leases.TryGetValue("stryker", out var lease) ? lease.Holder ?? "" : "";
+        });
+
+    [Fact]
     public Task Saved_templates_follow_their_core() => FollowsItsCore(SavedTemplatesDocument.Name,
         [Template("one"), Template("two"), Template("three")], ["one", "two", "three"],
         supervisor =>
@@ -145,6 +154,9 @@ public sealed class StoresFollowTheirCoreTests
 
     static string Mail(string text) =>
         MailDocument.Parse(default).With(new MailMessage { Id = "m-" + text, To = "t1", At = Now, Kind = "report", Text = text }, Now).ToJson().GetRawText();
+
+    static string Lease(string who) =>
+        LeasesDocument.Empty.Take("stryker", who, 3_600_000, 0, null, new HashSet<string> { who }, Now, queue: false).Next!.ToJson().GetRawText();
 
     static string Asks(string note) => AsksDocument.Empty.With("t2", new Ask { At = Now, Note = note }).ToJson().GetRawText();
 }

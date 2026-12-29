@@ -262,6 +262,11 @@ public sealed class AskVerbTests
             Assert.Equal(("Which?", true, 42L), (read.Question, read.Own, read.At));
             Assert.Equal(["A", "B \u00e9"], read.Options);
             Assert.Null(new AskedQuestionsFiles(folder, "other").Get("t1"));    // each session its own
+            Assert.Null(files.Get("t2"));                                       // and each terminal
+            Assert.Equal("asked-scratch_1-t1.json", Path.GetFileName(Directory.GetFiles(folder).Single()));
+
+            files.Put("t1", new AskedQuestion("Which now?", ["C", "D"], false, 43));   // a later question replaces it
+            Assert.Equal("Which now?", files.Get("t1")!.Question);
 
             File.WriteAllText(Directory.GetFiles(folder).Single(), "{not json");
             Assert.Null(files.Get("t1"));

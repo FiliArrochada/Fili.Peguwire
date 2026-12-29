@@ -54,6 +54,39 @@ public sealed class MailStoreTests
     }
 
     [Fact]
+    public async Task An_answer_that_meets_another_write_is_sent_again_over_it_and_becomes_what_the_store_holds()
+    {
+        var documents = new MemoryDocuments();
+        documents.Write(Mail(("t2", Now - 1)).ToJson());
+        var store = new MailStore(documents, new InlineDispatcher());
+        documents.WritesFirst(v => MailDocument.Parse(v).With(new MailMessage { Id = "m-x", To = "t3", At = Now, Kind = "report", Text = "x" }, Now).ToJson());
+
+        Assert.True(await store.AnswerAsync("t1", "Which?", " A ", Now));
+
+        Assert.Equal(2, documents.Attempts);
+        var answer = Assert.Single(store.Document.Messages, m => m.Kind == MailDocument.Answer);
+        Assert.Equal(("t1", MailDocument.Person, "A", "Which?"), (answer.To, answer.From, answer.Text, answer.Re));
+        Assert.Equal(3, store.Document.Messages.Count);   // the other viewer's message kept
+    }
+
+    [Fact]
+    public async Task An_answer_still_meeting_other_writes_after_its_retries_is_not_sent_and_the_store_answers_again()
+    {
+        var documents = new MemoryDocuments();
+        var logger = new RecordingLogger();
+        var store = new MailStore(documents, new InlineDispatcher(), logger);
+        for (var i = 0; i <= CoreDocument.ConflictRetries; i++)
+            documents.WritesFirst(v => v);
+
+        Assert.False(await store.AnswerAsync("t1", "Which?", "A", Now));
+        Assert.Equal(CoreDocument.ConflictRetries + 1, documents.Attempts);
+        Assert.Contains("the mail kept changing", logger.All);
+        Assert.DoesNotContain("Which?", logger.All);
+
+        Assert.True(await store.AnswerAsync("t1", "Which?", "A", Now).WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
     public void A_row_says_how_many_wait_in_its_tooltip_and_name_never_what_they_say()
     {
         var row = new TerminalItemViewModel(_terminals[1]);

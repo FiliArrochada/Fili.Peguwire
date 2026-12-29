@@ -63,6 +63,16 @@ another viewer cleared first is dropped here too. A run on those four files at `
 timeouts, 12 survived, 6 not covered): `SavedTemplatesStore` 88.9%, `AsksStore` 88.6%, `FlockStore` 88.5% and
 `WorkspaceStore` 83.3%.
 
+Leases and the person's questions (design 39) were run at `e15c2ba` on this PC (2026-12-29, `--since:449a732`,
+`--mutate` on their files). In the layout library, 93.53% (188 killed, 13 survived): `MailDocument` 94.4%,
+`LeasesDocument` 93.5% and `AsksDocument` 93.1%. In the command, 88.13% (400 killed with 1 timeout, 35 survived):
+`LayoutVerbs.Mail` 93.8%, `LayoutVerbs.Ask` 92.6%, `LayoutVerbs.Lease` 83.7%, `FreeMemory` 77.8% (each branch runs only
+on its own OS) and `AskedQuestions` 73.5%. In the app library, 85.12% (143 killed, 13 survived): `AskList` 95.7%,
+`AskNotice` 93.7%, `MailStore` 76.9% and `LeasesStore` 47.4%. Tests then followed for what those last three left
+alive: the leases' store following its connection (`StoresFollowTheirCoreTests`); the asked-question files kept per
+terminal under a safe name and replaced by a later question; and an answer sent again over another viewer's write,
+given up after its retries with the gate left open.
+
 The Linux runs never take a Windows branch, so the files with one ran on this PC on 2026-12-27, one file a
 run, each kill checked to come from that file's own tests; then again with the tests written for what survived:
 
