@@ -37,6 +37,11 @@ internal sealed partial class LayoutVerbs
                 return await ShowLeasesAsync(cancel).ConfigureAwait(false);
             case ["take", var name, .. var rest] when Options(rest, ["--ttl", "--min-free", "--timeout"], ["--wait"]) is { Positional.Count: 0 } o
                 && o.Values.GetValueOrDefault("--ttl") is { } ttlText:
+                if (!LeasesDocument.IsName(name))
+                {
+                    error.WriteLine($"peguwire: a lease's name is 1 to {LeasesDocument.MaxName} letters, digits, '.', '-' or '_'.");
+                    return Usage;
+                }
                 if (ParseWait(ttlText) is not { } ttl || ttl < LeasesDocument.ShortestTtl)
                 {
                     error.WriteLine($"peguwire: --ttl is a duration such as 30m or 2h, from {LeasesDocument.ShortestTtl.TotalMinutes:0} minute to {LeasesDocument.LongestTtl.TotalHours:0} hours.");
@@ -44,9 +49,10 @@ internal sealed partial class LayoutVerbs
                 }
                 var minFree = 0.0;
                 if (o.Values.GetValueOrDefault("--min-free") is { } freeText
-                    && !double.TryParse(freeText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out minFree))
+                    && (!double.TryParse(freeText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out minFree)
+                        || minFree > LeasesDocument.MaxMinFree))
                 {
-                    error.WriteLine("peguwire: --min-free is a number of GB, such as 6 or 2.5.");
+                    error.WriteLine($"peguwire: --min-free is a number of GB from 0 to {LeasesDocument.MaxMinFree:0}, such as 6 or 2.5.");
                     return Usage;
                 }
                 if (!o.Flags.Contains("--wait"))

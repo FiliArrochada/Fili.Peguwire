@@ -125,6 +125,9 @@ public sealed class LeaseVerbTests : IDisposable
     [InlineData("take", "stryker", "--ttl", "25h")]
     [InlineData("take", "stryker", "--ttl", "30m", "--min-free", "six")]
     [InlineData("take", "stryker", "--ttl", "30m", "--min-free", "-1")]
+    [InlineData("take", "stryker", "--ttl", "30m", "--min-free", "4097")]
+    [InlineData("take", "two words", "--ttl", "1h")]
+    [InlineData("take", "two words", "--ttl", "1h", "--wait")]
     [InlineData("take", "stryker", "--ttl", "30m", "--wait", "--timeout", "2d")]
     [InlineData("take", "stryker", "--ttl", "30m", "--colour")]
     [InlineData("give")]
@@ -133,15 +136,20 @@ public sealed class LeaseVerbTests : IDisposable
     {
         Assert.Equal(LayoutVerbs.Usage, await Run("t1", args));
         Assert.StartsWith("peguwire: ", _err.ToString());
+        Assert.DoesNotContain("wait your turn", _err.ToString());
         Assert.Equal(0UL, Version);
+    }
+
+    [Fact]
+    public async Task A_bad_name_says_what_a_name_is_and_never_says_to_wait()
+    {
+        Assert.Equal(LayoutVerbs.Usage, await Run("t1", "take", "two words", "--ttl", "1h"));
+        Assert.Equal("peguwire: a lease's name is 1 to 40 letters, digits, '.', '-' or '_'.", _err.ToString().TrimEnd());
     }
 
     [Fact]
     public async Task A_refused_edit_says_why_and_a_newer_build_s_leases_are_never_written()
     {
-        Assert.Equal(LayoutVerbs.NotDone, await Run("t1", "take", "two words", "--ttl", "1h"));
-        Assert.StartsWith("peguwire: a lease's name is 1 to 40 letters", _err.ToString());
-
         await Run("t1", "take", "stryker", "--ttl", "1h");
         _err.GetStringBuilder().Clear();
         Assert.Equal(LayoutVerbs.NotDone, await Run("t2", "give", "stryker"));
