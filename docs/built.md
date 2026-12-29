@@ -1019,7 +1019,11 @@ second one running beside it. Crush
   name until when (*free*; a holder that ended said so, its address when no longer listed: "what it started may
   still be running"), and the live waiters in order, under "Agents take turns at these by themselves; Peguwire
   stops nothing for a lease." Nothing on it acts. Tests: `BoardViewModelTests`, `LeasesStoreTests`, the board
-  view test in three themes; 18 planted bugs, each caught.
+  view test in three themes; 18 planted bugs, each caught. **Live run** (2026-12-29, scratch core, Windows, three
+  shells as terminals): a take, a refusal naming the holder, a queue of two handed on at each give, a lease shown
+  free once its time ran out, a waiter's wait ending with its terminal, and the Board's *Leases* following a take
+  and a waiter while open. It found a bad name told to "wait your turn"; a bad name or `--min-free` is now a usage
+  error (`e15c2ba`).
   **The person's questions** (design 39 §3, D117, C19): `peguwire ask "<question>" --option "<label>"... [--own]` puts
   a question in the caller's ask (`Ask.Question`, `Options`, `Own`; `Wants` "question"), replacing its last: one line of
   1 to 300 characters, 2 to 6 different options of 1 to 80, never cut (`AsksDocument.IsQuestion`; anything else is
@@ -1038,7 +1042,10 @@ second one running beside it. Crush
   whose mail this window cannot write shows a question as an ask to look. The companion, the Board page and BR5 name a
   waiting question by kind alone. The skill has *Questions for the person*: never ask for permission this way. Tests:
   `AskVerbTests`, `McpAskTests`, `AskQuestionTests`, the ask view test, `CompanionToolsTests`, `BriefingTests`,
-  `BoardViewModelTests`; 59 planted bugs, each caught.
+  `BoardViewModelTests`; 59 planted bugs, each caught. **Live run** (2026-12-29, the same scratch core): a terminal
+  asked with two options; the notice showed the question, the two buttons and the note; choosing one through UI
+  Automation cleared the notice, and `inbox` gave the asker the person's answer (`answer` true, `re` the question)
+  and another terminal nothing.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`

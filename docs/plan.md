@@ -221,15 +221,14 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      ended mid-run showed its run outliving its terminal (C18: a lease waits out its time). Built
      2026-12-29: the document, the verbs (`take --wait` on the core's events), the MCP tools, free memory
      on Windows and Linux, the skill, and the Board page's *Leases* (built.md *Leases*). Mutation run
-     2026-12-29 (built.md *Mutation testing*). The live run's command half passed on a scratch core the same
-     day: take, a refusal naming the holder, and a queue of two handed on at each give; it found a bad name
-     told to wait its turn, fixed in `e15c2ba`. Left: the live run's app half (the Board's *Leases*).
+     2026-12-29 (built.md *Mutation testing*), and a live run on a scratch core the same day (built.md
+     *Leases*; its one finding, a bad name told to wait its turn, fixed in `e15c2ba`). Done.
   4. The person's questions answered in the app, back as mail (D117: a record, never an approval): designed
      in design 39 §3. The spike passed after a forged answer was obeyed (C19: an answer counts only for a
      question its terminal asked). Built 2026-12-29 (built.md *The person's questions*): `peguwire ask` and its
      MCP tool, the local record and `inbox`'s framing, the app's question notice and the one mail it writes,
      AGENTS.md's rule on the app and mail, and the skill. Mutation run 2026-12-29 (built.md *Mutation
-     testing*). Left: a live run on a scratch core (ask, answer in the app, `inbox`).
+     testing*), and a live run on a scratch core the same day (built.md *The person's questions*). Done.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs
