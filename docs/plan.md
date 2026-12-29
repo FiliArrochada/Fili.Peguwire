@@ -326,13 +326,17 @@ deploy; the releases already out stay as they are.
 
 ### Memory over days
 - **Next.** An installed Peguwire held 1.4 GB after about three days running (2026-12-29, Windows, its
-  working set). Whether that is growth or a cache that settles is not known. To find out: a soak test of a
-  scratch build on a scratch core for an hour, with notices, board updates and terminals coming and going
-  the whole time. Its memory is sampled throughout, and a `dotnet-gcdump` is taken at the start and at
-  the end, to see which types grow. Done when the growth is named and fixed with a test that fails on it,
-  or the hour shows the memory levelling off. Source: this finding. A likely kind of cause: a handler on a
-  process-wide object that outlives its owner (the update button's leaked this way, fixed 2026-12-29). State:
-  planned.
+  working set). The hour's soak of the 0.11.0 release build (2026-12-29, Windows, a scratch core) shows it
+  still grows, more slowly than before 0.11.0: a terminal every 12 s, each opened in a pane of the shown
+  workspace, reporting working, needs you and done, writing a board line and a mail, then ending and
+  removed. Private memory rose in a straight line from 223 MB to 916 MB over 297 terminals, about 2.3 MB
+  each; the managed heap only from 27 MB to 35 MB (`dotnet-gcdump`), and handles, GDI objects and threads
+  stayed flat. So the growth is almost all native: most likely each terminal view's drawing memory (Skia or
+  the composition layer) not freed when its pane closes. The managed part is small dictionaries keyed by
+  terminal address (display state, status, times per computer and address) that are never pruned, and a
+  growing weak `PropertyChanged` subscriber list. Next: the same run with terminals that never open a pane,
+  to tell the pane's share from the rest; then the native owner, fixed with a test that fails on it. Done
+  when an hour's soak levels off. Source: this finding and the soak. State: open.
 
 ### Connection and pairing
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
