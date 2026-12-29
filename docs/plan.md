@@ -215,9 +215,17 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      grant); it added a `given` state to queue items. The command side is built (2026-12-28, built.md
      *The board*). The app's Board page is built too, and both passed a live run on a scratch core
      (2026-12-28; its three findings fixed), and the companion gets its counts (C17). Done.
-  3. Leases on shared resources, `peguwire lease` (Q15). Waits for the owner's go.
-  4. The person's questions answered in the app, back as mail; grants stay the person's own typing (Q16).
-     Waits for the owner's go.
+  3. Leases on shared resources, `peguwire lease`: designed in
+     [design 39](design/39-leases-and-questions.md) (2026-12-28; D116: a first-come queue per resource with
+     `--min-free`). The spike passed on 2026-12-29 for Claude Code and Copilot CLI (D118, §5), after a holder
+     ended mid-run showed its run outliving its terminal (C18: a lease waits out its time). Left: build the
+     document, the verbs and MCP tools, free memory on Windows and Linux, the skill, and the Board page's
+     *Leases* section; then a live run on a scratch core.
+  4. The person's questions answered in the app, back as mail (D117: a record, never an approval): designed
+     in design 39 §3. The spike passed after a forged answer was obeyed (C19: an answer counts only for a
+     question its terminal asked). Left: build `peguwire ask` and its MCP tool, the local record and
+     `inbox`'s framing, the app's question notice (its strings in four languages) and the one mail it writes,
+     AGENTS.md's rule on the app and mail, and the skill; then a live run.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs

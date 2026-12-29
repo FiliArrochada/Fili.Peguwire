@@ -50,6 +50,7 @@ Each page opens with its status; what is built is in [built.md](built.md), whate
 | [36](design/36-agents-start-again.md) | *Start again* for agents (a verb and an MCP tool) and after a restart, Q7–Q12 | proposal |
 | [37](design/37-lead-agent-gaps.md) | What the lead still lacks: waking an idle agent (`inbox --wait`), a board, leases, the person's queue, Q13–Q16 | proposal |
 | [38](design/38-board.md) | The board: each agent's task, lanes, queues, the lead's schedule and grants in one place (design 37 step 2), D112–D115 | accepted |
+| [39](design/39-leases-and-questions.md) | Leases on shared resources and the person's questions answered in the app (design 37 steps 3–4), D116–D118, C18–C19 | accepted |
 | [patterns](design/patterns.md) | The design-pattern map: every feature, its force, its pattern, P1–P4 to fix | review pass 2026-12-23 |
 
 Numbers 10–12 were never used. The early pages (01–03, 05–09, 13: research, baseline architecture,
