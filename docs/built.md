@@ -933,7 +933,10 @@ second one running beside it. Crush
   two scratch cores, the second added to the first as `desk` with `hc machine add --via`): from a shell
   terminal on the first, `mail desk/lead` reached the lead's holder on `desk` and `mail desk/t1` the same
   terminal by address; `inbox` there gave both, each from its sender on its computer, and none the
-  second time.
+  second time. Across two real computers (2026-12-29, this PC and the Windows test machine, Herdr Core
+  0.1.21 on both, linked by `hc machine add --via` over ssh): a task and a done report from a shell terminal
+  here to `vm/t2` were left at once; there `inbox --wait` woke, `inbox` gave both, each from "t2 on" this PC
+  with its kind, dated in that computer's own time zone, and the second `inbox` none.
   **Handed over at a turn end** (D83, D94, C9): Claude Code's `Stop` and Copilot's `agentStop` hooks,
   which setup already writes, answer `{"decision": "block", "reason": …}` with the terminal's messages
   (`TurnEndMail`), framed as `inbox` frames them under a line saying they were handed over; they are
