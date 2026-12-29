@@ -22,8 +22,11 @@ namespace Fili.Peguwire;
 /// Show every saved computer besides the primary (a desktop not asked for one computer,
 /// docs/design/16); false: only the primary.
 /// </param>
+/// <param name="TestRun">
+/// Started with <c>--session</c>: a test run on a scratch core, which leaves every computer's reporter alone (D123).
+/// </param>
 public sealed record PeguwireStart(SettingsStore Settings, ConnectionProfile? Profile, string? Session, string? HcPath,
-    HerdrTransportPreference Transport = HerdrTransportPreference.DirectThenHcConnect, bool AllComputers = false);
+    HerdrTransportPreference Transport = HerdrTransportPreference.DirectThenHcConnect, bool AllComputers = false, bool TestRun = false);
 
 /// <summary>The services every head shares. A head adds logging and its own platform services after this.</summary>
 public static class PeguwireServices
@@ -52,6 +55,7 @@ public static class PeguwireServices
         });
         services.AddSingleton<SshQuestions>();
         services.AddSingleton(settings);
+        services.AddSingleton(start);
         // A phone's or a page's core is always on another machine: its folders are not this device's.
         services.AddSingleton(p => new ActiveConnection(start.Profile, Elsewhere: !(p.GetService<CoreAccess>() ?? CoreAccess.Available).OnComputer));
         services.AddSingleton<IUiDispatcher, AvaloniaUiDispatcher>();

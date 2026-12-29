@@ -65,7 +65,8 @@ public partial class App : Application
         var shipped = new AgentSetup.ShippedReporters();
         if (shipped.Any)
         {
-            _reporters = new AgentSetup.ReporterRefresh(computers, shipped, _services!.GetService<ILoggerFactory>()?.CreateLogger<AgentSetup.ReporterRefresh>());
+            _reporters = new AgentSetup.ReporterRefresh(computers, shipped, _services!.GetService<ILoggerFactory>()?.CreateLogger<AgentSetup.ReporterRefresh>(),
+                testRun: _services!.GetService<PeguwireStart>()?.TestRun == true);
             _reporters.Start();
         }
     }

@@ -183,7 +183,7 @@ internal static class Program
             "direct" => HerdrTransportPreference.Direct,
             "hc-connect" => HerdrTransportPreference.HcConnect,
             _ => HerdrTransportPreference.DirectThenHcConnect,
-        }, allComputers));
+        }, allComputers, TestRun: builder.Configuration["session"] is not null));
         // What only a desktop has: Velopack updates, and other cores in windows of their own.
         builder.Services.AddSingleton<Updates.IUpdateClient, VelopackUpdateClient>();
         builder.Services.AddSingleton<IWindowLauncher, ProcessWindowLauncher>();

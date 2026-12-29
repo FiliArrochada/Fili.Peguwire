@@ -729,12 +729,15 @@ second one running beside it. Crush
   new or newer put it there: `peguwire.version` beside it names the version that installed it and that
   copy's stamp (`1.2.0 <sha256>`; owner, 2026-12-14; name and format frozen once published), so two
   versions, or two builds of one, never undo each other, and a file left behind by a copy an app from
-  before it wrote says nothing (its stamp no longer matches).
+  before it wrote says nothing (its stamp no longer matches). A run started with `--session` (a test run
+  on a scratch core, `PeguwireStart.TestRun`) refreshes nothing (D123, 2026-12-29): it shares the person's
+  own Peguwire folder, and a scratch 0.11.0 run once tried to replace the reporter their agents ran.
 - **Code:** `AgentSetup/` (`SetupKinds`: one `SetupKind` per agent with its title, folders, files and plan;
   `SetupPlans`, `AgentSetupService`, `ReporterRefresh`, `AgentSetupViewModel`).
   Tests: `SetupPlansTests`, `SetupKindsTests` (every agent's folders, files and title, Windows and Linux),
-  `AgentSetupServiceTests` (with the refresh's stamp), `AgentSetupViewModelTests`, a view test.
-- **Docs:** design 22 §L step 3, D9, D18, D23; design 27 §8; guide 03.
+  `AgentSetupServiceTests` (with the refresh's stamp), `ReporterRefreshTests` (a test run asks no computer),
+  `AgentSetupViewModelTests`, a view test.
+- **Docs:** design 22 §L step 3, D9, D18, D23, D123; design 27 §8; guide 03.
 - **Shipped:** 0.3.0; private backups and reporter refresh 0.4.0; *Update…* 0.5.0.
 - **Limits:** a file needing a rewrite is refused (set it up by hand). Codex asks the person to trust the
   hooks itself. Reporters exist for win-x64, linux-x64, linux-arm64 only. A development build offers no

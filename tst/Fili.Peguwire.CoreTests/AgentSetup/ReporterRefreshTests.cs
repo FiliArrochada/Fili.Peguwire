@@ -129,6 +129,28 @@ public sealed class ReporterRefreshTests : IAsyncDisposable
         Assert.Equal(1, Asked(second));
     }
 
+    [Fact]
+    public async Task A_test_run_leaves_every_computers_reporter_alone()
+    {
+        // D123: a --session run on a scratch core shares the person's own Peguwire folder; it must not replace the
+        // reporter their agents run, connected at the start or later.
+        var core = Core();
+        var machine = Make(Machine.LocalKey, core.Transport);
+        await ConnectedAsync(machine);
+        var later = Core();
+        List<ConnectionProfile> profiles = [];
+        using var registry = new MachineRegistry(machine, () => profiles, p => Make(Machine.ProfileKey(p.Name), later.Transport, p));
+
+        new ReporterRefresh(registry, new Binaries(), _log, testRun: true).Start();
+        profiles = [new ConnectionProfile("one", "ssh one hc connect")];
+        registry.Reconcile();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, Asked(core));
+        Assert.Equal(0, Asked(later));
+        Assert.False(Refused());
+    }
+
     public async ValueTask DisposeAsync()
     {
         foreach (var m in _made)

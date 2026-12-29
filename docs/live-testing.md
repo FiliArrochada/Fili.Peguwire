@@ -19,6 +19,9 @@ a scratch core, never the person's own.
   blocked; `msg` and `title` are base64, and a value that does not decode to UTF-8 drops the whole
   report. The turn rises when the state leaves `working`.
 - Settings › Agents in a development build offers no set-up until `build/reporters.cs` has run once.
+- A `--session` run never refreshes the reporter in the person's own Peguwire folder (D123); a
+  `--profile` or `--local` run still does, as the person's own windows do. So a live run that may meet
+  the person's agents uses `--session`.
 
 ## A packed build
 
