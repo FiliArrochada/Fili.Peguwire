@@ -209,9 +209,9 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   1. ~~Waking an idle agent without typing: `peguwire inbox --wait`, run in the background~~: **done
      2026-12-27**. The spike (D108, design 37 §3) passed for Claude Code and Copilot CLI; the verb is built
      (built.md *Mail*) and woke an idle interactive Claude Code on a scratch core, Herdr Core 0.1.21, which
-     found and fixed a first build that never woke (design 37 §3 *The real verb, live*). Not seen: Copilot
-     CLI with the real verb (only the spike's stand-in), and a lost core live (unit tests and the spike's
-     S4); each other agent is tried before it is offered the wait.
+     found and fixed a first build that never woke (design 37 §3 *The real verb, live*). Copilot CLI woke
+     on the real verb on 2026-12-29 (D122; built.md *Mail*). Not seen: a lost core live (unit tests and the
+     spike's S4); each other agent is tried before it is offered the wait.
   2. A board, core document `peguwire.board`: designed in [design 38](design/38-board.md) (2026-12-28),
      accepted with all five fields (D112–D115). The spike passed on 2026-12-28 for Claude Code and
      Copilot CLI (§7: both used the board unprompted and woke on a due check, and both refused a forged
@@ -323,6 +323,16 @@ deploy; the releases already out stay as they are.
   a release after them. Done when *What's new* shows on each for a real update.
 
 ## Open bugs and leftovers
+
+### Memory over days
+- **Next.** An installed Peguwire held 1.4 GB after about three days running (2026-12-29, Windows, its
+  working set). Whether that is growth or a cache that settles is not known. To find out: a soak test of a
+  scratch build on a scratch core for an hour, with notices, board updates and terminals coming and going
+  the whole time. Its memory is sampled throughout, and a `dotnet-gcdump` is taken at the start and at
+  the end, to see which types grow. Done when the growth is named and fixed with a test that fails on it,
+  or the hour shows the memory levelling off. Source: this finding. A likely kind of cause: a handler on a
+  process-wide object that outlives its owner (the update button's leaked this way, fixed 2026-12-29). State:
+  planned.
 
 ### Connection and pairing
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
