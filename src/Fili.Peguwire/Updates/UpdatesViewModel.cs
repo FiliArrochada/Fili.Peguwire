@@ -12,7 +12,7 @@ namespace Fili.Peguwire.Updates;
 /// Nothing restarts until the person asks; a download left alone applies quietly after the window
 /// closes. Closing for the update is the normal close: panes detach, programs keep running.
 /// </summary>
-public sealed partial class UpdatesViewModel : ObservableObject
+public sealed partial class UpdatesViewModel : ObservableObject, IDisposable
 {
     /// <summary>How long after start the first check waits, so it never competes with attaching.</summary>
     public static readonly TimeSpan FirstCheckDelay = TimeSpan.FromSeconds(20);
@@ -28,7 +28,38 @@ public sealed partial class UpdatesViewModel : ObservableObject
         _settings = settings;
         _ui = ui;
         // The button's words follow a language change, as {loc:Localize} does.
-        Localization.Localizer.Instance.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ApplyLabel));
+        _language = new LanguageListener(this);
+    }
+
+    readonly LanguageListener _language;
+
+    /// <summary>Stops following the language.</summary>
+    public void Dispose() => _language.Detach();
+
+    /// <summary>
+    /// Follows the process-wide localizer while holding its view model weakly: tests build one per main view model and
+    /// never dispose it, and a strong handler would keep it alive, with every main view and window its events reach.
+    /// Once the view model is gone, the next language change takes the listener out as well.
+    /// </summary>
+    sealed class LanguageListener
+    {
+        readonly WeakReference<UpdatesViewModel> _owner;
+
+        public LanguageListener(UpdatesViewModel owner)
+        {
+            _owner = new WeakReference<UpdatesViewModel>(owner);
+            Localization.Localizer.Instance.PropertyChanged += OnLanguage;
+        }
+
+        void OnLanguage(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (_owner.TryGetTarget(out var owner))
+                owner.OnPropertyChanged(nameof(ApplyLabel));
+            else
+                Detach();
+        }
+
+        public void Detach() => Localization.Localizer.Instance.PropertyChanged -= OnLanguage;
     }
 
     /// <summary>The version running, for the About text.</summary>
