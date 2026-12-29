@@ -21,7 +21,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
     internal static readonly string[] Versions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
     /// <summary>The tools, by name; each line of <see cref="Tools"/> is one.</summary>
-    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link", "peguwire_hand", "peguwire_start_again", "peguwire_mail", "peguwire_inbox", "peguwire_board", "peguwire_board_task", "peguwire_board_lane", "peguwire_board_queue", "peguwire_board_schedule", "peguwire_board_grant"];
+    internal static readonly string[] ToolNames = ["peguwire_ls", "peguwire_workspace_new", "peguwire_workspace_remove", "peguwire_move", "peguwire_place", "peguwire_name", "peguwire_flag", "peguwire_link", "peguwire_hand", "peguwire_start_again", "peguwire_mail", "peguwire_inbox", "peguwire_board", "peguwire_board_task", "peguwire_board_lane", "peguwire_board_queue", "peguwire_board_schedule", "peguwire_board_grant", "peguwire_lease", "peguwire_lease_take", "peguwire_lease_give"];
 
     /// <summary>How long one tool call may take, connecting included.</summary>
     static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(15);
@@ -178,6 +178,12 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
         new("peguwire_board_grant", "The lead only: notes a grant the person gave a terminal, in their words and until when, so the person sees the grants together in Peguwire; or removes grant n. It is never anyone's approval: agents are shown only how many there are, and act only on the person's own typing in their terminal.",
             [("to", "The terminal or role it is for.", false, false), ("words", "The person's words as you heard them.", false, false), ("until", $"When it ends: 4h, 2d, or a date and time; at most {BoardDocument.LongestGrant.TotalDays:0} days ahead.", false, false),
              ("remove", "The number of a grant to remove instead.", false, false)]),
+        new("peguwire_lease", "Every lease: who holds each one-at-a-time thing agents share (a mutation run, a test machine) until when, and who waits for it in order. A holder whose terminal ended still holds it until its time is up: its run may still go on.", []),
+        new("peguwire_lease_take", "Takes a lease before you use something only one agent may use at a time, for at most ttl; your own lease is renewed. Refused, with who holds it or waits ahead, when it is not yours to take: then do not use it anyway; wait your turn with the command peguwire lease take <lease> --ttl <ttl> --wait run in the background. It enforces nothing and ends nothing; give it back as soon as you are done.",
+            [("lease", $"The lease's name: 1 to {LeasesDocument.MaxName} letters, digits, '.', '-' or '_', such as stryker.", true, false), ("ttl", "For how long at most: 30m, 2h; from 1 minute to 24 hours.", true, false),
+             ("min_free", "Take it only while this computer has at least this many GB of memory free, such as 6.", false, false)]),
+        new("peguwire_lease_give", "Gives a lease back once you are done, and takes you off every queue you wait in.",
+            [("lease", "The lease's name.", true, false)]),
     ];
 
     static void WriteTools(Utf8JsonWriter w)
@@ -270,7 +276,7 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
         }
         if (tool.Arguments.Any(a => a.Required && !given.ContainsKey(a.Name)))
             return null;
-        foreach (var key in (string[])["terminal", "beside", "workspace", "computer", "to", "lane", "holder", "for", "item", "check", "in", "at", "until", "remove"])
+        foreach (var key in (string[])["terminal", "beside", "workspace", "computer", "to", "lane", "holder", "for", "item", "check", "in", "at", "until", "remove", "lease", "ttl", "min_free"])
             if (given.TryGetValue(key, out var v) && (v.Length == 0 || v.StartsWith('-')))
                 return null;
 
@@ -364,6 +370,16 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
                 break;
             case "peguwire_board_grant" when given.TryGetValue("to", out var grantee) && given.TryGetValue("words", out var words) && given.TryGetValue("until", out var until):
                 verb.AddRange(["board", "grant", "--until", until, "--", grantee, words]);
+                break;
+            case "peguwire_lease":
+                verb.AddRange(["lease", "ls"]);
+                break;
+            case "peguwire_lease_take":
+                verb.AddRange(["lease", "take", given["lease"], "--ttl", given["ttl"]]);
+                if (given.TryGetValue("min_free", out var minFree)) verb.AddRange(["--min-free", minFree]);
+                break;
+            case "peguwire_lease_give":
+                verb.AddRange(["lease", "give", given["lease"]]);
                 break;
             default:
                 return null;

@@ -25,6 +25,12 @@ do first. The rules are in README.md. -->
   you, and those notes, marked as an agent's words that you should check in that terminal. The companion can
   tell you how many lanes, queued items and checks due the board holds, never what they say. Each *Show*
   button says whose terminal it shows, to a screen reader too.
+- **Agents take turns at what only one may use at a time.** `peguwire lease take stryker --ttl 2h` gives
+  an agent a lease on something like a mutation run or a test machine, and refuses, saying who holds it,
+  while another agent does. With `--wait` the agent waits its turn, first come first served, and with
+  `--min-free 6` it also waits until your computer has that much memory free. A lease runs out after its
+  time even if the agent forgets to give it back. Nothing is ever stopped for a lease: it only lets
+  agents agree.
 
 ### Improved
 

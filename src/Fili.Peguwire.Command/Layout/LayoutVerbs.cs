@@ -19,8 +19,11 @@ namespace Fili.Peguwire.Command.Layout;
 /// Never logs or echoes a note.
 /// </summary>
 internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, TextWriter error, string? caller, bool json, Func<long> now,
-    Func<string, string?>? findProgram = null)
+    Func<string, string?>? findProgram = null, Func<double?>? freeMemoryGb = null)
 {
+    /// <summary>This computer's free memory in GB, null when it cannot be read (<see cref="FreeMemory"/>; tests give their own).</summary>
+    readonly Func<double?> freeMemory = freeMemoryGb ?? FreeMemory.Gigabytes;
+
     internal const int Done = 0, NotDone = 1, Usage = 2;
 
     /// <summary>Writes after the first conflicting one.</summary>
@@ -36,7 +39,7 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
     internal static readonly JsonWriterOptions Printed = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>The verbs this class takes, as the first argument.</summary>
-    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board"];
+    internal static readonly string[] Verbs = ["ls", "workspace", "move", "place", "name", "flag", "link", "unlink", "hand", "again", "mail", "inbox", "board", "lease"];
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancel)
     {
@@ -71,6 +74,8 @@ internal sealed partial class LayoutVerbs(ILayoutCore core, TextWriter output, T
                 return await InboxAsync(o.Flags.Contains("--keep"), cancel).ConfigureAwait(false);
             case ["board", .. var rest]:
                 return await BoardAsync(rest, cancel).ConfigureAwait(false);
+            case ["lease", .. var rest]:
+                return await LeaseAsync(rest, cancel).ConfigureAwait(false);
             default:
                 error.WriteLine("peguwire: unknown or incomplete command; see peguwire --skill.");
                 return Usage;

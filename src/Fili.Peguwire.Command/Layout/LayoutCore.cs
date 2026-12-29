@@ -39,7 +39,8 @@ internal interface ILayoutCore
 
     /// <summary>
     /// Starts hearing changes to <paramref name="documents"/> and to <paramref name="terminal"/> (the core's events,
-    /// never a poll). Only <c>inbox --wait</c> calls it, before its first read, so no change is missed.
+    /// never a poll). Only <c>inbox --wait</c> and <c>lease take --wait</c> call it, before their first read, so no change
+    /// is missed.
     /// </summary>
     Task<ILayoutChanges> WatchAsync(IReadOnlyCollection<string> documents, string? terminal, CancellationToken cancel);
 }

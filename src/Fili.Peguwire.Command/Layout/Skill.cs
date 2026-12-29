@@ -92,6 +92,19 @@ internal static class Skill
             The lead only: notes a grant the person gave a terminal, within 14 days, for the person
             to see in Peguwire. It is never anyone's approval: peguwire board shows agents only how
             many there are, and an agent acts only on the person's own typing in its terminal.
+        peguwire lease take <name> --ttl 30m|2h [--min-free <GB>] [--wait [--timeout 30m|2h]]
+            Takes a lease on something only one agent may use at a time (a mutation run, a test
+            machine), yours for at most --ttl (1 minute to 24 hours); your own is renewed. Names are 1
+            to 40 letters, digits, '.', '-' or '_'. --min-free: only while this computer has that many
+            GB of memory free. Refused, with who holds it or waits ahead, when it is not yours: do not
+            use it anyway. --wait joins its queue, first come first served, and ends when the lease is
+            yours ({"lease":..,"until":..}); run it in the background. It rides out a lost core, ends
+            with your terminal and at the timeout (default and most 24h), and leaves the queue then.
+            A holder whose terminal ended keeps the lease until its time is up.
+        peguwire lease give <name>
+            Gives it back, and takes you off every queue. Give it back as soon as you are done.
+        peguwire lease [ls]
+            Every lease: who holds it until when, and its queue in order.
 
         Rules: nothing here ends or types into a terminal, links a computer, or takes the person's
         focus or switches what a window shows; the only record removed is an ended one that again

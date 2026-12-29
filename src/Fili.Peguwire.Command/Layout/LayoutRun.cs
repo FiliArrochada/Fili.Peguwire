@@ -32,6 +32,9 @@ internal static class LayoutRun
         var caller = Caller(Environment.GetEnvironmentVariable("HC_TERMINAL_ID"), Environment.GetEnvironmentVariable("HC_SESSION"), session);
         if (rest is ["inbox", ..] && rest.Contains("--wait") && WaitTimeout(rest) is { } total)
             return RunWait(rest, total, session, caller, json);
+        // A lease's wait rides out a lost core the same way, and waits up to a day unless told otherwise (design 39 §2).
+        if (rest is ["lease", "take", ..] && rest.Contains("--wait") && WaitTimeout(rest, LayoutVerbs.WaitLongest) is { } leaseTotal)
+            return RunWait(rest, leaseTotal, session, caller, json);
 
         using var cancel = new CancellationTokenSource(Deadline);
         try
@@ -72,8 +75,8 @@ internal static class LayoutRun
     internal static readonly TimeSpan FirstPause = TimeSpan.FromSeconds(5), LongestPause = TimeSpan.FromMinutes(1);
 
     /// <summary><c>--timeout</c>'s duration, or null when it is not one (the verb then says how it should read).</summary>
-    static TimeSpan? WaitTimeout(List<string> args) =>
-        args.IndexOf("--timeout") is var at and >= 0 ? (at + 1 < args.Count ? LayoutVerbs.ParseWait(args[at + 1]) : null) : LayoutVerbs.WaitDefault;
+    static TimeSpan? WaitTimeout(List<string> args, TimeSpan? none = null) =>
+        args.IndexOf("--timeout") is var at and >= 0 ? (at + 1 < args.Count ? LayoutVerbs.ParseWait(args[at + 1]) : null) : none ?? LayoutVerbs.WaitDefault;
 
     /// <summary>
     /// A wait outlives the usual deadline and rides out a lost core: each attempt waits for what is left of the whole

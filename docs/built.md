@@ -987,6 +987,24 @@ second one running beside it. Crush
   set on its row (`TerminalItemViewModel.Board`) whenever the board or the terminals change, and lists it even with no
   agent reporting there; an empty board says nothing, and no other row carries it. Counts only, still seven tools. Tests:
   `CompanionToolsTests`, `MainViewModelTests` (the counts follow the board and the role); 11 planted bugs, each caught.
+  **Leases** (design 39 §2, D116, C18): core document `peguwire.leases` (`LeasesDocument`, frozen once published)
+  holds, per resource, its holder, from and until when, and a first-come queue (`who`, `at`, `min_free`).
+  `peguwire lease take <name> --ttl 30m|2h [--min-free <GB>]` takes a free lease for the calling terminal (its
+  own is renewed) or refuses, naming the holder or who waits ahead; refusing never queues. `--wait` joins the
+  queue once and waits on the core's events (`peguwire.leases` and its own terminal), with timers only for the
+  holder's end, every 10 s while a waiter has a memory floor, and every minute while someone waits ahead (an
+  ended waiter raises no event it hears); it prints `{"lease":..,"until":..}`, ends with its own terminal, and on
+  its timeout (default and most 24 h) leaves the queue. `LayoutRun` carries it across a lost core as it does
+  `inbox --wait`. A holder whose terminal ended keeps the lease until its time is up (C18: its run may outlive
+  it); a queued terminal that ended is dropped at the next write; a waiter whose memory floor is not met does
+  not hold up the ones behind it. `give` frees one's own lease and leaves every queue. A write that would change
+  nothing is skipped, so waking waiters do not wake each other; a clash is read and applied again. Caps: names
+  of 1 to 40 `[A-Za-z0-9._-]`, 32 leases, 20 in a queue, ttl 1 minute to 24 hours, a floor up to 4096 GB.
+  Free memory (`FreeMemory`): `GlobalMemoryStatusEx` on Windows, `MemAvailable` from `/proc/meminfo` on Linux;
+  elsewhere, or unreadable, `--min-free` is refused. `lease ls` lists holders by name (an ended one said so) and
+  live queues. Three MCP tools (`peguwire_lease`, `_take`, `_give`), none waiting. The skill has a *Leases*
+  section and the manual the three verbs. Tests: `LeasesDocumentTests`, `LeaseVerbTests`, `McpLeaseTests`; 30
+  planted bugs, each caught.
 - **How:** the layout's types moved to `src/Fili.Peguwire.Layout` (`WorkspaceDocument`, `SplitLayout`,
   `PaneRef`, `LayoutPlanner`, `AsksDocument`): no Avalonia, no translations (they find languages by
   reflection, which trimming breaks; a new workspace's default name is passed in, `Tr.Workspaces_Default`
