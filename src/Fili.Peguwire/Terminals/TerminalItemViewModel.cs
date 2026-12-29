@@ -196,7 +196,7 @@ public sealed partial class TerminalItemViewModel : ObservableObject
     {
         var text = share is null ? ""
             : Fmt(share.BothWorking ? Tr.Terminal_SharesTreeWorking : Tr.Terminal_SharesTree,
-                string.Join(", ", share.Others.Select(o => $"{o.Title} ({o.Agent})")));
+                string.Join(", ", share.Others.Where(o => !share.BothWorking || o.Working).Select(o => $"{o.Title} ({o.Agent})")));
         (SharesTree, SharesTreeWorking) = (share is not null, share?.BothWorking == true);
         if (text == SharedTreeText)
             return;

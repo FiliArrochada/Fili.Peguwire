@@ -51,6 +51,20 @@ public class SharedTreesTests
     }
 
     [Fact]
+    public void Working_at_the_same_time_names_only_those_working_and_a_quiet_sharer_names_them_all()
+    {
+        // Seen live (2026-12-29): two agents done in the tree were named as "working at the same time" too.
+        var list = new TerminalListViewModel(new InlineDispatcher());
+
+        list.Sync(Of(Agent("t1", "api", status: "working"), Agent("t2", "api 2", status: "working"), Agent("t3", "done one", status: "done")));
+
+        Assert.Equal("Working at the same time as api 2 (claude), in the same working tree: their edits can overwrite each other.",
+            list.Find("t1")!.SharedTreeText);
+        Assert.Equal("Shares its working tree with api (claude), api 2 (claude): their edits can overwrite each other.",
+            list.Find("t3")!.SharedTreeText);
+    }
+
+    [Fact]
     public void An_older_reporter_is_matched_by_its_folder_which_a_tree_s_root_shares()
     {
         // Both are the same HMAC of a folder: an old reporter at the repo's root and a new one in it agree.
