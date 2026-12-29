@@ -30,7 +30,7 @@ public partial class Spanish
     public string Board_Waits => "Le esperan";
     public string Board_NoWaits => "Nada le espera";
     public string Board_Grants => "Permisos, como los escribió el líder";
-    public string Board_GrantsNote => "Escrito por un agente. No prueba que lo dijeras: compruébalo en ese terminal.";
+    public string Board_GrantsNote => "Escrito por un agente. No prueba que usted lo dijera: compruébelo en ese terminal.";
     public string Board_NoGrants => "Sin permisos";
     public string Board_GrantUntil => "Hasta {0}";
     public string Board_GrantEnded => "Terminó {0}";
