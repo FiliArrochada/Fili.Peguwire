@@ -332,11 +332,14 @@ deploy; the releases already out stay as they are.
   removed. Private memory rose in a straight line from 223 MB to 916 MB over 297 terminals, about 2.3 MB
   each; the managed heap only from 27 MB to 35 MB (`dotnet-gcdump`), and handles, GDI objects and threads
   stayed flat. So the growth is almost all native: most likely each terminal view's drawing memory (Skia or
-  the composition layer) not freed when its pane closes. The managed part is small dictionaries keyed by
-  terminal address (display state, status, times per computer and address) that are never pruned, and a
-  growing weak `PropertyChanged` subscriber list. Next: the same run with terminals that never open a pane,
-  to tell the pane's share from the rest; then the native owner, fixed with a test that fails on it. Done
-  when an hour's soak levels off. Source: this finding and the soak. State: open.
+  the composition layer) not freed when its pane closes. An A/B run (2026-12-29, 20 minutes each, a fresh
+  start each) settles whose it is: terminals that never open a pane left private memory flat at about
+  211 MB over 98 terminals; the same terminals each opened in a pane grew it from 238 MB to 451 MB over 96,
+  about 2.2 MB each. So the growth is the pane's. The managed part the soak showed was `AgentPrograms`
+  keeping what it noted about every terminal ever seen, now dropped once a terminal is gone (0.11.0), and
+  a growing weak `PropertyChanged` subscriber list. Next: find what a closed pane leaves behind (the
+  terminal view, its renderer's pictures, the composition visuals), fixed with a test that fails on it.
+  Done when an hour's soak levels off. Source: this finding and the soaks. State: open.
 
 ### Connection and pairing
 - Relay and Remote Desktop send no "unpaired" signal: a device connected at that moment is not told and
