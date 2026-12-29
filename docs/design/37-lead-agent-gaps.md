@@ -1,6 +1,7 @@
 # 37. What the lead still lacks: waking, a board, leases, the person's queue
 
-**Status:** proposed (2026-12-27). Q13 was answered as D108 ([decisions.md](../decisions.md)); Q14–Q16
+**Status:** built (2026-12-29): all four items are built and were run live on a scratch core
+([plan.md](../plan.md) *What the lead still lacks*). Proposed 2026-12-27. Q13 was answered as D108 ([decisions.md](../decisions.md)); Q14–Q16
 are open. Item 1's spike passed for Claude Code and Copilot CLI (§3, C13), and `inbox --wait` is built
 ([built.md](../built.md) *Mail*). Item 2, the board, is designed in [design 38](38-board.md); Q14 was
 answered there as D112 (all five fields). Items 3–4 are designed in

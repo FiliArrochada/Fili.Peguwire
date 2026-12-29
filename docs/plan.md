@@ -201,8 +201,8 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   State: decided 2026-12-22; all five steps built, and both seen with real agents on a scratch core the
   same day (Claude Code handing a command; Claude Code as the companion naming what waits), and Copilot CLI
   handing a command too (D98).
-- **What the lead still lacks** ([design 37](design/37-lead-agent-gaps.md), proposed; Q14–Q16 open). In
-  order, riskiest first:
+- **What the lead still lacks** ([design 37](design/37-lead-agent-gaps.md); Q14–Q16 answered as D112, D116,
+  D117). All four steps done 2026-12-29. In order, riskiest first:
   1. ~~Waking an idle agent without typing: `peguwire inbox --wait`, run in the background~~: **done
      2026-12-27**. The spike (D108, design 37 §3) passed for Claude Code and Copilot CLI; the verb is built
      (built.md *Mail*) and woke an idle interactive Claude Code on a scratch core, Herdr Core 0.1.21, which
