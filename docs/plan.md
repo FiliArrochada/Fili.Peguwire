@@ -237,8 +237,10 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
   as the terminal's own program (never typed), removing the ended record once the new one runs
   (D88, ADR-0009's second amendment); and the app's restart notice with one confirmation (D91). No
   task rides along (D92). State: built 2026-12-22 (built.md *Agents arrange the layout* › *Again*,
-  *End, remove, Start again* › *After a restart*). Left: on the Linux test machine, an agent resumed by
-  `again` whose core lacks the shell's PATH (reasoned, not seen); an agent resumed this way live; the
+  *End, remove, Start again* › *After a restart*). A core lacking the shell's PATH was run live on the
+  Linux test machine on 2026-12-29 (built.md *Again*): it found two bugs, both fixed and seen fixed. Left:
+  an agent resumed this way live with a real session (Claude Code on the test machine needs the owner's
+  sign-in first); the
   restart offer in a running window after a real restart. A task riding along stays later (D92).
 
 ### The companion (design 29)

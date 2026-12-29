@@ -887,11 +887,23 @@ second one running beside it. Crush
   terminal. The agent runs as the new terminal's own program, never typed (D93): quitting it ends the
   terminal. Its program is given to the core as a full path, found through PATH (and PATHEXT on
   Windows) where the command runs (`ProgramPath`): a Windows core takes a bare `claude` or `copilot`
-  for a script and fails on `sh` (spike, 2026-12-22). Same folder, name (unless a live terminal took
-  it), labels but the read mark and the last report, keep, and no parent; it takes the ended one's
+  for a script and fails on `sh` (spike, 2026-12-22). Off Windows, a script run through
+  `#!/usr/bin/env <interpreter>` (Codex, Copilot: Node scripts) is given as that interpreter, found on the
+  same PATH, then the script (`ProgramPath.Command`): a core with a shorter PATH than the shell's cannot
+  find `node` itself. Same folder, name (unless a live terminal took
+  it), labels but the read mark and the last report, keep, and no parent. A start must still be running
+  after 3 s (`StartSettle`); one that ended at once is said, with its exit code, and the ended terminal is
+  left as it was, with its place. Then it takes the ended one's
   place in the layout (`Replacing`), then the ended record is removed (D88, ADR-0009's second
   amendment: rm only, a failed start leaves it) and its notes forgotten. Prints each new address;
   exit 1 when any was refused. `--restarted` takes `stopped_by_restart` and `host_shutdown`.
+  **Live run** (2026-12-29, D120, the Linux test machine, Herdr Core 0.1.21): a core restarted with
+  `PATH=/usr/bin:/bin`, `again` run from a login shell. Codex (an `env node` script) ended at once, "env:
+  'node': No such file or directory", exit 127, while `again` said it started and removed the ended record.
+  Both fixed and run again: Codex started through node, and with the made-up session id the run used it said
+  "No saved session found" and ended; `again` said so and kept the ended terminal. Claude Code there is a
+  native program; never signed in, it ran no real resume (an `again` of it was refused, as no session was
+  recorded).
 - **Roles** (design 35 §4.2, D86; built 2026-12-22): *Role…* in a terminal's row menu gives it a role
   (`lead`), label `peguwire.role` (`TerminalRoles`, frozen once published): a letter, then letters,
   digits and hyphens, at most 32, lowercased; empty takes it away. Only the person gives one; a role
