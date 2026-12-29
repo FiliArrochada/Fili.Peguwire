@@ -62,6 +62,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <inheritdoc cref="AgentPrograms.RecheckEvery"/>
     internal TimeSpan RecheckEvery { get => _programs.RecheckEvery; set => _programs.RecheckEvery = value; }
 
+    /// <summary>How many entries <see cref="AgentPrograms"/> keeps about terminals (tests: none once they are gone).</summary>
+    internal int ProgramsKept => _programs.Kept;
+
     /// <summary>
     /// Over the window's computers (<see cref="MachineRegistry"/>). Rows, panes and the agents list
     /// span them all (docs/design/16); a pane may show another computer's terminal (<see cref="PaneRef"/>).

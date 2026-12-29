@@ -997,6 +997,47 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal(expected.Split('|').Select(a => a == "ID" ? AgentSessionsTests.Guid1 : a), AgentSessions.Resuming(argv.Split('|'), AgentSessionsTests.Guid1));
 
     [Fact]
+    public async Task A_new_terminal_at_a_gone_terminals_address_is_recorded_though_it_reports_the_same()
+    {
+        // A core reuses addresses: what was kept about the terminal that left must go with it, or the new one's
+        // first report looks like the old one's last and what it runs is never recorded.
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", Claude) });
+        await Task.Yield();
+        Assert.Equal(Claude.Argv, _store.Document.Programs!["t1"].Argv);
+
+        _terminals.Sync(new Dictionary<string, Terminal>());
+        await Task.Yield();
+        var other = Claude with { Argv = ["claude", "--model", "haiku"] };
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", other) });
+        await Task.Yield();
+        Assert.Equal(other.Argv, _store.Document.Programs!["t1"].Argv);
+    }
+
+    [Fact]
+    public async Task Nothing_is_kept_about_terminals_once_they_are_gone()
+    {
+        // Each of what is kept per terminal (its report, conversation, last look, the Claude seen in it) filled,
+        // then the terminals leave: a window open for days must not grow with every terminal it ever saw.
+        const string id = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885";
+        var shell = new ForegroundProcess { Pid = 100, Name = "pwsh.exe", Argv = ["pwsh.exe"], Cwd = @"D:\repo" };
+        var claude = new LocalProcess("claude.exe", ["claude.exe"], @"D:\repo", DateTimeOffset.Parse("2026-11-21T10:00:00Z"),
+            new Dictionary<string, string> { ["CLAUDE_CODE_SESSION_ID"] = id }, Pid: 200, Parent: 100);
+        _running.Now = [claude];
+        _running.Conversations[200] = id;
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = Agent("t1", "working", shell), ["t2"] = Agent("t2", "working", Claude) });
+        await Task.Yield();
+        Assert.Equal(["claude.exe", "--resume", id], _store.Document.Programs!["t1"].Argv);
+        Assert.True(_vm.ProgramsKept >= 6, $"kept {_vm.ProgramsKept}");
+
+        _terminals.Sync(new Dictionary<string, Terminal> { ["t2"] = Agent("t2", "done", Claude) });
+        await Task.Yield();
+        Assert.True(_vm.ProgramsKept is > 0 and < 6, $"kept {_vm.ProgramsKept}");
+        _terminals.Sync(new Dictionary<string, Terminal>());
+        await Task.Yield();
+        Assert.Equal(0, _vm.ProgramsKept);
+    }
+
+    [Fact]
     public async Task A_claude_whose_conversation_is_not_seen_keeps_the_one_seen_before()
     {
         const string id = "b6fe5ed3-baf1-4383-9906-9a7bb3c14885";

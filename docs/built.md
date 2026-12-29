@@ -248,14 +248,18 @@ static, built once per test process, so each has its own `// Stryker disable all
   `procStart` is the process's creation time; else from `CLAUDE_CODE_SESSION_ID`, which Claude gives
   the programs it starts (the newest says the conversation). This computer's terminals are looked at
   again every 30 s at a sync (`RecheckEvery`). A plain `claude` keeps a recorded id only while it is
-  the same process. Those two variables are the only ones the reader keeps.
+  the same process. Those two variables are the only ones the reader keeps. What `AgentPrograms` keeps per
+  terminal (its last report and conversation, when it was last looked at, the Claude seen in it) is
+  dropped at the sync where that terminal is no longer listed (2026-12-29): a core reuses addresses, so a
+  new terminal there is never taken for the one that left, and a long-open window does not grow with every
+  terminal it has seen.
 - **Code:** `Terminals/TerminalActions.cs`, `Terminals/RemovalWatch.cs`, `Shell/TerminalLifecycle.cs` (`EndConfirmedAsync`, `RemoveConfirmedAsync`,
   `StartAgainCoreAsync`), `Shell/RebootedOffer.cs`, `Common/ClaudeSessions.cs`, Desktop `WindowsLocalProcesses.cs`. Tests:
   `MainViewModelTests`, `AgentProgramTests`, `ForgetTerminalTests`; view test
   `After_a_restart_the_window_offers_once_to_start_its_terminals_again`.
 - **Docs:** ADR-0009; design 22 §A, D22.
 - **Shipped:** end/remove 0.1.0; *End and remove* and Start again 0.1.2; the right Claude conversation
-  and tidy-up 0.3.0; unsafe command lines refused 0.4.0.
+  and tidy-up 0.3.0; unsafe command lines refused 0.4.0; a reused address recorded afresh 0.11.0.
 - **Resume:** one row per agent, each in its `AgentKind` in `Fili.Peguwire.Agents/AgentKinds.cs` with its
   id shape, what its reporter counts and its comparison colour (2026-12-24, design patterns P2), and read
   through `AgentSessions.cs` (moved from the app on 2026-12-22, so `peguwire again` shares it; Claude, Copilot, Gemini, Codex, OpenCode,

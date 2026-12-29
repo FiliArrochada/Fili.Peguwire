@@ -44,6 +44,7 @@ public sealed class AgentPrograms(ILocalProcesses? processes, CoreAccess access)
     /// </summary>
     public void Remember(Machine machine)
     {
+        Forget(machine, machine.Terminals.Items.Select(i => i.Address).ToHashSet(StringComparer.Ordinal));
         foreach (var item in machine.Terminals.Items)
         {
             var key = (machine, item.Address);
@@ -100,6 +101,25 @@ public sealed class AgentPrograms(ILocalProcesses? processes, CoreAccess access)
 
     /// <summary>Each terminal's Claude conversation last reported, so a new one records what runs again.</summary>
     readonly Dictionary<(Machine, string), string?> _lastSession = [];
+
+    /// <summary>
+    /// Drops what was kept about <paramref name="machine"/>'s terminals no longer listed: a core reuses addresses,
+    /// so a new terminal must not look like the one that left, and nothing grows with every terminal ever seen.
+    /// </summary>
+    internal int Kept => _lastReport.Count + _lastSession.Count + _lastLook.Count + _claudeSeen.Count;
+
+    void Forget(Machine machine, HashSet<string> listed)
+    {
+        bool Gone((Machine Machine, string Address) key) => key.Machine == machine && !listed.Contains(key.Address);
+        foreach (var key in _lastReport.Keys.Where(Gone).ToList())
+            _lastReport.Remove(key);
+        foreach (var key in _lastSession.Keys.Where(Gone).ToList())
+            _lastSession.Remove(key);
+        foreach (var key in _lastLook.Keys.Where(Gone).ToList())
+            _lastLook.Remove(key);
+        foreach (var key in _claudeSeen.Keys.Where(Gone).ToList())
+            _claudeSeen.Remove(key);
+    }
 
     /// <summary>
     /// The session an agent reported it is in, when its resume takes that id (<see cref="SessionIds"/>):
