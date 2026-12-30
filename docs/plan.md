@@ -321,15 +321,16 @@ deploy; the releases already out stay as they are.
 - **Release notes on a phone and a page, seen live**: built 2026-12-14 (Android from the GitHub release
   page, the page from `peguwire-notes.md` beside it); neither seen with a real update yet, which needs
   a release after them. Done when *What's new* shows on each for a real update.
-- **An update does not wait for the old window to end**: every apply on Windows so far logs Velopack's
-  "Failed to wait for process (<pid>) to exit (Access denied)" and goes on, so it can replace files the
-  old process still holds (seen in the Velopack log on 2026-12-30, back to the first update; every apply
-  succeeded). It waits with `OpenProcess(SYNCHRONIZE)` on the old process. What it is not (2026-12-30):
-  elevation (an ordinary process of the same user opens the running app with that right and with full
-  access); `Update.exe` itself (a plain `Process.Start` child, `asInvoker`, nothing at start that lowers
-  its rights); the app having already ended (an ended process gives error 87, not 5). Next: reproduce it
-  with a scratch install updating from a throwaway feed, then ask the old process's security descriptor at
-  that moment. Done when an apply logs the wait ending. Source: the 0.11.0 update. State: open.
+- **An update seemed not to wait for the old window to end**: every apply on Windows so far logs
+  Velopack's "Failed to wait for process (<pid>) to exit (Access denied)" and goes on, which read as
+  replacing files the old process still holds (seen in the Velopack log on 2026-12-30, back to the first
+  update; every apply succeeded). **It does wait; only the message is wrong** (found 2026-12-30): a copy of the installed
+  `Update.exe` told to wait for a 12-second process (`start --waitPid`, a scratch root) logged "Waiting
+  60000ms" at once and the warning 11 s later, as that process ended. Velopack 1.2.161 opens the process
+  with `SYNCHRONIZE` alone, waits on it, then asks its exit code (`GetExitCodeProcess`), which needs
+  `PROCESS_QUERY_LIMITED_INFORMATION`; that refusal is the warning (lib-rust `process_win.rs`,
+  `wait_for_pid_to_exit`). Nothing for Peguwire to change; it could be reported to Velopack.
+  Source: the 0.11.0 update. State: closed.
 
 ## Open bugs and leftovers
 
@@ -349,9 +350,15 @@ deploy; the releases already out stay as they are.
   a growing weak `PropertyChanged` subscriber list. With Settings › Rendering on Processor (software, no
   GPU; 2026-12-30, 20 minutes) the same panes grew it from 90 MB to 341 MB over 95, about 2.6 MB each: so
   it is not GPU memory but native memory on the processor's side (Skia's pictures, typefaces or shaping,
-  or under Avalonia's composition). Next: find what a closed pane leaves behind there (a native heap
-  profile of a short pane soak, or the terminal control's `CloseAsync` read for what it leaves undisposed),
-  fixed with a test that fails on it.
+  or under Avalonia's composition). What it is not (2026-12-30): the pane's attach and reading (a view that
+  attaches but draws nothing stayed flat, 189 to 204 MB over 73 terminals); the control's own Skia objects
+  (its renderer disposes them, its glyph and row caches are bounded); Skia's process-wide caches (bounded,
+  2 MB of fonts and 32 MB of resources); objects waiting for finalizers (with the screen locked the same
+  soak stayed flat, 228 to 235 MB over 73 terminals, with no full collection in 15 minutes, and a forced
+  one freed nothing). With the screen locked the window gets neither frames nor focus, so the growth
+  needs one of them. Next: the same soak unlocked, each terminal focused against never focused, to tell
+  drawing from what Windows attaches to a focused control (text input, UI Automation); then the fix,
+  with a test that fails on it.
   Done when an hour's soak levels off. Source: this finding and the soaks. State: open.
 
 ### Connection and pairing
