@@ -337,8 +337,12 @@ deploy; the releases already out stay as they are.
   211 MB over 98 terminals; the same terminals each opened in a pane grew it from 238 MB to 451 MB over 96,
   about 2.2 MB each. So the growth is the pane's. The managed part the soak showed was `AgentPrograms`
   keeping what it noted about every terminal ever seen, now dropped once a terminal is gone (0.11.0), and
-  a growing weak `PropertyChanged` subscriber list. Next: find what a closed pane leaves behind (the
-  terminal view, its renderer's pictures, the composition visuals), fixed with a test that fails on it.
+  a growing weak `PropertyChanged` subscriber list. With Settings › Rendering on Processor (software, no
+  GPU; 2026-12-30, 20 minutes) the same panes grew it from 90 MB to 341 MB over 95, about 2.6 MB each: so
+  it is not GPU memory but native memory on the processor's side (Skia's pictures, typefaces or shaping,
+  or under Avalonia's composition). Next: find what a closed pane leaves behind there (a native heap
+  profile of a short pane soak, or the terminal control's `CloseAsync` read for what it leaves undisposed),
+  fixed with a test that fails on it.
   Done when an hour's soak levels off. Source: this finding and the soaks. State: open.
 
 ### Connection and pairing
