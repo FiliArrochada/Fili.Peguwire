@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -116,9 +117,10 @@ sealed class SingleInstance : IDisposable
                 _ = HearAsync(answered, show);
             }
         }
-        catch (Exception e) when (e is ObjectDisposedException or IOException or OperationCanceledException)
+        catch (Exception e) when (e is ObjectDisposedException or IOException or OperationCanceledException or SocketException)
         {
-            // Disposed: no more starts are heard.
+            // Disposed: no more starts are heard. On Linux the pipe is a socket, and its wait ends in a
+            // SocketException (ECANCELED), which is no IOException: uncaught on this thread, it ended the app.
         }
         finally
         {
@@ -137,9 +139,9 @@ sealed class SingleInstance : IDisposable
                 if (line is not null && (line == ShowMessage || line.StartsWith(ShowMessage + " ", StringComparison.Ordinal)))
                     show(LinkIn(line));
             }
-            catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException)
+            catch (Exception e) when (e is IOException or TimeoutException or OperationCanceledException or SocketException)
             {
-                // One caller gone wrong, or the app closing; the next is heard all the same.
+                // One caller gone wrong (on Linux a reset socket), or the app closing; the next is heard all the same.
             }
         }
     }

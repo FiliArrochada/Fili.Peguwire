@@ -1573,7 +1573,10 @@ shows them.
 - **Does:** a plain start shows this computer and every saved one; a second start brings the open
   window forward (the open app listens on its pipe before it says it is ready, and accepts each start on
   a thread of its own, so a busy thread pool cannot make a start wait 5 s and open a second app; found
-  as a flaky test, fixed 2026-12-28). `--profile <name>` (a saved connection), `--local` and `--session <name>` are
+  as a flaky test, fixed 2026-12-28). On Linux that thread's wait ends, when the app closes, in a
+  `SocketException` (ECANCELED), not an `IOException`: 0.11.0 let it through and aborted at every close
+  (exit 134), which also skipped the update applied after closing; caught since 0.11.1, seen closing
+  cleanly and updating on the Linux test machine (2026-12-30). `--profile <name>` (a saved connection), `--local` and `--session <name>` are
   one-computer runs; `--hc <path>` picks `hc` for the run; `--transport auto|direct|hc-connect` forces
   how the core is reached; `--settings <file>` uses another settings file; `--log <file>` writes a full
   debug log there, UI stalls included; `--log-level detailed` makes the everyday log detailed for one
