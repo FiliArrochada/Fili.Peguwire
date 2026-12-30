@@ -321,6 +321,15 @@ deploy; the releases already out stay as they are.
 - **Release notes on a phone and a page, seen live**: built 2026-12-14 (Android from the GitHub release
   page, the page from `peguwire-notes.md` beside it); neither seen with a real update yet, which needs
   a release after them. Done when *What's new* shows on each for a real update.
+- **An update does not wait for the old window to end**: every apply on Windows so far logs Velopack's
+  "Failed to wait for process (<pid>) to exit (Access denied)" and goes on, so it can replace files the
+  old process still holds (seen in the Velopack log on 2026-12-30, back to the first update; every apply
+  succeeded). It waits with `OpenProcess(SYNCHRONIZE)` on the old process. What it is not (2026-12-30):
+  elevation (an ordinary process of the same user opens the running app with that right and with full
+  access); `Update.exe` itself (a plain `Process.Start` child, `asInvoker`, nothing at start that lowers
+  its rights); the app having already ended (an ended process gives error 87, not 5). Next: reproduce it
+  with a scratch install updating from a throwaway feed, then ask the old process's security descriptor at
+  that moment. Done when an apply logs the wait ending. Source: the 0.11.0 update. State: open.
 
 ## Open bugs and leftovers
 
