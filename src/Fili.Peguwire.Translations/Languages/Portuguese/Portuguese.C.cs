@@ -30,6 +30,10 @@ public partial class Portuguese
     public string Conn_ConnectingTo => "A ligar a {0}…";
     public string Conn_CannotReachVia => "Não é possível chegar a {0}: {1}{2}. Tentar de novo volta a fazer as perguntas que recusou.";
     public string Conn_DisconnectedFrom => "Desligado de {0}";
+    public string Conn_TurnedOff => "Desligado por si";
+    public string Conn_TurnedOffNote => "Desligou este computador: fica assim, mesmo depois de reiniciar, e nenhum dos seus terminais aparece aqui. Continuam a correr lá. Ligar trá-lo de volta.";
+    public string Conn_Connect => "Ligar";
+    public string Conn_Disconnect => "Desligar";
     public string Conn_Lost => "A ligação a {0} perdeu-se{1}. Os terminais continuam a correr, a menos que o core também tenha parado: daqui os dois casos parecem iguais. Nada volta a ligar sozinho; Voltar a ligar inicia o Herdr Core lá, se estava parado.";
     public string Conn_Connecting => "A ligar…";
     public string Conn_NoAnswer => "{0} não respondeu";

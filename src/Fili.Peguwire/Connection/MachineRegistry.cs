@@ -66,6 +66,9 @@ public sealed class Machine
     /// </summary>
     public string Name => Active.Profile?.Name ?? Connection.PairedName ?? Tr.Main_ThisComputer;
 
+    /// <summary>The person disconnected it (<see cref="ConnectionProfile.Off"/>): never started, none of its terminals shown.</summary>
+    public bool IsOff => Active.Profile?.Off == true;
+
     /// <summary>The core's id once connected (stable across devices, unlike the profile's name); null before.</summary>
     public string? CoreId => Supervisor.Current?.Hello.Core.Id;
 
@@ -128,6 +131,7 @@ public sealed class MachineRegistry : IDisposable
     readonly List<Machine> _all;
     readonly Func<IReadOnlyList<ConnectionProfile>>? _profiles;
     readonly Func<ConnectionProfile, Machine>? _create;
+    readonly Action<ConnectionProfile, bool>? _turn;
 
     /// <summary>A fixed set: a one-computer run, a phone, the browser, tests.</summary>
     public MachineRegistry(params IReadOnlyList<Machine> machines)
@@ -140,13 +144,57 @@ public sealed class MachineRegistry : IDisposable
 
     /// <summary>
     /// Every computer: <paramref name="primary"/>, then one per saved connection from
-    /// <paramref name="profiles"/>, made by <paramref name="create"/> on <see cref="Reconcile"/>.
+    /// <paramref name="profiles"/>, made by <paramref name="create"/> on <see cref="Reconcile"/>. <paramref name="turn"/>
+    /// keeps a saved connection disconnected by the person, or connected again (<see cref="Turn"/>); without it none is.
     /// </summary>
-    public MachineRegistry(Machine primary, Func<IReadOnlyList<ConnectionProfile>> profiles, Func<ConnectionProfile, Machine> create)
+    public MachineRegistry(Machine primary, Func<IReadOnlyList<ConnectionProfile>> profiles, Func<ConnectionProfile, Machine> create,
+        Action<ConnectionProfile, bool>? turn = null)
         : this(primary)
     {
         _profiles = profiles;
         _create = create;
+        _turn = turn;
+    }
+
+    /// <summary>Whether the person can disconnect <paramref name="machine"/> here: a saved connection's, never the primary.</summary>
+    public bool CanTurnOff(Machine machine) => _turn is not null && machine != Primary && machine.Active.Profile is not null && !machine.IsOff;
+
+    /// <summary>
+    /// Disconnects <paramref name="machine"/> as the person asked (<paramref name="off"/>: CLOSE only, its core and
+    /// programs keep running), or connects it again; kept with its connection, so a restart keeps it so (D124).
+    /// UI thread.
+    /// </summary>
+    public void Turn(Machine machine, bool off)
+    {
+        if (_turn is null || machine.Active.Profile is not { } profile || machine == Primary || machine.IsOff == off)
+            return;
+        _turn(profile, off);
+        Reconcile();
+    }
+
+    /// <summary>
+    /// Whether <paramref name="address"/>, a terminal of <paramref name="owner"/>'s core reached through one of its
+    /// machines (<c>hc machine add</c>, <c>machine/tN</c>), is that of another computer of this window: listed
+    /// there while it is connected, and nowhere while the person has it disconnected (D124).
+    /// </summary>
+    public bool ListedElsewhere(Machine owner, string address) =>
+        Reached(owner, address) is { } other && (other.Connection.IsConnected || other.IsOff);
+
+    /// <summary>
+    /// The other computer of this window that <paramref name="address"/> of <paramref name="owner"/>'s core reaches
+    /// through one of its machines (<c>machine/tN</c>); null for one of its own, or a machine no computer here is.
+    /// A connected one first, as <see cref="FindByCore"/>.
+    /// </summary>
+    public Machine? Reached(Machine owner, string address)
+    {
+        var slash = address.IndexOf('/');
+        if (slash <= 0)
+            return null;
+        var name = address[..slash];
+        if (owner.Joined.Items.FirstOrDefault(m => m.Name == name)?.CoreId is not { Length: > 0 } core)
+            return null;
+        var others = _all.Where(m => m != owner && m.KnownCoreId == core).ToList();
+        return others.FirstOrDefault(m => m.Connection.IsConnected) ?? others.FirstOrDefault();
     }
 
     /// <summary>Every computer, the primary first, then saved connections in the person's order.</summary>
@@ -201,7 +249,8 @@ public sealed class MachineRegistry : IDisposable
         var changed = false;
         foreach (var machine in _all.Skip(1).ToList())
         {
-            if (wanted.Any(p => Machine.ProfileKey(p.Name) == machine.Key && p.SameReach(machine.Active.Profile)))
+            // Disconnected by the person, or connected again: made anew, as a changed connection is.
+            if (wanted.Any(p => Machine.ProfileKey(p.Name) == machine.Key && p.SameReach(machine.Active.Profile) && (p.Off == true) == machine.IsOff))
                 continue;
             _all.Remove(machine);
             _ = machine.Supervisor.DisposeAsync().AsTask();
@@ -214,7 +263,11 @@ public sealed class MachineRegistry : IDisposable
                 continue;
             var machine = _create(profile);
             _all.Add(machine);
-            machine.Supervisor.Start();
+            // One the person disconnected waits, never dialled, until they connect it (D124).
+            if (machine.IsOff)
+                machine.Connection.ConnectRequested += () => Turn(machine, off: false);
+            else
+                machine.Supervisor.Start();
             changed = true;
         }
 

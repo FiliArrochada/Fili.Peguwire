@@ -24,7 +24,9 @@ public sealed class AppCompanionData(MachineRegistry computers, IUiDispatcher ui
     public string? PreferredAgent => null;
 
     public async ValueTask<IReadOnlyList<TerminalSnapshot>> TerminalsAsync(CancellationToken cancel) =>
-        await OnUiAsync<IReadOnlyList<TerminalSnapshot>>(() => [.. computers.All.Where(m => m.CoreId is not null).SelectMany(m => m.Terminals.Items.Select(i => Snapshot(m, i)))]).ConfigureAwait(false);
+        // None of a computer the person disconnected, also where another core reaches it as one of its machines (D124).
+        await OnUiAsync<IReadOnlyList<TerminalSnapshot>>(() => computers.All.Where(m => m.CoreId is not null)
+            .SelectMany(m => m.Terminals.Items.Where(i => computers.Reached(m, i.Address)?.IsOff != true).Select(i => Snapshot(m, i))).ToList()).ConfigureAwait(false);
 
     public ValueTask<IReadOnlyList<HistoryEntry>> HistoryAsync(CancellationToken cancel) =>
         new(HistoryArchive.ReadAll(settingsFolder, computers.All.Select(m => m.CoreId).OfType<string>()).Select(a => a.Entry).ToList());

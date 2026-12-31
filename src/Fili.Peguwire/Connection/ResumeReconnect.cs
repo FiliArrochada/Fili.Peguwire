@@ -42,7 +42,7 @@ public sealed class ResumeReconnect(MachineRegistry computers, TimeProvider? clo
     void OnState(Machine machine, HerdrConnectionStateChange change)
     {
         lock (_gate)
-            if (!ShouldRetry(change, _resumedAt, _clock.GetUtcNow()) || !_dialled.Add(machine))
+            if (machine.IsOff || !ShouldRetry(change, _resumedAt, _clock.GetUtcNow()) || !_dialled.Add(machine))
                 return;
         Retry(machine, change);
     }
@@ -56,7 +56,8 @@ public sealed class ResumeReconnect(MachineRegistry computers, TimeProvider? clo
             _resumedAt = _clock.GetUtcNow();
             _dialled.Clear();
             foreach (var machine in computers.All)
-                if (machine.Supervisor.StateDetails is { } now && CarrierWatch.WaitsForPerson(now) && _dialled.Add(machine))
+                // Never one the person disconnected (D124): that one waits for their Connect alone.
+                if (!machine.IsOff && machine.Supervisor.StateDetails is { } now && CarrierWatch.WaitsForPerson(now) && _dialled.Add(machine))
                     waiting.Add((machine, now));
         }
         foreach (var (machine, now) in waiting)

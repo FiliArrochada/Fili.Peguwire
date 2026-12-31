@@ -62,9 +62,18 @@ public sealed class SettingsFlow(SettingsStore settings, Func<IReadOnlyList<Mach
         bool Has(IReadOnlyList<ConnectionProfile> list, string id) => list.Any(c => c.Paired?.Id == id);
         // The link mark is the store's, not the window's (a link made or taken back meanwhile stays so), and a
         // rename in the window drops it: hc's link names the computer.
-        ConnectionProfile Marked(ConnectionProfile c) => c.Paired is { } p && now.FirstOrDefault(n => n.Paired?.Id == p.Id) is { } current
-            ? c with { Linked = current.Linked == true && current.Name == c.Name ? true : null }
-            : c;
+        // So is being disconnected by the person (D124), which the window never shows: kept for the same connection,
+        // a joined computer by its pairing id, another by its name or its command, either of which the window may change.
+        ConnectionProfile Marked(ConnectionProfile c)
+        {
+            var current = c.Paired is { } p ? now.FirstOrDefault(n => n.Paired?.Id == p.Id)
+                : now.FirstOrDefault(n => n.Paired is null && n.Name == c.Name) ?? now.FirstOrDefault(n => n.Paired is null && n.Command == c.Command);
+            return current is null ? c : c with
+            {
+                Linked = c.Paired is null ? c.Linked : current.Linked == true && current.Name == c.Name ? true : null,
+                Off = current.Off,
+            };
+        }
         return saved.Where(c => c.Paired is null || Has(now, c.Paired.Id)).Select(Marked)
             .Concat(now.Where(c => c.Paired is { } p && !Has(opened, p.Id) && !Has(saved, p.Id)))
             .ToList();

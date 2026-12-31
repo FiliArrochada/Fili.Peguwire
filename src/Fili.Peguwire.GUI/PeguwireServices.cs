@@ -75,7 +75,8 @@ public static class PeguwireServices
             p.GetRequiredService<MachinesViewModel>(), p.GetRequiredService<ITerminalActions>(),
             p.GetRequiredService<Pasture.FlockStore>()));
         services.AddSingleton(p => start.AllComputers
-            ? new MachineRegistry(p.GetRequiredService<Machine>(), () => settings.Current.Connections, p.GetRequiredService<MachineFactory>().Create)
+            ? new MachineRegistry(p.GetRequiredService<Machine>(), () => settings.Current.Connections, p.GetRequiredService<MachineFactory>().Create,
+                (profile, off) => settings.Update(s => s with { Connections = ConnectionProfile.Turned(s.Connections, profile, off) }))
             : new MachineRegistry(p.GetRequiredService<Machine>()));
         // Each pane reads the font when it opens: a saved change shows when the panes reattach.
         services.AddSingleton<Func<ITerminalView>>(() => new DevolutionsTerminalView(settings.Current.FontFace, settings.Current.FontSize));

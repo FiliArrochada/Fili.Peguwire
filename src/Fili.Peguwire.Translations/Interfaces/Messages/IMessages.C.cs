@@ -30,6 +30,10 @@ public partial interface IMessages
     string Conn_ConnectingTo { get; }
     string Conn_CannotReachVia { get; }
     string Conn_DisconnectedFrom { get; }
+    string Conn_TurnedOff { get; }
+    string Conn_TurnedOffNote { get; }
+    string Conn_Connect { get; }
+    string Conn_Disconnect { get; }
     string Conn_Lost { get; }
     string Conn_Connecting { get; }
     string Conn_NoAnswer { get; }

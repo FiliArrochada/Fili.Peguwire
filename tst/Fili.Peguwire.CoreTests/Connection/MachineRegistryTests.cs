@@ -25,9 +25,9 @@ public sealed class MachineRegistryTests : IDisposable
     public MachineRegistryTests() => _settings = new SettingsStore(Path.Combine(_dir.Path, "settings.json"));
 
     /// <summary>A computer whose connection never answers: nothing is run, nothing is reached.</summary>
-    Machine Make(string key, ConnectionProfile? profile)
+    Machine Make(string key, ConnectionProfile? profile, IHerdrTransport? carrier = null)
     {
-        var options = new HerdrOptions { Carrier = new Nowhere(), FirstAttempts = 1, MirrorTerminals = false };
+        var options = new HerdrOptions { Carrier = carrier ?? new Nowhere(), FirstAttempts = 1, MirrorTerminals = false };
         var supervisor = new ConnectionSupervisor(options);
         var active = new ActiveConnection(profile);
         var machine = new Machine(key, active, supervisor, new ConnectionViewModel(supervisor, Options.Create(options), _settings, _ui, active),
@@ -252,5 +252,82 @@ public sealed class MachineRegistryTests : IDisposable
     {
         public string Description => "nowhere";
         public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default) => throw new IOException("No route to host.");
+    }
+
+    /// <summary>Counts every dial of the computers it carries; none answers.</summary>
+    sealed class Counting : IHerdrTransport
+    {
+        int _dials;
+        public int Dials => Volatile.Read(ref _dials);
+        public string Description => "counting";
+
+        public ValueTask<Stream> OpenAsync(CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _dials);
+            throw new IOException("No route to host.");
+        }
+    }
+
+    /// <summary>A window that keeps disconnections as Settings does (<see cref="ConnectionProfile.Turned"/>), its computers on <paramref name="carrier"/>.</summary>
+    MachineRegistry TurningRegistry(IHerdrTransport carrier) =>
+        new(Make(Machine.LocalKey, null), () => _profiles, p => Make(Machine.ProfileKey(p.Name), p, carrier),
+            (p, off) => _profiles = ConnectionProfile.Turned(_profiles, p, off));
+
+    [Fact]
+    public async Task A_computer_the_person_disconnected_is_never_dialled_even_after_a_restart_until_they_connect_it()
+    {
+        // D124: "i wnat to disconnect it, and not connect until i [do] it".
+        var carrier = new Counting();
+        _profiles = [new("box", "ssh box hc connect") { Off = true }];
+        using (var registry = TurningRegistry(carrier))
+        {
+            registry.Reconcile();
+            var box = registry.Find("profile:box")!;
+            Assert.True(box.IsOff);
+            Assert.Equal(Tr.Conn_TurnedOff, box.Connection.Footer);
+            Assert.Equal(Tr.Conn_Connect, box.Connection.ActionText);
+            Assert.False(registry.CanTurnOff(box));
+            await Task.Delay(200);
+            Assert.Equal(0, carrier.Dials);
+        }
+
+        // A restart reads the same connections: still not dialled.
+        using var again = TurningRegistry(carrier);
+        again.Reconcile();
+        await Task.Delay(200);
+        Assert.Equal(0, carrier.Dials);
+
+        // Its Connect (the Machines pane's button) brings it back: a new computer, dialled, and so saved.
+        again.Find("profile:box")!.Connection.RetryCommand.Execute(null);
+        var back = again.Find("profile:box")!;
+        Assert.False(back.IsOff);
+        Assert.Null(_profiles.Single().Off);
+        for (var i = 0; i < 100 && carrier.Dials == 0; i++)
+            await Task.Delay(20);
+        Assert.True(carrier.Dials > 0);
+    }
+
+    [Fact]
+    public void Disconnect_leaves_a_saved_connections_computer_and_keeps_it_so_but_never_this_computer()
+    {
+        _profiles = [new("box", "ssh box hc connect"), new("vm", "ssh vm hc connect")];
+        using var registry = TurningRegistry(new Nowhere());
+        registry.Reconcile();
+        var box = registry.Find("profile:box")!;
+        var changed = 0;
+        registry.Changed += () => changed++;
+        Assert.True(registry.CanTurnOff(box));
+        Assert.False(registry.CanTurnOff(registry.Primary));
+
+        registry.Turn(box, off: true);
+
+        Assert.Equal(1, changed);
+        Assert.NotSame(box, registry.Find("profile:box"));
+        Assert.True(registry.Find("profile:box")!.IsOff);
+        Assert.Equal([true, null], _profiles.Select(p => p.Off));
+        // This computer is never disconnected this way: nothing to keep it in.
+        registry.Turn(registry.Primary, off: true);
+        Assert.False(registry.Primary.IsOff);
+        Assert.Equal(1, changed);
     }
 }

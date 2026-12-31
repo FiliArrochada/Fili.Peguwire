@@ -1630,6 +1630,22 @@ public sealed partial class MainViewModelTests : IAsyncDisposable
         Assert.Equal([("box", (bool?)true), ("desk", null), ("lab2", null)], kept.Select(c => (c.Name, c.Linked)));
     }
 
+    [Fact]
+    public void A_computer_disconnected_or_connected_again_while_settings_were_open_stays_so_whatever_the_window_changed()
+    {
+        // D124: Settings never shows the mark, so it keeps the store's, for a joined computer (by pairing id) and a
+        // command connection renamed in the window (by its command) or with its command changed (by its name).
+        static Connection.ConnectionProfile Joined(string name, string id, bool? off) =>
+            new(name, "") { Paired = new(name, "10.0.0.5", 22, "me", "ssh-ed25519 AAAA", id, "ssh"), Off = off };
+        IReadOnlyList<Connection.ConnectionProfile> opened = [Joined("box", "a1", null), new("vm", "ssh vm hc connect"), new("lab", "ssh lab hc connect") { Off = true }];
+        IReadOnlyList<Connection.ConnectionProfile> now = [Joined("box", "a1", true), new("vm", "ssh vm hc connect") { Off = true }, new("lab", "ssh lab hc connect")];
+        IReadOnlyList<Connection.ConnectionProfile> saved = [Joined("box", "a1", null), new("vm2", "ssh vm hc connect"), new("lab", "ssh -p 2 lab hc connect") { Off = true }];
+
+        var kept = SettingsFlow.SavedConnections(opened, saved, now);
+
+        Assert.Equal([("box", (bool?)true), ("vm2", true), ("lab", null)], kept.Select(c => (c.Name, c.Off)));
+    }
+
     /// <summary>A core holding one link, to the computer <paramref name="computer"/>, as hc lists it.</summary>
     sealed class OneLinkCore(string computer) : Pairing.IMachineLinker
     {

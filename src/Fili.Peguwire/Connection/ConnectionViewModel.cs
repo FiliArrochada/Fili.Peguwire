@@ -86,6 +86,12 @@ public sealed partial class ConnectionViewModel : ObservableObject
     public event Action? PairRequested;
 
     /// <summary>
+    /// The button asks to connect a computer the person disconnected (<see cref="ConnectionProfile.Off"/>): the registry
+    /// connects it again (<see cref="MachineRegistry.Turn"/>).
+    /// </summary>
+    public event Action? ConnectRequested;
+
+    /// <summary>
     /// Whether there is a core to reach at all: false where this platform cannot reach one, and on a
     /// phone or a page paired with no computer, which has no core of its own (<see cref="CoreAccess.OnComputer"/>).
     /// </summary>
@@ -152,6 +158,12 @@ public sealed partial class ConnectionViewModel : ObservableObject
             return;
         }
 
+        if (_profile?.Off == true)
+        {
+            ConnectRequested?.Invoke();
+            return;
+        }
+
         // The person asks again: a question about this connection they declined is shown again, and a
         // computer that turned this device away is dialled again.
         if (_profile is { } profile)
@@ -188,6 +200,14 @@ public sealed partial class ConnectionViewModel : ObservableObject
             (Footer, Banner, HasBanner, HasAction, IsConnected, ActionText) =
                 (Tr.Conn_NotPaired, _browser ? Tr.Conn_NotPairedNoteBrowser : Tr.Conn_NotPairedNote, true, true, false, Tr.Conn_Pair);
             ActionIcon = _browser ? Material.Icons.MaterialIconKind.ContentPaste : Material.Icons.MaterialIconKind.QrcodeScan;
+            return;
+        }
+
+        if (_profile?.Off == true)
+        {
+            // Disconnected by the person (D124): never dialled, so no state of the supervisor's to tell; Connect brings it back.
+            (Footer, Banner, HasBanner, HasAction, IsConnected, ActionText) = (Tr.Conn_TurnedOff, Tr.Conn_TurnedOffNote, true, true, false, Tr.Conn_Connect);
+            ActionIcon = Material.Icons.MaterialIconKind.LanConnect;
             return;
         }
 

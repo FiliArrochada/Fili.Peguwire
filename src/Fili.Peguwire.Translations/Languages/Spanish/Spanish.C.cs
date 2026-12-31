@@ -30,6 +30,10 @@ public partial class Spanish
     public string Conn_ConnectingTo => "Conectando con {0}…";
     public string Conn_CannotReachVia => "No se puede llegar a {0}: {1}{2}. Al reintentar se repiten las preguntas que rechazó.";
     public string Conn_DisconnectedFrom => "Desconectado de {0}";
+    public string Conn_TurnedOff => "Desconectado por usted";
+    public string Conn_TurnedOffNote => "Usted desconectó este ordenador: sigue así, incluso tras reiniciar, y ninguno de sus terminales se muestra aquí. Siguen en marcha allí. Conectar lo trae de vuelta.";
+    public string Conn_Connect => "Conectar";
+    public string Conn_Disconnect => "Desconectar";
     public string Conn_Lost => "Se perdió la conexión con {0}{1}. Sus terminales siguen en marcha salvo que su core también se haya detenido: desde aquí ambos casos se ven igual. Nada se reconecta solo; Reconectar inicia Herdr Core allí si estaba detenido.";
     public string Conn_Connecting => "Conectando…";
     public string Conn_NoAnswer => "{0} no respondió";

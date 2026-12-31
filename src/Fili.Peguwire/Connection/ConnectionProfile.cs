@@ -31,8 +31,18 @@ public sealed record ConnectionProfile(string Name, string Command)
     /// </summary>
     public bool? Linked { get; init; }
 
+    /// <summary>
+    /// The person disconnected it (owner, D124): true until they connect it again. Meanwhile it is never dialled, by
+    /// a start, a restart or anything that dials by itself, and none of its terminals shows anywhere.
+    /// </summary>
+    public bool? Off { get; init; }
+
     /// <summary>The same core reached the same way (the badge may differ): changing only the badge keeps the connection.</summary>
     public bool SameReach(ConnectionProfile? other) => other is not null && other.Name == Name && other.Command == Command && other.Paired == Paired;
+
+    /// <summary><paramref name="all"/> with <paramref name="profile"/>'s computer disconnected (<paramref name="off"/>) or connected again.</summary>
+    public static List<ConnectionProfile> Turned(IReadOnlyList<ConnectionProfile> all, ConnectionProfile profile, bool off) =>
+        all.Select(c => c.SameReach(profile) ? c with { Off = off ? true : null } : c).ToList();
 
     /// <summary>The arguments, program first; null when the line is empty or its quotes don't close.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

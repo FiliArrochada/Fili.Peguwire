@@ -19,7 +19,7 @@ public partial class MainViewModel
     internal IReadOnlyList<MenuEntry>? RowMenu(object node, IShellView view) => node switch
     {
         TerminalItemViewModel terminal => TerminalMenu(terminal, view),
-        Connection.ComputerNodeViewModel computer => [new(Tr.Board_Open, () => { OpenBoard(computer.Machine); return Task.CompletedTask; }, Glyph: MenuGlyph.ViewDashboardOutline)],
+        Connection.ComputerNodeViewModel computer => ComputerMenu(computer.Machine),
         WorkspaceGroupViewModel { WorkspaceId: { } id } group when !IsLayoutReadOnly => WorkspaceMenu(group, id, view),
         _ => null,
     };
@@ -86,6 +86,19 @@ public partial class MainViewModel
             items.Add(new MenuEntry(Tr.Handoff_Menu, () => view.ConfirmStartFresh(terminal), Glyph: MenuGlyph.Autorenew));
         items.Add(new MenuEntry(Tr.Menu_End, () => view.ConfirmEnd(terminal), !terminal.IsEnded, MenuGlyph.StopCircleOutline));
         items.Add(new MenuEntry(Tr.Menu_RemoveFromList, () => view.ConfirmRemove(terminal), terminal.IsEnded, MenuGlyph.DeleteOutline));
+        return items;
+    }
+
+    /// <summary>
+    /// A computer's: its Board page (design 38 §5) and, for a saved connection's, Disconnect (D124), which leaves it
+    /// (its programs run on there) until the person connects it again from the Machines pane. No confirmation:
+    /// nothing ends, and Connect undoes it.
+    /// </summary>
+    List<MenuEntry> ComputerMenu(Connection.Machine machine)
+    {
+        var items = new List<MenuEntry> { new(Tr.Board_Open, () => { OpenBoard(machine); return Task.CompletedTask; }, Glyph: MenuGlyph.ViewDashboardOutline) };
+        if (Computers.CanTurnOff(machine))
+            items.Add(new(Tr.Conn_Disconnect, () => { Computers.Turn(machine, off: true); return Task.CompletedTask; }, Glyph: MenuGlyph.LanDisconnect));
         return items;
     }
 

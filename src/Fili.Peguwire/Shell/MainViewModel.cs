@@ -144,7 +144,8 @@ public sealed partial class MainViewModel : ObservableObject
         // picks the computer to show: the one shown last may be a saved connection, and this
         // computer's panes must not attach first only to detach at once.
         computers.Reconcile();
-        _current = computers.Find(settings.Current.LastComputer ?? "") ?? primary;
+        // Never one the person disconnected (D124): it has nothing to show.
+        _current = computers.Find(settings.Current.LastComputer ?? "") is { IsOff: false } last ? last : primary;
         // Saved templates (design 33 §4.5): a copy on each computer's core, kept in step, shown merged.
         SavedTemplates = new SavedTemplatesSync(() => _templateStores.Values.ToList());
         _newTerminals = new NewTerminalFlow(computers, settings, ui, SavedTemplates, (request, on) => StartTerminalAsync(request, on),
@@ -287,20 +288,18 @@ public sealed partial class MainViewModel : ObservableObject
     /// A computer's terminals as the window lists them: all of them but those of its core's machines
     /// (<c>hc machine add</c>, addresses <c>machine/tN</c>) that are themselves a computer connected in
     /// this window, such as one reached through Peguwire's bridge: those are listed there, under their own
-    /// computer, not twice. Should that computer drop, they come back here, still reachable this way.
+    /// computer, not twice. Should that computer drop, they come back here, still reachable this way; one the
+    /// person disconnected shows them nowhere (D124).
     /// </summary>
     internal IEnumerable<TerminalItemViewModel> ShownItems(Machine machine) =>
-        machine.Terminals.Items.Where(item => !ShownDirectly(machine, item));
+        machine.IsOff ? [] : machine.Terminals.Items.Where(item => !Computers.ListedElsewhere(machine, item.Address));
 
-    bool ShownDirectly(Machine owner, TerminalItemViewModel item)
-    {
-        var slash = item.Address.IndexOf('/');
-        if (slash <= 0)
-            return false;
-        var name = item.Address[..slash];
-        return owner.Joined.Items.FirstOrDefault(m => m.Name == name)?.CoreId is { Length: > 0 } core
-            && Computers.All.Any(other => other != owner && other.Connection.IsConnected && other.KnownCoreId == core);
-    }
+    /// <summary>
+    /// A pane value naming a terminal no pane shows: one of a computer the person disconnected, reached directly or
+    /// through another core's machine (D124). Its pane stays empty and its tab goes.
+    /// </summary>
+    bool OffPane(string pane) =>
+        Resolve(pane) is ({ } machine, var address) && (machine.IsOff || Computers.Reached(machine, address)?.IsOff == true);
 
     /// <summary>The actions of the computer <paramref name="item"/> is on.</summary>
     ITerminalActions ActionsOf(TerminalItemViewModel item) => item.Owner?.Actions ?? _actions;
@@ -890,9 +889,10 @@ public sealed partial class MainViewModel : ObservableObject
                 Reached(Tips.States);
             else if (all.Count > 0)
                 Reached(Tips.Palette);
-            Pasture.Sync(Computers.All.Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
+            // A computer the person disconnected has no farm, house or sheep (D124).
+            Pasture.Sync(Computers.All.Where(m => !m.IsOff).Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
             // A phone or a page paired with nothing has no core to draw: no house, no Reconnect.
-            Valley.Sync(Computers.All.Where(m => m.Connection.HasCore && Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
+            Valley.Sync(Computers.All.Where(m => !m.IsOff && m.Connection.HasCore && Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
             SyncTreeSelection();
             StatusBar.Sync(all);
             _alerts.Check(all, ShowsPasture);
@@ -1071,7 +1071,9 @@ public sealed partial class MainViewModel : ObservableObject
             var pane = wanted[i];
             // The pane's terminal and its computer: another computer's attaches through that computer's
             // connection and waits for it while it is away; one this window lacks stays unattached.
-            var (machine, address) = pane is null ? (null, null) : Resolve(pane);
+            // One of a computer the person disconnected: the pane shows nothing at all (D124).
+            var off = pane is not null && OffPane(pane);
+            var (machine, address) = pane is null || off ? (null, null) : Resolve(pane);
             // Its own colours over its workspace's, its own font size over Settings': set when it attaches,
             // so a change attaches it again (the program runs on).
             var own = machine is null || address is null ? null : machine.Store.Document.Looks?.GetValueOrDefault(address);
@@ -1086,7 +1088,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             slot.Item = machine is null || address is null ? null : machine.Terminals.Find(address);
             slot.Away = machine is not null && machine != Computers.Primary ? machine : null;
-            slot.Note = pane is not null && machine is null ? Fmt(Tr.Pane_UnknownComputer, address!) : "";
+            slot.Note = pane is not null && machine is null && !off ? Fmt(Tr.Pane_UnknownComputer, Resolve(pane).Address) : "";
             slot.Title = slot.Item is { } item ? $"{item.Title} · {item.Address}" : address ?? Tr.Pane_Empty;
             // One pane at a time shows no pane header and no focus accent: the switcher says which.
             slot.OnePane = OnePane;
@@ -1098,7 +1100,8 @@ public sealed partial class MainViewModel : ObservableObject
                 + (machine is not null && machine != _current ? $", {machine.Name}" : "")
                 + (count > 1 ? Fmt(Tr.Pane_Position, readingOrder.IndexOf(i) + 1, count) : "");
             slot.Pane?.SetAccessibleName(slot.AccessibleName);
-            SyncTabs(slot, tab!.StackAt(i), pane);
+            // A disconnected computer's terminal has no tab either (D124).
+            SyncTabs(slot, tab!.StackAt(i).Where(r => !OffPane(r)).ToList(), pane);
         }
 
         NotifyPaneSwitcher();

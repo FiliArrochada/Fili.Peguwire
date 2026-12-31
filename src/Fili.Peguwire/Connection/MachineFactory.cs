@@ -58,8 +58,10 @@ public sealed class MachineFactory(SettingsStore settings, IUiDispatcher ui, ILo
         // A joined computer's Give access dialog waits to see this device arrive.
         if (profile.Paired is { } joined)
             Pairing.DeviceArrival.Announce(supervisor, () => joined.Id, loggers.CreateLogger(typeof(Pairing.DeviceArrival)));
-        // A computer reached through an open Remote Desktop session is dialled again when one opens.
-        CarrierWatch.For(supervisor, options.Carrier);
+        // A computer reached through an open Remote Desktop session is dialled again when one opens; never one
+        // the person disconnected (D124).
+        if (profile.Off != true)
+            CarrierWatch.For(supervisor, options.Carrier);
         var active = new ActiveConnection(profile);
         var actions = new CoreTerminalActions(supervisor, loggers.CreateLogger<CoreTerminalActions>());
         return new Machine(Machine.ProfileKey(profile.Name), active, supervisor,

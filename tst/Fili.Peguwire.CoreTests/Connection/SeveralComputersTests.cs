@@ -166,6 +166,64 @@ public sealed class SeveralComputersTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_computer_the_person_disconnected_shows_none_of_its_terminals_anywhere_and_waits_with_Connect()
+    {
+        // D124: "the terminals should not be showing when its disconnected", also those this core reaches as one of
+        // its machines (hc machine add), which a computer that merely dropped shows here again (test above).
+        var off = Make(Machine.ProfileKey("away"), new ConnectionProfile("away", "ssh away hc connect") { Off = true }, new RecordingActions());
+        (_here.KnownCoreId, off.KnownCoreId) = ("core-a", "core-o");
+        var vm = new MainViewModel(new MachineRegistry(_here, off), _settings, _ui, () => new QuietView(), NullLoggerFactory.Instance,
+            new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        _here.Connection.IsConnected = true;
+        _here.Joined.Apply([new MachineView { Name = "away-m", Target = "bridge", Id = "core-o", Host = "away", Version = "0.1.22", State = "connected" }]);
+        HereInWorkspace();
+        _here.Terminals.Sync(new Dictionary<string, Terminal>
+        {
+            ["t1"] = T("t1", status: "blocked") with { Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "w-a" } },
+            ["away-m/t2"] = T("away-m/t2", status: "blocked"),
+        });
+
+        Assert.DoesNotContain(_here.Tree.Loose, t => t.Address == "away-m/t2");
+        Assert.Equal(1, vm.StatusBar.LiveCount);
+        Assert.DoesNotContain(vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>(), n => n.Machine == off);
+        IComputerLine line = Assert.Single(vm.MachinesPane.AwayComputers);
+        Assert.Same(off, ((ComputerRowViewModel)line).Machine);
+        Assert.Equal(Localization.Texts.Tr.Conn_Connect, line.ReconnectText);
+
+        // A pane holding one, reached either way, shows nothing: no terminal, no note, no tab.
+        vm.SelectedNode = _here.Terminals.Find("t1");
+        await vm.DropAsync("away-m/t2", 0, SplitSide.Right, null);
+        await vm.DropAsync("@core-o:t5", 0, SplitSide.Bottom, null);
+        Assert.Equal(3, vm.Slots.Count);
+        Assert.All(vm.Slots.Where(s => s.Ref != "t1"), s => Assert.Equal((null, null, "", 0), (s.Item, s.Pane, s.Note, s.Tabs.Count)));
+        await vm.CloseAsync();
+    }
+
+    [Fact]
+    public async Task A_saved_connections_computer_row_offers_Disconnect_and_this_computers_does_not()
+    {
+        List<ConnectionProfile> profiles = [new("box", "ssh box hc connect")];
+        var vm = new MainViewModel(new MachineRegistry(_here, () => profiles, p => Make(Machine.ProfileKey(p.Name), p, new RecordingActions()),
+                (p, off) => profiles = ConnectionProfile.Turned(profiles, p, off)),
+            _settings, _ui, () => new QuietView(), NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, _ui), new NoWindowLauncher());
+        var box = vm.Computers.Find("profile:box")!;
+        await box.Supervisor.DisposeAsync();   // started by the registry; stopped so no late state refreshes mid-test
+        (_here.Connection.IsConnected, box.Connection.IsConnected) = (true, true);
+        var view = new RecordingShellView();
+        vm.Attach(view);
+        var nodes = vm.Sidebar.TreeRoots.OfType<ComputerNodeViewModel>().ToList();
+
+        Assert.DoesNotContain(vm.RowMenu(nodes.Single(n => n.Machine == _here))!, e => e.Header == Localization.Texts.Tr.Conn_Disconnect);
+        var disconnect = vm.RowMenu(nodes.Single(n => n.Machine == box))!.Single(e => e.Header == Localization.Texts.Tr.Conn_Disconnect);
+        Assert.Equal(MenuGlyph.LanDisconnect, disconnect.Glyph);
+        await disconnect.Run!();
+
+        Assert.True(vm.Computers.Find("profile:box")!.IsOff);
+        Assert.Equal(true, profiles.Single().Off);
+        await vm.CloseAsync();
+    }
+
+    [Fact]
     public void A_computer_that_is_also_a_core_machine_waits_in_the_Machines_pane_once()
     {
         // Paired, box is a computer here and a machine of this core (hc machine add, through the bridge).

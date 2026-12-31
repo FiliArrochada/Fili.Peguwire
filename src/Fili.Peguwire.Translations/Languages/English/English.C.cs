@@ -30,6 +30,10 @@ public partial class English
     public string Conn_ConnectingTo => "Connecting to {0}…";
     public string Conn_CannotReachVia => "Cannot reach {0}: {1}{2}. Retrying asks again any question you turned down.";
     public string Conn_DisconnectedFrom => "Disconnected from {0}";
+    public string Conn_TurnedOff => "Disconnected by you";
+    public string Conn_TurnedOffNote => "You disconnected this computer: it stays so, even after a restart, and none of its terminals shows here. They keep running there. Connect brings it back.";
+    public string Conn_Connect => "Connect";
+    public string Conn_Disconnect => "Disconnect";
     public string Conn_Lost => "Lost the connection to {0}{1}. Its terminals keep running unless its core stopped too: from here the two look the same. Nothing reconnects on its own; Reconnect starts Herdr Core there if it was stopped.";
     public string Conn_Connecting => "Connecting…";
     public string Conn_NoAnswer => "{0} did not answer";

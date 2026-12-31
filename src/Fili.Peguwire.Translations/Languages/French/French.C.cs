@@ -30,6 +30,10 @@ public partial class French
     public string Conn_ConnectingTo => "Connexion à {0}…";
     public string Conn_CannotReachVia => "Impossible d’atteindre {0}\u00A0: {1}{2}. Réessayer repose les questions que vous avez refusées.";
     public string Conn_DisconnectedFrom => "Déconnecté de {0}";
+    public string Conn_TurnedOff => "Déconnecté par vous";
+    public string Conn_TurnedOffNote => "Vous avez déconnecté cet ordinateur\u00A0: il le reste, même après un redémarrage, et aucun de ses terminaux ne s’affiche ici. Ils continuent là-bas. Connecter le ramène.";
+    public string Conn_Connect => "Connecter";
+    public string Conn_Disconnect => "Déconnecter";
     public string Conn_Lost => "Connexion à {0} perdue{1}. Ses terminaux continuent sauf si son core s’est arrêté aussi : d’ici, les deux se ressemblent. Rien ne se reconnecte tout seul ; Reconnecter démarre Herdr Core là-bas s’il était arrêté.";
     public string Conn_Connecting => "Connexion…";
     public string Conn_NoAnswer => "{0} n’a pas répondu";
