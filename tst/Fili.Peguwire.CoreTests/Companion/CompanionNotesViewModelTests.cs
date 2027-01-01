@@ -51,6 +51,10 @@ public sealed class CompanionNotesViewModelTests : IDisposable
         Assert.False(notes.DraftFromConversation);
         notes.Draft = "my own";
         notes.Save();
-        Assert.Equal(new[] { NoteSource.Person, NoteSource.Conversation }, store.Notes().OrderByDescending(n => n.Made).Select(n => n.Source));
+        // Matched by words, not by Made: both saves can fall in one clock tick.
+        var saved = store.Notes().ToDictionary(n => n.Text, n => n.Source);
+        Assert.Equal(2, saved.Count);
+        Assert.Equal(NoteSource.Conversation, saved["use port 8080"]);
+        Assert.Equal(NoteSource.Person, saved["my own"]);
     }
 }
