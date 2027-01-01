@@ -15,6 +15,9 @@
          here loads types by reflection (the JSON is source-generated). -->
     <PublishTrimmed>true</PublishTrimmed>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Size over speed: the program reaches each computer through the core's file.write, which takes
+         at most 8 MB (build/reporters.cs checks it), and the win-x64 build passed that at 0.11.3. -->
+    <OptimizationPreference>Size</OptimizationPreference>
   </PropertyGroup>
 
   <ItemGroup>
