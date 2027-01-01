@@ -66,6 +66,12 @@ public sealed record ComputerChoice(string Key, string Name, bool Remote)
 public sealed record ProposedStart(string ComputerKey, string Folder, string CommandLine, string Agent, string Task,
     Func<bool, string?> Confirm, Action Withdraw, Func<Action, IDisposable>? WhenWithdrawn = null);
 
+/// <summary>
+/// An agent to start on a piece of work (design 40 §4): its task filled in, and its folder when one is known. Only fills
+/// the dialog: the person picks the agent, sees the line and starts it.
+/// </summary>
+public sealed record AgentTaskStart(string Task, string? Folder);
+
 /// <summary>What the dialog asks for: the run options, and where to show the terminal.</summary>
 /// <param name="Options">For <c>terminal.run</c>.</param>
 /// <param name="Workspace">The workspace it joins (also its label), null for none.</param>
@@ -337,6 +343,15 @@ public sealed partial class NewTerminalViewModel : ObservableObject
             Folder = folder;
         if (choose)
             Program = NewTerminalProgram.Agent;
+    }
+
+    /// <summary>The dialog on Agent with <paramref name="start"/>'s task, and its folder when it has one (design 40 §4).</summary>
+    public void StartOn(AgentTaskStart start)
+    {
+        Program = NewTerminalProgram.Agent;
+        AgentTask = start.Task;
+        if (start.Folder is { Length: > 0 } folder)
+            Folder = folder;
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -67,6 +68,11 @@ public sealed record BoardDocument
     [JsonPropertyName("at")]
     public long At { get; init; }
 
+    /// <summary>The id the next queued item gets (design 40 §2): ids are never given twice on one board.</summary>
+    [JsonPropertyName("next_item")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int NextItem { get; init; }
+
     /// <summary>Fields a newer build wrote, kept on every write.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
@@ -94,11 +100,24 @@ public sealed record BoardDocument
     /// than <see cref="EndedGrantKept"/> before <paramref name="now"/>. Every write prunes, so an ended terminal's
     /// line goes with the next write.
     /// </summary>
-    public BoardDocument Pruned(IReadOnlySet<string> live, long now) => this with
+    public BoardDocument Pruned(IReadOnlySet<string> live, long now) => (this with
     {
         Tasks = Tasks.Where(t => live.Contains(t.Key)).ToDictionary(t => t.Key, t => t.Value),
         Grants = Grants.Where(g => now - g.Until <= (long)EndedGrantKept.TotalMilliseconds).ToList(),
-    };
+    }).Numbered();
+
+    /// <summary>
+    /// This document with an id on every queue item (design 40 §2): an item an older build queued gets the next one,
+    /// in lane then queue order, and <see cref="NextItem"/> stays past every id given.
+    /// </summary>
+    public BoardDocument Numbered()
+    {
+        var next = Math.Max(NextItem, Lanes.SelectMany(l => l.Queue).Select(i => i.Id).DefaultIfEmpty(0).Max() + 1);
+        if (Lanes.All(l => l.Queue.All(i => i.Id > 0)))
+            return next == NextItem ? this : this with { NextItem = next };
+        var lanes = Lanes.Select(l => l with { Queue = l.Queue.Select(i => i.Id > 0 ? i : i with { Id = next++ }).ToList() }).ToList();
+        return this with { Lanes = lanes, NextItem = next };
+    }
 
     // ── the lead's part ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -125,8 +144,11 @@ public sealed record BoardDocument
     public BoardChange WithoutLane(string name) =>
         IndexOf(name) < 0 ? NoLane(name) : BoardChange.To(this with { Lanes = Lanes.Where(l => l.Name != name.Trim()).ToList() });
 
-    /// <summary>Adds an item to the end of <paramref name="lane"/>'s queue, meant for <paramref name="forWhom"/> when given.</summary>
-    public BoardChange Queue(string lane, string text, string? forWhom)
+    /// <summary>
+    /// Adds an item to the end of <paramref name="lane"/>'s queue, meant for <paramref name="forWhom"/> when given, waiting
+    /// on the items whose ids are <paramref name="needs"/> (each still on the board; design 40 §2). It gets the next id.
+    /// </summary>
+    public BoardChange Queue(string lane, string text, string? forWhom, IReadOnlyList<int>? needs = null)
     {
         var at = IndexOf(lane);
         if (at < 0)
@@ -137,39 +159,120 @@ public sealed record BoardDocument
             return BoardChange.No($"--for is a role or a terminal, 1 to {MaxName} characters");
         if (Lanes[at].Queue.Count >= MaxQueue)
             return BoardChange.No($"a queue holds at most {MaxQueue} items; mark some done first");
-        return EditLane(at, l => l with { Queue = l.Queue.Append(new BoardItem { Text = OneLine(text), For = forWhom?.Trim() }).ToList() });
+        var numbered = Numbered();
+        if (numbered.Unknown(needs) is { } missing)
+            return BoardChange.No($"no item #{missing} is on the board; see peguwire board");
+        var id = numbered.NextItem;
+        var item = new BoardItem { Id = id, Text = OneLine(text), For = forWhom?.Trim(), Needs = NeedsOf(needs) };
+        var next = numbered.EditLane(at, l => l with { Queue = l.Queue.Append(item).ToList() }).Next!;
+        return BoardChange.To(next with { NextItem = id + 1 });
     }
+
+    /// <summary>Sets what item <paramref name="item"/> of <paramref name="lane"/> waits on (ids still on the board); none clears it.</summary>
+    public BoardChange SetNeeds(string lane, string item, IReadOnlyList<int> needs)
+    {
+        var numbered = Numbered();
+        if (numbered.Locate(lane, item) is not ({ } at, { } index))
+            return numbered.Missing(lane, item);
+        if (needs.Contains(numbered.Lanes[at].Queue[index].Id))
+            return BoardChange.No("an item cannot wait on itself");
+        if (numbered.Unknown(needs) is { } missing)
+            return BoardChange.No($"no item #{missing} is on the board; see peguwire board");
+        return numbered.EditItem(at, index, i => i with { Needs = NeedsOf(needs) });
+    }
+
+    /// <summary>Marks item <paramref name="item"/> of <paramref name="lane"/> blocked by something outside the board, or not.</summary>
+    public BoardChange Block(string lane, string item, bool blocked)
+    {
+        var numbered = Numbered();
+        return numbered.Locate(lane, item) is ({ } at, { } index)
+            ? numbered.EditItem(at, index, i => i with { Blocked = blocked })
+            : numbered.Missing(lane, item);
+    }
+
+    /// <summary>The item <paramref name="item"/> (its place from 1, or <c>#id</c>) names in <paramref name="lane"/>, or null.</summary>
+    public BoardItem? ItemAt(string lane, string item) =>
+        Numbered() is var numbered && numbered.Locate(lane, item) is ({ } at, { } index) ? numbered.Lanes[at].Queue[index] : null;
+
+    /// <summary>
+    /// The state of <paramref name="item"/> as read now (design 40 §2): blocked when marked so or when something it needs is
+    /// still on the board, else given once given, else ready.
+    /// </summary>
+    public BoardItemState StateOf(BoardItem item) =>
+        item.Blocked || WaitsOn(item).Count > 0 ? BoardItemState.Blocked
+        : item.GivenTo is not null ? BoardItemState.Given
+        : BoardItemState.Ready;
+
+    /// <summary>The ids <paramref name="item"/> needs that are still on the board, in its order.</summary>
+    public IReadOnlyList<int> WaitsOn(BoardItem item)
+    {
+        if (item.Needs is not { Count: > 0 } needs)
+            return [];
+        var open = Lanes.SelectMany(l => l.Queue).Select(i => i.Id).Where(i => i > 0).ToHashSet();
+        return needs.Where(open.Contains).ToList();
+    }
+
+    int? Unknown(IReadOnlyList<int>? needs)
+    {
+        if (needs is not { Count: > 0 })
+            return null;
+        var open = Lanes.SelectMany(l => l.Queue).Select(i => i.Id).ToHashSet();
+        return needs.Where(n => !open.Contains(n)).Select(n => (int?)n).FirstOrDefault();
+    }
+
+    static IReadOnlyList<int>? NeedsOf(IReadOnlyList<int>? needs) => needs is { Count: > 0 } ? needs.Distinct().ToList() : null;
+
+    /// <summary>Where <paramref name="item"/> (a place from 1, or <c>#id</c>) is in <paramref name="lane"/>: the lane's index and the item's.</summary>
+    (int? Lane, int? Item) Locate(string lane, string item)
+    {
+        var at = IndexOf(lane);
+        if (at < 0)
+            return (null, null);
+        var queue = Lanes[at].Queue;
+        if (item.StartsWith('#'))
+        {
+            if (int.TryParse(item.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+                for (var i = 0; i < queue.Count; i++)
+                    if (queue[i].Id == id)
+                        return (at, i);
+            return (at, null);
+        }
+        return int.TryParse(item, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1 && n <= queue.Count
+            ? (at, n - 1) : (at, null);
+    }
+
+    BoardChange Missing(string lane, string item) => IndexOf(lane) < 0 ? NoLane(lane) : BoardChange.No($"lane {lane} has no item {item}; see peguwire board");
+
+    BoardChange EditItem(int at, int index, Func<BoardItem, BoardItem> edit) => EditLane(at, l =>
+    {
+        var queue = l.Queue.ToList();
+        queue[index] = edit(queue[index]);
+        return l with { Queue = queue };
+    });
 
     /// <summary>
     /// Marks item <paramref name="number"/> (from 1) of <paramref name="lane"/>'s queue given to <paramref name="to"/> at
     /// <paramref name="now"/> (C16). It stays on the board until it is done, so a restarted lead sees what is out and with whom.
     /// </summary>
-    public BoardChange Give(string lane, int number, string to, long now)
+    public BoardChange Give(string lane, string item, string to, long now)
     {
-        var at = IndexOf(lane);
-        if (at < 0)
+        if (IndexOf(lane) < 0)
             return NoLane(lane);
         if (!IsName(to))
             return BoardChange.No($"--to is a role or a terminal, 1 to {MaxName} characters");
-        if (number < 1 || number > Lanes[at].Queue.Count)
-            return NoItem(lane, number);
-        return EditLane(at, l =>
-        {
-            var queue = l.Queue.ToList();
-            queue[number - 1] = queue[number - 1] with { GivenTo = to.Trim(), GivenAt = now };
-            return l with { Queue = queue };
-        });
+        var numbered = Numbered();
+        return numbered.Locate(lane, item) is ({ } at, { } index)
+            ? numbered.EditItem(at, index, i => i with { GivenTo = to.Trim(), GivenAt = now })
+            : numbered.Missing(lane, item);
     }
 
-    /// <summary>Takes item <paramref name="number"/> (from 1) out of <paramref name="lane"/>'s queue: it is done.</summary>
-    public BoardChange Done(string lane, int number)
+    /// <summary>Takes item <paramref name="item"/> (its place from 1, or <c>#id</c>) out of <paramref name="lane"/>'s queue: it is done, and the lane counts it.</summary>
+    public BoardChange Done(string lane, string item)
     {
-        var at = IndexOf(lane);
-        if (at < 0)
-            return NoLane(lane);
-        if (number < 1 || number > Lanes[at].Queue.Count)
-            return NoItem(lane, number);
-        return EditLane(at, l => l with { Queue = l.Queue.Where((_, i) => i != number - 1).ToList() });
+        var numbered = Numbered();
+        if (numbered.Locate(lane, item) is not ({ } at, { } index))
+            return numbered.Missing(lane, item);
+        return numbered.EditLane(at, l => l with { Queue = l.Queue.Where((_, i) => i != index).ToList(), Done = l.Done + 1 });
     }
 
     /// <summary>Adds a check falling due at <paramref name="due"/> (Unix milliseconds).</summary>
@@ -240,8 +343,6 @@ public sealed record BoardDocument
     }
 
     static BoardChange NoLane(string lane) => BoardChange.No($"the board has no lane {lane}; see peguwire board");
-
-    static BoardChange NoItem(string lane, int number) => BoardChange.No($"lane {lane} has no item {number}; see peguwire board");
 
     static bool IsName(string text) => text.Trim() is { Length: > 0 and <= MaxName } t && !t.Any(char.IsControl);
 
@@ -314,6 +415,11 @@ public sealed record BoardLane
     [JsonPropertyName("queue")]
     public IReadOnlyList<BoardItem> Queue { get; init; } = [];
 
+    /// <summary>How many of its items were marked done (design 40 §2).</summary>
+    [JsonPropertyName("done")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Done { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 }
@@ -321,8 +427,23 @@ public sealed record BoardLane
 /// <summary>An item of a queue: queued (maybe meant for someone), or given to someone and when, until it is done (C16).</summary>
 public sealed record BoardItem
 {
+    /// <summary>Its number on the board, never changed or given again (design 40 §2); 0 until a write numbers it.</summary>
+    [JsonPropertyName("id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Id { get; init; }
+
     [JsonPropertyName("text")]
     public string Text { get; init; } = "";
+
+    /// <summary>The ids of items it waits on; one no longer on the board is done and holds it no more.</summary>
+    [JsonPropertyName("needs")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? Needs { get; init; }
+
+    /// <summary>Marked blocked by something outside the board.</summary>
+    [JsonPropertyName("blocked")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Blocked { get; init; }
 
     /// <summary>Who it is meant for once given, when the lead said.</summary>
     [JsonPropertyName("for")]
@@ -341,6 +462,19 @@ public sealed record BoardItem
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>An item's state as read (design 40 §2); done items are off the board.</summary>
+public enum BoardItemState
+{
+    /// <summary>Queued, not given, nothing it needs open, not blocked.</summary>
+    Ready,
+
+    /// <summary>Given to someone: in progress.</summary>
+    Given,
+
+    /// <summary>Marked blocked, or something it needs is still on the board.</summary>
+    Blocked,
 }
 
 /// <summary>A check the lead means to make, and when it falls due.</summary>

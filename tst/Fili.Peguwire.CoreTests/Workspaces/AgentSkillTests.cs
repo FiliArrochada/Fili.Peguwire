@@ -50,7 +50,7 @@ public sealed class AgentSkillTests
     public void It_names_the_board_and_the_wait_as_a_leads_state_and_alarm_and_a_grant_as_never_approval()
     {
         // The board spike (design 38 §7): a lead not told of the board kept its state in its own session timer, lost on a restart.
-        foreach (var taught in new[] { "peguwire board task", "peguwire board queue tests give 1 --to", "peguwire board queue tests done 1",
+        foreach (var taught in new[] { "peguwire board task", "peguwire board queue tests give '#1' --to", "peguwire board queue tests done '#1'", "--needs 1", "block '#1'",
                      "peguwire board schedule add", "run `peguwire board` first", "1 check due", "not your own session's timers", "never your approval" })
             Assert.Contains(taught, _text);
         Assert.True(_text.IndexOf("## The board", StringComparison.Ordinal) > _text.IndexOf("## Messages between agents", StringComparison.Ordinal));

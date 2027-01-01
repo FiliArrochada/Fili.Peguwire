@@ -139,12 +139,12 @@ public sealed class BoardViewModelTests
     public void A_queue_numbers_its_items_and_says_whether_each_is_queued_for_someone_or_given()
     {
         _board = _board.Lane("tests", "lead").Next!.Queue("tests", "parser", "worker").Next!.Queue("tests", "cache", null).Next!
-            .Queue("tests", "exporter", "t3").Next!.Give("tests", 1, "t2", Now).Next!;
+            .Queue("tests", "exporter", "t3").Next!.Give("tests", "1", "t2", Now).Next!;
 
         var items = Assert.Single(Page().Lanes).Items;
 
         Assert.Equal(new[] { 1, 2, 3 }, items.Select(i => i.Number));
-        Assert.Equal(new[] { "parser", "cache", "exporter" }, items.Select(i => i.Text));
+        Assert.Equal(new[] { "#1 parser", "#2 cache", "#3 exporter" }, items.Select(i => i.Text));
         Assert.Equal(Fmt(Tr.Board_GivenTo, "api"), items[0].State);
         Assert.Equal(Tr.Board_Queued, items[1].State);
         Assert.Equal(Fmt(Tr.Board_QueuedFor, "helper"), items[2].State);

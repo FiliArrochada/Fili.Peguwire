@@ -37,6 +37,13 @@ public partial class French
     public string Pasture_StudyLiveStatus => "En direct";
     public string Pasture_StudyUnavailable => "La session demandée n’est plus disponible.";
     public string Pasture_PairHint => "Associez un ordinateur pour voir ici ses fermes.";
+    public string Pasture_WorkField => "Travail sur {0}";
+    public string Pasture_WorkReady => "Prêt à commencer";
+    public string Pasture_WorkBlocked => "Bloqué";
+    public string Pasture_WorkWaits => "Attend {0}";
+    public string Pasture_WorkDone => "Faits\u00A0: {0}";
+    public string Pasture_WorkTask => "Élément #{0} du tableau (couloir {1})\u00A0: {2}";
+    public string Pasture_WorkStart => "Lancer un agent dessus";
     public string Pasture_StudyNoContent => "L’agent ne fournit ni demandes complètes, ni historique, ni journaux, ni différences. Ouvrez le terminal pour consulter le contexte disponible.";
     public string Pasture_StudySample => "Exemple de développement — demande et données illustratives. Le terminal de démonstration n’exécute pas cette commande.";
     public string Pasture_StudyFiles => "Fichiers modifiés";

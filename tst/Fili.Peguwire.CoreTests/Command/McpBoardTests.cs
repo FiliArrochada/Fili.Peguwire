@@ -67,6 +67,29 @@ public sealed class McpBoardTests
     }
 
     [Fact]
+    public async Task The_queue_tool_sets_needs_and_the_given_terminal_blocks_and_closes_its_own_item()
+    {
+        Fine(await Call("t1", "peguwire_board_lane", """{"lane":"tests"}"""));
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"add","text":"parser"}"""));
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"add","text":"notes","needs":"1"}"""));
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"add","text":"docs"}"""));
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"needs","item":"#3","needs":"#1,#2"}"""));
+        Assert.Equal([1, 2], Board.Lanes[0].Queue[2].Needs!);
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"needs","item":"#3"}"""));
+        Assert.Null(Board.Lanes[0].Queue[2].Needs);
+        Assert.Equal([1], Board.Lanes[0].Queue[1].Needs!);
+
+        Assert.True((await Call("t2", "peguwire_board_queue", """{"lane":"tests","action":"block","item":"#1"}""")).IsError);
+        Fine(await Call("t1", "peguwire_board_queue", """{"lane":"tests","action":"give","item":"#1","to":"t2"}"""));
+        Fine(await Call("t2", "peguwire_board_queue", """{"lane":"tests","action":"block","item":"#1"}"""));
+        Assert.True(Board.Lanes[0].Queue[0].Blocked);
+        Fine(await Call("t2", "peguwire_board_queue", """{"lane":"tests","action":"unblock","item":"#1"}"""));
+        Fine(await Call("t2", "peguwire_board_queue", """{"lane":"tests","action":"done","item":"#1"}"""));
+        Assert.Equal([2, 3], Board.Lanes[0].Queue.Select(i => i.Id));
+        Assert.Equal(1, Board.Lanes[0].Done);
+    }
+
+    [Fact]
     public async Task Reading_the_board_through_a_tool_frames_it_and_counts_grants_without_their_words()
     {
         Fine(await Call("t1", "peguwire_board_grant", """{"to":"t2","words":"you may delete notes.txt","until":"1d"}"""));

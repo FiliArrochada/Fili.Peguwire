@@ -32,15 +32,27 @@ internal sealed partial class LayoutVerbs
                 return o.Flags.Contains("--remove")
                     ? await LeadEditAsync(b => b.WithoutLane(lane), $"Took lane {lane} off the board.", cancel).ConfigureAwait(false)
                     : await LeadEditAsync(b => b.Lane(lane, o.Values.GetValueOrDefault("--holder")), $"Lane {lane.Trim()} is on the board.", cancel).ConfigureAwait(false);
-            case ["queue", var queueLane, "add", .. var rest] when Options(rest, ["--for"], []) is { Positional.Count: 1 } o:
-                return await LeadEditAsync(b => b.Queue(queueLane, o.Positional[0], o.Values.GetValueOrDefault("--for")),
+            case ["queue", var queueLane, "add", .. var rest] when Options(rest, ["--for", "--needs"], []) is { Positional.Count: 1 } o:
+                if (Ids(o.Values.GetValueOrDefault("--needs")) is not { } needs)
+                    return BadIds();
+                return await LeadEditAsync(b => b.Queue(queueLane, o.Positional[0], o.Values.GetValueOrDefault("--for"), needs),
                     $"Queued in {queueLane}.", cancel).ConfigureAwait(false);
-            case ["queue", var giveLane, "give", var n, .. var rest] when Number(n) is { } item && Options(rest, ["--to"], []) is { Positional.Count: 0 } o
+            case ["queue", var giveLane, "give", var item, .. var rest] when IsItem(item) && Options(rest, ["--to"], []) is { Positional.Count: 0 } o
                 && o.Values.GetValueOrDefault("--to") is { } to:
                 return await LeadEditAsync(b => b.Give(giveLane, item, to, now()),
                     $"Item {item} of {giveLane} is marked given to {to.Trim()}; it stays on the board until done. Send the work itself by mail.", cancel).ConfigureAwait(false);
-            case ["queue", var doneLane, "done", var n] when Number(n) is { } item:
-                return await LeadEditAsync(b => b.Done(doneLane, item), $"Item {item} of {doneLane} is done and off the board.", cancel).ConfigureAwait(false);
+            case ["queue", var needsLane, "needs", var item, .. var rest] when IsItem(item) && rest.Length <= 1:
+                if (Ids(rest.FirstOrDefault()) is not { } waits)
+                    return BadIds();
+                return await LeadEditAsync(b => b.SetNeeds(needsLane, item, waits),
+                    waits.Count == 0 ? $"Item {item} of {needsLane} waits on nothing." : $"Item {item} of {needsLane} waits on {string.Join(", ", waits.Select(w => $"#{w}"))}.",
+                    cancel).ConfigureAwait(false);
+            case ["queue", var doneLane, "done", var item] when IsItem(item):
+                return await HolderEditAsync(doneLane, item, b => b.Done(doneLane, item), $"Item {item} of {doneLane} is done and off the board.", cancel).ConfigureAwait(false);
+            case ["queue", var blockLane, "block" or "unblock", var item] when IsItem(item):
+                var blocked = args[2] == "block";
+                return await HolderEditAsync(blockLane, item, b => b.Block(blockLane, item, blocked),
+                    blocked ? $"Item {item} of {blockLane} is marked blocked." : $"Item {item} of {blockLane} is no longer marked blocked.", cancel).ConfigureAwait(false);
             case ["schedule", "add", .. var rest] when Options(rest, ["--in", "--at"], []) is { Positional.Count: 1 } o
                 && (o.Values.ContainsKey("--in") ^ o.Values.ContainsKey("--at")):
                 if (When(o.Values.GetValueOrDefault("--in"), o.Values.GetValueOrDefault("--at"), TimeSpan.FromDays(7)) is not { } due)
@@ -104,6 +116,56 @@ internal sealed partial class LayoutVerbs
     }
 
     /// <summary>
+    /// An edit to one item (done, block) by the lead or by whoever it is given to (design 40 §3, D125: "Lead adds, any
+    /// closes"): the caller's address, or a role it holds now. A guard against mistakes, not security. Stamped as the
+    /// lead's write only when the lead made it.
+    /// </summary>
+    async Task<int> HolderEditAsync(string lane, string item, Func<BoardDocument, BoardChange> edit, string said, CancellationToken cancel)
+    {
+        if (caller is null)
+        {
+            error.WriteLine("peguwire: an item is closed or blocked from a terminal: the lead's, or the one it was given to.");
+            return NotDone;
+        }
+        var terminals = await core.TerminalsAsync(cancel).ConfigureAwait(false);
+        var role = terminals.FirstOrDefault(t => t.Address == caller) is { } self ? TerminalRoles.Of(self.Labels) : null;
+        var lead = role == LeadRole;
+        var written = await UpdateBoardAsync(b =>
+            !lead && b.ItemAt(lane, item) is { } found && found.GivenTo != caller && (role is null || found.GivenTo != role)
+                ? BoardChange.No("only the lead, or the terminal an item was given to, closes or blocks it; tell the lead by mail")
+                : edit(b) is var change && lead && change.Next is { } next ? change with { Next = next.WrittenBy(caller, now()) } : change,
+            cancel).ConfigureAwait(false);
+        if (!written)
+            return NotDone;
+        output.WriteLine(said);
+        return Done;
+    }
+
+    /// <summary>An item as the verbs take it: its place from 1, or <c>#id</c>.</summary>
+    static bool IsItem(string text) => Number(text) is not null || text.StartsWith('#') && Number(text[1..]) is not null;
+
+    /// <summary>Item ids such as <c>3,5</c> or <c>#3,#5</c>; empty for none; null when one does not read.</summary>
+    static IReadOnlyList<int>? Ids(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return [];
+        var ids = new List<int>();
+        foreach (var part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (Number(part.TrimStart('#')) is not { } id)
+                return null;
+            ids.Add(id);
+        }
+        return ids;
+    }
+
+    int BadIds()
+    {
+        error.WriteLine("peguwire: --needs and needs take item ids as peguwire board shows them, such as 3,5 or #3,#5.");
+        return Usage;
+    }
+
+    /// <summary>
     /// Read, prune, edit, write with the version read; on a clash, read and edit again (the edits are pure). A board a
     /// newer build wrote is never written; a refused edit says why.
     /// </summary>
@@ -140,7 +202,8 @@ internal sealed partial class LayoutVerbs
     {
         var terminals = await core.TerminalsAsync(cancel).ConfigureAwait(false);
         var document = WorkspaceDocument.Parse((await core.GetAsync(WorkspaceDocument.Name, cancel).ConfigureAwait(false)).Value);
-        var board = BoardDocument.Parse((await core.GetAsync(BoardDocument.Name, cancel).ConfigureAwait(false)).Value);
+        // Numbered as the next write numbers it, so an item an older build queued shows the id it will keep.
+        var board = BoardDocument.Parse((await core.GetAsync(BoardDocument.Name, cancel).ConfigureAwait(false)).Value).Numbered();
         var t = now();
         var live = terminals.Where(x => x.IsLive).ToList();
         var tasks = board.Tasks.Where(x => live.Any(l => l.Address == x.Key)).OrderBy(x => x.Key.Length).ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
@@ -185,13 +248,22 @@ internal sealed partial class LayoutVerbs
                     {
                         w.WriteStartObject();
                         w.WriteNumber("item", ++n);
+                        w.WriteNumber("id", item.Id);
                         w.WriteString("text", item.Text);
                         if (item.For is { } f) w.WriteString("for", f);
                         w.WriteString("state", item.GivenTo is null ? "queued" : "given");
                         if (item.GivenTo is { } g) { w.WriteString("given_to", g); w.WriteNumber("given_at", item.GivenAt); }
+                        if (item.Blocked) w.WriteBoolean("blocked", true);
+                        if (board.WaitsOn(item) is { Count: > 0 } waits)
+                        {
+                            w.WriteStartArray("waits_on");
+                            foreach (var id in waits) w.WriteNumberValue(id);
+                            w.WriteEndArray();
+                        }
                         w.WriteEndObject();
                     }
                     w.WriteEndArray();
+                    w.WriteNumber("done", lane.Done);
                     w.WriteEndObject();
                 }
                 w.WriteEndArray();
@@ -229,12 +301,14 @@ internal sealed partial class LayoutVerbs
         foreach (var lane in board.Lanes)
         {
             var holder = lane.Holder is not { } h ? "no one" : HeldBy(h) is { } at && at != h ? $"{h}, now {at}" : HeldBy(h) is null ? $"{h}, not live" : h;
-            text.AppendLine($"  {lane.Name} (holder: {holder})");
+            text.AppendLine($"  {lane.Name} (holder: {holder}; {lane.Done} done)");
             var n = 0;
             foreach (var item in lane.Queue)
-                text.AppendLine($"    {++n}. {item.Text}" + (item.GivenTo is { } g
+                text.AppendLine($"    {++n}. #{item.Id} {item.Text}" + (item.GivenTo is { } g
                     ? $" (given to {g}, {Clock(item.GivenAt)})"
-                    : item.For is { } f ? $" (queued for {f})" : " (queued)"));
+                    : item.For is { } f ? $" (queued for {f})" : " (queued)")
+                    + (item.Blocked ? " (blocked)" : "")
+                    + (board.WaitsOn(item) is { Count: > 0 } waits ? $" (waits on {string.Join(", ", waits.Select(w => $"#{w}"))})" : ""));
         }
         text.AppendLine("Schedule:");
         if (board.Schedule.Count == 0) text.AppendLine("  none");

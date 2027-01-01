@@ -77,10 +77,17 @@ public sealed partial class BoardViewModel : ObservableObject
             items.FirstOrDefault(i => i.Address == who)?.Title ?? HolderOf(who)?.Title ?? who;
 
         Agents = live.Select(i => new BoardAgentRow(i, board.Tasks.GetValueOrDefault(i.Address)?.Text, _show)).ToList();
-        Lanes = board.Lanes.Select(l => new BoardLaneRow(l.Name, Holder(l.Holder), l.Queue.Select((item, n) => new BoardItemRow(n + 1, item.Text,
-            item.GivenTo is { } to ? Fmt(Tr.Board_GivenTo, NameOf(to))
-            : item.For is { } f ? Fmt(Tr.Board_QueuedFor, NameOf(f))
-            : Tr.Board_Queued)).ToList())).ToList();
+        // Each item with its id, and blocked or what it waits on beside its queued or given (design 40 §2); each lane's done count.
+        var numbered = board.Numbered();
+        string Blocking(BoardItem item) => numbered.WaitsOn(item) is { Count: > 0 } waits
+            ? " · " + Fmt(Tr.Pasture_WorkWaits, string.Join(", ", waits.Select(w => $"#{w}")))
+            : item.Blocked ? " · " + Tr.Pasture_WorkBlocked : "";
+        Lanes = numbered.Lanes.Select(l => new BoardLaneRow(l.Name,
+            Holder(l.Holder) + (l.Done > 0 ? " · " + Fmt(Tr.Pasture_WorkDone, l.Done) : ""),
+            l.Queue.Select((item, n) => new BoardItemRow(n + 1, $"#{item.Id} {item.Text}",
+                (item.GivenTo is { } to ? Fmt(Tr.Board_GivenTo, NameOf(to))
+                : item.For is { } f ? Fmt(Tr.Board_QueuedFor, NameOf(f))
+                : Tr.Board_Queued) + Blocking(item))).ToList())).ToList();
         Checks = board.Schedule.OrderBy(c => c.Due)
             .Select(c => new BoardCheckRow(c.Text, c.Due <= now ? Tr.Board_DueNow : Fmt(Tr.Board_DueAt, When(c.Due)), c.Due <= now)).ToList();
         Waits = live.Select(i => (Item: i, Text: i.AskWaiting switch

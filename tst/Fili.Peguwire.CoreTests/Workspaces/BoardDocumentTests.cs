@@ -97,16 +97,16 @@ public sealed class BoardDocumentTests
         board = Ok(board.Queue("tests", "cache", null));
         board = Ok(board.Queue("tests", "exporter", null));
 
-        board = Ok(board.Give("tests", 1, "w1", Now));
+        board = Ok(board.Give("tests", "1", "w1", Now));
         var queue = board.Lanes[0].Queue;
         Assert.Equal(("parser", "w1", "w1", Now), (queue[0].Text, queue[0].For, queue[0].GivenTo, queue[0].GivenAt));
         Assert.Null(queue[1].GivenTo);
         Assert.Equal(0, queue[1].GivenAt);
         Assert.Equal(3, queue.Count);                            // given is not done: it stays on the board
 
-        board = Ok(board.Done("tests", 2));
+        board = Ok(board.Done("tests", "2"));
         Assert.Equal(["parser", "exporter"], board.Lanes[0].Queue.Select(i => i.Text));
-        board = Ok(board.Done("tests", 1));
+        board = Ok(board.Done("tests", "1"));
         Assert.Equal(["exporter"], board.Lanes[0].Queue.Select(i => i.Text));
     }
 
@@ -115,15 +115,15 @@ public sealed class BoardDocumentTests
     {
         var board = Ok(Ok(BoardDocument.Empty.Lane("tests", null)).Queue("tests", "one", null));
         Assert.Contains("no lane docs", No(board.Queue("docs", "x", null)));
-        Assert.Contains("no lane docs", No(board.Give("docs", 1, "w1", Now)));
-        Assert.Contains("no lane docs", No(board.Done("docs", 1)));
+        Assert.Contains("no lane docs", No(board.Give("docs", "1", "w1", Now)));
+        Assert.Contains("no lane docs", No(board.Done("docs", "1")));
         Assert.Contains("say what", No(board.Queue("tests", " \n ", null)));
         Assert.Contains("--for", No(board.Queue("tests", "x", new string('f', BoardDocument.MaxName + 1))));
-        Assert.Contains("--to", No(board.Give("tests", 1, "", Now)));
-        Assert.Contains("no item 2", No(board.Give("tests", 2, "w1", Now)));
-        Assert.Contains("no item 0", No(board.Give("tests", 0, "w1", Now)));
-        Assert.Contains("no item 2", No(board.Done("tests", 2)));
-        Assert.Contains("no item 0", No(board.Done("tests", 0)));
+        Assert.Contains("--to", No(board.Give("tests", "1", "", Now)));
+        Assert.Contains("no item 2", No(board.Give("tests", "2", "w1", Now)));
+        Assert.Contains("no item 0", No(board.Give("tests", "0", "w1", Now)));
+        Assert.Contains("no item 2", No(board.Done("tests", "2")));
+        Assert.Contains("no item 0", No(board.Done("tests", "0")));
 
         var full = Ok(BoardDocument.Empty.Lane("tests", null));
         for (var i = 0; i < BoardDocument.MaxQueue; i++)
@@ -232,5 +232,56 @@ public sealed class BoardDocumentTests
 
         var stamped = BoardDocument.Empty.WrittenBy("t3", Now);
         Assert.Equal(("t3", Now), (stamped.By, stamped.At));
+    }
+
+    [Fact]
+    public void Items_an_older_build_queued_get_ids_in_order_on_the_next_write_and_an_id_is_never_given_twice()
+    {
+        var older = BoardDocument.Parse(JsonDocument.Parse("""
+            {"v":1,"lanes":[{"name":"a","queue":[{"text":"one"},{"text":"two"}]},{"name":"b","queue":[{"text":"three"}]}]}
+            """).RootElement);
+        Assert.All(older.Lanes.SelectMany(l => l.Queue), i => Assert.Equal(0, i.Id));
+
+        var numbered = older.Pruned(new HashSet<string>(), Now);
+        Assert.Equal([1, 2, 3], numbered.Lanes.SelectMany(l => l.Queue).Select(i => i.Id));
+        Assert.Equal(4, numbered.NextItem);
+
+        var board = Ok(numbered.Done("b", "#3"));
+        board = Ok(board.Queue("b", "four", null));
+        Assert.Equal(4, board.Lanes[1].Queue.Single().Id);
+        Assert.Equal(5, BoardDocument.Parse(board.ToJson()).NextItem);          // kept across a read
+        Assert.Equal(1, board.Lanes[1].Done);
+    }
+
+    [Fact]
+    public void An_item_is_ready_given_or_blocked_by_its_mark_or_by_a_need_still_on_the_board()
+    {
+        var board = Ok(Ok(BoardDocument.Empty.Lane("tests", null)).Queue("tests", "parser", null));    // #1
+        board = Ok(board.Queue("tests", "notes", null, [1]));                                              // #2 needs #1
+        board = Ok(board.Queue("tests", "docs", null));                                                    // #3
+        var (parser, notes, docs) = (board.Lanes[0].Queue[0], board.Lanes[0].Queue[1], board.Lanes[0].Queue[2]);
+        Assert.Equal(BoardItemState.Ready, board.StateOf(parser));
+        Assert.Equal(BoardItemState.Blocked, board.StateOf(notes));
+        Assert.Equal([1], board.WaitsOn(notes));
+
+        board = Ok(board.Give("tests", "#1", "t2", Now));
+        Assert.Equal(BoardItemState.Given, board.StateOf(board.Lanes[0].Queue[0]));
+        board = Ok(board.Block("tests", "#1", true));
+        Assert.Equal(BoardItemState.Blocked, board.StateOf(board.Lanes[0].Queue[0]));
+        Assert.Empty(board.WaitsOn(board.Lanes[0].Queue[0]));
+        board = Ok(board.Block("tests", "#1", false));
+        Assert.Equal(BoardItemState.Given, board.StateOf(board.Lanes[0].Queue[0]));
+
+        board = Ok(board.Done("tests", "#1"));
+        notes = board.Lanes[0].Queue[0];
+        Assert.Equal((2, BoardItemState.Ready), (notes.Id, board.StateOf(notes)));   // its need is done
+        Assert.Empty(board.WaitsOn(notes));
+        Assert.Equal(BoardItemState.Ready, board.StateOf(docs));
+
+        Assert.Contains("no item #1", No(board.SetNeeds("tests", "#3", [1])));
+        Assert.Contains("itself", No(board.SetNeeds("tests", "#3", [3])));
+        Assert.Contains("lane tests has no item #9", No(board.Block("tests", "#9", true)));
+        Assert.Contains("no lane docs", No(board.SetNeeds("docs", "1", [])));
+        Assert.Null(Ok(Ok(board.SetNeeds("tests", "#3", [2])).SetNeeds("tests", "#3", [])).Lanes[0].Queue[1].Needs);
     }
 }

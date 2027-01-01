@@ -133,7 +133,7 @@ public sealed partial class MainViewModelTests
         // Two lanes; three items, one given; one check due, one later.
         var board = BoardDocument.Empty.Lane("tests", "worker").Next!.Lane("docs", null).Next!
             .Queue("tests", "parser", null).Next!.Queue("tests", "cache", null).Next!.Queue("docs", "guide", null).Next!
-            .Give("tests", 1, "t2", now).Next!
+            .Give("tests", "1", "t2", now).Next!
             .Check("now", now - 1).Next!.Check("later", now + 3_600_000).Next!;
 
         boardDocuments.Write(board.ToJson());

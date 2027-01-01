@@ -173,9 +173,10 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             [("text", $"One line, {BoardDocument.MaxText} characters at most.", true, false)]),
         new("peguwire_board_lane", "The lead only: makes a lane, sets who holds it (a role or a terminal; empty: no one), or removes it with its queue.",
             [("lane", "The lane's name.", true, false), ("holder", "A role or a terminal; empty for no one.", false, false), ("remove", "Take the lane away.", false, true)]),
-        new("peguwire_board_queue", "The lead only: adds an item to a lane's queue (add, with text and maybe for), marks item n given to someone when you send it the work by mail (give, with item and to), or takes it off once done (done, with item). A given item stays on the board until done, so it is never handed out twice.",
-            [("lane", "The lane's name.", true, false), ("action", "add, give or done.", true, false), ("text", "The item, for add.", false, false), ("for", "Who it is meant for, for add.", false, false),
-             ("item", "The item's number from peguwire_board, for give and done.", false, false), ("to", "Who it is given to, for give.", false, false)]),
+        new("peguwire_board_queue", "The lead adds an item to a lane's queue (add, with text, maybe for and needs), marks it given to someone when you send it the work by mail (give, with item and to), or sets what it waits on (needs, with item and needs). The lead, or the terminal an item was given to, takes it off once done (done, with item) or marks it blocked by something outside the board (block or unblock, with item). A given item stays on the board until done, so it is never handed out twice; the person sees what is left and what is blocked in Peguwire.",
+            [("lane", "The lane's name.", true, false), ("action", "add, give, needs, done, block or unblock.", true, false), ("text", "The item, for add.", false, false), ("for", "Who it is meant for, for add.", false, false),
+             ("item", "The item's id from peguwire_board as #7 (or its place in the lane), for give, needs, done, block and unblock.", false, false), ("to", "Who it is given to, for give.", false, false),
+             ("needs", "The ids it waits on, such as 3,5, for add and needs; empty for none.", false, false)]),
         new("peguwire_board_schedule", "The lead only: adds a check falling due in a while or at a time (add, with text and in or at), or takes check n off (done, with check). peguwire inbox --wait wakes the lead when one falls due; it stays due until done.",
             [("action", "add or done.", true, false), ("text", "The check, for add.", false, false), ("in", "When, from now: 10m, 2h, 1d.", false, false), ("at", "When: a date and time such as 2026-12-29T07:00.", false, false),
              ("check", "The check's number from peguwire_board, for done.", false, false)]),
@@ -356,13 +357,18 @@ internal sealed class McpLayout(Func<CancellationToken, Task<(ILayoutCore Core, 
             case "peguwire_board_queue" when given["action"] == "add" && given.TryGetValue("text", out var item):
                 verb.AddRange(["board", "queue", given["lane"], "add"]);
                 if (given.TryGetValue("for", out var forWhom)) verb.AddRange(["--for", forWhom]);
+                if (given.TryGetValue("needs", out var addNeeds) && addNeeds.Length > 0) verb.AddRange(["--needs", addNeeds]);
                 verb.AddRange(["--", item]);
                 break;
             case "peguwire_board_queue" when given["action"] == "give" && given.TryGetValue("item", out var n) && given.TryGetValue("to", out var to):
                 verb.AddRange(["board", "queue", given["lane"], "give", n, "--to", to]);
                 break;
-            case "peguwire_board_queue" when given["action"] == "done" && given.TryGetValue("item", out var done):
-                verb.AddRange(["board", "queue", given["lane"], "done", done]);
+            case "peguwire_board_queue" when given["action"] == "needs" && given.TryGetValue("item", out var needsItem):
+                verb.AddRange(["board", "queue", given["lane"], "needs", needsItem]);
+                if (given.TryGetValue("needs", out var needs) && needs.Length > 0) verb.Add(needs);
+                break;
+            case "peguwire_board_queue" when given["action"] is "done" or "block" or "unblock" && given.TryGetValue("item", out var done):
+                verb.AddRange(["board", "queue", given["lane"], given["action"], done]);
                 break;
             case "peguwire_board_schedule" when given["action"] == "add" && given.TryGetValue("text", out var check)
                 && (given.TryGetValue("in", out var inText) ^ given.TryGetValue("at", out var atText)):

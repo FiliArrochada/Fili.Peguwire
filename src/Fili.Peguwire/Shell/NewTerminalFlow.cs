@@ -21,8 +21,11 @@ public sealed class NewTerminalFlow(MachineRegistry computers, SettingsStore set
     Func<NewTerminalRequest, Machine, Task<string?>> start, Action<NewTerminalViewModel> showDialog,
     Action<TemplateEditorViewModel> showEditor, Action<string> showNotice)
 {
-    /// <summary>The new-terminal dialog on <paramref name="on"/>, filled from a companion's plan when there is one.</summary>
-    public async Task OpenAsync(Machine on, ProposedStart? proposal)
+    /// <summary>
+    /// The new-terminal dialog on <paramref name="on"/>, filled from a companion's plan when there is one, or on Agent with
+    /// a piece of work's task (<paramref name="work"/>, design 40 §4) after the last agent used there is recalled.
+    /// </summary>
+    public async Task OpenAsync(Machine on, ProposedStart? proposal, AgentTaskStart? work = null)
     {
         // Every connected computer may run it (it shows here either way); the focused terminal's first.
         var choices = computers.All.Where(m => m.Connection.IsConnected)
@@ -59,6 +62,8 @@ public sealed class NewTerminalFlow(MachineRegistry computers, SettingsStore set
             dialog.Propose(proposal);
         else
             dialog.Recall(settings.Current.AgentStarts?.GetValueOrDefault(on.Key), choose: true);
+        if (proposal is null && work is not null)
+            dialog.StartOn(work);
         // This device remembers the last agent started on each computer (design 33 §4.4).
         dialog.AgentStarted += memory =>
         {

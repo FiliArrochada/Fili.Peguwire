@@ -1004,6 +1004,13 @@ second one running beside it. Crush
   grant as never approval. Six MCP tools do the same (`peguwire_board`, `_task`, `_lane`, `_queue`,
   `_schedule`, `_grant`). Tests: `BoardDocumentTests`, `BoardVerbTests`, `BoardWaitTests`, `McpBoardTests`,
   `AgentSkillTests`; 80 planted bugs, each caught.
+  **Items with ids, needs and blocks** (design 40 §2–§3, C21): each queue item has an id (`#7`) never changed or
+  given again (`next_item`; older items numbered on the next write), the ids it `needs` (added `--needs 3,5`, or
+  `board queue <lane> needs <n> [ids]`), and a `blocked` mark; each lane counts its items `done`. An item reads as
+  ready, given or blocked (marked, or something it needs still on the board; `BoardDocument.StateOf`). `add`,
+  `give` and `needs` are the lead's; `done` and `block`/`unblock` also come from the terminal the item was given
+  to (its address or a role it holds). The verbs take a place or `#id`; `peguwire board` prints ids, blocks, waits
+  and done counts, the MCP tool takes the same actions, and the skill names the queue as the list of what is left.
   **The Board page** (design 38 §5): a computer's row in the sidebar has a menu with *Board*, and the palette
   has *Board: <computer>* for each connected computer; where the sidebar lists no computers (one computer, a
   phone, one list), an icon button beside its heading (`TreeBoard`, `OpenShownBoardCommand`) opens the shown
@@ -1467,14 +1474,22 @@ second one running beside it. Crush
   same on every head and in release builds (owner, 2026-12-12). Its view is made the first time it
   shows; hidden, it draws nothing and catches up as it shows again (`ShownAgain`; PR-16), while the
   flock record, the bleat and the inbox count follow every refresh.
+  **The work** (design 40, D125, C20–C21): while a farm has sheep, its board's queue shows as a field under its
+  rooms: a row of plots per lane under the lane's sign, each item one tile on a patch of soil (tall grass
+  ready, a grazing sheep given, a shut gate blocked), then a hay bale with the lane's done count. What an item
+  waits on is said, not drawn ("Waits on #1"). A plot's card frames the words as the agent's and, for a ready
+  item on a connected computer, offers *Start an agent on this*: New terminal on Agent, the task "Board item #3
+  (lane *tests*): <words>", the lead's folder when known; nothing is marked given. High Contrast shows each plot
+  as words. No alert for a blocked item.
 - **Code:** `Pasture/` (`ValleyStudyView`, `ValleyCutawayView`, `ValleyPictures`, `ValleyAlpha`
-  (`ValleyState`), `ValleyResearch`, `PastureViewModel`, `PastureScene`), `Shell/MainView.axaml(.cs)`
-  (`ShowPastureOrPanes`), `MainViewModel.Valley`; a yard's sheep are `ValleyCutawayView.PenSheep` on
-  `HutYard.Tile`. Tests: `PastureViewModelTests`, `PenSheepTests`, `MainViewModelTests`
+  (`ValleyState`, `ValleyFarm.Work`), `ValleyResearch`, `PastureViewModel`, `PastureScene`, `PastureWork`),
+  `Shell/MainView.axaml(.cs)` (`ShowPastureOrPanes`), `MainViewModel.Valley`, `MainViewModel.StartOnWorkAsync`;
+  a yard's sheep are `ValleyCutawayView.PenSheep` on `HutYard.Tile`, the work `ValleyCutawayView.WorkField`
+  and `PlotPicture`. Tests: `PastureViewModelTests`, `PenSheepTests`, `PastureWorkTests`, `MainViewModelTests`
   (`A_device_paired_with_nothing_draws_no_house_…`), view tests
   (`Cutaway_anchors_live_agents_to_rooms_…`, `The_app_bars_sheep_switches_…`, `An_unpaired_pasture_…`,
-  `A_pasture_with_no_way_to_a_core_…`).
-- **Docs:** design 31 (the cutaway), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
+  `A_pasture_with_no_way_to_a_core_…`, `A_farm_shows_its_board_queue_as_plots_…`).
+- **Docs:** design 31 (the cutaway), 40 (the work), 30 (the alpha it replaced), 20, 23; ADR-0021, 0024; guide 03.
 - **Shipped:** as a window 0.2.0; sprite scene in place of the panes 0.3.0; the cutaway, replacing every
   other layout, next version.
 - **Rooms:** a farm's rooms stand side by side, half a fence tile apart, wrapping only where the farm's

@@ -892,7 +892,9 @@ public sealed partial class MainViewModel : ObservableObject
             // A computer the person disconnected has no farm, house or sheep (D124).
             Pasture.Sync(Computers.All.Where(m => !m.IsOff).Select(m => ((Connection.Machine?)m, m.Tree)), includeAgentsWithoutStatus: true);
             // A phone or a page paired with nothing has no core to draw: no house, no Reconnect.
-            Valley.Sync(Computers.All.Where(m => !m.IsOff && m.Connection.HasCore && Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow);
+            // Each farm's field shows its board's queue (design 40), read as the Board page reads it.
+            Valley.Sync(Computers.All.Where(m => !m.IsOff && m.Connection.HasCore && Computers.DuplicateOf(m) is null), all, Pasture.Paddocks, DateTimeOffset.UtcNow,
+                m => _boardStores.GetValueOrDefault(m)?.Document);
             SyncTreeSelection();
             StatusBar.Sync(all);
             _alerts.Check(all, ShowsPasture);
@@ -1678,6 +1680,18 @@ public sealed partial class MainViewModel : ObservableObject
             if (asks is not null)
                 asks.Changed -= Again;
         });
+    }
+
+    /// <summary>
+    /// A ready item on a farm's field, from its card (design 40 §4, D125: "Dialog, prefilled"): New terminal › Agent on
+    /// that computer, its task the item framed by its place on the board, its folder the lead's when known. The person
+    /// picks the agent, sees the line word for word and starts it; nothing is marked given (the lead does that).
+    /// </summary>
+    internal Task StartOnWorkAsync(Machine machine, global::Fili.Peguwire.Pasture.WorkPlot plot)
+    {
+        if (!machine.Connection.IsConnected || plot.State != BoardItemState.Ready)
+            return Task.CompletedTask;
+        return _newTerminals.OpenAsync(machine, null, new NewTerminal.AgentTaskStart(plot.Task, global::Fili.Peguwire.Pasture.PastureWork.LeadFolder(machine.Terminals.Items.ToList())));
     }
 
     /// <summary>

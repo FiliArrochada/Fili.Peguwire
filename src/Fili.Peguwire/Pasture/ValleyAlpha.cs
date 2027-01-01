@@ -14,16 +14,24 @@ internal sealed class ValleyFarm(Machine machine)
     public IReadOnlyList<PaddockViewModel> Fields { get; private set; } = [];
     public IReadOnlyList<ValleyFieldReport> Reports { get; private set; } = [];
 
-    public void Observe(bool live, DateTimeOffset now, IEnumerable<PaddockViewModel> fields)
+    /// <summary>The work on its field (design 40): the board's queue, while the farm is live and has a flock; else none.</summary>
+    public IReadOnlyList<WorkLane> Work { get; private set; } = [];
+
+    public void Observe(bool live, DateTimeOffset now, IEnumerable<PaddockViewModel> fields, Workspaces.BoardDocument? board = null)
     {
         IsLive = live;
         if (!live)
+        {
+            Work = [];
             return;
+        }
         LastSeen = now;
-        Fields = [.. fields];
-        Reports = [.. Fields.Select(p => new ValleyFieldReport(p, p.Name,
-            [.. p.Sheep.Select(s => new ValleySheepReport(s.DisplayName, s.Item.StateText, s.Item.RateLimitedText,
-                ValleySessionKey.Of(Machine, s.Item), s.Spot))]))];
+        Fields = fields.ToList();
+        Reports = Fields.Select(p => new ValleyFieldReport(p, p.Name,
+            p.Sheep.Select(s => new ValleySheepReport(s.DisplayName, s.Item.StateText, s.Item.RateLimitedText,
+                ValleySessionKey.Of(Machine, s.Item), s.Spot)).ToList())).ToList();
+        var items = Machine.Terminals.Items.ToList();
+        Work = board is null ? [] : PastureWork.Shown(board, Fields.Any(p => p.HasSheep), who => PastureWork.NameIn(items, who));
     }
 
     public static bool HasLiveSnapshot(Machine machine) =>
@@ -46,8 +54,9 @@ internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false)
 
     public bool CanOpen(Machine owner) => _farms.ContainsKey(owner) && live(owner);
 
+    /// <param name="boards">Each computer's board as last read, for the work on its field (design 40); null: none.</param>
     public void Sync(IEnumerable<Machine> machines, IEnumerable<TerminalItemViewModel> items,
-        IEnumerable<PaddockViewModel> fields, DateTimeOffset now)
+        IEnumerable<PaddockViewModel> fields, DateTimeOffset now, Func<Machine, Workspaces.BoardDocument?>? boards = null)
     {
         var current = machines.ToList();
         foreach (var removed in _farms.Keys.Except(current).ToArray())
@@ -56,7 +65,7 @@ internal sealed class ValleyState(Func<Machine, bool> live, bool demo = false)
         {
             if (!_farms.TryGetValue(machine, out var farm))
                 _farms[machine] = farm = new(machine);
-            farm.Observe(live(machine), now, fields.Where(p => p.Owner == machine));
+            farm.Observe(live(machine), now, fields.Where(p => p.Owner == machine), boards?.Invoke(machine));
         }
         Farms = [.. current.Select(m => _farms[m])];
         Waiting = [.. NeedsYouOrder.LongestWaitFirst(items.Where(i =>

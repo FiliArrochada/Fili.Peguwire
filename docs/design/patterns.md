@@ -104,6 +104,7 @@ status. Catalogue names follow refactoring.guru (GoF) and the usual architectura
 | Feature | Force | Pattern | Where (types) | Status |
 |---|---|---|---|---|
 | The Pasture view, sheep and the flock | one sheep per agent, kept in a core document | Repository over a core document; reconciled from the terminals | `FlockDocument`, `FlockStore`, `PastureViewModel` | in place |
+| The work on a farm (design 40) | the board's queue drawn beside the flock, checked without Avalonia | a pure read model over the board document (no new pattern) | `PastureWork`, `ValleyFarm.Work`, `ValleyCutawayView.WorkField` | in place |
 | Looks and the bleat | looks from palette swaps, sound per head | Flyweight (shared sheets, dyed); Strategy for sound | `PastureDyes`, `PastureSprites`, `IPastureSound` | in place |
 | Art | CC0 sheets, catalogued | none | `PastureSprites`, `ASSET_CREDITS.md` | n/a |
 

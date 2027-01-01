@@ -37,6 +37,13 @@ public partial class Portuguese
     public string Pasture_StudyLiveStatus => "Em direto";
     public string Pasture_StudyUnavailable => "A sessão pretendida já não está disponível.";
     public string Pasture_PairHint => "Emparelhe um computador para ver aqui as suas quintas.";
+    public string Pasture_WorkField => "Trabalho em {0}";
+    public string Pasture_WorkReady => "Pronto a começar";
+    public string Pasture_WorkBlocked => "Bloqueado";
+    public string Pasture_WorkWaits => "Espera por {0}";
+    public string Pasture_WorkDone => "Feitos: {0}";
+    public string Pasture_WorkTask => "Item #{0} do quadro (faixa {1}): {2}";
+    public string Pasture_WorkStart => "Iniciar um agente nisto";
     public string Pasture_StudyNoContent => "O agente não fornece pedidos completos, histórico, registos ou diferenças. Abra o terminal para consultar o contexto disponível.";
     public string Pasture_StudySample => "Exemplo de desenvolvimento — pedido e dados ilustrativos. O terminal de demonstração não executa este comando.";
     public string Pasture_StudyFiles => "Ficheiros alterados";

@@ -302,6 +302,7 @@ internal sealed class ValleyCutawayView : UserControl
         readonly WrapPanel _rooms = new() { ItemSpacing = RoomGap, LineSpacing = 8 };
         readonly Border _fog = new() { IsHitTestVisible = false, Background = Fog };
         readonly Dictionary<PaddockViewModel, Room> _sites = [];
+        readonly WorkField _field;
         readonly ValleyPictures.BridgePicture _bridge = new();
         readonly TextBlock _routeText = new() { FontWeight = FontWeight.Bold };
         readonly Border _route = new()
@@ -337,6 +338,7 @@ internal sealed class ValleyCutawayView : UserControl
             _sign = new Border { Padding = new Thickness(8, 4), Height = SignHeight, HorizontalAlignment = HorizontalAlignment.Left,
                 Child = new StackPanel { Children = { line, _status } } };
             _rooms.Margin = new Thickness(0, PathHeight + 6, 0, 0);
+            _field = new WorkField(view, farm);
             _shepherdSpot.Children.Add(Shepherd(view._main));
             Root = new Grid
             {
@@ -358,6 +360,7 @@ internal sealed class ValleyCutawayView : UserControl
                                 },
                             },
                             _rooms,
+                            _field.Root,
                         },
                     },
                 },
@@ -429,7 +432,167 @@ internal sealed class ValleyCutawayView : UserControl
             }
             foreach (var report in reports)
                 _sites[report.Field].Update(report, data, sprites, _farm.IsLive);
+            _field.Update(_farm.Work, sprites);
         }
+    }
+
+    /// <summary>
+    /// A farm's field (design 40 §4): the board's queue under its rooms, a row of plots per lane under the lane's sign,
+    /// each item one tile (tall grass ready, a sheep grazing it given, a shut gate blocked), then a haystack with the
+    /// lane's done count. Words alone without the art. A plot opens its card; a ready one offers to start an agent.
+    /// </summary>
+    internal sealed class WorkField
+    {
+        readonly ValleyCutawayView _view;
+        readonly ValleyFarm _farm;
+        readonly StackPanel _root = new() { Spacing = 4, Margin = new Thickness(0, 8, 0, 0), IsVisible = false };
+        readonly Dictionary<int, Button> _plots = [];
+        string _drawn = "";
+
+        public WorkField(ValleyCutawayView view, ValleyFarm farm)
+        {
+            (_view, _farm) = (view, farm);
+            _root.Name = "PastureWork";
+        }
+
+        public Control Root => _root;
+
+        /// <summary>The plot buttons by item id, for tests.</summary>
+        internal IReadOnlyDictionary<int, Button> Plots => _plots;
+
+        public void Update(IReadOnlyList<WorkLane> work, bool sprites)
+        {
+            _root.IsVisible = work.Count > 0;
+            // Built again only when what it shows changed, so a card open on a plot keeps its anchor.
+            var drawn = (sprites ? "art|" : "words|") + string.Join("|", work.Select(l =>
+                $"{l.Name}/{l.Done}/" + string.Join(",", l.Plots.Select(p => $"{p.Id}:{p.State}:{p.GivenTo}:{string.Join(".", p.WaitsOn)}:{p.Text}"))));
+            if (drawn == _drawn)
+                return;
+            _drawn = drawn;
+            _root.Children.Clear();
+            _plots.Clear();
+            AutomationProperties.SetName(_root, Fmt(Tr.Pasture_WorkField, _farm.Machine.Name));
+            foreach (var lane in work)
+                _root.Children.Add(Row(lane, sprites));
+        }
+
+        Control Row(WorkLane lane, bool sprites)
+        {
+            var name = new TextBlock { Text = lane.Name, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var sign = new Border { Padding = new Thickness(6, 2), HorizontalAlignment = HorizontalAlignment.Left, Child = name, Background = sprites ? Sign : null };
+            SetInk(name, sprites ? Lettering : null);
+            var plots = new WrapPanel { ItemSpacing = sprites ? 0 : 6, LineSpacing = sprites ? 0 : 4 };
+            foreach (var plot in lane.Plots)
+                plots.Children.Add(_plots[plot.Id] = Plot(plot, sprites));
+            if (lane.Done > 0)
+            {
+                // The count on a sign of its own, as the lane's name, so it reads on the grass.
+                var count = new TextBlock { Text = Fmt(Tr.Pasture_WorkDone, lane.Done) };
+                SetInk(count, sprites ? Lettering : null);
+                var label = new Border { Padding = new Thickness(6, 2), VerticalAlignment = VerticalAlignment.Center, Background = sprites ? Sign : null, Child = count };
+                var hay = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(sprites ? 4 : 0, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                if (sprites)
+                    hay.Children.Add(new Sprite(PastureSprites.HayBale, 2));
+                hay.Children.Add(label);
+                plots.Children.Add(hay);
+            }
+            return new StackPanel { Spacing = 2, Children = { sign, plots } };
+        }
+
+        Button Plot(WorkPlot plot, bool sprites)
+        {
+            var button = new Button
+            {
+                MinWidth = 0, MinHeight = 0, Background = Brushes.Transparent,
+                Padding = new Thickness(sprites ? 0 : 4, sprites ? 0 : 2),
+                Width = sprites ? HutYard.Tile : double.NaN, Height = sprites ? HutYard.Tile : double.NaN,
+                Content = sprites
+                    ? new PlotPicture(plot.State)
+                    : new TextBlock { Text = $"#{plot.Id} {plot.Text} · {plot.StateText}", MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis },
+            };
+            AutomationProperties.SetName(button, $"#{plot.Id} {plot.Text}");
+            AutomationProperties.SetItemStatus(button, plot.StateText);
+            ToolTip.SetTip(button, $"#{plot.Id} {plot.Text}\n{plot.StateText}");
+            button.Click += (_, _) => _view.ShowWork(_farm, plot, button);
+            return button;
+        }
+    }
+
+    /// <summary>
+    /// A plot's picture: a patch of the path's soil, so each item reads as a plot of its own on the meadow, then tall tufts
+    /// (ready), a grazing sheep (given) or a shut gate (blocked). Decoration only.
+    /// </summary>
+    internal sealed class PlotPicture : Control
+    {
+        const int Scale = 2;
+
+        public PlotPicture(Workspaces.BoardItemState state)
+        {
+            State = state;
+            IsHitTestVisible = false;
+            AutomationProperties.SetAccessibilityView(this, AccessibilityView.Raw);
+        }
+
+        internal Workspaces.BoardItemState State { get; }
+
+        protected override Size MeasureOverride(Size availableSize) => new(HutYard.Tile, HutYard.Tile);
+
+        public override void Render(DrawingContext context)
+        {
+            using (context.PushRenderOptions(PastureScene.Nearest))
+            using (context.PushTransform(Matrix.CreateScale(Scale, Scale)))
+            {
+                context.FillRectangle(ValleyPictures.PathColor, new Rect(1, 1, SpriteSheet.Cell - 2, SpriteSheet.Cell - 2));
+                switch (State)
+                {
+                    case Workspaces.BoardItemState.Given:
+                        PastureScene.Draw(context, PastureSprites.GrazeRight, 0, 0, 0);
+                        break;
+                    case Workspaces.BoardItemState.Blocked:
+                        PastureScene.Draw(context, PastureSprites.GateShut, 0, 0, 0);
+                        break;
+                    default:
+                        PastureScene.Draw(context, PastureSprites.SpringTiles, 2, 0, 0);
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A plot's card (design 40 §4): the item's words framed as an agent's, its state, and for a ready item on a connected
+    /// computer, Start an agent on this, which only opens New terminal filled in.
+    /// </summary>
+    internal void ShowWork(ValleyFarm farm, WorkPlot plot, Control anchor)
+    {
+        if (!IsEffectivelyVisible)
+            return;
+        _card?.Hide();
+        var caption = new TextBlock { Text = $"#{plot.Id} {plot.Text}", FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var note = new TextBlock { Text = Tr.Board_AgentsNote, TextWrapping = TextWrapping.Wrap };
+        var status = new TextBlock { Text = $"{plot.Lane} · {plot.StateText}", TextWrapping = TextWrapping.Wrap };
+        var start = new Button { Name = "PastureWorkStart", IsVisible = plot.State == Workspaces.BoardItemState.Ready && farm.Machine.Connection.IsConnected }
+            .WithIcon(Material.Icons.MaterialIconKind.Robot, Tr.Pasture_WorkStart);
+        var panel = new Border
+        {
+            Padding = new Thickness(3),
+            Child = new StackPanel { Width = 286, Spacing = 8, Children = { caption, note, status, start } },
+        };
+        panel.Bind(Border.BackgroundProperty, panel.GetResourceObservable("FiliSurfaceBrush"));
+        var card = new Flyout { Placement = PlacementMode.Top, Content = panel };
+        start.Click += async (_, _) =>
+        {
+            card.Hide();
+            await _main.StartOnWorkAsync(farm.Machine, plot);
+        };
+        card.Opened += (_, _) => { if (start.IsVisible) start.Focus(NavigationMethod.Tab); };
+        card.Closed += (_, _) =>
+        {
+            if (_card == card)
+                _card = null;
+        };
+        _card = card;
+        card.ShowAt(anchor);
     }
 
     /// <summary>The gap between two rooms on a farm, in screen pixels: half a fence tile.</summary>

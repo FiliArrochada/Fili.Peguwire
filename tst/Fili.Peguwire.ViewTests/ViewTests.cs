@@ -99,7 +99,7 @@ public sealed class ViewTests : IAsyncDisposable
         });
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var board = BoardDocument.Empty.WithTask("t2", "Adding tests for the parser", now)
-            .Lane("tests", "worker").Next!.Queue("tests", "Cache tests", null).Next!.Queue("tests", "Exporter", "t3").Next!.Give("tests", 1, "t2", now).Next!
+            .Lane("tests", "worker").Next!.Queue("tests", "Cache tests", null).Next!.Queue("tests", "Exporter", "t3").Next!.Give("tests", "1", "t2", now).Next!
             .Check("Check on the workers", now + 1_800_000).Next!
             .Grant("worker", "you may commit until noon", now + 3_600_000, now).Next!
             .Grant("t3", "you may push", now + 3_600_000, now).Next!
@@ -5028,6 +5028,88 @@ public sealed class ViewTests : IAsyncDisposable
             page.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = T("t1") });
             Settle();
             Assert.False(hint.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+            await vm.CloseAsync();
+            App.ApplyTheme(Themes.Dark);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1100, Themes.Dark)]
+    [InlineData(390, Themes.HighContrast)]
+    public async Task A_farm_shows_its_board_queue_as_plots_under_its_rooms_only_while_it_has_a_flock(int width, string theme)
+    {
+        App.ApplyTheme(theme);
+        var ui = new InlineDispatcher();
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var board = BoardDocument.Empty.Lane("tests", "lead").Next!
+            .Queue("tests", "Parser tests", null).Next!                 // #1, given
+            .Queue("tests", "Release notes", null, [1]).Next!           // #2, waits on #1
+            .Queue("tests", "Cache tests", null).Next!                  // #3, ready
+            .Queue("tests", "Old item", null).Next!;                    // #4, done below
+        board = board.Give("tests", "#1", "t1", now).Next!.Done("tests", "#4").Next!;
+        var documents = new MemoryDocuments { Value = board.ToJson(), Version = 1 };
+        var store = new BoardStore(documents, ui);
+        await store.RefreshAsync();
+        var here = _computers.Primary;
+        var vm = new MainViewModel(new MachineRegistry(here), _settings, ui, () => new BlankView(),
+            NullLoggerFactory.Instance, new UpdatesViewModel(new NoUpdateClient("none"), _settings, ui), new NoWindowLauncher(), boardStores: _ => store);
+        vm.EnableValley(new Pasture.ValleyState(_ => true));
+        await here.Store.UpdateAsync(d => d.AddWorkspace("green", "Greenhouse", "tab").WithTab("green", "tab", t => t.WithPane(0, "t1")));
+        var oak = T("t1", status: "working") with { Name = "Oak", Labels = new Dictionary<string, string> { [WorkspaceDocument.WorkspaceLabel] = "green" } };
+        vm.SwitchPastureCommand.Execute(null);
+        var window = Show(new MainView { DataContext = vm }, width, 700);
+        try
+        {
+            var cutaway = window.GetVisualDescendants().OfType<Pasture.ValleyCutawayView>().Single();
+            var field = cutaway.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "PastureWork");
+            Assert.False(field.IsVisible);                                  // no flock yet: no field
+
+            here.Terminals.Sync(new Dictionary<string, Terminal> { ["t1"] = oak });
+            window.UpdateLayout();
+            Settle();
+            Assert.True(field.IsEffectivelyVisible);
+            Button Plot(int id) => field.GetVisualDescendants().OfType<Button>().Single(b => (AutomationProperties.GetName(b) ?? "").StartsWith($"#{id} ", StringComparison.Ordinal));
+            Assert.Equal("#1 Parser tests", AutomationProperties.GetName(Plot(1)));
+            Assert.Equal(Fmt(Tr.Board_GivenTo, "Oak"), AutomationProperties.GetItemStatus(Plot(1)));
+            Assert.Equal(Fmt(Tr.Pasture_WorkWaits, "#1"), AutomationProperties.GetItemStatus(Plot(2)));
+            Assert.Equal(Tr.Pasture_WorkReady, AutomationProperties.GetItemStatus(Plot(3)));
+            Assert.DoesNotContain(field.GetVisualDescendants().OfType<Button>(), b => (AutomationProperties.GetName(b) ?? "").StartsWith("#4 ", StringComparison.Ordinal));
+            Assert.Contains(field.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == Fmt(Tr.Pasture_WorkDone, 1));
+            Assert.Equal(Fmt(Tr.Pasture_WorkField, here.Name), AutomationProperties.GetName(field));
+            var pictures = field.GetVisualDescendants().OfType<Pasture.ValleyCutawayView.PlotPicture>().ToList();
+            if (theme == Themes.HighContrast)
+            {
+                // Words alone: no picture, each plot its id, words and state.
+                Assert.Empty(pictures);
+                Assert.Contains(field.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"#3 Cache tests · {Tr.Pasture_WorkReady}");
+            }
+            else
+            {
+                Assert.Equal([BoardItemState.Given, BoardItemState.Blocked, BoardItemState.Ready], pictures.Select(p => p.State));
+                Assert.Equal(Pasture.ValleyCutawayView.HutYard.Tile, Plot(3).Bounds.Width);
+            }
+            Capture(window, $"pasture-work-{width}-{theme}");
+
+            // A plot's card frames the words as an agent's; Start is offered only for a ready item on a connected computer.
+            Plot(3).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+            Settle();
+            var card = cutaway.PreviewContent!;
+            Assert.Contains(card.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == Tr.Board_AgentsNote);
+            var start = card.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == "PastureWorkStart");
+            Assert.Equal(here.Connection.IsConnected, start.IsVisible);
+            Assert.Equal(Tr.Pasture_WorkStart, AutomationProperties.GetName(start));
+            cutaway.DismissPreview();
+
+            // The flock leaves: the field goes with it.
+            here.Terminals.Sync(new Dictionary<string, Terminal>());
+            window.UpdateLayout();
+            Settle();
+            Assert.False(field.IsVisible);
         }
         finally
         {

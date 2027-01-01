@@ -117,15 +117,28 @@ public static class AgentSkill
 
         ```sh
         peguwire board lane tests --holder lead
-        peguwire board queue tests add --for worker "Tests for the cache"
-        peguwire board queue tests give 1 --to worker       # when you mail it the work
-        peguwire board queue tests done 1                   # when it reports done
+        peguwire board queue tests add --for worker "Tests for the cache"      # becomes #1
+        peguwire board queue tests add --needs 1 "Release notes for the cache" # waits on #1
+        peguwire board queue tests give '#1' --to worker     # when you mail it the work
+        peguwire board queue tests done '#1'                 # when it reports done, if it has not closed it
         peguwire board schedule add --in 30m "Check on the workers"
         peguwire board schedule done 1
         ```
 
-        Mark an item given when you send it and done when it is reported done, so nothing is handed out
-        twice. For the lead, `inbox --wait` also ends when a check falls due, and says so by count alone
+        The queue is the list of what is left: put every piece of work on it, with `--needs` for what
+        waits on what, so the person sees in Peguwire what is left and what is blocked. Mark an item
+        given when you send it and done when it is reported done, so nothing is handed out twice. Name
+        an item by its id (`'#1'`): places in a queue shift as items leave.
+
+        Given an item, close it yourself when it is done, or mark it blocked when something outside the
+        board holds it up, and tell the lead by mail as before:
+
+        ```sh
+        peguwire board queue tests done '#1'
+        peguwire board queue tests block '#1'               # unblock when it moves again
+        ```
+
+        For the lead, `inbox --wait` also ends when a check falls due, and says so by count alone
         (`0 messages, 1 check due`); a due check stays due until you mark it done. Use the board and
         `inbox --wait` as your state and your alarm, not your own session's timers or notes: those are
         lost on a restart.

@@ -232,6 +232,11 @@ what is done since the last one is in [unreleased.md](versions/unreleased.md). A
      MCP tool, the local record and `inbox`'s framing, the app's question notice and the one mail it writes,
      AGENTS.md's rule on the app and mail, and the skill. Mutation run 2026-12-29 (built.md *Mutation
      testing*), and a live run on a scratch core the same day (built.md *The person's questions*). Done.
+- **The Pasture shows the work** ([design 40](design/40-pasture-work.md), D125, C20–C21): built 2027-01-01
+  (built.md *The Pasture view* › *The work*, *The board* › *Items with ids, needs and blocks*). Left: a live
+  run on a scratch core with a real lead and worker, to see whether the lead keeps the queue as the list of
+  what is left with `--needs`, and whether a worker closes or blocks its own item (design 40 §6–§7); and
+  *Start an agent on this* pressed on a connected computer in the real app.
 - ***Start again* for agents and after a restart** (D88–D93): `peguwire again <t>… | --workspace <w> |
   --restarted` and MCP tool `peguwire_start_again`, starting only what Peguwire recorded as resumable,
   as the terminal's own program (never typed), removing the ended record once the new one runs
